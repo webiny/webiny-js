@@ -18,5 +18,8 @@ export {
     createLambdaPgConnection,
     getLambdaPgKnex
 } from "./connection/createLambdaPgConnection.js";
-export type { CreateLambdaPgConnectionOptions } from "./connection/createLambdaPgConnection.js";
+export type {
+    CreateLambdaPgConnectionOptions,
+    GetLambdaPgKnexOptions
+} from "./connection/createLambdaPgConnection.js";
 export { readPgPassword } from "./connection/readPgPassword.js";

@@ -3,7 +3,10 @@ export {
     registerApiRequestStackInOneContainer,
     registerApiTenantScope
 } from "./registerApiRequestStack.js";
-export type { RegisterApiRequestStackConfig } from "./registerApiRequestStack.js";
+export type {
+    RegisterApiRequestStackConfig,
+    RegisterApiRequestStackInOneContainerOptions
+} from "./registerApiRequestStack.js";
 export { createLogger } from "./logger/createLogger.js";
 export { extractAuthToken, isCookieAuthenticationAllowed } from "./auth/index.js";
 export { extractTenantId } from "./auth/index.js";

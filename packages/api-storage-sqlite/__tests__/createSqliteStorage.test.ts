@@ -8,12 +8,15 @@ import {
     createFixedScopeTenant
 } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import {
+    isPostgresScope,
     KnexClient,
+    runSqlSchemaSetups,
     SqlSchemaConfig,
     SqlSchemaSetup,
     SqlSchemaSetupRunner,
     type ISqlSchemaSetupRequest
 } from "@webiny/api-core-sql";
+import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { FlpStorageOperations } from "@webiny/api-aco/features/folder/shared/abstractions.js";
@@ -29,7 +32,11 @@ import { createSqliteStorage } from "~/index.js";
  * registration adds the API's features and the project's extensions.
  */
 const registerStorages: ISqlSchemaSetupRequest = {
-    async register(container) {
+    async register(container, options) {
+        if (options?.backend) {
+            await options.backend.registerScope(container);
+            return;
+        }
         for (const storage of container.resolveAll(RequestStorage)) {
             await storage.register(container);
         }
@@ -194,5 +201,51 @@ describe("createSqliteStorage", () => {
         }
         const steps = request.resolveAll(SqlSchemaSetup).map(step => step.name);
         expect(steps.sort()).toEqual(["aco", "auditLogs", "cms", "core", "websockets"]);
+    });
+
+    it("as an extra storage, registers its backend: a scope on it gets the SQL CMS and ACO on its own connection", async () => {
+        const main = knexLib({
+            client: "better-sqlite3",
+            connection: { filename: ":memory:" },
+            useNullAsDefault: true
+        });
+        const extra = knexLib({
+            client: "better-sqlite3",
+            connection: { filename: ":memory:" },
+            useNullAsDefault: true
+        });
+        try {
+            const root = new Container();
+            createSqliteStorage({ knex: main }).register(root);
+            createSqliteStorage({ knex: extra, id: "lite-2" }).register(root);
+
+            // The default storage's connection stays the root's.
+            expect(root.resolve(KnexClient).client).toBe(main);
+            const backend = root
+                .resolveAll(TenantStorageBackend)
+                .find(candidate => candidate.id === "lite-2")!;
+            expect(backend).toMatchObject({ label: "SQLite", type: "sqlite", retired: false });
+
+            const results = await runSqlSchemaSetups({ root, request: registerStorages });
+            expect(results.map(result => result.storage)).toEqual(["default", "lite-2"]);
+            expect(results[1].steps.sort()).toEqual([
+                "aco",
+                "auditLogs",
+                "cms",
+                "core",
+                "websockets"
+            ]);
+
+            const scope = root.createChildContainer();
+            scope.registerInstance(ScopeTenant, createFixedScopeTenant("t1"));
+            await backend.registerScope(scope);
+            expect(scope.resolve(KnexClient).client).toBe(extra);
+            expect(scope.resolve(SqlSchemaConfig).isManaged()).toBe(true);
+            expect(scope.resolve(FlpStorageOperations)).toBeTruthy();
+            expect(isPostgresScope(scope)).toBe(false);
+        } finally {
+            await main.destroy();
+            await extra.destroy();
+        }
     });
 });

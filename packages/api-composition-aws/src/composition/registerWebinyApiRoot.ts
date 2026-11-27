@@ -71,7 +71,9 @@ export async function registerWebinyApiRoot(
     // What a request has, in one container, for work outside a request that needs one: the SQL
     // schema setup builds one on its own connection.
     container.registerInstance(ApiRequestRegistration, {
-        register: requestContainer => registerWebinyApiInOneContainer(requestContainer, config)
+        register: (requestContainer, options) => {
+            return registerWebinyApiInOneContainer(requestContainer, config, options);
+        }
     });
 
     // ── Storage (variant-specific: database, CMS storage ops, registries, OpenSearch core) ──

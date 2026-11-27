@@ -185,7 +185,9 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             TenantScopesRootFeature.register(rootContainer);
 
             rootContainer.registerInstance(ApiRequestRegistration, {
-                register: container => registerApiRequestStackInOneContainer(container, stackConfig)
+                register: (container, options) => {
+                    return registerApiRequestStackInOneContainer(container, stackConfig, options);
+                }
             });
 
             // ── Storage + identity provider (variant-supplied) ─────────

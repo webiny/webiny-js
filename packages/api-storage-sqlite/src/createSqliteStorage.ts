@@ -3,41 +3,55 @@ import type { Container } from "@webiny/di";
 import { RequestStorage } from "@webiny/api-core";
 import {
     ApiCoreSqlFeature,
+    createSqlRequestStorage,
+    createSqlTenantStorageBackend,
+    registerTenantStorageBackend,
     runSchemaSetupSteps,
     setSqlServiceManifestLoader,
     SqlConnectionFeature,
     SqlSchemaConfig,
     SqlSchemaSetupRunner,
-    type SqlStorage
+    type SqlStorage,
+    type SqlStorageIdentityParams
 } from "@webiny/api-core-sql";
+import {
+    createDefaultTenantStorageBackend,
+    TenantStorageId,
+    type TenantStorageBackend
+} from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { HeadlessCmsSqlFeature } from "@webiny/api-headless-cms-sql";
 import { AcoSqlFeature } from "@webiny/api-aco-sql";
 import { AuditLogsSqlFeature } from "@webiny/api-audit-logs-sql";
 import { WebsocketsSqlFeature } from "@webiny/api-websockets-sql";
 
-export interface CreateSqliteStorageParams {
+export interface CreateSqliteStorageParams extends SqlStorageIdentityParams {
     /** The connection: `createSqliteConnection()`. */
     knex: Knex;
     tableNamePrefix?: string;
 }
 
+/** The storage's family, as `TenantStorages` lists it. */
+const SQLITE_STORAGE_TYPE = "sqlite";
+const SQLITE_STORAGE_LABEL = "SQLite";
+
 /*
- * The storages of a request: SQL core (tenancy, security, users, key-value store), the SQL CMS, ACO
- * folder-level permissions, audit logs and the websocket connection registry. The SQL CMS has no
- * settings, so it is part of the storage rather than a module the project adds. Each runs on the
- * connection and table settings in the root.
+ * The storage's parts of a tenant scope: SQL core (tenancy, security, users, key-value store), the
+ * SQL CMS, ACO folder-level permissions, audit logs and the websocket connection registry. The SQL
+ * CMS has no settings, so it is part of the storage rather than a module the project adds. Each runs
+ * on the scope's connection and table settings: the root's for the default storage, the scope's own
+ * for an extra one.
  */
-const SqliteRequestStorage: RequestStorage.Interface = {
-    register(container) {
-        ApiCoreSqlFeature.register(container);
-        HeadlessCmsSqlFeature.register(container, {
-            tableNamePrefix: container.resolve(SqlSchemaConfig).tableNamePrefix
-        });
-        AcoSqlFeature.register(container);
-        AuditLogsSqlFeature.register(container);
-        WebsocketsSqlFeature.register(container);
-    }
+const registerSqliteParts = (container: Container): void => {
+    ApiCoreSqlFeature.register(container);
+    HeadlessCmsSqlFeature.register(container, {
+        tableNamePrefix: container.resolve(SqlSchemaConfig).tableNamePrefix
+    });
+    AcoSqlFeature.register(container);
+    AuditLogsSqlFeature.register(container);
+    WebsocketsSqlFeature.register(container);
 };
+
+const SqliteRequestStorage: RequestStorage.Interface = createSqlRequestStorage(registerSqliteParts);
 
 /** Whether the storage's schema is set up. Shared by the storage's root settings and its runner. */
 interface SchemaState {
@@ -55,7 +69,10 @@ class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
         private readonly root: Container,
         private readonly knex: Knex,
         private readonly tableNamePrefix: string | undefined,
-        private readonly state: SchemaState
+        private readonly state: SchemaState,
+        public readonly storage: string,
+        /** An extra storage's backend on the setup's connection; none for the default storage. */
+        private readonly backendOn?: (knex: Knex) => TenantStorageBackend.Interface
     ) {}
 
     public async run(params: SqlSchemaSetupRunner.RunParams): Promise<string[]> {
@@ -65,7 +82,8 @@ class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
                 root: this.root,
                 knex: trx,
                 tableNamePrefix: this.tableNamePrefix,
-                request: params.request
+                request: params.request,
+                backend: this.backendOn?.(trx)
             });
         });
         this.state.managed = true;
@@ -74,21 +92,37 @@ class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
 }
 
 class SqliteStorage implements SqlStorage {
+    public readonly id: string;
     public readonly knex: Knex;
+    private readonly storageId: TenantStorageId;
     public readonly tableNamePrefix?: string;
+    private readonly label: string;
+    private readonly retired: boolean;
     private readonly state: SchemaState = { managed: false };
 
     public constructor(params: CreateSqliteStorageParams) {
+        this.storageId = TenantStorageId.from(params.id);
+        this.id = this.storageId.toString();
+        this.label = params.label ?? SQLITE_STORAGE_LABEL;
+        this.retired = params.retired === true;
         this.knex = params.knex;
         this.tableNamePrefix = params.tableNamePrefix;
     }
 
+    public register(container: Container): void {
+        if (this.storageId.isDefault()) {
+            this.registerAsDefault(container);
+            return;
+        }
+        this.registerAsExtra(container);
+    }
+
     /*
      * The root gets the connection and its settings, the schema setup runner, and service discovery
-     * reads the manifests on the connection. Every storage is registered per request, by
-     * `SqliteRequestStorage`.
+     * reads the manifests on the connection. Every storage is registered per scope, by
+     * `SqliteRequestStorage`, which the default storage's backend registers.
      */
-    public register(container: Container): void {
+    private registerAsDefault(container: Container): void {
         SqlConnectionFeature.register(container, {
             knex: this.knex,
             tableNamePrefix: this.tableNamePrefix,
@@ -100,18 +134,64 @@ class SqliteStorage implements SqlStorage {
             schemaManaged: () => this.state.managed
         });
         container.registerInstance(RequestStorage, SqliteRequestStorage);
+        registerTenantStorageBackend(
+            container,
+            createDefaultTenantStorageBackend({ type: SQLITE_STORAGE_TYPE, label: this.label })
+        );
         container.registerInstance(
             SqlSchemaSetupRunner,
-            new SqliteSchemaSetupRunner(container, this.knex, this.tableNamePrefix, this.state)
+            new SqliteSchemaSetupRunner(
+                container,
+                this.knex,
+                this.tableNamePrefix,
+                this.state,
+                this.id
+            )
         );
+    }
+
+    /*
+     * The root gets only the storage's backend and its schema setup runner: the connection is
+     * registered in each scope on the storage, never in the root, where it would replace the default
+     * storage's. Service discovery stays on the default storage.
+     */
+    private registerAsExtra(container: Container): void {
+        registerTenantStorageBackend(
+            container,
+            this.backendOn(this.knex, () => this.state.managed)
+        );
+        container.registerInstance(
+            SqlSchemaSetupRunner,
+            new SqliteSchemaSetupRunner(
+                container,
+                this.knex,
+                this.tableNamePrefix,
+                this.state,
+                this.id,
+                // The setup's connection is a transaction: nothing is set up yet.
+                knex => this.backendOn(knex, () => false)
+            )
+        );
+    }
+
+    private backendOn(knex: Knex, schemaManaged: () => boolean): TenantStorageBackend.Interface {
+        return createSqlTenantStorageBackend({
+            id: this.id,
+            label: this.label,
+            type: SQLITE_STORAGE_TYPE,
+            retired: this.retired,
+            connection: { knex, tableNamePrefix: this.tableNamePrefix, schemaManaged },
+            registerParts: registerSqliteParts
+        });
     }
 }
 
 /**
  * The SQLite storage of the Webiny API, for the standalone server with `<Infra.Sqlite>`. It reads no
- * build params and takes no settings beyond its table prefix. In the root it registers only the
- * connection and its settings, and its `SqlSchemaSetupRunner`; its storages register in each
- * request's container (`RequestStorage`).
+ * build params and takes no settings beyond its table prefix and, for an extra storage, its id. As
+ * the default storage, it registers in the root only the connection and its settings, and its
+ * `SqlSchemaSetupRunner`; its storages register in each tenant scope (`RequestStorage`). As an extra
+ * storage, see `SqlStorage.register`.
  */
 export function createSqliteStorage(params: CreateSqliteStorageParams): SqlStorage {
     return new SqliteStorage(params);

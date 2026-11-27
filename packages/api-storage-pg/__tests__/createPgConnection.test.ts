@@ -47,6 +47,36 @@ describe("createPgConnection", () => {
         }
     };
 
+    it("reads an extra storage's settings from its own env, never the default storage's", () => {
+        // The default storage's settings, in the process env.
+        vi.stubEnv("WEBINY_PG_CONNECTION_STRING", "postgres://u:p@default.local:5432/webiny");
+        vi.stubEnv("WEBINY_PG_SSL", "true");
+
+        const extra = create({
+            env: {
+                WEBINY_PG_HOST: "extra.local",
+                WEBINY_PG_PORT: "6543",
+                WEBINY_PG_USER: "extra",
+                WEBINY_PG_PASSWORD: "extra-pw",
+                WEBINY_PG_DATABASE: "tenants"
+            }
+        });
+        const connection = connectionOf(extra);
+        expect(connection).toMatchObject({
+            host: "extra.local",
+            port: 6543,
+            user: "extra",
+            database: "tenants"
+        });
+        expect(connection.connectionString).toBeUndefined();
+        expect(connection.ssl).toBeUndefined();
+
+        // With an empty env, only the explicit options: nothing falls back to the default's.
+        expect(() => create({ env: {}, host: "only-host.local" })).toThrow(
+            "Postgres port is not set"
+        );
+    });
+
     it("accepts a connection string on its own", () => {
         clearPgEnv();
         vi.stubEnv("WEBINY_PG_CONNECTION_STRING", "postgres://u:p@db.local:5432/webiny");

@@ -8,6 +8,7 @@ import { TenantScopeRegistration } from "@webiny/api-core/features/tenancy/Tenan
 import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { DEFAULT_TENANT_STORAGE } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { createDefaultTenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { AcoHcmsFeature } from "@webiny/api-headless-cms-aco";
@@ -113,31 +114,41 @@ export async function registerApiRequestStack(
     });
 }
 
+export interface RegisterApiRequestStackInOneContainerOptions {
+    /** The storage's backend to register. Default: the default storage's. */
+    backend?: TenantStorageBackend.Interface;
+}
+
 /**
  * Registers the request stack in ONE container: the tenant-neutral part and a tenant scope's part on
- * the default storage. For work outside a request that needs everything a request has, without a
- * tenant: the SQL schema setup, which sets up the tables of exactly the storages and modules the API
- * runs.
+ * the default storage, or on the storage of `options.backend`. For work outside a request that needs
+ * everything a request has, without a tenant: the SQL schema setup, which sets up the tables of
+ * exactly the storages and modules the API runs, once per storage.
  *
  * The container is its own `RequestContainer`, as a request's is: services built while it
  * registers (`TenantContext`, through `TenantScopes`) depend on it.
  */
 export async function registerApiRequestStackInOneContainer(
     container: Container,
-    config: RegisterApiRequestStackConfig
+    config: RegisterApiRequestStackConfig,
+    options: RegisterApiRequestStackInOneContainerOptions = {}
 ): Promise<void> {
     container.registerInstance(RequestContainer, container);
     await registerApiRequestStack(container, config);
 
     // A tenant scope gets its storage from `TenantScopes`; this container is none, so it registers
-    // the default storage's itself, before any feature.
-    const [storages] = container.resolveAll(TenantStorages);
-    const declared = storages?.getBackend(DEFAULT_TENANT_STORAGE);
-    const backend = declared ?? createDefaultTenantStorageBackend();
+    // the storage's itself, before any feature.
+    const backend = options.backend ?? getDefaultBackend(container);
     await backend.registerScope(container);
 
     await registerApiTenantScope(container, config);
 }
+
+const getDefaultBackend = (container: Container): TenantStorageBackend.Interface => {
+    const [storages] = container.resolveAll(TenantStorages);
+    const declared = storages?.getBackend(DEFAULT_TENANT_STORAGE);
+    return declared ?? createDefaultTenantStorageBackend();
+};
 
 /**
  * Registers a tenant scope's part of the request stack: every domain feature + the GraphQL engine,

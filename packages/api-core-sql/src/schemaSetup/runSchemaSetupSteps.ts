@@ -1,6 +1,7 @@
 import type { Knex } from "knex";
 import type { Container } from "@webiny/feature/api";
 import { SqlConnectionFeature } from "~/connection/SqlConnectionFeature.js";
+import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/abstractions.js";
 import { SqlSchemaSetup, type ISqlSchemaSetupRequest } from "./abstractions.js";
 
 export interface RequiredSqlSchemaSetup {
@@ -20,6 +21,11 @@ export interface RunSchemaSetupStepsParams {
     request: ISqlSchemaSetupRequest;
     /** Steps the storage can't run without (a module the project must add). */
     required?: RequiredSqlSchemaSetup[];
+    /**
+     * An extra storage's backend, bound to the setup's connection: the request registers it instead
+     * of the default storage's, so the setup creates the tables of the parts a scope on it has.
+     */
+    backend?: TenantStorageBackend.Interface;
 }
 
 /**
@@ -36,11 +42,15 @@ export interface RunSchemaSetupStepsParams {
  * names of the steps it ran, in order.
  */
 export async function runSchemaSetupSteps(params: RunSchemaSetupStepsParams): Promise<string[]> {
-    const { root, knex, tableNamePrefix, request, required = [] } = params;
+    const { root, knex, tableNamePrefix, request, required = [], backend } = params;
 
     const container = root.createChildContainer();
     SqlConnectionFeature.register(container, { knex, tableNamePrefix, schemaManaged: false });
-    await request.register(container);
+    if (backend) {
+        await request.register(container, { backend });
+    } else {
+        await request.register(container);
+    }
 
     const steps = resolveSteps(container, required);
     for (const step of required) {
