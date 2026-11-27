@@ -6,10 +6,12 @@ import { writeErrorResponse } from "./writeErrorResponse.js";
 import type { InFlightRequests } from "./InFlightRequests.js";
 
 /**
- * How long an idle keep-alive connection stays open. Above the 60 s idle timeout of an AWS
- * Application Load Balancer, the most common proxy in front of a standalone API: a proxy that keeps
- * a connection longer than the server does can send a request down it just as the server closes it,
- * and answers 502 without the request ever reaching the API. Node's default is 5 s.
+ * How long an idle keep-alive connection stays open. A proxy in front of the server reuses its
+ * idle connections; if it keeps one longer than the server does, it can send a request down it just
+ * as the server closes it, and answers 502 without the request ever reaching the API. Node's default
+ * is 5 s (6 s with Node 24's `keepAliveTimeoutBuffer`), below most proxies' idle timeouts; 65 s is
+ * above the common 60 s (AWS Application Load Balancer, nginx `keepalive_timeout` in an `upstream`). A proxy that keeps
+ * connections longer needs the caller to pass a higher value.
  */
 export const DEFAULT_KEEP_ALIVE_TIMEOUT_MS = 65_000;
 
@@ -37,10 +39,9 @@ export function createNodeHttpServer(
         // already handled inside `handleRequest`. An unhandled rejection here would end the process.
         void handleRequest(app, req, res);
     });
+    // `headersTimeout` stays at Node's default: its clock starts when a request begins, not while the
+    // connection is idle, so it doesn't need to grow with the keep-alive timeout.
     server.keepAliveTimeout = options.keepAliveTimeoutMs ?? DEFAULT_KEEP_ALIVE_TIMEOUT_MS;
-    // Above the keep-alive timeout, so a request on a reused connection is never cut off while its
-    // headers are still arriving.
-    server.headersTimeout = server.keepAliveTimeout + 1_000;
     return server;
 }
 

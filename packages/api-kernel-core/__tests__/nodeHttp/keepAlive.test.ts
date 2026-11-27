@@ -3,7 +3,8 @@ import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { HttpRouteDefinition, HttpRouteHandler } from "~/index.js";
+import { HttpRouteDefinition } from "~/index.js";
+import { HttpRouteHandler } from "~/index.js";
 import type { IHttpResponse } from "~/index.js";
 import { createServerHandler } from "~/nodeHttp/createServerHandler.js";
 import { NodeHttpFeature } from "~/nodeHttp/features/NodeHttpFeature.js";
@@ -27,15 +28,17 @@ afterEach(async () => {
     }
 });
 
+const pingRoute: HttpRouteDefinition.Interface = {
+    method: "GET",
+    path: "/ping",
+    handler: PingRoute
+};
+
 const startServer = async (keepAliveTimeoutMs?: number) => {
     const server = await createServerHandler({
         root: container => {
             NodeHttpFeature.register(container);
-            container.registerInstance(HttpRouteDefinition, {
-                method: "GET",
-                path: "/ping",
-                handler: PingRoute
-            } as HttpRouteDefinition.Interface);
+            container.registerInstance(HttpRouteDefinition, pingRoute);
         },
         keepAliveTimeoutMs
     });
@@ -89,19 +92,22 @@ describe("keep-alive", () => {
         const port = await startServer();
         const connection = await connect(port);
 
-        expect(await connection.ping()).toContain("HTTP/1.1 200");
+        const first = await connection.ping();
+        expect(first).toContain("HTTP/1.1 200");
         // A load balancer reuses an idle connection for up to 60 s (AWS ALB).
         await wait(8_000);
 
         expect(connection.state.closed).toBe(false);
-        expect(await connection.ping()).toContain("HTTP/1.1 200");
+        const second = await connection.ping();
+        expect(second).toContain("HTTP/1.1 200");
     }, 20_000);
 
     it("closes an idle connection after keepAliveTimeoutMs when it is set", async () => {
         const port = await startServer(200);
         const connection = await connect(port);
 
-        expect(await connection.ping()).toContain("HTTP/1.1 200");
+        const response = await connection.ping();
+        expect(response).toContain("HTTP/1.1 200");
         await wait(2_500);
 
         expect(connection.state.closed).toBe(true);

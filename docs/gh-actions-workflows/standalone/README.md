@@ -68,6 +68,10 @@ encrypted data unreadable; changing the pepper stops every existing password fro
   websocket messages between API processes. Required when more than one API process runs: without
   it, a message reaches only the browsers connected to the process that sent it. One process needs
   nothing.
+- `WEBINY_KEEP_ALIVE_TIMEOUT_MS` (optional, default 65000) — how long an idle HTTP connection stays
+  open. Set it above the idle timeout of the load balancer or proxy in front of the API; below it,
+  the proxy now and then reuses a connection the API is closing and answers 502. The default is
+  above the 60 s of an AWS Application Load Balancer.
 
 The API refuses to start, and names the variables, when a required one is missing or blank. No
 secret is baked into the image: the values in `webiny.config.tsx` are only used by `webiny watch` and
