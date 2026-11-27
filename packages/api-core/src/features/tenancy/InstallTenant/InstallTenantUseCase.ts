@@ -91,15 +91,14 @@ class InstallTenantUseCaseImpl implements UseCaseAbstraction.Interface {
     /** The storage of the new tenant's scope is reachable and set up; the error when it isn't. */
     private async checkStorage(scope: TenantScope.Interface): Promise<InstallTenantError | null> {
         for (const readiness of scope.resolveAll(TenantStorageReadiness)) {
-            try {
-                await readiness.check();
-            } catch (error) {
-                const reason = error instanceof Error ? error.message : String(error);
+            const result = await readiness.check();
+            if (result.isFail()) {
+                const error = result.error;
                 return new InstallTenantError({
-                    reason: `Storage "${scope.storage}" can't take the tenant: ${reason}`,
+                    reason: `Storage "${scope.storage}" can't take the tenant: ${error.message}`,
                     failedApp: STORAGE_CHECK,
                     installedApps: [],
-                    cause: error instanceof Error ? error : undefined
+                    cause: error
                 });
             }
         }

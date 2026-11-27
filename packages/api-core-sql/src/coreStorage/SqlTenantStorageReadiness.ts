@@ -1,5 +1,9 @@
 // A deep import: the package root pulls in all of api-core.
-import { TenantStorageReadiness } from "@webiny/api-core/features/tenancy/TenantStorageReadiness/index.js";
+import {
+    TenantStorageNotReadyError,
+    TenantStorageReadiness
+} from "@webiny/api-core/features/tenancy/TenantStorageReadiness/index.js";
+import { Result } from "@webiny/feature/api";
 import { KnexClient } from "~/feature/KnexClient/index.js";
 import { SqlSchemaConfig } from "~/schemaConfig/index.js";
 
@@ -17,24 +21,46 @@ class SqlTenantStorageReadinessImpl implements TenantStorageReadiness.Interface 
         private schemaConfig: SqlSchemaConfig.Interface | undefined
     ) {}
 
-    async check(): Promise<void> {
+    async check(): Promise<Result<void, TenantStorageNotReadyError>> {
         const knex = this.knexClient.client;
         try {
             await knex.raw("SELECT 1");
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            throw new Error(`the database is not reachable (${reason}).`);
+            return Result.fail(
+                TenantStorageNotReadyError.unreachable(
+                    `the database is not reachable (${messageOf(error)}).`
+                )
+            );
         }
 
         if (!this.schemaConfig?.isManaged()) {
-            return;
+            return Result.ok();
         }
         const prefix = this.schemaConfig.tableNamePrefix;
         const table = prefix ? `${prefix}_${ROLES_TABLE}` : ROLES_TABLE;
-        if (!(await knex.schema.hasTable(table))) {
-            throw new Error(`its schema is not set up (table "${table}" is missing).`);
+        let hasTable: boolean;
+        try {
+            hasTable = await knex.schema.hasTable(table);
+        } catch (error) {
+            return Result.fail(
+                TenantStorageNotReadyError.unreachable(
+                    `the database is not reachable (${messageOf(error)}).`
+                )
+            );
         }
+        if (!hasTable) {
+            return Result.fail(
+                TenantStorageNotReadyError.notSetUp(
+                    `its schema is not set up (table "${table}" is missing).`
+                )
+            );
+        }
+        return Result.ok();
     }
+}
+
+function messageOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
 }
 
 export const SqlTenantStorageReadiness = TenantStorageReadiness.createImplementation({

@@ -1,3 +1,5 @@
+import { RootTenantId } from "@webiny/api-core/features/tenancy/TenantStorages/RootTenantId.js";
+
 export interface TenantValues {
     name: string;
     description: string;
@@ -31,17 +33,15 @@ export interface TenantDto {
     values: TenantValues;
 }
 
-const ROOT_TENANT_ID = "root";
-
 export const rootTenantDto: TenantDto = {
-    id: ROOT_TENANT_ID,
+    id: RootTenantId.VALUE,
     values: {
         name: "Root",
         isInstalled: true,
         description: "Platform Root",
         status: "enabled",
         parent: null,
-        path: ROOT_TENANT_ID,
+        path: RootTenantId.VALUE,
         extensions: {}
     }
 };
@@ -63,9 +63,9 @@ export class Tenant {
 
     /** The tenant that created this one (root for an entry created before parents were recorded). */
     get parent(): string | null {
-        if (this.dto.id === ROOT_TENANT_ID) {
+        if (RootTenantId.isRoot(this.dto.id)) {
             return null;
         }
-        return this.dto.values.parent || ROOT_TENANT_ID;
+        return RootTenantId.orRoot(this.dto.values.parent);
     }
 }

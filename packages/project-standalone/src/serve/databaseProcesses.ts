@@ -22,7 +22,11 @@ export interface DatabaseProcesses {
  * only go into `WEBINY_TENANT_STORAGES`.
  */
 export const createDatabaseProcesses = (database: StandaloneDatabase): DatabaseProcesses => {
-    const ports = new PglitePorts();
+    const pglites = [
+        ...(database.pglite ? [database.pglite] : []),
+        ...database.tenantStorages.flatMap(storage => (storage.pglite ? [storage.pglite] : []))
+    ];
+    const ports = new PglitePorts(pglites);
     const specs: IServerProcessSpec[] = [];
     const readies: Promise<void>[] = [];
 

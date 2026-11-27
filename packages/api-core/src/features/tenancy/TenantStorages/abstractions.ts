@@ -1,8 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 
-/** The id of the deploy's own storage: the one root runs on, and every tenant with no `settings.storage`. */
-export const DEFAULT_TENANT_STORAGE = "default";
+export { DEFAULT_TENANT_STORAGE } from "./DefaultTenantStorage.js";
 
 /** A storage tenants can run on, as the deploy declares it. */
 export interface ITenantStorageDescriptor {

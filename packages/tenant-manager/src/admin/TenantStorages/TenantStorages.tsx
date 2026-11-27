@@ -1,23 +1,15 @@
 import React from "react";
-import { AdminConfig, RegisterFeature, useFeatureFlags } from "@webiny/app-admin";
+import { AdminConfig, RegisterFeature } from "@webiny/app-admin";
 import { ContentEntryListConfig } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
-import { PER_TENANT_STORAGE_FLAG, TENANT_MODEL_ID } from "~/shared/constants.js";
+import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { TenantStoragesFeature } from "./feature.js";
 import { TenantStoragePickerRenderer } from "./TenantStoragePickerRenderer.js";
 import { TENANT_STORAGE_FORM_RENDERER } from "./TenantStorageCmsRenderer.js";
 import { TenantStorageCell } from "./TenantStorageCell.js";
 import { RootTenantStorage } from "./RootTenantStorage.js";
+import { WithPerTenantStorage } from "./WithPerTenantStorage.js";
 
 const { Browser } = ContentEntryListConfig;
-
-/** Renders its children only with `perTenantStorage` on. */
-const WithPerTenantStorage = ({ children }: { children: React.ReactNode }) => {
-    const featureFlags = useFeatureFlags();
-    if (!featureFlags.isEnabled(PER_TENANT_STORAGE_FLAG)) {
-        return null;
-    }
-    return <>{children}</>;
-};
 
 /**
  * Root's Tenant Manager, with `perTenantStorage` on: the storage picker on the Tenant form, the

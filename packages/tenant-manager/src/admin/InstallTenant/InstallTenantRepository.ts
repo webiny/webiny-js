@@ -3,7 +3,10 @@ import {
     InstallTenantGateway
 } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
+import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
+import { TenantInstallStorage } from "~/shared/TenantInstallStorage.js";
+import type { TenantValues } from "~/shared/Tenant.js";
 import { TenantStoragesRepository } from "~/admin/TenantStorages/abstractions.js";
 
 class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -18,18 +21,44 @@ class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
         await this.gateway.installTenant(tenantId);
 
         const cache = this.cacheProvider.get(TENANT_MODEL_ID);
+        const entries = cache.getItems();
         cache.updateItems(item => {
-            if (item.entryId === tenantId) {
-                return {
-                    ...item,
-                    values: { ...item.values, status: "enabled", isInstalled: true }
+            if (item.entryId !== tenantId) {
+                return item;
+            }
+            const values: CmsContentEntry["values"] = {
+                ...item.values,
+                status: "enabled",
+                isInstalled: true
+            };
+            if (this.tenantStorages) {
+                // What the install wrote to the entry, so the Storage column shows it.
+                values.extensions = {
+                    ...item.values.extensions,
+                    storage: this.installedStorageOf(item, entries)
                 };
             }
-            return item;
+            return { ...item, values };
         });
+    }
 
-        // The Storage column shows the new tenant's storage from its core record.
-        void this.tenantStorages?.reload();
+    /**
+     * The storage the install put the tenant on (see `TenantInstallStorage`). When its creator isn't
+     * in the list, the entry keeps its value until the list loads again.
+     */
+    private installedStorageOf(entry: CmsContentEntry, entries: CmsContentEntry[]): string | null {
+        const values = entry.values as TenantValues;
+        if (TenantInstallStorage.isPickedOnEntry(values.parent)) {
+            return TenantInstallStorage.from(values).toString();
+        }
+        const creator = entries.find(item => item.entryId === values.parent);
+        if (!creator) {
+            return values.extensions?.storage ?? null;
+        }
+        return TenantInstallStorage.from(
+            values,
+            (creator.values as TenantValues).extensions?.storage
+        ).toString();
     }
 }
 

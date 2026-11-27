@@ -34,11 +34,19 @@ export const pickPglitePort = async (
 /**
  * The ports of one session's PGlite databases (the default storage's and each extra one's). They
  * start at the same time, and a port is free until its database binds it, so ports are picked one
- * at a time, each skipping those picked before it.
+ * at a time, each skipping those picked before it. The ports the session's databases are configured
+ * with are set aside from the start, so an automatic pick never takes one a database started later
+ * is configured to bind.
  */
 export class PglitePorts {
-    private readonly taken = new Set<number>();
+    private readonly taken: Set<number>;
     private queue: Promise<unknown> = Promise.resolve();
+
+    public constructor(configured: readonly ResolvedPglite[] = []) {
+        this.taken = new Set(
+            configured.map(pglite => pglite.port).filter((port): port is number => port !== null)
+        );
+    }
 
     public pick(pglite: ResolvedPglite): Promise<number> {
         const next = this.queue.then(async () => {

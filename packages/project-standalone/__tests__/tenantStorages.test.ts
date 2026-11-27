@@ -106,11 +106,7 @@ describe("standalone tenant storages", () => {
             [{ id: "PG_EU", label: "P" }],
             '<Infra.TenantStorage.Pglite id="PG_EU"> has the id "PG_EU", which isn\'t a lowercase slug'
         ],
-        [
-            "an id with a trailing dash",
-            [{ id: "pg-", label: "P" }],
-            "which isn't a lowercase slug"
-        ]
+        ["an id with a trailing dash", [{ id: "pg-", label: "P" }], "which isn't a lowercase slug"]
     ])("refuses %s", async (_, storages, message) => {
         const config = configWith({
             ...sqlite,
@@ -122,7 +118,9 @@ describe("standalone tenant storages", () => {
     it("refuses two storages with one id, also across components", async () => {
         const config = configWith({
             ...sqlite,
-            "Infra/TenantStorage/Postgres": [{ params: { id: "tenants", label: "A", ...pgServer } }],
+            "Infra/TenantStorage/Postgres": [
+                { params: { id: "tenants", label: "A", ...pgServer } }
+            ],
             "Infra/TenantStorage/Pglite": [{ params: { id: "tenants", label: "B" } }]
         });
         await expect(getStandaloneDatabase(config as any)).rejects.toThrow(
@@ -178,9 +176,7 @@ describe("standalone tenant storages", () => {
         );
         expect(entry).toContain('storages: createPgTenantStorages({ ids: ["pg-eu"] })');
         // The default storage stays SQLite.
-        expect(entry).toContain(
-            "storage: createSqliteStorage({ knex: createSqliteConnection() })"
-        );
+        expect(entry).toContain("storage: createSqliteStorage({ knex: createSqliteConnection() })");
 
         // A SQLite build with a Postgres storage needs both drivers.
         expect(getUnusedDbDriver(database)).toBeNull();

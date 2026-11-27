@@ -1,4 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { TenantStorageNotReadyError } from "./errors.js";
 
 /**
  * Whether a tenant scope's storage can take a new tenant's data: it is reachable, and its schema is
@@ -10,8 +12,8 @@ import { createAbstraction } from "@webiny/feature/api";
  * of an installer.
  */
 export interface ITenantStorageReadiness {
-    /** Throws, with a message that names what is wrong, when the storage can't be used. */
-    check(): Promise<void>;
+    /** Fails with a `TenantStorageNotReadyError` that names what is wrong when the storage can't be used. */
+    check(): Promise<Result<void, TenantStorageNotReadyError>>;
 }
 
 export const TenantStorageReadiness = createAbstraction<ITenantStorageReadiness>(
@@ -20,4 +22,5 @@ export const TenantStorageReadiness = createAbstraction<ITenantStorageReadiness>
 
 export namespace TenantStorageReadiness {
     export type Interface = ITenantStorageReadiness;
+    export type Error = TenantStorageNotReadyError;
 }

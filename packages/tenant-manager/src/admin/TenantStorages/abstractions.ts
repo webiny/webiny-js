@@ -1,25 +1,18 @@
 import { createAbstraction } from "@webiny/feature/admin";
 
-/** A storage a new tenant can be placed on. */
+/** A storage of the deploy. */
 export interface TenantStorageOption {
     id: string;
     label: string;
     type: string;
     isDefault: boolean;
-}
-
-/** The storage a tenant runs on, from its core record. */
-export interface TenantStorageOfTenant {
-    tenantId: string;
-    storageId: string;
-    storageLabel: string;
+    /** Its tenants keep running on it; no new tenant can be placed on it. */
+    retired: boolean;
 }
 
 export interface TenantStoragesData {
-    /** The default storage first, then the declared ones. No retired storage. */
+    /** The default storage first, then the declared ones, retired ones included. */
     storages: TenantStorageOption[];
-    /** Every tenant's storage, root's included. */
-    tenants: TenantStorageOfTenant[];
 }
 
 // Gateway
@@ -35,22 +28,18 @@ export namespace TenantStoragesGateway {
 }
 
 // Repository
-/**
- * The storages, loaded once and shared by the picker and the Storage column. `reload()` after a
- * tenant is installed, so the column shows its storage.
- */
+/** The storages, loaded once and shared by the picker and the Storage column. */
 export interface ITenantStoragesRepository {
     getData(): TenantStoragesData | undefined;
     getError(): Error | undefined;
     isLoading(): boolean;
     /** Loads the storages, once; later calls wait for the same load. */
     load(): Promise<void>;
-    /** Loads them again, when they were loaded before. */
-    reload(): Promise<void>;
 }
 
-export const TenantStoragesRepository =
-    createAbstraction<ITenantStoragesRepository>("TenantStoragesRepository");
+export const TenantStoragesRepository = createAbstraction<ITenantStoragesRepository>(
+    "TenantStoragesRepository"
+);
 
 export namespace TenantStoragesRepository {
     export type Interface = ITenantStoragesRepository;
@@ -75,9 +64,21 @@ export interface IStoragePickerPresenter {
     init(): void;
     /**
      * What the picker shows for a field value. A new entry has none: it gets the default storage.
-     * A value it doesn't offer (a retired storage, on an installed tenant) is shown as it is.
+     * A value it doesn't offer (a retired storage, on an installed tenant) is still named.
      */
     labelOf(value: string | null | undefined): string;
+    /**
+     * The options for a field value: the storages a new tenant can go on, plus the field's own
+     * storage when it isn't one of them (a retired storage, on an installed tenant).
+     */
+    optionsFor(value: unknown): IStoragePickerOption[];
+    /** The option the picker shows as selected: the field's storage, else the default one. */
+    selectedValue(value: unknown): string;
+    /**
+     * The storage to set on a field that has none yet (a new tenant starts on the default storage),
+     * or `null` when there's nothing to set: it has one, it's disabled, or the storages aren't loaded.
+     */
+    valueToPreselect(value: unknown, disabled?: boolean): string | null;
 }
 
 export const StoragePickerPresenter =
@@ -86,6 +87,7 @@ export const StoragePickerPresenter =
 export namespace StoragePickerPresenter {
     export type Interface = IStoragePickerPresenter;
     export type ViewModel = IStoragePickerVm;
+    export type Option = IStoragePickerOption;
 }
 
 // The Storage column, and root's line above the tenant list
@@ -93,18 +95,16 @@ export interface ITenantStorageListVm {
     loading: boolean;
     /** Root's storage: always the default one. */
     rootStorageLabel: string | null;
-    /** Each installed tenant's storage label, by tenant id. */
-    storageLabels: Record<string, string>;
 }
 
 export interface ITenantStorageListPresenter {
     vm: ITenantStorageListVm;
     init(): void;
     /**
-     * A tenant's storage: from its core record once installed. Before that, the storage its entry
-     * will be installed on (`pendingStorage`), or the default storage.
+     * A tenant's storage, from its entry's `extensions.storage`: the storage it was installed on
+     * (install writes it), or the one it will be installed on. None: the default storage.
      */
-    labelFor(tenantId: string, pendingStorage?: string | null): string;
+    labelFor(tenantId: string, storage?: string | null): string;
 }
 
 export const TenantStorageListPresenter = createAbstraction<ITenantStorageListPresenter>(

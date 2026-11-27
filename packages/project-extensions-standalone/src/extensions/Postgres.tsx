@@ -84,6 +84,14 @@ export const toPostgresConnectionEnv = (
         env.WEBINY_PG_SSL_CA = ssl.ca;
         env.WEBINY_PG_SSL_KEY = ssl.key;
         env.WEBINY_PG_SSL_CERT = ssl.cert;
+        // An object turns TLS on, as it does in node-postgres. With none of its fields set, the
+        // variables above carry nothing, so TLS is asked for on its own (the API reads the
+        // `WEBINY_PG_SSL_*` fields first and `WEBINY_PG_SSL` only without them).
+        const hasFields =
+            ssl.rejectUnauthorized !== undefined || Boolean(ssl.ca || ssl.key || ssl.cert);
+        if (!hasFields) {
+            env.WEBINY_PG_SSL = "true";
+        }
     }
 
     env.WEBINY_PG_CONNECTION_STRING = params.connectionString;

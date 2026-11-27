@@ -34,16 +34,8 @@ class TenantStoragesRepositoryImpl implements RepositoryAbstraction.Interface {
         return this.fetch();
     }
 
-    reload(): Promise<void> {
-        if (!this.data && !this.pending) {
-            // Nothing shows the storages yet: the first `load()` gets fresh ones.
-            return Promise.resolve();
-        }
-        return this.fetch(true);
-    }
-
-    private fetch(force = false): Promise<void> {
-        if (this.pending && !force) {
+    private fetch(): Promise<void> {
+        if (this.pending) {
             return this.pending;
         }
         this.loading = true;

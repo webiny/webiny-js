@@ -14,8 +14,10 @@ class StoragePickerPresenterImpl implements PresenterAbstraction.Interface {
         const defaultStorage = storages.find(storage => storage.isDefault);
         return {
             loading: this.repository.isLoading(),
-            // The API lists no retired storage: a new tenant can't be placed on one.
-            options: storages.map(storage => ({ value: storage.id, label: storage.label })),
+            // A new tenant can't be placed on a retired storage.
+            options: storages
+                .filter(storage => !storage.retired)
+                .map(storage => ({ value: storage.id, label: storage.label })),
             defaultValue: defaultStorage?.id ?? null,
             error: this.repository.getError()?.message ?? null
         };
@@ -26,13 +28,38 @@ class StoragePickerPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     labelOf(value: string | null | undefined): string {
-        const { options, defaultValue } = this.vm;
-        const id = value || defaultValue;
+        const id = value || this.vm.defaultValue;
         if (!id) {
             return "";
         }
-        return options.find(option => option.value === id)?.label ?? id;
+        const storages = this.repository.getData()?.storages ?? [];
+        return storages.find(storage => storage.id === id)?.label ?? id;
     }
+
+    optionsFor(value: unknown): PresenterAbstraction.Option[] {
+        const options = this.vm.options;
+        const storage = storageOf(value);
+        if (!storage || options.some(option => option.value === storage)) {
+            return options;
+        }
+        return [...options, { value: storage, label: this.labelOf(storage) }];
+    }
+
+    selectedValue(value: unknown): string {
+        return storageOf(value) ?? this.vm.defaultValue ?? "";
+    }
+
+    valueToPreselect(value: unknown, disabled?: boolean): string | null {
+        if (storageOf(value) || disabled) {
+            return null;
+        }
+        return this.vm.defaultValue;
+    }
+}
+
+/** The storage a field value names: a non-empty string. */
+function storageOf(value: unknown): string | null {
+    return typeof value === "string" && value ? value : null;
 }
 
 export const StoragePickerPresenter = PresenterAbstraction.createImplementation({

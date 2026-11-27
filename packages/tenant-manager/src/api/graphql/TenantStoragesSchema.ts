@@ -16,19 +16,13 @@ class TenantStoragesSchema implements GraphQLSchemaFactory.Interface {
                 label: String!
                 type: String!
                 isDefault: Boolean!
-            }
-
-            type TenantManagerTenantStorage {
-                tenantId: ID!
-                storageId: ID!
-                storageLabel: String!
+                # Its tenants keep running on it; no new tenant can be placed on it.
+                retired: Boolean!
             }
 
             type TenantManagerStorages {
-                # What a new tenant can be placed on: the default storage first, none retired.
+                # The default storage first, then the declared ones, retired ones included.
                 storages: [TenantManagerStorage!]!
-                # Every tenant's storage, from its core record.
-                tenants: [TenantManagerTenantStorage!]!
             }
 
             type TenantManagerStoragesResponse {

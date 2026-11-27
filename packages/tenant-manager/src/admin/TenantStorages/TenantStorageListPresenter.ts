@@ -3,8 +3,8 @@ import {
     TenantStorageListPresenter as PresenterAbstraction,
     TenantStoragesRepository
 } from "./abstractions.js";
-
-const ROOT_TENANT_ID = "root";
+import { RootTenantId } from "@webiny/api-core/features/tenancy/TenantStorages/RootTenantId.js";
+import { TenantStorageLabel } from "~/shared/TenantStorageLabel.js";
 
 class TenantStorageListPresenterImpl implements PresenterAbstraction.Interface {
     constructor(private repository: TenantStoragesRepository.Interface) {
@@ -12,16 +12,10 @@ class TenantStorageListPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     get vm(): PresenterAbstraction.ViewModel {
-        const data = this.repository.getData();
-        const storageLabels: Record<string, string> = {};
-        for (const tenant of data?.tenants ?? []) {
-            storageLabels[tenant.tenantId] = tenant.storageLabel;
-        }
         return {
             loading: this.repository.isLoading(),
             // Root always runs on the default storage, whatever its record says.
-            rootStorageLabel: data ? this.defaultLabel() : null,
-            storageLabels
+            rootStorageLabel: this.repository.getData() ? this.defaultLabel() : null
         };
     }
 
@@ -29,20 +23,20 @@ class TenantStorageListPresenterImpl implements PresenterAbstraction.Interface {
         void this.repository.load();
     }
 
-    labelFor(tenantId: string, pendingStorage?: string | null): string {
-        const { storageLabels } = this.vm;
-        if (tenantId === ROOT_TENANT_ID) {
+    labelFor(tenantId: string, storage?: string | null): string {
+        if (RootTenantId.isRoot(tenantId)) {
             return this.vm.rootStorageLabel ?? "";
         }
-        const installed = storageLabels[tenantId];
-        if (installed) {
-            return installed;
+        const data = this.repository.getData();
+        if (!data) {
+            return "";
         }
-        const storages = this.repository.getData()?.storages ?? [];
-        const pending = pendingStorage
-            ? storages.find(storage => storage.id === pendingStorage)
-            : undefined;
-        return pending?.label ?? pendingStorage ?? this.defaultLabel();
+        if (!storage) {
+            return this.defaultLabel();
+        }
+        const known = data.storages.find(item => item.id === storage);
+        // A storage the deploy no longer declares is named by its id.
+        return known?.label ?? TenantStorageLabel.notConfigured(storage).toString();
     }
 
     private defaultLabel(): string {

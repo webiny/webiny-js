@@ -17,17 +17,39 @@ import { StoragePickerPresenter as PickerImpl } from "~/admin/TenantStorages/Sto
 import { TenantStorageListPresenter as ListImpl } from "~/admin/TenantStorages/TenantStorageListPresenter.js";
 import { TenantStorageFormModifier } from "~/admin/TenantStorages/TenantStorageFormModifier.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
+import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
+import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
+import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
+import {
+    InstallTenantGateway,
+    InstallTenantRepository
+} from "~/admin/InstallTenant/abstractions.js";
+import { InstallTenantRepository as InstallRepositoryImpl } from "~/admin/InstallTenant/InstallTenantRepository.js";
 
-/** What `listStorages` answers: the API offers no retired storage, and reads tenants from core. */
+/** What `listStorages` answers: every storage of the deploy, the retired one flagged. */
 const firstAnswer: TenantStoragesData = {
     storages: [
-        { id: "default", label: "Default (SQLite)", type: "sqlite", isDefault: true },
-        { id: "local-pg", label: "Local Postgres", type: "postgres", isDefault: false }
-    ],
-    tenants: [
-        { tenantId: "root", storageId: "default", storageLabel: "Default (SQLite)" },
-        { tenantId: "acme", storageId: "local-pg", storageLabel: "Local Postgres" },
-        { tenantId: "legacy", storageId: "old-pg", storageLabel: "Old Postgres (retired)" }
+        {
+            id: "default",
+            label: "Default (SQLite)",
+            type: "sqlite",
+            isDefault: true,
+            retired: false
+        },
+        {
+            id: "local-pg",
+            label: "Local Postgres",
+            type: "postgres",
+            isDefault: false,
+            retired: false
+        },
+        {
+            id: "old-pg",
+            label: "Old Postgres (retired)",
+            type: "postgres",
+            isDefault: false,
+            retired: true
+        }
     ]
 };
 
@@ -56,7 +78,7 @@ const createStorages = (answers: TenantStoragesData[]) => {
 };
 
 describe("Tenant Manager — storage picker", () => {
-    it("preselects the default storage and offers the storages the API lists", async () => {
+    it("preselects the default storage and offers the storages that aren't retired", async () => {
         const { picker, repository } = createStorages([firstAnswer]);
 
         picker.init();
@@ -75,8 +97,41 @@ describe("Tenant Manager — storage picker", () => {
         // A new entry has no value yet: it shows the default storage.
         expect(picker.labelOf(null)).toBe("Default (SQLite)");
         expect(picker.labelOf("local-pg")).toBe("Local Postgres");
-        // An installed tenant on a storage no longer offered keeps its value.
-        expect(picker.labelOf("old-pg")).toBe("old-pg");
+        // An installed tenant on a storage no longer offered keeps its value, still named.
+        expect(picker.labelOf("old-pg")).toBe("Old Postgres (retired)");
+        expect(picker.labelOf("gone-pg")).toBe("gone-pg");
+    });
+
+    it("preselects the default storage only on a field that has none", async () => {
+        const { picker, repository } = createStorages([firstAnswer]);
+
+        // Nothing to preselect until the storages are loaded.
+        expect(picker.valueToPreselect(null)).toBeNull();
+        await repository.load();
+
+        expect(picker.valueToPreselect(null)).toBe("default");
+        expect(picker.valueToPreselect("")).toBe("default");
+        expect(picker.valueToPreselect("local-pg")).toBeNull();
+        expect(picker.valueToPreselect(null, true)).toBeNull();
+
+        expect(picker.selectedValue(null)).toBe("default");
+        expect(picker.selectedValue("local-pg")).toBe("local-pg");
+    });
+
+    it("offers a field's retired storage alongside the storages a new tenant can go on", async () => {
+        const { picker, repository } = createStorages([firstAnswer]);
+        await repository.load();
+
+        const offered = [
+            { value: "default", label: "Default (SQLite)" },
+            { value: "local-pg", label: "Local Postgres" }
+        ];
+        expect(picker.optionsFor(null)).toEqual(offered);
+        expect(picker.optionsFor("local-pg")).toEqual(offered);
+        expect(picker.optionsFor("old-pg")).toEqual([
+            ...offered,
+            { value: "old-pg", label: "Old Postgres (retired)" }
+        ]);
     });
 
     it("loads the storages once for the picker and the list", async () => {
@@ -112,48 +167,84 @@ describe("Tenant Manager — storage picker", () => {
 });
 
 describe("Tenant Manager — Storage column", () => {
-    it("shows each installed tenant's storage from core, and root on the default storage", async () => {
+    it("names each tenant's storage from its entry, and root on the default storage", async () => {
         const { list, repository } = createStorages([firstAnswer]);
 
         list.init();
+        expect(list.labelFor("acme", "local-pg")).toBe("");
         await repository.load();
 
         expect(list.vm.rootStorageLabel).toBe("Default (SQLite)");
         expect(list.labelFor("root")).toBe("Default (SQLite)");
-        // Core wins over what the entry says.
-        expect(list.labelFor("acme", "default")).toBe("Local Postgres");
-        expect(list.labelFor("legacy")).toBe("Old Postgres (retired)");
-    });
-
-    it("shows a tenant that isn't installed yet on the storage its entry chose", async () => {
-        const { list, repository } = createStorages([firstAnswer]);
-
-        list.init();
-        await repository.load();
-
-        expect(list.labelFor("new-one", "local-pg")).toBe("Local Postgres");
+        expect(list.labelFor("acme", "local-pg")).toBe("Local Postgres");
+        expect(list.labelFor("legacy", "old-pg")).toBe("Old Postgres (retired)");
+        expect(list.labelFor("lost", "gone-pg")).toBe("gone-pg (not configured)");
+        // No storage on the entry: the default storage.
         expect(list.labelFor("new-one", null)).toBe("Default (SQLite)");
     });
+});
 
-    it("shows a tenant's storage from core once it's installed", async () => {
-        const installed: TenantStoragesData = {
-            ...firstAnswer,
-            tenants: [
-                ...firstAnswer.tenants,
-                { tenantId: "new-one", storageId: "local-pg", storageLabel: "Local Postgres" }
-            ]
-        };
-        const { list, repository } = createStorages([firstAnswer, installed]);
+describe("Tenant Manager — installing a tenant", () => {
+    const entry = (entryId: string, values: Record<string, unknown>) =>
+        ({
+            id: `${entryId}#0001`,
+            entryId,
+            values: { isInstalled: false, ...values }
+        }) as unknown as CmsContentEntry;
 
-        list.init();
-        await repository.load();
-        expect(list.vm.storageLabels["new-one"]).toBeUndefined();
+    const install = async (tenantId: string, entries: CmsContentEntry[], withStorages = true) => {
+        const cache = new ListCache<CmsContentEntry>("entryId");
+        cache.setItems(entries);
+        const installed: string[] = [];
 
-        // What the install does once the tenant is installed.
-        await repository.reload();
+        const container = new Container();
+        container.registerInstance(InstallTenantGateway, {
+            installTenant: async (id: string) => {
+                installed.push(id);
+                return true;
+            }
+        });
+        container.registerInstance(ContentEntriesCacheProvider, { get: () => cache });
+        if (withStorages) {
+            const { repository } = createStorages([firstAnswer]);
+            container.registerInstance(TenantStoragesRepository, repository);
+        }
+        container.register(InstallRepositoryImpl);
 
-        expect(list.vm.storageLabels["new-one"]).toBe("Local Postgres");
-        expect(list.labelFor("new-one", "default")).toBe("Local Postgres");
+        await container.resolve(InstallTenantRepository).execute(tenantId);
+        return { installed, entry: cache.getItem(item => item.entryId === tenantId)! };
+    };
+
+    it("shows the installed tenant's storage on its entry, without loading the storages again", async () => {
+        const { installed, entry: acme } = await install("acme", [
+            entry("acme", { extensions: { storage: "local-pg" } }),
+            entry("other", { extensions: { storage: "default" } })
+        ]);
+
+        expect(installed).toEqual(["acme"]);
+        expect(acme.values).toMatchObject({
+            status: "enabled",
+            isInstalled: true,
+            extensions: { storage: "local-pg" }
+        });
+    });
+
+    it("shows root's tenant with no storage on the default one", async () => {
+        const { entry: acme } = await install("acme", [entry("acme", { extensions: {} })]);
+        expect(acme.values.extensions.storage).toBe("default");
+    });
+
+    it("shows a sub-tenant's tenant on its creator's storage", async () => {
+        const { entry: child } = await install("client-a-one", [
+            entry("client-a", { isInstalled: true, extensions: { storage: "local-pg" } }),
+            entry("client-a-one", { parent: "client-a", extensions: { storage: "default" } })
+        ]);
+        expect(child.values.extensions.storage).toBe("local-pg");
+    });
+
+    it("leaves the entry's storage alone without the storage picker", async () => {
+        const { entry: acme } = await install("acme", [entry("acme", { extensions: {} })], false);
+        expect(acme.values).toMatchObject({ isInstalled: true, extensions: {} });
     });
 });
 

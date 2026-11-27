@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { EntryId } from "@webiny/api-headless-cms/domain/contentEntry/EntryId.js";
 import { Tenant } from "~/shared/Tenant.js";
+import { TenantInstallStorage } from "~/shared/TenantInstallStorage.js";
 import {
     TenantCreationError,
     TenantInstallationError,
@@ -134,25 +135,25 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
     }
 
     /**
-     * The storage a new tenant goes on. Root picks it for the tenants it creates (the entry's
-     * `extensions.storage`, the default storage when there's none). A tenant created by any other
-     * tenant goes on its creator's storage, whatever its entry says: only root's admin has the
-     * picker. It must be declared, and not retired.
+     * The storage a new tenant goes on (see `TenantInstallStorage`). It must be declared, and not
+     * retired.
      */
     private async storageFor(
         tenant: Tenant,
         parent: string
     ): Promise<Result<Tenancy.TenantStorageId, TenantStorageNotAvailableError>> {
-        let storage: Tenancy.TenantStorageId;
-        if (Tenancy.RootTenantId.isRoot(parent)) {
-            storage = Tenancy.TenantStorageId.from(tenant.values.extensions?.storage);
-        } else {
+        let creatorStorage: string | undefined;
+        if (!TenantInstallStorage.isPickedOnEntry(parent)) {
             // An unknown parent fails the create; until then, the default storage.
             const creator = await this.coreGetTenantById.execute(parent);
-            storage = creator.isOk()
-                ? Tenancy.TenantStorageId.forTenant(creator.value)
-                : Tenancy.TenantStorageId.DEFAULT;
+            creatorStorage = creator.isOk()
+                ? Tenancy.TenantStorageId.forTenant(creator.value).toString()
+                : undefined;
         }
+        const storage = TenantInstallStorage.from(
+            { ...tenant.values, parent },
+            creatorStorage
+        ).toStorageId();
 
         const declared = this.tenantStorages.get(storage.toString());
         if (!declared) {

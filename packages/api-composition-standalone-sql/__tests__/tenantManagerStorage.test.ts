@@ -5,7 +5,7 @@ import { Extension as TenantManagerExtension } from "@webiny/tenant-manager/api/
 import { createMultiStorageServer, type MultiStorageServer } from "./createMultiStorageServer.js";
 import { createStorageProbe, type ScopeRun } from "./storageProbe.js";
 import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
-import { rowsByTenant, tablesWithTenant } from "./storageRows.js";
+import { listTables, rowsByTenant, tablesWithTenant } from "./storageRows.js";
 
 /**
  * The Tenant Manager on a server with root on SQLite (the default storage) and two extra PGlite
@@ -105,11 +105,7 @@ const LIST_STORAGES = /* GraphQL */ `
                         label
                         type
                         isDefault
-                    }
-                    tenants {
-                        tenantId
-                        storageId
-                        storageLabel
+                        retired
                     }
                 }
                 error {
@@ -146,7 +142,11 @@ const start = async (perTenantStorage: boolean): Promise<Setup> => {
 describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's storage", () => {
     let setup: Setup;
 
-    const send = async (query: string, variables: Record<string, unknown> = {}, tenant = "root") => {
+    const send = async (
+        query: string,
+        variables: Record<string, unknown> = {},
+        tenant = "root"
+    ) => {
         const result = await setup.server.graphql(query, variables, {
             token: setup.token,
             tenant
@@ -171,6 +171,19 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
 
     const listStorages = async () => {
         return (await send(LIST_STORAGES)).tenantManager.listStorages;
+    };
+
+    /** The core tenants, on SQLite (root's storage, which holds every tenant record). */
+    const coreTenantIds = async (): Promise<string[]> => {
+        const knex = setup.server.connections.default;
+        const table = Object.keys(await listTables(knex)).find(name =>
+            name.endsWith("webiny_core_tenants")
+        );
+        if (!table) {
+            return [];
+        }
+        const rows = await knex(table).select("id");
+        return rows.map((row: { id: string }) => row.id);
     };
 
     const entryOf = async (tenantId: string) => {
@@ -236,8 +249,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
             });
 
             // No core tenant was created for either.
-            const { data } = await listStorages();
-            const ids = data.tenants.map((tenant: { tenantId: string }) => tenant.tenantId);
+            const ids = await coreTenantIds();
             expect(ids).not.toContain("acme-nope");
             expect(ids).not.toContain("acme-old");
             expect((await entryOf("acme-nope")).values.isInstalled).toBe(false);
@@ -253,9 +265,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
             expect(result.error.message).toContain(`Storage "${DOWN}" can't take the tenant`);
             expect(result.error.message).toContain("not reachable");
 
-            const { data } = await listStorages();
-            const ids = data.tenants.map((tenant: { tenantId: string }) => tenant.tenantId);
-            expect(ids).not.toContain("acme-down");
+            expect(await coreTenantIds()).not.toContain("acme-down");
         });
 
         it("installs a tenant created by a sub-tenant on its creator's storage, whatever its entry says", async () => {
@@ -318,39 +328,63 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
             expect((await scopeOf("acme-lock")).storage).toBe(PG);
         });
 
-        it("lists the storages a new tenant can go on, and every tenant's storage from core", async () => {
+        it("lists the deploy's storages, the retired one flagged, and no tenants", async () => {
             setup = await start(true);
 
-            await createTenant({ id: "acme-pg", name: "Acme", extensions: { storage: PG } });
-            await installTenant("acme-pg");
+            const { data, error } = await listStorages();
+            expect(error).toBeNull();
+
+            // The default storage is named after its family; the retired one is marked.
+            expect(data).toEqual({
+                storages: [
+                    {
+                        id: "default",
+                        label: "Default (SQLite)",
+                        type: "sqlite",
+                        isDefault: true,
+                        retired: false
+                    },
+                    {
+                        id: PG,
+                        label: `PGlite ${PG}`,
+                        type: "postgres",
+                        isDefault: false,
+                        retired: false
+                    },
+                    {
+                        id: RETIRED,
+                        label: `PGlite ${RETIRED} (retired)`,
+                        type: "postgres",
+                        isDefault: false,
+                        retired: true
+                    },
+                    {
+                        id: DOWN,
+                        label: `PGlite ${DOWN}`,
+                        type: "postgres",
+                        isDefault: false,
+                        retired: false
+                    }
+                ]
+            });
+        });
+
+        it("shows on the entry the storage the tenant runs on, even when core had it elsewhere", async () => {
+            setup = await start(true);
 
             // An entry that says one storage, and a core tenant with the same id on another.
-            await createTenant({ id: "mixed-up", name: "Mixed", extensions: { storage: "default" } });
+            await createTenant({
+                id: "mixed-up",
+                name: "Mixed",
+                extensions: { storage: "default" }
+            });
             const created = await send(
                 `mutation { createStorageTenant(id: "mixed-up", storage: "${PG}") }`
             );
             expect(created.createStorageTenant).toBe(true);
 
-            const { data, error } = await listStorages();
-            expect(error).toBeNull();
-
-            // The default storage is named after its family; the retired storage isn't offered.
-            expect(data.storages).toEqual([
-                { id: "default", label: "Default (SQLite)", type: "sqlite", isDefault: true },
-                { id: PG, label: `PGlite ${PG}`, type: "postgres", isDefault: false },
-                { id: DOWN, label: `PGlite ${DOWN}`, type: "postgres", isDefault: false }
-            ]);
-
-            const byTenant = Object.fromEntries(
-                data.tenants.map((tenant: { tenantId: string; storageLabel: string }) => [
-                    tenant.tenantId,
-                    tenant.storageLabel
-                ])
-            );
-            expect(byTenant.root).toBe("Default (SQLite)");
-            expect(byTenant["acme-pg"]).toBe(`PGlite ${PG}`);
-            // Core wins over the entry.
-            expect(byTenant["mixed-up"]).toBe(`PGlite ${PG}`);
+            expect(await installTenant("mixed-up")).toEqual({ data: true, error: null });
+            expect((await entryOf("mixed-up")).values.extensions.storage).toBe(PG);
         });
     });
 
@@ -374,7 +408,9 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
             expect((await scopeOf("acme-off")).storage).toBe("default");
 
             // A tenant already on another storage still runs there.
-            const created = await send(`mutation { createStorageTenant(id: "on-pg", storage: "${PG}") }`);
+            const created = await send(
+                `mutation { createStorageTenant(id: "on-pg", storage: "${PG}") }`
+            );
             expect(created.createStorageTenant).toBe(true);
             expect((await scopeOf("on-pg")).storage).toBe(PG);
         });

@@ -1,5 +1,5 @@
 import type { Tenant } from "~/types/tenancy.js";
-import { DEFAULT_TENANT_STORAGE } from "./abstractions.js";
+import { DEFAULT_TENANT_STORAGE } from "./DefaultTenantStorage.js";
 import { RootTenantId } from "./RootTenantId.js";
 
 /** The id of a storage a tenant's scope runs on. */
@@ -17,6 +17,11 @@ export class TenantStorageId {
         return value === DEFAULT_TENANT_STORAGE
             ? TenantStorageId.DEFAULT
             : new TenantStorageId(value);
+    }
+
+    /** The storage a value names, or `null` when it names none (not a string, or empty). */
+    static parse(value: unknown): TenantStorageId | null {
+        return typeof value === "string" && value.length > 0 ? TenantStorageId.from(value) : null;
     }
 
     /**

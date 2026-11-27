@@ -17,7 +17,11 @@ export {
     TenantBeforeCreateEventHandler,
     TenantAfterCreateEventHandler
 } from "~/features/tenancy/CreateTenant/index.js";
-export { TenantStorageReadiness } from "~/features/tenancy/TenantStorageReadiness/index.js";
+export {
+    TenantStorageReadiness,
+    TenantStorageNotReadyError
+} from "~/features/tenancy/TenantStorageReadiness/index.js";
+export type { TenantStorageProblem } from "~/features/tenancy/TenantStorageReadiness/index.js";
 export { TenantStorageId } from "~/features/tenancy/TenantStorages/TenantStorageId.js";
 export { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
 export { ListTenantsUseCase } from "~/features/tenancy/ListTenants/index.js";

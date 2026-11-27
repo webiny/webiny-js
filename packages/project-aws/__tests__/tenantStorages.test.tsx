@@ -21,7 +21,15 @@ import {
     getDefaultStorageFamily,
     getTenantStoragesFromExtension
 } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
-import { ValidateTenantStoragesBeforeCoreDeployImpl } from "~/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
+import {
+    estimateTenantStoragesEnvSize,
+    TENANT_STORAGES_ENV_BUDGET,
+    ValidateTenantStoragesBeforeCoreDeployImpl
+} from "~/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
+import {
+    getTenantStoragesLambdaEnv,
+    TENANT_STORAGES_ENV
+} from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { EnsureStoragesNotRemovedImpl } from "~/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
 import { addTenantStorageClusters } from "~/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
 import type { CorePulumiApp } from "~/pulumi/apps/core/createCorePulumiApp.js";
@@ -231,6 +239,55 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
             expect(result.message).toContain("<Infra.Vpc enabled />");
         });
 
+        it("estimates the storages env no smaller than the one the API functions get", () => {
+            const storage = {
+                id: "pg-eu",
+                label: "Postgres EU",
+                retired: false,
+                pgProxyHost:
+                    "wby-storage-pg-eu-pg-proxy-a1b2c3d.proxy-c1a2b3c4d5e6.eu-central-1.rds.amazonaws.com",
+                pgWriterHost:
+                    "wby-storage-pg-eu-pg-db-a1b2c3d.cluster-c1a2b3c4d5e6.eu-central-1.rds.amazonaws.com",
+                pgReaderHost:
+                    "wby-storage-pg-eu-pg-db-a1b2c3d.cluster-ro-c1a2b3c4d5e6.eu-central-1.rds.amazonaws.com",
+                pgPort: 5432,
+                pgDatabase: "webiny",
+                pgUser: "webiny",
+                pgSecretArn:
+                    "arn:aws:secretsmanager:eu-central-1:123456789012:secret:wby-storage-pg-eu-pg-db-a1b2c3d-AbCdEf"
+            };
+            const actual = Buffer.byteLength(
+                TENANT_STORAGES_ENV + getTenantStoragesLambdaEnv([storage, storage])
+            );
+
+            expect(estimateTenantStoragesEnvSize([storage, storage])).toBeGreaterThanOrEqual(
+                actual
+            );
+        });
+
+        it("refuses more storages than the API functions' environment can carry, before any is created", async () => {
+            const declare = (count: number) =>
+                render(
+                    <>
+                        <Vpc enabled />
+                        {Array.from({ length: count }, (_, index) => (
+                            <TenantStorageAuroraPostgres
+                                key={index}
+                                id={`pg-${index}`}
+                                label={`Postgres ${index}`}
+                            />
+                        ))}
+                    </>
+                );
+
+            await expect(validate(await declare(3))).resolves.toHaveLength(1);
+
+            const result = await failure(validate(await declare(8)));
+            expect(result.message).toContain("8 declared storages don't fit");
+            expect(result.message).toContain(`at most ${TENANT_STORAGES_ENV_BUDGET}`);
+            expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
+        });
+
         it("passes in production, which has a VPC by default, and with OpenSearch", async () => {
             const config = await render(
                 <>
@@ -244,17 +301,37 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
 
     describe("the deploy guard", () => {
         /** `EnsureStoragesNotRemoved` with the core's previous `storages` output. */
+        const warnings: string[] = [];
+
+        beforeEach(() => {
+            warnings.length = 0;
+        });
+
+        const guardHook = (
+            coreOutput: Record<string, unknown> | null,
+            projectConfig: IProjectConfigModel,
+            env: string
+        ) => {
+            return new EnsureStoragesNotRemovedImpl(
+                { execute: async () => coreOutput } as unknown as CoreStackOutputService.Interface,
+                getProjectConfigService(projectConfig),
+                { get: () => ({ env }) } as unknown as ProjectSdkParamsService.Interface,
+                {
+                    execute: async () => ["prod", "production"]
+                } as unknown as GetProductionEnvironments.Interface,
+                {
+                    warning: (line: string) => warnings.push(line)
+                } as unknown as UiService.Interface
+            );
+        };
+
         const guard = async (
             deployed: Array<{ id: string; retired?: boolean }> | undefined,
-            children: React.ReactNode
+            children: React.ReactNode,
+            env = "dev"
         ) => {
-            const hook = new EnsureStoragesNotRemovedImpl(
-                {
-                    execute: async () => (deployed === undefined ? null : { storages: deployed })
-                } as unknown as CoreStackOutputService.Interface,
-                getProjectConfigService(await render(children))
-            );
-            return hook.execute();
+            const coreOutput = deployed === undefined ? null : { storages: deployed };
+            return guardHook(coreOutput, await render(children), env).execute();
         };
 
         const PG_EU = <TenantStorageAuroraPostgres id="pg-eu" label="Postgres EU" />;
@@ -265,6 +342,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
             expect(result.reason).toBe("Storage `pg-eu` was removed but not retired.");
             expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
             expect(result.message).toContain("retired");
+            expect(result.message).toContain("In production its cluster stays protected");
         });
 
         it("names every removed storage", async () => {
@@ -283,6 +361,18 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
 
         it("lets a storage that was retired when it was deployed be removed", async () => {
             await expect(guard([{ id: "pg-eu", retired: true }], null)).resolves.toBeUndefined();
+            expect(warnings).toEqual([]);
+        });
+
+        it("warns in production that a removed retired storage's cluster must be unprotected by hand", async () => {
+            await expect(
+                guard([{ id: "pg-eu", retired: true }], null, "prod")
+            ).resolves.toBeUndefined();
+
+            expect(warnings).toHaveLength(1);
+            expect(warnings[0]).toContain("`pg-eu`");
+            expect(warnings[0]).toContain("pulumi state unprotect");
+            expect(warnings[0]).toContain("deletion protection");
         });
 
         it("passes while every deployed storage is still declared, retired or not", async () => {
@@ -297,12 +387,7 @@ describe("<Infra.TenantStorage.AuroraPostgres> in an AWS project", () => {
 
         it("has nothing to compare on a first deploy, or a core deployed before storages", async () => {
             await expect(guard(undefined, null)).resolves.toBeUndefined();
-            const hook = new EnsureStoragesNotRemovedImpl(
-                {
-                    execute: async () => ({ databaseSetup: "ddb" })
-                } as unknown as CoreStackOutputService.Interface,
-                getProjectConfigService(await render(null))
-            );
+            const hook = guardHook({ databaseSetup: "ddb" }, await render(null), "dev");
             await expect(hook.execute()).resolves.toBeUndefined();
         });
     });
