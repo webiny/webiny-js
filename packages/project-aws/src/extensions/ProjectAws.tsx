@@ -2,10 +2,12 @@ import React from "react";
 import {
     AdminBeforeBuild,
     AdminBeforeWatch,
+    ApiAfterBuild,
     ApiBeforeWatch,
     DatabaseSetup,
     ExtensionDefinitions,
     Project,
+    ProjectDecorator,
     ProjectImplementation
 } from "@webiny/project/extensions/index.js";
 import { AdminAfterDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
@@ -59,6 +61,20 @@ export const ProjectAws = () => {
             <ApiBeforeDeploy src={p("ProjectAws/EnsureCoreDeployedBeforeApiDeploy.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/ValidateProductionPulumiState.js")} />
             <CoreBeforeDeploy src={p("ProjectAws/EnsurePostgresSetupUnchanged.js")} />
+
+            {/*
+             * Tenant storages (<Infra.TenantStorage.AuroraPostgres>): rendered here, once, and each
+             * hook reads every declaration from the config. The guard runs even when a declaration is
+             * deleted, and the output it compares with is written on every deploy. Without
+             * declarations, only the storages line is printed and an empty list is written.
+             */}
+            <CoreBeforeDeploy
+                src={p("ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js")}
+            />
+            <CoreBeforeDeploy src={p("ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js")} />
+            <CorePulumi src={p("ProjectAws/TenantStorages/AddTenantStorages.js")} />
+            <ProjectDecorator src={p("ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js")} />
+            <ApiAfterBuild src={p("ProjectAws/TenantStorages/CopyPgModulesForTenantStorages.js")} />
 
             {/* Deploy-time hooks — standalone hosting type has no deploy command, so these are AWS-only */}
             <BeforeDeploy src={p("ProjectAws/EnsureTelemetryEnabledForOss.js")} />

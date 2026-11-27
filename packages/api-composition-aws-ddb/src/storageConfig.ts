@@ -1,4 +1,7 @@
-import type { CreateWebinyApiHandlerConfig as BaseConfig } from "@webiny/api-composition-aws";
+import type {
+    AwsTenantStorages,
+    CreateWebinyApiHandlerConfig as BaseConfig
+} from "@webiny/api-composition-aws";
 import { getDocumentClient, type DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { DynamoDBClientFeature } from "@webiny/db-dynamodb";
 import { DynamoDBCoreFeature } from "@webiny/db-dynamodb";
@@ -16,6 +19,12 @@ export interface CreateAwsDdbApiHandlerConfig extends Pick<BaseConfig, "extensio
      * Injectable so integration tests can point the handler at a local (dynalite) DynamoDB.
      */
     documentClient?: DynamoDBDocument;
+    /**
+     * Extra storages tenants can be placed on, next to DynamoDB, which stays the default storage
+     * (root's): `createAwsPgTenantStorages()` from `@webiny/api-composition-aws-pg`, for the
+     * storages the deploy declares. Only the tenants whose `settings.storage` names one run on it.
+     */
+    tenantStorages?: AwsTenantStorages;
 }
 
 /**
@@ -31,7 +40,7 @@ export function storageConfig(
 ): Pick<BaseConfig, "extensions" | "registerRootStorage"> {
     return {
         extensions: config.extensions,
-        registerRootStorage: container => {
+        registerRootStorage: async container => {
             // Built here, in `root`, rather than at factory time: one bundle exports both the buffered
             // and the streaming handler, so an eager client would be created twice per cold start.
             // `root` runs once, lazily.
@@ -50,6 +59,9 @@ export function storageConfig(
                     WebsocketsDdbFeature.register(scope);
                 }
             });
+
+            // After the default storage: an extra storage's backend never replaces its parts.
+            await config.tenantStorages?.register(container);
         }
     };
 }

@@ -42,6 +42,16 @@ export namespace SqlSchemaSetupInputHandler {
 }
 
 export interface ISqlSchemaSetupConnection {
+    /**
+     * The id of the storage it connects to: `default` (the deploy's own storage), or an extra
+     * storage's. Default: `default`.
+     */
+    readonly storage?: string;
+    /**
+     * The storage's table prefix. The default storage stores the service manifests in its
+     * `service_manifests` table under it.
+     */
+    readonly tableNamePrefix?: string;
     /** Opens the connection the setup runs on. The handler closes it when it's done. */
     open(): Knex;
     /**
@@ -54,7 +64,8 @@ export interface ISqlSchemaSetupConnection {
 }
 
 /**
- * The connections the schema setup uses. On Lambda, schema changes go to the cluster's writer
+ * The connections the schema setup uses, one registration per SQL storage (the default storage,
+ * when it is Postgres, and each extra one). On Lambda, schema changes go to the cluster's writer
  * (`WEBINY_PG_WRITER_HOST`, else `WEBINY_PG_HOST`), not through the RDS Proxy the API uses; the
  * setup then waits until the proxy accepts the API's connections (`openApi`).
  */
@@ -78,11 +89,13 @@ export interface SqlSchemaSetupServiceParams {
 
 export interface ISqlSchemaSetupService {
     /**
-     * Sets the API up on Postgres, on the setup's own connection (`SqlSchemaSetupConnection`):
-     * creates its tables, sets the database user's `idle_session_timeout` and stores the service
-     * manifests. Then, when the API connects elsewhere (`SqlSchemaSetupConnection.openApi`), waits
-     * until that connection is accepted. Every step is idempotent. Returns what it did, one line per
-     * step; throws when a step fails.
+     * Sets up every SQL storage of the API, each on its own setup connection
+     * (`SqlSchemaSetupConnection`), the default storage first: creates its tables and sets the
+     * database user's `idle_session_timeout`. Stores the service manifests on the default storage,
+     * when it is Postgres. Then, for each storage whose API connects elsewhere
+     * (`SqlSchemaSetupConnection.openApi`), waits until that connection is accepted. Every step is
+     * idempotent. Returns what it did, one line per step (an extra storage's lines start with its
+     * id); throws when a step fails.
      */
     setup(params: SqlSchemaSetupServiceParams): Promise<string[]>;
 }

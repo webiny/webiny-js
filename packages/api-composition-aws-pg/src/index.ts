@@ -23,3 +23,5 @@ export type {
     GetLambdaPgKnexOptions
 } from "./connection/createLambdaPgConnection.js";
 export { readPgPassword } from "./connection/readPgPassword.js";
+export { createAwsPgTenantStorages } from "./tenantStorages/createAwsPgTenantStorages.js";
+export type { CreateAwsPgTenantStoragesOptions } from "./tenantStorages/createAwsPgTenantStorages.js";
