@@ -9,6 +9,7 @@ import {
     runSchemaSetupSteps,
     setSqlServiceManifestLoader,
     SqlConnectionFeature,
+    type SqlDialect,
     SqlSchemaConfig,
     SqlSchemaSetupRunner,
     type SqlStorage,
@@ -32,6 +33,8 @@ export interface CreateSqliteStorageParams extends SqlStorageIdentityParams {
 
 /** The storage's family, as `TenantStorages` lists it. */
 const SQLITE_STORAGE_TYPE = "sqlite";
+/** The connection's database family, registered with it as `SqlDialect`. */
+const SQLITE_DIALECT: SqlDialect.Name = "sqlite";
 const SQLITE_STORAGE_LABEL = "SQLite";
 
 /*
@@ -81,6 +84,7 @@ class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
             return runSchemaSetupSteps({
                 root: this.root,
                 knex: trx,
+                dialect: SQLITE_DIALECT,
                 tableNamePrefix: this.tableNamePrefix,
                 request: params.request,
                 backend: this.backendOn?.(trx)
@@ -125,6 +129,7 @@ class SqliteStorage implements SqlStorage {
     private registerAsDefault(container: Container): void {
         SqlConnectionFeature.register(container, {
             knex: this.knex,
+            dialect: SQLITE_DIALECT,
             tableNamePrefix: this.tableNamePrefix,
             schemaManaged: () => this.state.managed
         });
@@ -180,7 +185,12 @@ class SqliteStorage implements SqlStorage {
             label: this.label,
             type: SQLITE_STORAGE_TYPE,
             retired: this.retired,
-            connection: { knex, tableNamePrefix: this.tableNamePrefix, schemaManaged },
+            connection: {
+                knex,
+                dialect: SQLITE_DIALECT,
+                tableNamePrefix: this.tableNamePrefix,
+                schemaManaged
+            },
             registerParts: registerSqliteParts
         });
     }

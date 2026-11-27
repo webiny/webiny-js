@@ -1,6 +1,7 @@
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import type { Knex } from "knex";
 import { KnexClientFeature } from "./feature/KnexClient/index.js";
+import { SqlDialect } from "./feature/SqlDialect/index.js";
 
 export { createApiCoreSql } from "./createApiCoreSql.js";
 export { ApiCoreSqlFeature } from "./coreStorage/index.js";
@@ -48,13 +49,18 @@ export * from "./connectionRetry/index.js";
 export { SqlServiceManifestLoader, SqlServiceManifestWriter } from "./serviceDiscovery/index.js";
 
 export { KnexClient } from "./feature/KnexClient/index.js";
+export { SqlDialect };
+export type { ISqlDialect, SqlDialectName } from "./feature/SqlDialect/index.js";
 
 interface IRegisterApiCoreSqlExtension {
     knex: Knex;
+    /** The connection's database family, registered as `SqlDialect` (`isPostgresScope` reads it). */
+    dialect: SqlDialect.Name;
 }
 
-export const registerSQLCore = ({ knex }: IRegisterApiCoreSqlExtension) => {
+export const registerSQLCore = ({ knex, dialect }: IRegisterApiCoreSqlExtension) => {
     return createRegisterExtensionPlugin(async context => {
         KnexClientFeature.register(context.container, knex);
+        context.container.registerInstance(SqlDialect, { name: dialect });
     });
 };

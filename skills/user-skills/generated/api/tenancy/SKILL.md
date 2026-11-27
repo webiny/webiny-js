@@ -1,7 +1,7 @@
 ---
 name: webiny-api-tenancy-catalog
 description: >
-  API — Tenancy — 20 abstractions.
+  API — Tenancy — 27 abstractions.
   Tenant lifecycle and installation event handlers and use cases.
 ---
 
@@ -27,6 +27,15 @@ Tenant lifecycle and installation event handlers and use cases.
 
 ---
 
+**Name:** `createDefaultTenantStorageBackend`
+**Import:** `import { createDefaultTenantStorageBackend } from "webiny/api/tenancy"`
+**Source:** `@webiny/api-core/features/tenancy/TenantStorages/index.ts`
+**Description:** The default storage's backend: every `RequestStorage` the root holds, registered in the scope.
+That's what every composition registers for its own storage. Without a `type`, it is the backend
+used when the deploy names none.
+
+---
+
 **Name:** `CreateTenantRepository`
 **Import:** `import { CreateTenantRepository } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/CreateTenant/index.ts`
@@ -37,14 +46,15 @@ Tenant lifecycle and installation event handlers and use cases.
 **Name:** `CreateTenantUseCase`
 **Import:** `import { CreateTenantUseCase } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/CreateTenant/index.ts`
-**Description:** Create a new tenant.
+**Description:** Create a new tenant. Its `parent` is the tenant that creates it (root when none is given), and
+its `path` is the parent's path plus its id. Both are set here, once, and never change.
 
 ---
 
 **Name:** `DEFAULT_TENANT_STORAGE`
 **Import:** `import { DEFAULT_TENANT_STORAGE } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/TenantScopes/index.ts`
-**Description:** The storage every tenant runs on until per-tenant storage exists: the deploy's own.
+**Description:** The id of the deploy's own storage (`default`): the one root runs on, and every tenant with no `settings.storage`.
 
 ---
 
@@ -73,6 +83,20 @@ Tenant lifecycle and installation event handlers and use cases.
 **Import:** `import { InstallTenantUseCase } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/InstallTenant/index.ts`
 **Description:** Run all app installers for a tenant.
+
+---
+
+**Name:** `ListTenantsUseCase`
+**Import:** `import { ListTenantsUseCase } from "webiny/api/tenancy"`
+**Source:** `@webiny/api-core/features/tenancy/ListTenants/index.ts`
+**Description:** List tenants from the catalog. No `parent`: every tenant, at every level. With `parent`: its direct children, or with `descendants: true` every tenant below it.
+
+---
+
+**Name:** `ScopeTenant`
+**Import:** `import { ScopeTenant } from "webiny/api/tenancy"`
+**Source:** `@webiny/api-core/features/tenancy/ScopeTenant/index.ts`
+**Description:** The tenant this scope's storage reads and writes.
 
 ---
 
@@ -121,7 +145,8 @@ Tenant lifecycle and installation event handlers and use cases.
 **Name:** `TenantContext`
 **Import:** `import { TenantContext } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/TenantContext/index.ts`
-**Description:** The tenant of the current tenant scope. Its `withTenant()`, `withRootTenant()` and `withEachTenant()` methods are deprecated: use `TenantScopes`.
+**Description:** The tenant of the current tenant scope. Its `withTenant()`, `withRootTenant()` and
+`withEachTenant()` methods are deprecated: use `TenantScopes`.
 
 ---
 
@@ -129,6 +154,19 @@ Tenant lifecycle and installation event handlers and use cases.
 **Import:** `import { TenantInstalledEventHandler } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/InstallTenant/index.ts`
 **Description:** Hook into tenant lifecycle after a tenant is installed.
+
+---
+
+**Name:** `TenantPath`
+**Import:** `import { TenantPath } from "webiny/api/tenancy"`
+**Source:** `@webiny/api-core/features/tenancy/shared/TenantPath.ts`
+**Description:** A tenant's place in the hierarchy: its ancestors and itself, root first, joined with `/`.
+Root is `root`, a tenant A created by root is `root/A`, and a tenant A1 created by A is
+`root/A/A1`. A path is set once, when the tenant is created, and never changes, so nothing ever
+moves a subtree and no other record has to be rewritten.
+
+Use cases and storage pass `TenantPath` around; storage writes `toString()` into its column or
+key, and reads a record back with `fromStored`.
 
 ---
 
@@ -142,7 +180,31 @@ Tenant lifecycle and installation event handlers and use cases.
 **Name:** `TenantScopes`
 **Import:** `import { TenantScopes } from "webiny/api/tenancy"`
 **Source:** `@webiny/api-core/features/tenancy/TenantScopes/index.ts`
-**Description:** Run work in another tenant's scope (or the root tenant's, or each of several tenants'), resolving that tenant's services from the scope. The one sanctioned place to resolve services by hand.
+**Description:** Run work in another tenant's scope (or the root tenant's, or each of several tenants'), resolving
+that tenant's services from the scope. The one sanctioned place to resolve services by hand.
+
+---
+
+**Name:** `TenantStorageBackend`
+**Import:** `import { TenantStorageBackend } from "webiny/api/tenancy"`
+**Source:** `@webiny/api-core/features/tenancy/TenantStorages/index.ts`
+**Description:** One storage's backend, registered in the root once per storage id: what a tenant scope on that storage registers before any feature (core, CMS, ACO, audit logs, websockets), on the connection the root holds for it.
+
+---
+
+**Name:** `TenantStorageNotConfiguredError`
+**Import:** `import { TenantStorageNotConfiguredError } from "webiny/api/tenancy"`
+**Source:** `@webiny/api-core/features/tenancy/TenantScopes/index.ts`
+**Description:** A tenant scope was asked for on a storage the deploy doesn't declare: the tenant's
+`settings.storage` names one that was removed, or a caller asked for one by mistake. Thrown before
+anything connects to it.
+
+---
+
+**Name:** `TenantStorages`
+**Import:** `import { TenantStorages } from "webiny/api/tenancy"`
+**Source:** `@webiny/api-core/features/tenancy/TenantStorages/index.ts`
+**Description:** The storages the deploy declares: the default storage first, then every extra one, retired ones included. `getBackend(id)` returns `undefined` for a storage the deploy doesn't declare.
 
 ---
 

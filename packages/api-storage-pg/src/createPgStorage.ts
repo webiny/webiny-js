@@ -9,6 +9,7 @@ import {
     runSchemaSetupSteps,
     setSqlServiceManifestLoader,
     SqlConnectionFeature,
+    type SqlDialect,
     SqlSchemaSetupRunner,
     type SqlStorage,
     type SqlStorageIdentityParams
@@ -45,6 +46,8 @@ const REQUIRED_MODULES = [
 
 /** The storage's family, as `TenantStorages` lists it. */
 const PG_STORAGE_TYPE = "postgres";
+/** The connection's database family, registered with it as `SqlDialect`. */
+const PG_DIALECT: SqlDialect.Name = "postgres";
 const PG_STORAGE_LABEL = "Postgres";
 
 /*
@@ -99,6 +102,7 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
             return runSchemaSetupSteps({
                 root: this.root,
                 knex: trx,
+                dialect: PG_DIALECT,
                 tableNamePrefix: this.tableNamePrefix,
                 request: params.request,
                 required: REQUIRED_MODULES,
@@ -145,6 +149,7 @@ class PgStorage implements SqlStorage {
     private registerAsDefault(container: Container): void {
         SqlConnectionFeature.register(container, {
             knex: this.knex,
+            dialect: PG_DIALECT,
             tableNamePrefix: this.tableNamePrefix,
             schemaManaged: () => this.state.managed
         });
@@ -194,7 +199,12 @@ class PgStorage implements SqlStorage {
             label: this.label,
             type: PG_STORAGE_TYPE,
             retired: this.retired,
-            connection: { knex, tableNamePrefix: this.tableNamePrefix, schemaManaged },
+            connection: {
+                knex,
+                dialect: PG_DIALECT,
+                tableNamePrefix: this.tableNamePrefix,
+                schemaManaged
+            },
             registerParts: registerPgParts
         });
     }

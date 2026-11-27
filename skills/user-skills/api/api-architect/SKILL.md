@@ -713,6 +713,16 @@ export {
 | CMS Model      | Register normally     | Registered once at boot           |
 | GraphQL Schema | Register normally     | Registered once at boot           |
 
+Singletons are per tenant scope, not per process: each tenant's scope gets its own instance, so a repository's cache never mixes tenants.
+
+### Tenants, storages and the catalog
+
+- **A tenant scope runs on one storage**: the tenant's core `settings.storage`, or the deploy's default storage (`DEFAULT_TENANT_STORAGE`). Root is always on the default storage. Your repositories and gateways don't choose a database: storage features register in the scope, so whatever you resolve there already talks to that tenant's storage.
+- **Process-wide state must be keyed by storage**, not by table name alone. Two tenants on two Postgres databases share a process; a static cache keyed only by `tableName` would mix their rows.
+- **Root is the catalog.** Every tenant's core record (with `parent`, `path`, `settings.storage`), the global key-value store and every Tenant Manager entry are root's data. Reach your own root-owned data with `TenantScopes.withRootTenant`. If a sub-tenant's caller triggers it, authorize in the caller's own scope first, then call root inside `IdentityContext.withoutAuthorization`.
+- **The hierarchy lives in core.** A tenant's `parent` is the tenant that created it, and its `path` is its ancestors and itself, root first (`root/A/A1`). Both are set once, at creation, and never change. `ListTenantsUseCase` (`webiny/api/tenancy`) lists every tenant (no params), a tenant's direct children (`{ parent }`) or all its descendants (`{ parent, descendants: true }`). To check whether X is above Y, compare paths with `TenantPath` (`y.isDescendantOf(x)`): no query needed. New tenant ids may not contain `/` or `#`.
+- **Install order.** A tenant's storage is copied into core `settings.storage` before any `AppInstaller` runs, and the new scope's `TenantStorageReadiness` is checked first, so your installer always seeds the tenant's own storage.
+
 ---
 
 ## Naming Conventions

@@ -1,6 +1,7 @@
 import type { Knex } from "knex";
 import type { Container } from "@webiny/feature/api";
 import { SqlConnectionFeature } from "~/connection/SqlConnectionFeature.js";
+import type { SqlDialect } from "~/feature/SqlDialect/index.js";
 import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/abstractions.js";
 import { SqlSchemaSetup, type ISqlSchemaSetupRequest } from "./abstractions.js";
 
@@ -16,6 +17,8 @@ export interface RunSchemaSetupStepsParams {
     root: Container;
     /** The setup's connection: a transaction the runner opened. */
     knex: Knex;
+    /** The connection's database family. */
+    dialect: SqlDialect.Name;
     tableNamePrefix?: string;
     /** Registers a request's parts in the setup's container. */
     request: ISqlSchemaSetupRequest;
@@ -42,10 +45,15 @@ export interface RunSchemaSetupStepsParams {
  * names of the steps it ran, in order.
  */
 export async function runSchemaSetupSteps(params: RunSchemaSetupStepsParams): Promise<string[]> {
-    const { root, knex, tableNamePrefix, request, required = [], backend } = params;
+    const { root, knex, dialect, tableNamePrefix, request, required = [], backend } = params;
 
     const container = root.createChildContainer();
-    SqlConnectionFeature.register(container, { knex, tableNamePrefix, schemaManaged: false });
+    SqlConnectionFeature.register(container, {
+        knex,
+        dialect,
+        tableNamePrefix,
+        schemaManaged: false
+    });
     if (backend) {
         await request.register(container, { backend });
     } else {

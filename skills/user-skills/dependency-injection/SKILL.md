@@ -309,11 +309,41 @@ export default ApiKeyFactory.createImplementation({
 });
 ```
 
-- `withTenant(tenant, cb)`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`.
+- `withTenant(tenant, cb, opts?)`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`.
 - Use `scope.resolveAll(Abstraction)` where you would inject `[Abstraction, { multiple: true }]`.
 - Resolve services only inside the callback, and don't let them escape it. Plain values (ids, an identity, results) may cross scopes.
 - The callback runs as the caller's identity, checked against the target tenant's permissions.
 - A request caches the 10 most recently used idle scopes (set with `<Api.BuildParam paramName="TenantScopeCacheSize" value={…} />`) and releases older ones, so a loop over many tenants keeps its memory bounded. A scope with a callback still running is never released: loop over tenants one at a time (`withEachTenant`), not with `Promise.all` over every tenant.
+
+#### Each scope runs on its tenant's storage
+
+A deploy can declare extra storages next to its default one (`Infra.TenantStorage.*`; see `webiny-infrastructure-extensions`). Every scope runs on one storage, and `scope.storage` names it:
+
+- The tenant's core `settings.storage`, or `DEFAULT_TENANT_STORAGE` (`"default"`) when it names none.
+- **Root always runs on the default storage**, whatever its `settings.storage` says: the deploy fixes it.
+- `withTenant(tenant, cb, { storage })` overrides it. Scopes are cached per tenant _and_ storage.
+- A storage the deploy doesn't declare throws `TenantStorageNotConfiguredError` ("storage `x` is not configured") before anything connects.
+
+Storage features (core, CMS, ACO, audit logs, websockets) register **in the scope**, from that storage's `TenantStorageBackend`. The root container keeps only process-wide things: clients, tables, connection pools. So your feature code never picks a storage: resolve services from the scope and they act on the right database. Never register storage-specific code in the root container: lists (`resolveAll`, decorators, event handlers) also return the root's registrations, so it would run in scopes on every other storage too.
+
+Cross-storage work needs nothing special: a child on storage B reading its parent's permissions runs `withTenant(parent, …)`, which builds the parent's scope on storage A. `withEachTenant` visits each tenant on its own storage.
+
+#### Root is the catalog
+
+Every request starts in root's scope: the request reads the requested tenant's record there, then builds that tenant's scope on the storage the record names. Root owns data every tenant shares:
+
+- every tenant's core record, at every level (`parent`, `path`, `settings.storage`)
+- the global key-value store (`GlobalKeyValueStore`)
+- every Tenant Manager entry
+
+In a scope on another storage, the tenant use cases (`GetTenantByIdUseCase`, `ListTenantsUseCase`, …) and `GlobalKeyValueStore` already read and write through root's scope, so inject them as usual. A tenant's own `KeyValueStore` stays on its storage. For root-owned data of your own, use `withRootTenant`. When a sub-tenant's caller must reach root's data, check access in the caller's own scope first, then run the root call without authorization, since the caller holds no permissions in root. This is what the Tenant Manager's `RootTenantCms` does:
+
+```ts
+run<T>(cb: (scope: TenantScope.Interface) => Promise<T>): Promise<T> {
+  // Access was checked in the caller's scope; root's scope takes over the caller's identity.
+  return this.identityContext.withoutAuthorization(() => this.tenantScopes.withRootTenant(cb));
+}
+```
 
 ## Container API Reference
 

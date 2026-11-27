@@ -18,6 +18,36 @@ This document provides the correct import paths and type definitions for commonl
 - **Interface Type:** See `packages/api-core/src/features/TenantContext/abstractions.ts`
 - **Usage:** Access current tenant information
 
+### TenantScopes
+
+- **Import:** `import { TenantScopes, TenantScope } from "@webiny/api-core/exports/api/tenancy.js"` (public: `webiny/api/tenancy`)
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantScopes/abstractions.ts`
+- **Usage:** Run work in another tenant's scope: `withTenant(tenant, cb, { storage? })`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`. Resolve that tenant's services from the `TenantScope` the callback gets. Request-level; resolve it from any container of the request.
+- **Storage routing:** each scope runs on one storage, `scope.storage`: the tenant's core `settings.storage`, else `DEFAULT_TENANT_STORAGE` (`"default"`). Root always runs on the default storage. `opts.storage` overrides it; scopes are cached per tenant and storage. An undeclared storage throws `TenantStorageNotConfiguredError` before any connection opens.
+- **Every request starts in root's scope.** Root's scope is built from the id `root` on the default storage, with no read before it. The request reads the requested tenant's record there, then builds that tenant's scope. A request to root builds one scope, to a sub-tenant two.
+- **Root is the catalog.** Tenant records (at every level), the global key-value store and every Tenant Manager entry are root's data. In a scope on another storage, the tenancy storage operations and `GlobalKeyValueStore` delegate to root's scope (`features/tenancy/RootScope/`).
+
+### TenantStorages / TenantStorageBackend
+
+- **Import:** `import { TenantStorages, TenantStorageBackend, createDefaultTenantStorageBackend } from "@webiny/api-core/exports/api/tenancy.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorages/abstractions.ts`
+- **Usage:** `TenantStorages` (root container) lists the declared storages (`id`, `label`, `type`, `retired`, `isDefault`), default first, and returns each one's backend. A `TenantStorageBackend` (one per storage id, root container) has `registerScope(container)`: it registers that storage's features (core, CMS, ACO, audit logs, websockets) into a tenant scope, on the connection the root holds for it. The default backend registers every `RequestStorage` of the root, so a composition with no extra storage works unchanged.
+- **Where they're built:** SQL storages in `api-core-sql` (`sqlTenantStorage.ts`), Postgres ones in `api-storage-pg` (`createPgTenantStorages`) and, on AWS, `api-composition-aws-pg` (`createAwsPgTenantStorages`). The API reads the declared storages from the `WEBINY_TENANT_STORAGES` env var. One connection pool per storage per process; Postgres CMS caches are keyed by connection.
+- **Rule:** never register storage-specific code in the root container. `resolveAll`, decorators and event handlers also return the root's registrations, so it would run in scopes on every storage.
+
+### TenantStorageReadiness
+
+- **Import:** `import { TenantStorageReadiness, TenantStorageNotReadyError } from "@webiny/api-core/exports/api/tenancy.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorageReadiness/abstractions.ts`
+- **Usage:** `check()` returns `Result<void, TenantStorageNotReadyError>`: the scope's storage is reachable and its schema set up. Registered in a scope by its storage (SQL: `SqlTenantStorageReadiness`); a storage with nothing to check registers none. `InstallTenantUseCase` checks it in the new tenant's scope before any `AppInstaller` runs.
+
+### ListTenantsUseCase / TenantPath (tenant hierarchy)
+
+- **Import:** `import { ListTenantsUseCase, TenantPath } from "@webiny/api-core/exports/api/tenancy.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/ListTenants/abstractions.ts` and `packages/api-core/src/features/tenancy/shared/TenantPath.ts`
+- **Usage:** A tenant's `parent` is the tenant that created it, and its `path` is its ancestors and itself, root first (`root/A/A1`). Both are set once by `CreateTenantUseCase` and never change. `ListTenantsUseCase.execute()` returns every tenant; `{ parent }` its direct children; `{ parent, descendants: true }` all its descendants. `TenantPath.isDescendantOf()` answers "is Y below X" with no query. New tenant ids may not contain `/` or `#`.
+- **Storage:** DynamoDB keys the catalog by `GSI1_SK = T#{parent's path, / as #}#{createdOn}`, so descendants are one `begins_with` query and first-level tenants keep their pre-path keys. SQL has a `path` column and escapes `%`, `_` and `\` in the `LIKE` prefix. A record without `path` reads as `root` or `root/{id}` (`TenantPath.fromStored`).
+
 ### IdentityContext
 
 - **Import:** `import { IdentityContext } from "@webiny/api-core/features/IdentityContext"`

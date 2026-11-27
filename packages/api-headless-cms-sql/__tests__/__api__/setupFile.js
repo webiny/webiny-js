@@ -17,7 +17,8 @@ const tableNamePrefix = process.env.SQL_TABLE_PREFIX || process.env.WEBINY_SQL_T
 setStorageOps("cms", () => {
     const plugins = [
         registerSQLCore({
-            knex
+            knex,
+            dialect: "sqlite"
         }),
         createRegisterExtensionPlugin(context =>
             HeadlessCmsSqlFeature.register(context.container, { tableNamePrefix })

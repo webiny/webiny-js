@@ -1,7 +1,7 @@
 ---
 name: webiny-api-tenant-manager-catalog
 description: >
-  API — Tenant Manager — 9 abstractions.
+  API — Tenant Manager — 11 abstractions.
   Tenant management event handlers and use cases.
 ---
 
@@ -32,6 +32,13 @@ Tenant management event handlers and use cases.
 
 ---
 
+**Name:** `DeleteTenantEntryUseCase`
+**Import:** `import { DeleteTenantEntryUseCase } from "webiny/api/tenant-manager"`
+**Source:** `@webiny/tenant-manager/api/features/DeleteTenantEntry/abstractions.ts`
+**Description:** Delete a tenant below the current one, through its entry in root's CMS. Refused while it has sub-tenants.
+
+---
+
 **Name:** `DisableTenantUseCase`
 **Import:** `import { DisableTenantUseCase } from "webiny/api/tenant-manager"`
 **Source:** `@webiny/tenant-manager/api/features/DisableTenant/abstractions.ts`
@@ -53,6 +60,13 @@ Tenant management event handlers and use cases.
 **Name:** `GetTenantByIdUseCase`
 **Import:** `import { GetTenantByIdUseCase } from "webiny/api/tenant-manager"`
 **Source:** `@webiny/tenant-manager/api/features/GetTenantById/abstractions.ts`
+
+---
+
+**Name:** `ListTenantsUseCase`
+**Import:** `import { ListTenantsUseCase } from "webiny/api/tenant-manager"`
+**Source:** `@webiny/tenant-manager/api/features/ListTenants/abstractions.ts`
+**Description:** List the current tenant's direct children, or with `descendants: true` every tenant below it, a page at a time. Entries are read from root's CMS.
 
 ---
 
