@@ -17,7 +17,14 @@ export interface TenantValues {
     extensions: TenantExtensions;
 }
 
-export interface TenantExtensions {}
+export interface TenantExtensions {
+    /**
+     * The storage the tenant was created on, as chosen in the Tenant Manager (`perTenantStorage`).
+     * A mirror for the form: the tenant runs on the storage its core `settings.storage` names, which
+     * install sets from this, and which wins when the two disagree. Can't change once installed.
+     */
+    storage?: string | null;
+}
 
 export interface TenantDto {
     id: string;

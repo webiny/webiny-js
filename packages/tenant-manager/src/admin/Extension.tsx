@@ -15,6 +15,7 @@ import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { SecurityPermission } from "./SecurityPermission.js";
 import { TmPermissionsFeature } from "./features/permissions/feature.js";
 import { InstallTenantFeature } from "./InstallTenant/index.js";
+import { TenantStorages } from "./TenantStorages/TenantStorages.js";
 
 const { Menu } = AdminConfig;
 
@@ -34,6 +35,7 @@ export const Extension = () => {
             <TenantSelector />
             <TenantEntryList />
             <SecurityPermission />
+            <TenantStorages />
             <AdminConfig>
                 <IsRootTenant>
                     <RegisterFeature feature={DisableTenantFeature} />

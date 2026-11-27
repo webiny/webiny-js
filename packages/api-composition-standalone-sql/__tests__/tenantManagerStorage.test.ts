@@ -1,0 +1,382 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createRegisterBuildParamPlugin, createRegisterExtensionPlugin } from "@webiny/handler";
+import { BuildParam } from "@webiny/api-core/features/buildParams/abstractions.js";
+import { Extension as TenantManagerExtension } from "@webiny/tenant-manager/api/Extension.js";
+import { createMultiStorageServer, type MultiStorageServer } from "./createMultiStorageServer.js";
+import { createStorageProbe, type ScopeRun } from "./storageProbe.js";
+import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
+import { rowsByTenant, tablesWithTenant } from "./storageRows.js";
+
+/**
+ * The Tenant Manager on a server with root on SQLite (the default storage) and two extra PGlite
+ * storages, one of them retired: root picks a new tenant's storage (`perTenantStorage`), install
+ * writes it to the core tenant's `settings.storage` before any installer runs, and it can't change
+ * once installed.
+ */
+
+const PG = "local-pg";
+const RETIRED = "old-pg";
+const DOWN = "down-pg";
+
+const createFeatureFlags = (perTenantStorage: boolean) => {
+    class FeatureFlagsBuildParam implements BuildParam.Interface {
+        key = "FeatureFlags";
+        value = { perTenantStorage };
+    }
+    const implementation = BuildParam.createImplementation({
+        implementation: FeatureFlagsBuildParam,
+        dependencies: []
+    });
+    return createRegisterBuildParamPlugin(ctx => {
+        ctx.container.register(implementation);
+    });
+};
+
+const tenantManager = createRegisterExtensionPlugin(({ container }) => {
+    TenantManagerExtension.register(container);
+});
+
+const CREATE_TENANT = /* GraphQL */ `
+    mutation CreateTenant($input: CreateTenantInput!) {
+        tenantManager {
+            createTenant(input: $input) {
+                data
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const UPDATE_TENANT = /* GraphQL */ `
+    mutation UpdateTenant($tenantId: ID!, $input: UpdateTenantInput!) {
+        tenantManager {
+            updateTenant(tenantId: $tenantId, input: $input) {
+                data
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const INSTALL_TENANT = /* GraphQL */ `
+    mutation InstallTenant($tenantId: ID!) {
+        tenantManager {
+            installTenant(tenantId: $tenantId) {
+                data
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const LIST_TENANTS = /* GraphQL */ `
+    query ListTenants {
+        tenantManager {
+            listTenants(descendants: true) {
+                data {
+                    id
+                    values
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const LIST_STORAGES = /* GraphQL */ `
+    query ListStorages {
+        tenantManager {
+            listStorages {
+                data {
+                    storages {
+                        id
+                        label
+                        type
+                        isDefault
+                    }
+                    tenants {
+                        tenantId
+                        storageId
+                        storageLabel
+                    }
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+interface Setup {
+    server: MultiStorageServer;
+    token: string;
+}
+
+const start = async (perTenantStorage: boolean): Promise<Setup> => {
+    const probe = createStorageProbe();
+    const server = await createMultiStorageServer({
+        defaultStorage: "sqlite",
+        extraStorages: [PG, RETIRED, DOWN],
+        retired: [RETIRED],
+        extensions: [probe.extension, tenantManager, createFeatureFlags(perTenantStorage)]
+    });
+
+    const install = await server.graphql(INSTALL, {
+        installationInput: [{ app: "SelfHostedAuth", data: admin }]
+    });
+    expect(install.body.data.system.installSystem).toEqual({ data: true, error: null });
+    const login = await server.graphql(LOGIN, { email: admin.email, password: admin.password });
+    return { server, token: login.body.data.selfHostedAuthLogin.data.token };
+};
+
+describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's storage", () => {
+    let setup: Setup;
+
+    const send = async (query: string, variables: Record<string, unknown> = {}, tenant = "root") => {
+        const result = await setup.server.graphql(query, variables, {
+            token: setup.token,
+            tenant
+        });
+        expect(result.body.errors).toBeUndefined();
+        return result.body.data;
+    };
+
+    const createTenant = async (input: Record<string, unknown>, as = "root") => {
+        const data = await send(CREATE_TENANT, { input }, as);
+        expect(data.tenantManager.createTenant).toEqual({ data: true, error: null });
+    };
+
+    const installTenant = async (tenantId: string) => {
+        const data = await send(INSTALL_TENANT, { tenantId });
+        return data.tenantManager.installTenant;
+    };
+
+    const scopeOf = async (tenant: string): Promise<ScopeRun> => {
+        return (await send("{ probeScope }", {}, tenant)).probeScope;
+    };
+
+    const listStorages = async () => {
+        return (await send(LIST_STORAGES)).tenantManager.listStorages;
+    };
+
+    const entryOf = async (tenantId: string) => {
+        const list = (await send(LIST_TENANTS)).tenantManager.listTenants;
+        expect(list.error).toBeNull();
+        return list.data.find((tenant: { id: string }) => tenant.id === tenantId);
+    };
+
+    afterEach(async () => {
+        await setup?.server.close();
+        vi.restoreAllMocks();
+    });
+
+    describe("with perTenantStorage on", () => {
+        it("installs a tenant on the storage its entry chose, and its installers seed that storage", async () => {
+            setup = await start(true);
+
+            await createTenant({ id: "acme-pg", name: "Acme", extensions: { storage: PG } });
+            expect(await installTenant("acme-pg")).toEqual({ data: true, error: null });
+
+            // The core tenant names the storage, so its scope runs there.
+            expect(await scopeOf("acme-pg")).toEqual({
+                tenant: "acme-pg",
+                storage: PG,
+                dialect: "postgresql"
+            });
+
+            // The installers wrote its system data (the Full Access role, ...) to PGlite only.
+            const onSqlite = await rowsByTenant(setup.server.connections.default);
+            const onPglite = await rowsByTenant(setup.server.connections[PG]);
+            expect(tablesWithTenant(onSqlite, "acme-pg")).toEqual([]);
+            expect(tablesWithTenant(onPglite, "acme-pg")).toContain("webiny_core_roles");
+
+            // The entry shows the storage it was installed on.
+            expect((await entryOf("acme-pg")).values.extensions.storage).toBe(PG);
+        });
+
+        it("installs a tenant with no storage chosen on the default storage", async () => {
+            setup = await start(true);
+
+            await createTenant({ id: "acme-default", name: "Acme default" });
+            expect(await installTenant("acme-default")).toEqual({ data: true, error: null });
+
+            expect((await scopeOf("acme-default")).storage).toBe("default");
+            expect((await entryOf("acme-default")).values.extensions.storage).toBe("default");
+        });
+
+        it("refuses a storage that isn't configured or is retired, before creating anything", async () => {
+            setup = await start(true);
+
+            await createTenant({ id: "acme-nope", name: "Nope", extensions: { storage: "nope" } });
+            await createTenant({ id: "acme-old", name: "Old", extensions: { storage: RETIRED } });
+
+            const nope = await installTenant("acme-nope");
+            expect(nope.error).toMatchObject({
+                code: "Tenant/StorageNotAvailable",
+                message: `Storage "nope" is not configured!`
+            });
+            const retired = await installTenant("acme-old");
+            expect(retired.error).toMatchObject({
+                code: "Tenant/StorageNotAvailable",
+                message: `Storage "${RETIRED}" is retired: new tenants can't be placed on it!`
+            });
+
+            // No core tenant was created for either.
+            const { data } = await listStorages();
+            const ids = data.tenants.map((tenant: { tenantId: string }) => tenant.tenantId);
+            expect(ids).not.toContain("acme-nope");
+            expect(ids).not.toContain("acme-old");
+            expect((await entryOf("acme-nope")).values.isInstalled).toBe(false);
+        });
+
+        it("refuses a storage that can't be reached before any installer runs, and removes the tenant", async () => {
+            setup = await start(true);
+            await setup.server.connections[DOWN].destroy();
+
+            await createTenant({ id: "acme-down", name: "Down", extensions: { storage: DOWN } });
+            const result = await installTenant("acme-down");
+            expect(result.error.code).toBe("Tenant/Install");
+            expect(result.error.message).toContain(`Storage "${DOWN}" can't take the tenant`);
+            expect(result.error.message).toContain("not reachable");
+
+            const { data } = await listStorages();
+            const ids = data.tenants.map((tenant: { tenantId: string }) => tenant.tenantId);
+            expect(ids).not.toContain("acme-down");
+        });
+
+        it("installs a tenant created by a sub-tenant on its creator's storage, whatever its entry says", async () => {
+            setup = await start(true);
+
+            await createTenant({ id: "client-a", name: "Client A", extensions: { storage: PG } });
+            expect(await installTenant("client-a")).toEqual({ data: true, error: null });
+
+            // Client A creates its own tenant; its entry names the default storage.
+            await createTenant(
+                { id: "client-a-one", name: "Client A one", extensions: { storage: "default" } },
+                "client-a"
+            );
+            expect(await installTenant("client-a-one")).toEqual({ data: true, error: null });
+
+            expect(await scopeOf("client-a-one")).toEqual({
+                tenant: "client-a-one",
+                storage: PG,
+                dialect: "postgresql"
+            });
+            expect((await entryOf("client-a-one")).values.extensions.storage).toBe(PG);
+        });
+
+        it("refuses to change an installed tenant's storage, and never copies it to the core tenant", async () => {
+            setup = await start(true);
+
+            await createTenant({ id: "acme-lock", name: "Acme", extensions: { storage: PG } });
+
+            // Before install, the storage can still change.
+            const before = await send(UPDATE_TENANT, {
+                tenantId: "acme-lock",
+                input: { extensions: { storage: "default" } }
+            });
+            expect(before.tenantManager.updateTenant.error).toBeNull();
+            await send(UPDATE_TENANT, {
+                tenantId: "acme-lock",
+                input: { extensions: { storage: PG } }
+            });
+            expect(await installTenant("acme-lock")).toEqual({ data: true, error: null });
+
+            const changed = await send(UPDATE_TENANT, {
+                tenantId: "acme-lock",
+                input: { extensions: { storage: "default" } }
+            });
+            expect(changed.tenantManager.updateTenant.error.message).toContain(
+                `Tenant "acme-lock" is installed: its storage can't be changed!`
+            );
+
+            // A rename syncs the name to the core tenant, keeps the entry's storage, and the core
+            // tenant stays on its storage.
+            const renamed = await send(UPDATE_TENANT, {
+                tenantId: "acme-lock",
+                input: { name: "Acme renamed", description: "Renamed", extensions: {} }
+            });
+            expect(renamed.tenantManager.updateTenant).toEqual({ data: true, error: null });
+
+            const entry = await entryOf("acme-lock");
+            expect(entry.values.name).toBe("Acme renamed");
+            expect(entry.values.extensions.storage).toBe(PG);
+            expect((await scopeOf("acme-lock")).storage).toBe(PG);
+        });
+
+        it("lists the storages a new tenant can go on, and every tenant's storage from core", async () => {
+            setup = await start(true);
+
+            await createTenant({ id: "acme-pg", name: "Acme", extensions: { storage: PG } });
+            await installTenant("acme-pg");
+
+            // An entry that says one storage, and a core tenant with the same id on another.
+            await createTenant({ id: "mixed-up", name: "Mixed", extensions: { storage: "default" } });
+            const created = await send(
+                `mutation { createStorageTenant(id: "mixed-up", storage: "${PG}") }`
+            );
+            expect(created.createStorageTenant).toBe(true);
+
+            const { data, error } = await listStorages();
+            expect(error).toBeNull();
+
+            // The default storage is named after its family; the retired storage isn't offered.
+            expect(data.storages).toEqual([
+                { id: "default", label: "Default (SQLite)", type: "sqlite", isDefault: true },
+                { id: PG, label: `PGlite ${PG}`, type: "postgres", isDefault: false },
+                { id: DOWN, label: `PGlite ${DOWN}`, type: "postgres", isDefault: false }
+            ]);
+
+            const byTenant = Object.fromEntries(
+                data.tenants.map((tenant: { tenantId: string; storageLabel: string }) => [
+                    tenant.tenantId,
+                    tenant.storageLabel
+                ])
+            );
+            expect(byTenant.root).toBe("Default (SQLite)");
+            expect(byTenant["acme-pg"]).toBe(`PGlite ${PG}`);
+            // Core wins over the entry.
+            expect(byTenant["mixed-up"]).toBe(`PGlite ${PG}`);
+        });
+    });
+
+    describe("with perTenantStorage off", () => {
+        it("has no storage field, no storages query, and a tenant on another storage keeps running there", async () => {
+            setup = await start(false);
+
+            // The Tenant model has no storage field.
+            const result = await setup.server.graphql(
+                CREATE_TENANT,
+                { input: { id: "acme-off", name: "Off", extensions: { storage: PG } } },
+                { token: setup.token }
+            );
+            expect(JSON.stringify(result.body.errors)).toContain("storage");
+
+            expect((await listStorages()).error).toMatchObject({ code: "Tenant/StoragesDisabled" });
+
+            // New tenants go on the default storage.
+            await createTenant({ id: "acme-off", name: "Off" });
+            expect(await installTenant("acme-off")).toEqual({ data: true, error: null });
+            expect((await scopeOf("acme-off")).storage).toBe("default");
+
+            // A tenant already on another storage still runs there.
+            const created = await send(`mutation { createStorageTenant(id: "on-pg", storage: "${PG}") }`);
+            expect(created.createStorageTenant).toBe(true);
+            expect((await scopeOf("on-pg")).storage).toBe(PG);
+        });
+    });
+});

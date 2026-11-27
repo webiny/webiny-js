@@ -22,6 +22,7 @@ import { TenantParentFeature } from "./features/TenantParent/feature.js";
 import { ListTenantsFeature } from "./features/ListTenants/feature.js";
 import { DeleteTenantEntryFeature } from "./features/DeleteTenantEntry/feature.js";
 import ManageTenantsSchema from "./graphql/ManageTenantsSchema.js";
+import { TenantStorageFeature } from "./features/TenantStorage/feature.js";
 
 export const Extension = createFeature({
     name: "TenantManagement",
@@ -53,5 +54,6 @@ export const Extension = createFeature({
         TenantParentFeature.register(container);
         ListTenantsFeature.register(container);
         DeleteTenantEntryFeature.register(container);
+        TenantStorageFeature.register(container);
     }
 });

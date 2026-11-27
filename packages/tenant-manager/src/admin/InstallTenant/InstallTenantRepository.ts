@@ -4,11 +4,14 @@ import {
 } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
+import { TenantStoragesRepository } from "~/admin/TenantStorages/abstractions.js";
 
 class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private gateway: InstallTenantGateway.Interface,
-        private cacheProvider: ContentEntriesCacheProvider.Interface
+        private cacheProvider: ContentEntriesCacheProvider.Interface,
+        // Registered with the storage picker (`perTenantStorage`).
+        private tenantStorages?: TenantStoragesRepository.Interface
     ) {}
 
     async execute(tenantId: string): Promise<void> {
@@ -24,10 +27,17 @@ class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             return item;
         });
+
+        // The Storage column shows the new tenant's storage from its core record.
+        void this.tenantStorages?.reload();
     }
 }
 
 export const InstallTenantRepository = RepositoryAbstraction.createImplementation({
     implementation: InstallTenantRepositoryImpl,
-    dependencies: [InstallTenantGateway, ContentEntriesCacheProvider]
+    dependencies: [
+        InstallTenantGateway,
+        ContentEntriesCacheProvider,
+        [TenantStoragesRepository, { optional: true }]
+    ]
 });

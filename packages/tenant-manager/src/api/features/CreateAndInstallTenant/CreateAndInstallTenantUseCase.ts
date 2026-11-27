@@ -4,6 +4,7 @@ import { Tenant } from "~/shared/Tenant.js";
 import {
     TenantCreationError,
     TenantInstallationError,
+    TenantStorageNotAvailableError,
     TenantUpdateError
 } from "../../domain/errors.js";
 import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
@@ -12,6 +13,8 @@ import { CreateAndInstallTenantUseCase as UseCaseAbstraction } from "./abstracti
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
+import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
+import { PER_TENANT_STORAGE_FLAG } from "~/shared/constants.js";
 
 class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
     constructor(
@@ -26,7 +29,9 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
         private coreUpdateTenant: Tenancy.UpdateTenantUseCase.Interface,
         private coreDeleteTenant: Tenancy.DeleteTenantUseCase.Interface,
         private coreInstallTenant: Tenancy.InstallTenantUseCase.Interface,
-        private identityContext: IdentityContext.Interface
+        private tenantStorages: Tenancy.TenantStorages.Interface,
+        private identityContext: IdentityContext.Interface,
+        private featureFlags: FeatureFlags.Interface
     ) {}
 
     async execute(tenantId: string): Promise<Result<Tenant, UseCaseAbstraction.Error>> {
@@ -62,8 +67,11 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
                 status: "enabled"
             });
 
-            // Mark tenant installed, and exit early.
-            return this.markTenantInstalled(tenant);
+            // Mark tenant installed, and exit early. The tenant stays on its storage.
+            return this.markTenantInstalled(
+                tenant,
+                Tenancy.TenantStorageId.forTenant(existingTenantResult.value)
+            );
         }
 
         /*
@@ -75,15 +83,26 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
             return Result.fail(canManageEntry.error);
         }
 
-        // Create tenant
+        // The tenant that created the entry, which isn't the current one when root installs a
+        // tenant that a sub-tenant created.
+        const parent = tenant.parent ?? this.tenantContext.getTenant().id;
+
+        // The storage is checked before anything is created.
+        const storageResult = await this.storageFor(tenant, parent);
+        if (storageResult.isFail()) {
+            return Result.fail(storageResult.error);
+        }
+        const storage = storageResult.value;
+
+        // Create tenant. Its storage is in its record before any installer runs: the installers run
+        // in the new tenant's scope, which runs on the storage its record names.
         const createTenantResult = await this.coreCreateTenant.execute({
             id: entryId.id,
             name: tenant.values.name,
-            // The tenant that created the entry, which isn't the current one when root installs a
-            // tenant that a sub-tenant created.
-            parent: tenant.parent ?? this.tenantContext.getTenant().id,
+            parent,
             description: tenant.values.description,
-            tags: []
+            tags: [],
+            settings: storage.isDefault() ? undefined : { storage: storage.toString() }
         });
 
         if (createTenantResult.isFail()) {
@@ -111,14 +130,52 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
             return Result.fail(new TenantInstallationError(installResult.error));
         }
 
-        return this.markTenantInstalled(tenant);
+        return this.markTenantInstalled(tenant, storage);
     }
 
-    private async markTenantInstalled(tenant: Tenant) {
-        // Update tenant entry to mark as installed
+    /**
+     * The storage a new tenant goes on. Root picks it for the tenants it creates (the entry's
+     * `extensions.storage`, the default storage when there's none). A tenant created by any other
+     * tenant goes on its creator's storage, whatever its entry says: only root's admin has the
+     * picker. It must be declared, and not retired.
+     */
+    private async storageFor(
+        tenant: Tenant,
+        parent: string
+    ): Promise<Result<Tenancy.TenantStorageId, TenantStorageNotAvailableError>> {
+        let storage: Tenancy.TenantStorageId;
+        if (Tenancy.RootTenantId.isRoot(parent)) {
+            storage = Tenancy.TenantStorageId.from(tenant.values.extensions?.storage);
+        } else {
+            // An unknown parent fails the create; until then, the default storage.
+            const creator = await this.coreGetTenantById.execute(parent);
+            storage = creator.isOk()
+                ? Tenancy.TenantStorageId.forTenant(creator.value)
+                : Tenancy.TenantStorageId.DEFAULT;
+        }
+
+        const declared = this.tenantStorages.get(storage.toString());
+        if (!declared) {
+            return Result.fail(
+                new TenantStorageNotAvailableError(storage.toString(), "notConfigured")
+            );
+        }
+        if (declared.retired) {
+            return Result.fail(new TenantStorageNotAvailableError(storage.toString(), "retired"));
+        }
+        return Result.ok(storage);
+    }
+
+    private async markTenantInstalled(tenant: Tenant, storage: Tenancy.TenantStorageId) {
+        // Update tenant entry to mark as installed. With the picker on, the entry also shows the
+        // storage the tenant was installed on (a sub-tenant's tenant goes on its creator's).
+        const mirrorStorage = this.featureFlags.get().isEnabled(PER_TENANT_STORAGE_FLAG);
         const updateResult = await this.updateTenantUseCase.execute(tenant.id, {
             status: "enabled",
-            isInstalled: true
+            isInstalled: true,
+            ...(mirrorStorage && {
+                extensions: { ...tenant.values.extensions, storage: storage.toString() }
+            })
         });
 
         if (updateResult.isFail()) {
@@ -142,6 +199,8 @@ export default UseCaseAbstraction.createImplementation({
         Tenancy.UpdateTenantUseCase,
         Tenancy.DeleteTenantUseCase,
         Tenancy.InstallTenantUseCase,
-        IdentityContext
+        Tenancy.TenantStorages,
+        IdentityContext,
+        FeatureFlags
     ]
 });

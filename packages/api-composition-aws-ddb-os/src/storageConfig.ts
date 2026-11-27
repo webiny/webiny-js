@@ -6,6 +6,10 @@ import { getDocumentClient, type DynamoDBDocument } from "@webiny/aws-sdk/client
 import { DynamoDBClientFeature } from "@webiny/db-dynamodb";
 import { DynamoDBCoreFeature } from "@webiny/db-dynamodb";
 import { RequestStorage } from "@webiny/api-core";
+import {
+    TenantStorageBackend,
+    createDefaultTenantStorageBackend
+} from "@webiny/api-core/exports/api/tenancy.js";
 import { ApiCoreDdbFeature } from "@webiny/api-core-ddb";
 import { HeadlessCmsDdbEsStorageFeature } from "@webiny/api-headless-cms-ddb-es";
 import { HeadlessCmsDdbEsTablesFeature } from "@webiny/api-headless-cms-ddb-es";
@@ -105,6 +109,12 @@ export function storageConfig(
                     WebsocketsDdbFeature.register(scope);
                 }
             });
+
+            // The default storage's family, for the storages a tenant can be placed on.
+            container.registerInstance(
+                TenantStorageBackend,
+                createDefaultTenantStorageBackend({ type: "dynamodb-opensearch", label: "DynamoDB + OpenSearch" })
+            );
 
             // After the default storage: an extra storage's backend never replaces its parts.
             await config.tenantStorages?.register(container);

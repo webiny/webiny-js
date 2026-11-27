@@ -2,6 +2,7 @@ import { createFeature } from "@webiny/feature/api";
 import { SqlApiCoreStorageOperationsFactory } from "./SqlApiCoreStorageOperationsFactory.js";
 import { CoreSqlSchemaSetup } from "./CoreSqlSchemaSetup.js";
 import { SqlTenancyStorageOperationsFactory } from "./SqlTenancyStorageOperationsFactory.js";
+import { SqlTenantStorageReadiness } from "./SqlTenantStorageReadiness.js";
 
 /**
  * The SQL core storage of a tenant scope: the implementation of `ApiCoreStorageOperationsFactory`,
@@ -19,5 +20,6 @@ export const ApiCoreSqlFeature = createFeature({
         container.register(SqlApiCoreStorageOperationsFactory);
         container.register(SqlTenancyStorageOperationsFactory);
         container.register(CoreSqlSchemaSetup);
+        container.register(SqlTenantStorageReadiness);
     }
 });
