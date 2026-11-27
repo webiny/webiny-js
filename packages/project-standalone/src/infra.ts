@@ -14,6 +14,8 @@ import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Encryption } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Hashing } from "@webiny/project-extensions-standalone/extensions/index.js";
 
@@ -41,6 +43,14 @@ export const Infra = {
     Postgres,
     // PGlite (Postgres compiled to WebAssembly) that `watch` / `serve` start next to the api: development only.
     Pglite,
+    /*
+     * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
+     * the database picked above (Sqlite, Postgres or Pglite) is the default storage, root's.
+     */
+    TenantStorage: {
+        Postgres: TenantStoragePostgres,
+        Pglite: TenantStoragePglite
+    },
     /*
      * Standalone hosting-type file storage (counterpart to the AWS S3 bucket), one tag per storage:
      * `<Infra.FileStorage.Disk />` keeps files in a folder on disk, `<Infra.FileStorage.S3 />` in an

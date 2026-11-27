@@ -54,6 +54,8 @@ import { Postgres } from "@webiny/project-extensions-standalone/extensions/index
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 export { useEnv };
 
@@ -132,6 +134,16 @@ export const Infra = {
     FileStorage,
     ApiUrl,
     AdminUrl,
+
+    /*
+     * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
+     * any other database component (or none, on AWS: DynamoDB) is the default storage, root's.
+     */
+    TenantStorage: {
+        // Standalone.
+        Postgres: TenantStoragePostgres,
+        Pglite: TenantStoragePglite
+    },
 
     Ci: {
         Is: CiIs,

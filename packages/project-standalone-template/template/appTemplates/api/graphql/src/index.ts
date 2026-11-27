@@ -15,13 +15,19 @@
  * other database driver and its native binary stay out of the deploy artifact). The placeholders
  * import the real package here so the template parses, lints, and passes dependency checks before
  * substitution.
+ *
+ * `__WEBINY_TENANT_STORAGES__` becomes the extra storages declared with `<Infra.TenantStorage.*>`
+ * (`createPgTenantStorages` from @webiny/api-storage-pg, which reads their connections from
+ * `WEBINY_TENANT_STORAGES` at start), or `[]` when none are declared.
  */
 import { createSqlApiHandler } from "@webiny/api-composition-standalone-sql";
 import { __WEBINY_DB_CONNECTION__ } from "@webiny/api-storage-sqlite";
 import { __WEBINY_STORAGE__ } from "@webiny/api-storage-sqlite";
+import { __WEBINY_TENANT_STORAGES__ } from "@webiny/api-storage-sqlite";
 import { extensions } from "./extensions";
 
 export const handler = createSqlApiHandler({
     extensions,
-    storage: __WEBINY_STORAGE__({ knex: __WEBINY_DB_CONNECTION__() })
+    storage: __WEBINY_STORAGE__({ knex: __WEBINY_DB_CONNECTION__() }),
+    storages: __WEBINY_TENANT_STORAGES__()
 });

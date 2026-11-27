@@ -20,6 +20,8 @@ export interface StartedPglite {
     knex: Knex;
     /** The statements sent on `knex`. A server started on it clears them once it started. */
     statements: string[];
+    /** The port it is served on, on 127.0.0.1. */
+    port: number;
     stop(): Promise<void>;
 }
 
@@ -29,11 +31,12 @@ export const startPglite = async (): Promise<StartedPglite> => {
     const socketServer = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1" });
     await socketServer.start();
 
+    const port = (socketServer as unknown as { port: number }).port;
     const knex: Knex = knexLib({
         client: "pg",
         connection: {
             host: "127.0.0.1",
-            port: (socketServer as unknown as { port: number }).port,
+            port,
             user: "postgres",
             password: "postgres",
             database: "postgres"
@@ -48,6 +51,7 @@ export const startPglite = async (): Promise<StartedPglite> => {
     return {
         knex,
         statements,
+        port,
         stop: async () => {
             await knex.destroy();
             await socketServer.stop();
@@ -61,6 +65,13 @@ export interface CreateMultiStorageServerOptions {
     defaultStorage: "sqlite" | "pglite";
     /** The ids of the extra storages, each a PGlite of its own. */
     extraStorages: string[];
+    /** The ids of the extra storages that are retired. */
+    retired?: string[];
+    /**
+     * Builds an extra storage on its database. Default: `createPgStorage` on the database's own
+     * connection.
+     */
+    createExtraStorage?: (id: string, database: StartedPglite) => SqlStorage;
     /** More extensions, next to the signing secret and the Postgres CMS and ACO modules. */
     extensions?: unknown[];
     /** Env overrides, applied after the defaults. */
@@ -89,7 +100,12 @@ export interface RequestOptions {
  */
 export const createMultiStorageServer = async (options: CreateMultiStorageServerOptions) => {
     const started: StartedPglite[] = [];
+    // Connections a storage opened of its own (`createExtraStorage`), closed before the databases.
+    const ownConnections: Knex[] = [];
     const stopDatabases = async () => {
+        for (const knex of ownConnections) {
+            await knex.destroy();
+        }
         for (const database of started) {
             await database.stop();
         }
@@ -128,11 +144,26 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
     }
 
     const storages: SqlStorage[] = [];
+    const retired = new Set(options.retired ?? []);
+    const createExtraStorage =
+        options.createExtraStorage ??
+        ((id: string, database: StartedPglite) => {
+            return createPgStorage({
+                knex: database.knex,
+                id,
+                label: `PGlite ${id}`,
+                retired: retired.has(id)
+            });
+        });
     for (const id of options.extraStorages) {
         const database = await openDatabase(id);
         pglites[id] = database;
-        connections[id] = database.knex;
-        storages.push(createPgStorage({ knex: database.knex, id, label: `PGlite ${id}` }));
+        const extra = createExtraStorage(id, database);
+        if (extra.knex !== database.knex) {
+            ownConnections.push(extra.knex);
+        }
+        connections[id] = extra.knex;
+        storages.push(extra);
     }
 
     // The server arms in-process timers at start; faked while it starts, they never fire.

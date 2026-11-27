@@ -7,3 +7,5 @@ export * from "./Pglite.js";
 export * from "./Postgres.js";
 export * from "./S3FileStorage.js";
 export * from "./Sqlite.js";
+export * from "./TenantStoragePglite.js";
+export * from "./TenantStoragePostgres.js";
