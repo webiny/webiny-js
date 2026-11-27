@@ -52,7 +52,7 @@ export class TenantNotChildError extends BaseError {
     override readonly code = "Tenant/NotChild" as const;
 
     constructor(id: string) {
-        super({ message: `Tenant "${id}" is not a sub-tenant of the current tenant!` });
+        super({ message: `Tenant "${id}" is not below the current tenant!` });
     }
 }
 
@@ -69,5 +69,13 @@ export class TenantAlreadyExistsError extends BaseError {
 
     constructor(id: string) {
         super({ message: `Tenant "${id}" already exists!` });
+    }
+}
+
+export class TenantInvalidIdError extends BaseError {
+    override readonly code = "Tenant/InvalidId" as const;
+
+    constructor(id: string, character: string) {
+        super({ message: `Tenant id "${id}" may not contain "${character}"!` });
     }
 }

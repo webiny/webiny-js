@@ -1,8 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
+import type { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import type { Tenant, TenantValues } from "~/shared/Tenant.js";
 import {
     TenantModelNotFoundError,
+    type TenantNotChildError,
     type TenantNotFoundError,
     type TenantPersistenceError
 } from "../../domain/errors.js";
@@ -12,6 +14,10 @@ import {
  */
 export interface UpdateTenantInput extends Partial<TenantValues> {}
 
+/**
+ * Updates a tenant's entry, for the current identity: only a tenant below the current one. Never
+ * changes the tenant's parent.
+ */
 export interface IUpdateTenantUseCase {
     execute(id: string, input: UpdateTenantInput): Promise<Result<Tenant, UseCaseError>>;
 }
@@ -20,6 +26,8 @@ export interface IUpdateTenantUseCaseErrors {
     notFound: TenantNotFoundError;
     persistence: TenantPersistenceError;
     modelNotFoundError: TenantModelNotFoundError;
+    notAuthorized: NotAuthorizedError;
+    notChild: TenantNotChildError;
 }
 
 type UseCaseError = IUpdateTenantUseCaseErrors[keyof IUpdateTenantUseCaseErrors];

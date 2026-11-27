@@ -7,24 +7,20 @@ import {
     TenantPersistenceError
 } from "../../domain/errors.js";
 import { GetTenantByIdRepository as RepositoryAbstraction } from "./abstractions.js";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
+import { RootTenantCms } from "../RootTenantCms/abstractions.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/abstractions.js";
 import { EntryId } from "@webiny/api-headless-cms/domain/contentEntry/EntryId.js";
 
+/** Every tenant's entry is in root's CMS, whichever tenant created it. */
 class GetTenantByIdRepository implements RepositoryAbstraction.Interface {
-    constructor(private tenantScopes: TenantScopes.Interface) {}
+    constructor(private rootTenantCms: RootTenantCms.Interface) {}
 
     async execute(id: string): Promise<Result<Tenant, RepositoryAbstraction.Error>> {
         try {
             const entryId = EntryId.from(id);
 
-            // TODO: nested tenants. A tenant's entry lives in its parent's CMS (createTenant and
-            //  updateTenant use the current tenant), but this always reads from root, so tenants
-            //  created from a sub-tenant are never found (install/enable/disable fail with
-            //  Tenant/NotFound). Read from the core tenant's parent, or from the current tenant
-            //  when the core tenant doesn't exist yet.
-            const entryResult = await this.tenantScopes.withRootTenant(async scope => {
+            const entryResult = await this.rootTenantCms.run(async scope => {
                 // Get the tenant model
                 const modelResult = await scope.resolve(GetModelUseCase).execute(TENANT_MODEL_ID);
                 if (modelResult.isFail()) {
@@ -61,5 +57,5 @@ class GetTenantByIdRepository implements RepositoryAbstraction.Interface {
 
 export default RepositoryAbstraction.createImplementation({
     implementation: GetTenantByIdRepository,
-    dependencies: [TenantScopes]
+    dependencies: [RootTenantCms]
 });

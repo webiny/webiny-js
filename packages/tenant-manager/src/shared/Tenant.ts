@@ -3,6 +3,17 @@ export interface TenantValues {
     description: string;
     isInstalled: boolean;
     status: "enabled" | "disabled";
+    /**
+     * The tenant that created this one. Every entry lives in root's CMS, whichever tenant created
+     * it; this says whose it is. Set once, when the entry is created. Entries created before it
+     * existed have none: they're root's.
+     */
+    parent?: string | null;
+    /**
+     * The tenant's path, root first (`root/A/A1`), which lists a tenant's descendants by prefix.
+     * Set with `parent`. Entries created before it existed have none: they're root's children.
+     */
+    path?: string | null;
     extensions: TenantExtensions;
 }
 
@@ -13,13 +24,17 @@ export interface TenantDto {
     values: TenantValues;
 }
 
+const ROOT_TENANT_ID = "root";
+
 export const rootTenantDto: TenantDto = {
-    id: "root",
+    id: ROOT_TENANT_ID,
     values: {
         name: "Root",
         isInstalled: true,
         description: "Platform Root",
         status: "enabled",
+        parent: null,
+        path: ROOT_TENANT_ID,
         extensions: {}
     }
 };
@@ -37,5 +52,13 @@ export class Tenant {
 
     get values() {
         return this.dto.values;
+    }
+
+    /** The tenant that created this one (root for an entry created before parents were recorded). */
+    get parent(): string | null {
+        if (this.dto.id === ROOT_TENANT_ID) {
+            return null;
+        }
+        return this.dto.values.parent || ROOT_TENANT_ID;
     }
 }

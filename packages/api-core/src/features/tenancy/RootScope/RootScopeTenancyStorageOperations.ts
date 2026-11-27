@@ -1,7 +1,7 @@
 import { createImplementation } from "@webiny/feature/api";
 import { TenancyStorageOperations } from "~/features/tenancy/shared/storageOperations.js";
 import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
-import type { ListTenantsParams, Tenant } from "~/types/tenancy.js";
+import type { ListTenantsStorageParams, Tenant } from "~/types/tenancy.js";
 
 /**
  * The tenant registry's storage of a scope that isn't on the default storage. Every tenant's record
@@ -14,7 +14,7 @@ class RootScopeTenancyStorageOperationsImpl implements TenancyStorageOperations.
         return this.inRoot(storage => storage.getTenantsByIds(ids));
     }
 
-    listTenants(params?: ListTenantsParams): Promise<Tenant[]> {
+    listTenants(params?: ListTenantsStorageParams): Promise<Tenant[]> {
         return this.inRoot(storage => storage.listTenants(params));
     }
 

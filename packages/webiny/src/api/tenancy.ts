@@ -18,6 +18,8 @@ export {
     TenantAfterCreateEventHandler
 } from "@webiny/api-core/features/tenancy/CreateTenant/index.js";
 export { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
+export { ListTenantsUseCase } from "@webiny/api-core/features/tenancy/ListTenants/index.js";
+export { TenantPath } from "@webiny/api-core/features/tenancy/shared/TenantPath.js";
 export {
     UpdateTenantUseCase,
     UpdateTenantRepository,

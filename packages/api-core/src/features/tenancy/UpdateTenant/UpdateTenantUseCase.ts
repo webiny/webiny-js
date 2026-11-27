@@ -22,7 +22,9 @@ class UpdateTenantUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const tenant = result.value;
 
-        const updateData = { ...data, savedOn: new Date().toISOString() };
+        /* A tenant's place in the hierarchy is set when it's created and never changes. */
+        const { id: _id, parent: _parent, path: _path, createdOn: _createdOn, ...changes } = data;
+        const updateData = { ...changes, savedOn: new Date().toISOString() };
 
         await this.eventPublisher.publish(
             new TenantBeforeUpdateEvent({ tenant, inputData: data, updateData })

@@ -54,6 +54,7 @@ const createTenant = (id: string, overrides: Partial<Tenant> = {}): Tenant => {
         settings: {},
         tags: [],
         parent: id === "root" ? null : "root",
+        path: id === "root" ? "root" : `root/${id}`,
         createdOn: now,
         savedOn: now,
         ...overrides

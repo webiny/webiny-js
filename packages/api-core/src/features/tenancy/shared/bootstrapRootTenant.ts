@@ -23,6 +23,7 @@ export const createBootstrapRootTenant = (): Tenant => {
         } as any,
         tags: [],
         parent: null,
+        path: RootTenantId.VALUE,
         createdOn: now,
         savedOn: now
     };

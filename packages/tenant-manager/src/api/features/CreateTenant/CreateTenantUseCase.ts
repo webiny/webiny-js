@@ -7,10 +7,12 @@ import { Result } from "@webiny/feature/api";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { Tenant } from "~/shared/Tenant.js";
 import { TenantId } from "~/api/domain/TenantId.js";
+import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
 
 class CreateTenantUseCase implements UseCaseAbstraction.Interface {
     constructor(
         private tenantAccess: TenantAccess.Interface,
+        private tenantContext: TenantContext.Interface,
         private repository: CreateTenantRepository.Interface
     ) {}
 
@@ -28,7 +30,9 @@ class CreateTenantUseCase implements UseCaseAbstraction.Interface {
                 description: input.description || "(no description)",
                 extensions: input.extensions ?? {},
                 status: "disabled",
-                isInstalled: false
+                isInstalled: false,
+                // The new tenant is a child of the tenant creating it.
+                parent: this.tenantContext.getTenant().id
             }
         });
 
@@ -44,5 +48,5 @@ class CreateTenantUseCase implements UseCaseAbstraction.Interface {
 
 export default UseCaseAbstraction.createImplementation({
     implementation: CreateTenantUseCase,
-    dependencies: [TenantAccess, CreateTenantRepository]
+    dependencies: [TenantAccess, TenantContext, CreateTenantRepository]
 });

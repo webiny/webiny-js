@@ -1,3 +1,5 @@
+import type { TenantPath } from "~/features/tenancy/shared/TenantPath.js";
+
 export type TenantSettings = Record<string, any>;
 
 export type TenantStatus = "enabled" | "disabled";
@@ -10,7 +12,13 @@ export interface Tenant {
     isInstalled: boolean;
     settings: TenantSettings;
     tags: string[];
+    /** The tenant that created this one; `null` for root. Set once, at creation. */
     parent: string | null;
+    /**
+     * The tenant's ancestors and itself, root first, joined with `/` (`root`, `root/A`,
+     * `root/A/A1`). Set once, at creation, from the parent's path. See `TenantPath`.
+     */
+    path: string;
     createdOn: string;
     savedOn: string;
 }
@@ -25,12 +33,25 @@ export interface CreateTenantInput {
 }
 
 export interface ListTenantsParams {
+    /** List the tenants below this one: its direct children, or all its descendants. */
     parent?: string;
+    /** With `parent`: every tenant below it, at any depth, not only its direct children. */
+    descendants?: boolean;
+}
+
+/**
+ * What storage lists. No `parent`: every tenant, at every level. The use case loads the parent, so
+ * storage gets its `path` and never looks a tenant up itself.
+ */
+export interface ListTenantsStorageParams {
+    parent?: { id: string; path: TenantPath };
+    /** With `parent`: every tenant whose `path` starts with the parent's `path` + `/`. */
+    descendants?: boolean;
 }
 
 export interface TenancyStorageOperations {
     getTenantsByIds(ids: readonly string[]): Promise<Tenant[]>;
-    listTenants(params?: ListTenantsParams): Promise<Tenant[]>;
+    listTenants(params?: ListTenantsStorageParams): Promise<Tenant[]>;
     createTenant(data: Tenant): Promise<Tenant>;
     updateTenant(data: Tenant): Promise<Tenant>;
     deleteTenant(id: string): Promise<void>;

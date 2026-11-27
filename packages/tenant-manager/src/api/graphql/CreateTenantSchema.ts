@@ -4,15 +4,29 @@ import { Response } from "@webiny/api-graphql";
 import { ErrorResponse } from "@webiny/api-graphql";
 import { renderInputFields } from "@webiny/api-headless-cms/utils/renderInputFields.js";
 import { CreateTenantUseCase } from "../features/CreateTenant/abstractions.js";
+import { UpdateTenantUseCase } from "../features/UpdateTenant/abstractions.js";
+import { RootTenantCms } from "../features/RootTenantCms/abstractions.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { CmsModelFieldToGraphQLRegistry } from "@webiny/api-headless-cms/exports/api/cms/graphql.js";
-import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
+import type { TenantExtensions } from "~/shared/Tenant.js";
 
+interface IUpdateTenantArgs {
+    tenantId: string;
+    input: {
+        name?: string;
+        description?: string;
+        extensions?: TenantExtensions;
+    };
+}
+
+/**
+ * Creating and updating a tenant. The input's `extensions` follow the Tenant model, which exists
+ * only in root's scope (every tenant's entry is in root's CMS), so the model is read there.
+ */
 class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
     constructor(
-        private identityContext: IdentityContext.Interface,
-        private listModelsUseCase: ListModelsUseCase.Interface,
+        private rootTenantCms: RootTenantCms.Interface,
         private readonly fieldRegistry: CmsModelFieldToGraphQLRegistry.Interface
     ) {}
 
@@ -45,11 +59,18 @@ class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
                 description: String
                 ${inputCreateFields.map(f => f.fields).join("\n")}
             }
+
+            input UpdateTenantInput {
+                name: String
+                description: String
+                ${inputCreateFields.map(f => f.fields).join("\n")}
+            }
         `);
 
         builder.addTypeDefs(/* GraphQL */ `
             extend type TenantManagerMutation {
                 createTenant(input: CreateTenantInput!): BooleanResponse
+                updateTenant(tenantId: ID!, input: UpdateTenantInput!): BooleanResponse
             }
         `);
 
@@ -69,13 +90,34 @@ class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
             }
         });
 
+        builder.addResolver<IUpdateTenantArgs>({
+            path: "TenantManagerMutation.updateTenant",
+            dependencies: [UpdateTenantUseCase],
+            resolver: (updateTenant: UpdateTenantUseCase.Interface) => {
+                return async ({ args }) => {
+                    const { name, description, extensions } = args.input;
+                    const result = await updateTenant.execute(args.tenantId, {
+                        ...(name !== undefined ? { name } : {}),
+                        ...(description !== undefined ? { description } : {}),
+                        ...(extensions !== undefined ? { extensions } : {})
+                    });
+
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+
+                    return new Response(true);
+                };
+            }
+        });
+
         return builder;
     }
 
-    // The full model list, or null when it can't be read.
+    // Root's full model list, or null when it can't be read.
     private async loadModels() {
-        const modelsResult = await this.identityContext.withoutAuthorization(() => {
-            return this.listModelsUseCase.execute({
+        const modelsResult = await this.rootTenantCms.run(scope => {
+            return scope.resolve(ListModelsUseCase).execute({
                 includePlugins: true,
                 includePrivate: false
             });
@@ -118,5 +160,5 @@ class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
 
 export default GraphQLSchemaFactory.createImplementation({
     implementation: CreateTenantSchema,
-    dependencies: [IdentityContext, ListModelsUseCase, CmsModelFieldToGraphQLRegistry]
+    dependencies: [RootTenantCms, CmsModelFieldToGraphQLRegistry]
 });

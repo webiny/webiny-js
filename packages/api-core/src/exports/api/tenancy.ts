@@ -18,6 +18,9 @@ export {
     TenantAfterCreateEventHandler
 } from "~/features/tenancy/CreateTenant/index.js";
 export { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
+export { ListTenantsUseCase } from "~/features/tenancy/ListTenants/index.js";
+export { TenantPath } from "~/features/tenancy/shared/TenantPath.js";
+export { RootTenantId } from "~/features/tenancy/TenantStorages/RootTenantId.js";
 export {
     UpdateTenantUseCase,
     UpdateTenantRepository,
