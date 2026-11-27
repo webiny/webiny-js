@@ -3,8 +3,14 @@ export { ScopeTenant } from "~/features/tenancy/ScopeTenant/index.js";
 export {
     TenantScope,
     TenantScopes,
-    DEFAULT_TENANT_STORAGE
+    DEFAULT_TENANT_STORAGE,
+    TenantStorageNotConfiguredError
 } from "~/features/tenancy/TenantScopes/index.js";
+export {
+    TenantStorages,
+    TenantStorageBackend,
+    createDefaultTenantStorageBackend
+} from "~/features/tenancy/TenantStorages/index.js";
 export {
     CreateTenantUseCase,
     CreateTenantRepository,

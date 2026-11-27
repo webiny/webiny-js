@@ -22,7 +22,7 @@ import {
     TenantScopes,
     TenantScopesRootFeature,
     TenantScopeUsage,
-    UnknownTenantStorageError
+    TenantStorageNotConfiguredError
 } from "~/features/tenancy/TenantScopes/index.js";
 import { TENANT_SCOPES_IN_USE_WARNING } from "~/features/tenancy/TenantScopes/TenantScopeUsage.js";
 import { getTenantScopeCacheSize } from "~/features/tenancy/TenantScopes/tenantScopeCacheSize.js";
@@ -293,9 +293,12 @@ describe("Tenant scopes", () => {
         expect(() => requestContainer.resolve(IdentityContext)).toThrow(
             "No registration found for IdentityContext"
         );
-        // The tenant-neutral part is there: the registry the tenant is loaded from, and the scopes.
-        expect(requestContainer.resolve(GetTenantByIdUseCase)).toBeTruthy();
+        // The tenant-neutral part is there: the scopes. The tenant registry is root's data: the
+        // request's tenant is read in root's scope.
         expect(requestContainer.resolve(TenantScopes)).toBeTruthy();
+        expect(() => requestContainer.resolve(GetTenantByIdUseCase)).toThrow(
+            "No registration found for Tenancy/GetTenantByIdUseCase"
+        );
     });
 
     it("builds each tenant's scope once per request", async () => {
@@ -321,8 +324,8 @@ describe("Tenant scopes", () => {
             requestScopeReused: true,
             tenants: ["globex", "acme"]
         });
-        // The request's own scope (acme) and globex's.
-        expect(countScopeRegistrations()).toBe(2);
+        // Root's, where the request's tenant was read, the request's own scope (acme) and globex's.
+        expect(countScopeRegistrations()).toBe(3);
     });
 
     it("resolves a scope's services for the scope's tenant", async () => {
@@ -389,7 +392,7 @@ describe("Tenant scopes", () => {
         });
     });
 
-    it("refuses a storage other than the deploy's", async () => {
+    it("refuses a storage the deploy doesn't declare", async () => {
         const { run } = createProbeHandler();
 
         const error = await run("acme", async ctx => {
@@ -399,7 +402,8 @@ describe("Tenant scopes", () => {
                 .catch(error => error);
         });
 
-        expect(error).toBeInstanceOf(UnknownTenantStorageError);
+        expect(error).toBeInstanceOf(TenantStorageNotConfiguredError);
+        expect(error.message).toContain(`storage "other" is not configured`);
     });
 
     it("sets a scope's tenant once: the same tenant refreshes it, another one throws", async () => {
@@ -581,14 +585,15 @@ describe("Tenant scope cache", () => {
             return { afterLoop, cachedAgain, reentered: getUsageOf(ctx).built };
         });
 
-        // acme's own scope, and one per tenant of the loop.
-        expect(result.afterLoop).toMatchObject({ built: 51, released: 40, peakInUse: 2 });
+        // Root's (the request's tenant was read there), acme's own, and one per tenant of the loop.
+        // Root's went idle once acme was read, and the loop released it with 40 of its own.
+        expect(result.afterLoop).toMatchObject({ built: 52, released: 41, peakInUse: 2 });
         // In use: acme and the loop's tenant; idle: at most 10 (11 for a moment, before release).
         expect(result.afterLoop.peakHeld).toBe(12);
-        expect(result.cachedAgain).toBe(51);
-        expect(result.reentered).toBe(52);
+        expect(result.cachedAgain).toBe(52);
+        expect(result.reentered).toBe(53);
         // Re-entering tenant-0 released one more, and acme's own went idle when the request ended.
-        expect(getUsage().released).toBe(42);
+        expect(getUsage().released).toBe(43);
     });
 
     it("never releases a scope in use: the request's own, a nested one or a concurrent one", async () => {
@@ -634,8 +639,9 @@ describe("Tenant scope cache", () => {
         });
 
         expect(result).toEqual({ nested: true, concurrentShareOne: true, requestScopeKept: true });
-        // acme; globex once; tenant-0 twice (the loop, then the concurrent calls); tenants 1 and 2.
-        expect(getUsage()).toMatchObject({ built: 6, peakInUse: 3 });
+        // Root's twice (reading acme, then globex: cache size 0 drops it in between); acme; globex
+        // once; tenant-0 twice (the loop, then the concurrent calls); tenants 1 and 2.
+        expect(getUsage()).toMatchObject({ built: 8, peakInUse: 3 });
     });
 
     it("builds a fresh scope for a released tenant, and a service kept from the old one throws", async () => {
@@ -676,9 +682,11 @@ describe("Tenant scope cache", () => {
         expect(lines).toHaveLength(1);
         expect(lines[0].level).toBe("debug");
         expect(lines[0].data).toMatchObject({
-            built: 13,
-            // Two during the loop; acme's own when the request ended, before the report.
-            released: 3,
+            // Root's (acme was read there), acme's own, and the 12 of the loop.
+            built: 14,
+            // Three during the loop (root's first); acme's own when the request ended, before the
+            // report.
+            released: 4,
             peakHeld: 12,
             peakInUse: 2
         });
@@ -716,9 +724,9 @@ describe("Tenant scope cache", () => {
             return getUsage().released;
         };
 
-        // 6 idle at the end (acme and the 5 tenants).
-        expect(await loop("2")).toBe(4);
-        expect(await loop("0")).toBe(6);
+        // 7 idle at the end (root's, where acme was read, acme's and the 5 tenants').
+        expect(await loop("2")).toBe(5);
+        expect(await loop("0")).toBe(7);
         expect(await loop(-1)).toBe(0);
         expect(await loop("10")).toBe(0);
 

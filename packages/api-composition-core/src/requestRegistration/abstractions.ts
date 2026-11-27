@@ -4,7 +4,7 @@ import { createAbstraction } from "@webiny/feature/api";
 export interface IApiRequestRegistration {
     /**
      * Registers what a request has into `container`, exactly as the transport does for every request
-     * (its `child` step): the storages (every `RequestStorage`), the API's features with the
+     * (its `child` step): the default storage (every `RequestStorage`), the API's features with the
      * transport's adapters, and the project's extensions.
      */
     register(container: Container): Promise<void>;

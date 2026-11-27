@@ -3,9 +3,9 @@
  *
  * Thin variant over the storage-agnostic base (@webiny/api-composition-aws): same DynamoDB storage as the
  * `-ddb` variant for core/audit-logs/ACO/websockets, but CMS uses the DynamoDB+OpenSearch storage
- * operations (`HeadlessCmsDdbEsFeature`), and the OpenSearch core and `DbRegistryFeature` are
- * registered in the root too. Per-request state (the DataLoaders, the OpenSearch field indexes, each
- * request's DbRegistry) is container scoped, so every request still gets its own.
+ * (`HeadlessCmsDdbEsStorageFeature`), and the OpenSearch core and `DbRegistryFeature` are registered in
+ * the root too. The storage features register in each tenant scope, so every scope gets its own
+ * per-request state (the DataLoaders, the OpenSearch field indexes, its DbRegistry).
  */
 import { createWebinyApiHandler as createBaseHandler } from "@webiny/api-composition-aws";
 import { createWebinyStreamApiHandler as createBaseStreamHandler } from "@webiny/api-composition-aws";
