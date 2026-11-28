@@ -11,6 +11,7 @@ import { createSqliteStorage } from "@webiny/api-storage-sqlite";
 import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
 import { acoPg, headlessCmsPg, signingSecret } from "./createPgServer.js";
 import type { GraphQLResult } from "./createServer.js";
+import { diskFileStorage } from "./diskFileStorage.js";
 
 /** DDL: what a schema-managed server must never run after it started. */
 const DDL = /^\s*(create|alter|drop|comment)\s/i;
@@ -181,7 +182,13 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
         vi.stubEnv(name, value);
     }
 
-    const extensions = [signingSecret, headlessCmsPg, acoPg, ...(options.extensions ?? [])];
+    const extensions = [
+        ...diskFileStorage,
+        signingSecret,
+        headlessCmsPg,
+        acoPg,
+        ...(options.extensions ?? [])
+    ];
     let server: Awaited<ReturnType<typeof createSqlApiHandler>>;
     try {
         server = await createSqlApiHandler({
