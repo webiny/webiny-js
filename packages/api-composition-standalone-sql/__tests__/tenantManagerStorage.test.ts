@@ -117,6 +117,28 @@ const LIST_STORAGES = /* GraphQL */ `
     }
 `;
 
+const GET_TENANT_MODEL = /* GraphQL */ `
+    query GetTenantModel {
+        getContentModel(modelId: "wbyTenant") {
+            data {
+                fields {
+                    fieldId
+                    settings
+                    predefinedValues {
+                        values {
+                            value
+                        }
+                    }
+                }
+            }
+            error {
+                code
+                message
+            }
+        }
+    }
+`;
+
 interface Setup {
     server: MultiStorageServer;
     token: string;
@@ -234,14 +256,18 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
         it("refuses a storage that isn't configured or is retired, before creating anything", async () => {
             setup = await start(true);
 
-            await createTenant({ id: "acme-nope", name: "Nope", extensions: { storage: "nope" } });
-            await createTenant({ id: "acme-old", name: "Old", extensions: { storage: RETIRED } });
-
-            const nope = await installTenant("acme-nope");
-            expect(nope.error).toMatchObject({
-                code: "Tenant/StorageNotAvailable",
-                message: `Storage "nope" is not configured!`
+            // The Storage field only takes the deploy's storages, so an undeclared one is refused
+            // when the entry is created.
+            const nope = await send(CREATE_TENANT, {
+                input: { id: "acme-nope", name: "Nope", extensions: { storage: "nope" } }
             });
+            expect(nope.tenantManager.createTenant.error).toMatchObject({
+                code: "Tenant/Create",
+                message: "Validation failed."
+            });
+
+            // A retired storage is still an option (its tenants keep showing it), so install refuses it.
+            await createTenant({ id: "acme-old", name: "Old", extensions: { storage: RETIRED } });
             const retired = await installTenant("acme-old");
             expect(retired.error).toMatchObject({
                 code: "Tenant/StorageNotAvailable",
@@ -252,7 +278,8 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
             const ids = await coreTenantIds();
             expect(ids).not.toContain("acme-nope");
             expect(ids).not.toContain("acme-old");
-            expect((await entryOf("acme-nope")).values.isInstalled).toBe(false);
+            expect(await entryOf("acme-nope")).toBeUndefined();
+            expect((await entryOf("acme-old")).values.isInstalled).toBe(false);
         });
 
         it("refuses a storage that can't be reached before any installer runs, and removes the tenant", async () => {
@@ -367,6 +394,31 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                     }
                 ]
             });
+        });
+
+        it("preselects the default storage in the Tenant form's Storage field", async () => {
+            setup = await start(true);
+
+            const result = await setup.server.graphql(
+                GET_TENANT_MODEL,
+                {},
+                { token: setup.token, path: "/cms/manage" }
+            );
+            expect(result.body.errors).toBeUndefined();
+            const data = result.body.data;
+            expect(data.getContentModel.error).toBeNull();
+            const extensions = data.getContentModel.data.fields.find(
+                (field: { fieldId: string }) => field.fieldId === "extensions"
+            );
+            const storage = extensions.settings.fields.find(
+                (field: { fieldId: string }) => field.fieldId === "storage"
+            );
+
+            // The admin form preselects a field's `defaultValue`.
+            expect(storage.settings.defaultValue).toBe("default");
+            expect(
+                storage.predefinedValues.values.map((value: { value: string }) => value.value)
+            ).toEqual(["default", PG, RETIRED, DOWN]);
         });
 
         it("shows on the entry the storage the tenant runs on, even when core had it elsewhere", async () => {

@@ -25,11 +25,14 @@ class TenantStorageModelExtension implements TenantModelExtension.Interface {
             return;
         }
 
-        const options = this.tenantStorages.list().map(storage => ({
+        const storages = this.tenantStorages.list();
+        const options = storages.map(storage => ({
             value: storage.id,
             label: TenantStorageLabel.from(storage).toString(),
             selected: storage.isDefault
         }));
+        // The admin form preselects a field's `defaultValue`, not a `selected` option.
+        const defaultStorage = storages.find(storage => storage.isDefault);
 
         extension
             .fields(fields => ({
@@ -40,6 +43,7 @@ class TenantStorageModelExtension implements TenantModelExtension.Interface {
                         "Where the tenant's data is kept. It can't be changed once the tenant is installed."
                     )
                     .predefinedValues(options)
+                    .defaultValue(defaultStorage?.id)
                     .renderer("select")
             }))
             .layout(layout => {

@@ -4,15 +4,15 @@ import { ContentEntryListConfig } from "@webiny/app-headless-cms/exports/admin/c
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { TenantStoragesFeature } from "./feature.js";
 import { TenantStorageCell } from "./TenantStorageCell.js";
-import { RootTenantStorage } from "./RootTenantStorage.js";
 import { WithPerTenantStorage } from "./WithPerTenantStorage.js";
 
 const { Browser } = ContentEntryListConfig;
 
 /**
- * Root's Tenant Manager, with `perTenantStorage` on: the Storage column and root's storage. With it
- * off, neither. The Tenant form's Storage field is a plain select the API adds to the Tenant model
- * (which only root has) with the flag on; tenants keep running on their storage either way.
+ * Root's Tenant Manager, with `perTenantStorage` on: the Storage column. Root's own storage is in the
+ * header's tenant tooltip (`TenantSelector`). With the flag off, neither. The Tenant form's Storage
+ * field is a plain select the API adds to the Tenant model (which only root has) with the flag on;
+ * tenants keep running on their storage either way.
  */
 export const TenantStorages = () => {
     return (
@@ -26,10 +26,6 @@ export const TenantStorages = () => {
                         modelIds={[TENANT_MODEL_ID]}
                         cell={<TenantStorageCell />}
                         before={"tenant"}
-                    />
-                    <Browser.Sidebar.Footer
-                        name={"tenantStorage"}
-                        element={<RootTenantStorage />}
                     />
                 </WithPerTenantStorage>
             </ContentEntryListConfig>

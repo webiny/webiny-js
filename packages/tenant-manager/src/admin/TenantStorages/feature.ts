@@ -3,11 +3,12 @@ import { TenantStorageListPresenter as ListAbstraction } from "./abstractions.js
 import { TenantStoragesGateway } from "./TenantStoragesGateway.js";
 import { TenantStoragesRepository } from "./TenantStoragesRepository.js";
 import { TenantStorageListPresenter } from "./TenantStorageListPresenter.js";
+import { TenantStorageFormModifier } from "./TenantStorageFormModifier.js";
 
 /**
- * Root's Tenant Manager with `perTenantStorage` on: the Storage column and root's storage, fed by
- * one cached `listStorages` query. The form's Storage field is a plain select: its options come with
- * the Tenant model.
+ * `perTenantStorage` on: the Storage column and root's storage (in the header's tenant tooltip),
+ * fed by one cached `listStorages` query. The form's Storage field is a plain select whose options
+ * and default come with the Tenant model; it's read-only once the tenant is installed.
  */
 export const TenantStoragesFeature = createFeature({
     name: "TenantManagerStorages",
@@ -15,6 +16,7 @@ export const TenantStoragesFeature = createFeature({
         container.register(TenantStoragesGateway).inSingletonScope();
         container.register(TenantStoragesRepository).inSingletonScope();
         container.register(TenantStorageListPresenter).inSingletonScope();
+        container.register(TenantStorageFormModifier);
     },
     resolve(container) {
         return {

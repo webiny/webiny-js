@@ -45,16 +45,25 @@ export namespace TenantStoragesRepository {
     export type Interface = ITenantStoragesRepository;
 }
 
-// The Storage column, and root's line above the tenant list
+// The Storage column, and root's line in the header's tenant tooltip
 export interface ITenantStorageListVm {
     loading: boolean;
-    /** Root's storage: always the default one. */
+    /**
+     * Root's storage (always the default one) for the header's tenant tooltip. `null` unless
+     * `perTenantStorage` is on and root is the current tenant, or until the storages load.
+     */
     rootStorageLabel: string | null;
 }
 
 export interface ITenantStorageListPresenter {
     vm: ITenantStorageListVm;
+    /** The Storage column: loads the storages. */
     init(): void;
+    /**
+     * The header's tenant tooltip: loads the storages once root's line applies (`perTenantStorage`
+     * on, possibly after the flags arrive, and root the current tenant).
+     */
+    initRootStorage(currentTenantId: string): void;
     /**
      * A tenant's storage, from its entry's `extensions.storage`: the storage it was installed on
      * (install writes it), or the one it will be installed on. None: the default storage.

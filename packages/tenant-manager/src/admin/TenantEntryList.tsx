@@ -7,7 +7,6 @@ import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import type { TenantEntry } from "~/admin/types.js";
 import { useDisableTenantDialog } from "~/admin/TenantEntryList/DisableTenant/useDisableTenantDialog.js";
 import { TenantNameCell } from "~/admin/TenantEntryList/TenantNameCell.js";
-import { TenantParentCell } from "~/admin/TenantEntryList/TenantParentCell.js";
 
 const { Browser } = ContentEntryListConfig;
 const EntryAction = Browser.Entry.Action;
@@ -70,13 +69,6 @@ export const TenantEntryList = () => {
                     header={"Name"}
                     modelIds={[TENANT_MODEL_ID]}
                     cell={<TenantNameCell />}
-                />
-                <Browser.Table.Column
-                    name={"parent"}
-                    header={"Parent"}
-                    modelIds={[TENANT_MODEL_ID]}
-                    cell={<TenantParentCell />}
-                    before={"actions"}
                 />
                 <Browser.Table.Column
                     name={"tenant"}
