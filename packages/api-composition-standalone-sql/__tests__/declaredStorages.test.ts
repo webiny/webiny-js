@@ -117,10 +117,12 @@ describe("api-composition-standalone-sql — declared storages", () => {
         });
 
         // The declared storages are recorded in root's global key-value store, on SQLite.
-        expect(await keyValueRows(server.connections.default, DECLARED_TENANT_STORAGES_KEY)).toEqual(
-            [`global/${DECLARED_TENANT_STORAGES_KEY}`]
+        expect(
+            await keyValueRows(server.connections.default, DECLARED_TENANT_STORAGES_KEY)
+        ).toEqual([`global/${DECLARED_TENANT_STORAGES_KEY}`]);
+        expect(await keyValueRows(server.connections[PG], DECLARED_TENANT_STORAGES_KEY)).toEqual(
+            []
         );
-        expect(await keyValueRows(server.connections[PG], DECLARED_TENANT_STORAGES_KEY)).toEqual([]);
     });
 
     it("refuses to start when a storage that wasn't retired is removed", async () => {

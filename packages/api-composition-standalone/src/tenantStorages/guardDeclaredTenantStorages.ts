@@ -95,9 +95,7 @@ export async function guardDeclaredTenantStorages(
 
     await request.resolve(TenantScopes).withRootTenant(async scope => {
         const store = scope.resolve(GlobalKeyValueStore);
-        const result = await store.get<DeclaredTenantStoragesRecord>(
-            DECLARED_TENANT_STORAGES_KEY
-        );
+        const result = await store.get<DeclaredTenantStoragesRecord>(DECLARED_TENANT_STORAGES_KEY);
         let recorded: DeclaredTenantStorage[] = [];
         if (result.isOk()) {
             recorded = result.value?.storages ?? [];

@@ -113,7 +113,10 @@ export function storageConfig(
             // The default storage's family, for the storages a tenant can be placed on.
             container.registerInstance(
                 TenantStorageBackend,
-                createDefaultTenantStorageBackend({ type: "dynamodb-opensearch", label: "DynamoDB + OpenSearch" })
+                createDefaultTenantStorageBackend({
+                    type: "dynamodb-opensearch",
+                    label: "DynamoDB + OpenSearch"
+                })
             );
 
             // After the default storage: an extra storage's backend never replaces its parts.

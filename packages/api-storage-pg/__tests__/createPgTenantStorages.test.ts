@@ -75,7 +75,9 @@ describe("createPgTenantStorages", () => {
         const { connect } = recordConnections();
         expect(() =>
             createPgTenantStorages({ ids: [], env: envWith([entry("pg-eu")]), connect })
-        ).toThrow(`${TENANT_STORAGES_ENV} has storage "pg-eu", which webiny.config doesn't declare.`);
+        ).toThrow(
+            `${TENANT_STORAGES_ENV} has storage "pg-eu", which webiny.config doesn't declare.`
+        );
     });
 
     it("refuses a storage that isn't Postgres", () => {
