@@ -7,38 +7,34 @@ import {
     TenantPersistenceError
 } from "../../domain/errors.js";
 import { GetTenantByIdRepository as RepositoryAbstraction } from "./abstractions.js";
-import { RootTenantCms } from "../RootTenantCms/abstractions.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/abstractions.js";
 import { EntryId } from "@webiny/api-headless-cms/domain/contentEntry/EntryId.js";
 
-/** Every tenant's entry is in root's CMS, whichever tenant created it. */
+/** Reads a tenant's entry from the CMS of the scope it's resolved in. */
 class GetTenantByIdRepository implements RepositoryAbstraction.Interface {
-    constructor(private rootTenantCms: RootTenantCms.Interface) {}
+    constructor(
+        private getModelUseCase: GetModelUseCase.Interface,
+        private getEntryByIdUseCase: GetEntryByIdUseCase.Interface
+    ) {}
 
     async execute(id: string): Promise<Result<Tenant, RepositoryAbstraction.Error>> {
         try {
             const entryId = EntryId.from(id);
 
-            const entryResult = await this.rootTenantCms.run(async scope => {
-                // Get the tenant model
-                const modelResult = await scope.resolve(GetModelUseCase).execute(TENANT_MODEL_ID);
-                if (modelResult.isFail()) {
-                    return Result.fail(new TenantModelNotFoundError());
-                }
+            // Get the tenant model
+            const modelResult = await this.getModelUseCase.execute(TENANT_MODEL_ID);
+            if (modelResult.isFail()) {
+                return Result.fail(new TenantModelNotFoundError());
+            }
 
-                // Get the tenant entry
-                const result = await scope
-                    .resolve(GetEntryByIdUseCase)
-                    .execute<TenantValues>(modelResult.value, entryId.toString());
-                if (result.isFail()) {
-                    return Result.fail(new TenantNotFoundError(id));
-                }
-                return Result.ok(result.value);
-            });
-
+            // Get the tenant entry
+            const entryResult = await this.getEntryByIdUseCase.execute<TenantValues>(
+                modelResult.value,
+                entryId.toString()
+            );
             if (entryResult.isFail()) {
-                return Result.fail(entryResult.error);
+                return Result.fail(new TenantNotFoundError(id));
             }
 
             const tenantEntry = entryResult.value;
@@ -57,5 +53,5 @@ class GetTenantByIdRepository implements RepositoryAbstraction.Interface {
 
 export default RepositoryAbstraction.createImplementation({
     implementation: GetTenantByIdRepository,
-    dependencies: [RootTenantCms]
+    dependencies: [GetModelUseCase, GetEntryByIdUseCase]
 });

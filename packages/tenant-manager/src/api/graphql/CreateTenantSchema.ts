@@ -5,9 +5,8 @@ import { ErrorResponse } from "@webiny/api-graphql";
 import { renderInputFields } from "@webiny/api-headless-cms/utils/renderInputFields.js";
 import { CreateTenantUseCase } from "../features/CreateTenant/abstractions.js";
 import { UpdateTenantUseCase } from "../features/UpdateTenant/abstractions.js";
-import { RootTenantCms } from "../features/RootTenantCms/abstractions.js";
-import { ListModelsUseCase } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import { TENANT_MODEL_ID } from "~/shared/constants.js";
+import { GetTenantModelUseCase } from "../features/GetTenantModel/abstractions.js";
+import { TenantModelNotFoundError } from "../domain/errors.js";
 import { CmsModelFieldToGraphQLRegistry } from "@webiny/api-headless-cms/exports/api/cms/graphql.js";
 import type { TenantExtensions } from "~/shared/Tenant.js";
 
@@ -20,27 +19,22 @@ interface IUpdateTenantArgs {
     };
 }
 
-/**
- * Creating and updating a tenant. The input's `extensions` follow the Tenant model, which exists
- * only in root's scope (every tenant's entry is in root's CMS), so the model is read there.
- */
+/** Creating and updating a tenant. The input's `extensions` follow the Tenant model. */
 class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
     constructor(
-        private rootTenantCms: RootTenantCms.Interface,
+        private getTenantModel: GetTenantModelUseCase.Interface,
         private readonly fieldRegistry: CmsModelFieldToGraphQLRegistry.Interface
     ) {}
 
     async getSchemaKey(): Promise<string> {
-        const models = await this.loadModels();
-        if (!models) {
-            return "TenantManager/CreateTenant:no-models";
+        const result = await this.getTenantModel.execute();
+        if (result.isFail()) {
+            return result.error instanceof TenantModelNotFoundError
+                ? "TenantManager/CreateTenant:no-tenant-model"
+                : "TenantManager/CreateTenant:no-models";
         }
 
-        const model = models.find(m => m.modelId === TENANT_MODEL_ID);
-        if (!model) {
-            return "TenantManager/CreateTenant:no-tenant-model";
-        }
-
+        const { model, models } = result.value;
         const modelKey = createModelSchemaKey([model], models);
         return `TenantManager/CreateTenant:${modelKey}`;
     }
@@ -114,51 +108,23 @@ class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
         return builder;
     }
 
-    // Root's full model list, or null when it can't be read.
-    private async loadModels() {
-        const modelsResult = await this.rootTenantCms.run(scope => {
-            return scope.resolve(ListModelsUseCase).execute({
-                includePlugins: true,
-                includePrivate: false
-            });
-        });
-
-        if (modelsResult.isFail()) {
-            return null;
-        }
-
-        return modelsResult.value;
-    }
-
     private async getExtensionsInput() {
-        const models = await this.loadModels();
-        if (!models) {
-            return [
-                {
-                    typeDefs: "",
-                    fields: "extensions: JSON"
-                }
-            ];
-        }
-
-        const model = models.find(m => m.modelId === TENANT_MODEL_ID);
-
-        if (!model) {
+        const result = await this.getTenantModel.execute();
+        if (result.isFail()) {
             return [{ typeDefs: "", fields: "extensions: JSON" }];
         }
 
-        const inputCreateFields = renderInputFields({
+        const { model, models } = result.value;
+        return renderInputFields({
             models,
             model,
             fields: model.fields.filter(f => f.fieldId === "extensions"),
             fieldRegistry: this.fieldRegistry
         });
-
-        return inputCreateFields;
     }
 }
 
 export default GraphQLSchemaFactory.createImplementation({
     implementation: CreateTenantSchema,
-    dependencies: [RootTenantCms, CmsModelFieldToGraphQLRegistry]
+    dependencies: [GetTenantModelUseCase, CmsModelFieldToGraphQLRegistry]
 });

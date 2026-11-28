@@ -17,7 +17,7 @@ import DisableTenantSchema from "./graphql/DisableTenantSchema.js";
 import EnableTenantSchema from "./graphql/EnableTenantSchema.js";
 import GetCurrentTenantSchema from "./graphql/GetCurrentTenantSchema.js";
 import { AddCmsPermissionsFeature } from "~/api/features/AddCmsPermissions/feature.js";
-import { RootTenantCmsFeature } from "./features/RootTenantCms/feature.js";
+import { GetTenantModelFeature } from "./features/GetTenantModel/feature.js";
 import { TenantParentFeature } from "./features/TenantParent/feature.js";
 import { ListTenantsFeature } from "./features/ListTenants/feature.js";
 import { DeleteTenantEntryFeature } from "./features/DeleteTenantEntry/feature.js";
@@ -50,7 +50,7 @@ export const Extension = createFeature({
         DeleteTenantOnEntryDeleteFeature.register(container);
         SyncTenantOnEntryUpdateFeature.register(container);
         AddCmsPermissionsFeature.register(container);
-        RootTenantCmsFeature.register(container);
+        GetTenantModelFeature.register(container);
         TenantParentFeature.register(container);
         ListTenantsFeature.register(container);
         DeleteTenantEntryFeature.register(container);

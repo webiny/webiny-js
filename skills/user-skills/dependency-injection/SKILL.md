@@ -336,14 +336,26 @@ Every request starts in root's scope: the request reads the requested tenant's r
 - the global key-value store (`GlobalKeyValueStore`)
 - every Tenant Manager entry
 
-In a scope on another storage, the tenant use cases (`GetTenantByIdUseCase`, `ListTenantsUseCase`, …) and `GlobalKeyValueStore` already read and write through root's scope, so inject them as usual. A tenant's own `KeyValueStore` stays on its storage. For root-owned data of your own, use `withRootTenant`. When a sub-tenant's caller must reach root's data, check access in the caller's own scope first, then run the root call without authorization, since the caller holds no permissions in root. This is what the Tenant Manager's `RootTenantCms` does:
+In a scope on another storage, the tenant use cases (`GetTenantByIdUseCase`, `ListTenantsUseCase`, …) and `GlobalKeyValueStore` already read and write through root's scope, so inject them as usual. A tenant's own `KeyValueStore` stays on its storage. For root-owned data of your own, use `withRootTenant`. When a sub-tenant's caller must reach root's data, the use case owns the switch: it checks access in the caller's own scope first, then runs the root call without authorization, since the caller holds no permissions in root. The repository it resolves in root's scope is plain code that knows nothing about scopes. The Tenant Manager's use cases work this way:
 
 ```ts
-run<T>(cb: (scope: TenantScope.Interface) => Promise<T>): Promise<T> {
-  // Access was checked in the caller's scope; root's scope takes over the caller's identity.
-  return this.identityContext.withoutAuthorization(() => this.tenantScopes.withRootTenant(cb));
+async execute(tenantId: string) {
+  // Access is checked in the caller's own scope.
+  const access = await this.tenantAccess.canManage(tenantId);
+  if (access.isFail()) {
+    return Result.fail(access.error);
+  }
+
+  // Root's scope takes over the caller's identity; the caller holds no permissions there.
+  return this.identityContext.withoutAuthorization(() => {
+    return this.tenantScopes.withRootTenant(scope => {
+      return scope.resolve(DeleteTenantEntryRepository).execute(tenantId);
+    });
+  });
 }
 ```
+
+Keep the switch out of GraphQL resolvers and schema factories: they call a use case. And don't wrap `withoutAuthorization` + `withRootTenant` in an abstraction of its own: they are already the abstractions for this.
 
 ## Container API Reference
 

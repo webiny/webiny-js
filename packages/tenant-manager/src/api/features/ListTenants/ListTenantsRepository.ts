@@ -4,50 +4,54 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
 import { ListTenantsRepository as RepositoryAbstraction } from "./abstractions.js";
-import { RootTenantCms } from "../RootTenantCms/abstractions.js";
 import { TenantModelNotFoundError, TenantPersistenceError } from "../../domain/errors.js";
 import { Tenant, type TenantValues } from "~/shared/Tenant.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 
-/** Every tenant's entry is in root's CMS, whichever tenant created it. */
+/**
+ * Lists tenants' entries from the CMS of the scope it's resolved in. The use case resolves it in
+ * root's scope, where every tenant's entry lives, so every entry is below root.
+ */
 class ListTenantsRepository implements RepositoryAbstraction.Interface {
-    constructor(private rootTenantCms: RootTenantCms.Interface) {}
+    constructor(
+        private getModelUseCase: GetModelUseCase.Interface,
+        private listLatestEntriesUseCase: ListLatestEntriesUseCase.Interface
+    ) {}
 
     async list(params: RepositoryAbstraction.Params) {
         const { parent, descendants, limit, after } = params;
         try {
-            return await this.rootTenantCms.run(async scope => {
-                const modelResult = await scope.resolve(GetModelUseCase).execute(TENANT_MODEL_ID);
-                if (modelResult.isFail()) {
-                    return Result.fail(new TenantModelNotFoundError());
+            const modelResult = await this.getModelUseCase.execute(TENANT_MODEL_ID);
+            if (modelResult.isFail()) {
+                return Result.fail(new TenantModelNotFoundError());
+            }
+
+            const page = await this.listLatestEntriesUseCase.execute<TenantValues>(
+                modelResult.value,
+                {
+                    where: this.whereBelow(parent.id, parent.path, descendants),
+                    sort: ["createdOn_ASC"],
+                    limit,
+                    after
                 }
+            );
+            if (page.isFail()) {
+                return Result.fail(new TenantPersistenceError(page.error));
+            }
 
-                const page = await scope
-                    .resolve(ListLatestEntriesUseCase)
-                    .execute<TenantValues>(modelResult.value, {
-                        where: this.whereBelow(parent.id, parent.path, descendants),
-                        sort: ["createdOn_ASC"],
-                        limit,
-                        after
-                    });
-                if (page.isFail()) {
-                    return Result.fail(new TenantPersistenceError(page.error));
-                }
+            const tenants = page.value.entries
+                .map(entry => Tenant.from({ id: entry.entryId, values: entry.values }))
+                /*
+                 * Storage may match a path prefix ignoring case (`root/a/x` for `root/A`): keep
+                 * only the real descendants. A page can come back short; the cursor still leads
+                 * to the next one.
+                 */
+                .filter(tenant => !descendants || this.isBelow(tenant, parent.path));
 
-                const tenants = page.value.entries
-                    .map(entry => Tenant.from({ id: entry.entryId, values: entry.values }))
-                    /*
-                     * Storage may match a path prefix ignoring case (`root/a/x` for `root/A`):
-                     * keep only the real descendants. A page can come back short; the cursor
-                     * still leads to the next one.
-                     */
-                    .filter(tenant => !descendants || this.isBelow(tenant, parent.path));
-
-                const { hasMoreItems, cursor } = page.value.meta;
-                return Result.ok({
-                    tenants,
-                    meta: { hasMoreItems, cursor: hasMoreItems ? cursor : null }
-                });
+            const { hasMoreItems, cursor } = page.value.meta;
+            return Result.ok({
+                tenants,
+                meta: { hasMoreItems, cursor: hasMoreItems ? cursor : null }
             });
         } catch (error) {
             return Result.fail(new TenantPersistenceError(error as Error));
@@ -82,5 +86,5 @@ class ListTenantsRepository implements RepositoryAbstraction.Interface {
 
 export default RepositoryAbstraction.createImplementation({
     implementation: ListTenantsRepository,
-    dependencies: [RootTenantCms]
+    dependencies: [GetModelUseCase, ListLatestEntriesUseCase]
 });

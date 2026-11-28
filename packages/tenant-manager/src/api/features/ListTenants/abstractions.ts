@@ -67,8 +67,8 @@ export interface IListTenantsRepositoryErrors {
 type RepositoryError = IListTenantsRepositoryErrors[keyof IListTenantsRepositoryErrors];
 
 /**
- * ListTenantsRepository - Reads a page of the tenants below a tenant from root's CMS, where every
- * tenant's entry lives.
+ * ListTenantsRepository - Reads a page of the tenants below a tenant from the CMS of the scope it's
+ * resolved in. The use case resolves it in root's scope, where every tenant's entry lives.
  */
 export interface IListTenantsRepository {
     list(

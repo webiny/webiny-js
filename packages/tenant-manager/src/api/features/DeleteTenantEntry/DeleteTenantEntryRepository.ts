@@ -4,7 +4,6 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/abstractions.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { DeleteTenantEntryRepository as RepositoryAbstraction } from "./abstractions.js";
-import { RootTenantCms } from "../RootTenantCms/abstractions.js";
 import {
     TenantHasChildrenError,
     TenantModelNotFoundError,
@@ -27,28 +26,32 @@ const toRepositoryError = (error: Error): RepositoryAbstraction.Error => {
     return new TenantPersistenceError(error);
 };
 
-/** Deletes the entry in root's CMS, where every tenant's entry is. */
+/**
+ * Deletes the tenant's entry from the CMS of the scope it's resolved in. The entry's delete
+ * handlers there refuse a tenant with sub-tenants, and delete the tenant.
+ */
 class DeleteTenantEntryRepository implements RepositoryAbstraction.Interface {
-    constructor(private rootTenantCms: RootTenantCms.Interface) {}
+    constructor(
+        private getModelUseCase: GetModelUseCase.Interface,
+        private deleteEntryUseCase: DeleteEntryUseCase.Interface
+    ) {}
 
     async execute(tenantId: string): Promise<Result<void, RepositoryAbstraction.Error>> {
         try {
-            return await this.rootTenantCms.run(async scope => {
-                const modelResult = await scope.resolve(GetModelUseCase).execute(TENANT_MODEL_ID);
-                if (modelResult.isFail()) {
-                    return Result.fail(new TenantModelNotFoundError());
-                }
+            const modelResult = await this.getModelUseCase.execute(TENANT_MODEL_ID);
+            if (modelResult.isFail()) {
+                return Result.fail(new TenantModelNotFoundError());
+            }
 
-                /* The entry's delete handlers in root's scope refuse a tenant with sub-tenants,
-                   and delete the tenant. */
-                const result = await scope
-                    .resolve(DeleteEntryUseCase)
-                    .execute(modelResult.value, EntryId.from(tenantId).id, { permanently: true });
-                if (result.isFail()) {
-                    return Result.fail(toRepositoryError(result.error));
-                }
-                return Result.ok();
-            });
+            const result = await this.deleteEntryUseCase.execute(
+                modelResult.value,
+                EntryId.from(tenantId).id,
+                { permanently: true }
+            );
+            if (result.isFail()) {
+                return Result.fail(toRepositoryError(result.error));
+            }
+            return Result.ok();
         } catch (error) {
             return Result.fail(new TenantPersistenceError(error as Error));
         }
@@ -57,5 +60,5 @@ class DeleteTenantEntryRepository implements RepositoryAbstraction.Interface {
 
 export default RepositoryAbstraction.createImplementation({
     implementation: DeleteTenantEntryRepository,
-    dependencies: [RootTenantCms]
+    dependencies: [GetModelUseCase, DeleteEntryUseCase]
 });

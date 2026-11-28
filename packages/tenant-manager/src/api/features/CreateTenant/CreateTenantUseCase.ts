@@ -7,13 +7,16 @@ import { Result } from "@webiny/feature/api";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { Tenant } from "~/shared/Tenant.js";
 import { TenantId } from "~/api/domain/TenantId.js";
-import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantPersistenceError } from "~/api/domain/errors.js";
+import { TenantContext, TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
+import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 
 class CreateTenantUseCase implements UseCaseAbstraction.Interface {
     constructor(
         private tenantAccess: TenantAccess.Interface,
         private tenantContext: TenantContext.Interface,
-        private repository: CreateTenantRepository.Interface
+        private tenantScopes: TenantScopes.Interface,
+        private identityContext: IdentityContext.Interface
     ) {}
 
     async execute(input: ICreateTenantInput): Promise<Result<Tenant, UseCaseAbstraction.Error>> {
@@ -36,17 +39,29 @@ class CreateTenantUseCase implements UseCaseAbstraction.Interface {
             }
         });
 
-        // Create the tenant
-        const result = await this.repository.execute(tenant);
-        if (result.isFail()) {
-            return Result.fail(result.error);
-        }
+        /*
+         * Every tenant's entry lives in root's CMS. The caller was authorized above, in its own
+         * scope; it holds no permissions in root, so the entry is written there without them.
+         * Switching to root's scope can itself throw: that is a persistence failure too.
+         */
+        try {
+            const result = await this.identityContext.withoutAuthorization(() => {
+                return this.tenantScopes.withRootTenant(scope => {
+                    return scope.resolve(CreateTenantRepository).execute(tenant);
+                });
+            });
+            if (result.isFail()) {
+                return Result.fail(result.error);
+            }
 
-        return Result.ok(result.value);
+            return Result.ok(result.value);
+        } catch (error) {
+            return Result.fail(new TenantPersistenceError(error as Error));
+        }
     }
 }
 
 export default UseCaseAbstraction.createImplementation({
     implementation: CreateTenantUseCase,
-    dependencies: [TenantAccess, TenantContext, CreateTenantRepository]
+    dependencies: [TenantAccess, TenantContext, TenantScopes, IdentityContext]
 });

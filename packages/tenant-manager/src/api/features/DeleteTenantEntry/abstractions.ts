@@ -50,8 +50,9 @@ export interface IDeleteTenantEntryRepositoryErrors {
 type RepositoryError = IDeleteTenantEntryRepositoryErrors[keyof IDeleteTenantEntryRepositoryErrors];
 
 /**
- * Permanently deletes a tenant's entry in root's CMS. The entry's delete handlers delete the
- * tenant, and refuse when the current identity may not delete it.
+ * Permanently deletes a tenant's entry from the CMS of the scope it's resolved in (the use case
+ * resolves it in root's scope). The entry's delete handlers delete the tenant, and refuse when
+ * the current identity may not delete it.
  */
 export interface IDeleteTenantEntryRepository {
     execute(tenantId: string): Promise<Result<void, RepositoryError>>;

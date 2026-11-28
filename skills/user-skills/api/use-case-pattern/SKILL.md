@@ -441,6 +441,8 @@ For implementing authorization in use cases, see the **webiny-api-permissions** 
 - Always check `result.isFail()` before accessing `.value` or `.error`
 - DI constructor parameter order must match the `dependencies` array order exactly
 - Use `.js` extensions in import paths (ES modules)
+- The use case owns the mechanics its consumers shouldn't know about. When it works on another tenant's data (root's catalog, for example), it checks permissions first, in the caller's own scope, and only then switches with `TenantScopes.withRootTenant` (inside `IdentityContext.withoutAuthorization` when the caller holds no permissions there). It resolves a plain repository from that scope; the repository knows nothing about scopes.
+- Don't add an abstraction to wrap existing ones (a scope switch, two calls in a row). If you think a new abstraction is needed, consult the architect first and explain why it deserves to exist.
 
 ## Related Skills
 

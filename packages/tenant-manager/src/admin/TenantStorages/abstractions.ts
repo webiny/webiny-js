@@ -28,7 +28,7 @@ export namespace TenantStoragesGateway {
 }
 
 // Repository
-/** The storages, loaded once and shared by the picker and the Storage column. */
+/** The storages, loaded once and shared by the Storage column and installing a tenant. */
 export interface ITenantStoragesRepository {
     getData(): TenantStoragesData | undefined;
     getError(): Error | undefined;
@@ -43,51 +43,6 @@ export const TenantStoragesRepository = createAbstraction<ITenantStoragesReposit
 
 export namespace TenantStoragesRepository {
     export type Interface = ITenantStoragesRepository;
-}
-
-// The storage picker
-export interface IStoragePickerOption {
-    value: string;
-    label: string;
-}
-
-export interface IStoragePickerVm {
-    loading: boolean;
-    options: IStoragePickerOption[];
-    /** The storage a new tenant starts on: the default storage. */
-    defaultValue: string | null;
-    error: string | null;
-}
-
-export interface IStoragePickerPresenter {
-    vm: IStoragePickerVm;
-    init(): void;
-    /**
-     * What the picker shows for a field value. A new entry has none: it gets the default storage.
-     * A value it doesn't offer (a retired storage, on an installed tenant) is still named.
-     */
-    labelOf(value: string | null | undefined): string;
-    /**
-     * The options for a field value: the storages a new tenant can go on, plus the field's own
-     * storage when it isn't one of them (a retired storage, on an installed tenant).
-     */
-    optionsFor(value: unknown): IStoragePickerOption[];
-    /** The option the picker shows as selected: the field's storage, else the default one. */
-    selectedValue(value: unknown): string;
-    /**
-     * The storage to set on a field that has none yet (a new tenant starts on the default storage),
-     * or `null` when there's nothing to set: it has one, it's disabled, or the storages aren't loaded.
-     */
-    valueToPreselect(value: unknown, disabled?: boolean): string | null;
-}
-
-export const StoragePickerPresenter =
-    createAbstraction<IStoragePickerPresenter>("StoragePickerPresenter");
-
-export namespace StoragePickerPresenter {
-    export type Interface = IStoragePickerPresenter;
-    export type ViewModel = IStoragePickerVm;
-    export type Option = IStoragePickerOption;
 }
 
 // The Storage column, and root's line above the tenant list

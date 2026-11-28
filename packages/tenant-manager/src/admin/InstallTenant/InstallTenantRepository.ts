@@ -13,7 +13,7 @@ class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private gateway: InstallTenantGateway.Interface,
         private cacheProvider: ContentEntriesCacheProvider.Interface,
-        // Registered with the storage picker (`perTenantStorage`).
+        // Registered with the Storage column (`perTenantStorage`).
         private tenantStorages?: TenantStoragesRepository.Interface
     ) {}
 

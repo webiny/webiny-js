@@ -3,7 +3,7 @@ import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js"
 import { ErrorResponse, Response } from "@webiny/api-graphql";
 import { ListTenantStoragesUseCase } from "../features/TenantStorage/abstractions.js";
 
-/** The storages of the deploy, for root's storage picker and Storage column (`perTenantStorage`). */
+/** The storages of the deploy, for root's Storage column (`perTenantStorage`). */
 class TenantStoragesSchema implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("tenant-manager/TenantStoragesSchema");
 

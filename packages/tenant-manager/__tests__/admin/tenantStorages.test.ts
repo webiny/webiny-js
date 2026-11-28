@@ -1,22 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
-import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
-import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
-import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
-import { ContentEntryFormModelModifier } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
-import type { CmsModel } from "@webiny/app-headless-cms/types.js";
 import {
-    StoragePickerPresenter,
     TenantStorageListPresenter,
     TenantStoragesGateway,
     TenantStoragesRepository,
     type TenantStoragesData
 } from "~/admin/TenantStorages/abstractions.js";
 import { TenantStoragesRepository as RepositoryImpl } from "~/admin/TenantStorages/TenantStoragesRepository.js";
-import { StoragePickerPresenter as PickerImpl } from "~/admin/TenantStorages/StoragePickerPresenter.js";
 import { TenantStorageListPresenter as ListImpl } from "~/admin/TenantStorages/TenantStorageListPresenter.js";
-import { TenantStorageFormModifier } from "~/admin/TenantStorages/TenantStorageFormModifier.js";
-import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
@@ -66,105 +57,14 @@ const createStorages = (answers: TenantStoragesData[]) => {
     const container = new Container();
     container.registerInstance(TenantStoragesGateway, gateway);
     container.register(RepositoryImpl).inSingletonScope();
-    container.register(PickerImpl);
     container.register(ListImpl);
 
     return {
-        picker: container.resolve(StoragePickerPresenter),
         list: container.resolve(TenantStorageListPresenter),
         repository: container.resolve(TenantStoragesRepository),
         calls: () => calls
     };
 };
-
-describe("Tenant Manager — storage picker", () => {
-    it("preselects the default storage and offers the storages that aren't retired", async () => {
-        const { picker, repository } = createStorages([firstAnswer]);
-
-        picker.init();
-        expect(picker.vm.loading).toBe(true);
-        await repository.load();
-
-        expect(picker.vm).toEqual({
-            loading: false,
-            options: [
-                { value: "default", label: "Default (SQLite)" },
-                { value: "local-pg", label: "Local Postgres" }
-            ],
-            defaultValue: "default",
-            error: null
-        });
-        // A new entry has no value yet: it shows the default storage.
-        expect(picker.labelOf(null)).toBe("Default (SQLite)");
-        expect(picker.labelOf("local-pg")).toBe("Local Postgres");
-        // An installed tenant on a storage no longer offered keeps its value, still named.
-        expect(picker.labelOf("old-pg")).toBe("Old Postgres (retired)");
-        expect(picker.labelOf("gone-pg")).toBe("gone-pg");
-    });
-
-    it("preselects the default storage only on a field that has none", async () => {
-        const { picker, repository } = createStorages([firstAnswer]);
-
-        // Nothing to preselect until the storages are loaded.
-        expect(picker.valueToPreselect(null)).toBeNull();
-        await repository.load();
-
-        expect(picker.valueToPreselect(null)).toBe("default");
-        expect(picker.valueToPreselect("")).toBe("default");
-        expect(picker.valueToPreselect("local-pg")).toBeNull();
-        expect(picker.valueToPreselect(null, true)).toBeNull();
-
-        expect(picker.selectedValue(null)).toBe("default");
-        expect(picker.selectedValue("local-pg")).toBe("local-pg");
-    });
-
-    it("offers a field's retired storage alongside the storages a new tenant can go on", async () => {
-        const { picker, repository } = createStorages([firstAnswer]);
-        await repository.load();
-
-        const offered = [
-            { value: "default", label: "Default (SQLite)" },
-            { value: "local-pg", label: "Local Postgres" }
-        ];
-        expect(picker.optionsFor(null)).toEqual(offered);
-        expect(picker.optionsFor("local-pg")).toEqual(offered);
-        expect(picker.optionsFor("old-pg")).toEqual([
-            ...offered,
-            { value: "old-pg", label: "Old Postgres (retired)" }
-        ]);
-    });
-
-    it("loads the storages once for the picker and the list", async () => {
-        const { picker, list, repository, calls } = createStorages([firstAnswer]);
-
-        picker.init();
-        list.init();
-        picker.init();
-        await repository.load();
-
-        expect(calls()).toBe(1);
-    });
-
-    it("shows why the storages couldn't be loaded", async () => {
-        const container = new Container();
-        container.registerInstance(TenantStoragesGateway, {
-            listStorages: async () => {
-                throw new Error(`Choosing a tenant's storage is not enabled (perTenantStorage)!`);
-            }
-        });
-        container.register(RepositoryImpl).inSingletonScope();
-        container.register(PickerImpl);
-        const picker = container.resolve(StoragePickerPresenter);
-
-        picker.init();
-        await container.resolve(TenantStoragesRepository).load();
-
-        expect(picker.vm.error).toBe(
-            `Choosing a tenant's storage is not enabled (perTenantStorage)!`
-        );
-        expect(picker.vm.options).toEqual([]);
-    });
-});
 
 describe("Tenant Manager — Storage column", () => {
     it("names each tenant's storage from its entry, and root on the default storage", async () => {
@@ -242,41 +142,8 @@ describe("Tenant Manager — installing a tenant", () => {
         expect(child.values.extensions.storage).toBe("local-pg");
     });
 
-    it("leaves the entry's storage alone without the storage picker", async () => {
+    it("leaves the entry's storage alone without perTenantStorage", async () => {
         const { entry: acme } = await install("acme", [entry("acme", { extensions: {} })], false);
         expect(acme.values).toMatchObject({ isInstalled: true, extensions: {} });
-    });
-});
-
-describe("Tenant Manager — the Tenant form's storage", () => {
-    const createTenantForm = () => {
-        const container = new Container();
-        IdentityContextFeature.register(container);
-        FormModelFeature.register(container);
-        container.register(TenantStorageFormModifier);
-
-        const form = container.resolve(FormModelFactory).create({
-            fields: fields => ({
-                name: fields.text(),
-                isInstalled: fields.boolean(),
-                extensions: fields.object().fields(inner => ({ storage: inner.text() }))
-            })
-        });
-        for (const modifier of container.resolveAll(ContentEntryFormModelModifier)) {
-            modifier.modifyForm(form, { modelId: TENANT_MODEL_ID } as CmsModel);
-        }
-        return form;
-    };
-
-    it("lets a new tenant's storage be picked, and shows an installed tenant's read-only", () => {
-        const form = createTenantForm();
-        const storage = form.field("extensions.storage");
-
-        form.setData({ name: "New", isInstalled: false, extensions: { storage: "local-pg" } });
-        expect(storage.disabled).toBe(false);
-
-        form.setData({ name: "Acme", isInstalled: true, extensions: { storage: "local-pg" } });
-        expect(storage.disabled).toBe(true);
-        expect(form.field("name").disabled).toBe(false);
     });
 });

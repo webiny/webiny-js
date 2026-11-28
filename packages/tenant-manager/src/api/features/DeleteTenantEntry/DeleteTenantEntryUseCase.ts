@@ -1,16 +1,20 @@
 import { Result } from "@webiny/feature/api";
+import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
+import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import {
     DeleteTenantEntryRepository,
     DeleteTenantEntryUseCase as UseCaseAbstraction
 } from "./abstractions.js";
 import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
 import { TenantAccess } from "../TenantAccess/abstractions.js";
+import { TenantPersistenceError } from "~/api/domain/errors.js";
 
 class DeleteTenantEntryUseCase implements UseCaseAbstraction.Interface {
     constructor(
         private tenantAccess: TenantAccess.Interface,
         private getTenantById: GetTenantByIdUseCase.Interface,
-        private repository: DeleteTenantEntryRepository.Interface
+        private tenantScopes: TenantScopes.Interface,
+        private identityContext: IdentityContext.Interface
     ) {}
 
     async execute(tenantId: string): Promise<Result<void, UseCaseAbstraction.Error>> {
@@ -29,11 +33,24 @@ class DeleteTenantEntryUseCase implements UseCaseAbstraction.Interface {
             return Result.fail(canManage.error);
         }
 
-        return this.repository.execute(tenantId);
+        /*
+         * Every tenant's entry lives in root's CMS. The caller was authorized above, in its own
+         * scope; it holds no permissions in root, so the entry is deleted there without them.
+         * Switching to root's scope can itself throw: that is a persistence failure too.
+         */
+        try {
+            return await this.identityContext.withoutAuthorization(() => {
+                return this.tenantScopes.withRootTenant(scope => {
+                    return scope.resolve(DeleteTenantEntryRepository).execute(tenantId);
+                });
+            });
+        } catch (error) {
+            return Result.fail(new TenantPersistenceError(error as Error));
+        }
     }
 }
 
 export default UseCaseAbstraction.createImplementation({
     implementation: DeleteTenantEntryUseCase,
-    dependencies: [TenantAccess, GetTenantByIdUseCase, DeleteTenantEntryRepository]
+    dependencies: [TenantAccess, GetTenantByIdUseCase, TenantScopes, IdentityContext]
 });

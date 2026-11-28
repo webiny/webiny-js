@@ -212,15 +212,15 @@ All are `multiple`: declare as many as you need.
 
 **Removing a storage.** Tenants keep their storage's id in their settings, so a storage can't just disappear:
 
-1. Move its tenants to another storage.
-2. Mark it `retired` and deploy (or restart the standalone server).
+1. Clear its tenants off it. There is no move today (an installed tenant's storage can't be changed): delete those tenants, or recreate them on another storage first.
+2. Mark it `retired` and deploy (or restart the standalone server). No new tenant can be placed on it from then on.
 3. Remove the declaration and deploy again. On AWS in production, the cluster is still protected: unprotect it by hand first.
 
 Skipping step 2 is refused. On AWS, `EnsureStoragesNotRemoved` (a `CoreBeforeDeploy` hook, rendered by `ProjectAws`, compared with the `storages` core stack output) fails the deploy before Pulumi runs: "Storage `pg-eu` was removed but not retired." On standalone, the server records the declared storages in root's global key-value store at start and refuses to start with the same message. Neither checks whether tenants are left on a retired storage: that's up to the operator.
 
 A tenant whose `settings.storage` names a storage the deploy no longer declares fails at runtime with "storage `x` is not configured" (`TenantStorageNotConfiguredError`), before any connection is opened.
 
-**Choosing a tenant's storage.** With `<Project.FeatureFlags features={{ perTenantStorage: true }} />`, root's Tenant Manager shows a Storage select on the create form (default storage preselected, retired storages hidden), a Storage column and root's storage. The flag only gates that UI: declarations and routing work without it, and a tenant already on an extra storage keeps running there when the flag is off. A tenant created by a sub-tenant goes on its creator's storage. Once installed, a tenant's storage can't be changed.
+**Choosing a tenant's storage.** With `<Project.FeatureFlags features={{ perTenantStorage: true }} />`, root's Tenant Manager shows a Storage select on the Tenant form (a plain select whose options come with the Tenant model: the default storage preselected, retired storages labelled "(retired)" and refused when the tenant is installed), a Storage column and root's storage. The flag only gates that UI: declarations and routing work without it, and a tenant already on an extra storage keeps running there when the flag is off. A tenant created by a sub-tenant goes on its creator's storage. Once installed, a tenant's storage can't be changed.
 
 ## Environment-Conditional Configuration
 
