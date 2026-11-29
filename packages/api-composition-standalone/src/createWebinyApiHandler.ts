@@ -67,6 +67,7 @@ import {
     registerRootBuildParams
 } from "@webiny/api-composition-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { guardDeclaredTenantStorages } from "~/tenantStorages/guardDeclaredTenantStorages.js";
 
 export interface CreateWebinyApiHandlerConfig {
     /**
@@ -185,7 +186,9 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             TenantScopesRootFeature.register(rootContainer);
 
             rootContainer.registerInstance(ApiRequestRegistration, {
-                register: container => registerApiRequestStackInOneContainer(container, stackConfig)
+                register: (container, options) => {
+                    return registerApiRequestStackInOneContainer(container, stackConfig, options);
+                }
             });
 
             // ── Storage + identity provider (variant-supplied) ─────────
@@ -249,6 +252,14 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             // register). Last: it registers what a request has, the extensions included, in a
             // throwaway container.
             await registerRootAllowedRequestHeaders(rootContainer);
+
+            // ── Declared storages (root) ───────────────────────────────
+            // Refuses to start when an extra storage that wasn't retired was removed from the
+            // config: tenants may still run on it. Needs a request's services, so it runs last.
+            await guardDeclaredTenantStorages({
+                root: rootContainer,
+                registerRequest: container => registerApiRequestStack(container, stackConfig)
+            });
         },
 
         child: async container => {

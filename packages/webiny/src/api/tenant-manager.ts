@@ -7,3 +7,5 @@ export { CreateAndInstallTenantUseCase } from "@webiny/tenant-manager/api/featur
 export { UpdateTenantUseCase } from "@webiny/tenant-manager/api/features/UpdateTenant/abstractions.js";
 export { EnableTenantUseCase } from "@webiny/tenant-manager/api/features/EnableTenant/abstractions.js";
 export { DisableTenantUseCase } from "@webiny/tenant-manager/api/features/DisableTenant/abstractions.js";
+export { ListTenantsUseCase } from "@webiny/tenant-manager/api/features/ListTenants/abstractions.js";
+export { DeleteTenantEntryUseCase } from "@webiny/tenant-manager/api/features/DeleteTenantEntry/abstractions.js";

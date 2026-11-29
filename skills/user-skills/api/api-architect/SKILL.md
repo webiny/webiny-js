@@ -283,6 +283,46 @@ async execute(): Promise<CodeRole[]> {
 }
 ```
 
+### ❌ Logic or scope switching in a GraphQL resolver
+
+A resolver only routes the request to the right use case and maps its `Result` to a response. It never checks permissions, never switches tenant scope, never disables authorization, and never calls a repository. The same goes for a schema factory's `getSchemaKey()` and `execute()`: when they need data, they call a use case.
+
+```ts
+// WRONG — the resolver knows the mechanics
+resolver: (tenantScopes: TenantScopes.Interface, identityContext: IdentityContext.Interface) => {
+  return async ({ args }) => {
+    return identityContext.withoutAuthorization(() =>
+      tenantScopes.withRootTenant(scope =>
+        scope.resolve(UpdateTenantRepository).execute(args.id, args.input)
+      )
+    );
+  };
+};
+
+// CORRECT — the resolver routes to a use case, which owns the checks and the switch
+resolver: (updateTenant: UpdateTenantUseCase.Interface) => {
+  return async ({ args }) => {
+    const result = await updateTenant.execute(args.id, args.input);
+    return result.isFail() ? new ErrorResponse(result.error) : new Response(true);
+  };
+};
+```
+
+### ❌ A new abstraction for a simple mechanism
+
+If existing abstractions already do the thing, use them. Don't wrap two calls in a new abstraction to give the combination a name: it hides the mechanism behind a name that sounds like a separate concept, and every reader has to open it to learn it's two calls.
+
+```ts
+// WRONG — a "RootTenantCms" abstraction whose whole job is two existing calls
+run(cb) {
+  return this.identityContext.withoutAuthorization(() => this.tenantScopes.withRootTenant(cb));
+}
+
+// CORRECT — the use case calls TenantScopes and IdentityContext itself, after its checks
+```
+
+A new abstraction has to earn its place: a domain concept, a point others will decorate or replace, or a contract with several implementations. Before adding one, consult the architect (the person directing the work): explain why it deserves to exist, what it does that the existing abstractions don't, and who besides your code will use it. Wait for the answer before building it.
+
 ### ❌ Separate handlers/ directory
 
 ```
@@ -713,6 +753,16 @@ export {
 | CMS Model      | Register normally     | Registered once at boot           |
 | GraphQL Schema | Register normally     | Registered once at boot           |
 
+Singletons are per tenant scope, not per process: each tenant's scope gets its own instance, so a repository's cache never mixes tenants.
+
+### Tenants, storages and the catalog
+
+- **A tenant scope runs on one storage**: the tenant's core `settings.storage`, or the deploy's default storage (`DEFAULT_TENANT_STORAGE`). Root is always on the default storage. Your repositories and gateways don't choose a database: storage features register in the scope, so whatever you resolve there already talks to that tenant's storage.
+- **Process-wide state must be keyed by storage**, not by table name alone. Two tenants on two Postgres databases share a process; a static cache keyed only by `tableName` would mix their rows.
+- **Root is the catalog.** Every tenant's core record (with `parent`, `path`, `settings.storage`), the global key-value store and every Tenant Manager entry are root's data. Reach your own root-owned data with `TenantScopes.withRootTenant`. The switch belongs in the use case, after its permission checks: authorize in the caller's own scope first, then call root inside `IdentityContext.withoutAuthorization` and resolve a plain repository from root's scope. The consumer (a resolver, another use case) never learns about the mechanics.
+- **The hierarchy lives in core.** A tenant's `parent` is the tenant that created it, and its `path` is its ancestors and itself, root first (`root/A/A1`). Both are set once, at creation, and never change. `ListTenantsUseCase` (`webiny/api/tenancy`) lists every tenant (no params), a tenant's direct children (`{ parent }`) or all its descendants (`{ parent, descendants: true }`). To check whether X is above Y, compare paths with `TenantPath` (`y.isDescendantOf(x)`): no query needed. New tenant ids may not contain `/` or `#`.
+- **Install order.** A tenant's storage is copied into core `settings.storage` before any `AppInstaller` runs, and the new scope's `TenantStorageReadiness` is checked first, so your installer always seeds the tenant's own storage.
+
 ---
 
 ## Naming Conventions
@@ -793,6 +843,8 @@ Creates a feature definition that the framework loads as an extension.
 7. **Import extensions** — always use `.js` extensions in import paths (ESM).
 8. **Value objects, not helpers** — a domain value with rules is a value object class in `domain/`; its rules live only there.
 9. **Constructor injection only, except across tenants** — never resolve services by hand. Injected services act on the current tenant; to work in another tenant (root, or each of several), inject `TenantScopes` and resolve that tenant's services from the `TenantScope` its callback gets (`scope.resolve()`, `scope.resolveAll()`). See `webiny-dependency-injection`.
+10. **Resolvers only route** — a GraphQL resolver calls one use case and maps its `Result`. It never checks permissions, switches scope, disables authorization or touches a repository. Switching tenant scope happens inside the use case, after its permission checks.
+11. **No new abstraction for a simple mechanism** — if existing abstractions already do the thing, use them directly. To add a new abstraction, consult the architect first and explain why it deserves to exist.
 
 ## Related Skills
 

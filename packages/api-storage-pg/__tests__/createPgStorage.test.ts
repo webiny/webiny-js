@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import knexLib, { type Knex } from "knex";
 import { Container, type Abstraction } from "@webiny/di";
 import { PGlite } from "@electric-sql/pglite";
@@ -10,12 +10,16 @@ import {
     createFixedScopeTenant
 } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import {
+    isPostgresScope,
     KnexClient,
+    runSqlSchemaSetups,
+    SqlScopeStorage,
     SqlSchemaConfig,
     SqlSchemaSetup,
     SqlSchemaSetupRunner,
     type ISqlSchemaSetupRequest
 } from "@webiny/api-core-sql";
+import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { createPgStorage } from "~/index.js";
@@ -52,11 +56,16 @@ const startPglite = async () => {
 };
 
 /*
- * What a request registers, as far as the storage goes: its `RequestStorage`s. The transport's
- * registration adds the API's features and the project's extensions (the CMS and ACO modules).
+ * What a request registers, as far as the storage goes: the backend of an extra storage, else the
+ * default storage's `RequestStorage`s. The transport's registration adds the API's features and the
+ * project's extensions (the CMS and ACO modules).
  */
 const registerStorages: ISqlSchemaSetupRequest = {
-    async register(container) {
+    async register(container, options) {
+        if (options?.backend) {
+            await options.backend.registerScope(container);
+            return;
+        }
         for (const storage of container.resolveAll(RequestStorage)) {
             await storage.register(container);
         }
@@ -174,5 +183,105 @@ describe("createPgStorage", () => {
 
         // And it doesn't go schema-managed on a failed setup.
         expect(root.resolve(SqlSchemaConfig).isManaged()).toBe(false);
+    });
+
+    it("as an extra storage, registers only its backend and its setup runner in the root", async () => {
+        pglite = await startPglite();
+        const root = new Container();
+        const setLoader = vi.spyOn(ServiceDiscovery, "setLoader");
+        const loginParts: string[] = [];
+        root.registerInstance(SqlScopeStorage, {
+            register: container => {
+                loginParts.push(container.resolve(KnexClient).client === pglite!.knex ? "pg" : "?");
+            }
+        });
+
+        createPgStorage({
+            knex: pglite.knex,
+            tableNamePrefix: "x_",
+            id: "pg-eu",
+            label: "Postgres EU",
+            retired: true
+        }).register(root);
+
+        // Nothing of the storage in the root, where it would replace the default storage's.
+        expect(root.resolveAll(KnexClient)).toEqual([]);
+        expect(root.resolveAll(SqlSchemaConfig)).toEqual([]);
+        expect(root.resolveAll(RequestStorage)).toEqual([]);
+        // Service discovery stays on the default storage.
+        expect(setLoader).not.toHaveBeenCalled();
+
+        const [backend] = root.resolveAll(TenantStorageBackend);
+        expect(backend).toMatchObject({
+            id: "pg-eu",
+            label: "Postgres EU",
+            type: "postgres",
+            retired: true
+        });
+        expect(root.resolveAll(SqlSchemaSetupRunner).map(runner => runner.storage)).toEqual([
+            "pg-eu"
+        ]);
+
+        // A scope on it gets its connection and settings, its parts and the transport's.
+        const scope = root.createChildContainer();
+        scope.registerInstance(ScopeTenant, createFixedScopeTenant("t1"));
+        await backend.registerScope(scope);
+        expect(scope.resolve(KnexClient).client).toBe(pglite.knex);
+        expect(scope.resolve(SqlSchemaConfig).tableNamePrefix).toBe("x_");
+        expect(scope.resolve(SqlSchemaConfig).isManaged()).toBe(false);
+        expect(scope.resolve(ApiCoreStorageOperationsFactory)).toBeTruthy();
+        expect(scope.resolve(AuditLogsStorage)).toBeTruthy();
+        expect(scope.resolve(ConnectionRegistry)).toBeTruthy();
+        expect(loginParts).toEqual(["pg"]);
+        expect(isPostgresScope(scope)).toBe(true);
+    });
+
+    it("sets up an extra storage on its own connection, next to the default storage's", async () => {
+        pglite = await startPglite();
+        const extra = await startPglite();
+        try {
+            const root = new Container();
+            createPgStorage({ knex: pglite.knex }).register(root);
+            createPgStorage({ knex: extra.knex, id: "pg-2", tableNamePrefix: "e" }).register(root);
+            const setupConnections: Record<string, Knex[]> = {};
+
+            const results = await runSqlSchemaSetups({
+                root,
+                request: {
+                    async register(container, options) {
+                        await registerStorages.register(container, options);
+                        const storage = options?.backend?.id ?? "default";
+                        (setupConnections[storage] ??= []).push(
+                            container.resolve(KnexClient).client
+                        );
+                        container.register(CmsStep);
+                    }
+                }
+            });
+
+            expect(results).toEqual([
+                { storage: "default", steps: ["core", "auditLogs", "websockets", "cms"] },
+                { storage: "pg-2", steps: ["core", "auditLogs", "websockets", "cms"] }
+            ]);
+            // Each setup ran in a transaction on its own storage's connection.
+            expect(setupConnections["pg-2"][0].isTransaction).toBe(true);
+            expect(await listTables(extra.knex)).toEqual(
+                expect.arrayContaining(["e_webiny_core_tenants", "e_webiny_audit_logs"])
+            );
+            expect(await listTables(pglite.knex)).toContain("webiny_core_tenants");
+            expect(await listTables(pglite.knex)).not.toContain("e_webiny_core_tenants");
+
+            // The extra storage is schema-managed from then on, in every scope on it.
+            const [backend] = root.resolveAll(TenantStorageBackend).filter(b => b.id === "pg-2");
+            const scope = root.createChildContainer();
+            await backend.registerScope(scope);
+            expect(scope.resolve(SqlSchemaConfig).isManaged()).toBe(true);
+        } finally {
+            await extra.stop();
+        }
+    });
+
+    it("tells a Postgres scope from one with no SQL connection", () => {
+        expect(isPostgresScope(new Container())).toBe(false);
     });
 });

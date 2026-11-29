@@ -39,6 +39,11 @@ export interface CmsTestHandlerParams {
      * identities not listed here get none.
      */
     permissionsByIdentity?: Record<string, SecurityPermission[]>;
+    /**
+     * The request identity's permissions in the listed tenants (by tenant id), instead of
+     * `permissions`, for code that crosses tenants.
+     */
+    permissionsByTenant?: Record<string, SecurityPermission[]>;
     testProjectLicense?: DecryptedWcpProjectLicense;
     /** CMS endpoint type to build. Defaults to "manage". */
     cmsType?: "manage" | "read" | "preview";
@@ -88,7 +93,8 @@ export const createCmsTestHandler = (params: CmsTestHandlerParams = {}) => {
         container.registerInstance(TestIdentity, identity);
         container.registerInstance(TestPermissions, {
             list: permissions,
-            byIdentity: params.permissionsByIdentity
+            byIdentity: params.permissionsByIdentity,
+            byTenant: params.permissionsByTenant
         });
         container.register(TestAuthenticator);
         container.register(TestAuthorizer);

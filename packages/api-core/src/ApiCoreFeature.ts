@@ -5,6 +5,7 @@ import { SecurityFeature } from "~/features/security/SecurityFeature.js";
 import { SystemFeature } from "~/features/system/SystemFeature.js";
 import {
     TenantRegistryFeature,
+    TenantScopeRegistryFeature,
     TenantScopeTenancyFeature
 } from "./features/tenancy/TenancyFeature.js";
 import { AdminUsersFeature } from "~/features/users/AdminUsersFeature.js";
@@ -42,6 +43,7 @@ import {
 } from "~/features/requestContext/index.js";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import { SingleContainerTenantScopes } from "~/features/tenancy/TenantScopes/SingleContainerTenantScopes.js";
+import { SingleContainerRequestTenantLoader } from "~/features/requestContext/SingleContainerRequestTenantLoader.js";
 import { ApiCoreSchemaFactory } from "~/graphql/ApiCoreSchemaFactory.js";
 import { SecuritySchemaFactory } from "~/graphql/security/SecuritySchemaFactory.js";
 import { UsersSchemaFactory } from "~/graphql/users/UsersSchemaFactory.js";
@@ -76,19 +78,20 @@ export const ApiCoreFeature = createFeature({
         HasherFeature.register(container);
         FeatureFlagsFeature.register(container);
         /*
-         * In a tenant scope, the tenant registry, the raw request values and `TenantScopes` come
-         * from the request container (`TenantNeutralRequestFeature`), shared by every scope of the
-         * request. A container that holds the whole API (a test harness without tenant scopes) has
-         * its own, and its `TenantScopes` serves only the container's own tenant.
+         * In a tenant scope, the tenant cache, the raw request values and `TenantScopes` come from
+         * the request container (`TenantNeutralRequestFeature`), shared by every scope of the
+         * request, and the scope gets its own tenant registry (`TenantScopeRegistryFeature`). A
+         * container that holds the whole API (a test harness without tenant scopes) has all of it
+         * itself, and its `TenantScopes` serves only the container's own tenant.
          */
         if (!config.tenantScope) {
-            // Tenant-neutral, like the request container's registry (`TenantNeutralRequestFeature`).
             container.register(DefaultTenancyStorageOperationsProvider);
             TenantRegistryFeature.register(
                 container,
                 container.resolve(TenancyStorageOperationsProvider).create()
             );
             TenantNeutralRequestContextFeature.register(container);
+            container.register(SingleContainerRequestTenantLoader);
             container.registerInstance(RequestContainer, container);
             container.register(SingleContainerTenantScopes).inSingletonScope();
         }
@@ -96,6 +99,10 @@ export const ApiCoreFeature = createFeature({
         SecurityFeature.register(container);
         AdminUsersFeature.register(container);
         KeyValueStoreFeature.register(container);
+        if (config.tenantScope) {
+            // After the key-value store: a scope off the default storage replaces its global store.
+            TenantScopeRegistryFeature.register(container);
+        }
         SystemFeature.register(container);
         IdpAuthenticatorFeature.register(container);
         TenantScopeRequestContextFeature.register(container);

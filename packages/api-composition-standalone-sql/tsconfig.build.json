@@ -21,7 +21,8 @@
     { "path": "../api-object-storage-disk/tsconfig.build.json" },
     { "path": "../api-storage-pg/tsconfig.build.json" },
     { "path": "../api-storage-sqlite/tsconfig.build.json" },
-    { "path": "../api-websockets/tsconfig.build.json" }
+    { "path": "../api-websockets/tsconfig.build.json" },
+    { "path": "../tenant-manager/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -69,7 +70,9 @@
       "@webiny/api-storage-sqlite/*": ["../api-storage-sqlite/src/*"],
       "@webiny/api-storage-sqlite": ["../api-storage-sqlite/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
-      "@webiny/api-websockets": ["../api-websockets/src"]
+      "@webiny/api-websockets": ["../api-websockets/src"],
+      "@webiny/tenant-manager/*": ["../tenant-manager/src/*"],
+      "@webiny/tenant-manager": ["../tenant-manager/src"]
     }
   }
 }

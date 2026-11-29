@@ -15,14 +15,14 @@ describe("getStandaloneDatabase", () => {
         const database = await getStandaloneDatabase(
             configWith({ "Infra/Postgres": [{ params: postgres }] }) as any
         );
-        expect(database).toEqual({ driver: "postgres" });
+        expect(database).toEqual({ driver: "postgres", family: "Postgres", tenantStorages: [] });
     });
 
     it("connects to SQLite", async () => {
         const database = await getStandaloneDatabase(
             configWith({ "Infra/Sqlite": [{ params: { filename: "db.sqlite" } }] }) as any
         );
-        expect(database).toEqual({ driver: "sqlite" });
+        expect(database).toEqual({ driver: "sqlite", family: "SQLite", tenantStorages: [] });
     });
 
     it("runs PGlite as Postgres", async () => {
@@ -31,6 +31,8 @@ describe("getStandaloneDatabase", () => {
         );
         expect(defaults).toEqual({
             driver: "postgres",
+            family: "PGlite",
+            tenantStorages: [],
             // No port configured: a free one is picked when the database starts.
             pglite: { port: null, dataDir: path.join(process.cwd(), ".webiny/postgres") }
         });

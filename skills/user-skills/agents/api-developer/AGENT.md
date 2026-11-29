@@ -54,6 +54,13 @@ dependency injection.
 - One class per file. File name matches class name.
 - Event handlers go in separate files, not inline in the UseCase.
 - Permissions are checked inside the UseCase, not in GraphQL resolvers.
+- GraphQL resolvers never switch anything (tenant scope, authorization): they
+  only route to the proper UseCase. A UseCase that works in another tenant
+  switches scope itself, after its permission checks.
+- If existing abstractions already do the thing, use them. Don't invent a new
+  abstraction for a simple mechanism. Before adding a new abstraction, consult
+  the architect (the person directing the work) and explain why it deserves to
+  exist; wait for the answer.
 - UseCases are transient, Services are singleton.
 - Do not import directly from internal paths like `~/crud/`. Use DI tokens.
 - Feature directories are named by business capability, files inside by

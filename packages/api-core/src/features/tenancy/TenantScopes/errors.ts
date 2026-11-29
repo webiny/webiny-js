@@ -1,14 +1,20 @@
 import { BaseError } from "@webiny/feature/api";
-import { DEFAULT_TENANT_STORAGE } from "./abstractions.js";
 
-/** A tenant scope was asked for on a storage that doesn't exist. */
-export class UnknownTenantStorageError extends BaseError<{ storage: string }> {
-    override readonly code = "Tenancy/UnknownTenantStorage" as const;
+/**
+ * A tenant scope was asked for on a storage the deploy doesn't declare: the tenant's
+ * `settings.storage` names one that was removed, or a caller asked for one by mistake. Thrown before
+ * anything connects to it.
+ */
+export class TenantStorageNotConfiguredError extends BaseError<{
+    storage: string;
+    tenantId: string;
+}> {
+    override readonly code = "Tenancy/TenantStorageNotConfigured" as const;
 
-    constructor(storage: string) {
+    constructor(storage: string, tenantId: string) {
         super({
-            message: `Tenant storage "${storage}" doesn't exist. Every tenant runs on the "${DEFAULT_TENANT_STORAGE}" storage.`,
-            data: { storage }
+            message: `Tenant "${tenantId}" runs on storage "${storage}", but storage "${storage}" is not configured in this deploy.`,
+            data: { storage, tenantId }
         });
     }
 }
@@ -39,6 +45,21 @@ export class NoTenantScopesError extends BaseError<{
         super({
             message: `This container holds the API for tenant "${tenantId ?? "(none)"}" only and builds no tenant scopes, so it can't run work in tenant "${requestedTenantId}". Build the request with tenant scopes: registerApiRequestStack(), or createTenantScopedChild() in tests.`,
             data: { tenantId, requestedTenantId }
+        });
+    }
+}
+
+/**
+ * A scope was entered while it registers: an extension or feature called `withTenant()` or
+ * `withRootTenant()` for the scope it is registering in. It would wait for itself forever.
+ */
+export class TenantScopeInBuildError extends BaseError<{ scope: string }> {
+    override readonly code = "Tenancy/TenantScopeInBuild" as const;
+
+    constructor(scope: string) {
+        super({
+            message: `The tenant scope "${scope}" was entered while it is being built. Enter it from a resolver, a handler or a use case, not while it registers.`,
+            data: { scope }
         });
     }
 }

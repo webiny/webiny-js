@@ -30,8 +30,11 @@ const capacitySchema = (min: number, minMessage?: string) =>
             message: "Aurora capacity must be a multiple of 0.5."
         });
 
-/* The settings of `<Infra.AuroraPostgres />`, which projects set. */
-const auroraPostgresShape = {
+/*
+ * The settings of `<Infra.AuroraPostgres />`, which projects set. `<Infra.TenantStorage.AuroraPostgres>`
+ * takes the same ones for its cluster.
+ */
+export const auroraPostgresShape = {
     minCapacity: capacitySchema(0)
         .optional()
         .describe(
@@ -67,7 +70,9 @@ interface CapacityParams {
     maxCapacity?: number;
 }
 
-const minCapacityNotAboveMax = <TSchema extends z.ZodType<CapacityParams>>(schema: TSchema) =>
+export const minCapacityNotAboveMax = <TSchema extends z.ZodType<CapacityParams>>(
+    schema: TSchema
+) =>
     schema.refine(
         params =>
             (params.minCapacity ?? POSTGRES_DEFAULT_MIN_CAPACITY) <=

@@ -42,9 +42,23 @@ export const StandaloneExtensions = () => {
                 />
             )}
 
+            {/* An extra storage tenants can be placed on, opt-in with WEBINY_PGLITE_STORAGE=1: a
+                second PGlite that `webiny watch` starts next to the default database, so root runs
+                on SQLite (or whichever database is picked above) and tenants on Postgres. */}
+            {process.env.WEBINY_PGLITE_STORAGE === "1" ? (
+                <Infra.TenantStorage.Pglite
+                    id="local-pg"
+                    label="Local Postgres"
+                    dataDir="./.webiny/pglite-tenants"
+                />
+            ) : null}
+
             {/* On Postgres (and PGlite), content needs the Postgres CMS storage and the folder
-                catalog; SQLite has its own CMS built in. */}
-            {process.env.WEBINY_DB === "pglite" || process.env.WEBINY_DB === "postgres" ? (
+                catalog; SQLite has its own CMS built in. Tenants on a Postgres extra storage need
+                them too: they register only for tenants on a Postgres storage. */}
+            {process.env.WEBINY_DB === "pglite" ||
+            process.env.WEBINY_DB === "postgres" ||
+            process.env.WEBINY_PGLITE_STORAGE === "1" ? (
                 <>
                     <HeadlessCmsPg />
                     <AcoPg />

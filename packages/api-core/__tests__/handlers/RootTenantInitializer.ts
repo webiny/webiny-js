@@ -24,6 +24,7 @@ class RootTenantInitializerImpl implements TestHttpInputHandler.Interface {
             } as any,
             tags: [],
             parent: null,
+            path: "root",
             createdOn: new Date().toISOString(),
             savedOn: new Date().toISOString()
         });

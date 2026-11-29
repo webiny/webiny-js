@@ -9,12 +9,26 @@ import type { Tenant } from "~/types/tenancy.js";
  * registers it in the scope's own container as `TenantScope`.
  */
 export class TenantScopeImpl implements TenantScope.Interface {
+    private scopeTenant: Tenant | undefined;
+
     constructor(
-        public readonly tenant: Tenant,
+        public readonly tenantId: string,
         public readonly storage: string,
         private readonly container: Container,
         private readonly execution: KernelExecution.Nested | undefined
     ) {}
+
+    /** The scope's tenant. Set once the scope is built: root's scope reads root's record inside itself. */
+    get tenant(): Tenant {
+        if (!this.scopeTenant) {
+            throw new Error(`The scope of tenant "${this.tenantId}" is still being built.`);
+        }
+        return this.scopeTenant;
+    }
+
+    setTenant(tenant: Tenant): void {
+        this.scopeTenant = tenant;
+    }
 
     resolve<T>(abstraction: Abstraction<T>): T {
         return this.container.resolve(abstraction);

@@ -2,11 +2,13 @@ import type { Container } from "@webiny/di";
 import { registerExtensions } from "@webiny/handler";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
-import { ApiCoreFeature, RequestStorage } from "@webiny/api-core";
-import {
-    TenantNeutralRequestFeature,
-    TenantScopeRegistration
-} from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { TenantNeutralRequestFeature } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantScopeRegistration } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { DEFAULT_TENANT_STORAGE } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { createDefaultTenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { AcoHcmsFeature } from "@webiny/api-headless-cms-aco";
@@ -75,8 +77,8 @@ export interface RegisterApiRequestStackConfig {
  * composition packages (`@webiny/api-composition-aws`, `-standalone`) so the feature set and its
  * ordering live in ONE place and can't drift between transports.
  *
- * The request container gets only the tenant-neutral part: the raw request values, the tenant
- * registry the request's tenant is loaded from, and `TenantScopes`. Build params come from the
+ * The request container gets only the tenant-neutral part: the raw request values, the request's
+ * tenant cache and `TenantScopes`. It holds no storage: the request's tenant is read in root's scope. Build params come from the
  * deploy, the same for every request and tenant, so the transport registers them once in the root
  * (`registerRootBuildParams`), before any request registers a feature that reads them (features
  * gate themselves on `FeatureFlags`, a build param, at register() time). Everything else is
@@ -103,7 +105,7 @@ export async function registerApiRequestStack(
 
     const extensions = config.extensions();
 
-    // ── Tenant-neutral request: raw values, tenant registry, TenantScopes ──
+    // ── Tenant-neutral request: raw values, tenant cache, TenantScopes ──
     TenantNeutralRequestFeature.register(container);
 
     // ── Everything tenant-specific: per tenant scope ───────────
@@ -112,27 +114,47 @@ export async function registerApiRequestStack(
     });
 }
 
+export interface RegisterApiRequestStackInOneContainerOptions {
+    /** The storage's backend to register. Default: the default storage's. */
+    backend?: TenantStorageBackend.Interface;
+}
+
 /**
- * Registers the request stack in ONE container: the tenant-neutral part and a tenant scope's part.
- * For work outside a request that needs everything a request has, without a tenant: the SQL schema
- * setup, which sets up the tables of exactly the storages and modules the API runs.
+ * Registers the request stack in ONE container: the tenant-neutral part and a tenant scope's part on
+ * the default storage, or on the storage of `options.backend`. For work outside a request that needs
+ * everything a request has, without a tenant: the SQL schema setup, which sets up the tables of
+ * exactly the storages and modules the API runs, once per storage.
  *
  * The container is its own `RequestContainer`, as a request's is: services built while it
  * registers (`TenantContext`, through `TenantScopes`) depend on it.
  */
 export async function registerApiRequestStackInOneContainer(
     container: Container,
-    config: RegisterApiRequestStackConfig
+    config: RegisterApiRequestStackConfig,
+    options: RegisterApiRequestStackInOneContainerOptions = {}
 ): Promise<void> {
     container.registerInstance(RequestContainer, container);
     await registerApiRequestStack(container, config);
+
+    // A tenant scope gets its storage from `TenantScopes`; this container is none, so it registers
+    // the storage's itself, before any feature.
+    const backend = options.backend ?? getDefaultBackend(container);
+    await backend.registerScope(container);
+
     await registerApiTenantScope(container, config);
 }
+
+const getDefaultBackend = (container: Container): TenantStorageBackend.Interface => {
+    const [storages] = container.resolveAll(TenantStorages);
+    const declared = storages?.getBackend(DEFAULT_TENANT_STORAGE);
+    return declared ?? createDefaultTenantStorageBackend();
+};
 
 /**
  * Registers a tenant scope's part of the request stack: every domain feature + the GraphQL engine,
  * in the correct (order-sensitive) sequence, on top of the tenant-neutral part its parent (the
- * request container) has.
+ * request container) has. The scope's storage is already there: `TenantScopes` registers the
+ * scope's storage backend first.
  *
  * ORDER IS LOAD-BEARING — do not reorder. Notably: extensions must be applied before anything that
  * lists + caches the scope's model set; the GraphQL engine must be registered last.
@@ -142,15 +164,6 @@ export async function registerApiTenantScope(
     config: RegisterApiRequestStackConfig,
     extensions: ReturnType<RegisterApiRequestStackConfig["extensions"]> = config.extensions()
 ): Promise<void> {
-    // ── Storage (before ANY feature) ───────────────────────────
-    // Every storage that registers per request put a `RequestStorage` in the root; each registers
-    // its storages here, in the scope's container. First, because `ApiCoreFeature` resolves the
-    // core storage while it registers. A storage that keeps its storages in the root (the DynamoDB
-    // variants) registers none, and this does nothing.
-    for (const storage of container.resolveAll(RequestStorage)) {
-        await storage.register(container);
-    }
-
     // ── Core API: tenant/identity contexts, security, users, ... (the tenant registry and the raw
     // request values come from the request container) ─────────
     ApiCoreFeature.register(container, { wcpLicense: undefined, tenantScope: true });

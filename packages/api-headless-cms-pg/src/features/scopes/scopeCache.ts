@@ -26,5 +26,14 @@ interface ICachedScope {
  */
 export const scopeCache = new Map<string, ICachedScope>();
 
-export const scopeCacheKey = (scopesTable: string, tenant: string, modelId: string): string =>
-    `${scopesTable}#${tenant}#${modelId}`;
+/*
+ * Keyed by the database too (`getConnectionKey`): a process can run tenants on several Postgres
+ * storages, each with its own scopes table under the same name, and one tenant can be read on two of
+ * them (`withTenant(tenant, cb, { storage })`). A scope id from one database means nothing in another.
+ */
+export const scopeCacheKey = (
+    connection: string,
+    scopesTable: string,
+    tenant: string,
+    modelId: string
+): string => `${connection}#${scopesTable}#${tenant}#${modelId}`;

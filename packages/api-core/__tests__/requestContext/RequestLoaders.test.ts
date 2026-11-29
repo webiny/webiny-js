@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Result } from "@webiny/feature/api";
-import { RequestTenantLoaderImpl } from "~/features/requestContext/RequestTenantLoader.js";
+import { SingleContainerRequestTenantLoaderImpl } from "~/features/requestContext/SingleContainerRequestTenantLoader.js";
 import { RequestIdentityLoaderImpl } from "~/features/requestContext/RequestIdentityLoader.js";
 
 /**
@@ -26,7 +26,7 @@ describe("RequestTenantLoader (LOAD)", () => {
                     ? Result.ok({ id, name: id })
                     : Result.fail({ type: "NOT_FOUND" })
         } as any;
-        return new RequestTenantLoaderImpl(getTenantById, rawHolder(rawTenantId));
+        return new SingleContainerRequestTenantLoaderImpl(getTenantById, rawHolder(rawTenantId));
     }
 
     it("resolves the tenant of the raw tenant id", async () => {

@@ -38,6 +38,8 @@
     "@electric-sql/pglite-socket": "^0.2.20",
     "@webiny/api-aco-pg": "0.0.0",
     "@webiny/api-audit-logs": "0.0.0",
+    "@webiny/api-graphql": "0.0.0",
+    "@webiny/api-headless-cms": "0.0.0",
     "@webiny/api-headless-cms-pg": "0.0.0",
     "@webiny/api-websockets": "0.0.0",
     "@webiny/build-tools": "0.0.0",

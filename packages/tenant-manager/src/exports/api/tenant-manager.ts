@@ -8,3 +8,5 @@ export { CreateAndInstallTenantUseCase } from "~/api/features/CreateAndInstallTe
 export { UpdateTenantUseCase } from "~/api/features/UpdateTenant/abstractions.js";
 export { EnableTenantUseCase } from "~/api/features/EnableTenant/abstractions.js";
 export { DisableTenantUseCase } from "~/api/features/DisableTenant/abstractions.js";
+export { ListTenantsUseCase } from "~/api/features/ListTenants/abstractions.js";
+export { DeleteTenantEntryUseCase } from "~/api/features/DeleteTenantEntry/abstractions.js";

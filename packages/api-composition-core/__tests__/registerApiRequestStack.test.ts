@@ -9,6 +9,7 @@ import {
 } from "@webiny/api-core";
 import type { ApiCoreStorageOperations } from "@webiny/api-core/types/core.js";
 import type { TenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
+import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import {
     TenantScopeRegistration,
@@ -46,6 +47,19 @@ const createRoot = () => {
     return root;
 };
 
+const acme: Tenant = {
+    id: "acme",
+    name: "Acme",
+    description: "",
+    status: "enabled",
+    isInstalled: true,
+    settings: {},
+    tags: [],
+    parent: "root",
+    createdOn: "2026-01-01T00:00:00.000Z",
+    savedOn: "2026-01-01T00:00:00.000Z"
+};
+
 /** A request's container, as the event handler builds it: it is its own `RequestContainer`. */
 const createRequest = (root: Container) => {
     const request = root.createChildContainer();
@@ -61,9 +75,11 @@ describe("registerApiRequestStack", () => {
         const request = createRequest(root);
         await registerApiRequestStack(request, { extensions: () => [] });
 
-        // The tenant registry the request's tenant is loaded from, and the scopes.
-        expect(request.resolve(GetTenantByIdUseCase)).toBeTruthy();
+        // The scopes. No tenant registry: the request's tenant is read in root's scope.
         expect(request.resolve(TenantScopes)).toBeTruthy();
+        expect(() => request.resolve(GetTenantByIdUseCase)).toThrow(
+            "No registration found for Tenancy/GetTenantByIdUseCase"
+        );
         // Nothing tenant-specific.
         expect(() => request.resolve(TenantContext)).toThrow(
             "No registration found for TenantContext"
@@ -93,8 +109,10 @@ describe("registerApiRequestStack", () => {
         await registerApiRequestStack(request, { extensions: () => [] });
         expect(registeredIn).toEqual([]);
 
-        const scope = request.createChildContainer();
-        await request.resolve(TenantScopeRegistration).register(scope);
+        // The default storage's backend registers them, when `TenantScopes` builds a scope.
+        const scope = await request.resolve(TenantScopes).withTenant(acme, async scope => {
+            return scope.resolve(RequestContainer);
+        });
 
         expect(registeredIn).toEqual([scope, scope]);
         expect(
@@ -102,11 +120,10 @@ describe("registerApiRequestStack", () => {
                 .resolve(ApiCoreStorageOperationsFactory)
                 .create({ scopeTenant: { getId: () => "root" } })
         ).toBe(storageOperations);
-        expect(scope.resolve(TenantContext)).toBeTruthy();
         expect(() => request.resolve(ApiCoreStorageOperationsFactory)).toThrow();
     });
 
-    // The DynamoDB variants: their storage is in the root, and they register no RequestStorage.
+    // A test's storage, in the root: no RequestStorage.
     it("builds a tenant scope on the root's storage when no RequestStorage is registered", async () => {
         const root = createRoot();
         registerApiCoreStorageOperations(root, storageOperations);

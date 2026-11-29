@@ -8,6 +8,11 @@ import { DependencyResolver } from "./DependencyResolver.js";
 import type { TenantInstallationInput } from "./abstractions.js";
 import { UpdateTenantUseCase } from "~/features/tenancy/UpdateTenant/index.js";
 import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
+import type { TenantScope } from "~/features/tenancy/TenantScopes/abstractions.js";
+import { TenantStorageReadiness } from "~/features/tenancy/TenantStorageReadiness/index.js";
+
+/** What a failed storage check reports as the failed app. */
+const STORAGE_CHECK = "TenantStorage";
 
 type InstalledApp = { appName: string; installer: AppInstaller.Interface };
 
@@ -28,9 +33,15 @@ class InstallTenantUseCaseImpl implements UseCaseAbstraction.Interface {
         try {
             /**
              * The installers run in the new tenant's scope: resolved from it, they write to the new
-             * tenant's storage. The rollback of a failed installer runs there too.
+             * tenant's storage (the one its `settings.storage` names). The rollback of a failed
+             * installer runs there too.
              */
-            const result = await this.tenantScopes.withTenant(tenant, scope => {
+            const result = await this.tenantScopes.withTenant(tenant, async scope => {
+                // The storage is checked first, so no installer writes to a storage that can't take it.
+                const notReady = await this.checkStorage(scope);
+                if (notReady) {
+                    return Result.fail(notReady);
+                }
                 return this.install(
                     scope.resolveAll(AppInstaller),
                     tenant,
@@ -75,6 +86,23 @@ class InstallTenantUseCaseImpl implements UseCaseAbstraction.Interface {
                 })
             );
         }
+    }
+
+    /** The storage of the new tenant's scope is reachable and set up; the error when it isn't. */
+    private async checkStorage(scope: TenantScope.Interface): Promise<InstallTenantError | null> {
+        for (const readiness of scope.resolveAll(TenantStorageReadiness)) {
+            const result = await readiness.check();
+            if (result.isFail()) {
+                const error = result.error;
+                return new InstallTenantError({
+                    reason: `Storage "${scope.storage}" can't take the tenant: ${error.message}`,
+                    failedApp: STORAGE_CHECK,
+                    installedApps: [],
+                    cause: error
+                });
+            }
+        }
+        return null;
     }
 
     /** Runs in the new tenant's scope, with that scope's installers. */

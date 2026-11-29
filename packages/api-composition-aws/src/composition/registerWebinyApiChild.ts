@@ -2,7 +2,8 @@ import type { Container } from "@webiny/di";
 import {
     registerApiRequestStack,
     registerApiRequestStackInOneContainer,
-    type RegisterApiRequestStackConfig
+    type RegisterApiRequestStackConfig,
+    type RegisterApiRequestStackInOneContainerOptions
 } from "@webiny/api-composition-core";
 import { WebsocketsAwsFeature } from "@webiny/api-websockets-aws";
 import { SchedulerAwsFeature } from "@webiny/api-scheduler-aws";
@@ -63,7 +64,8 @@ export async function registerWebinyApiChild(
  */
 export async function registerWebinyApiInOneContainer(
     container: Container,
-    config: WebinyApiCompositionConfig
+    config: WebinyApiCompositionConfig,
+    options?: RegisterApiRequestStackInOneContainerOptions
 ): Promise<void> {
-    await registerApiRequestStackInOneContainer(container, createStackConfig(config));
+    await registerApiRequestStackInOneContainer(container, createStackConfig(config), options);
 }
