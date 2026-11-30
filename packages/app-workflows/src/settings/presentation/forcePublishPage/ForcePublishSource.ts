@@ -2,7 +2,7 @@ import type { WorkflowUserSummary } from "~/editor/domain/types.js";
 import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { IForcePublishApp } from "~/settings/apps/abstractions.js";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 
 // What a dialog hands back after a successful save.
 export interface ForcePublishSavedParams {
@@ -20,7 +20,7 @@ export interface ForcePublishSavedParams {
 export interface ForcePublishSource {
     getOverrides(): WorkflowPublishingOverride[];
     getApps(): IForcePublishApp[];
-    getUserName(userId: string): ExclusionUserName;
+    getUserName(userId: string): SettingsUserName;
     applySaved(params: ForcePublishSavedParams): void;
     // Replaces the open dialog with the Remove dialog of that row.
     openRemove(userId: string, app: string): void;

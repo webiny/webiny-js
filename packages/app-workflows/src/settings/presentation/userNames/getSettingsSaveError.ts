@@ -5,7 +5,7 @@ import { GENERIC_ERROR } from "~/review/presentation/actionDialog/reviewErrorMes
  * The dialog alert after a failed save (R325, Q68.2, QBZ-74): any server error (Validation,
  * Persistence, NotAuthorized) shows its message, a transport failure the standard alert.
  */
-export const getExclusionSaveError = (error: unknown): string => {
+export const getSettingsSaveError = (error: unknown): string => {
     if (error instanceof GraphQLOperationError) {
         return `Could not save: ${error.message}`;
     }

@@ -1,4 +1,4 @@
-import type { ExclusionUserName } from "./ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 
 // A row of a settings list that names a user: an exclusion, a publishing override.
 export interface UserListEntry {
@@ -11,7 +11,7 @@ export interface UserListEntry {
  */
 export const collectNameLookupIds = (
     list: UserListEntry[],
-    known: ReadonlyMap<string, ExclusionUserName>
+    known: ReadonlyMap<string, SettingsUserName>
 ): string[] => {
     const ids: string[] = [];
     const seen = new Set<string>();

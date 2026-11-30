@@ -1,13 +1,13 @@
 import type { PickerOption } from "~/components/picker/PickerOption.js";
 import type { PickerOptionIcon } from "~/components/picker/PickerOptionIcon.js";
-import type { ExclusionUserName } from "./ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 
 /*
  * A user of the list as a picker option, for the locked User field of the
  * Edit dialog (R332, QBZ-91): a deleted user is muted with `person_off`.
  */
 export const toUserNameOption = (
-    name: ExclusionUserName,
+    name: SettingsUserName,
     description: string | null
 ): PickerOption => {
     const deleted = name.state === "deleted";

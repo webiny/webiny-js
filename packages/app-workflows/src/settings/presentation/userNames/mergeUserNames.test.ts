@@ -2,8 +2,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { createWorkflowUserSummary } from "~/editor/testing/editorFixtures.js";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import { mergeUserNames } from "~/settings/presentation/exclusionsPage/mergeUserNames.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
+import { mergeUserNames } from "~/settings/presentation/userNames/mergeUserNames.js";
 
 describe("mergeUserNames (R321, D117)", () => {
     it("names found users and marks missing ids as Deleted user", () => {
@@ -41,7 +41,7 @@ describe("mergeUserNames (R321, D117)", () => {
     });
 
     it("keeps the known names and returns a new map", () => {
-        const known = new Map<string, ExclusionUserName>();
+        const known = new Map<string, SettingsUserName>();
         known.set("user-c", { userId: "user-c", label: "Cid", state: "found", teamNames: [] });
 
         const names = mergeUserNames(known, { users: [], missingIds: [] });
@@ -51,7 +51,7 @@ describe("mergeUserNames (R321, D117)", () => {
     });
 
     it("replaces an unknown name with the answer", () => {
-        const known = new Map<string, ExclusionUserName>();
+        const known = new Map<string, SettingsUserName>();
         known.set("user-a", { userId: "user-a", label: "user-a", state: "unknown", teamNames: [] });
         const ana = createWorkflowUserSummary({ id: "user-a", displayName: "Ana Kovač" });
 

@@ -7,16 +7,22 @@ import { screen } from "@testing-library/react";
 import { renderWithAdminUi } from "~/review/testing/renderWithAdminUi.js";
 import { createRemoveExclusionDialogViewModel } from "~/settings/testing/createRemoveExclusionDialogViewModel.js";
 import { createFakeRemoveExclusionDialogPresenter } from "~/settings/testing/fakeRemoveExclusionDialogPresenter.js";
-import type { RemoveExclusionDialogVm } from "../abstractions.js";
-import { RemoveExclusionDialog } from "./RemoveExclusionDialog.js";
+import type { RemoveExclusionDialogVm } from "~/settings/presentation/removeDialog/abstractions.js";
+import { SettingsRemoveDialog } from "./SettingsRemoveDialog.js";
 
 const renderDialog = (vm: RemoveExclusionDialogVm) => {
     const presenter = createFakeRemoveExclusionDialogPresenter(vm);
-    renderWithAdminUi(<RemoveExclusionDialog presenter={presenter} />);
+    renderWithAdminUi(
+        <SettingsRemoveDialog
+            presenter={presenter}
+            testId="remove-exclusion-dialog"
+            alertTestId="remove-exclusion-alert"
+        />
+    );
     return presenter;
 };
 
-describe("RemoveExclusionDialog (R326)", () => {
+describe("SettingsRemoveDialog (R326)", () => {
     it("shows the title, the body and Cancel and Remove", () => {
         renderDialog(createRemoveExclusionDialogViewModel());
 

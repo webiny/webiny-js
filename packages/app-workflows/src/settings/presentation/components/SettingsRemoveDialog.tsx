@@ -5,21 +5,38 @@ import { Dialog } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { ReactComponent as ErrorIcon } from "@webiny/icons/error.svg";
-import type { RemoveExclusionDialogPresenter } from "../abstractions.js";
 
-export interface RemoveExclusionDialogProps {
-    presenter: RemoveExclusionDialogPresenter.Interface;
+export interface SettingsRemoveDialogVm {
+    title: string;
+    body: string;
+    // The failed remove's alert, else null.
+    alert: string | null;
+    removing: boolean;
+}
+
+// What the view needs of a page's Remove dialog presenter.
+export interface ISettingsRemoveDialogPresenter {
+    readonly vm: SettingsRemoveDialogVm;
+    confirm(): Promise<void>;
+    // Cancel, `Close` and Escape; ignored while removing.
+    cancel(): void;
+}
+
+export interface SettingsRemoveDialogProps {
+    presenter: ISettingsRemoveDialogPresenter;
+    testId: string;
+    alertTestId: string;
 }
 
 /*
- * The Remove exclusion dialog (R326): the body, the alert after a failure (the row stays, R325),
- * Cancel and the destructive Remove. Nothing closes while removing; Remove keeps its label
- * (Copy gap 5).
+ * The Remove dialog of a Settings > Workflows list (R326): the body, the alert after a failure (the
+ * row stays, R325), Cancel and the destructive Remove. Nothing closes while removing; Remove keeps
+ * its label (Copy gap 5).
  */
-export const RemoveExclusionDialog = createReactiveComponent(function RemoveExclusionDialog(
-    props: RemoveExclusionDialogProps
+export const SettingsRemoveDialog = createReactiveComponent(function SettingsRemoveDialog(
+    props: SettingsRemoveDialogProps
 ) {
-    const { presenter } = props;
+    const { presenter, testId, alertTestId } = props;
     const vm = presenter.vm;
 
     let alert: React.ReactNode = null;
@@ -29,7 +46,7 @@ export const RemoveExclusionDialog = createReactiveComponent(function RemoveExcl
                 type="danger"
                 variant="subtle"
                 icon={<ErrorIcon data-icon="error" />}
-                data-testid="remove-exclusion-alert"
+                data-testid={alertTestId}
             >
                 <div>{vm.alert}</div>
             </Alert>
@@ -65,7 +82,7 @@ export const RemoveExclusionDialog = createReactiveComponent(function RemoveExcl
             dismissible={!vm.removing}
             actions={actions}
         >
-            <div data-testid="remove-exclusion-dialog" className="flex flex-col gap-md">
+            <div data-testid={testId} className="flex flex-col gap-md">
                 {alert}
                 <Text size="md">{vm.body}</Text>
             </div>

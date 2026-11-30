@@ -1,15 +1,15 @@
 import type { WorkflowUserList } from "~/editor/domain/types.js";
-import type { ExclusionUserName } from "./ExclusionsSource.js";
-import { DELETED_USER_LABEL } from "./exclusionUserCopy.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
+import { DELETED_USER_LABEL } from "./userCopy.js";
 
 /*
  * The known names plus one `listUsers({ ids })` answer (R321, D117): a returned user is found
  * with its display name, an id in `missingIds` is `Deleted user`. Returns a new map.
  */
 export const mergeUserNames = (
-    known: ReadonlyMap<string, ExclusionUserName>,
+    known: ReadonlyMap<string, SettingsUserName>,
     result: WorkflowUserList
-): Map<string, ExclusionUserName> => {
+): Map<string, SettingsUserName> => {
     const names = new Map(known);
     for (const user of result.users) {
         names.set(user.id, {

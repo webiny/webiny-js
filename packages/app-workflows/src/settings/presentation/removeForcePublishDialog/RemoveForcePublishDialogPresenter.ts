@@ -3,7 +3,7 @@ import { observableRef } from "mobx";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ForcePublishSource } from "~/settings/presentation/forcePublishPage/ForcePublishSource.js";
-import { getExclusionSaveError } from "~/settings/presentation/getExclusionSaveError.js";
+import { getSettingsSaveError } from "~/settings/presentation/userNames/getSettingsSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { RemoveForcePublishDialogPresenter as Abstraction } from "./abstractions.js";
 import type { RemoveForcePublishDialogInitParams } from "./abstractions.js";
@@ -83,7 +83,7 @@ class RemoveForcePublishDialogPresenterImpl implements Abstraction.Interface {
             if (token === this.runToken) {
                 // The dialog stays open and the row stays in the list.
                 this.removing = false;
-                this.alert = getExclusionSaveError(error);
+                this.alert = getSettingsSaveError(error);
             }
             return;
         }

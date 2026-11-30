@@ -19,9 +19,9 @@ import type { ExclusionsPageInitParams } from "./abstractions.js";
 import type { ExclusionsPageStatus } from "./abstractions.js";
 import type { ExclusionsSortDirection } from "./abstractions.js";
 import type { ApplySavedParams } from "./ExclusionsSource.js";
-import type { ExclusionUserName } from "./ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 import { buildExclusionRowVm } from "./buildExclusionRowVm.js";
-import { collectNameLookupIds } from "./collectNameLookupIds.js";
+import { collectNameLookupIds } from "~/settings/presentation/userNames/collectNameLookupIds.js";
 import { applyNameAnswers } from "~/settings/presentation/userNames/applyNameAnswers.js";
 import { isNotAuthorized } from "~/settings/presentation/userNames/isNotAuthorized.js";
 import { lookupUserNames } from "~/settings/presentation/userNames/lookupUserNames.js";
@@ -44,7 +44,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     private status: ExclusionsPageStatus = "loading";
     // The list from the last load or the last successful save (R318).
     private exclusions: WorkflowExclusion[] = [];
-    private names = new Map<string, ExclusionUserName>();
+    private names = new Map<string, SettingsUserName>();
     private namesFailed = false;
     private tab: ExclusionTab = "active";
     private search = "";
@@ -203,7 +203,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         return this.timeZone;
     }
 
-    getUserName(userId: string): ExclusionUserName {
+    getUserName(userId: string): SettingsUserName {
         const known = this.names.get(userId);
         if (known !== undefined) {
             return known;

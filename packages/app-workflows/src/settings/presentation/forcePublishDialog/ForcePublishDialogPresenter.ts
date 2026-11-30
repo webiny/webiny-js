@@ -7,10 +7,10 @@ import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/ab
 import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ForcePublishSource } from "~/settings/presentation/forcePublishPage/ForcePublishSource.js";
-import { toUserNameOption } from "~/settings/presentation/exclusionsPage/toUserNameOption.js";
-import { toExclusionUserOption } from "~/settings/presentation/exclusionDialog/toExclusionUserOption.js";
+import { toUserNameOption } from "~/settings/presentation/userNames/toUserNameOption.js";
+import { toUserPickerOption } from "~/settings/presentation/userNames/toUserPickerOption.js";
 import { WorkflowUserSearch } from "~/settings/presentation/userNames/WorkflowUserSearch.js";
-import { getExclusionSaveError } from "~/settings/presentation/getExclusionSaveError.js";
+import { getSettingsSaveError } from "~/settings/presentation/userNames/getSettingsSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { ForcePublishDialogPresenter as Abstraction } from "./abstractions.js";
 import type { ForcePublishDialogAppVm } from "./abstractions.js";
@@ -207,7 +207,7 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
             if (token === this.runToken) {
                 // The dialog stays open with every entered value.
                 this.saving = false;
-                this.alert = getExclusionSaveError(error);
+                this.alert = getSettingsSaveError(error);
             }
             return;
         }
@@ -297,10 +297,10 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
             return { value: this.userId, selected, options: [], locked: true, error: null };
         }
 
-        const options = this.userSearch.results.map(user => toExclusionUserOption(user, false));
+        const options = this.userSearch.results.map(user => toUserPickerOption(user, null));
         let selected: PickerOption | null = null;
         if (this.pickedUser !== null) {
-            selected = toExclusionUserOption(this.pickedUser, false);
+            selected = toUserPickerOption(this.pickedUser, null);
         }
         let error = this.userError;
         if (error === null && this.userSearch.failed) {

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
 import type { ExclusionsSource } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
 import { RemoveExclusionDialogPresenterFeature } from "../feature.js";
-import { RemoveExclusionDialog } from "./RemoveExclusionDialog.js";
+import { SettingsRemoveDialog } from "~/settings/presentation/components/SettingsRemoveDialog.js";
 
 export interface RemoveExclusionDialogHostProps {
     source: ExclusionsSource;
@@ -21,5 +21,11 @@ export const RemoveExclusionDialogHost = ({ source, userId }: RemoveExclusionDia
         };
     }, [presenter, source, userId]);
 
-    return <RemoveExclusionDialog presenter={presenter} />;
+    return (
+        <SettingsRemoveDialog
+            presenter={presenter}
+            testId="remove-exclusion-dialog"
+            alertTestId="remove-exclusion-alert"
+        />
+    );
 };

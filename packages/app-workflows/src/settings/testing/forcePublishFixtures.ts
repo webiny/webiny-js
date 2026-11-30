@@ -3,7 +3,7 @@ import type { Mock } from "vitest";
 import type { WorkflowUserSummary } from "~/editor/domain/types.js";
 import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
 import type { IForcePublishApp } from "~/settings/apps/abstractions.js";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 import type { ForcePublishSource } from "~/settings/presentation/forcePublishPage/ForcePublishSource.js";
 
 export interface FakeForcePublishSource extends ForcePublishSource {
@@ -18,7 +18,7 @@ export interface FakeForcePublishSource extends ForcePublishSource {
 export interface FakeForcePublishSourceOptions {
     overrides?: WorkflowPublishingOverride[];
     apps?: IForcePublishApp[];
-    names?: ExclusionUserName[];
+    names?: SettingsUserName[];
 }
 
 const Targets = () => null;
@@ -49,12 +49,12 @@ export const createFakeForcePublishSource = (
 ): FakeForcePublishSource => {
     const overrides = options.overrides ?? [];
     const apps = options.apps ?? [createFakeForcePublishApp("cms", "Headless CMS")];
-    const names = new Map<string, ExclusionUserName>();
+    const names = new Map<string, SettingsUserName>();
     for (const name of options.names ?? []) {
         names.set(name.userId, name);
     }
 
-    const getUserName = (userId: string): ExclusionUserName => {
+    const getUserName = (userId: string): SettingsUserName => {
         const known = names.get(userId);
         if (known !== undefined) {
             return known;

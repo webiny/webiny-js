@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
 import type { ForcePublishSource } from "~/settings/presentation/forcePublishPage/ForcePublishSource.js";
 import { RemoveForcePublishDialogPresenterFeature } from "../feature.js";
-import { RemoveForcePublishDialog } from "./RemoveForcePublishDialog.js";
+import { SettingsRemoveDialog } from "~/settings/presentation/components/SettingsRemoveDialog.js";
 
 export interface RemoveForcePublishDialogHostProps {
     source: ForcePublishSource;
@@ -26,5 +26,11 @@ export const RemoveForcePublishDialogHost = ({
         };
     }, [presenter, source, userId, app]);
 
-    return <RemoveForcePublishDialog presenter={presenter} />;
+    return (
+        <SettingsRemoveDialog
+            presenter={presenter}
+            testId="remove-force-publish-dialog"
+            alertTestId="remove-force-publish-alert"
+        />
+    );
 };

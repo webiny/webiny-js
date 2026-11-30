@@ -9,7 +9,7 @@ import { createFakeEditorToasts } from "~/editor/testing/fakeWorkflowEditorToast
 import type { FakeWorkflowEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 import { RemoveExclusionDialogPresenter } from "~/settings/presentation/removeDialog/abstractions.js";
 import { RemoveExclusionDialogPresenterFeature } from "~/settings/presentation/removeDialog/feature.js";
 import { createAnaExclusion } from "~/settings/testing/exclusionFixtures.js";
@@ -24,7 +24,7 @@ import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflo
 
 const TRANSPORT_ALERT = "The server did not respond, so nothing was changed. Try again.";
 
-const BEN_NAME: ExclusionUserName = {
+const BEN_NAME: SettingsUserName = {
     userId: "user-ben",
     label: "Ben Babić",
     state: "found",
@@ -55,7 +55,7 @@ const createRemoveSetup = (): RemoveSetup => {
 const openRemove = (
     setup: RemoveSetup,
     userId: string,
-    names: ExclusionUserName[] = [BEN_NAME]
+    names: SettingsUserName[] = [BEN_NAME]
 ): FakeExclusionsSource => {
     const source = createFakeExclusionsSource({
         exclusions: [createAnaExclusion(), createBenExclusion(), createCidExclusion()],

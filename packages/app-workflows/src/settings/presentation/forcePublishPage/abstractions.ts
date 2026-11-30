@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { SettingsUserVm } from "~/settings/presentation/userNames/SettingsUserVm.js";
 import type { ForcePublishSource } from "./ForcePublishSource.js";
 
 // What the view passes in: the viewer's `editor` flag.
@@ -15,19 +16,10 @@ export interface ForcePublishDialogRequest {
     app: string | null;
 }
 
-export interface ForcePublishRowVm {
+export interface ForcePublishRowVm extends SettingsUserVm {
     // `userId:app`, unique in the list.
     id: string;
-    userId: string;
     app: string;
-    // The display name, `Deleted user` or the raw id.
-    label: string;
-    // A deleted user.
-    muted: boolean;
-    // The avatar initials of a found user; null for a deleted or not yet known user (icon avatar).
-    initials: string | null;
-    // `This user no longer exists` for a deleted user, else the team names, else null.
-    subLine: string | null;
     // The app's label, or its raw id when no installed app registers it.
     appLabel: string;
     // The app's description of the targets, or the raw target names when the app is not registered.

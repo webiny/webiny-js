@@ -15,21 +15,22 @@ import { isPastDate } from "~/settings/model/time/isPastDate.js";
 import { resolveEndsOn } from "~/settings/model/time/resolveEndsOn.js";
 import { toLocalMidnight } from "~/settings/model/time/toLocalMidnight.js";
 import type { ExclusionsSource } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import { toUserNameOption } from "~/settings/presentation/exclusionsPage/toUserNameOption.js";
+import { toUserNameOption } from "~/settings/presentation/userNames/toUserNameOption.js";
 import { WorkflowUserSearch } from "~/settings/presentation/userNames/WorkflowUserSearch.js";
-import { getExclusionSaveError } from "~/settings/presentation/getExclusionSaveError.js";
+import { getSettingsSaveError } from "~/settings/presentation/userNames/getSettingsSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { ExclusionDialogPresenter as Abstraction } from "./abstractions.js";
 import type { ExclusionDialogInitParams } from "./abstractions.js";
 import type { ExclusionDialogMode } from "./abstractions.js";
 import type { ExclusionDialogNoteVm } from "./abstractions.js";
 import type { ExclusionDialogUserVm } from "./abstractions.js";
-import { toExclusionUserOption } from "./toExclusionUserOption.js";
+import { toUserPickerOption } from "~/settings/presentation/userNames/toUserPickerOption.js";
 
 const ADD_EXCLUSION = "Add exclusion";
 const EDIT_EXCLUSION = "Edit exclusion";
 const SAVE = "Save";
 const SAVING = "Saving…";
+const ALREADY_EXCLUDED = "Already excluded";
 const CHOOSE_USER = "Choose a user.";
 const PAST_DATE = "Pick today or a later date.";
 const USERS_FAILED = "Could not load users.";
@@ -340,11 +341,11 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         }
         const options = this.userSearch.results.map(user => {
             const inList = listed.has(user.id);
-            return toExclusionUserOption(user, inList);
+            return toUserPickerOption(user, inList ? ALREADY_EXCLUDED : null);
         });
         let selected: PickerOption | null = null;
         if (this.pickedUser !== null) {
-            selected = toExclusionUserOption(this.pickedUser, false);
+            selected = toUserPickerOption(this.pickedUser, null);
         }
         let error = this.userError;
         if (error === null && this.userSearch.failed) {
@@ -382,7 +383,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     private applyFailure(error: unknown): void {
         // The dialog stays open with every entered value (R325, QBZ-37).
         this.saving = false;
-        this.alert = getExclusionSaveError(error);
+        this.alert = getSettingsSaveError(error);
     }
 
     private endSaving(): void {

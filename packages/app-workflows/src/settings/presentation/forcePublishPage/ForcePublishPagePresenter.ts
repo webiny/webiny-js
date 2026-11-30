@@ -6,8 +6,8 @@ import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import { ForcePublishApp } from "~/settings/apps/abstractions.js";
 import { GetWorkflowSettingsUseCase } from "~/settings/useCases/getWorkflowSettings/abstractions.js";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import { collectNameLookupIds } from "~/settings/presentation/exclusionsPage/collectNameLookupIds.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
+import { collectNameLookupIds } from "~/settings/presentation/userNames/collectNameLookupIds.js";
 import { applyNameAnswers } from "~/settings/presentation/userNames/applyNameAnswers.js";
 import { isNotAuthorized } from "~/settings/presentation/userNames/isNotAuthorized.js";
 import { lookupUserNames } from "~/settings/presentation/userNames/lookupUserNames.js";
@@ -31,7 +31,7 @@ class ForcePublishPagePresenterImpl implements Abstraction.Interface {
     private status: ForcePublishPageStatus = "loading";
     // The list from the last load or the last successful save.
     private overrides: WorkflowPublishingOverride[] = [];
-    private names = new Map<string, ExclusionUserName>();
+    private names = new Map<string, SettingsUserName>();
     private namesFailed = false;
     private dialog: ForcePublishDialogRequest | null = null;
     // Every load and dispose starts a new one; an older answer is dropped.
@@ -171,7 +171,7 @@ class ForcePublishPagePresenterImpl implements Abstraction.Interface {
         return this.apps;
     }
 
-    getUserName(userId: string): ExclusionUserName {
+    getUserName(userId: string): SettingsUserName {
         const known = this.names.get(userId);
         if (known !== undefined) {
             return known;

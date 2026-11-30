@@ -3,21 +3,9 @@ import { Avatar } from "@webiny/admin-ui";
 import { FormComponentDescription } from "@webiny/admin-ui";
 import { FormComponentNote } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
+import type { SettingsUserVm } from "~/settings/presentation/userNames/SettingsUserVm.js";
 import { ReactComponent as PersonIcon } from "@webiny/icons/person.svg";
 import { ReactComponent as PersonOffIcon } from "@webiny/icons/person_off.svg";
-
-// What the user cell of a Settings > Workflows table row needs of its row view model.
-export interface SettingsUserVm {
-    userId: string;
-    // The display name, `Deleted user` or the raw id.
-    label: string;
-    // A deleted user.
-    muted: boolean;
-    // The avatar initials of a found user; null for a deleted or not yet known user (icon avatar).
-    initials: string | null;
-    // `This user no longer exists` for a deleted user, else the team names, else null.
-    subLine: string | null;
-}
 
 export interface SettingsMutedTextProps {
     muted: boolean;

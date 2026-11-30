@@ -1,8 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import { collectNameLookupIds } from "~/settings/presentation/exclusionsPage/collectNameLookupIds.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
+import { collectNameLookupIds } from "~/settings/presentation/userNames/collectNameLookupIds.js";
 import { createExclusion } from "~/settings/testing/settingsFixtures.js";
 
 const entry = (userId: string) => {
@@ -17,7 +17,7 @@ describe("collectNameLookupIds (R321)", () => {
     });
 
     it("skips found and deleted users and keeps unknown ones", () => {
-        const known = new Map<string, ExclusionUserName>();
+        const known = new Map<string, SettingsUserName>();
         known.set("user-a", { userId: "user-a", label: "Ana", state: "found", teamNames: [] });
         known.set("user-b", {
             userId: "user-b",
