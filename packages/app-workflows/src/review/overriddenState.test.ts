@@ -79,7 +79,8 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
             const rules = getEditorRules({
                 status: "active",
                 reviewKind: "overridden",
-                isUnpublished: false
+                isUnpublished: false,
+                canForcePublish: false
             });
             return { publish: rules.allowsPublishing, edit: rules.allowsEditing };
         },
@@ -144,6 +145,7 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
                 canRequest: false,
                 isPublished: true,
                 isUnpublished: false,
+                canForcePublish: false,
                 viewerTeamIds: [],
                 targetTitle: "Page",
                 namespace: "cms.article",

@@ -22,6 +22,7 @@ const input = (overrides: Partial<TargetReviewViewModelInput> = {}): TargetRevie
         canRequest: true,
         isPublished: false,
         isUnpublished: false,
+        canForcePublish: false,
         viewerTeamIds: [],
         targetTitle: "Spring campaign",
         namespace: "cms.article",

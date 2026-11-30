@@ -27,6 +27,7 @@ export interface TargetReviewViewModelInput {
     canRequest: boolean;
     isPublished: boolean;
     isUnpublished: boolean;
+    canForcePublish: boolean;
     viewerTeamIds: string[];
     targetTitle: string;
     namespace: string;
@@ -88,7 +89,8 @@ export const buildTargetReviewViewModel = (
     const rules = getEditorRules({
         status: input.status,
         reviewKind,
-        isUnpublished: input.isUnpublished
+        isUnpublished: input.isUnpublished,
+        canForcePublish: input.canForcePublish
     });
 
     let actions = getReviewActions({
@@ -148,6 +150,8 @@ export const buildTargetReviewViewModel = (
         actions,
         allowsEditing: rules.allowsEditing,
         allowsPublishing: rules.allowsPublishing,
+        isForcePublish: rules.isForcePublish,
+        allowsScheduling: rules.allowsScheduling,
         publishDisabledReason: rules.publishDisabledReason,
         moveDisabledReason: rules.moveDisabledReason,
         reviewId: review ? review.id : null,

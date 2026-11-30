@@ -122,6 +122,10 @@ export interface ITargetReviewViewModel {
     actions: TargetReviewActionVm[];
     allowsEditing: boolean;
     allowsPublishing: boolean;
+    // Publishing is allowed only because the user may force publish a blocked review.
+    isForcePublish: boolean;
+    // `allowsPublishing` without a force publish: a listed user never schedules a blocked entry.
+    allowsScheduling: boolean;
     publishDisabledReason: string | null;
     moveDisabledReason: string | null;
     reviewId: string | null;

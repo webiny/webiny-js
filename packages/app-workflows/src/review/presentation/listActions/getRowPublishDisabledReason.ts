@@ -58,7 +58,9 @@ export const getRowPublishDisabledReason = (
     const rules = getEditorRules({
         status: toStatus(params),
         reviewKind: toReviewKind(params.reviewState),
-        isUnpublished: params.isUnpublished
+        isUnpublished: params.isUnpublished,
+        // Lists get no override (decision 8).
+        canForcePublish: false
     });
 
     return rules.publishDisabledReason;
