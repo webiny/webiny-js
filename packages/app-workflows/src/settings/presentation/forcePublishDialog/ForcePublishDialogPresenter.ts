@@ -51,6 +51,9 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
     private targetsError: string | null = null;
     private alert: string | null = null;
     private saving = false;
+    // Set once a save went through: the list now holds this row, so the dialog is done and must
+    // neither re-validate against it nor submit again before it unmounts.
+    private saved = false;
     private userSearch: WorkflowUserSearch;
     // Every init and dispose starts a new run; a save of an older run touches nothing.
     private runToken = 0;
@@ -169,7 +172,7 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
 
     async submit(): Promise<void> {
         const source = this.source;
-        if (source === null || this.saving) {
+        if (source === null || this.saving || this.saved) {
             return;
         }
         // The next submit clears the alert; editing a field does not.
@@ -215,6 +218,7 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
             return;
         }
         this.saving = false;
+        this.saved = true;
         this.toasts.success(toast);
         source.applySaved({ settings: saved, user });
         source.closeDialog();
@@ -246,6 +250,7 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
         this.targetsError = null;
         this.alert = null;
         this.saving = false;
+        this.saved = false;
     }
 
     // Sets the field errors and answers whether any field is invalid.
@@ -319,6 +324,7 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
         // A second row for the same user and app is refused as soon as both are picked.
         if (
             error === null &&
+            !this.saved &&
             this.mode === "add" &&
             this.appId !== null &&
             this.isListed(this.userId, this.appId)

@@ -14,6 +14,7 @@ import { createFakeForcePublishApp } from "~/settings/testing/forcePublishFixtur
 import { createFakeForcePublishSource } from "~/settings/testing/forcePublishFixtures.js";
 import { createOverride } from "~/settings/testing/forcePublishFixtures.js";
 import { createUserSummary } from "~/settings/testing/forcePublishFixtures.js";
+import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { ForcePublishDialogPresenter } from "./abstractions.js";
 import { ForcePublishDialogPresenterFeature } from "./feature.js";
@@ -116,6 +117,37 @@ describe("ForcePublishDialogPresenter", () => {
         expect(source.applySaved).toHaveBeenCalledTimes(1);
         expect(source.applySaved.mock.calls[0][0].user?.id).toBe("u2");
         expect(source.closeDialog).toHaveBeenCalledTimes(1);
+    });
+
+    it("a saved add closes the dialog and shows no duplicate error against the updated list", async () => {
+        const overrides: WorkflowPublishingOverride[] = [];
+        const source = createFakeForcePublishSource({ overrides, apps: APPS });
+        // The page replaces its list with the saved one before the dialog closes.
+        source.getOverrides.mockImplementation(() => overrides);
+        source.applySaved.mockImplementation(({ settings }) => {
+            overrides.push(...settings.publishingOverrides);
+        });
+        setup.updateWorkflowSettings.execute.mockImplementation(async params => {
+            return { exclusions: [], publishingOverrides: params.publishingOverrides ?? [] };
+        });
+        setup.presenter.init({ source });
+        setup.presenter.openAdd();
+        await flush();
+        setup.presenter.setUser("u1");
+        setup.presenter.setApp("wb");
+        setup.presenter.setTargets(["page"]);
+
+        await setup.presenter.submit();
+
+        expect(source.closeDialog).toHaveBeenCalledTimes(1);
+        expect(setup.presenter.vm.app.error).toBeNull();
+
+        // A second click before the dialog unmounts does nothing.
+        await setup.presenter.submit();
+
+        expect(setup.updateWorkflowSettings.execute).toHaveBeenCalledTimes(1);
+        expect(source.closeDialog).toHaveBeenCalledTimes(1);
+        expect(setup.presenter.vm.app.error).toBeNull();
     });
 
     it("requires a user and an app", async () => {
