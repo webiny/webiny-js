@@ -34,6 +34,7 @@ export interface IPlaygroundVm {
     endpoints: IPlaygroundEndpointVm[];
     schema: IPlaygroundSchema | null;
     schemaStatus: ISchemaStatus;
+    operationNames: string[];
 }
 
 export interface IPlaygroundPresenter {
@@ -48,7 +49,7 @@ export interface IPlaygroundPresenter {
     updateVariables(variables: string): void;
     updateHeaders(headers: string): void;
     updateEndpoint(endpoint: string): void;
-    executeQuery(): void;
+    executeQuery(operationName?: string): void;
     prettifyQuery(): void;
     copyQuery(): Promise<void>;
     copyResponse(): Promise<void>;
