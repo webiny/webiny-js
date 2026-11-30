@@ -66,6 +66,17 @@ export function readStandaloneConfig(env: Env): StandaloneConfig.Interface {
         problems.push("WEBINY_REDIS_URL must start with redis:// or rediss://.");
     }
 
+    const keepAliveTimeoutValue = read(env, "WEBINY_KEEP_ALIVE_TIMEOUT_MS");
+    const keepAliveTimeoutMs = keepAliveTimeoutValue ? Number(keepAliveTimeoutValue) : undefined;
+    if (
+        keepAliveTimeoutMs !== undefined &&
+        (!Number.isInteger(keepAliveTimeoutMs) || keepAliveTimeoutMs <= 0)
+    ) {
+        problems.push(
+            `WEBINY_KEEP_ALIVE_TIMEOUT_MS must be a positive whole number of milliseconds: "${keepAliveTimeoutValue}".`
+        );
+    }
+
     if (problems.length > 0) {
         const message = ["The standalone API is missing required configuration:", ...problems].join(
             "\n  "
@@ -86,6 +97,7 @@ export function readStandaloneConfig(env: Env): StandaloneConfig.Interface {
         hashing: {
             pepper: hashingPepper
         },
-        redisUrl: redisUrl || undefined
+        redisUrl: redisUrl || undefined,
+        keepAliveTimeoutMs
     };
 }
