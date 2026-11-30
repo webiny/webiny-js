@@ -771,12 +771,12 @@ describe("KeyValueStore Feature", () => {
             });
 
             it("should not return a value after it expires", async () => {
-                await keyValueStore.set("cache/live", "v1", {
-                    expiresAt: new Date(Date.now() + 60_000)
-                });
-                await keyValueStore.set("cache/expired", "v1", {
-                    expiresAt: new Date(Date.now() - 60_000)
-                });
+                const now = Date.now();
+                const inAMinute = new Date(now + 60_000);
+                const aMinuteAgo = new Date(now - 60_000);
+
+                await keyValueStore.set("cache/live", "v1", { expiresAt: inAMinute });
+                await keyValueStore.set("cache/expired", "v1", { expiresAt: aMinuteAgo });
 
                 const live = await keyValueStore.get("cache/live");
                 expect(live.value).toBe("v1");

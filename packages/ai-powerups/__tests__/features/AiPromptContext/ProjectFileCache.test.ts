@@ -1,59 +1,58 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { afterEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/api";
-import {
-    KeyNotFoundError,
-    KeyValueStoreRepository
-} from "@webiny/api-core/features/keyValueStore/index.js";
-import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/KeyValueStore.js";
+import { getStorageOps } from "@webiny/api-core/testing/environment.js";
+import { tenantNeutralScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
+import { KeyValueStoreFeature } from "@webiny/api-core/features/keyValueStore/feature.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ProjectFileCache as ProjectFileCacheAbstraction } from "~/api/features/AiPromptContext/abstractions.js";
 import { ProjectFileCache } from "~/api/features/AiPromptContext/ProjectFileCache.js";
 
-/**
- * In-memory repository that keeps every scope separate, like the real one. The cache goes through
- * the real tenant `KeyValueStore`, so the tests also cover the scope that store picks.
- */
-class InMemoryKeyValueStoreRepository {
-    public readonly values = new Map<string, unknown>();
-    public readonly expiresAt = new Map<string, Date | undefined>();
+const DAY = 24 * 60 * 60 * 1000;
 
-    async get(key: string, scope: string) {
-        const scopedKey = `${scope}:${key}`;
-        if (!this.values.has(scopedKey)) {
-            return Result.fail(new KeyNotFoundError(key));
-        }
-        return Result.ok(this.values.get(scopedKey));
-    }
-
-    async set(key: string, value: unknown, scope: string, options?: { expiresAt?: Date }) {
-        this.values.set(`${scope}:${key}`, value);
-        this.expiresAt.set(`${scope}:${key}`, options?.expiresAt);
-        return Result.ok();
-    }
-}
-
-const createCache = (store: InMemoryKeyValueStoreRepository, tenant: { current: string }) => {
+/** Real key-value store on the configured storage, and a tenant to switch. */
+const setup = (tenantId: string) => {
     const container = new Container();
-    container.registerInstance(
-        KeyValueStoreRepository,
-        store as unknown as KeyValueStoreRepository.Interface
-    );
+    const { keyValueStorageOperations } = getStorageOps<ApiCoreStorageOperationsBuilder>(
+        "apiCore"
+    ).storageOperations({
+        // The key-value store is keyed by its own scope, so it takes no scope tenant.
+        scopeTenant: tenantNeutralScopeTenant
+    });
+
+    let current = tenantId;
     container.registerInstance(TenantContext, {
-        getTenant: () => ({ id: tenant.current })
+        getTenant: () => ({ id: current })
     } as unknown as TenantContext.Interface);
-    container.register(KeyValueStore);
+    container.registerInstance(Logger, {
+        warn: () => undefined
+    } as unknown as Logger.Interface);
+
+    KeyValueStoreFeature.register(container, keyValueStorageOperations);
     container.register(ProjectFileCache);
-    return container.resolve(ProjectFileCacheAbstraction);
+
+    return {
+        cache: container.resolve(ProjectFileCacheAbstraction),
+        switchTenant: (id: string) => {
+            current = id;
+        }
+    };
 };
 
 const FILES = [{ id: "file-1", name: "secret.txt", content: "Tenant A secret", tokenCount: 4 }];
 
 describe("ProjectFileCache", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it("returns cached files to the tenant that cached them", async () => {
-        const store = new InMemoryKeyValueStoreRepository();
-        const tenant = { current: "tenant-a" };
-        const cache = createCache(store, tenant);
+        const { cache } = setup("tenant-a");
 
         await cache.set("project-1", 1, FILES);
 
@@ -62,37 +61,28 @@ describe("ProjectFileCache", () => {
     });
 
     it("does not return cached files of another tenant for the same project id", async () => {
-        const store = new InMemoryKeyValueStoreRepository();
-        const tenant = { current: "tenant-a" };
-        const cache = createCache(store, tenant);
+        const { cache, switchTenant } = setup("tenant-a");
 
         await cache.set("project-1", 1, FILES);
 
-        tenant.current = "tenant-b";
+        switchTenant("tenant-b");
         const result = await cache.get("project-1", 1);
         expect(result).toEqual({ files: [], hit: false });
     });
 
-    it("stores entries in the tenant scope, not the global one", async () => {
-        const store = new InMemoryKeyValueStoreRepository();
-        const cache = createCache(store, { current: "tenant-a" });
+    it("keeps cached files for 30 days", async () => {
+        const { cache } = setup("tenant-a");
+        const start = Date.now();
 
         await cache.set("project-1", 1, FILES);
 
-        const keys = [...store.values.keys()];
-        expect(keys).toHaveLength(1);
-        expect(keys[0].startsWith("tenant-a:")).toBe(true);
-    });
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(start + 29 * DAY);
+        const fresh = await cache.get("project-1", 1);
+        expect(fresh.hit).toBe(true);
 
-    it("stores entries with an expiry date 30 days ahead", async () => {
-        const store = new InMemoryKeyValueStoreRepository();
-        const cache = createCache(store, { current: "tenant-a" });
-
-        await cache.set("project-1", 1, FILES);
-
-        const [expiresAt] = [...store.expiresAt.values()];
-        const days = (expiresAt!.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
-        expect(days).toBeGreaterThan(29.9);
-        expect(days).toBeLessThanOrEqual(30.1);
+        vi.setSystemTime(start + 31 * DAY);
+        const expired = await cache.get("project-1", 1);
+        expect(expired).toEqual({ files: [], hit: false });
     });
 });
