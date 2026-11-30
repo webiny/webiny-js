@@ -24,6 +24,7 @@ import { RestartReviewStepFeature } from "~/features/review/RestartReviewStep/fe
 import { ApproveReviewStepFeature } from "~/features/review/ApproveReviewStep/feature.js";
 import { RejectReviewStepFeature } from "~/features/review/RejectReviewStep/feature.js";
 import { CancelReviewFeature } from "~/features/review/CancelReview/feature.js";
+import { OverrideReviewFeature } from "~/features/review/OverrideReview/feature.js";
 import { GetTargetReviewFeature } from "~/features/review/GetTargetReview/feature.js";
 import { GetActiveTargetReviewFeature } from "~/features/review/GetActiveTargetReview/feature.js";
 import { ListTargetReviewsFeature } from "~/features/review/ListTargetReviews/feature.js";
@@ -128,6 +129,7 @@ export const WorkflowsFeature = createFeature({
         ApproveReviewStepFeature.register(container);
         RejectReviewStepFeature.register(container);
         CancelReviewFeature.register(container);
+        OverrideReviewFeature.register(container);
         // Stuck detection on single reads (R152)
         StuckStepFeature.register(container);
 
