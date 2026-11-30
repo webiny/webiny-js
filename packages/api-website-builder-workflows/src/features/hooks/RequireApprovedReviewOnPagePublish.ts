@@ -18,7 +18,8 @@ class RequireApprovedReviewOnPagePublishImpl implements PageBeforePublishEventHa
 
         const allowed = await this.publishRule.check({
             namespace: WB_PAGE_NAMESPACE,
-            targetRevisionId: page.id
+            targetRevisionId: page.id,
+            allowForcePublish: true
         });
         if (allowed.isFail()) {
             throw allowed.error;
