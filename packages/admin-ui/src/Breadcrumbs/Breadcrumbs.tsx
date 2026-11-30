@@ -61,9 +61,11 @@ const BreadcrumbItem = ({ item }: { item: BreadcrumbsItem }) => {
         </span>
     );
 
-    // The current (active) item and any item without an action render as plain text. An
-    // ancestor with no action (an app or menu group such as "Website Builder") stays muted, a
-    // step lighter than the clickable ancestors, so the trail shows which steps can be clicked.
+    /*
+     * The current (active) item and any item without an action render as plain text. An
+     * ancestor with no action (an app or menu group such as "Website Builder") stays muted, a
+     * step lighter than the clickable ancestors, so the trail shows which steps can be clicked.
+     */
     if (!interactive) {
         return (
             <span
