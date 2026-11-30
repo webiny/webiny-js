@@ -12,6 +12,7 @@ interface ITokenGetter {
 
 interface IPlaygroundClientRequest {
     query: string;
+    operationName?: string;
     endpoint?: string;
     variables?: IVariables;
     headers?: IHeaders;
