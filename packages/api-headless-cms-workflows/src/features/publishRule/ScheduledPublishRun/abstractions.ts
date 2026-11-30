@@ -8,8 +8,8 @@ export interface IScheduledPublishRun {
 }
 
 /**
- * Set while the scheduler executes a scheduled action (force publish spec, section 3, decision 7).
- * A scheduled publish runs later as the scheduling user and fires the same before-publish hooks;
+ * Set while the scheduler executes any scheduled action, not only publishes (force publish spec,
+ * section 3, decision 7). A scheduled publish runs later as the scheduling user and fires the same before-publish hooks;
  * `ApprovedReviewPublishRule` never grants the force publish override while the flag is set.
  */
 export const ScheduledPublishRun = createAbstraction<IScheduledPublishRun>(

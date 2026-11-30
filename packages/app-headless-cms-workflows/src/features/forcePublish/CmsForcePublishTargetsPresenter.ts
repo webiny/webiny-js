@@ -69,7 +69,7 @@ class CmsForcePublishTargetsPresenterImpl implements Abstraction.Interface {
         void this.search("");
     }
 
-    // The value changed outside (a reset when the dialog changes app).
+    // Takes the initial value: all models, or a picked list.
     private sync(value: string[]): void {
         if (value.length === 1 && value[0] === ALL_MODELS) {
             this.mode = "all";

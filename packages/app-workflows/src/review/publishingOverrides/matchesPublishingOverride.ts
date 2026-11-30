@@ -1,4 +1,4 @@
-import type { PublishingOverride } from "./PublishingOverride.js";
+import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
 
 const ALL_TARGETS = "*";
 
@@ -7,7 +7,7 @@ const ALL_TARGETS = "*";
  * rule as the API's: the app matches whole, targets compare exactly, `["*"]` covers the app. Pure.
  */
 export const matchesPublishingOverride = (
-    override: PublishingOverride,
+    override: WorkflowPublishingOverride,
     namespace: string
 ): boolean => {
     const prefix = `${override.app}.`;

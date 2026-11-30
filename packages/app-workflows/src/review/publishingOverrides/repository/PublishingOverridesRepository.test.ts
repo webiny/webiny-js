@@ -59,4 +59,37 @@ describe("PublishingOverridesRepository", () => {
         await repository.load();
         expect(repository.canForcePublish("cms.article")).toBe(true);
     });
+
+    it("loads again after a reset, keeping the rows until then", async () => {
+        gateway.list.mockResolvedValueOnce([{ userId: "u1", app: "cms", targets: ["article"] }]);
+        await repository.load();
+
+        repository.reset();
+        expect(repository.canForcePublish("cms.article")).toBe(true);
+
+        gateway.list.mockResolvedValueOnce([{ userId: "u1", app: "cms", targets: ["page"] }]);
+        await repository.load();
+        expect(gateway.list).toHaveBeenCalledTimes(2);
+        expect(repository.canForcePublish("cms.article")).toBe(false);
+        expect(repository.canForcePublish("cms.page")).toBe(true);
+    });
+
+    it("ignores a load that was in flight when the rows were reset", async () => {
+        let resolveStale: (rows: unknown[]) => void = () => undefined;
+        gateway.list.mockReturnValueOnce(
+            new Promise(resolve => {
+                resolveStale = resolve;
+            })
+        );
+        const stale = repository.load();
+
+        repository.reset();
+        resolveStale([{ userId: "u1", app: "cms", targets: ["article"] }]);
+        await stale;
+        gateway.list.mockResolvedValueOnce([]);
+        await repository.load();
+
+        expect(gateway.list).toHaveBeenCalledTimes(2);
+        expect(repository.canForcePublish("cms.article")).toBe(false);
+    });
 });

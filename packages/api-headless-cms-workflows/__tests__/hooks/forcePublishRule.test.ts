@@ -1,9 +1,13 @@
+import { Result } from "@webiny/feature/api";
 import { describe, expect, it } from "vitest";
 import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { RepublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/RepublishEntry/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
+import type { Container } from "@webiny/di";
+import { GetWorkflowSettingsUseCase } from "@webiny/api-workflows/features/settings/GetWorkflowSettings/index.js";
+import { WorkflowSettingsPersistenceError } from "@webiny/api-workflows/domain/settings/errors.js";
 import { OverrideReviewUseCase } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
 import { ApprovedReviewPublishRule } from "~/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
@@ -17,6 +21,25 @@ import {
     requestEntryReview,
     savePublishingOverrides
 } from "~tests/__helpers/engine.js";
+
+/** Fails settings reads while `failing` is set, so a test can save the rows first. */
+const settingsReads = { failing: false };
+
+class FailingGetWorkflowSettings implements GetWorkflowSettingsUseCase.Interface {
+    public constructor(private decoratee: GetWorkflowSettingsUseCase.Interface) {}
+
+    public async execute(input?: GetWorkflowSettingsUseCase.Input) {
+        if (settingsReads.failing) {
+            return Result.fail(new WorkflowSettingsPersistenceError(new Error("Storage is down.")));
+        }
+        return this.decoratee.execute(input);
+    }
+}
+
+const FailingGetWorkflowSettingsDecorator = GetWorkflowSettingsUseCase.createDecorator({
+    decorator: FailingGetWorkflowSettings,
+    dependencies: []
+});
 
 const LISTED_ROWS = [{ userId: ADMIN.id, app: "cms", targets: ["author"] }];
 
@@ -187,5 +210,30 @@ describe("CMS force publish rule", () => {
         const entry = await createAuthorEntry(context, { name: "Private" });
 
         expect(await publishAndReadMarker(context, entry)).toBe(false);
+    });
+
+    it("fails with the settings error when the settings read fails for a listed admin", async () => {
+        const context = await createTestContext({
+            identity: ADMIN,
+            legacyPlugins: [
+                (container: Container) => {
+                    container.registerDecorator(FailingGetWorkflowSettingsDecorator);
+                }
+            ]
+        });
+        await savePublishingOverrides(context, LISTED_ROWS);
+        const entry = await createAuthorEntry(context, { name: "Ann" });
+        await requestEntryReview(context, entry);
+
+        settingsReads.failing = true;
+        try {
+            const failed = await publish(context, entry);
+
+            expect(failed.isFail()).toBe(true);
+            expect(failed.error.code).toBe("Workflows/Settings/Persistence");
+        } finally {
+            settingsReads.failing = false;
+        }
+        expect((await readEntry(context, entry.id)).status).toBe("draft");
     });
 });

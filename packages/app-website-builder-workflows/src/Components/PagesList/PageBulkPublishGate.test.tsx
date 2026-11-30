@@ -91,6 +91,7 @@ const mountGate = (params: MountParams) => {
     BoundWorkflowFeature.register(container);
     container.registerInstance(PublishingOverridesRepository, {
         load: async () => undefined,
+        reset: () => undefined,
         canForcePublish: () => params.listedUser ?? false
     });
 

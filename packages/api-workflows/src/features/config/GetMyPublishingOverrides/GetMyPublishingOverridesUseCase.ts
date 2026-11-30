@@ -11,7 +11,7 @@ class GetMyPublishingOverridesUseCaseImpl implements UseCase.Interface {
 
     async execute(): UseCase.Return {
         const identity = this.identityContext.getIdentity();
-        if (identity.isAnonymous() || identity.type !== "admin") {
+        if (identity.isAnonymous() || !identity.isAdmin()) {
             return Result.ok([]);
         }
         const settings = await this.getSettings.execute();

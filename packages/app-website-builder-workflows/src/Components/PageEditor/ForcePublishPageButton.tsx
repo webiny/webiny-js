@@ -10,8 +10,8 @@ import { useSelectFromDocument } from "@webiny/app-website-builder/BaseEditor/ho
 import { Routes } from "@webiny/app-website-builder/routes.js";
 import { FORCE_PUBLISH_DIALOG } from "@webiny/app-workflows/review/publishingOverrides/constants.js";
 import type { ForcePublishConfirmParams } from "@webiny/app-workflows/review/publishingOverrides/components/ForcePublishConfirmParams.js";
-import { FORCE_PUBLISH_ACTIVE_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
-import { FORCE_PUBLISH_NO_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
 import { WbPageReviewFeature } from "~/features/editorReview/feature.js";
 
 /*
@@ -35,8 +35,8 @@ export const ForcePublishPageButton = () => {
     const publish = async () => {
         const text =
             session.presenter.vm.reviewKind === "none"
-                ? FORCE_PUBLISH_NO_REVIEW_TEXT
-                : FORCE_PUBLISH_ACTIVE_REVIEW_TEXT;
+                ? FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT
+                : FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT;
         const params: ForcePublishConfirmParams = { text };
 
         const published = await confirmation.confirm(FORCE_PUBLISH_DIALOG, params, async () => {

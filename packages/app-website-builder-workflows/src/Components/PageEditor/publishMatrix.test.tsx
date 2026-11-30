@@ -16,8 +16,8 @@ import { PageEditorConfig } from "@webiny/app-website-builder/presentation/pages
 import type { WbStatus } from "@webiny/app-website-builder/constants.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { FORCE_PUBLISH_DIALOG } from "@webiny/app-workflows/review/publishingOverrides/constants.js";
-import { FORCE_PUBLISH_ACTIVE_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
-import { FORCE_PUBLISH_NO_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
 import { WbPageReview } from "~/features/editorReview/abstractions.js";
 import { WbEditorHarness } from "~/testing/WbEditorHarness.js";
 import { createFakeSession } from "~/testing/createFakeSession.js";
@@ -310,8 +310,8 @@ describe("Publish by review status and page status", () => {
         };
 
         it.each([
-            ["inProgress", FORCE_PUBLISH_ACTIVE_REVIEW_TEXT],
-            ["none", FORCE_PUBLISH_NO_REVIEW_TEXT]
+            ["inProgress", FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT],
+            ["none", FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT]
         ] as [FakeReviewKind, string][])(
             "a listed user's Publish confirms first (%s)",
             async (kind, text) => {

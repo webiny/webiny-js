@@ -111,6 +111,8 @@ export interface Review {
     steps: ReviewStep[];
     createdBy: ReviewActor;
     cancelledBy: ReviewActor | null;
+    overriddenBy: ReviewActor | null;
+    overriddenOn: string | null;
     createdOn: string;
     savedOn: string;
     lastChangedOn: string;

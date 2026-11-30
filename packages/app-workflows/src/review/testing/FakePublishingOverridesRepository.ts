@@ -13,6 +13,7 @@ export const createFakePublishingOverridesRepository = (): FakePublishingOverrid
     const fake: FakePublishingOverridesRepository = {
         allowed: false,
         load: () => Promise.resolve(),
+        reset: () => undefined,
         canForcePublish: () => fake.allowed
     };
     return fake;

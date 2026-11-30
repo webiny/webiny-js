@@ -50,7 +50,7 @@ class ApprovedReviewPublishRuleImpl implements Abstraction.Interface {
             this.forcePublishMarkers.isOpen() &&
             !this.scheduledPublishRun.isActive() &&
             !identity.isAnonymous() &&
-            identity.type === "admin";
+            identity.isAdmin();
         if (mayForcePublish) {
             const listed = await this.publishingOverridePolicy.canForcePublish({
                 namespace,

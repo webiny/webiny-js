@@ -24,10 +24,13 @@ export const ForcePublishDialogHost = ({
     useEffect(() => {
         presenter.init({ source });
         const row = source.getOverrides().find(item => item.userId === userId && item.app === app);
-        if (mode === "edit" && row !== undefined) {
+        if (mode === "add") {
+            presenter.openAdd();
+        } else if (row !== undefined) {
             presenter.openEdit(row);
         } else {
-            presenter.openAdd();
+            // The row is gone (removed after the page loaded): there is nothing to edit.
+            source.closeDialog();
         }
         return () => {
             presenter.dispose();
