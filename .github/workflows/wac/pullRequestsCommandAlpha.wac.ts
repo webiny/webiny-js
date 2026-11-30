@@ -7,6 +7,11 @@ import {
     createYarnCacheSteps,
     withCommonParams
 } from "./steps/index.js";
+import { ALPHA_SECTION_END } from "./beta/statusSteps.js";
+import { ALPHA_SECTION_START } from "./beta/statusSteps.js";
+import { npmVersionLink } from "./beta/statusSteps.js";
+import { replacePrBodySection } from "./beta/statusSteps.js";
+import { versionBadge } from "./beta/statusSteps.js";
 
 // The HEAD branch of the PR (e.g. "release/6.6.0") — used as checkout path and working dir.
 const PR_BRANCH = "${{ needs.prBranch.outputs.pr-branch }}";
@@ -90,6 +95,7 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
         npmReleaseAlpha: createJob({
             needs: ["prBranch", "build"],
             name: "NPM release (alpha)",
+            permissions: { "pull-requests": "write" },
             env: {
                 NPM_TOKEN: "${{ secrets.NPM_TOKEN }}",
                 SLACK_RELEASE_CHANNEL_WEBHOOK: "${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}"
@@ -126,6 +132,44 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
                     ],
                     { "working-directory": PR_BRANCH }
                 ),
+                {
+                    // The alpha is on NPM by now, so a failed GitHub API call must not fail the job.
+                    name: "Report alpha on PR",
+                    "continue-on-error": true,
+                    env: {
+                        GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
+                        REPO: "${{ github.repository }}",
+                        PR_NUMBER: "${{ github.event.issue.number }}",
+                        ALPHA_VERSION: "${{ steps.release.outputs.alpha-version }}",
+                        PR_SHA,
+                        ACTOR: "${{ github.event.comment.user.login }}"
+                    },
+                    run: [
+                        "set -euo pipefail",
+                        'SHORT_SHA="${PR_SHA:0:7}"',
+                        'PUBLISHED_AT="$(date -u "+%Y-%m-%d %H:%M UTC")"',
+                        replacePrBodySection(
+                            [
+                                "### Latest alpha",
+                                "",
+                                versionBadge(
+                                    "alpha",
+                                    "ALPHA_VERSION",
+                                    "purple",
+                                    npmVersionLink("ALPHA_VERSION")
+                                ),
+                                "",
+                                "| | |",
+                                "| --- | --- |",
+                                "| Version | `${ALPHA_VERSION}` |",
+                                "| Commit | [`${SHORT_SHA}`](https://github.com/${REPO}/commit/${PR_SHA}) |",
+                                "| Published | ${PUBLISHED_AT} by @${ACTOR} |",
+                                "| Install | `npx create-webiny-project@${ALPHA_VERSION} webiny-$(echo ${ALPHA_VERSION} | tr . -)` |"
+                            ],
+                            { start: ALPHA_SECTION_START, end: ALPHA_SECTION_END }
+                        )
+                    ].join("\n")
+                },
                 {
                     name: "Notify Slack - Alpha Release",
                     env: {

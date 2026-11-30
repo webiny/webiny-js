@@ -309,6 +309,10 @@ jobs:
           ### Latest beta
 
 
+          [![beta
+          ${BETA_VERSION}](https://img.shields.io/badge/beta-${BETA_VERSION//-/--}-orange)](https://www.npmjs.com/package/create-webiny-project/v/${BETA_VERSION})
+
+
           | | |
 
           | --- | --- |
@@ -569,6 +573,12 @@ jobs:
           <!-- beta-release:start -->
 
           ### Released
+
+
+          [![latest
+          ${RELEASE_VERSION}](https://img.shields.io/badge/latest-${RELEASE_VERSION//-/--}-blue)](https://github.com/${REPO}/releases/tag/v${RELEASE_VERSION})
+          [![beta
+          ${BETA_VERSION}](https://img.shields.io/badge/beta-${BETA_VERSION//-/--}-orange)](https://www.npmjs.com/package/create-webiny-project/v/${BETA_VERSION})
 
 
           | | |

@@ -8,9 +8,11 @@ import {
     createYarnCacheSteps,
     withCommonParams
 } from "./steps/index.js";
+import { npmVersionLink } from "./beta/statusSteps.js";
 import { replaceComment } from "./beta/statusSteps.js";
 import { replacePrBodySection } from "./beta/statusSteps.js";
 import { statusEnv } from "./beta/statusSteps.js";
+import { versionBadge } from "./beta/statusSteps.js";
 
 // The HEAD branch of the PR (e.g. "release/6.3.0") — used as checkout path and working dir.
 const PR_BRANCH = "${{ needs.prBranch.outputs.pr-branch }}";
@@ -184,6 +186,13 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
                         replacePrBodySection([
                             "### Latest beta",
                             "",
+                            versionBadge(
+                                "beta",
+                                "BETA_VERSION",
+                                "orange",
+                                npmVersionLink("BETA_VERSION")
+                            ),
+                            "",
                             "| | |",
                             "| --- | --- |",
                             "| Version | `${BETA_VERSION}` |",
@@ -332,6 +341,15 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
                         ]),
                         replacePrBodySection([
                             "### Released",
+                            "",
+                            versionBadge("latest", "RELEASE_VERSION", "blue", releaseLink) +
+                                " " +
+                                versionBadge(
+                                    "beta",
+                                    "BETA_VERSION",
+                                    "orange",
+                                    npmVersionLink("BETA_VERSION")
+                                ),
                             "",
                             "| | |",
                             "| --- | --- |",

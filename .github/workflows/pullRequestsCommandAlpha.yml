@@ -163,6 +163,10 @@ jobs:
       - prBranch
       - build
     name: NPM release (alpha)
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: write
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
@@ -231,6 +235,64 @@ jobs:
 
           echo "alpha-version=$ALPHA_VERSION" >> $GITHUB_OUTPUT
         working-directory: ${{ needs.prBranch.outputs.pr-branch }}
+      - name: Report alpha on PR
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          ALPHA_VERSION: ${{ steps.release.outputs.alpha-version }}
+          PR_SHA: ${{ needs.prBranch.outputs.pr-sha }}
+          ACTOR: ${{ github.event.comment.user.login }}
+        run: >-
+          set -euo pipefail
+
+          SHORT_SHA="${PR_SHA:0:7}"
+
+          PUBLISHED_AT="$(date -u "+%Y-%m-%d %H:%M UTC")"
+
+          B='`'
+
+          cat > /tmp/beta-section.md <<EOF
+
+          <!-- alpha-release:start -->
+
+          ### Latest alpha
+
+
+          [![alpha
+          ${ALPHA_VERSION}](https://img.shields.io/badge/alpha-${ALPHA_VERSION//-/--}-purple)](https://www.npmjs.com/package/create-webiny-project/v/${ALPHA_VERSION})
+
+
+          | | |
+
+          | --- | --- |
+
+          | Version | ${B}${ALPHA_VERSION}${B} |
+
+          | Commit |
+          [${B}${SHORT_SHA}${B}](https://github.com/${REPO}/commit/${PR_SHA}) |
+
+          | Published | ${PUBLISHED_AT} by @${ACTOR} |
+
+          | Install | ${B}npx create-webiny-project@${ALPHA_VERSION}
+          webiny-$(echo ${ALPHA_VERSION} | tr . -)${B} |
+
+          <!-- alpha-release:end -->
+
+          EOF
+
+          gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' >
+          /tmp/pr-body.md
+
+          awk '/<!-- alpha-release:start -->/{skip=1} !skip{print} /<!--
+          alpha-release:end -->/{skip=0}' /tmp/pr-body.md \
+            | sed '/./,$!d' > /tmp/pr-body-rest.md
+          { cat /tmp/beta-section.md; echo; cat /tmp/pr-body-rest.md; } >
+          /tmp/pr-body-new.md
+
+          gh api -X PATCH "repos/$REPO/pulls/$PR_NUMBER" --field
+          body=@/tmp/pr-body-new.md > /dev/null
       - name: Notify Slack - Alpha Release
         env:
           ALPHA_VERSION: ${{ steps.release.outputs.alpha-version }}
@@ -251,6 +313,3 @@ jobs:
             --data "{\"text\":\"${MSG}\"}" \
             "$SLACK_RELEASE_CHANNEL_WEBHOOK"
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: write

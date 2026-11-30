@@ -16,6 +16,22 @@
 export const BETA_SECTION_START = "<!-- beta-release:start -->";
 export const BETA_SECTION_END = "<!-- beta-release:end -->";
 
+// The "Latest alpha" section, written by `/alpha` the same way. It has no placeholder.
+export const ALPHA_SECTION_START = "<!-- alpha-release:start -->";
+export const ALPHA_SECTION_END = "<!-- alpha-release:end -->";
+
+/*
+ * A shields.io badge for a version held in a shell variable, linked to `link`. The badge URL uses
+ * `-` to separate label, version and colour, so every dash in the version (`6.5.3-beta.1`) is
+ * doubled by the shell when the markdown is written.
+ */
+export const versionBadge = (label: string, versionVar: string, color: string, link: string) =>
+    `[![${label} \${${versionVar}}](https://img.shields.io/badge/${label}-\${${versionVar}//-/--}-${color})](${link})`;
+
+// The NPM page of one published version, for badges to link to.
+export const npmVersionLink = (versionVar: string) =>
+    `https://www.npmjs.com/package/create-webiny-project/v/\${${versionVar}}`;
+
 // Env every status step needs, on top of whatever variables its markdown uses.
 export const statusEnv = {
     GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
@@ -51,12 +67,18 @@ export const replaceComment = (lines: string[]) =>
         "fi"
     ].join("\n");
 
-// Puts the section at the top of the PR body, dropping the previous one wherever it was.
-export const replacePrBodySection = (lines: string[]) =>
+/*
+ * Puts the section at the top of the PR body, dropping the previous one wherever it was. The beta
+ * section is the default; `/alpha` passes its own markers.
+ */
+export const replacePrBodySection = (
+    lines: string[],
+    markers = { start: BETA_SECTION_START, end: BETA_SECTION_END }
+) =>
     [
-        ...writeMarkdown("/tmp/beta-section.md", [BETA_SECTION_START, ...lines, BETA_SECTION_END]),
+        ...writeMarkdown("/tmp/beta-section.md", [markers.start, ...lines, markers.end]),
         `gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' > /tmp/pr-body.md`,
-        `awk '/${BETA_SECTION_START}/{skip=1} !skip{print} /${BETA_SECTION_END}/{skip=0}' /tmp/pr-body.md \\`,
+        `awk '/${markers.start}/{skip=1} !skip{print} /${markers.end}/{skip=0}' /tmp/pr-body.md \\`,
         "  | sed '/./,$!d' > /tmp/pr-body-rest.md",
         "{ cat /tmp/beta-section.md; echo; cat /tmp/pr-body-rest.md; } > /tmp/pr-body-new.md",
         'gh api -X PATCH "repos/$REPO/pulls/$PR_NUMBER" --field body=@/tmp/pr-body-new.md > /dev/null'
