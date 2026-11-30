@@ -1115,6 +1115,8 @@ describe("workflows GraphQL root", () => {
             "steps",
             "createdBy",
             "cancelledBy",
+            "overriddenBy",
+            "overriddenOn",
             "createdOn",
             "savedOn",
             "lastChangedOn"
@@ -1220,7 +1222,8 @@ describe("workflows GraphQL root", () => {
             "inProgress",
             "approved",
             "rejected",
-            "cancelled"
+            "cancelled",
+            "overridden"
         ]);
         expect(memberNames(types, "WorkflowsStepState")).toEqual([
             "pending",
@@ -1228,7 +1231,8 @@ describe("workflows GraphQL root", () => {
             "inReview",
             "approved",
             "rejected",
-            "failed"
+            "failed",
+            "overridden"
         ]);
     });
 });

@@ -270,6 +270,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         approved
         rejected
         cancelled
+        overridden
     }
 
     enum WorkflowsStepState {
@@ -279,6 +280,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         approved
         rejected
         failed
+        overridden
     }
 
     enum WorkflowsAssignmentKind {
@@ -414,6 +416,10 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         createdBy: WorkflowsActor!
         "Who cancelled the review (R252). Null unless the review is cancelled, and for reviews cancelled before this was recorded."
         cancelledBy: WorkflowsActor
+        "Who force published the target while the review was not approved. Null unless the review is overridden."
+        overriddenBy: WorkflowsActor
+        "When the review was overridden. Null unless the review is overridden."
+        overriddenOn: DateTime
         createdOn: DateTime!
         savedOn: DateTime!
         lastChangedOn: DateTime!

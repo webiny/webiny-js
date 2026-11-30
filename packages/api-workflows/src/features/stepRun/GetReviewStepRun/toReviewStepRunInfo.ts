@@ -46,6 +46,9 @@ const getCurrentAttempt = (step: ReviewStep): StepRunAttempt => {
     if (step.state === "rejected") {
         attempt.outcome = "rejected";
     }
+    if (step.state === "overridden") {
+        attempt.outcome = "overridden";
+    }
     return attempt;
 };
 

@@ -34,6 +34,7 @@ export const toAssignmentRecordValues = (
         case "stepRestarted":
         case "cancelled":
         case "approved":
+        case "overridden":
             return [];
     }
 };
