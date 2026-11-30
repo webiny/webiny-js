@@ -28,7 +28,8 @@ immediately even when its review is not approved. The open review is closed as `
 - Scheduled publish. It keeps requiring an approved review, for listed users too.
 - Editing a locked revision. While a review is active the revision stays locked
   (`BlockUpdateWhileInReview`, D80). Force publish publishes what is there; it never saves.
-  Save & Publish on a locked revision still fails at the save step.
+  On a locked revision, Save & Publish with unsaved changes stops at the save step; with no changes
+  it is a plain force publish.
 - Reason or end date on a row. The list is a plain setting managed by staff.
 - Teams on the list. Users only.
 - A separate API operation for force publish. The server cannot tell an admin click from an API call;
@@ -53,7 +54,7 @@ immediately even when its review is not approved. The open review is closed as `
 | 4 | Managed by users with the existing workflows `editor` permission (same as exclusions). No new permission. |
 | 5 | Approach A: the shared publish rule allows listed users; it is not a separate operation. |
 | 6 | Force publish closes the active review as `overridden` (not left open). |
-| 7 | Scheduled publish is excluded: it keeps requiring an approved review. |
+| 7 | Scheduled publish is excluded: it keeps requiring an approved review (or an overridden one, decision 11). |
 | 8 | Bulk publish is included. |
 | 9 | Force publish never saves. Locked revisions stay locked; only the publish is forced. |
 | 10 | Website Builder in the picker means pages. There is nothing else under WB to pick for now. |
@@ -97,64 +98,181 @@ export interface WorkflowSettings {
 - Validation: `userId`, `app` non-empty; `targets` non-empty; `"*"` only alone; no two rows with the
   same `userId` + `app` (a user has at most one row per app).
 - Saving goes through the existing settings save path (`SaveWorkflowSettingsForEditor` /
-  `updateSettings`), guarded by `editor` (decision 4). The list is saved whole, like exclusions.
+  `updateSettings`), guarded by `editor` (decision 4). Each list is saved whole, but the save
+  **merges per field**: a field omitted from the input keeps its stored value. Today `updateSettings`
+  replaces the whole record (`toWorkflowSettings`, `WorkflowsSchemaFactory.ts:81-91`;
+  `WorkflowSettingsValidator` returns only `{ exclusions }`), so the exclusions page would wipe or
+  roll back `publishingOverrides` and vice versa. The validator, the GraphQL input, and both admin
+  DTO mappers (`app-workflows/src/settings/gateway/toWorkflowSettingsDto.ts`, `mapWorkflowSettings.ts`)
+  change accordingly. Last save wins per list (D106 refined).
 
 ### 2. Matching (api-workflows)
 
-Workflows already identify a target by namespace: `cms.<modelId>` for CMS, `wb.page` for WB pages.
-The match is generic string logic on that namespace:
+Workflows already identify a target by namespace: `cms.<modelId>` for CMS
+(`api-headless-cms-workflows/src/utils/appName.ts`), `wb.page` for WB pages
+(`api-website-builder-workflows/src/constants.ts`). The match is generic string logic on that
+namespace:
 
-- a row matches namespace `N` when `N === row.app + "." + t` for some `t` in `row.targets`,
-  or `row.targets` is `["*"]` and `N` starts with `row.app + "."`.
+- a row matches namespace `N` when `N === row.app + "." + t` for some `t` in `row.targets`
+  (exact compare, so `cms.art` never matches `cms.article`), or `row.targets` is `["*"]` and `N`
+  starts with `row.app + "."`.
 
-A new shared service, e.g. `PublishingOverridePolicy.canForcePublish(namespace, userId)`, reads the
-settings and applies the match. Apps never re-implement the match; they only choose `app` and target
-names that line up with their namespaces (`cms` + modelId, `wb` + `page`).
+A new shared service, `PublishingOverridePolicy.canForcePublish({ namespace, userId })`, reads the
+settings and applies the match. It takes an explicit `userId` and reads no identity itself (engine
+rule, D5/D132). Apps never re-implement the match; they only choose `app` and target names that line
+up with their namespaces (`cms` + modelId, `wb` + `page`).
 
 ### 3. Publish rule (immediate paths only)
 
 `ApprovedReviewPublishRule.check` (in `api-headless-cms-workflows/src/features/publishRule/`, also
 used by WB) today: unbound model allows; otherwise allows only an `approved` review, else
-`ReviewPublishBlockedError` (also when there is no review).
+`ReviewPublishBlockedError` (also when there is no review). It reads no identity today; it lives in an
+app package, so reading identity there is allowed (D132).
 
 New behaviour:
 
 - An `overridden` review allows publishing for everyone, like `approved` (decision 11).
 - When the rule would block (review not approved, or no review at all), it asks
-  `PublishingOverridePolicy` for the current identity. If the user matches, it allows.
-- Scheduled publish must not get the override (decision 7). The schedule decorators
-  (`RequireApprovedReviewOnSchedulePublishDecorator` for CMS,
-  `RequireApprovedReviewOnPageSchedulePublishDecorator` for WB) must call the rule in a mode without
-  the override. Note that a scheduled publish **runs** later as the scheduling user
-  (`ExecuteScheduledActionUseCase.ts:74-79`) and fires the same before-publish hooks; the run must
-  also not get the override. Since only an approved review can be scheduled, the run normally passes
-  anyway, but if the review changed in between the run must stay blocked, not be forced. How the
-  run is told apart from an immediate publish is left to the builder (see "Left to the builder").
-- Bulk publish (`PublishEntriesBulkAction`) calls `PublishEntryUseCase` per entry and gets the override
-  without changes (decision 8). It runs as a background task under the identity that started it; the
-  plan must confirm that identity is the listed user so the override check passes.
+  `PublishingOverridePolicy` with the current identity's id. Only admin-user identities qualify;
+  API keys and other identity types never match, even if an id collides.
+- When the override is what let the publish through, the rule records a **forced-publish marker**
+  `{ namespace, revisionId }`. Section 4 acts only on that marker. A publish the rule allowed for any
+  other reason (unbound model, approved or overridden review, already-published republish) never gets
+  a marker.
+- Marker scope: the rule runs inside a before-publish handler, a leaf of the call chain, so a store it
+  opened there would not reach the after-publish handler. Decorators on `PublishEntryUseCase`,
+  `RepublishEntryUseCase` and `PublishPageUseCase` open one AsyncLocalStorage scope with a mutable
+  store around the whole use case; the rule writes the marker into it and the after-publish handler
+  reads it. (`WorkflowBypassService` uses AsyncLocalStorage too, but with an immutable
+  `storage.run(true, ...)`, so it is not a drop-in pattern.)
+- Scheduled publish never gets the override (decision 7):
+  - scheduling: the schedule decorators (`RequireApprovedReviewOnSchedulePublishDecorator` for CMS,
+    `RequireApprovedReviewOnPageSchedulePublishDecorator` for WB) call the rule without the override;
+  - the run: a scheduled publish runs later as the scheduling user (`ExecuteScheduledActionUseCase.ts:74-84`)
+    and fires the same before-publish hooks. The scheduler packages cannot depend on workflows, so a
+    workflows-side decorator on `ExecuteScheduledActionUseCase` sets a call-chain flag that turns the
+    override off for the run. Only an approved or overridden review can be scheduled (an overridden
+    review counts like approved, decision 11), so the run normally passes; if the review changed in
+    between, the run stays blocked.
+  - This refines D221: "scheduling a publish is allowed exactly when publishing now is" no longer holds
+    for listed users, who can publish now but not schedule. The comment in
+    `ApprovedReviewPublishRule/abstractions.ts:29-30` must be updated.
+- Bulk publish:
+  - CMS: `PublishEntriesBulkAction` calls `PublishEntryUseCase` per entry and gets the override without
+    changes (decision 8). It runs as a background task under the identity that started it; the plan
+    must confirm that identity is the listed user.
+  - WB: bulk publish runs client side, one page publish per page
+    (`app-website-builder/src/presentation/pages/bulkActions/BulkPublishPresenter.ts:25`), so each call
+    goes through the page publish hook as an immediate publish.
+- AI and automation: step tasks run as the requester (D87). A tool such as `PublishEntryTool` publishing
+  under a listed requester gets the override, the same as the API path. Accepted (my call).
 - The rule stays the single place deciding; hooks keep calling it as they do now
   (`RequireApprovedReviewOnPublish`, `RequireApprovedReviewOnRepublish`,
-  `RequireApprovedReviewOnPagePublish`).
+  `RequireApprovedReviewOnPagePublish`). WB has no page republish use case. Singletons cannot be bound
+  to a workflow (`isBindableModel.ts`), so singleton publish is out of scope.
 
-### 4. Closing the review as `overridden`
+### 4. Marking the review `overridden`
 
-- New `ReviewState` value `overridden` (`api-workflows/src/domain/review/types.ts`). It is a final
-  state, like `approved` and `rejected`.
-- After a successful publish (entry after-publish / page after-publish), if the published revision has
-  an active review whose state is not `approved` or `overridden`, the review moves to `overridden`,
-  recording `overriddenBy` (identity) and `overriddenOn` (ISO datetime). An approved review keeps
-  today's behaviour. With no active review, nothing is created (decision 12).
-- The review **stays active** (`isActive: true`), like approved and rejected reviews (decision 11).
-  Only cancel makes a review inactive (D23). Consequences, all intended:
-  - it keeps appearing in Content Reviews and dashboard lists (`matchesReviewList` keeps active ones);
-  - the revision stays locked (`ReviewTargetUpdateGuard`, D62/D80). The revision is published, so the
-    next edit creates a new revision with its own review; the lock does not get in the way;
+**Domain.**
+
+- New `ReviewState` value `overridden` (`api-workflows/src/domain/review/types.ts`), a final state like
+  `approved` and `rejected`.
+- It needs a real domain transition, `Review.override(actor, now)`, with a new fact for the timeline
+  (`ReviewFact` union in `domain/review/facts.ts`).
+- Modelled like a rejection, not like a cancel. A rejected review keeps the rejecting step as its
+  current step (`resolveCurrentStep`, D75); an overridden review keeps the **interrupted step** (the
+  current step at the time of the override) as its current step:
+  - new `StepState` value `overridden`; `override` sets the interrupted step to it (a rejected step
+    becomes `overridden` too; the rejection stays in the timeline);
+  - `deriveState` maps a current step in state `overridden` to review state `overridden`. With that,
+    `prepareForSave`, `resolveCurrentStep` and `getSystemWorkflow` keep working unchanged: the review
+    stays `isActive: true`, and `system.workflow` carries the interrupted step with
+    `stepState: overridden` and `reviewState: overridden` (`ReviewSystemWorkflow` keeps its required
+    `stepId`, `stepName`, `stepState`);
+  - the review-level fields follow the interrupted step: `currentStepState` becomes `overridden`;
+    `currentStepId`, `currentStepType`, `currentOwnerId` and `currentCandidateTeamIds` stay as they
+    were.
+- Visibility per Content Reviews scope (`matchesReviewListScope.ts`, `createReviewListWhere.ts` must
+  agree):
+  - Team pool: no (`currentStepState` is not `awaiting`);
+  - Team in review: yes when the interrupted step had a user owner, the same as rejected and approved
+    today (the scope checks `currentOwnerId` and teams, not step state);
+  - Assigned to me: yes for past step owners, in the finished branch, like `approved` and `rejected`;
+  - My requests: yes;
+  - All: yes, under the same rules as other finished reviews (candidate teams are kept, so team members
+    still see it).
+  - Reviewer load: not counted (`ReviewRepository.ts` counts `currentStepState: "inReview"`).
+- Cancel on an `overridden` review is refused, like on other finished reviews (`guardCancel`).
+- A new internal engine use case, `OverrideReview` (explicit actor, no permission checks, D132), does
+  the transition, aborts a running AI or automation step task through `ReviewTaskAbortService` the way
+  `CancelReviewUseCase` does (D25, D75), and saves through `ReviewSaver`. The after-publish handlers
+  call it.
+- `overriddenBy` (identity) and `overriddenOn` (ISO datetime) are stored on the review
+  (`review.model.ts`, `ReviewEntryMapper`).
+
+**When it happens.**
+
+- After-publish handlers: `EntryAfterPublish`, `EntryAfterRepublish` (republish fires only its own
+  events, `RepublishEntryUseCase.ts:65,87`) and the WB page after-publish. Each acts only when the
+  forced-publish marker from section 3 is set for that revision and namespace. That covers the
+  "unbound model" and "already published republish" cases: neither gets a marker.
+- WB pages are stored as CMS entries: `PublishPageRepository` calls the CMS `PublishEntryUseCase` with
+  the same id (`api-website-builder/src/features/pages/PublishPage/PublishPageRepository.ts:30`), so the
+  CMS `EntryAfterPublish` handler also fires for a page revision. The CMS handlers return early when
+  `getCmsNamespace(model)` is null (private models, which includes the page model); only the WB handler
+  acts on a `wb.page` marker.
+- With a marker and an active review that is not `approved` or `overridden`, the review moves to
+  `overridden`. With no active review, nothing is created (decision 12).
+- A `rejected` review is also moved to `overridden`. This refines D10 (a rejected review stays as the
+  permanent record): after a force publish the review shows as force published, and the rejection
+  stays in its timeline.
+- Failure: the publish is already committed when the handler runs. The handler swallows and logs both
+  a failed review save and a failed `system.workflow` sync (`ReviewSaver` returns
+  `ReviewTargetSyncError` to its caller, `ReviewSaver.ts:136-138`; the handler logs it instead of
+  failing). `ReviewSaver.save` also lets exceptions from fact-event subscribers propagate
+  (`ReviewSaver.ts:124-132`), so the after-publish handlers wrap the `OverrideReview` call in
+  try/catch and log thrown errors as well as returned ones. Otherwise CMS would turn the committed
+  publish into `EntryPublishErrorEvent` + `Result.fail` (`PublishEntryUseCase.ts:113-122`) and WB would
+  throw (`PublishPageUseCase.ts:64` has no try). The request still succeeds. Nothing re-runs the override, so the review stays in its
+  previous state on that published revision. This is accepted; there is no repair path in this
+  version. (My call.)
+
+**What stays the same.**
+
+- The review **stays active** (`isActive: true`), like approved and rejected reviews (decision 11). Only
+  cancel makes a review inactive (D23). So:
+  - it keeps appearing in Content Reviews and dashboard lists;
+  - the revision stays locked (`ReviewTargetUpdateGuard`, D62/D80). It is published, so the next edit
+    creates a new revision with its own review;
   - a new review on that same revision is refused (`RequestReview` refuses while one is active).
-- Everything that switches on `ReviewState` must handle the new value: GraphQL enums and DTOs, the
-  admin mappers, Content Reviews lists and filters, dashboard widgets, review history/timeline,
-  e2e support code. A state label is needed, e.g. "Force published".
-- Notifications: no new notification type in this version. (My call; see the list at the end.)
+
+**The published record.** Today no review changes after publish (D85: the published revision keeps
+`reviewState: approved`). Now the marking writes `system.workflow.reviewState: overridden` onto an
+already published revision through `UpdateEntrySystemUseCase` (CMS) and the WB equivalent. The
+published record and its list/index copies must carry it on DDB, DDB+OS and SQL, because lists read
+`system.workflow.reviewState` (`getRowPublishDisabledReason.ts`). The write needs entry "w" access:
+the existing `ReviewTargetSync` implementations (`CmsEntryReviewTargetSync.ts`,
+`WbPageReviewTargetSync.ts`, reached through `ReviewSaver`) already run only the system write without
+authorization, and read the model as the current identity on purpose. The handler and
+`OverrideReview` add no `withoutAuthorization` wrapper.
+
+**Every consumer of `ReviewState` and `StepState`.** These fall through to wrong behaviour instead of failing to
+compile, so each must handle `overridden` explicitly:
+
+- API: `WorkflowsReviewState` and the step state GraphQL enums (`WorkflowsSchemaFactory.ts`);
+  step state labels and the review timeline in the admin; `ReviewFact` union;
+  `matchesReviewListScope.ts` (assignedToMe finished branch is `approved || rejected` today);
+  `matchesReviewListState.ts` and `createReviewListWhere.ts`; `ReviewListState`.
+- Admin: `toReviewKind` in `getRowPublishDisabledReason.ts` and `getReviewKind.ts` (today "none", which
+  disables Publish with NEEDS_REVIEW and makes `getEditorRules` report the revision as editable);
+  `TargetReviewKind`; `REVIEW_STATE_LABELS` (`reviewStateLabels.ts`); `ReviewWidgetPresenter`;
+  `isEmptyReviewListFilter` (both sides); `app-website-builder-workflows/src/testing/createFakeVm.ts`;
+  e2e support code.
+- Content Reviews filter: a "Force published" state filter value is added, next to Approved and
+  Rejected (my call).
+- Label: "Force published". The finished-review tag tone for it is not in the design (D192 defines only
+  Approved and Rejected): this goes to the designer as a gap; until then it uses a neutral tag. (My call.)
+- Notifications: no new notification type in this version. (My call.)
 
 ### 5. Settings UI (app-workflows shell, app renderers)
 
@@ -195,57 +313,110 @@ Add user to force publish
 
 ### 6. Publishing UI
 
-The admin needs to know whether the current user may force publish a target. Settings are readable
-only with `editor`, so the current user's own rows are exposed separately: a query returning the
-current user's publishing overrides, needing no workflows permission (my call). The client matches
-them with the same rule as section 2.
+**Who may force publish.** Settings are readable only with `editor`, so the current user's own rows are
+exposed separately: a shared api-workflows query returning the current user's publishing overrides,
+with no workflows permission needed (my call). It lives in the shared schema because the list is app
+agnostic; this refines D78/D133 point 2 (shared operations are `editor`-only). It returns only the
+caller's own rows. The client matches them with the same rule as section 2.
 
-- `getEditorRules` (`app-workflows/src/review/presentation/targetReview/getEditorRules.ts`) gains the
-  override: when the review blocks publishing and the user may force publish, `allowsPublishing` is
-  true and a new flag (e.g. `isForcePublish`) is set.
-- CMS entry editor (`CmsEntryFormPresenterReviewDecorator`, `CmsEntryReviewBlockedActions`): a listed
-  user sees an enabled Publish. Clicking it opens a confirmation before publishing. With an active
+**Rules.** `getEditorRules` (`app-workflows/src/review/presentation/targetReview/getEditorRules.ts`)
+gains the override:
+
+- `isForcePublish` is true only when the review would block publishing (`NEEDS_REVIEW`, `REJECTED`,
+  `IN_REVIEW`) and the user may force publish. Then `allowsPublishing` is true.
+- It stays false whenever publishing is already allowed: approved or overridden review, unbound model,
+  and the no-review-but-previously-published case (`getEditorRules.ts:62`, Q19). Those publish as today,
+  with no confirmation.
+- Scheduling gets its own flag, `allowsScheduling = allowsPublishing && !isForcePublish`, so a listed
+  user never sees Schedule on a blocked entry (decision 7).
+- The list rules (`getRowPublishDisabledReason.ts`, `getSelectionPublishDisabledReason.ts`) gain the
+  same override.
+
+**CMS.**
+
+- Entry editor (`CmsEntryFormPresenterReviewDecorator`, `CmsEntryReviewBlockedActions`): a listed user
+  sees an enabled Publish. With `isForcePublish`, clicking it opens a confirmation first. With an active
   review: "This entry's review is not approved. Publishing now marks the review as force published."
-  With no review: "This entry has not been reviewed. Publish it anyway?"
-  Save & Publish follows the same rule; on a locked revision it still fails at save (decision 9).
-- CMS lists: row Publish (`PublishGate`, `getRowPublishDisabledReason.ts`) and bulk publish
-  (`BulkPublishGate`) are enabled for listed users. The bulk confirmation states how many reviews will
-  be closed as force published.
-- Schedule menu items stay hidden when the review blocks publishing (decision 7), for listed users too.
-- WB page editor (`PageReviewPublishButton`): same as the CMS editor, with the confirmation.
-- The server stays the authority: if the UI and server disagree, the server's
-  `ReviewPublishBlockedError` is shown as today.
+  With no review: "This entry has not been reviewed. Publish it anyway?" On a locked revision,
+  Save & Publish with no unsaved changes goes on to the force publish, with the same confirmation
+  (`saveRevision` already allows a clean draft when `allowsPublishing` is true,
+  `CmsEntryFormPresenterReviewDecorator.ts:149-155`, and that stays); with unsaved changes it stops at
+  the save (decision 9).
+- Lists: row Publish (`PublishGate`) and bulk publish (`BulkPublishGate`) are enabled for listed users.
+  The bulk confirmation states how many selected entries will be force published. With select-all over
+  more rows than are loaded, the count is unknown, so it uses a generic text: "Entries that are not
+  approved will be force published and their reviews marked as force published." (My call.)
+- Schedule gates read `allowsScheduling`: `CmsEntryReviewScheduleMenuItem.tsx`,
+  `CmsReviewScheduleEntryAction.tsx`.
+
+**Website Builder.**
+
+- Page editor (`PageReviewPublishButton`): same as the CMS editor, with the confirmation.
+- Lists: `PagePublishGate`, `PageBulkPublishGate`, `usePageRowPublishDisabledReason.ts`,
+  `PageListReviewGatedActions.tsx` get the same override and bulk confirmation as CMS.
+- Schedule gates read `allowsScheduling`: `PageScheduleDecorator.tsx`, `PageScheduleGate.tsx`.
+
+The server stays the authority: if the UI and server disagree, the server's `ReviewPublishBlockedError`
+is shown as today.
+
+## Existing decisions this refines
+
+| Decision | Refinement |
+|----------|------------|
+| D10 | A rejected review is moved to `overridden` on force publish; the rejection stays in its timeline. |
+| D23 | Unchanged: only cancel makes a review inactive. `overridden` stays active. |
+| D25 | Cancel is refused on an `overridden` review. Override aborts a running step task like cancel. |
+| D29 | The review state list gains `overridden`. |
+| D78 / D133 (2) | One shared non-`editor` operation: the current user's own publishing overrides. |
+| D79 | Publishing still needs an approved review, except for listed users on immediate publish. |
+| D85 | A published revision can carry `reviewState: overridden`, written after publish. |
+| D106 | Settings save merges per field; last save wins per list. |
+| D121 | Republish of an unpublished revision also allowed for an `overridden` review. |
+| D192 | Finished-review tag for "Force published" is a design gap, sent to the designer. |
+| D221 | Scheduling is no longer always equal to publishing now: listed users can force publish now but cannot schedule a blocked entry. An overridden review can be scheduled like an approved one. |
 
 ## Testing expectations
 
 - Matching: exact target, `*`, other app, other model, prefix collisions (`cms.art` must not match
-  `cms.article`).
-- Rule: unlisted user blocked as today; listed user allowed for immediate publish; listed user still
-  blocked for schedule publish and for a scheduled run on a non-approved review.
-- Review: forced publish moves the active review to `overridden` with who/when, still active; an
-  approved review untouched; a revision with no review is published and no review is created.
-- Rule: an `overridden` review lets an unlisted user republish that revision.
-- Bulk publish of blocked entries by a listed user publishes and closes each review.
-- Settings: validation rules, save requires `editor`, records without the field read as `[]`.
-- Admin: presenters for the settings section and dialog; `getEditorRules` with the override;
-  CMS and WB renderers.
-- Storage: run the affected API tests on DDB, SQL and OpenSearch variants as the packages require.
+  `cms.article`), admin-user identities only.
+- Rule: unlisted user blocked as today; listed user allowed for immediate publish and republish; listed
+  user blocked for schedule publish and for a scheduled run on a non-approved review; an `overridden`
+  review lets an unlisted user republish.
+- Marker: set only when the override let the publish through; no marking on unbound or private models,
+  approved reviews, or already-published republish.
+- Domain: `override` sets the interrupted step to `overridden`; the review stays `overridden` and active
+  through `prepareForSave` and `getSystemWorkflow`; `system.workflow` carries the interrupted step;
+  `OverrideReview` aborts a running step task; cancel refused afterwards; fact in the timeline.
+- Review: forced publish moves an in-progress or rejected review to `overridden` with who/when, still
+  active; out of Team pool and load counts, still in Team in review (when owned), Assigned to me
+  (finished), My requests and All; a revision with no review is
+  published and no review is created; marking failure is logged and the publish still succeeds.
+- Published record carries `reviewState: overridden` on DDB, DDB+OS and SQL, in lists too.
+- Bulk publish of blocked entries by a listed user publishes and marks each review (CMS task, WB client).
+- Settings: validation rules, save requires `editor`, records without the field read as `[]`, saving
+  one list never changes the other.
+- Admin: settings section and dialog presenters; `getEditorRules` with `isForcePublish` and
+  `allowsScheduling`; list rules; CMS and WB renderers; every `ReviewState` consumer listed in section 4.
 
 ## Left to the builder
 
-- How a scheduled run is told apart from an immediate publish so it does not get the override
-  (a request-scoped flag set by the scheduler execution path, a rule mode, or similar; the existing
-  request-scoped `WorkflowBypassService` is a pattern to follow).
 - The exact registration API for app renderers in app-workflows.
 - GraphQL naming for the new settings field and the "my overrides" query.
-- Where `overriddenBy` / `overriddenOn` live on the review record.
+- The exact shape of the marker store and the scheduler-run flag.
 
 ## Calls I made (please check)
 
 - One row per user per app (no duplicate user + app rows).
 - Target names line up with existing namespaces: `cms` + modelId, `wb` + `page`.
-- A query exposing the current user's own rows, with no workflows permission needed.
-- Confirmation dialog before force publishing in the editors; count in the bulk confirmation.
+- Admin-user identities only; API keys never match.
+- A shared query exposing the current user's own rows, with no workflows permission needed.
+- AI and automation tools publishing as a listed requester get the override, like the API.
+- A rejected review is moved to `overridden` too.
+- Marking failure after publish is logged; the publish still succeeds; no repair path.
+- An overridden review keeps the interrupted step as current, with step state `overridden`.
+- Confirmation before force publishing in the editors; count in the bulk confirmation, generic text
+  for select-all.
+- A "Force published" filter value in Content Reviews.
 - No new notification type when a review is overridden.
-- State label "Force published" for `overridden`.
+- State label "Force published"; tag tone goes to the designer.
 - A row for an app that is not installed is listed with its raw id and can be removed.
