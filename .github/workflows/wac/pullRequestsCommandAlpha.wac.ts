@@ -7,11 +7,12 @@ import {
     createYarnCacheSteps,
     withCommonParams
 } from "./steps/index.js";
-import { ALPHA_SECTION_END } from "./beta/statusSteps.js";
-import { ALPHA_SECTION_START } from "./beta/statusSteps.js";
-import { npmVersionLink } from "./beta/statusSteps.js";
-import { replacePrBodySection } from "./beta/statusSteps.js";
-import { versionBadge } from "./beta/statusSteps.js";
+import { ALPHA_SECTION } from "./release/prBodySteps.js";
+import { commitLink } from "./release/prBodySteps.js";
+import { installCommand } from "./release/prBodySteps.js";
+import { prBodyEnv } from "./release/prBodySteps.js";
+import { replacePrBodySection } from "./release/prBodySteps.js";
+import { versionBadge } from "./release/versionBadge.js";
 
 // The HEAD branch of the PR (e.g. "release/6.6.0") — used as checkout path and working dir.
 const PR_BRANCH = "${{ needs.prBranch.outputs.pr-branch }}";
@@ -20,6 +21,9 @@ const PR_BRANCH = "${{ needs.prBranch.outputs.pr-branch }}";
 // checkout PATH (a stable, readable directory name) and the release-version source.
 const PR_SHA = "${{ needs.prBranch.outputs.pr-sha }}";
 const RELEASE_VERSION = "${{ needs.prBranch.outputs.release-version }}";
+
+const alphaInstallCommand = installCommand("${ALPHA_VERSION}");
+const alphaBadge = versionBadge("alpha", "ALPHA_VERSION", "purple");
 
 const installBuildSteps = createInstallBuildSteps({ workingDirectory: PR_BRANCH });
 const yarnCacheSteps = createYarnCacheSteps({
@@ -137,9 +141,7 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
                     name: "Report alpha on PR",
                     "continue-on-error": true,
                     env: {
-                        GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
-                        REPO: "${{ github.repository }}",
-                        PR_NUMBER: "${{ github.event.issue.number }}",
+                        ...prBodyEnv,
                         ALPHA_VERSION: "${{ steps.release.outputs.alpha-version }}",
                         PR_SHA,
                         ACTOR: "${{ github.event.comment.user.login }}"
@@ -148,26 +150,18 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
                         "set -euo pipefail",
                         'SHORT_SHA="${PR_SHA:0:7}"',
                         'PUBLISHED_AT="$(date -u "+%Y-%m-%d %H:%M UTC")"',
-                        replacePrBodySection(
-                            [
-                                "### Latest alpha",
-                                "",
-                                versionBadge(
-                                    "alpha",
-                                    "ALPHA_VERSION",
-                                    "purple",
-                                    npmVersionLink("ALPHA_VERSION")
-                                ),
-                                "",
-                                "| | |",
-                                "| --- | --- |",
-                                "| Version | `${ALPHA_VERSION}` |",
-                                "| Commit | [`${SHORT_SHA}`](https://github.com/${REPO}/commit/${PR_SHA}) |",
-                                "| Published | ${PUBLISHED_AT} by @${ACTOR} |",
-                                "| Install | `npx create-webiny-project@${ALPHA_VERSION} webiny-$(echo ${ALPHA_VERSION} | tr . -)` |"
-                            ],
-                            { start: ALPHA_SECTION_START, end: ALPHA_SECTION_END }
-                        )
+                        replacePrBodySection(ALPHA_SECTION, [
+                            "### Latest alpha",
+                            "",
+                            alphaBadge,
+                            "",
+                            "| | |",
+                            "| --- | --- |",
+                            "| Version | `${ALPHA_VERSION}` |",
+                            `| Commit | ${commitLink} |`,
+                            "| Published | ${PUBLISHED_AT} by @${ACTOR} |",
+                            `| Install | ${alphaInstallCommand} |`
+                        ])
                     ].join("\n")
                 },
                 {
