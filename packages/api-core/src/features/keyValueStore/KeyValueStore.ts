@@ -1,8 +1,5 @@
 import { Result } from "@webiny/feature/api";
-import {
-    KeyValueStore as ServiceAbstraction,
-    type IKeyValueStoreSetOptions
-} from "./abstractions.js";
+import { KeyValueStore as ServiceAbstraction } from "./abstractions.js";
 import { GlobalKeyValueStore } from "./abstractions.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
 
@@ -20,7 +17,7 @@ class KeyValueStoreImpl implements ServiceAbstraction.Interface {
     async set(
         key: string,
         value: any,
-        options?: IKeyValueStoreSetOptions
+        options?: ServiceAbstraction.SetOptions
     ): Promise<Result<void, ServiceAbstraction.Error>> {
         const tenant = this.tenantContext.getTenant();
         return this.globalStore.set(key, value, {

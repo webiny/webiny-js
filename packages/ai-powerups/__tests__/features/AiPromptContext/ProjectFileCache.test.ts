@@ -1,4 +1,8 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { afterEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { getStorageOps } from "@webiny/project-utils/testing/environment";
 import type { ApiCoreStorageOperations } from "@webiny/api-core/types/core.js";
@@ -9,16 +13,17 @@ import { ProjectFileCache } from "~/api/features/AiPromptContext/ProjectFileCach
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Real key-value store on the configured storage, and a tenant to switch. */
+// Real key-value store on the configured storage, and a tenant to switch.
 const setup = (tenantId: string) => {
     const container = new Container();
     const { keyValueStorageOperations } =
         getStorageOps<ApiCoreStorageOperations>("apiCore").storageOperations;
 
     let current = tenantId;
-    container.registerInstance(TenantContext, {
+    const tenantContext = {
         getTenant: () => ({ id: current })
-    } as unknown as TenantContext.Interface);
+    } as unknown as TenantContext.Interface;
+    container.registerInstance(TenantContext, tenantContext);
 
     KeyValueStoreFeature.register(container, keyValueStorageOperations);
     container.register(ProjectFileCache);

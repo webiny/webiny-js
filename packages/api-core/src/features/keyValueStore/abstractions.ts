@@ -39,12 +39,16 @@ export namespace GlobalKeyValueStore {
 }
 
 // KeyValueStore - Tenant-aware service
+export interface IKeyValueSetOptions {
+    expiresAt?: Date;
+}
+
 export interface IKeyValueStore {
     get<T = unknown>(key: string): Promise<Result<T, KeyValueStoreRepository.Error>>;
     set(
         key: string,
         value: any,
-        options?: IKeyValueStoreSetOptions
+        options?: IKeyValueSetOptions
     ): Promise<Result<void, KeyValueStoreRepository.Error>>;
     delete(key: string): Promise<Result<void, KeyValueStoreRepository.Error>>;
 }
@@ -55,6 +59,7 @@ export const KeyValueStore = createAbstraction<IKeyValueStore>("KeyValueStore");
 export namespace KeyValueStore {
     export type Interface = IKeyValueStore;
     export type KeyValueRecord = IKeyValueRecord;
+    export type SetOptions = IKeyValueSetOptions;
     export type Error = KeyValueStoreRepository.Error;
 }
 
