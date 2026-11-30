@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { Result } from "@webiny/feature/api";
+import type { Container } from "@webiny/di";
+import type { CmsContext, CmsEntry, CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import {
+    ExecuteScheduledActionUseCase,
     ScheduleActionUseCase,
     type ScheduledActionType
 } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
+import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/index.js";
+import { getAuthorModel } from "~tests/__helpers/entries.js";
+import { ADMIN } from "~tests/__helpers/identities.js";
 import { createAuthorEntry } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import {
@@ -15,8 +22,10 @@ import { failGetActiveTargetReview } from "~tests/__helpers/FailingGetActiveTarg
 import {
     approveEntryReview,
     cancelEntryReview,
+    readEntry,
     rejectEntryReview,
-    requestEntryReview
+    requestEntryReview,
+    savePublishingOverrides
 } from "~tests/__helpers/engine.js";
 
 const schedule = async (
@@ -34,9 +43,54 @@ const schedule = async (
     });
 };
 
+interface ScheduledRunTarget {
+    model: CmsModel;
+    revisionId: string;
+}
+
+interface ScheduledRunCapture {
+    target: ScheduledRunTarget | null;
+    result: Awaited<ReturnType<PublishEntryUseCase.Interface["execute"]>> | null;
+    flagActive: boolean | null;
+}
+
+/** What the fake scheduled run saw; the test sets the target before it runs. */
+const scheduledRun: ScheduledRunCapture = { target: null, result: null, flagActive: null };
+
+/**
+ * Stands in for the scheduler's run (the test context registers no scheduler, and the real one
+ * swallows handler errors): publishes the target as the current identity and captures the result
+ * and the scheduled-run flag. The workflows decorator wraps it.
+ */
+class FakeExecuteScheduledAction implements ExecuteScheduledActionUseCase.Interface {
+    public constructor(
+        private publishEntry: PublishEntryUseCase.Interface,
+        private scheduledPublishRun: ScheduledPublishRun.Interface
+    ) {}
+
+    public async execute() {
+        const target = scheduledRun.target!;
+        scheduledRun.flagActive = this.scheduledPublishRun.isActive();
+        scheduledRun.result = await this.publishEntry.execute(target.model, target.revisionId);
+        return Result.ok();
+    }
+}
+
+const fakeExecuteScheduledAction = (container: Container) => {
+    container.register(
+        ExecuteScheduledActionUseCase.createImplementation({
+            implementation: FakeExecuteScheduledAction,
+            dependencies: [PublishEntryUseCase, ScheduledPublishRun]
+        })
+    );
+};
+
 beforeEach(() => {
     scheduledRequests.length = 0;
     engineCalls.length = 0;
+    scheduledRun.target = null;
+    scheduledRun.result = null;
+    scheduledRun.flagActive = null;
 });
 
 describe("CMS schedule publish rule", () => {
@@ -150,5 +204,45 @@ describe("CMS schedule publish rule", () => {
         expect(otherNamespace.isOk()).toBe(true);
         expect(scheduledRequests).toHaveLength(2);
         expect(engineCalls).toEqual([]);
+    });
+
+    it("refuses to schedule for a listed user while the review is in progress", async () => {
+        const context = await createTestContext({
+            identity: ADMIN,
+            legacyPlugins: [recordScheduleAction]
+        });
+        await savePublishingOverrides(context, [
+            { userId: ADMIN.id, app: "cms", targets: ["author"] }
+        ]);
+        const entry = await createAuthorEntry(context, { name: "Ann" });
+        await requestEntryReview(context, entry);
+
+        const result = await schedule(context, entry, "publish");
+
+        expect(result.error.code).toBe("Workflows/Review/PublishBlocked");
+        expect(scheduledRequests).toHaveLength(0);
+    });
+
+    it("refuses the override during a scheduled run", async () => {
+        const context = await createTestContext({
+            identity: ADMIN,
+            legacyPlugins: [fakeExecuteScheduledAction]
+        });
+        await savePublishingOverrides(context, [
+            { userId: ADMIN.id, app: "cms", targets: ["author"] }
+        ]);
+        const entry = await createAuthorEntry(context, { name: "Ann" });
+        await requestEntryReview(context, entry);
+        scheduledRun.target = { model: await getAuthorModel(context), revisionId: entry.id };
+
+        await context.container.resolve(ExecuteScheduledActionUseCase).execute({
+            namespace: "Cms/Entry/author",
+            tenant: "root",
+            id: "schedule-1"
+        });
+
+        expect(scheduledRun.flagActive).toBe(true);
+        expect(scheduledRun.result?.error?.code).toBe("Workflows/Review/PublishBlocked");
+        expect((await readEntry(context, entry.id)).status).not.toBe("published");
     });
 });
