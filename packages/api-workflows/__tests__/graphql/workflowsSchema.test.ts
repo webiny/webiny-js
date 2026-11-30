@@ -461,6 +461,37 @@ describe("workflows GraphQL root", () => {
         ]);
     });
 
+    it("saves one list and keeps the other, expired exclusions included", async () => {
+        const api = await createApi({ permissions: EDITOR });
+        const publishingOverrides = [{ userId: "user-a", app: "cms", targets: ["article"] }];
+        await api.updateSettings({
+            data: {
+                exclusions: [
+                    { userId: "user-a", endsOn: FUTURE },
+                    { userId: "user-b", endsOn: PAST }
+                ]
+            }
+        });
+
+        const [afterOverrides] = await api.updateSettings({ data: { publishingOverrides } });
+        expect(afterOverrides.data.workflows.updateSettings.error).toBeNull();
+        const [all] = await api.getSettings({ includeExpired: true });
+        expect(all.data.workflows.getSettings.data?.exclusions.map(row => row.userId)).toEqual([
+            "user-a",
+            "user-b"
+        ]);
+        expect(all.data.workflows.getSettings.data?.publishingOverrides).toEqual(
+            publishingOverrides
+        );
+
+        await api.updateSettings({ data: { exclusions: [] } });
+        const [rest] = await api.getSettings({ includeExpired: true });
+        expect(rest.data.workflows.getSettings.data).toEqual({
+            exclusions: [],
+            publishingOverrides
+        });
+    });
+
     it("refuses the settings to a user without editor, with code and data", async () => {
         const reassigner = await createApi({ permissions: REASSIGNER });
 

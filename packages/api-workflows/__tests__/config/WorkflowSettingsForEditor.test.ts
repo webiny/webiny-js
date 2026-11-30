@@ -129,23 +129,6 @@ describe("Workflow settings for editors (D133, R97)", () => {
         expect(read).toEqual(saved);
     });
 
-    it("saves one list and keeps the other, expired exclusions included", async () => {
-        const { saveForEditor, getForEditor } = await createSettingsContext({
-            permissions: EDITOR
-        });
-        const publishingOverrides = [{ userId: "user-a", app: "cms", targets: ["article"] }];
-
-        expectOk(await saveForEditor.execute({ publishingOverrides }));
-        const afterOverrides = expectOk(await getForEditor.execute({ includeExpired: true }));
-        expect(afterOverrides.exclusions.map(item => item.userId)).toEqual(["user-a", "user-b"]);
-        expect(afterOverrides.publishingOverrides).toEqual(publishingOverrides);
-
-        expectOk(await saveForEditor.execute({ exclusions: [] }));
-        const afterExclusions = expectOk(await getForEditor.execute({ includeExpired: true }));
-        expect(afterExclusions.exclusions).toEqual([]);
-        expect(afterExclusions.publishingOverrides).toEqual(publishingOverrides);
-    });
-
     it("returns the engine's validation error with its code and data", async () => {
         const { saveForEditor } = await createSettingsContext({ permissions: EDITOR });
 
