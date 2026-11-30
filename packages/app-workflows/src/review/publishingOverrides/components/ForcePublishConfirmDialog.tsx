@@ -1,6 +1,7 @@
 import React from "react";
 import { useNamedConfirmationDialog } from "@webiny/app-admin";
 import { ConfirmationDialog } from "@webiny/app-admin/components/ConfirmationDialog/index.js";
+import { ForcePublishNotice } from "./ForcePublishNotice.js";
 import type { ForcePublishConfirmParams } from "./ForcePublishConfirmParams.js";
 
 export const ForcePublishConfirmDialog = () => {
@@ -21,7 +22,7 @@ export const ForcePublishConfirmDialog = () => {
                 closeDialog();
             }}
         >
-            <p>{params.text}</p>
+            <ForcePublishNotice text={params.text} />
         </ConfirmationDialog>
     );
 };
