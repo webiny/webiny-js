@@ -158,6 +158,7 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
     };
 
     return createServerHandler({
+        keepAliveTimeoutMs: standaloneConfig.keepAliveTimeoutMs,
         root: async rootContainer => {
             /*
              * Secrets come from env only. A build that bakes one (the shared <Infra.Crypto.*> from

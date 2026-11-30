@@ -100,6 +100,30 @@ describe("readStandaloneConfig", () => {
             ].join("\n  ")
         );
     });
+
+    it("leaves the keep-alive timeout to the server's default unless one is set", () => {
+        const config = readStandaloneConfig(validEnv);
+
+        expect(config.keepAliveTimeoutMs).toBeUndefined();
+    });
+
+    it("reads the keep-alive timeout", () => {
+        const config = readStandaloneConfig({
+            ...validEnv,
+            WEBINY_KEEP_ALIVE_TIMEOUT_MS: "610000"
+        });
+
+        expect(config.keepAliveTimeoutMs).toBe(610_000);
+    });
+
+    it.each(["0", "-1", "65.5", "65s"])("rejects a keep-alive timeout of %s", value => {
+        const read = () =>
+            readStandaloneConfig({ ...validEnv, WEBINY_KEEP_ALIVE_TIMEOUT_MS: value });
+
+        expect(read).toThrowError(
+            `WEBINY_KEEP_ALIVE_TIMEOUT_MS must be a positive whole number of milliseconds: "${value}".`
+        );
+    });
 });
 
 describe("ConfigPublicUrls", () => {
