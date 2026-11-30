@@ -56,7 +56,7 @@ import { createWebsocketsAuthenticator } from "~/websockets/createWebsocketsAuth
 import { EmptyTrashBinsFeature } from "@webiny/api-headless-cms-bulk-actions-standalone";
 import { ConfigPublicUrlsFeature } from "~/publicUrls/feature.js";
 import { StandaloneConfig } from "~/config/abstractions.js";
-import { readStandaloneConfig } from "~/config/readStandaloneConfig.js";
+import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
 import type { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { assertNoBakedSecrets } from "~/config/bakedSecrets.js";
 import { assertFileStorage } from "~/config/assertFileStorage.js";
@@ -104,7 +104,7 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
      * Deployment-specific settings (public URLs, file storage, secrets) come from env, read once here
      * so a missing value stops the server at boot. Nothing deployment-specific is baked into the build.
      */
-    const standaloneConfig = readStandaloneConfig(process.env);
+    const standaloneConfig = EnvStandaloneConfig.fromEnv(process.env);
 
     // One per process, to stdout. The root singletons below log through it, and so does every request.
     const logger = createLogger();

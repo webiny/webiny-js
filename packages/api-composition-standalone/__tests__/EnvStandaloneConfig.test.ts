@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { Container } from "@webiny/feature/api";
 import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { PublicUrlsFeature } from "@webiny/api-core/features/publicUrls/index.js";
-import { readStandaloneConfig } from "~/config/readStandaloneConfig.js";
+import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
 import { StandaloneConfig } from "~/config/abstractions.js";
 import { ConfigPublicUrlsFeature } from "~/publicUrls/feature.js";
 
@@ -16,9 +16,9 @@ const validEnv = {
     WEBINY_HASHING_PEPPER: "staging-pepper"
 };
 
-describe("readStandaloneConfig", () => {
+describe("EnvStandaloneConfig", () => {
     it("reads every setting from env", () => {
-        const config = readStandaloneConfig(validEnv);
+        const config = EnvStandaloneConfig.fromEnv(validEnv);
 
         expect(config.apiUrl.toString()).toBe("https://api.staging.example.com");
         expect(config.adminUrl.toString()).toBe("https://admin.staging.example.com");
@@ -28,7 +28,7 @@ describe("readStandaloneConfig", () => {
     });
 
     it("keeps secrets exactly as given, so derived keys and signatures match", () => {
-        const config = readStandaloneConfig({
+        const config = EnvStandaloneConfig.fromEnv({
             ...validEnv,
             WEBINY_UPLOAD_SECRET: " upload secret ",
             WEBINY_ENCRYPTION_PASSPHRASE: " passphrase ",
@@ -41,13 +41,13 @@ describe("readStandaloneConfig", () => {
     });
 
     it("treats a missing Admin URL as unknown", () => {
-        const config = readStandaloneConfig({ ...validEnv, WEBINY_ADMIN_URL: undefined });
+        const config = EnvStandaloneConfig.fromEnv({ ...validEnv, WEBINY_ADMIN_URL: undefined });
 
         expect(config.adminUrl.isKnown()).toBe(false);
     });
 
     it("names every missing or blank required variable in one error", () => {
-        expect(() => readStandaloneConfig({ WEBINY_UPLOAD_SECRET: "   " })).toThrowError(
+        expect(() => EnvStandaloneConfig.fromEnv({ WEBINY_UPLOAD_SECRET: "   " })).toThrowError(
             [
                 "The standalone API is missing required configuration:",
                 "WEBINY_API_URL is not set.",
@@ -60,7 +60,7 @@ describe("readStandaloneConfig", () => {
 
     it("rejects URLs that are not absolute http(s) URLs", () => {
         expect(() =>
-            readStandaloneConfig({
+            EnvStandaloneConfig.fromEnv({
                 ...validEnv,
                 WEBINY_API_URL: "api.example.com",
                 WEBINY_ADMIN_URL: "ftp://admin.example.com"
@@ -75,13 +75,13 @@ describe("readStandaloneConfig", () => {
     });
 
     it("has no Redis URL unless one is set", () => {
-        const config = readStandaloneConfig(validEnv);
+        const config = EnvStandaloneConfig.fromEnv(validEnv);
 
         expect(config.redisUrl).toBeUndefined();
     });
 
     it("reads the Redis URL", () => {
-        const config = readStandaloneConfig({
+        const config = EnvStandaloneConfig.fromEnv({
             ...validEnv,
             WEBINY_REDIS_URL: "rediss://user:secret@valkey.internal:6380"
         });
@@ -92,7 +92,10 @@ describe("readStandaloneConfig", () => {
     // The value may hold a password, so the error does not repeat it.
     it("rejects a Redis URL with another scheme without echoing it", () => {
         expect(() =>
-            readStandaloneConfig({ ...validEnv, WEBINY_REDIS_URL: "http://user:secret@valkey" })
+            EnvStandaloneConfig.fromEnv({
+                ...validEnv,
+                WEBINY_REDIS_URL: "http://user:secret@valkey"
+            })
         ).toThrowError(
             [
                 "The standalone API is missing required configuration:",
@@ -102,13 +105,13 @@ describe("readStandaloneConfig", () => {
     });
 
     it("leaves the keep-alive timeout to the server's default unless one is set", () => {
-        const config = readStandaloneConfig(validEnv);
+        const config = EnvStandaloneConfig.fromEnv(validEnv);
 
         expect(config.keepAliveTimeoutMs).toBeUndefined();
     });
 
     it("reads the keep-alive timeout", () => {
-        const config = readStandaloneConfig({
+        const config = EnvStandaloneConfig.fromEnv({
             ...validEnv,
             WEBINY_KEEP_ALIVE_TIMEOUT_MS: "610000"
         });
@@ -118,7 +121,7 @@ describe("readStandaloneConfig", () => {
 
     it.each(["0", "-1", "65.5", "65s"])("rejects a keep-alive timeout of %s", value => {
         const read = () =>
-            readStandaloneConfig({ ...validEnv, WEBINY_KEEP_ALIVE_TIMEOUT_MS: value });
+            EnvStandaloneConfig.fromEnv({ ...validEnv, WEBINY_KEEP_ALIVE_TIMEOUT_MS: value });
 
         expect(read).toThrowError(
             `WEBINY_KEEP_ALIVE_TIMEOUT_MS must be a positive whole number of milliseconds: "${value}".`
@@ -129,7 +132,8 @@ describe("readStandaloneConfig", () => {
 describe("ConfigPublicUrls", () => {
     it("returns the URLs from the standalone config", async () => {
         const container = new Container();
-        container.registerInstance(StandaloneConfig, readStandaloneConfig(validEnv));
+        const standaloneConfig = EnvStandaloneConfig.fromEnv(validEnv);
+        container.registerInstance(StandaloneConfig, standaloneConfig);
         PublicUrlsFeature.register(container);
         ConfigPublicUrlsFeature.register(container);
 
