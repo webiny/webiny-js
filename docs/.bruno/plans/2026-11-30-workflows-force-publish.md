@@ -29,7 +29,8 @@
 - The "Force published" tag tone is a design gap (D192). Use the neutral tag variant `neutral-light` and send the gap to the designer through `design-ask` (not part of this plan's code).
 - No new notification type. No new permission: settings stay behind workflows `editor`.
 - DI rules: one abstraction, implementation or feature per file. No `Impl` or `Abstraction` suffix on exported names or files. No inline object types: use named interfaces. Barrels export only what consumers need. Never wrap use case calls in helper functions. No storage calls inside loops.
-- Tests run by file path, one command at a time. API suites: `yarn test <path>` (ddb is the default storage); storage-sensitive tasks also run `yarn test:sql <path>`. `-es` and `-os` variants use `yarn test:os <path>`. OpenSearch is not running locally, so those are verified in CI. If a run reports every test as skipped, it did not pass.
+- Tests run by file path, one command at a time. API suites run on the default storage (ddb): `yarn test <path>`. Only Task 7's file, which holds the published-record test, also runs `yarn test:sql <path>`; its OpenSearch variant (`yarn test:os`) is verified in CI because OpenSearch does not run locally. If a run reports every test as skipped, it did not pass.
+- Test at boundaries: policy and matcher, publish rule, `Review.override` + `OverrideReviewUseCase`, after-publish handlers, settings save, `getEditorRules`, settings presenters, editor decorators. No separate tests for wiring, DTO mappers, GraphQL type additions, feature registration or pass-through repositories. Every `ReviewState`/`StepState` switch site is covered by one table test per side (API in Task 5, admin in Task 9); `yarn build` is the exhaustiveness guard. "Run existing" lists are regressions to run, not new cases.
 - Commit chain before every commit: `git add .`, `yarn > /dev/null 2>&1`, `node scripts/generateTsConfigsInPackages.js`, `yarn adio`, `yarn format:fix`, `yarn lint:fix`, `yarn webiny sync-dependencies`, `git add .`. If any step changes something, run the chain again from the top. Before the chain, run `yarn build -p <package> 2>&1 | tail -30` for every package the task touched (vitest does not type-check); each task's commit step names them. Commit messages use Conventional Commits and end with the Co-Authored-By trailer the executing session's attribution reminder gives. Never push.
 
 ## Review Focus
@@ -67,25 +68,22 @@
 
 ```ts
 // WorkflowSettingsValidator.test.ts
-it("keeps valid publishing overrides, trimmed", ...)          // " u1 " / " cms " -> "u1" / "cms"; targets ["article"]
-it("refuses a row without user, app or targets", ...)          // code "Workflows/Settings/Validation" each
-it("refuses '*' next to other targets", ...)                    // targets ["*", "article"]
-it("refuses two rows for the same user and app", ...)           // same user, different app is allowed
+it("keeps valid publishing overrides, trimmed", ...)   // " u1 " / " cms " -> "u1" / "cms"; same user with another app allowed
+it.each([...])("refuses %s", ...)                       // rows: no user, no app, no targets, ["*", "article"], same user + app twice -> "Workflows/Settings/Validation"
 // WorkflowSettings.test.ts
-it("reads no record as no overrides", ...)                         // fresh tenant: get() -> { exclusions: [], publishingOverrides: [] }
-it("reads a record saved without the field as no overrides", ...) // expect(value.publishingOverrides).toEqual([])
-it("saving overrides keeps exclusions, expired ones too", ...)    // save exclusions [FUTURE, PAST], then save { publishingOverrides }; get({ includeExpired: true }).exclusions has both
-it("saving exclusions keeps overrides", ...)
-it("returns overrides from the filtered read", ...)
-// WorkflowSettingsForEditor.test.ts
-it("refuses saving overrides without editor", ...)               // code "Workflows/NotAuthorized"  // Expected: PASS (regression guard)
-it("updateSettings with only publishingOverrides keeps exclusions over GraphQL", ...)
+it("reads no record, and a record without the field, as no overrides", ...) // fresh tenant -> { exclusions: [], publishingOverrides: [] };
+// then write the settings entry directly with values { exclusions: [...] } and no publishingOverrides key
+// (CreateEntryUseCase on the settings model, bypassing the merge) -> get() publishingOverrides []
+// WorkflowSettingsForEditor.test.ts (over GraphQL, the path the admin uses)
+it("updateSettings with one list keeps the other, expired exclusions included", ...)
+// save exclusions [FUTURE, PAST]; updateSettings({ publishingOverrides }) -> getSettings(includeExpired: true) has both
+// exclusions; updateSettings({ exclusions: [] }) -> overrides unchanged (Review Focus 1)
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
 
 Run: `yarn test packages/api-workflows/__tests__/domain/WorkflowSettingsValidator.test.ts`, then `yarn test packages/api-workflows/__tests__/settings/WorkflowSettings.test.ts`, then `yarn test packages/api-workflows/__tests__/config/WorkflowSettingsForEditor.test.ts`
-Expected: FAIL, except the tests marked as regression guards, which PASS already
+Expected: FAIL
 
 - [ ] **Step 3: Implement**
 
@@ -97,7 +95,7 @@ Expected: FAIL, except the tests marked as regression guards, which PASS already
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same three commands one after another, then `yarn test:sql packages/api-workflows/__tests__/settings/WorkflowSettings.test.ts`.
+Run the same three commands one after another.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -115,6 +113,7 @@ Run `yarn build -p` for `@webiny/api-workflows` (one package per command, `2>&1 
 - Modify: `packages/api-workflows/src/WorkflowsFeature.ts` (register both, next to the settings features at lines 44-48)
 - Modify: `packages/api-workflows/src/graphql/WorkflowsSchemaFactory.ts` (`WorkflowsQuery` plus a resolver next to `getSettings` at line 765)
 - Test: `packages/api-workflows/__tests__/domain/matchesPublishingOverride.test.ts`, `packages/api-workflows/__tests__/settings/PublishingOverridePolicy.test.ts`, `packages/api-workflows/__tests__/config/MyPublishingOverrides.test.ts`
+- Modify + run existing: `packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts` (pinned `WorkflowsQuery` members gain `listMyPublishingOverrides`)
 
 **Interfaces:**
 - Consumes: `WorkflowPublishingOverride`, `GetWorkflowSettingsUseCase` (Task 1), `IdentityContext`
@@ -127,18 +126,16 @@ Run `yarn build -p` for `@webiny/api-workflows` (one package per command, `2>&1 
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-it("matches an exact target", () => expect(matches({ userId: "u", app: "cms", targets: ["article"] }, "cms.article")).toBe(true));
-it("matches every target of the app with '*'", ...)   // "cms.product" true; "wb.page" false
-it("never matches another app or model", ...)          // app "wb" vs "cms.page"; targets ["product"] vs "cms.article"
-it("never matches a prefix", ...)                      // targets ["art"] vs "cms.article"; app "cm" + ["*"] vs "cms.article"
+// matchesPublishingOverride.test.ts
+it.each([...])("%s", ...)
+// rows -> expected: exact ["article"] vs "cms.article" true; ["*"] vs "cms.product" true; ["*"] vs "wb.page" false;
+// app "wb" vs "cms.page" false; ["product"] vs "cms.article" false;
+// prefix collisions: ["art"] vs "cms.article" false, app "cm" + ["*"] vs "cms.article" false
 // PublishingOverridePolicy.test.ts (FakeWorkflowSettings as GetWorkflowSettingsUseCase)
-it("allows a listed user for a matching namespace", ...)  // Result.ok(true)
-it("refuses a user without a row", ...)                    // Result.ok(false)
-it("fails when the settings cannot be read", ...)          // code "Workflows/Settings/Persistence"
+it("answers per user", ...)                               // u1 listed for cms ["article"]: "cms.article" -> ok(true), "cms.product" -> ok(false), "wb.page" -> ok(false); u2 without a row -> ok(false)
+it("fails when the settings cannot be read", ...)          // code "Workflows/Settings/Persistence" (fail closed)
 // MyPublishingOverrides.test.ts
-it("returns only the caller's rows, with no workflows permission", ...) // rows for u1 (cms, wb) and u2 -> 2 rows
-it("returns nothing for an api key with a colliding id", ...)
-it("serves listMyPublishingOverrides over GraphQL", ...)
+it("returns only the caller's rows, and none for an api key with a colliding id", ...) // u1 admin, no workflows permission -> 2 rows; { id: "u1", type: "api-key" } -> []
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
@@ -153,7 +150,7 @@ Expected: FAIL
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same files.
+Run the same files, then `yarn test packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts`.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -175,7 +172,8 @@ Run `yarn build -p` for `@webiny/api-workflows` (one package per command, `2>&1 
 - Modify: `packages/api-workflows/src/domain/assignment/toAssignmentRecordValues.ts:31-38` (the new fact writes `[]`)
 - Modify: `packages/api-workflows/src/features/stepRun/GetReviewStepRun/toReviewStepRunInfo.ts:43-48` (an overridden step's attempt has outcome `"overridden"`, not running)
 - Modify: `packages/api-workflows/src/graphql/WorkflowsSchemaFactory.ts:241-255,389` (add `overridden` to `WorkflowsReviewState` and `WorkflowsStepState`; add `overriddenBy: WorkflowsActor` and `overriddenOn: DateTime` on the review type)
-- Test: `packages/api-workflows/__tests__/domain/Review.override.test.ts` (new), `packages/api-workflows/__tests__/review/ReviewEntryMapper.test.ts`, `packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts`
+- Test: `packages/api-workflows/__tests__/domain/Review.override.test.ts` (new). The step run outcome and the assignment-record case are rows of Task 5's table test.
+- Modify + run existing: `packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts` (pinned `WorkflowsReview` gains `overriddenBy`, `overriddenOn`; `WorkflowsReviewState` and `WorkflowsStepState` gain `overridden`)
 
 **Interfaces:**
 - Produces:
@@ -189,23 +187,20 @@ Run `yarn build -p` for `@webiny/api-workflows` (one package per command, `2>&1 
 
 ```ts
 describe("Review.override", () => {
-    it("sets the interrupted step to overridden and keeps it current", ...)
+    it("overrides an in-progress review on its interrupted step", ...)
     // started on "legal": prepareForSave -> state "overridden", isActive true, currentStepId "legal",
-    // currentStepState "overridden"; owner / step type / candidate teams unchanged
+    // currentStepState "overridden"; owner / step type / candidate teams unchanged; overriddenBy / overriddenOn set;
+    // getSystemWorkflow() -> { stepId: "legal", stepState: "overridden", reviewState: "overridden" };
+    // fact { type: "overridden", stepId: "legal", fromStepState: "inReview" }
     it("overrides a rejected review; the rejected fact stays", ...)       // facts ["stepRejected","overridden"]
-    it("writes overriddenBy and overriddenOn", ...)
-    it("gives system.workflow the interrupted step", ...)                 // { stepId: "legal", stepState: "overridden", reviewState: "overridden" }
-    it("refuses approved, overridden and cancelled reviews", ...)         // "Workflows/Review/InvalidState"
+    it("refuses approved, overridden and cancelled reviews", ...)         // checkOverride() and override() -> "Workflows/Review/InvalidState"
     it("refuses cancel afterwards", ...)                                   // checkCancel().isFail()
-    it("records an overridden fact", ...)                                  // { type: "overridden", stepId: "legal", fromStepState: "inReview" }
 });
-it("round-trips overriddenBy and overriddenOn; missing values read as null", ...) // ReviewEntryMapper.test.ts
-it("exposes overridden in the review and step state enums", ...)                   // workflowsSchema.test.ts
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
 
-Run each of the three files with `yarn test <path>`, one at a time.
+Run: `yarn test packages/api-workflows/__tests__/domain/Review.override.test.ts`
 Expected: FAIL
 
 - [ ] **Step 3: Implement**
@@ -216,7 +211,7 @@ Expected: FAIL
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same files, then `yarn test packages/api-workflows/__tests__/review/ReviewSaver.test.ts`.
+Run the same file, then run existing: `yarn test packages/api-workflows/__tests__/review/ReviewSaver.test.ts`, then `yarn test packages/api-workflows/__tests__/review/ReviewEntryMapper.test.ts`, then `yarn test packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts`.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -242,12 +237,10 @@ Run `yarn build -p` for `@webiny/api-workflows` (one package per command, `2>&1 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
-it("moves an in-progress review to overridden and syncs system.workflow", ...)   // RecordingReviewTargetSync reviewState "overridden"
-it("moves a rejected review to overridden", ...)
+it("moves an in-progress review to overridden, syncs system.workflow and publishes the fact", ...) // RecordingReviewTargetSync reviewState "overridden"; event "Workflows/Review/Overridden"
 it("returns null and saves nothing without an active review", ...)                // also after cancel
 it("returns null and publishes no fact for approved or overridden reviews", ...)  // Review Focus 5
-it("aborts the running automation step task after the save", ...)               // message "The review was force published."
-it("aborts when only the target sync failed and returns ReviewTargetSyncError", ...)
+it("aborts the running step task once the override is saved, also when only the sync failed", ...) // message "The review was force published."; ReviewTargetSyncError returned in the second case
 it("aborts nothing when the save fails", ...)
 ```
 
@@ -262,7 +255,7 @@ Load with `getActiveByTarget`; `null` returns `Result.ok(null)`. Call `review.ch
 
 - [ ] **Step 4: Run the test and confirm it passes**
 
-Run the same command, then `yarn test:sql packages/api-workflows/__tests__/review/OverrideReview.test.ts`.
+Run the same command.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -277,7 +270,9 @@ Run `yarn build -p` for `@webiny/api-workflows` (one package per command, `2>&1 
 - Modify: `packages/api-workflows/src/domain/review/{ReviewListState,matchesReviewListState,isEmptyReviewListFilter}.ts`, `matchesReviewListScope.ts:32` (the finished branch adds `overridden`)
 - Modify: `packages/api-workflows/src/features/review/ListReviews/createReviewListWhere.ts:34-41,67-87`
 - Modify: `packages/api-workflows/src/graphql/WorkflowsSchemaFactory.ts:434-440` (`WorkflowsReviewListState`)
-- Test: `packages/api-workflows/__tests__/review/matchesReviewList.test.ts`, `packages/api-workflows/__tests__/review/ListReviews.test.ts`, `packages/api-workflows/__tests__/review/ListInReviewByOwners.test.ts`
+- Test: `packages/api-workflows/__tests__/review/overriddenState.test.ts` (new, one table test over every API switch site, including Task 3's)
+- Run existing: `packages/api-workflows/__tests__/review/matchesReviewList.test.ts`, `ListReviews.test.ts`, `ListInReviewByOwners.test.ts`
+- Modify + run existing: `packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts` (pinned `WorkflowsReviewListState` gains `overridden`)
 
 **Interfaces:**
 - Produces: `ReviewListState = "all" | "inReview" | "failed" | "approved" | "rejected" | "overridden"`
@@ -285,19 +280,21 @@ Run `yarn build -p` for `@webiny/api-workflows` (one package per command, `2>&1 
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-it("lists an overridden review for past step owners under assignedToMe", ...)
-it("keeps an overridden review out of the pool", ...)
-it("lists an owned overridden review under teamInReview, and in myRequests and all", ...)
-it("matches the overridden state filter only", ...)
-it("pool × overridden is empty", () => expect(isEmptyReviewListFilter("pool", "overridden")).toBe(true));
-it("lists an overridden review on every scope above (storage)", ...)  // ListReviews.test.ts
-it("does not count an overridden step as reviewer load", ...)          // ListInReviewByOwners.test.ts  // Expected: PASS (regression guard)
+it.each(OVERRIDDEN_ROWS)("$site", ({ actual, expected }) => expect(actual()).toEqual(expected));
+// one overridden review fixture (interrupted step "legal" owned by reviewer, candidate team REVIEW_TEAM_ID); rows:
+// matchesReviewListScope assignedToMe (past owner)  -> true     | pool (team member)              -> false
+// matchesReviewListScope teamInReview (team member) -> true     | myRequests / all (requester)    -> true
+// matchesReviewListState "overridden" -> true; "approved" -> false; "rejected" -> false; "inReview" -> false
+// isEmptyReviewListFilter("pool", "overridden") -> true; ("myRequests", "overridden") -> false
+// createReviewListWhere { state: "overridden" } -> where.state "overridden"; assignedToMe + overridden -> where.stepOwnerId set
+// toReviewStepRunInfo current attempt of an overridden step -> outcome "overridden" (not running)
+// toAssignmentRecordValues(review, overridden fact) -> []
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
 
-Run each of the three files with `yarn test <path>`, one at a time.
-Expected: FAIL, except the tests marked as regression guards, which PASS already
+Run: `yarn test packages/api-workflows/__tests__/review/overriddenState.test.ts`
+Expected: FAIL
 
 - [ ] **Step 3: Implement**
 
@@ -305,8 +302,8 @@ Expected: FAIL, except the tests marked as regression guards, which PASS already
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same files, then `yarn test:sql packages/api-workflows/__tests__/review/ListReviews.test.ts`.
-Expected: PASS. ddb-os is verified in CI.
+Run the same file, then the three existing files and `packages/api-workflows/__tests__/graphql/workflowsSchema.test.ts`, one at a time.
+Expected: PASS
 
 - [ ] **Step 5: Commit**
 
@@ -344,10 +341,7 @@ it("reuses an open scope", ...)     // await markers.run(async () => { await mar
 it("keeps scopes apart", ...)        // has(m) false in a separate run and outside any run; mark outside a run is a no-op
 // forcePublishRule.test.ts (createTestContext with identity ADMIN)
 it("blocks an unlisted user as today", ...)                     // "Workflows/Review/PublishBlocked"
-it("lets a listed user publish without a review", ...)          // rows [{ userId: ADMIN.id, app: "cms", targets: ["author"] }]
-it("lets a listed user publish an in-progress or rejected revision", ...)
-it("lets a '*' row publish any model of the app", ...)
-it("blocks a row for another model or another app", ...)
+it("lets a listed user publish without a review, in progress or rejected", ...) // rows [{ userId: ADMIN.id, app: "cms", targets: ["author"] }]
 it("blocks an api key whose id matches a listed user", ...)
 it("lets a listed user republish an unpublished in-review revision", ...)
 it("lets an unlisted user publish and republish an overridden revision", ...)
@@ -357,7 +351,6 @@ it("marks only when the override let the publish through", ...)
 // already-published republish -> has() false
 // schedulePublish.test.ts
 it("refuses to schedule for a listed user while the review is in progress", ...)
-it("schedules an overridden review like an approved one", ...)
 it("refuses the override during a scheduled run", ...)
 // the test context registers no scheduler, and the real ExecuteScheduledActionUseCase swallows handler
 // errors, so register a fake ExecuteScheduledActionUseCase implementation through createTestContext's
@@ -406,12 +399,11 @@ Run `yarn build -p` for `@webiny/api-headless-cms-workflows` (one package per co
 it("marks an in-progress review overridden with who and when, still active", ...)  // readEntry(...).system.workflow.reviewState "overridden"
 it("marks a rejected review overridden", ...)
 it("publishes without a review and creates none", ...)
-it("does not mark on approved reviews, unbound models or already-published republish", ...)
 it("marks on republish of an unpublished in-review revision", ...)
 it("ignores private models (pages) even with a marker", ...)
 it("logs and still succeeds when the review save or sync fails", ...)   // publish isOk(); one logger error
 it("logs and still succeeds when a fact subscriber throws", ...)        // throwing ReviewOverriddenEventHandler
-it("carries reviewState overridden on the published record in lists", ...)
+it("carries reviewState overridden on the published record in lists", ...)  // the one storage test: ddb + sql locally, os in CI
 ```
 
 - [ ] **Step 2: Run the test and confirm it fails**
@@ -444,7 +436,9 @@ Run `yarn build -p` for `@webiny/api-headless-cms-workflows` (one package per co
 - Modify: `packages/api-website-builder-workflows/src/features/hooks/{RequireApprovedReviewOnPagePublish,feature}.ts`
 - Leave as is: `src/features/scheduler/RequireApprovedReviewOnPageSchedulePublishDecorator.ts` (no flag)
 - Modify: `packages/api-website-builder-workflows/__tests__/__helpers/engine.ts` (`savePublishingOverrides(context, rows)`, like the CMS helper)
-- Test: `packages/api-website-builder-workflows/__tests__/hooks/forcePublishPage.test.ts` (new), `packages/api-website-builder-workflows/__tests__/scheduler/schedulePagePublish.test.ts`
+- Test: `packages/api-website-builder-workflows/__tests__/hooks/forcePublishPage.test.ts` (new)
+- Modify + run existing: `packages/api-website-builder-workflows/__tests__/scheduler/schedulePagePublish.test.ts`: in the case at line 84 ("refuses to schedule the publish while the review is in progress, rejected or cancelled"), first save a `{ userId, app: "wb", targets: ["page"] }` row for the scheduling user, so it proves a listed user still cannot schedule a blocked page (no new case)
+- Run existing: `__tests__/graphql/pagePublishBlocked.test.ts`
 
 **Interfaces:**
 - Consumes: `ForcePublishMarkers` (Task 6), `OverrideReviewUseCase` (Task 4), `WB_PAGE_NAMESPACE`
@@ -452,17 +446,13 @@ Run `yarn build -p` for `@webiny/api-headless-cms-workflows` (one package per co
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-it("lets a listed user publish an in-review page and marks the review overridden", ...) // rows [{ userId, app: "wb", targets: ["page"] }]
-it("marks the review through the nested CMS publish", ...)                              // end-to-end only: it does not prove scope reuse (the Task 6 unit test does)
-it("blocks a user listed only for cms", ...)
-it("publishes a page without a review and creates none", ...)
-it("logs and still succeeds when marking fails", ...)                                    // FailingUpdateEntrySystem
-it("refuses to schedule a listed user's in-review page", ...)                            // schedulePagePublish.test.ts
+it("lets a listed user publish an in-review page and marks the review overridden", ...) // rows [{ userId, app: "wb", targets: ["page"] }]; goes through the nested CMS publish end to end (scope reuse itself is Task 6's unit test)
+it("logs and still succeeds when marking fails", ...)                                    // FailingUpdateEntrySystem; PublishPageUseCase has no try (PublishPageUseCase.ts:64)
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
 
-Run: `yarn test packages/api-website-builder-workflows/__tests__/hooks/forcePublishPage.test.ts`, then `yarn test packages/api-website-builder-workflows/__tests__/scheduler/schedulePagePublish.test.ts`
+Run: `yarn test packages/api-website-builder-workflows/__tests__/hooks/forcePublishPage.test.ts`
 Expected: FAIL
 
 - [ ] **Step 3: Implement**
@@ -471,7 +461,7 @@ Same as Tasks 6 and 7, for `{ namespace: WB_PAGE_NAMESPACE, revisionId: page.id 
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same two files, then `yarn test packages/api-website-builder-workflows/__tests__/graphql/pagePublishBlocked.test.ts`.
+Run the same file, then the two existing files listed above, one at a time.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -489,12 +479,13 @@ Run `yarn build -p` for `@webiny/api-website-builder-workflows` (one package per
 - Modify: `presentation/reviewList/{reviewListStates,isFilteredReviewList,getListReviewStateLabel}.ts`, `presentation/reviewDetails/{getAttempts,AttemptOutcomeTone}.ts`, `presentation/reviewDetails/components/ReviewStepAttempts.tsx` (`OUTCOME_VARIANTS` gains `overridden: "neutral-light"`)
 - Modify: `domain/toSystemWorkflow.ts:8-16` (`deriveReviewState` maps `StepState.Overridden` to `ReviewState.Overridden`)
 - Decide, per file:
-  - `presentation/targetReview/getDisplayStep.ts`: no change. `currentStepId` stays set on an overridden review, so the first branch finds the interrupted step. Pin it with a test.
+  - `presentation/targetReview/getDisplayStep.ts`: no change. `currentStepId` stays set on an overridden review, so the first branch finds the interrupted step (a table row pins it).
   - `presentation/targetReview/buildTargetReviewViewModel.ts:40-60` (`getTile`): an overridden review gets `"check_circle"`, since the content is published.
   - `presentation/reviewDetails/components/ReviewStepCircle.tsx:18-25` (`STEP_TILES`): `[StepState.Overridden]: "rule"`, the neutral tile. No new icon; the tone is part of the D192 designer gap.
   - `presentation/reviewDetails/getExpandedStepId.ts`: an overridden step counts as the stopping step, next to rejected and failed.
-  - `presentation/reviewDetails/buildReviewDetailsViewModel.ts:57-70` (`getComment`): no change. An overridden step keeps its owner comment, and a formerly rejected step's comment still shows. Pin it with a test.
-- Test: the co-located tests `getEditorRules.test.ts`, `getRowPublishDisabledReason.test.ts`, `reviewStateLabels.test.ts`, `stepLabels.test.ts`, `buildTargetReviewViewModel.test.ts`, `getAttempts.test.ts`, `reviewListPure.test.ts`, `presentation/reviewWidget/ReviewWidgetPresenter.test.ts`, `domain/isReviewSelectable.test.ts`, `domain/toSystemWorkflow.test.ts`, `presentation/reviewDetails/buildReviewDetailsViewModel.test.ts` (the display step test goes in `buildTargetReviewViewModel.test.ts`)
+  - `presentation/reviewDetails/buildReviewDetailsViewModel.ts:57-70` (`getComment`): no change. An overridden step keeps its owner comment, and a formerly rejected step's comment still shows.
+- Test: `packages/app-workflows/src/review/overriddenState.test.ts` (new, one table test over every admin switch site). `STEP_TILES` and `OUTCOME_VARIANTS` are `Record`s, so the build guards them.
+- Run existing: `presentation/targetReview/{getEditorRules,getRowPublishDisabledReason,reviewStateLabels,stepLabels,buildTargetReviewViewModel}.test.ts`, `presentation/reviewDetails/{getAttempts,buildReviewDetailsViewModel}.test.ts`, `presentation/reviewList/reviewListPure.test.ts`, `presentation/reviewWidget/ReviewWidgetPresenter.test.ts`, `domain/{isReviewSelectable,toSystemWorkflow}.test.ts`, and `packages/app-website-builder-workflows/src/Components/PageEditor/publishMatrix.test.tsx`
 
 **Interfaces:**
 - Produces: `TargetReviewKind = "none" | "inProgress" | "approved" | "rejected" | "overridden"`, and the label "Force published" wherever a state or step state is named.
@@ -502,31 +493,32 @@ Run `yarn build -p` for `@webiny/api-website-builder-workflows` (one package per
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-it("names overridden 'Force published'", () => expect(REVIEW_STATE_LABELS.overridden).toBe("Force published"));
-it("tags an overridden review and step neutral", ...)      // { label: "Force published", variant: "neutral-light" }
-it("reads an overridden review as its own kind", ...)
-it("allows publishing an overridden review, locks editing", ...)
-it("does not disable row Publish for an overridden row", ...)
-it("keeps an overridden row selectable", ...)
-it("offers a 'Force published' list filter after Rejected", ...)
-it("treats pool × overridden as empty and overridden as filtered", ...)
-it("shows an overridden attempt and widget row as Force published", ...)
-it("bar message for an overridden review", ...)             // message "Force published"; tile "check_circle"
-it("system.workflow of an overridden review is overridden", ...) // toSystemWorkflow -> reviewState "overridden", stepState "overridden"
-it("display step and expanded step are the interrupted step", ...)
-it("details keep the comment of an overridden step", ...)        // Expected: PASS (regression guard)
+it.each(OVERRIDDEN_ROWS)("$site", ({ actual, expected }) => expect(actual()).toEqual(expected));
+// one overridden review fixture (interrupted step "legal"); rows:
+// REVIEW_STATE_LABELS.overridden / getListReviewStateLabel                -> "Force published"
+// getReviewStateTag / getStepStateTag(overridden)                         -> { label: "Force published", variant: "neutral-light" }
+// getReviewKind("active", review)                                         -> "overridden"
+// getEditorRules({ reviewKind: "overridden", canForcePublish: false })    -> allowsPublishing true, allowsEditing false
+// getRowPublishDisabledReason({ reviewState: "overridden" })              -> null
+// isReviewSelectable("overridden")                                        -> true
+// REVIEW_LIST_STATES.at(-1)                                               -> { value: "overridden", label: "Force published" }
+// isEmptyReviewListFilter("pool", "overridden") -> true; isFilteredReviewList(false, "overridden") -> true
+// getAttempts outcome "overridden"                                         -> label "Force published"
+// getReviewMessage / buildTargetReviewViewModel tile                      -> "Force published" / "check_circle"
+// toSystemWorkflow(review)                                                -> reviewState "overridden", stepState "overridden"
+// getDisplayStep(review).step.id / getExpandedStepId(review.steps)        -> "legal" / "legal"
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
 
-Run each file with `yarn test <path>`, one at a time.
-Expected: FAIL, except the tests marked as regression guards, which PASS already
+Run: `yarn test packages/app-workflows/src/review/overriddenState.test.ts`
+Expected: FAIL
 
 - [ ] **Step 3: Implement** the listed cases. Unknown values must never fall through to `"none"` or `"Pending"`.
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same files, then `yarn test packages/app-website-builder-workflows/src/Components/PageEditor/publishMatrix.test.tsx`.
+Run the same file, then each existing file listed above, one at a time.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -546,7 +538,8 @@ Run `yarn build -p` for `@webiny/app-workflows`, `@webiny/app-website-builder-wo
 - Modify: `packages/app-workflows/src/app.tsx` (register the repository feature)
 - Create: `packages/app-workflows/src/review/testing/FakePublishingOverridesRepository.ts` (`load()` resolves; `canForcePublish` returns a settable boolean, default false)
 - Modify, to register the fake where dependencies are registered by hand (the presenter gains a constructor dependency): `packages/app-workflows/src/review/presentation/targetReview/TargetReviewPresenter.test.ts` (its `setup()`), `packages/app-workflows/src/review/presentation/targetReview/components/ReviewBar.test.tsx`, `packages/app-workflows/src/review/editor/EditorReviewSession.test.ts`. (The CMS `editorReview/feature.test.ts` and the WB `editorGlue.wiring.test.tsx` register a fake presenter instance and need nothing.) `packages/app-workflows/src/app.test.tsx:247-261` resolves `TargetReviewPresenter` through the app, so it only needs `app.tsx` to register the repository feature; run it anyway.
-- Test: `matchesPublishingOverride.test.ts`, `PublishingOverridesRepository.test.ts`, `getEditorRules.test.ts`, `TargetReviewPresenter.test.ts`, `getRowPublishDisabledReason.test.ts`
+- Test: `packages/app-workflows/src/review/presentation/targetReview/getEditorRules.test.ts`, `packages/app-workflows/src/review/publishingOverrides/repository/PublishingOverridesRepository.test.ts` (it holds the client match, so it pins the prefix rule)
+- Run existing: `TargetReviewPresenter.test.ts`, `getRowPublishDisabledReason.test.ts`, `components/ReviewBar.test.tsx` (under `presentation/targetReview/`), `packages/app-workflows/src/review/editor/EditorReviewSession.test.ts`, `packages/app-workflows/src/app.test.tsx`
 
 **Interfaces:**
 - Consumes: `workflows.listMyPublishingOverrides` (Task 2)
@@ -563,17 +556,15 @@ it.each(["none", "rejected", "inProgress"])("force publishes %s for a listed use
     const rules = getEditorRules({ status: kind === "none" ? "none" : "active", reviewKind: kind, isUnpublished: false, canForcePublish: true });
     expect(rules).toMatchObject({ allowsPublishing: true, isForcePublish: true, allowsScheduling: false, publishDisabledReason: null });
 });
-it("keeps isForcePublish false when publishing is allowed anyway", ...) // approved, overridden, noWorkflow, none + isUnpublished
-it("keeps editing locked on a force-publishable in-review revision", ...)
+// the it.each also asserts allowsEditing: true for "none", false for "rejected" and "inProgress"
+it("keeps isForcePublish false when publishing is allowed anyway", ...) // approved, overridden, noWorkflow, none + isUnpublished -> isForcePublish false, allowsScheduling true
 it("loads overrides once and matches namespaces", ...)                  // one gateway call; "cms.article" true, "cms.art" false
-it("presenter vm reports isForcePublish for a listed viewer", ...)
-it("list row rule ignores overrides", ...)                              // getRowPublishDisabledReason for an in-progress row is still IN_REVIEW  // Expected: PASS (regression guard)
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
 
-Run each file with `yarn test <path>`, one at a time.
-Expected: FAIL, except the tests marked as regression guards, which PASS already
+Run each of the two files with `yarn test <path>`, one at a time.
+Expected: FAIL
 
 - [ ] **Step 3: Implement**
 
@@ -583,7 +574,7 @@ Expected: FAIL, except the tests marked as regression guards, which PASS already
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same files, then each of these by path, one at a time: `packages/app-workflows/src/review/presentation/targetReview/components/ReviewBar.test.tsx`, `packages/app-workflows/src/review/editor/EditorReviewSession.test.ts`, `packages/app-workflows/src/app.test.tsx`.
+Run the same two files, then each existing file listed above, one at a time.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -602,7 +593,9 @@ Run `yarn build -p` for `@webiny/app-workflows`, `@webiny/app-headless-cms-workf
 - Create: `packages/app-headless-cms-workflows/src/features/forcePublish/{CmsForcePublishApp.tsx, CmsForcePublishTargets.tsx, CmsForcePublishTargetsPresenter.ts, feature.ts}`
 - Create: `packages/app-website-builder-workflows/src/features/forcePublish/{WbForcePublishApp.tsx, feature.ts}`
 - Modify: `packages/app-headless-cms-workflows/src/index.tsx:35-43`, `packages/app-website-builder-workflows/src/index.tsx` (`RegisterFeature`)
-- Test: `settings/gateway/{toWorkflowSettingsDto,mapWorkflowSettings}.test.ts`, `settings/presentation/forcePublishPage/ForcePublishPagePresenter.test.ts`, `settings/presentation/forcePublishDialog/ForcePublishDialogPresenter.test.ts`, `settings/presentation/removeForcePublishDialog/RemoveForcePublishDialogPresenter.test.ts`, `settings/mounting/ForcePublishSettings.test.tsx`, `CmsForcePublishApp.test.tsx`, `WbForcePublishApp.test.tsx`
+- Test (presenters carry the logic): `settings/presentation/forcePublishPage/ForcePublishPagePresenter.test.ts`, `settings/presentation/forcePublishDialog/ForcePublishDialogPresenter.test.ts`, `settings/presentation/removeForcePublishDialog/RemoveForcePublishDialogPresenter.test.ts`, `packages/app-headless-cms-workflows/src/features/forcePublish/CmsForcePublishApp.test.ts`, `packages/app-website-builder-workflows/src/features/forcePublish/WbForcePublishApp.test.ts`
+- Modify + run existing: `settings/gateway/mapWorkflowSettings.test.ts`: its `toEqual({ exclusions: [...] })` expectations gain `publishingOverrides: []`; add the case `it("reads an absent publishingOverrides as []", ...)`
+- Run existing: `settings/gateway/toWorkflowSettingsDto.test.ts`, `settings/mounting/ExclusionsSettings.test.tsx`
 
 **Interfaces:**
 - Produces (import path `@webiny/app-workflows/settings/apps/abstractions.js`):
@@ -620,18 +613,16 @@ interface IForcePublishApp {
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-it("sends only exclusions when the exclusions page saves", ...)     // no publishingOverrides key
-it("maps publishingOverrides; absent reads as []", ...)
 it("page lists rows with user name, app label and describeTargets", ...)
 it("page lists a row of an unregistered app by its raw id and can remove it", ...)
 it("dialog offers only registered apps and refuses a second row for the same user and app", ...)
 it("dialog saves the whole list as { publishingOverrides } and requires targets", ...)
 it("dialog edit mode changes only the row's targets; user and app are fixed", ...) // openEdit({ u1, cms, ["article"] }) -> user and app disabled; save ["*"] -> one u1/cms row with ["*"], other rows unchanged
 it("remove dialog saves the list without the row", ...)
-it("shows the 'Force publish' menu entry only with editor", ...)
 it("cms: 'All models' writes ['*']; picking models writes their ids", ...)
 it("cms: describes targets by model name, falling back to the id; ['*'] is 'All models'", ...)
 it("wb: id 'wb', label 'Website Builder', no picker, writes ['page'], describes it as 'Pages'", ...)
+it("reads an absent publishingOverrides as []", ...)   // mapWorkflowSettings.test.ts
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
@@ -649,7 +640,7 @@ Expected: FAIL
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same files, then `yarn test packages/app-workflows/src/settings/mounting/ExclusionsSettings.test.tsx`.
+Run the same files, then each existing file listed above, one at a time.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -662,11 +653,14 @@ Run `yarn build -p` for `@webiny/app-workflows`, `@webiny/app-headless-cms-workf
 
 **Files (under `packages/app-headless-cms-workflows/src/`):**
 - Create: `Components/ContentEntryForm/ForcePublishNoticeDecorator.tsx`. It decorates `PublishEntryConfirmDialog` (`@webiny/app-headless-cms/exports/admin/cms.js`) and adds an admin-ui `Alert` as `intro`, like `app-headless-cms-scheduler/src/components/Dialogs/PublishScheduleNotice.tsx`. It shows only when the singleton `CmsEntryReview` session's vm has `isForcePublish` and `vm.targetRevisionId === params.entry.id` (Review Focus 4). It uses `FORCE_PUBLISH_NO_REVIEW_TEXT` when `vm.reviewKind === "none"`, else `FORCE_PUBLISH_ACTIVE_REVIEW_TEXT`.
-- Modify: `Components/ContentEntryForm/CmsEntryReviewBlockedActions.tsx` (with `isForcePublish`, `publishDisabledReason` is null, so no blocked button shows; confirm with a test), `Components/ContentEntryForm/CmsEntryReviewScheduleMenuItem.tsx:23` (reads `allowsScheduling`)
+- No change: `Components/ContentEntryForm/CmsEntryReviewBlockedActions.tsx` (with `isForcePublish`, `publishDisabledReason` is null, so it renders nothing).
+- Modify: `Components/ContentEntryForm/CmsEntryReviewScheduleMenuItem.tsx:23` (reads `allowsScheduling`)
 - Modify: `presentation/CmsEntryFormPresenterReviewDecorator.ts:192-213` (`publishRevision`): read `const wasForced = this.session.presenter.vm.isForcePublish` before publishing; after a successful publish with `wasForced`, `await this.session.presenter.refresh()`, so the bar shows "Force published".
 - Leave as is: the clean-draft branch at `CmsEntryFormPresenterReviewDecorator.ts:147-155` and every list component
 - Modify: `index.tsx` (mount the decorator)
-- Test: `Components/ContentEntryForm/ForcePublishNoticeDecorator.test.tsx` (new), `Components/ContentEntryForm/{CmsEntryReviewBlockedActions,CmsEntryReviewScheduleMenuItem}.test.tsx`, `presentation/CmsEntryFormPresenterReviewDecorator.test.ts`, `Components/CmsEntriesList/BulkPublishGate.test.tsx`
+- Test: `Components/ContentEntryForm/ForcePublishNoticeDecorator.test.tsx` (new; the component owns the shown/not-shown decision), `presentation/CmsEntryFormPresenterReviewDecorator.test.ts`, `Components/CmsEntriesList/BulkPublishGate.test.tsx`
+- Modify + run existing: `Components/ContentEntryForm/CmsEntryReviewScheduleMenuItem.test.tsx` (one new case)
+- Run existing: `Components/ContentEntryForm/CmsEntryReviewBlockedActions.test.tsx`, `index.editor.test.tsx`
 
 **Interfaces:**
 - Consumes: Task 10 (vm `isForcePublish` / `allowsScheduling`, the copy constants)
@@ -674,15 +668,12 @@ Run `yarn build -p` for `@webiny/app-workflows`, `@webiny/app-headless-cms-workf
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-it("publish dialog shows the active-review notice in the editor", ...)
-it("publish dialog shows the no-review notice", ...)
-it("no notice for approved, unlisted, or a list row of another entry", ...)
-it("Publish is enabled for a listed user on an in-review entry", ...)   // fake vm allowsPublishing true  // Expected: PASS (regression guard)
-it("Save & Publish on a review-locked (allowsEditing false), meta.locked false, not dirty revision goes on to publish", ...)  // saveRevision() resolves true  // Expected: PASS (regression guard)
+it.each([["inProgress", FORCE_PUBLISH_ACTIVE_REVIEW_TEXT], ["none", FORCE_PUBLISH_NO_REVIEW_TEXT]])("publish dialog shows the %s notice in the editor", ...)
+it("no notice for approved, unlisted, or a list row of another entry", ...)   // Review Focus 4
 it("refreshes the review after a forced publish", ...)                   // presenter.refresh called once; not called after a normal publish
 it("Save & Publish with unsaved changes stops at the save", ...)         // false; publishRevision not called  // Expected: PASS (regression guard)
-it("hides Schedule for a force-publishable entry", ...)
 it("bulk Publish stays blocked for a listed user", ...)                 // lists unchanged  // Expected: PASS (regression guard)
+it("hides Schedule when publishing is forced", ...)                     // CmsEntryReviewScheduleMenuItem.test.tsx: vm allowsPublishing true, allowsScheduling false -> no Schedule item
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
@@ -694,7 +685,7 @@ Expected: FAIL, except the tests marked as regression guards, which PASS already
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same files, then `yarn test packages/app-headless-cms-workflows/src/index.editor.test.tsx`.
+Run the same files, then each existing file listed above, one at a time.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -709,7 +700,9 @@ Run `yarn build -p` for `@webiny/app-headless-cms-workflows` (one package per co
 - Create: `packages/app-workflows/src/review/publishingOverrides/components/{ForcePublishConfirmDialog.tsx, ForcePublishConfirmConfig.tsx}` (named dialog `FORCE_PUBLISH_DIALOG = "workflows-force-publish"`, opened through app-admin `Confirmation`, like `review/trash/components/ActiveReviewWarningDialog.tsx`)
 - Create: `packages/app-website-builder-workflows/src/Components/PageEditor/ForcePublishPageButton.tsx`. It confirms with the force text, then calls `usePublishPage().publishPage`. After a successful publish it does what the base `PublishButton` does (`app-website-builder/.../TopBar/PublishButton.tsx:38-65`): the success toast, then `goToRoute(Routes.Pages.List, { folderId })`. The editor is left and the list loads fresh, so there is no session refresh. It has no revision description, because the base WB dialog cannot be decorated.
 - Modify: `packages/app-website-builder-workflows/src/Components/PageEditor/PageReviewPublishButton.tsx` (renders `ForcePublishPageButton` when `vm.isForcePublish`), `PageScheduleDecorator.tsx:26` (reads `allowsScheduling`), `src/index.tsx` (mount `ForcePublishConfirmConfig`)
-- Test: `packages/app-website-builder-workflows/src/Components/PageEditor/{publishMatrix,PageScheduleDecorator}.test.tsx`, `packages/app-website-builder-workflows/src/Components/PagesList/PageBulkPublishGate.test.tsx`
+- Test: `packages/app-website-builder-workflows/src/Components/PageEditor/publishMatrix.test.tsx` (the button owns the confirmation and the navigation), `packages/app-website-builder-workflows/src/Components/PagesList/PageBulkPublishGate.test.tsx`
+- Modify + run existing: `packages/app-website-builder-workflows/src/Components/PageEditor/PageScheduleDecorator.test.tsx` (one new case)
+- Run existing: `packages/app-website-builder-workflows/src/editorGlue.wiring.test.tsx`
 
 **Interfaces:**
 - Consumes: Task 10
@@ -717,12 +710,11 @@ Run `yarn build -p` for `@webiny/app-headless-cms-workflows` (one package per co
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-it("a listed user gets an enabled Publish that confirms first", ...)   // FORCE_PUBLISH_ACTIVE_REVIEW_TEXT; publishPage only after confirm
-it("no-review page shows the no-review text", ...)
-it("after the forced publish shows the toast and goes to the page list", ...) // publishMatrix.test.tsx: goToRoute(Routes.Pages.List, { folderId }) after publishPage resolves; not called on cancel
+it.each([["inProgress", FORCE_PUBLISH_ACTIVE_REVIEW_TEXT], ["none", FORCE_PUBLISH_NO_REVIEW_TEXT]])("a listed user's Publish confirms first (%s)", ...) // publishPage only after confirm
+it("after the forced publish shows the toast and goes to the page list, not on cancel", ...) // goToRoute(Routes.Pages.List, { folderId })
 it("no confirmation for approved, overridden or unbound", ...)        // base PublishButton renders
-it("Schedule hidden for a force-publishable page", ...)
 it("list bulk Publish stays blocked for a listed user", ...)          // lists unchanged  // Expected: PASS (regression guard)
+it("hides Schedule for a force-publishable in-review page", ...)      // PageScheduleDecorator.test.tsx: allowsPublishing true, allowsScheduling false -> shown false
 ```
 
 - [ ] **Step 2: Run the tests and confirm they fail**
@@ -734,7 +726,7 @@ Expected: FAIL, except the tests marked as regression guards, which PASS already
 
 - [ ] **Step 4: Run the tests and confirm they pass**
 
-Run the same files, then `yarn test packages/app-website-builder-workflows/src/editorGlue.wiring.test.tsx`.
+Run the same files, then each existing file listed above, one at a time.
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -752,9 +744,7 @@ Run `yarn build -p` for `@webiny/app-workflows`, `@webiny/app-website-builder-wo
 - [ ] **Step 1: Write the scenario**
 
 ```ts
-test("a listed user force publishes an in-review entry from the editor", ...) // confirmation text, entry published, review tag "Force published"
-test("an unlisted user still cannot publish it through the API", ...)          // "Workflows/Review/PublishBlocked"
-test("the list row Publish stays disabled for the listed user", ...)
+test("a listed user force publishes an in-review entry from the editor", ...) // confirmation text; entry published; Content Reviews lists the review as "Force published"
 ```
 
 - [ ] **Step 2: Type-check**
