@@ -2,6 +2,7 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { ErrorResponse, Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { GetMyPublishingOverridesUseCase } from "~/features/config/GetMyPublishingOverrides/index.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import { GetWorkflowSettingsForEditorUseCase } from "~/features/config/GetWorkflowSettingsForEditor/index.js";
 import { SaveWorkflowSettingsForEditorUseCase } from "~/features/config/SaveWorkflowSettingsForEditor/index.js";
@@ -624,8 +625,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
+    type WorkflowsPublishingOverrideListResponse {
+        data: [WorkflowsPublishingOverride!]
+        error: WorkflowsError
+    }
+
     type WorkflowsQuery {
         getSettings(includeExpired: Boolean): WorkflowsSettingsResponse!
+        "The caller's own rows of the force publish list; needs no workflows permission."
+        listMyPublishingOverrides: WorkflowsPublishingOverrideListResponse!
         listStepTypes: WorkflowsStepTypeListResponse!
         listAutomationDefinitions: WorkflowsAutomationDefinitionListResponse!
         listAiTools: WorkflowsAiToolListResponse!
@@ -813,6 +821,26 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     const result = await getSettings.execute({
                         includeExpired: args.includeExpired === true
                     });
+                    if (result.isFail()) {
+                        if (hasErrorSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "WorkflowsQuery.listMyPublishingOverrides",
+            dependencies: [GetMyPublishingOverridesUseCase, Logger],
+            resolver: (
+                getOverrides: GetMyPublishingOverridesUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async () => {
+                    const result = await getOverrides.execute();
                     if (result.isFail()) {
                         if (hasErrorSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);

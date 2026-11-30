@@ -969,6 +969,7 @@ describe("workflows GraphQL root", () => {
         expect(memberNames(types, "Mutation")).toContain("workflows");
         expect(memberNames(types, "WorkflowsQuery")).toEqual([
             "getSettings",
+            "listMyPublishingOverrides",
             "listStepTypes",
             "listAutomationDefinitions",
             "listAiTools",

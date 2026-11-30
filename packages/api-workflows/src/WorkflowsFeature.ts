@@ -44,6 +44,8 @@ import { ListStepCandidatesFeature } from "~/features/routing/ListStepCandidates
 import { WorkflowSettingsSharedFeature } from "~/features/settings/shared/feature.js";
 import { GetWorkflowSettingsFeature } from "~/features/settings/GetWorkflowSettings/feature.js";
 import { SaveWorkflowSettingsFeature } from "~/features/settings/SaveWorkflowSettings/feature.js";
+import { PublishingOverridePolicyFeature } from "~/features/settings/PublishingOverridePolicy/feature.js";
+import { GetMyPublishingOverridesFeature } from "~/features/config/GetMyPublishingOverrides/feature.js";
 import { GetWorkflowSettingsForEditorFeature } from "~/features/config/GetWorkflowSettingsForEditor/feature.js";
 import { SaveWorkflowSettingsForEditorFeature } from "~/features/config/SaveWorkflowSettingsForEditor/feature.js";
 import { ListAutomationDefinitionsFeature } from "~/features/config/ListAutomationDefinitions/feature.js";
@@ -159,6 +161,8 @@ export const WorkflowsFeature = createFeature({
         WorkflowSettingsSharedFeature.register(container);
         GetWorkflowSettingsFeature.register(container);
         SaveWorkflowSettingsFeature.register(container);
+        PublishingOverridePolicyFeature.register(container);
+        GetMyPublishingOverridesFeature.register(container);
 
         // Shared configuration operations behind `editor` (D133 point 2, R97)
         GetWorkflowSettingsForEditorFeature.register(container);
