@@ -3,6 +3,8 @@ import { NullReviewStateOnRevisionCreate } from "./NullReviewStateOnRevisionCrea
 import { BlockUpdateWhileInReview } from "./BlockUpdateWhileInReview.js";
 import { RequireApprovedReviewOnPublish } from "./RequireApprovedReviewOnPublish.js";
 import { RequireApprovedReviewOnRepublish } from "./RequireApprovedReviewOnRepublish.js";
+import { OverrideReviewOnForcedPublish } from "./OverrideReviewOnForcedPublish.js";
+import { OverrideReviewOnForcedRepublish } from "./OverrideReviewOnForcedRepublish.js";
 import { BlockMoveWhileInReview } from "./BlockMoveWhileInReview.js";
 import { BlockFolderChangeWhileInReview } from "./BlockFolderChangeWhileInReview.js";
 import { BlockDeleteWhileInReview } from "./BlockDeleteWhileInReview.js";
@@ -45,6 +47,10 @@ export const CmsHooksFeature = createFeature({
         // the rule writes in the before-publish handler.
         container.registerDecorator(OpenForcePublishScopeOnPublishDecorator);
         container.registerDecorator(OpenForcePublishScopeOnRepublishDecorator);
+
+        // After a forced publish the review is marked overridden (the marker comes from the rule).
+        container.register(OverrideReviewOnForcedPublish);
+        container.register(OverrideReviewOnForcedRepublish);
 
         // `cms.*` adapter rules (public CMS models only, R52)
         container.register(RequireApprovedReviewOnPublish);
