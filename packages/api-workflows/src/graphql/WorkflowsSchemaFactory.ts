@@ -14,7 +14,11 @@ import { ListWorkflowTeamsUseCase } from "~/features/config/ListWorkflowTeams/in
 import { ListReviewCandidateTeamsUseCase } from "~/features/review/ListReviewCandidateTeams/index.js";
 import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { parseReviewStepConfig } from "~/domain/workflow/reviewStepConfigSchema.js";
-import type { WorkflowExclusion, WorkflowSettings } from "~/domain/settings/types.js";
+import type {
+    WorkflowExclusion,
+    WorkflowPublishingOverride,
+    WorkflowSettingsInput
+} from "~/domain/settings/types.js";
 
 interface GetSettingsArgs {
     includeExpired?: boolean | null;
@@ -26,8 +30,15 @@ interface ExclusionInputArgs {
     endsOn?: string | null;
 }
 
+interface PublishingOverrideInputArgs {
+    userId: string;
+    app: string;
+    targets: string[];
+}
+
 interface SettingsInputArgs {
-    exclusions: ExclusionInputArgs[];
+    exclusions?: ExclusionInputArgs[] | null;
+    publishingOverrides?: PublishingOverrideInputArgs[] | null;
 }
 
 interface UpdateSettingsArgs {
@@ -78,15 +89,30 @@ interface ListUsersArgs extends ListSearchArgs {
 }
 
 /** GraphQL sends `null` for omitted optional input fields; the engine types use absent keys. */
-const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettings => {
+const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettingsInput => {
     return {
-        exclusions: input.exclusions.map((exclusion): WorkflowExclusion => {
-            return {
-                userId: exclusion.userId,
-                ...(exclusion.reason ? { reason: exclusion.reason } : {}),
-                ...(exclusion.endsOn ? { endsOn: exclusion.endsOn } : {})
-            };
-        })
+        ...(input.exclusions
+            ? {
+                  exclusions: input.exclusions.map((exclusion): WorkflowExclusion => {
+                      return {
+                          userId: exclusion.userId,
+                          ...(exclusion.reason ? { reason: exclusion.reason } : {}),
+                          ...(exclusion.endsOn ? { endsOn: exclusion.endsOn } : {})
+                      };
+                  })
+              }
+            : {}),
+        ...(input.publishingOverrides
+            ? {
+                  publishingOverrides: input.publishingOverrides.map(
+                      (override): WorkflowPublishingOverride => ({
+                          userId: override.userId,
+                          app: override.app,
+                          targets: override.targets
+                      })
+                  )
+              }
+            : {})
     };
 };
 
@@ -464,8 +490,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         endsOn: DateTime
     }
 
+    type WorkflowsPublishingOverride {
+        userId: String!
+        app: String!
+        targets: [String!]!
+    }
+
     type WorkflowsSettings {
         exclusions: [WorkflowsExclusion!]!
+        publishingOverrides: [WorkflowsPublishingOverride!]!
     }
 
     type WorkflowsSettingsResponse {
@@ -480,8 +513,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         endsOn: String
     }
 
+    input WorkflowsPublishingOverrideInput {
+        userId: String!
+        app: String!
+        targets: [String!]!
+    }
+
     input WorkflowsSettingsInput {
-        exclusions: [WorkflowsExclusionInput!]!
+        exclusions: [WorkflowsExclusionInput!]
+        publishingOverrides: [WorkflowsPublishingOverrideInput!]
     }
 
     type WorkflowsStepType {

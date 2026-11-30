@@ -54,6 +54,11 @@ const SETTINGS_FIELDS = /* GraphQL */ `
             reason
             endsOn
         }
+        publishingOverrides {
+            userId
+            app
+            targets
+        }
     }
     ${ERROR_FIELDS}
 `;
@@ -193,8 +198,15 @@ interface ExclusionRow {
     endsOn: string | null;
 }
 
+interface PublishingOverrideRow {
+    userId: string;
+    app: string;
+    targets: string[];
+}
+
 interface SettingsRow {
     exclusions: ExclusionRow[];
+    publishingOverrides: PublishingOverrideRow[];
 }
 
 interface SettingsEnvelope {
@@ -413,7 +425,7 @@ describe("workflows GraphQL root", () => {
 
         const [initial] = await api.getSettings();
         expect(initial.data.workflows.getSettings).toEqual({
-            data: { exclusions: [] },
+            data: { exclusions: [], publishingOverrides: [] },
             error: null
         });
 
@@ -430,14 +442,16 @@ describe("workflows GraphQL root", () => {
                 exclusions: [
                     { userId: "user-a", reason: "On leave", endsOn: FUTURE },
                     { userId: "user-b", reason: null, endsOn: PAST }
-                ]
+                ],
+                publishingOverrides: []
             },
             error: null
         });
 
         const [active] = await api.getSettings();
         expect(active.data.workflows.getSettings.data).toEqual({
-            exclusions: [{ userId: "user-a", reason: "On leave", endsOn: FUTURE }]
+            exclusions: [{ userId: "user-a", reason: "On leave", endsOn: FUTURE }],
+            publishingOverrides: []
         });
 
         const [all] = await api.getSettings({ includeExpired: true });
@@ -464,7 +478,10 @@ describe("workflows GraphQL root", () => {
 
         const editor = await createApi({ permissions: EDITOR });
         const [stored] = await editor.getSettings({ includeExpired: true });
-        expect(stored.data.workflows.getSettings.data).toEqual({ exclusions: [] });
+        expect(stored.data.workflows.getSettings.data).toEqual({
+            exclusions: [],
+            publishingOverrides: []
+        });
     });
 
     it("returns the settings validation error with code and data", async () => {
