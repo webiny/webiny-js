@@ -769,6 +769,21 @@ describe("KeyValueStore Feature", () => {
                 expect(result.isFail()).toBe(true);
                 expect(result.error.code).toBe("KeyValueStore/KeyNotFound");
             });
+
+            it("should not return a value after it expires", async () => {
+                await keyValueStore.set("cache/live", "v1", {
+                    expiresAt: new Date(Date.now() + 60_000)
+                });
+                await keyValueStore.set("cache/expired", "v1", {
+                    expiresAt: new Date(Date.now() - 60_000)
+                });
+
+                const live = await keyValueStore.get("cache/live");
+                expect(live.value).toBe("v1");
+
+                const expired = await keyValueStore.get("cache/expired");
+                expect(expired.error?.code).toBe("KeyValueStore/KeyNotFound");
+            });
         });
 
         describe("conditions", () => {
