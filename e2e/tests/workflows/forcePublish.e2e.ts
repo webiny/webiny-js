@@ -115,7 +115,12 @@ describe(
             expect(await getEntryStatus(admin, model, entry)).toBe("published");
         });
 
-        test("Content Reviews lists the review as Force published", async ({ app, screen }) => {
+        test("Content Reviews lists the review as Force published", async ({
+            app,
+            screen,
+            browser
+        }) => {
+            await signInAs({ app, screen, browser }, cast!.author);
             await app.open("/cms/content-reviews");
             await screen
                 .getByRole("radiogroup", "Whose reviews")
@@ -123,8 +128,10 @@ describe(
                 .tap();
             await screen.getByPlaceholder("Search...").fill(entryTitle);
 
-            await expect(screen.getByRole("link", entryTitle)).toBeVisible();
-            await expect(screen.getByText("Force published")).toBeVisible();
+            // The state filter also reads "Force published", so the label is looked for in the row.
+            const row = screen.getByRole("row", entryTitle, { exact: false });
+            await expect(row.getByRole("link", entryTitle)).toBeVisible();
+            await expect(row.getByText("Force published")).toBeVisible();
         });
     }
 );
