@@ -1206,7 +1206,8 @@ describe("workflows GraphQL root", () => {
             "inReview",
             "failed",
             "approved",
-            "rejected"
+            "rejected",
+            "overridden"
         ]);
         expect(memberNames(types, "WorkflowsReviewListSort")).toEqual([
             "lastChangedOn_ASC",

@@ -470,6 +470,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         failed
         approved
         rejected
+        overridden
     }
 
     enum WorkflowsReviewListSort {
