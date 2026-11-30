@@ -48,7 +48,7 @@ const openEdit = (setup: ExclusionDialogSetup, params: OpenEditParams): FakeExcl
 
 const sentList = (setup: ExclusionDialogSetup): WorkflowExclusion[] => {
     const [data] = setup.updateWorkflowSettings.execute.mock.calls[0];
-    return data.exclusions;
+    return data.exclusions ?? [];
 };
 
 describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
@@ -271,7 +271,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
 
     it("hands the saved record to the page without a user, toasts and closes (R327)", async () => {
         const source = openEdit(setup, { exclusions: [createAnaExclusion()], userId: "user-ana" });
-        const saved = { exclusions: [createAnaExclusion()] };
+        const saved = { exclusions: [createAnaExclusion()], publishingOverrides: [] };
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(saved);
 
         await setup.presenter.submit();

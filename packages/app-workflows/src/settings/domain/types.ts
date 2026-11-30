@@ -10,7 +10,27 @@ export interface WorkflowExclusion {
     endsOn: string | null;
 }
 
-// The tenant's workflow settings record; a save replaces it whole (D106).
+/*
+ * One user allowed to force publish in one app. `app` and the `targets` are opaque here: the app
+ * packages give them meaning. `["*"]` stands for every target of the app; the list is never empty.
+ */
+export interface WorkflowPublishingOverride {
+    userId: string;
+    app: string;
+    targets: string[];
+}
+
+// The tenant's workflow settings record.
 export interface WorkflowSettings {
     exclusions: WorkflowExclusion[];
+    publishingOverrides: WorkflowPublishingOverride[];
+}
+
+/*
+ * What a save sends: each list replaces its stored list whole (D106), and a list left out stays as
+ * it is.
+ */
+export interface WorkflowSettingsUpdate {
+    exclusions?: WorkflowExclusion[];
+    publishingOverrides?: WorkflowPublishingOverride[];
 }

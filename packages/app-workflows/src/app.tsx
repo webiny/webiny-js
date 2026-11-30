@@ -21,9 +21,13 @@ import { WorkflowEditorPresenterFeature } from "~/editor/presentation/editor/fea
 import { StepDrawerPresenterFeature } from "~/editor/presentation/stepDrawer/feature.js";
 import { WorkflowEditorConfig } from "~/editor/WorkflowEditorConfig.js";
 import { ExclusionsSettings } from "~/settings/mounting/ExclusionsSettings.js";
+import { ForcePublishSettings } from "~/settings/mounting/ForcePublishSettings.js";
 import { ExclusionsPagePresenterFeature } from "~/settings/presentation/exclusionsPage/feature.js";
 import { ExclusionDialogPresenterFeature } from "~/settings/presentation/exclusionDialog/feature.js";
 import { RemoveExclusionDialogPresenterFeature } from "~/settings/presentation/removeDialog/feature.js";
+import { ForcePublishPagePresenterFeature } from "~/settings/presentation/forcePublishPage/feature.js";
+import { ForcePublishDialogPresenterFeature } from "~/settings/presentation/forcePublishDialog/feature.js";
+import { RemoveForcePublishDialogPresenterFeature } from "~/settings/presentation/removeForcePublishDialog/feature.js";
 
 export const WorkflowsAdminApp = () => {
     const featureFlags = useFeatureFlags();
@@ -54,8 +58,12 @@ export const WorkflowsAdminApp = () => {
             <RegisterFeature feature={ExclusionsPagePresenterFeature} />
             <RegisterFeature feature={ExclusionDialogPresenterFeature} />
             <RegisterFeature feature={RemoveExclusionDialogPresenterFeature} />
+            <RegisterFeature feature={ForcePublishPagePresenterFeature} />
+            <RegisterFeature feature={ForcePublishDialogPresenterFeature} />
+            <RegisterFeature feature={RemoveForcePublishDialogPresenterFeature} />
             <WorkflowEditorConfig />
             <ExclusionsSettings />
+            <ForcePublishSettings />
             <SecurityPermissions />
         </>
     );

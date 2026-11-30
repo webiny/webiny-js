@@ -120,7 +120,10 @@ describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
 
     it("hands the saved record to the page, toasts Exclusion removed and closes (R327)", async () => {
         const source = openRemove(setup, "user-ben");
-        const saved = { exclusions: [createAnaExclusion(), createCidExclusion()] };
+        const saved = {
+            exclusions: [createAnaExclusion(), createCidExclusion()],
+            publishingOverrides: []
+        };
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(saved);
 
         await setup.presenter.confirm();
@@ -192,7 +195,10 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
         expect(setup.presenter.vm.alert).toBeNull();
         expect(setup.presenter.vm.removing).toBe(true);
-        pending.resolve({ exclusions: [createAnaExclusion(), createCidExclusion()] });
+        pending.resolve({
+            exclusions: [createAnaExclusion(), createCidExclusion()],
+            publishingOverrides: []
+        });
         await confirm;
     });
 
@@ -205,7 +211,10 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
         const second = setup.presenter.confirm();
 
         expect(setup.updateWorkflowSettings.execute).toHaveBeenCalledTimes(1);
-        pending.resolve({ exclusions: [createAnaExclusion(), createCidExclusion()] });
+        pending.resolve({
+            exclusions: [createAnaExclusion(), createCidExclusion()],
+            publishingOverrides: []
+        });
         await Promise.all([first, second]);
         expect(setup.toasts.success).toHaveBeenCalledTimes(1);
     });
@@ -233,7 +242,10 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
         const confirm = setup.presenter.confirm();
 
         setup.presenter.dispose();
-        pending.resolve({ exclusions: [createAnaExclusion(), createCidExclusion()] });
+        pending.resolve({
+            exclusions: [createAnaExclusion(), createCidExclusion()],
+            publishingOverrides: []
+        });
         await confirm;
 
         expect(source.applySaved).not.toHaveBeenCalled();
