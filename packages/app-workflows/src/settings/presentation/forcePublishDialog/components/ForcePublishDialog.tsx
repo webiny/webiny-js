@@ -2,7 +2,9 @@ import React from "react";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
+import { FormComponentErrorMessage } from "@webiny/admin-ui";
 import { Select } from "@webiny/admin-ui";
+import type { SelectProps } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { ReactComponent as ErrorIcon } from "@webiny/icons/error.svg";
 import { WorkflowPicker } from "~/components/picker/WorkflowPicker.js";
@@ -37,7 +39,7 @@ export const ForcePublishDialog = createReactiveComponent(function ForcePublishD
         );
     }
 
-    let appValidation: { isValid: boolean; message: string } | undefined = undefined;
+    let appValidation: SelectProps["validation"] = undefined;
     if (vm.app.error !== null) {
         appValidation = { isValid: false, message: vm.app.error };
     }
@@ -48,7 +50,13 @@ export const ForcePublishDialog = createReactiveComponent(function ForcePublishD
     if (Renderer !== null) {
         let targetsError: React.ReactNode = null;
         if (vm.targets.error !== null) {
-            targetsError = <div data-testid="force-publish-targets-error">{vm.targets.error}</div>;
+            targetsError = (
+                <FormComponentErrorMessage
+                    text={vm.targets.error}
+                    invalid={true}
+                    data-testid="force-publish-targets-error"
+                />
+            );
         }
         targets = (
             <div className="flex flex-col gap-xs">

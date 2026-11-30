@@ -1,10 +1,7 @@
-import { action } from "mobx";
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import type { PickerOption } from "~/components/picker/PickerOption.js";
 import type { WorkflowUserSummary } from "~/editor/domain/types.js";
-import { SEARCH_DEBOUNCE_MS } from "~/editor/presentation/editor/constants.js";
-import { USER_SEARCH_LIMIT } from "~/editor/presentation/editor/constants.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
 import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
@@ -12,6 +9,7 @@ import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ForcePublishSource } from "~/settings/presentation/forcePublishPage/ForcePublishSource.js";
 import { toUserNameOption } from "~/settings/presentation/exclusionsPage/toUserNameOption.js";
 import { toExclusionUserOption } from "~/settings/presentation/exclusionDialog/toExclusionUserOption.js";
+import { WorkflowUserSearch } from "~/settings/presentation/userNames/WorkflowUserSearch.js";
 import { getExclusionSaveError } from "~/settings/presentation/getExclusionSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { ForcePublishDialogPresenter as Abstraction } from "./abstractions.js";
@@ -53,41 +51,33 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
     private targetsError: string | null = null;
     private alert: string | null = null;
     private saving = false;
-    private results: WorkflowUserSummary[] = [];
-    private searchFailed = false;
+    private userSearch: WorkflowUserSearch;
     // Every init and dispose starts a new run; a save of an older run touches nothing.
     private runToken = 0;
-    private searchToken = 0;
-    private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(
         private updateWorkflowSettingsUseCase: UpdateWorkflowSettingsUseCase.Interface,
-        private listWorkflowUsersUseCase: ListWorkflowUsersUseCase.Interface,
+        listWorkflowUsersUseCase: ListWorkflowUsersUseCase.Interface,
         private toasts: WorkflowEditorToasts.Interface
     ) {
+        this.userSearch = new WorkflowUserSearch(listWorkflowUsersUseCase);
         makeAutoObservable<
             ForcePublishDialogPresenterImpl,
             | "updateWorkflowSettingsUseCase"
-            | "listWorkflowUsersUseCase"
             | "toasts"
             | "source"
             | "pickedUser"
             | "targets"
-            | "results"
+            | "userSearch"
             | "runToken"
-            | "searchToken"
-            | "searchTimer"
         >(this, {
             updateWorkflowSettingsUseCase: false,
-            listWorkflowUsersUseCase: false,
             toasts: false,
             source: observableRef,
             pickedUser: observableRef,
             targets: observableRef,
-            results: observableRef,
-            runToken: false,
-            searchToken: false,
-            searchTimer: false
+            userSearch: false,
+            runToken: false
         });
     }
 
@@ -130,43 +120,7 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
         if (this.mode !== "add") {
             return;
         }
-        this.cancelSearchTimer();
-        // The search starts now for an empty text and after the debounce otherwise. It is an action,
-        // so the timer's run changes the state the way a call of the presenter does.
-        const runSearch = action(async (): Promise<void> => {
-            this.searchToken += 1;
-            const token = this.searchToken;
-            this.searchFailed = false;
-            let query: string | null = null;
-            if (search !== "") {
-                query = search;
-            }
-            try {
-                const result = await this.listWorkflowUsersUseCase.execute({
-                    search: query,
-                    ids: null,
-                    teamIds: null,
-                    limit: USER_SEARCH_LIMIT
-                });
-                if (token === this.searchToken) {
-                    this.results = result.users;
-                    this.searchFailed = false;
-                }
-            } catch {
-                // The next search retries.
-                if (token === this.searchToken) {
-                    this.searchFailed = true;
-                }
-            }
-        });
-        if (search === "") {
-            void runSearch();
-            return;
-        }
-        this.searchTimer = setTimeout(() => {
-            this.searchTimer = null;
-            void runSearch();
-        }, SEARCH_DEBOUNCE_MS);
+        this.userSearch.search(search);
     }
 
     // Every field is frozen while saving, so a failed save shows only what was sent.
@@ -179,7 +133,7 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
             this.pickedUser = null;
             return;
         }
-        const user = this.results.find(item => item.id === userId);
+        const user = this.userSearch.results.find(item => item.id === userId);
         if (user === undefined) {
             return;
         }
@@ -280,8 +234,7 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
 
     dispose(): void {
         this.runToken += 1;
-        this.searchToken += 1;
-        this.cancelSearchTimer();
+        this.userSearch.reset();
         this.source = null;
         this.mode = "add";
         this.userId = null;
@@ -293,8 +246,6 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
         this.targetsError = null;
         this.alert = null;
         this.saving = false;
-        this.results = [];
-        this.searchFailed = false;
     }
 
     // Sets the field errors and answers whether any field is invalid.
@@ -346,13 +297,13 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
             return { value: this.userId, selected, options: [], locked: true, error: null };
         }
 
-        const options = this.results.map(user => toExclusionUserOption(user, false));
+        const options = this.userSearch.results.map(user => toExclusionUserOption(user, false));
         let selected: PickerOption | null = null;
         if (this.pickedUser !== null) {
             selected = toExclusionUserOption(this.pickedUser, false);
         }
         let error = this.userError;
-        if (error === null && this.searchFailed) {
+        if (error === null && this.userSearch.failed) {
             error = USERS_FAILED;
         }
         return { value: this.userId, selected, options, locked: false, error };
@@ -402,13 +353,6 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
             return ADD;
         }
         return SAVE;
-    }
-
-    private cancelSearchTimer(): void {
-        if (this.searchTimer !== null) {
-            clearTimeout(this.searchTimer);
-            this.searchTimer = null;
-        }
     }
 }
 

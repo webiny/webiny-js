@@ -1,10 +1,7 @@
-import { action } from "mobx";
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import type { PickerOption } from "~/components/picker/PickerOption.js";
 import type { WorkflowUserSummary } from "~/editor/domain/types.js";
-import { SEARCH_DEBOUNCE_MS } from "~/editor/presentation/editor/constants.js";
-import { USER_SEARCH_LIMIT } from "~/editor/presentation/editor/constants.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
@@ -19,6 +16,7 @@ import { resolveEndsOn } from "~/settings/model/time/resolveEndsOn.js";
 import { toLocalMidnight } from "~/settings/model/time/toLocalMidnight.js";
 import type { ExclusionsSource } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
 import { toUserNameOption } from "~/settings/presentation/exclusionsPage/toUserNameOption.js";
+import { WorkflowUserSearch } from "~/settings/presentation/userNames/WorkflowUserSearch.js";
 import { getExclusionSaveError } from "~/settings/presentation/getExclusionSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { ExclusionDialogPresenter as Abstraction } from "./abstractions.js";
@@ -65,41 +63,33 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
     private userError: string | null = null;
     private alert: string | null = null;
     private saving = false;
-    private results: WorkflowUserSummary[] = [];
-    private searchFailed = false;
+    private userSearch: WorkflowUserSearch;
     // Every init and dispose starts a new run; a save of an older run touches nothing.
     private runToken = 0;
-    private searchToken = 0;
-    private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(
         private updateWorkflowSettingsUseCase: UpdateWorkflowSettingsUseCase.Interface,
-        private listWorkflowUsersUseCase: ListWorkflowUsersUseCase.Interface,
+        listWorkflowUsersUseCase: ListWorkflowUsersUseCase.Interface,
         private toasts: WorkflowEditorToasts.Interface
     ) {
+        this.userSearch = new WorkflowUserSearch(listWorkflowUsersUseCase);
         makeAutoObservable<
             ExclusionDialogPresenterImpl,
             | "updateWorkflowSettingsUseCase"
-            | "listWorkflowUsersUseCase"
             | "toasts"
             | "source"
             | "pickedUser"
             | "original"
-            | "results"
+            | "userSearch"
             | "runToken"
-            | "searchToken"
-            | "searchTimer"
         >(this, {
             updateWorkflowSettingsUseCase: false,
-            listWorkflowUsersUseCase: false,
             toasts: false,
             source: observableRef,
             pickedUser: observableRef,
             original: observableRef,
-            results: observableRef,
-            runToken: false,
-            searchToken: false,
-            searchTimer: false
+            userSearch: false,
+            runToken: false
         });
     }
 
@@ -140,43 +130,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         if (this.mode !== "add") {
             return;
         }
-        this.cancelSearchTimer();
-        /*
-         * The search starts now for an empty text and after the debounce otherwise. It is an action,
-         * so the timer's run changes the state the way a call of the presenter does.
-         */
-        const runSearch = action(async (): Promise<void> => {
-            this.searchToken += 1;
-            const token = this.searchToken;
-            this.searchFailed = false;
-            let query: string | null = null;
-            if (search !== "") {
-                query = search;
-            }
-            try {
-                const result = await this.listWorkflowUsersUseCase.execute({
-                    search: query,
-                    ids: null,
-                    teamIds: null,
-                    limit: USER_SEARCH_LIMIT
-                });
-                if (token === this.searchToken) {
-                    this.applyResults(result.users);
-                }
-            } catch {
-                if (token === this.searchToken) {
-                    this.applySearchFailure();
-                }
-            }
-        });
-        if (search === "") {
-            void runSearch();
-            return;
-        }
-        this.searchTimer = setTimeout(() => {
-            this.searchTimer = null;
-            void runSearch();
-        }, SEARCH_DEBOUNCE_MS);
+        this.userSearch.search(search);
     }
 
     // Every field is frozen while saving, so a failed save shows only what was sent (R325).
@@ -189,7 +143,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
             this.pickedUser = null;
             return;
         }
-        const user = this.results.find(item => item.id === userId);
+        const user = this.userSearch.results.find(item => item.id === userId);
         // A user in the list is disabled in the picker (Q64), so a pick of one is ignored.
         if (user === undefined || this.isListed(userId)) {
             return;
@@ -307,8 +261,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
 
     dispose(): void {
         this.runToken += 1;
-        this.searchToken += 1;
-        this.cancelSearchTimer();
+        this.userSearch.reset();
         this.source = null;
         this.mode = "add";
         this.timeZone = "UTC";
@@ -322,8 +275,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         this.userError = null;
         this.alert = null;
         this.saving = false;
-        this.results = [];
-        this.searchFailed = false;
     }
 
     private openEntry(userId: string | null): void {
@@ -387,7 +338,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
                 listed.add(exclusion.userId);
             }
         }
-        const options = this.results.map(user => {
+        const options = this.userSearch.results.map(user => {
             const inList = listed.has(user.id);
             return toExclusionUserOption(user, inList);
         });
@@ -396,7 +347,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
             selected = toExclusionUserOption(this.pickedUser, false);
         }
         let error = this.userError;
-        if (error === null && this.searchFailed) {
+        if (error === null && this.userSearch.failed) {
             error = USERS_FAILED;
         }
         return { value: this.userId, selected, options, locked: false, error };
@@ -428,16 +379,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         return SAVE;
     }
 
-    private applyResults(users: WorkflowUserSummary[]): void {
-        this.results = users;
-        this.searchFailed = false;
-    }
-
-    private applySearchFailure(): void {
-        // The next search retries (R325).
-        this.searchFailed = true;
-    }
-
     private applyFailure(error: unknown): void {
         // The dialog stays open with every entered value (R325, QBZ-37).
         this.saving = false;
@@ -446,13 +387,6 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
 
     private endSaving(): void {
         this.saving = false;
-    }
-
-    private cancelSearchTimer(): void {
-        if (this.searchTimer !== null) {
-            clearTimeout(this.searchTimer);
-            this.searchTimer = null;
-        }
     }
 }
 

@@ -13,7 +13,7 @@ const DELETED_USER_BODY = "This user no longer exists, so removing the row chang
 const REMOVED_TOAST = "Force publish removed";
 
 const formatBody = (name: string, appLabel: string): string => {
-    return `${name} can no longer force publish in ${appLabel}. Reviews they already overrode stay as they are.`;
+    return `${name} can no longer force publish in ${appLabel}. Reviews they already force published stay as they are.`;
 };
 
 /*

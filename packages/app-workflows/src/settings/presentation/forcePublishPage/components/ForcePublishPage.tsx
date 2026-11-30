@@ -3,12 +3,14 @@ import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
 import { Button } from "@webiny/admin-ui";
 import { EmptyState } from "@webiny/admin-ui";
-import { Skeleton } from "@webiny/admin-ui";
-import { Alert } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
-import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { useWorkflowsPermission } from "~/presentation/permissions/useWorkflowsPermission.js";
+import { SettingsLoadError } from "~/settings/presentation/components/SettingsLoadError.js";
+import { SettingsLoading } from "~/settings/presentation/components/SettingsLoading.js";
+import { SettingsNamesBanner } from "~/settings/presentation/components/SettingsNamesBanner.js";
+import { SettingsNoAccess } from "~/settings/presentation/components/SettingsNoAccess.js";
+import { SettingsPageHeader } from "~/settings/presentation/components/SettingsPageHeader.js";
 import { ForcePublishDialogHost } from "~/settings/presentation/forcePublishDialog/components/ForcePublishDialogHost.js";
 import { RemoveForcePublishDialogHost } from "~/settings/presentation/removeForcePublishDialog/components/RemoveForcePublishDialogHost.js";
 import { ForcePublishPagePresenterFeature } from "../feature.js";
@@ -18,10 +20,11 @@ import { FORCE_PUBLISH_EMPTY_TITLE } from "../forcePublishCopy.js";
 import { FORCE_PUBLISH_LOAD_ERROR_TEXT } from "../forcePublishCopy.js";
 import { FORCE_PUBLISH_LOAD_ERROR_TITLE } from "../forcePublishCopy.js";
 import { FORCE_PUBLISH_NAMES_FAILED } from "../forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_SUB } from "../forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_TITLE } from "../forcePublishCopy.js";
 import { FORCE_PUBLISH_NO_ACCESS_TEXT } from "../forcePublishCopy.js";
 import { FORCE_PUBLISH_NO_ACCESS_TITLE } from "../forcePublishCopy.js";
 import { FORCE_PUBLISH_TRY_AGAIN } from "../forcePublishCopy.js";
-import { ForcePublishHeader } from "./ForcePublishHeader.js";
 import { ForcePublishTable } from "./ForcePublishTable.js";
 
 /*
@@ -46,60 +49,36 @@ export const ForcePublishPage = createReactiveComponent(function ForcePublishPag
     let body: React.ReactNode = null;
     if (vm.status === "loading") {
         body = (
-            <div data-testid="force-publish-loading" className="flex flex-col gap-md">
-                <Skeleton type="text" />
-                <Skeleton type="text" />
-                <Skeleton type="text" />
-            </div>
+            <SettingsLoading testId="force-publish-loading" rowTestId="force-publish-loading-row" />
         );
     } else if (vm.status === "failed") {
         body = (
-            <div
-                data-testid="force-publish-load-error"
-                className="flex flex-col items-center pt-xl"
-            >
-                <EmptyState
-                    type="listing"
-                    title={FORCE_PUBLISH_LOAD_ERROR_TITLE}
-                    description={FORCE_PUBLISH_LOAD_ERROR_TEXT}
-                    actions={
-                        <Button
-                            variant="tertiary"
-                            text={FORCE_PUBLISH_TRY_AGAIN}
-                            icon={<RefreshIcon />}
-                            onClick={() => presenter.reload()}
-                        />
-                    }
-                />
-            </div>
+            <SettingsLoadError
+                testId="force-publish-load-error"
+                title={FORCE_PUBLISH_LOAD_ERROR_TITLE}
+                text={FORCE_PUBLISH_LOAD_ERROR_TEXT}
+                tryAgain={FORCE_PUBLISH_TRY_AGAIN}
+                onRetry={() => presenter.reload()}
+            />
         );
     } else if (vm.status === "noAccess") {
         body = (
-            <div data-testid="force-publish-no-access" className="flex flex-col items-center pt-xl">
-                <EmptyState
-                    type="content"
-                    title={FORCE_PUBLISH_NO_ACCESS_TITLE}
-                    description={FORCE_PUBLISH_NO_ACCESS_TEXT}
-                />
-            </div>
+            <SettingsNoAccess
+                testId="force-publish-no-access"
+                title={FORCE_PUBLISH_NO_ACCESS_TITLE}
+                text={FORCE_PUBLISH_NO_ACCESS_TEXT}
+            />
         );
     } else {
         let namesBanner: React.ReactNode = null;
         if (vm.namesFailed) {
             namesBanner = (
-                <Alert
-                    type="danger"
-                    variant="subtle"
-                    data-testid="force-publish-names-banner"
-                    actions={
-                        <Alert.Action
-                            text={FORCE_PUBLISH_TRY_AGAIN}
-                            onClick={() => presenter.retryNames()}
-                        />
-                    }
-                >
-                    <div>{FORCE_PUBLISH_NAMES_FAILED}</div>
-                </Alert>
+                <SettingsNamesBanner
+                    testId="force-publish-names-banner"
+                    text={FORCE_PUBLISH_NAMES_FAILED}
+                    tryAgain={FORCE_PUBLISH_TRY_AGAIN}
+                    onRetry={() => presenter.retryNames()}
+                />
             );
         }
 
@@ -163,7 +142,7 @@ export const ForcePublishPage = createReactiveComponent(function ForcePublishPag
 
     return (
         <div data-testid="force-publish-page" className="flex flex-col">
-            <ForcePublishHeader />
+            <SettingsPageHeader title={FORCE_PUBLISH_PAGE_TITLE} sub={FORCE_PUBLISH_PAGE_SUB} />
             <div className="px-lg pb-lg">{body}</div>
             {dialog}
         </div>

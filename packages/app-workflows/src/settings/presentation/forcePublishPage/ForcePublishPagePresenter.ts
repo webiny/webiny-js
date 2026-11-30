@@ -1,17 +1,17 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
-import { chunkIds } from "~/editor/presentation/editor/chunkIds.js";
-import { USER_IDS_LIMIT } from "~/editor/presentation/editor/constants.js";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
-import { SettingsErrorCode } from "~/settings/domain/SettingsErrorCode.js";
 import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import { ForcePublishApp } from "~/settings/apps/abstractions.js";
 import { GetWorkflowSettingsUseCase } from "~/settings/useCases/getWorkflowSettings/abstractions.js";
 import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import { mergeUserNames } from "~/settings/presentation/exclusionsPage/mergeUserNames.js";
+import { collectNameLookupIds } from "~/settings/presentation/exclusionsPage/collectNameLookupIds.js";
+import { applyNameAnswers } from "~/settings/presentation/userNames/applyNameAnswers.js";
+import { isNotAuthorized } from "~/settings/presentation/userNames/isNotAuthorized.js";
+import { lookupUserNames } from "~/settings/presentation/userNames/lookupUserNames.js";
+import { toUnknownName } from "~/settings/presentation/userNames/toUnknownName.js";
 import { ForcePublishPagePresenter as Abstraction } from "./abstractions.js";
 import type { ForcePublishDialogRequest } from "./abstractions.js";
 import type { ForcePublishPageInitParams } from "./abstractions.js";
@@ -19,18 +19,6 @@ import type { ForcePublishPageStatus } from "./abstractions.js";
 import type { ForcePublishRowVm } from "./abstractions.js";
 import type { ForcePublishSavedParams } from "./ForcePublishSource.js";
 import { buildForcePublishRowVm } from "./buildForcePublishRowVm.js";
-
-// A user the page has no name for yet: the row shows the raw id.
-const toUnknownName = (userId: string): ExclusionUserName => {
-    return { userId, label: userId, state: "unknown", teamNames: [] };
-};
-
-const isNotAuthorized = (error: unknown): boolean => {
-    if (!(error instanceof GraphQLOperationError)) {
-        return false;
-    }
-    return error.code === SettingsErrorCode.NotAuthorized;
-};
 
 /*
  * The Force publish page: loads the whole list once the viewer may manage it, keeps it as the
@@ -136,26 +124,14 @@ class ForcePublishPagePresenterImpl implements Abstraction.Interface {
         if (this.status !== "ready") {
             return;
         }
-        const ids = this.collectNameLookupIds();
+        const ids = collectNameLookupIds(this.overrides, this.names);
         this.namesToken += 1;
         const token = this.namesToken;
         if (ids.length === 0) {
             this.namesFailed = false;
             return;
         }
-        const chunks = chunkIds(ids, USER_IDS_LIMIT);
-        const calls = chunks.map(chunk => {
-            // A synchronous throw of the call becomes a rejection, which allSettled catches.
-            return Promise.resolve().then(() => {
-                return this.listWorkflowUsersUseCase.execute({
-                    search: null,
-                    ids: chunk,
-                    teamIds: null,
-                    limit: null
-                });
-            });
-        });
-        const answers = await Promise.allSettled(calls);
+        const answers = await lookupUserNames(this.listWorkflowUsersUseCase, ids);
         if (token !== this.namesToken) {
             return;
         }
@@ -231,41 +207,15 @@ class ForcePublishPagePresenterImpl implements Abstraction.Interface {
         this.dialog = null;
     }
 
-    private collectNameLookupIds(): string[] {
-        const ids: string[] = [];
-        const seen = new Set<string>();
-        for (const override of this.overrides) {
-            if (seen.has(override.userId)) {
-                continue;
-            }
-            seen.add(override.userId);
-            const name = this.names.get(override.userId);
-            // Found and deleted users are never asked again.
-            if (name !== undefined && name.state !== "unknown") {
-                continue;
-            }
-            ids.push(override.userId);
-        }
-        return ids;
-    }
-
     private applyNameAnswers(answers: PromiseSettledResult<WorkflowUserList>[]): void {
-        let names = this.names;
-        let failed = false;
-        for (const answer of answers) {
-            if (answer.status === "fulfilled") {
-                names = mergeUserNames(names, answer.value);
-                continue;
-            }
-            if (isNotAuthorized(answer.reason)) {
-                this.status = "noAccess";
-                this.dialog = null;
-                return;
-            }
-            failed = true;
+        const applied = applyNameAnswers(this.names, answers);
+        if (applied.noAccess) {
+            this.status = "noAccess";
+            this.dialog = null;
+            return;
         }
-        this.names = names;
-        this.namesFailed = failed;
+        this.names = applied.names;
+        this.namesFailed = applied.failed;
     }
 
     private applyLoadFailure(error: unknown): void {

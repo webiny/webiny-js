@@ -6,13 +6,23 @@ import { useWorkflowsPermission } from "~/presentation/permissions/useWorkflowsP
 import { resolveViewerTimeZone } from "~/settings/model/time/resolveViewerTimeZone.js";
 import { ExclusionDialogHost } from "~/settings/presentation/exclusionDialog/components/ExclusionDialogHost.js";
 import { RemoveExclusionDialogHost } from "~/settings/presentation/removeDialog/components/RemoveExclusionDialogHost.js";
+import { SettingsLoadError } from "~/settings/presentation/components/SettingsLoadError.js";
+import { SettingsLoading } from "~/settings/presentation/components/SettingsLoading.js";
+import { SettingsNamesBanner } from "~/settings/presentation/components/SettingsNamesBanner.js";
+import { SettingsNoAccess } from "~/settings/presentation/components/SettingsNoAccess.js";
+import { SettingsPageHeader } from "~/settings/presentation/components/SettingsPageHeader.js";
 import { ExclusionsPagePresenterFeature } from "../feature.js";
+import {
+    EXCLUSIONS_LOAD_ERROR_TEXT,
+    EXCLUSIONS_LOAD_ERROR_TITLE,
+    EXCLUSIONS_NAMES_FAILED,
+    EXCLUSIONS_NO_ACCESS_TEXT,
+    EXCLUSIONS_NO_ACCESS_TITLE,
+    EXCLUSIONS_PAGE_SUB,
+    EXCLUSIONS_PAGE_TITLE,
+    EXCLUSIONS_TRY_AGAIN
+} from "../exclusionsCopy.js";
 import { ExclusionsEmpty } from "./ExclusionsEmpty.js";
-import { ExclusionsHeader } from "./ExclusionsHeader.js";
-import { ExclusionsLoadError } from "./ExclusionsLoadError.js";
-import { ExclusionsLoading } from "./ExclusionsLoading.js";
-import { ExclusionsNamesBanner } from "./ExclusionsNamesBanner.js";
-import { ExclusionsNoAccess } from "./ExclusionsNoAccess.js";
 import { ExclusionsTable } from "./ExclusionsTable.js";
 import { ExclusionsToolbar } from "./ExclusionsToolbar.js";
 
@@ -38,17 +48,36 @@ export const ExclusionsPage = createReactiveComponent(function ExclusionsPage() 
 
     let body: React.ReactNode = null;
     if (vm.status === "loading") {
-        body = <ExclusionsLoading />;
+        body = <SettingsLoading testId="exclusions-loading" rowTestId="exclusions-loading-row" />;
     } else if (vm.status === "failed") {
-        body = <ExclusionsLoadError onRetry={() => presenter.reload()} />;
+        body = (
+            <SettingsLoadError
+                testId="exclusions-load-error"
+                title={EXCLUSIONS_LOAD_ERROR_TITLE}
+                text={EXCLUSIONS_LOAD_ERROR_TEXT}
+                tryAgain={EXCLUSIONS_TRY_AGAIN}
+                onRetry={() => presenter.reload()}
+            />
+        );
     } else if (vm.status === "noAccess") {
-        body = <ExclusionsNoAccess />;
+        body = (
+            <SettingsNoAccess
+                testId="exclusions-no-access"
+                title={EXCLUSIONS_NO_ACCESS_TITLE}
+                text={EXCLUSIONS_NO_ACCESS_TEXT}
+            />
+        );
     } else {
         let namesBanner: React.ReactNode = null;
         if (vm.namesFailed) {
             namesBanner = (
                 <div className="px-lg pb-md">
-                    <ExclusionsNamesBanner onRetry={() => presenter.retryNames()} />
+                    <SettingsNamesBanner
+                        testId="exclusions-names-banner"
+                        text={EXCLUSIONS_NAMES_FAILED}
+                        tryAgain={EXCLUSIONS_TRY_AGAIN}
+                        onRetry={() => presenter.retryNames()}
+                    />
                 </div>
             );
         }
@@ -111,7 +140,7 @@ export const ExclusionsPage = createReactiveComponent(function ExclusionsPage() 
 
     return (
         <div data-testid="exclusions-page" className="flex flex-col">
-            <ExclusionsHeader />
+            <SettingsPageHeader title={EXCLUSIONS_PAGE_TITLE} sub={EXCLUSIONS_PAGE_SUB} />
             {body}
             {dialog}
         </div>

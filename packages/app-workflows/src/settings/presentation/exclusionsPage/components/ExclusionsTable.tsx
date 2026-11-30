@@ -1,21 +1,15 @@
 import React, { useMemo, useState } from "react";
-import { Avatar } from "@webiny/admin-ui";
 import { DataTable } from "@webiny/admin-ui";
-import { FormComponentDescription } from "@webiny/admin-ui";
-import { FormComponentNote } from "@webiny/admin-ui";
-import { IconButton } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
-import { Text } from "@webiny/admin-ui";
 import type { DataTableColumns } from "@webiny/admin-ui";
 import type { DataTableColumnVisibility } from "@webiny/admin-ui";
 import type { DataTableSorting } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
-import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
-import { ReactComponent as PersonIcon } from "@webiny/icons/person.svg";
-import { ReactComponent as PersonOffIcon } from "@webiny/icons/person_off.svg";
 import type { ExclusionRowVm } from "../abstractions.js";
 import type { ExclusionsPagePresenter } from "../abstractions.js";
+import { SettingsMutedText } from "~/settings/presentation/components/SettingsUserCell.js";
+import { SettingsRowActions } from "~/settings/presentation/components/SettingsRowActions.js";
+import { SettingsUserCell } from "~/settings/presentation/components/SettingsUserCell.js";
 import { EXCLUSIONS_COLUMN_REASON } from "../exclusionsCopy.js";
 import { EXCLUSIONS_COLUMN_STATUS } from "../exclusionsCopy.js";
 import { EXCLUSIONS_COLUMN_UNTIL } from "../exclusionsCopy.js";
@@ -32,94 +26,9 @@ interface ExclusionsTableEntry extends ExclusionRowVm {
     id: string;
 }
 
-interface ExclusionRowProps {
-    row: ExclusionRowVm;
-    presenter: ExclusionsPagePresenter.Interface;
-}
-
-interface MutedTextProps {
-    muted: boolean;
-    text: string;
-}
-
 interface ExclusionCellProps {
     row: ExclusionRowVm;
 }
-
-// A muted value (a deleted user, a missing reason) is a description; the rest is plain text.
-const MutedText = ({ muted, text }: MutedTextProps) => {
-    if (muted) {
-        return (
-            <FormComponentDescription className="mb-0" data-muted="" text={<Text>{text}</Text>} />
-        );
-    }
-
-    return <Text>{text}</Text>;
-};
-
-/*
- * The user's avatar: the initials of a found user; a deleted user is marked with the person_off
- * icon (QBZ-91); a user whose name is not known yet shows the plain person icon.
- */
-const ExclusionUserAvatar = ({ row }: ExclusionCellProps) => {
-    if (row.muted) {
-        return (
-            <Avatar
-                aria-hidden={true}
-                variant="subtle"
-                fallback={
-                    <Avatar.Fallback>
-                        <PersonOffIcon data-icon="person_off" />
-                    </Avatar.Fallback>
-                }
-            />
-        );
-    }
-
-    if (row.initials === null) {
-        return (
-            <Avatar
-                aria-hidden={true}
-                variant="subtle"
-                fallback={
-                    <Avatar.Fallback>
-                        <PersonIcon data-icon="person" />
-                    </Avatar.Fallback>
-                }
-            />
-        );
-    }
-
-    return (
-        <Avatar
-            aria-hidden={true}
-            variant="subtle"
-            fallback={<Avatar.Fallback>{row.initials}</Avatar.Fallback>}
-        />
-    );
-};
-
-/*
- * The user cell: the avatar, then the label and the sub line (the teams, or "This user no longer
- * exists" for a deleted user). An unresolved user shows the raw id as its label. The cell carries
- * the row's user id, which the row click reads.
- */
-const ExclusionUserCell = ({ row }: ExclusionCellProps) => {
-    let subLine: React.ReactNode = null;
-    if (row.subLine !== null) {
-        subLine = <FormComponentNote className="mt-0" text={row.subLine} />;
-    }
-
-    return (
-        <div data-user-id={row.userId} className="flex items-center gap-sm">
-            <ExclusionUserAvatar row={row} />
-            <div className="flex flex-col min-w-0">
-                <MutedText muted={row.muted} text={row.label} />
-                {subLine}
-            </div>
-        </div>
-    );
-};
 
 // Active as a warning tag, Expired as a neutral tag (R323, QBZ-76).
 const ExclusionStatusTag = ({ row }: ExclusionCellProps) => {
@@ -128,40 +37,6 @@ const ExclusionStatusTag = ({ row }: ExclusionCellProps) => {
     }
 
     return <Tag variant="neutral-light" content={row.statusLabel} data-status="expired" />;
-};
-
-// Edit and Remove, always enabled (Q64); the click stops here so the row does not open Edit too.
-const ExclusionRowActions = ({ row, presenter }: ExclusionRowProps) => {
-    const onEdit = (event: React.MouseEvent<HTMLButtonElement>) => {
-        event.stopPropagation();
-        presenter.openEdit(row.userId);
-    };
-
-    const onRemove = (event: React.MouseEvent<HTMLButtonElement>) => {
-        event.stopPropagation();
-        presenter.openRemove(row.userId);
-    };
-
-    return (
-        <div className="flex items-center justify-end gap-xxs">
-            <IconButton
-                variant="ghost"
-                size="sm"
-                icon={<EditIcon />}
-                aria-label={row.editLabel}
-                title={EXCLUSIONS_EDIT_TITLE}
-                onClick={onEdit}
-            />
-            <IconButton
-                variant="ghost"
-                size="sm"
-                icon={<DeleteIcon />}
-                aria-label={row.removeLabel}
-                title={EXCLUSIONS_REMOVE_TITLE}
-                onClick={onRemove}
-            />
-        </div>
-    );
 };
 
 /*
@@ -178,14 +53,14 @@ export const ExclusionsTable = createReactiveComponent((props: ExclusionsTablePr
         const result: DataTableColumns<ExclusionsTableEntry> = {
             label: {
                 header: EXCLUSIONS_COLUMN_USER,
-                cell: row => <ExclusionUserCell row={row} />,
+                cell: row => <SettingsUserCell row={row} />,
                 enableSorting: true,
                 enableHiding: false,
                 size: 280
             },
             reason: {
                 header: EXCLUSIONS_COLUMN_REASON,
-                cell: row => <MutedText muted={row.reasonMuted} text={row.reason} />,
+                cell: row => <SettingsMutedText muted={row.reasonMuted} text={row.reason} />,
                 size: 400
             },
             untilLabel: {
@@ -200,7 +75,17 @@ export const ExclusionsTable = createReactiveComponent((props: ExclusionsTablePr
             },
             userId: {
                 header: "",
-                cell: row => <ExclusionRowActions row={row} presenter={presenter} />,
+                cell: row => (
+                    <SettingsRowActions
+                        editable={true}
+                        editLabel={row.editLabel}
+                        removeLabel={row.removeLabel}
+                        editTitle={EXCLUSIONS_EDIT_TITLE}
+                        removeTitle={EXCLUSIONS_REMOVE_TITLE}
+                        onEdit={() => presenter.openEdit(row.userId)}
+                        onRemove={() => presenter.openRemove(row.userId)}
+                    />
+                ),
                 enableSorting: false,
                 enableHiding: false,
                 enableResizing: false,

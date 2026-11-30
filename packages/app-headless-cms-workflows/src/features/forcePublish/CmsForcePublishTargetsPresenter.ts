@@ -1,27 +1,14 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import type { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
-import type { ListWorkflowModelsUseCase } from "@webiny/app-workflows/editor/useCases/listWorkflowModels/abstractions.js";
+import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
+import { ListWorkflowModelsUseCase } from "@webiny/app-workflows/editor/useCases/listWorkflowModels/abstractions.js";
 import type { PickerOption } from "@webiny/app-workflows/components/picker/PickerOption.js";
-
-// Every model of the app: what `All models` writes.
-export const ALL_MODELS = "*";
+import { CmsForcePublishTargetsPresenter as Abstraction } from "./abstractions.js";
+import { ALL_MODELS } from "./abstractions.js";
+import type { CmsForcePublishTargetsMode } from "./abstractions.js";
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 250;
-
-export type CmsForcePublishTargetsMode = "all" | "pick";
-
-export interface CmsForcePublishTargetsVm {
-    mode: CmsForcePublishTargetsMode;
-    // The model search results, as picker options.
-    options: PickerOption[];
-    // The picked models with their names, for the chips.
-    selected: PickerOption[];
-    values: string[];
-    // The model list could not be loaded.
-    failed: boolean;
-}
 
 const toModelOption = (id: string, label: string): PickerOption => {
     return {
@@ -36,12 +23,7 @@ const toModelOption = (id: string, label: string): PickerOption => {
     };
 };
 
-/*
- * The model picker of the CMS force publish row: an `All models` choice that writes `["*"]`, and a
- * multi picker of the models that can have a workflow (singletons are not listed) that writes the
- * picked model ids. Each action answers the value to hand to the dialog.
- */
-export class CmsForcePublishTargetsPresenter {
+class CmsForcePublishTargetsPresenterImpl implements Abstraction.Interface {
     private mode: CmsForcePublishTargetsMode = "pick";
     private values: string[] = [];
     private models: PickerOption[] = [];
@@ -55,7 +37,7 @@ export class CmsForcePublishTargetsPresenter {
         private modelsCache: ModelsCache.Interface
     ) {
         makeAutoObservable<
-            CmsForcePublishTargetsPresenter,
+            CmsForcePublishTargetsPresenterImpl,
             | "listWorkflowModels"
             | "modelsCache"
             | "models"
@@ -72,7 +54,7 @@ export class CmsForcePublishTargetsPresenter {
         });
     }
 
-    get vm(): CmsForcePublishTargetsVm {
+    get vm(): Abstraction.ViewModel {
         return {
             mode: this.mode,
             options: this.models,
@@ -82,14 +64,13 @@ export class CmsForcePublishTargetsPresenter {
         };
     }
 
-    // Takes the row's value and loads the first page of models.
     init(value: string[]): void {
         this.sync(value);
         void this.search("");
     }
 
     // The value changed outside (a reset when the dialog changes app).
-    sync(value: string[]): void {
+    private sync(value: string[]): void {
         if (value.length === 1 && value[0] === ALL_MODELS) {
             this.mode = "all";
             this.values = [];
@@ -177,3 +158,8 @@ export class CmsForcePublishTargetsPresenter {
         return modelId;
     }
 }
+
+export const CmsForcePublishTargetsPresenter = Abstraction.createImplementation({
+    implementation: CmsForcePublishTargetsPresenterImpl,
+    dependencies: [ListWorkflowModelsUseCase, ModelsCache]
+});

@@ -2,7 +2,7 @@
 export const FORCE_PUBLISH_PAGE_TITLE = "Force publish";
 
 export const FORCE_PUBLISH_PAGE_SUB =
-    "People on this list can publish from the editor even when the review is not approved. The review is marked as overridden.";
+    "People on this list can publish from the editor even when the review is not approved. The review is then marked as force published.";
 
 export const FORCE_PUBLISH_ADD_LABEL = "Add user";
 

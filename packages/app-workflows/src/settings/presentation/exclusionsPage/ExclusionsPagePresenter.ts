@@ -1,11 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import type { WorkflowUserList } from "~/editor/domain/types.js";
-import { chunkIds } from "~/editor/presentation/editor/chunkIds.js";
-import { USER_IDS_LIMIT } from "~/editor/presentation/editor/constants.js";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
-import { SettingsErrorCode } from "~/settings/domain/SettingsErrorCode.js";
+import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ExclusionTab } from "~/settings/model/list/ExclusionTab.js";
@@ -26,25 +22,16 @@ import type { ApplySavedParams } from "./ExclusionsSource.js";
 import type { ExclusionUserName } from "./ExclusionsSource.js";
 import { buildExclusionRowVm } from "./buildExclusionRowVm.js";
 import { collectNameLookupIds } from "./collectNameLookupIds.js";
-import { mergeUserNames } from "./mergeUserNames.js";
+import { applyNameAnswers } from "~/settings/presentation/userNames/applyNameAnswers.js";
+import { isNotAuthorized } from "~/settings/presentation/userNames/isNotAuthorized.js";
+import { lookupUserNames } from "~/settings/presentation/userNames/lookupUserNames.js";
+import { toUnknownName } from "~/settings/presentation/userNames/toUnknownName.js";
 
 const TABS: ExclusionTabVm[] = [
     { id: "active", label: "Active" },
     { id: "expired", label: "Expired" },
     { id: "all", label: "All" }
 ];
-
-// A user the page has no name for yet: the row shows the raw id (R321).
-const toUnknownName = (userId: string): ExclusionUserName => {
-    return { userId, label: userId, state: "unknown", teamNames: [] };
-};
-
-const isNotAuthorized = (error: unknown): boolean => {
-    if (!(error instanceof GraphQLOperationError)) {
-        return false;
-    }
-    return error.code === SettingsErrorCode.NotAuthorized;
-};
 
 /*
  * The Reviewer exclusions page (R318, R322, R329): loads the whole list once the viewer may manage
@@ -163,19 +150,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
             this.namesFailed = false;
             return;
         }
-        const chunks = chunkIds(ids, USER_IDS_LIMIT);
-        const calls = chunks.map(chunk => {
-            // A synchronous throw of the call becomes a rejection, which allSettled catches.
-            return Promise.resolve().then(() => {
-                return this.listWorkflowUsersUseCase.execute({
-                    search: null,
-                    ids: chunk,
-                    teamIds: null,
-                    limit: null
-                });
-            });
-        });
-        const answers = await Promise.allSettled(calls);
+        const answers = await lookupUserNames(this.listWorkflowUsersUseCase, ids);
         if (token !== this.namesToken) {
             return;
         }
@@ -272,22 +247,14 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     }
 
     private applyNameAnswers(answers: PromiseSettledResult<WorkflowUserList>[]): void {
-        let names = this.names;
-        let failed = false;
-        for (const answer of answers) {
-            if (answer.status === "fulfilled") {
-                names = mergeUserNames(names, answer.value);
-                continue;
-            }
-            if (isNotAuthorized(answer.reason)) {
-                this.status = "noAccess";
-                this.dialog = null;
-                return;
-            }
-            failed = true;
+        const applied = applyNameAnswers(this.names, answers);
+        if (applied.noAccess) {
+            this.status = "noAccess";
+            this.dialog = null;
+            return;
         }
-        this.names = names;
-        this.namesFailed = failed;
+        this.names = applied.names;
+        this.namesFailed = applied.failed;
     }
 
     private applyLoaded(settings: WorkflowSettings): void {

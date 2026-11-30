@@ -5,7 +5,7 @@ import { RadioGroup } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import type { ForcePublishApp } from "@webiny/app-workflows/settings/apps/abstractions.js";
 import { WorkflowMultiPicker } from "@webiny/app-workflows/components/picker/WorkflowMultiPicker.js";
-import { CmsForcePublishFeature } from "./feature.js";
+import { CmsForcePublishTargetsPresenterFeature } from "./targetsFeature.js";
 
 const ALL = "all";
 const PICK = "pick";
@@ -19,7 +19,7 @@ export const CmsForcePublishTargets = createReactiveComponent(function CmsForceP
     props: ForcePublishApp.RendererProps
 ) {
     const { value, onChange } = props;
-    const { presenter } = useFeature(CmsForcePublishFeature);
+    const { presenter } = useFeature(CmsForcePublishTargetsPresenterFeature);
 
     useEffect(() => {
         presenter.init(value);
