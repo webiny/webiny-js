@@ -41,7 +41,11 @@ export namespace GlobalKeyValueStore {
 // KeyValueStore - Tenant-aware service
 export interface IKeyValueStore {
     get<T = unknown>(key: string): Promise<Result<T, KeyValueStoreRepository.Error>>;
-    set(key: string, value: any): Promise<Result<void, KeyValueStoreRepository.Error>>;
+    set(
+        key: string,
+        value: any,
+        options?: IKeyValueStoreSetOptions
+    ): Promise<Result<void, KeyValueStoreRepository.Error>>;
     delete(key: string): Promise<Result<void, KeyValueStoreRepository.Error>>;
 }
 

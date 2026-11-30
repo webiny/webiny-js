@@ -1,5 +1,5 @@
 import { compress, decompress } from "@webiny/utils/features/compression/legacy/gzip.js";
-import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
+import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { ProjectFileCache as Abstraction, ProjectFileContent } from "./abstractions.js";
 
 const CACHE_TTL_DAYS = 30;
@@ -9,7 +9,7 @@ interface CachedProjectContext {
 }
 
 class ProjectFileCacheImpl implements Abstraction.Interface {
-    constructor(private keyValueStore: GlobalKeyValueStore.Interface) {}
+    constructor(private keyValueStore: KeyValueStore.Interface) {}
 
     async get(
         projectId: string,
@@ -55,5 +55,5 @@ class ProjectFileCacheImpl implements Abstraction.Interface {
 
 export const ProjectFileCache = Abstraction.createImplementation({
     implementation: ProjectFileCacheImpl,
-    dependencies: [GlobalKeyValueStore]
+    dependencies: [KeyValueStore]
 });
