@@ -76,6 +76,14 @@ export const buildTargetReviewViewModel = (
     const flags = withFlags ? withFlags.flags : null;
     const display = review ? getDisplayStep(review) : null;
 
+    const reviewKind = getReviewKind(input.status, review);
+    const rules = getEditorRules({
+        status: input.status,
+        reviewKind,
+        isUnpublished: input.isUnpublished,
+        canForcePublish: input.canForcePublish
+    });
+
     const text = getReviewMessage({
         status: input.status,
         failureKind: input.failureKind,
@@ -83,14 +91,8 @@ export const buildTargetReviewViewModel = (
         flags,
         isPublished: input.isPublished,
         isUnpublished: input.isUnpublished,
+        isForcePublish: rules.isForcePublish,
         viewerTeamIds: input.viewerTeamIds
-    });
-    const reviewKind = getReviewKind(input.status, review);
-    const rules = getEditorRules({
-        status: input.status,
-        reviewKind,
-        isUnpublished: input.isUnpublished,
-        canForcePublish: input.canForcePublish
     });
 
     let actions = getReviewActions({

@@ -271,6 +271,24 @@ describe("buildTargetReviewViewModel", () => {
         );
     });
 
+    it("tells a user who can force publish that no approved review is needed", () => {
+        const vm = buildTargetReviewViewModel(input({ status: "none", canForcePublish: true }));
+        expect(vm.isForcePublish).toBe(true);
+        expect(vm.lockText).toBe("You can force publish without an approved review.");
+    });
+
+    it("drops publishing from the in-review lock text for a user who can force publish", () => {
+        const review = createReview({ steps: [createStep({ state: StepState.Awaiting })] });
+        const vm = buildTargetReviewViewModel(
+            input({
+                status: "active",
+                review: createReviewWithFlags(review),
+                canForcePublish: true
+            })
+        );
+        expect(vm.lockText).toBe("Editing and moving are locked while this revision is in review.");
+    });
+
     it("names the viewer's own teams in the pool message (QBZ-25)", () => {
         const review = createReview({
             steps: [

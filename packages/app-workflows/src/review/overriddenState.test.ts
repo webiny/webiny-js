@@ -131,6 +131,7 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
                 flags: null,
                 isPublished: true,
                 isUnpublished: false,
+                isForcePublish: false,
                 viewerTeamIds: []
             }).message,
         expected: LABEL
