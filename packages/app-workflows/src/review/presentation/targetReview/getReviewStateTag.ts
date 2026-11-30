@@ -10,6 +10,8 @@ export const getReviewStateTag = (state: ReviewStateValue): TargetReviewTag | nu
             return { label: REVIEW_STATE_LABELS[state], variant: "success-light" };
         case ReviewState.Rejected:
             return { label: REVIEW_STATE_LABELS[state], variant: "destructive" };
+        case ReviewState.Overridden:
+            return { label: REVIEW_STATE_LABELS[state], variant: "neutral-light" };
         default:
             return null;
     }

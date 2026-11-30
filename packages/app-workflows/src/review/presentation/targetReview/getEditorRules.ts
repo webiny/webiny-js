@@ -77,7 +77,7 @@ export const getEditorRules = (params: EditorRulesParams): EditorRules => {
         };
     }
 
-    if (reviewKind === "approved") {
+    if (reviewKind === "approved" || reviewKind === "overridden") {
         return {
             allowsEditing: false,
             allowsPublishing: true,

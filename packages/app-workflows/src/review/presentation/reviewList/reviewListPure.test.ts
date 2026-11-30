@@ -105,6 +105,7 @@ describe("review list pure functions", () => {
             "pool×failed",
             "pool×approved",
             "pool×rejected",
+            "pool×overridden",
             "assignedToMe×failed",
             "teamInReview×failed"
         ];
@@ -358,7 +359,8 @@ describe("review list pure functions", () => {
             "In review",
             "Failed",
             "Approved",
-            "Rejected"
+            "Rejected",
+            "Force published"
         ]);
         expect(parseReviewListScope("pool")).toBe("pool");
         expect(parseReviewListScope("all")).toBe("all");

@@ -21,6 +21,9 @@ const toReviewKind = (reviewState: ReviewStateValue | null): TargetReviewKind =>
     if (reviewState === ReviewState.Approved) {
         return "approved";
     }
+    if (reviewState === ReviewState.Overridden) {
+        return "overridden";
+    }
     if (reviewState === ReviewState.Rejected) {
         return "rejected";
     }

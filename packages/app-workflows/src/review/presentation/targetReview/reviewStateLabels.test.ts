@@ -11,7 +11,8 @@ describe("REVIEW_STATE_LABELS", () => {
             [ReviewState.InProgress]: "In progress",
             [ReviewState.Approved]: "Approved",
             [ReviewState.Rejected]: "Rejected",
-            [ReviewState.Cancelled]: "Cancelled"
+            [ReviewState.Cancelled]: "Cancelled",
+            [ReviewState.Overridden]: "Force published"
         });
     });
 

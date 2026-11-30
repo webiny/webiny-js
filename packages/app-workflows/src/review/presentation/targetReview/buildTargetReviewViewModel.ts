@@ -46,7 +46,7 @@ const getTile = (input: TargetReviewViewModelInput): TargetReviewTile => {
     }
 
     const review = input.review.review;
-    if (review.state === ReviewState.Approved) {
+    if (review.state === ReviewState.Approved || review.state === ReviewState.Overridden) {
         return "check_circle";
     }
     if (review.state === ReviewState.Rejected) {

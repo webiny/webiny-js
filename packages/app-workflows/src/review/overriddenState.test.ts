@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+import { ReviewState } from "~/review/domain/ReviewState.js";
+import type { ReviewStateValue } from "~/review/domain/ReviewState.js";
+import { StepState } from "~/review/domain/StepState.js";
+import { isEmptyReviewListFilter } from "~/review/domain/isEmptyReviewListFilter.js";
+import { isReviewSelectable } from "~/review/domain/isReviewSelectable.js";
+import { toSystemWorkflow } from "~/review/domain/toSystemWorkflow.js";
+import { getDisplayStep } from "~/review/presentation/targetReview/getDisplayStep.js";
+import { getEditorRules } from "~/review/presentation/targetReview/getEditorRules.js";
+import { getReviewKind } from "~/review/presentation/targetReview/getReviewKind.js";
+import { getReviewMessage } from "~/review/presentation/targetReview/getReviewMessage.js";
+import { getReviewStateTag } from "~/review/presentation/targetReview/getReviewStateTag.js";
+import { getStepStateTag } from "~/review/presentation/targetReview/getStepStateTag.js";
+import { REVIEW_STATE_LABELS } from "~/review/presentation/targetReview/reviewStateLabels.js";
+import { buildTargetReviewViewModel } from "~/review/presentation/targetReview/buildTargetReviewViewModel.js";
+import { getRowPublishDisabledReason } from "~/review/presentation/listActions/getRowPublishDisabledReason.js";
+import { REVIEW_LIST_STATES } from "~/review/presentation/reviewList/reviewListStates.js";
+import { isFilteredReviewList } from "~/review/presentation/reviewList/isFilteredReviewList.js";
+import { getListReviewStateLabel } from "~/review/presentation/reviewList/getListReviewStateLabel.js";
+import { getAttempts } from "~/review/presentation/reviewDetails/getAttempts.js";
+import { getExpandedStepId } from "~/review/presentation/reviewDetails/getExpandedStepId.js";
+import { createReview, createReviewWithFlags } from "~/review/testing/reviewFixtures.js";
+import { createStep } from "~/review/testing/createStep.js";
+
+const LABEL = "Force published";
+
+const review = createReview({
+    state: "overridden" as ReviewStateValue,
+    currentStepId: "legal",
+    currentStepState: "overridden" as never,
+    steps: [
+        createStep({
+            id: "legal",
+            title: "Legal",
+            state: "overridden" as never,
+            type: "ai",
+            startedOn: "2026-10-16T08:00:00.000Z",
+            finishedOn: "2026-10-16T08:05:00.000Z"
+        }),
+        createStep({ id: "later", title: "Later", state: StepState.Pending })
+    ]
+});
+
+interface OverriddenRow {
+    site: string;
+    actual: () => unknown;
+    expected: unknown;
+}
+
+const OVERRIDDEN_ROWS: OverriddenRow[] = [
+    {
+        site: "REVIEW_STATE_LABELS",
+        actual: () => REVIEW_STATE_LABELS[ReviewState.Overridden],
+        expected: LABEL
+    },
+    {
+        site: "getListReviewStateLabel",
+        actual: () => getListReviewStateLabel(ReviewState.Overridden),
+        expected: LABEL
+    },
+    {
+        site: "getReviewStateTag",
+        actual: () => getReviewStateTag(ReviewState.Overridden),
+        expected: { label: LABEL, variant: "neutral-light" }
+    },
+    {
+        site: "getStepStateTag",
+        actual: () => getStepStateTag(StepState.Overridden),
+        expected: { label: LABEL, variant: "neutral-light" }
+    },
+    {
+        site: "getReviewKind",
+        actual: () => getReviewKind("active", review),
+        expected: "overridden"
+    },
+    {
+        site: "getEditorRules",
+        actual: () => {
+            const rules = getEditorRules({
+                status: "active",
+                reviewKind: "overridden",
+                isUnpublished: false
+            });
+            return { publish: rules.allowsPublishing, edit: rules.allowsEditing };
+        },
+        expected: { publish: true, edit: false }
+    },
+    {
+        site: "getRowPublishDisabledReason",
+        actual: () =>
+            getRowPublishDisabledReason({
+                workflowStatus: "bound",
+                reviewState: ReviewState.Overridden,
+                isUnpublished: false
+            }),
+        expected: null
+    },
+    {
+        site: "isReviewSelectable",
+        actual: () => isReviewSelectable(ReviewState.Overridden),
+        expected: true
+    },
+    {
+        site: "REVIEW_LIST_STATES",
+        actual: () => REVIEW_LIST_STATES.at(-1),
+        expected: { value: "overridden", label: LABEL }
+    },
+    {
+        site: "isEmptyReviewListFilter",
+        actual: () => isEmptyReviewListFilter("pool", "overridden"),
+        expected: true
+    },
+    {
+        site: "isFilteredReviewList",
+        actual: () => isFilteredReviewList(false, "overridden"),
+        expected: true
+    },
+    {
+        site: "getAttempts",
+        actual: () => getAttempts(review.steps[0], false)[0].outcome,
+        expected: LABEL
+    },
+    {
+        site: "getReviewMessage",
+        actual: () =>
+            getReviewMessage({
+                status: "active",
+                failureKind: null,
+                review,
+                flags: null,
+                isPublished: true,
+                isUnpublished: false,
+                viewerTeamIds: []
+            }).message,
+        expected: LABEL
+    },
+    {
+        site: "buildTargetReviewViewModel tile",
+        actual: () =>
+            buildTargetReviewViewModel({
+                status: "active",
+                failureKind: null,
+                review: createReviewWithFlags(review),
+                canRequest: false,
+                isPublished: true,
+                isUnpublished: false,
+                viewerTeamIds: [],
+                targetTitle: "Page",
+                namespace: "cms.article",
+                targetRevisionId: "entry-1#0001",
+                busy: false,
+                openAction: null,
+                contentNotice: null,
+                requestBlockReason: null
+            }).tile,
+        expected: "check_circle"
+    },
+    {
+        site: "toSystemWorkflow",
+        actual: () => {
+            const value = toSystemWorkflow(review);
+            return { reviewState: value?.reviewState, stepState: value?.stepState };
+        },
+        expected: { reviewState: "overridden", stepState: "overridden" }
+    },
+    {
+        site: "getDisplayStep",
+        actual: () => getDisplayStep(review)?.step.id,
+        expected: "legal"
+    },
+    {
+        site: "getExpandedStepId",
+        actual: () => getExpandedStepId(review.steps),
+        expected: "legal"
+    }
+];
+
+describe("overridden review state", () => {
+    it.each(OVERRIDDEN_ROWS)("$site", ({ actual, expected }) => {
+        expect(actual()).toEqual(expected);
+    });
+});

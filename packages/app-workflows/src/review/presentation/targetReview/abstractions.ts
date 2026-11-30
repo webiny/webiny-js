@@ -8,7 +8,7 @@ export type TargetReviewStatus = "loading" | "failed" | "noWorkflow" | "none" | 
 export type TargetReviewFailureKind = "noAccess" | "error";
 
 // What the review is, once the status is `active` or `none` (cancelled reads as none, D75).
-export type TargetReviewKind = "none" | "inProgress" | "approved" | "rejected";
+export type TargetReviewKind = "none" | "inProgress" | "approved" | "rejected" | "overridden";
 
 export type TargetReviewActionKind =
     | "request"

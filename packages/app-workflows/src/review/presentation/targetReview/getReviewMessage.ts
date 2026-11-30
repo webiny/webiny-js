@@ -6,6 +6,7 @@ import { StepState } from "~/review/domain/StepState.js";
 import type { TargetReviewFailureKind } from "./abstractions.js";
 import type { TargetReviewStatus } from "./abstractions.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
+import { REVIEW_STATE_LABELS } from "./reviewStateLabels.js";
 import { getDisplayStep } from "./getDisplayStep.js";
 import { getRejectionText } from "./getRejectionText.js";
 import { getStepOwnerLabel } from "./getStepOwnerLabel.js";
@@ -43,6 +44,9 @@ const LOCK_IN_REVIEW =
     "Editing, publishing and moving are locked while this revision is in review.";
 
 const LOCK_APPROVED =
+    "Editing is locked. To make changes, create a new revision; it needs a new review.";
+
+const LOCK_OVERRIDDEN =
     "Editing is locked. To make changes, create a new revision; it needs a new review.";
 
 const LOCK_REJECTED =
@@ -144,6 +148,10 @@ export const getReviewMessage = (params: ReviewMessageParams): ReviewMessage => 
             };
         }
         return { message: "Every step approved. Ready to publish.", lockText: lockApproved };
+    }
+
+    if (review.state === ReviewState.Overridden) {
+        return { message: REVIEW_STATE_LABELS[ReviewState.Overridden], lockText: LOCK_OVERRIDDEN };
     }
 
     if (review.state === ReviewState.Rejected) {
