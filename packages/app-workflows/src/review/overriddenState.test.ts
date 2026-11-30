@@ -134,7 +134,30 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
                 isForcePublish: false,
                 viewerTeamIds: []
             }).message,
-        expected: LABEL
+        expected: "Published without an approved review."
+    },
+    {
+        site: "getReviewMessage names who force published",
+        actual: () =>
+            getReviewMessage({
+                status: "active",
+                failureKind: null,
+                review: createReview({
+                    ...review,
+                    overriddenBy: {
+                        type: "user",
+                        id: "u1",
+                        displayName: "Ana Anić",
+                        identityType: null
+                    }
+                }),
+                flags: null,
+                isPublished: true,
+                isUnpublished: false,
+                isForcePublish: false,
+                viewerTeamIds: []
+            }).message,
+        expected: "Published by Ana Anić without an approved review."
     },
     {
         site: "buildTargetReviewViewModel tile",

@@ -6,7 +6,6 @@ import { StepState } from "~/review/domain/StepState.js";
 import type { TargetReviewFailureKind } from "./abstractions.js";
 import type { TargetReviewStatus } from "./abstractions.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
-import { REVIEW_STATE_LABELS } from "./reviewStateLabels.js";
 import { getDisplayStep } from "./getDisplayStep.js";
 import { getRejectionText } from "./getRejectionText.js";
 import { getStepOwnerLabel } from "./getStepOwnerLabel.js";
@@ -176,7 +175,13 @@ export const getReviewMessage = (params: ReviewMessageParams): ReviewMessage => 
     }
 
     if (review.state === ReviewState.Overridden) {
-        return { message: REVIEW_STATE_LABELS[ReviewState.Overridden], lockText: LOCK_OVERRIDDEN };
+        // The state tag already reads "Force published", so the message says who and what.
+        const name = review.overriddenBy ? review.overriddenBy.displayName.trim() : "";
+        let message = "Published without an approved review.";
+        if (name !== "") {
+            message = `Published by ${name} without an approved review.`;
+        }
+        return { message, lockText: LOCK_OVERRIDDEN };
     }
 
     if (review.state === ReviewState.Rejected) {
