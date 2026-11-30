@@ -18,8 +18,10 @@ immediately even when its review is not approved. The open review is closed as `
 - Each row names one user, one app and the targets in that app (specific models, or all).
 - The stored settings and the shared workflows packages know nothing about apps or models. Each app
   (CMS workflows, WB workflows) provides its own picker and its own target names.
-- Force publish is an **immediate** publish: editor Publish, Save & Publish, republish of an
-  unpublished revision, the row Publish in lists, and bulk publish.
+- Force publish happens **in the editor only**: open the entry (CMS entry editor) or page (WB page
+  editor) and publish it, whether it is under review or has no review yet. Publish and Save & Publish
+  (clean draft) in the editor; republish of an unpublished revision through the same editor flow.
+- Lists are unchanged: row Publish and bulk publish keep refusing blocked entries, for everyone.
 - Force publishing closes the active review of the published revision with a new state, `overridden`,
   recording who published and when.
 
@@ -55,7 +57,7 @@ immediately even when its review is not approved. The open review is closed as `
 | 5 | Approach A: the shared publish rule allows listed users; it is not a separate operation. |
 | 6 | Force publish closes the active review as `overridden` (not left open). |
 | 7 | Scheduled publish is excluded: it keeps requiring an approved review (or an overridden one, decision 11). |
-| 8 | Bulk publish is included. |
+| 8 | Force publish is in the editor only. Lists (row Publish, bulk publish) stay as today. (Revised: bulk was first included, then dropped to cut scope.) |
 | 9 | Force publish never saves. Locked revisions stay locked; only the publish is forced. |
 | 10 | Website Builder in the picker means pages. There is nothing else under WB to pick for now. |
 | 11 | An `overridden` review stays active and counts like `approved`: it stays in Content Reviews and dashboard lists, and anyone may republish that revision. |
@@ -65,8 +67,9 @@ immediately even when its review is not approved. The open review is closed as `
 
 **A. The publish rule allows listed users (picked).** `ApprovedReviewPublishRule` allows the publish
 when the current user has a row covering the target. A hook after publishing closes the review as
-`overridden`. Every immediate publish path goes through that rule, so editor, list row, bulk and API
-are covered at once. Trade-off: no confirmation on API or bulk paths beyond what their UI shows.
+`overridden`. Every immediate publish path goes through that rule. The admin exposes it only in the
+editors (decision 8); anything else a listed user calls through the API also passes. Trade-off: no
+confirmation on API calls.
 
 **B. A separate force publish operation (rejected).** A new mutation per app that closes the review and
 publishes past the rule. Normal publish stays blocked for listed users. Rejected: new operations and
@@ -157,13 +160,9 @@ New behaviour:
   - This refines D221: "scheduling a publish is allowed exactly when publishing now is" no longer holds
     for listed users, who can publish now but not schedule. The comment in
     `ApprovedReviewPublishRule/abstractions.ts:29-30` must be updated.
-- Bulk publish:
-  - CMS: `PublishEntriesBulkAction` calls `PublishEntryUseCase` per entry and gets the override without
-    changes (decision 8). It runs as a background task under the identity that started it; the plan
-    must confirm that identity is the listed user.
-  - WB: bulk publish runs client side, one page publish per page
-    (`app-website-builder/src/presentation/pages/bulkActions/BulkPublishPresenter.ts:25`), so each call
-    goes through the page publish hook as an immediate publish.
+- Bulk publish: no server change. The admin bulk UI stays blocked for blocked rows (decision 8). The
+  CMS bulk task publishes per entry through `PublishEntryUseCase`, so a listed user starting it through
+  the API would get the override; accepted, like any other API call.
 - AI and automation: step tasks run as the requester (D87). A tool such as `PublishEntryTool` publishing
   under a listed requester gets the override, the same as the API path. Accepted (my call).
 - The rule stays the single place deciding; hooks keep calling it as they do now
@@ -329,8 +328,9 @@ gains the override:
   with no confirmation.
 - Scheduling gets its own flag, `allowsScheduling = allowsPublishing && !isForcePublish`, so a listed
   user never sees Schedule on a blocked entry (decision 7).
-- The list rules (`getRowPublishDisabledReason.ts`, `getSelectionPublishDisabledReason.ts`) gain the
-  same override.
+- The list rules (`getRowPublishDisabledReason.ts`, `getSelectionPublishDisabledReason.ts`,
+  `isReviewSelectable.ts`) do **not** change (decision 8). They only need to treat `overridden` like
+  `approved` (section 4 consumers).
 
 **CMS.**
 
@@ -342,19 +342,14 @@ gains the override:
   (`saveRevision` already allows a clean draft when `allowsPublishing` is true,
   `CmsEntryFormPresenterReviewDecorator.ts:149-155`, and that stays); with unsaved changes it stops at
   the save (decision 9).
-- Lists: row Publish (`PublishGate`) and bulk publish (`BulkPublishGate`) are enabled for listed users.
-  The bulk confirmation states how many selected entries will be force published. With select-all over
-  more rows than are loaded, the count is unknown, so it uses a generic text: "Entries that are not
-  approved will be force published and their reviews marked as force published." (My call.)
-- Schedule gates read `allowsScheduling`: `CmsEntryReviewScheduleMenuItem.tsx`,
-  `CmsReviewScheduleEntryAction.tsx`.
+- The editor's schedule gate reads `allowsScheduling`: `CmsEntryReviewScheduleMenuItem.tsx`.
 
 **Website Builder.**
 
-- Page editor (`PageReviewPublishButton`): same as the CMS editor, with the confirmation.
-- Lists: `PagePublishGate`, `PageBulkPublishGate`, `usePageRowPublishDisabledReason.ts`,
-  `PageListReviewGatedActions.tsx` get the same override and bulk confirmation as CMS.
-- Schedule gates read `allowsScheduling`: `PageScheduleDecorator.tsx`, `PageScheduleGate.tsx`.
+- Page editor (`PageReviewPublishButton`): same as the CMS editor, with the confirmation. The base WB
+  publish dialog cannot be decorated (unlike CMS `PublishEntryConfirmDialog`), so force publish uses
+  its own confirmation and then the normal page publish; that path has no revision description field.
+- The editor's schedule gate reads `allowsScheduling`: `PageScheduleDecorator.tsx`.
 
 The server stays the authority: if the UI and server disagree, the server's `ReviewPublishBlockedError`
 is shown as today.
@@ -392,11 +387,11 @@ is shown as today.
   (finished), My requests and All; a revision with no review is
   published and no review is created; marking failure is logged and the publish still succeeds.
 - Published record carries `reviewState: overridden` on DDB, DDB+OS and SQL, in lists too.
-- Bulk publish of blocked entries by a listed user publishes and marks each review (CMS task, WB client).
+- Lists unchanged: row Publish and bulk publish still blocked for a listed user on a blocked entry.
 - Settings: validation rules, save requires `editor`, records without the field read as `[]`, saving
   one list never changes the other.
 - Admin: settings section and dialog presenters; `getEditorRules` with `isForcePublish` and
-  `allowsScheduling`; list rules; CMS and WB renderers; every `ReviewState` consumer listed in section 4.
+  `allowsScheduling`; list rules unchanged except `overridden`; CMS and WB renderers; every `ReviewState` consumer listed in section 4.
 
 ## Left to the builder
 
@@ -414,8 +409,8 @@ is shown as today.
 - A rejected review is moved to `overridden` too.
 - Marking failure after publish is logged; the publish still succeeds; no repair path.
 - An overridden review keeps the interrupted step as current, with step state `overridden`.
-- Confirmation before force publishing in the editors; count in the bulk confirmation, generic text
-  for select-all.
+- Confirmation before force publishing in the editors.
+- WB force publish uses its own confirmation, without the revision description field.
 - A "Force published" filter value in Content Reviews.
 - No new notification type when a review is overridden.
 - State label "Force published"; tag tone goes to the designer.
