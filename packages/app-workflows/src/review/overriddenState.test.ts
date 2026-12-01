@@ -61,12 +61,12 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
     {
         site: "getReviewStateTag",
         actual: () => getReviewStateTag(ReviewState.Overridden),
-        expected: { label: LABEL, variant: "neutral-light" }
+        expected: { label: LABEL, variant: "warning-light" }
     },
     {
         site: "getStepStateTag",
         actual: () => getStepStateTag(StepState.Overridden),
-        expected: { label: LABEL, variant: "neutral-light" }
+        expected: { label: LABEL, variant: "warning-light" }
     },
     {
         site: "getReviewKind",

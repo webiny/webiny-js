@@ -25,7 +25,7 @@ export const getStepStateTag = (state: StepStateValue, running = false): TargetR
         case StepState.Failed:
             return { label: "Failed", variant: "destructive-light", icon: "sync_problem" };
         case StepState.Overridden:
-            return { label: "Force published", variant: "neutral-light" };
+            return { label: "Force published", variant: "warning-light" };
         default:
             return { label: "Pending", variant: "neutral-base-outline" };
     }
