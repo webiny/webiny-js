@@ -102,7 +102,7 @@ export const buildTargetReviewViewModel = (
         requestBlockReason: null
     });
     if (input.status === "none") {
-        // A published revision with no review was published before the workflow existed: the
+        // A published revision with no review (legacy or force published): the
         // bar tells the viewer to create a new revision, so it offers no review of this one.
         const canRequest = input.canRequest && !input.isPublished;
         actions = getReviewActions({

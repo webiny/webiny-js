@@ -106,11 +106,10 @@ describe("getReviewMessage", () => {
         expect(getReviewMessage(params({ review })).lockText).toBe(LOCK_IN_REVIEW);
     });
 
-    it("explains a revision published before the workflow existed", () => {
+    it("explains a revision published without a review", () => {
         expect(getReviewMessage(params({ status: "none", isPublished: true }))).toEqual({
-            message: "This content needs review before publishing (applies to new revisions)",
-            lockText:
-                "This revision was published before the workflow existed. Create a new revision to change it."
+            message: "This revision was published without a review.",
+            lockText: "Create a new revision to change it."
         });
     });
 

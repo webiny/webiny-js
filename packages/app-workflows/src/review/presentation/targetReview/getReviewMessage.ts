@@ -41,9 +41,8 @@ const NO_REVIEW_FORCE_PUBLISH: ReviewMessage = {
 };
 
 const LEGACY_PUBLISHED: ReviewMessage = {
-    message: "This content needs review before publishing (applies to new revisions)",
-    lockText:
-        "This revision was published before the workflow existed. Create a new revision to change it."
+    message: "This revision was published without a review.",
+    lockText: "Create a new revision to change it."
 };
 
 const LOCK_IN_REVIEW =

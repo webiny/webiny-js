@@ -66,15 +66,11 @@ describe("buildTargetReviewViewModel", () => {
         expect(vm.allowsEditing).toBe(false);
     });
 
-    it("offers no Request review on a published revision with no review (legacy)", () => {
+    it("offers no Request review on a published revision with no review", () => {
         const vm = buildTargetReviewViewModel(input({ status: "none", isPublished: true }));
         expect(vm.actions.map(action => action.kind)).not.toContain("request");
-        expect(vm.message).toBe(
-            "This content needs review before publishing (applies to new revisions)"
-        );
-        expect(vm.lockText).toBe(
-            "This revision was published before the workflow existed. Create a new revision to change it."
-        );
+        expect(vm.message).toBe("This revision was published without a review.");
+        expect(vm.lockText).toBe("Create a new revision to change it.");
     });
 
     it("still offers Request review on an unpublished draft with no review", () => {
