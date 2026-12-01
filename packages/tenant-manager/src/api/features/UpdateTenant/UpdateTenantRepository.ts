@@ -1,20 +1,19 @@
 import { Tenant, TenantDto, TenantValues } from "~/shared/Tenant.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
-import { TenantNotFoundError, TenantPersistenceError } from "../../domain/errors.js";
+import { TenantPersistenceError } from "../../domain/errors.js";
 import {
     UpdateTenantRepository as RepositoryAbstraction,
     UpdateTenantInput
 } from "./abstractions.js";
 import { Result } from "@webiny/feature/api";
 import { EntryId } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
-import { GetEntryUseCase } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/exports/api/cms/model";
 
+/** Updates the tenant's entry in the CMS of the scope it's resolved in. */
 class UpdateTenantRepository implements RepositoryAbstraction.Interface {
     constructor(
         private getModelUseCase: GetModelUseCase.Interface,
-        private getEntryUseCase: GetEntryUseCase.Interface,
         private updateEntryUseCase: UpdateEntryUseCase.Interface
     ) {}
 
@@ -24,6 +23,8 @@ class UpdateTenantRepository implements RepositoryAbstraction.Interface {
     ): Promise<Result<Tenant, RepositoryAbstraction.Error>> {
         try {
             const entryId = EntryId.from(id);
+            /* The parent is set when the entry is created (see KeepTenantParentOnEntryBeforeUpdate). */
+            const { parent: _parent, ...values } = input;
 
             // Get the tenant model
             const modelResult = await this.getModelUseCase.execute(TENANT_MODEL_ID);
@@ -35,24 +36,11 @@ class UpdateTenantRepository implements RepositoryAbstraction.Interface {
                 );
             }
 
-            // Get the current tenant entry to verify it exists
-            const getEntryResult = await this.getEntryUseCase.execute<TenantValues>(
-                modelResult.value,
-                {
-                    where: { entryId: entryId.id, latest: true }
-                }
-            );
-
-            if (getEntryResult.isFail()) {
-                return Result.fail(new TenantNotFoundError(id));
-            }
-
+            /* The use case has read the entry (for the access check): it exists. */
             const updateResult = await this.updateEntryUseCase.execute(
                 modelResult.value,
                 entryId.toString(),
-                {
-                    values: input
-                }
+                { values }
             );
 
             if (updateResult.isFail()) {
@@ -75,5 +63,5 @@ class UpdateTenantRepository implements RepositoryAbstraction.Interface {
 
 export default RepositoryAbstraction.createImplementation({
     implementation: UpdateTenantRepository,
-    dependencies: [GetModelUseCase, GetEntryUseCase, UpdateEntryUseCase]
+    dependencies: [GetModelUseCase, UpdateEntryUseCase]
 });

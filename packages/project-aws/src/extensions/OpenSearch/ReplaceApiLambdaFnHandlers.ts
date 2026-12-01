@@ -3,20 +3,25 @@ import fs from "fs";
 import {
     BuildAppWorkspaceService,
     GetApp,
+    GetProjectConfigService,
     LoggerService
 } from "@webiny/project/abstractions/index.js";
 import { getTemplatesFolderPath } from "~/utils/index.js";
+import { hasTenantStorages } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 
 class ReplaceApiLambdaFnHandlerDecorator implements BuildAppWorkspaceService.Interface {
     constructor(
         private getApp: GetApp.Interface,
+        private getProjectConfigService: GetProjectConfigService.Interface,
         private logger: LoggerService.Interface,
         private decoratee: BuildAppWorkspaceService.Interface
     ) {}
 
     async execute(appName: GetApp.AppName, options: BuildAppWorkspaceService.Options = {}) {
         const result = await this.decoratee.execute(appName, options);
-        if (appName === "api") {
+        // With tenant storages, `ApplyTenantStoragesApiEntry` puts the entry with them in place.
+        const projectConfig = await this.getProjectConfigService.execute();
+        if (appName === "api" && !hasTenantStorages(projectConfig)) {
             const templatesFolderPath = getTemplatesFolderPath();
 
             const app = this.getApp.execute("api");
@@ -43,5 +48,5 @@ class ReplaceApiLambdaFnHandlerDecorator implements BuildAppWorkspaceService.Int
 
 export const ReplaceApiLambdaFnHandlers = BuildAppWorkspaceService.createDecorator({
     decorator: ReplaceApiLambdaFnHandlerDecorator,
-    dependencies: [GetApp, LoggerService]
+    dependencies: [GetApp, GetProjectConfigService, LoggerService]
 });

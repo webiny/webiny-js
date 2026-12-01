@@ -1,11 +1,24 @@
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
+import { RootTenantId, TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantModelExtension } from "./TenantModelExtension.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 
+/**
+ * The Tenant model exists only in root's scope: every tenant's entry lives in root's CMS, whichever
+ * tenant created it. Other tenants manage theirs through the Tenant Manager GraphQL, which runs on
+ * root; in their own CMS the model would always be empty.
+ */
 class TenantModelFactory implements ModelFactory.Interface {
-    constructor(private extensions: TenantModelExtension.Interface[]) {}
+    constructor(
+        private tenantContext: TenantContext.Interface,
+        private extensions: TenantModelExtension.Interface[]
+    ) {}
 
     async execute(builder: ModelFactory.Builder) {
+        if (!RootTenantId.isRoot(this.tenantContext.getTenant().id)) {
+            return [];
+        }
+
         const model = builder
             .public({
                 modelId: TENANT_MODEL_ID,
@@ -60,6 +73,10 @@ class TenantModelFactory implements ModelFactory.Interface {
                     .label("Is installed?")
                     .renderer("hidden")
                     .defaultValue(false),
+                // The tenant that created this one: set once, when the entry is created.
+                parent: fields.text().label("Parent").renderer("hidden"),
+                // The tenant's path (see `TenantPath`): set once, when the entry is created.
+                path: fields.text().label("Path").renderer("hidden"),
                 extensions: fields.object().renderer("passthrough")
             }))
             .layout([["name"], ["logo"], ["description"], ["extensions"]]);
@@ -79,5 +96,5 @@ class TenantModelFactory implements ModelFactory.Interface {
 
 export default ModelFactory.createImplementation({
     implementation: TenantModelFactory,
-    dependencies: [[TenantModelExtension, { multiple: true }]]
+    dependencies: [TenantContext, [TenantModelExtension, { multiple: true }]]
 });

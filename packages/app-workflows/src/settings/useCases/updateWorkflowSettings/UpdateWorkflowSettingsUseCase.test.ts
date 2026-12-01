@@ -5,6 +5,7 @@ import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
+import type { WorkflowSettingsUpdate } from "~/settings/domain/types.js";
 import { WorkflowSettingsGateway } from "~/settings/gateway/abstractions.js";
 import type { WorkflowSettingsDto } from "~/settings/gateway/dto.js";
 import { WorkflowSettingsRepository } from "~/settings/repository/WorkflowSettingsRepository.js";
@@ -15,7 +16,8 @@ import { UpdateWorkflowSettingsUseCase as UseCaseAbstraction } from "./abstracti
 import { UpdateWorkflowSettingsUseCase } from "./UpdateWorkflowSettingsUseCase.js";
 
 const SAVED: WorkflowSettings = {
-    exclusions: [createExclusion({ userId: "user-1", reason: "On leave" })]
+    exclusions: [createExclusion({ userId: "user-1", reason: "On leave" })],
+    publishingOverrides: []
 };
 
 describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
@@ -32,7 +34,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
     });
 
     it("sends exactly the given list, nulls kept, and returns the saved record mapped (R318, A108)", async () => {
-        const settings: WorkflowSettings = {
+        const settings: WorkflowSettingsUpdate = {
             exclusions: [
                 createExclusion({ userId: "user-1", reason: "On leave" }),
                 createExclusion({ userId: "user-2", endsOn: "2020-01-01T00:00:00.000Z" })
@@ -56,7 +58,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
             ]
         });
         expect(gateway.getSettings).not.toHaveBeenCalled();
-        expect(result).toEqual(settings);
+        expect(result).toEqual({ ...settings, publishingOverrides: [] });
         expect(result).not.toBe(settings);
     });
 
@@ -66,7 +68,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         const result = await useCase.execute({ exclusions: [] });
 
         expect(gateway.updateSettings).toHaveBeenCalledWith({ exclusions: [] });
-        expect(result).toEqual({ exclusions: [] });
+        expect(result).toEqual({ exclusions: [], publishingOverrides: [] });
     });
 
     it("lets a validation error of a save pass with its code, message and data", async () => {
@@ -92,5 +94,23 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         gateway.updateSettings.mockRejectedValue(failure);
 
         await expect(useCase.execute(SAVED)).rejects.toBe(failure);
+    });
+
+    it("sends only publishingOverrides when only they are given, and maps them back", async () => {
+        gateway.updateSettings.mockResolvedValue({
+            exclusions: [],
+            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
+        });
+
+        const result = await useCase.execute({
+            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
+        });
+
+        expect(gateway.updateSettings).toHaveBeenCalledWith({
+            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
+        });
+        expect(result.publishingOverrides).toEqual([
+            { userId: "user-1", app: "cms", targets: ["*"] }
+        ]);
     });
 });

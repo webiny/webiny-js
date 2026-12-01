@@ -6,7 +6,7 @@ import { DisableTenantFeature } from "./features/DisableTenant/feature.js";
 import { EnableTenantFeature } from "./features/EnableTenant/feature.js";
 import { GetTenantByIdFeature } from "./features/GetTenantById/feature.js";
 import { GetCurrentTenantFeature } from "./features/GetCurrentTenant/feature.js";
-import { ListTenantsFeature } from "./features/ListTenants/feature.js";
+import { ListSwitcherTenantsFeature } from "./features/ListSwitcherTenants/feature.js";
 import { UpdateTenantFeature } from "./features/UpdateTenant/feature.js";
 import { DeleteTenantOnEntryDeleteFeature } from "./features/DeleteTenantOnEntryDelete/feature.js";
 import { SyncTenantOnEntryUpdateFeature } from "./features/SyncTenantOnEntryUpdate/feature.js";
@@ -17,8 +17,14 @@ import CreateTenantSchema from "./graphql/CreateTenantSchema.js";
 import DisableTenantSchema from "./graphql/DisableTenantSchema.js";
 import EnableTenantSchema from "./graphql/EnableTenantSchema.js";
 import GetCurrentTenantSchema from "./graphql/GetCurrentTenantSchema.js";
-import ListTenantsSchema from "./graphql/ListTenantsSchema.js";
+import ListSwitcherTenantsSchema from "./graphql/ListSwitcherTenantsSchema.js";
 import { AddCmsPermissionsFeature } from "~/api/features/AddCmsPermissions/feature.js";
+import { GetTenantModelFeature } from "./features/GetTenantModel/feature.js";
+import { TenantParentFeature } from "./features/TenantParent/feature.js";
+import { ListTenantsFeature } from "./features/ListTenants/feature.js";
+import { DeleteTenantEntryFeature } from "./features/DeleteTenantEntry/feature.js";
+import ManageTenantsSchema from "./graphql/ManageTenantsSchema.js";
+import { TenantStorageFeature } from "./features/TenantStorage/feature.js";
 
 export const Extension = createFeature({
     name: "TenantManagement",
@@ -31,7 +37,8 @@ export const Extension = createFeature({
         container.register(DisableTenantSchema);
         container.register(EnableTenantSchema);
         container.register(GetCurrentTenantSchema);
-        container.register(ListTenantsSchema);
+        container.register(ListSwitcherTenantsSchema);
+        container.register(ManageTenantsSchema);
 
         // Features
         CreateAndInstallTenantFeature.register(container);
@@ -40,12 +47,17 @@ export const Extension = createFeature({
         EnableTenantFeature.register(container);
         GetTenantByIdFeature.register(container);
         GetCurrentTenantFeature.register(container);
-        ListTenantsFeature.register(container);
+        ListSwitcherTenantsFeature.register(container);
         UpdateTenantFeature.register(container);
         TenantAccessFeature.register(container);
         DeleteTenantFeature.register(container);
         DeleteTenantOnEntryDeleteFeature.register(container);
         SyncTenantOnEntryUpdateFeature.register(container);
         AddCmsPermissionsFeature.register(container);
+        GetTenantModelFeature.register(container);
+        TenantParentFeature.register(container);
+        ListTenantsFeature.register(container);
+        DeleteTenantEntryFeature.register(container);
+        TenantStorageFeature.register(container);
     }
 });

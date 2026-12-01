@@ -1,12 +1,14 @@
 import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import type { WorkflowPublishingOverride } from "@webiny/api-workflows/domain/settings/types.js";
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
 import { RequestReviewUseCase } from "@webiny/api-workflows/features/review/RequestReview/index.js";
 import { StartReviewStepUseCase } from "@webiny/api-workflows/features/review/StartReviewStep/index.js";
 import { ApproveReviewStepUseCase } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
 import { RejectReviewStepUseCase } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
 import { CancelReviewUseCase } from "@webiny/api-workflows/features/review/CancelReview/index.js";
+import { SaveWorkflowSettingsUseCase } from "@webiny/api-workflows/features/settings/SaveWorkflowSettings/index.js";
 import { AUTHOR_NAMESPACE, expectOk, getAuthorModel } from "./entries.js";
 import { REQUESTER, REVIEW_TEAM, REVIEWER, toActor } from "./identities.js";
 
@@ -96,5 +98,17 @@ export const readEntry = async (context: CmsContext, revisionId: string): Promis
     const model = await getAuthorModel(context);
     return expectOk(
         await context.container.resolve(GetRevisionByIdUseCase).execute(model, revisionId)
+    );
+};
+
+/** Saves the tenant's force publish list through the engine (no `editor` check). */
+export const savePublishingOverrides = async (
+    context: CmsContext,
+    rows: WorkflowPublishingOverride[]
+): Promise<void> => {
+    expectOk(
+        await context.container
+            .resolve(SaveWorkflowSettingsUseCase)
+            .execute({ publishingOverrides: rows })
     );
 };

@@ -19,6 +19,8 @@ export interface ReviewMessageParams {
     flags: ReviewViewerFlags | null;
     isPublished: boolean;
     isUnpublished: boolean;
+    // The viewer may publish this review by force, so the bar does not say publishing is locked.
+    isForcePublish: boolean;
     // The ids of the viewer's own teams (`Identity.teams`), for the QBZ-25 wording (R232, R247).
     viewerTeamIds: string[];
 }
@@ -33,16 +35,26 @@ const NO_REVIEW: ReviewMessage = {
     lockText: "Publishing needs an approved review."
 };
 
+const NO_REVIEW_FORCE_PUBLISH: ReviewMessage = {
+    message: "This content needs a review before it can be published.",
+    lockText: "You can force publish without an approved review."
+};
+
 const LEGACY_PUBLISHED: ReviewMessage = {
-    message: "This content needs review before publishing (applies to new revisions)",
-    lockText:
-        "This revision was published before the workflow existed. Create a new revision to change it."
+    message: "This revision was published without a review.",
+    lockText: "Create a new revision to change it."
 };
 
 const LOCK_IN_REVIEW =
     "Editing, publishing and moving are locked while this revision is in review.";
 
+const LOCK_IN_REVIEW_FORCE_PUBLISH =
+    "Editing and moving are locked while this revision is in review.";
+
 const LOCK_APPROVED =
+    "Editing is locked. To make changes, create a new revision; it needs a new review.";
+
+const LOCK_OVERRIDDEN =
     "Editing is locked. To make changes, create a new revision; it needs a new review.";
 
 const LOCK_REJECTED =
@@ -63,9 +75,13 @@ const getPoolNames = (step: ReviewStep, viewerTeamIds: string[]): string => {
 const getInProgressMessage = (
     review: Review,
     flags: ReviewViewerFlags | null,
-    viewerTeamIds: string[]
+    viewerTeamIds: string[],
+    isForcePublish: boolean
 ): ReviewMessage => {
-    const lockInReview = LOCK_IN_REVIEW;
+    let lockInReview = LOCK_IN_REVIEW;
+    if (isForcePublish) {
+        lockInReview = LOCK_IN_REVIEW_FORCE_PUBLISH;
+    }
     const display = getDisplayStep(review);
     if (!display) {
         return { message: "Review in progress", lockText: lockInReview };
@@ -104,8 +120,16 @@ const getInProgressMessage = (
  * "{Step} running since {hh:mm}" and a failed one "{Step} failed: {reason}".
  */
 export const getReviewMessage = (params: ReviewMessageParams): ReviewMessage => {
-    const { status, failureKind, review, flags, isPublished, isUnpublished, viewerTeamIds } =
-        params;
+    const {
+        status,
+        failureKind,
+        review,
+        flags,
+        isPublished,
+        isUnpublished,
+        isForcePublish,
+        viewerTeamIds
+    } = params;
     const lockApproved = LOCK_APPROVED;
 
     if (status === "loading") {
@@ -130,6 +154,9 @@ export const getReviewMessage = (params: ReviewMessageParams): ReviewMessage => 
         if (isPublished) {
             return LEGACY_PUBLISHED;
         }
+        if (isForcePublish) {
+            return NO_REVIEW_FORCE_PUBLISH;
+        }
         return NO_REVIEW;
     }
 
@@ -146,6 +173,16 @@ export const getReviewMessage = (params: ReviewMessageParams): ReviewMessage => 
         return { message: "Every step approved. Ready to publish.", lockText: lockApproved };
     }
 
+    if (review.state === ReviewState.Overridden) {
+        // The state tag already reads "Force published", so the message says who and what.
+        const name = review.overriddenBy ? review.overriddenBy.displayName.trim() : "";
+        let message = "Published without an approved review.";
+        if (name !== "") {
+            message = `Published by ${name} without an approved review.`;
+        }
+        return { message, lockText: LOCK_OVERRIDDEN };
+    }
+
     if (review.state === ReviewState.Rejected) {
         const display = getDisplayStep(review);
         if (!display) {
@@ -155,5 +192,5 @@ export const getReviewMessage = (params: ReviewMessageParams): ReviewMessage => 
         return { message: rejection, lockText: LOCK_REJECTED };
     }
 
-    return getInProgressMessage(review, flags, viewerTeamIds);
+    return getInProgressMessage(review, flags, viewerTeamIds, isForcePublish);
 };

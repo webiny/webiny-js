@@ -6,6 +6,7 @@ import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
 import type { WbStatus } from "@webiny/app-website-builder/constants.js";
 import { PublishButton } from "@webiny/app-website-builder/presentation/pages/PageEditor/TopBar/PublishButton.js";
 import { WbPageReviewFeature } from "~/features/editorReview/feature.js";
+import { ForcePublishPageButton } from "./ForcePublishPageButton.js";
 import { DisabledPublishButton } from "./DisabledPublishButton.js";
 import type { IPageEditorDocument } from "./pageEditorDocument.js";
 
@@ -28,6 +29,10 @@ export const PageReviewPublishButton = createReactiveComponent(() => {
 
     if (pageStatus === WbPageStatus.Published) {
         return null;
+    }
+
+    if (vm.isForcePublish) {
+        return <ForcePublishPageButton />;
     }
 
     if (vm.allowsPublishing) {

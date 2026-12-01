@@ -6,6 +6,8 @@ import { definitions as cliDefinitions } from "@webiny/cli-core/extensions/index
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Encryption } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Hashing } from "@webiny/project-extensions-standalone/extensions/index.js";
 
@@ -24,6 +26,8 @@ const definitions = [
     Sqlite.def,
     Postgres.def,
     Pglite.def,
+    TenantStoragePostgres.def,
+    TenantStoragePglite.def,
     Encryption.def,
     Hashing.def
 ] as unknown as ExtensionDefinitionModel<any>[];

@@ -4,7 +4,8 @@ export const StepState = {
     InReview: "inReview",
     Approved: "approved",
     Rejected: "rejected",
-    Failed: "failed"
+    Failed: "failed",
+    Overridden: "overridden"
 } as const;
 
 export type StepStateValue = (typeof StepState)[keyof typeof StepState];

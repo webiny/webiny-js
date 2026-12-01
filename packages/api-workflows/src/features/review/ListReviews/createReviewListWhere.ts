@@ -85,6 +85,9 @@ export const createReviewListWhere = (
         case "rejected":
             where.state = "rejected";
             break;
+        case "overridden":
+            where.state = "overridden";
+            break;
     }
     return where;
 };

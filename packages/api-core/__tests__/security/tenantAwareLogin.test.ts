@@ -146,6 +146,7 @@ const createTenantData = (id: string, overrides: Partial<Tenant> = {}): Tenant =
         settings: {},
         tags: [],
         parent: "root",
+        path: `root/${id}`,
         createdOn: new Date().toISOString(),
         savedOn: new Date().toISOString(),
         ...overrides

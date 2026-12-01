@@ -1,5 +1,6 @@
 /*
- * Spawned by `spawnPglite`: the database `<Infra.Pglite>` gives the api. PGlite
+ * Spawned by `spawnPglite`: a database `<Infra.Pglite>` or `<Infra.TenantStorage.Pglite>` gives
+ * the api, one process per database. PGlite
  * (Postgres compiled to WebAssembly) keeps its data in WEBINY_PGLITE_DATA_DIR and is served over
  * the Postgres wire protocol on 127.0.0.1:WEBINY_PG_PORT, so the api connects to it like to any
  * Postgres server. One connection at a time: the api's pool is limited to one (WEBINY_PG_POOL_MAX).
@@ -14,7 +15,9 @@ const dataDir = process.env.WEBINY_PGLITE_DATA_DIR;
 const port = Number(process.env.WEBINY_PG_PORT);
 
 if (!dataDir || !port) {
-  console.error("WEBINY_PGLITE_DATA_DIR and WEBINY_PG_PORT must be set (by <Infra.Pglite>).");
+  console.error(
+    "WEBINY_PGLITE_DATA_DIR and WEBINY_PG_PORT must be set (by <Infra.Pglite> or <Infra.TenantStorage.Pglite>)."
+  );
   process.exit(1);
 }
 
@@ -28,7 +31,7 @@ try {
 } catch (error) {
   console.error(
     `Could not start PGlite on 127.0.0.1:${port}: ${error.message}. ` +
-      "Is another process using the port? Set a different one with <Infra.Pglite port={...} />."
+      "Is another process using the port? Set a different one with the database's `port` prop."
   );
   await db.close();
   process.exit(1);

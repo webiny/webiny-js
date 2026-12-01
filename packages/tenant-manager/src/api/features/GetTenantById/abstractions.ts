@@ -8,7 +8,8 @@ import {
 } from "../../domain/errors.js";
 
 /**
- * GetTenantById Use Case
+ * Reads a tenant's Tenant Manager entry from root's CMS, where every tenant's entry lives. It checks
+ * no permission: the use cases that call it authorize the caller first.
  */
 export interface IGetTenantByIdUseCase {
     execute(id: string): Promise<Result<Tenant, UseCaseError>>;

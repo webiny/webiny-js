@@ -3,9 +3,9 @@ import ListTenantsUseCase from "./ListTenantsUseCase.js";
 import ListTenantsRepository from "./ListTenantsRepository.js";
 
 export const ListTenantsFeature = createFeature({
-    name: "ListTenants",
+    name: "TenantManagerListTenants",
     register(container) {
         container.register(ListTenantsUseCase);
-        container.register(ListTenantsRepository);
+        container.register(ListTenantsRepository).inSingletonScope();
     }
 });

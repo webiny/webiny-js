@@ -2,6 +2,7 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { ErrorResponse, Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { GetMyPublishingOverridesUseCase } from "~/features/config/GetMyPublishingOverrides/index.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import { GetWorkflowSettingsForEditorUseCase } from "~/features/config/GetWorkflowSettingsForEditor/index.js";
 import { SaveWorkflowSettingsForEditorUseCase } from "~/features/config/SaveWorkflowSettingsForEditor/index.js";
@@ -14,7 +15,11 @@ import { ListWorkflowTeamsUseCase } from "~/features/config/ListWorkflowTeams/in
 import { ListReviewCandidateTeamsUseCase } from "~/features/review/ListReviewCandidateTeams/index.js";
 import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { parseReviewStepConfig } from "~/domain/workflow/reviewStepConfigSchema.js";
-import type { WorkflowExclusion, WorkflowSettings } from "~/domain/settings/types.js";
+import type {
+    WorkflowExclusion,
+    WorkflowPublishingOverride,
+    WorkflowSettingsInput
+} from "~/domain/settings/types.js";
 
 interface GetSettingsArgs {
     includeExpired?: boolean | null;
@@ -26,8 +31,15 @@ interface ExclusionInputArgs {
     endsOn?: string | null;
 }
 
+interface PublishingOverrideInputArgs {
+    userId: string;
+    app: string;
+    targets: string[];
+}
+
 interface SettingsInputArgs {
-    exclusions: ExclusionInputArgs[];
+    exclusions?: ExclusionInputArgs[] | null;
+    publishingOverrides?: PublishingOverrideInputArgs[] | null;
 }
 
 interface UpdateSettingsArgs {
@@ -78,15 +90,30 @@ interface ListUsersArgs extends ListSearchArgs {
 }
 
 /** GraphQL sends `null` for omitted optional input fields; the engine types use absent keys. */
-const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettings => {
+const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettingsInput => {
     return {
-        exclusions: input.exclusions.map((exclusion): WorkflowExclusion => {
-            return {
-                userId: exclusion.userId,
-                ...(exclusion.reason ? { reason: exclusion.reason } : {}),
-                ...(exclusion.endsOn ? { endsOn: exclusion.endsOn } : {})
-            };
-        })
+        ...(input.exclusions
+            ? {
+                  exclusions: input.exclusions.map((exclusion): WorkflowExclusion => {
+                      return {
+                          userId: exclusion.userId,
+                          ...(exclusion.reason ? { reason: exclusion.reason } : {}),
+                          ...(exclusion.endsOn ? { endsOn: exclusion.endsOn } : {})
+                      };
+                  })
+              }
+            : {}),
+        ...(input.publishingOverrides
+            ? {
+                  publishingOverrides: input.publishingOverrides.map(
+                      (override): WorkflowPublishingOverride => ({
+                          userId: override.userId,
+                          app: override.app,
+                          targets: override.targets
+                      })
+                  )
+              }
+            : {})
     };
 };
 
@@ -243,6 +270,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         approved
         rejected
         cancelled
+        overridden
     }
 
     enum WorkflowsStepState {
@@ -252,6 +280,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         approved
         rejected
         failed
+        overridden
     }
 
     enum WorkflowsAssignmentKind {
@@ -387,6 +416,10 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         createdBy: WorkflowsActor!
         "Who cancelled the review (R252). Null unless the review is cancelled, and for reviews cancelled before this was recorded."
         cancelledBy: WorkflowsActor
+        "Who force published the target while the review was not approved. Null unless the review is overridden."
+        overriddenBy: WorkflowsActor
+        "When the review was overridden. Null unless the review is overridden."
+        overriddenOn: DateTime
         createdOn: DateTime!
         savedOn: DateTime!
         lastChangedOn: DateTime!
@@ -437,6 +470,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         failed
         approved
         rejected
+        overridden
     }
 
     enum WorkflowsReviewListSort {
@@ -464,8 +498,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         endsOn: DateTime
     }
 
+    type WorkflowsPublishingOverride {
+        userId: String!
+        app: String!
+        targets: [String!]!
+    }
+
     type WorkflowsSettings {
         exclusions: [WorkflowsExclusion!]!
+        publishingOverrides: [WorkflowsPublishingOverride!]!
     }
 
     type WorkflowsSettingsResponse {
@@ -480,8 +521,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         endsOn: String
     }
 
+    input WorkflowsPublishingOverrideInput {
+        userId: String!
+        app: String!
+        targets: [String!]!
+    }
+
     input WorkflowsSettingsInput {
-        exclusions: [WorkflowsExclusionInput!]!
+        exclusions: [WorkflowsExclusionInput!]
+        publishingOverrides: [WorkflowsPublishingOverrideInput!]
     }
 
     type WorkflowsStepType {
@@ -584,8 +632,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
+    type WorkflowsPublishingOverrideListResponse {
+        data: [WorkflowsPublishingOverride!]
+        error: WorkflowsError
+    }
+
     type WorkflowsQuery {
         getSettings(includeExpired: Boolean): WorkflowsSettingsResponse!
+        "The caller's own rows of the force publish list; needs no workflows permission."
+        listMyPublishingOverrides: WorkflowsPublishingOverrideListResponse!
         listStepTypes: WorkflowsStepTypeListResponse!
         listAutomationDefinitions: WorkflowsAutomationDefinitionListResponse!
         listAiTools: WorkflowsAiToolListResponse!
@@ -773,6 +828,26 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     const result = await getSettings.execute({
                         includeExpired: args.includeExpired === true
                     });
+                    if (result.isFail()) {
+                        if (hasErrorSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "WorkflowsQuery.listMyPublishingOverrides",
+            dependencies: [GetMyPublishingOverridesUseCase, Logger],
+            resolver: (
+                getOverrides: GetMyPublishingOverridesUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async () => {
+                    const result = await getOverrides.execute();
                     if (result.isFail()) {
                         if (hasErrorSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);

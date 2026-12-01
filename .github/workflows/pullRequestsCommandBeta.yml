@@ -302,11 +302,15 @@ jobs:
 
           B='`'
 
-          cat > /tmp/beta-section.md <<EOF
+          cat > /tmp/beta-release.md <<EOF
 
           <!-- beta-release:start -->
 
           ### Latest beta
+
+
+          [![beta
+          ${BETA_VERSION}](https://img.shields.io/badge/beta-${BETA_VERSION//-/--}-orange)](https://www.npmjs.com/package/create-webiny-project/v/${BETA_VERSION})
 
 
           | | |
@@ -334,10 +338,10 @@ jobs:
           gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' >
           /tmp/pr-body.md
 
-          awk '/<!-- beta-release:start -->/{skip=1} !skip{print} /<!--
-          beta-release:end -->/{skip=0}' /tmp/pr-body.md \
+          cat /tmp/pr-body.md | awk '/<!-- beta-release:start -->/{skip=1}
+          !skip{print} /<!-- beta-release:end -->/{skip=0}' \
             | sed '/./,$!d' > /tmp/pr-body-rest.md
-          { cat /tmp/beta-section.md; echo; cat /tmp/pr-body-rest.md; } >
+          { cat /tmp/beta-release.md; echo; cat /tmp/pr-body-rest.md; } >
           /tmp/pr-body-new.md
 
           gh api -X PATCH "repos/$REPO/pulls/$PR_NUMBER" --field
@@ -564,11 +568,17 @@ jobs:
 
           B='`'
 
-          cat > /tmp/beta-section.md <<EOF
+          cat > /tmp/beta-release.md <<EOF
 
           <!-- beta-release:start -->
 
           ### Released
+
+
+          [![latest
+          ${RELEASE_VERSION}](https://img.shields.io/badge/latest-${RELEASE_VERSION//-/--}-blue)](https://github.com/${REPO}/releases/tag/v${RELEASE_VERSION})
+          [![beta
+          ${BETA_VERSION}](https://img.shields.io/badge/beta-${BETA_VERSION//-/--}-orange)](https://www.npmjs.com/package/create-webiny-project/v/${BETA_VERSION})
 
 
           | | |
@@ -594,10 +604,12 @@ jobs:
           gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' >
           /tmp/pr-body.md
 
-          awk '/<!-- beta-release:start -->/{skip=1} !skip{print} /<!--
-          beta-release:end -->/{skip=0}' /tmp/pr-body.md \
+          cat /tmp/pr-body.md | awk '/<!-- beta-release:start -->/{skip=1}
+          !skip{print} /<!-- beta-release:end -->/{skip=0}' | awk '/<!--
+          alpha-release:start -->/{skip=1} !skip{print} /<!-- alpha-release:end
+          -->/{skip=0}' \
             | sed '/./,$!d' > /tmp/pr-body-rest.md
-          { cat /tmp/beta-section.md; echo; cat /tmp/pr-body-rest.md; } >
+          { cat /tmp/beta-release.md; echo; cat /tmp/pr-body-rest.md; } >
           /tmp/pr-body-new.md
 
           gh api -X PATCH "repos/$REPO/pulls/$PR_NUMBER" --field

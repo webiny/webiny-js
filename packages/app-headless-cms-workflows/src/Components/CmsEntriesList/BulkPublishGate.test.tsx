@@ -126,6 +126,18 @@ describe("BulkPublishGate", () => {
         expect(screen.queryByTestId("bulk-publish")).toBeNull();
     });
 
+    it("keeps the bulk Publish blocked for a listed user: lists have no force publish", async () => {
+        // The gate reads the rows' review state only; the editor's force publish never reaches it.
+        list.selection = { selectedIds: new Set(["b"]), allSelected: false };
+        renderGate(WORKFLOW);
+
+        await waitFor(() => {
+            const blocked = screen.getByTestId("cms.bulk.publish.blocked");
+            expect(getDescription(blocked)).toBe(NEEDS_REVIEW);
+        });
+        expect(screen.queryByTestId("bulk-publish")).toBeNull();
+    });
+
     it("keeps the bulk Publish for a model no workflow binds", async () => {
         list.selection = { selectedIds: new Set(["a", "b"]), allSelected: true };
         renderGate(null);

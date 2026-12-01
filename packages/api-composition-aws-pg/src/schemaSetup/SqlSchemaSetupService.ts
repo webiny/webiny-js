@@ -1,10 +1,6 @@
 import { ApiRequestRegistration } from "@webiny/api-composition-core";
-import {
-    SqlSchemaConfig,
-    SqlSchemaSetupRunner,
-    SqlServiceManifestWriter,
-    TableManager
-} from "@webiny/api-core-sql";
+import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { SqlSchemaSetupRunner, SqlServiceManifestWriter, TableManager } from "@webiny/api-core-sql";
 import { SqlSchemaSetupConnection, SqlSchemaSetupService } from "./abstractions.js";
 import { waitForApiConnection } from "./waitForApiConnection.js";
 
@@ -45,28 +41,37 @@ const readMsSetting = (name: string, defaultMs: number): number => {
     return ms;
 };
 
+/** A storage's id as the setup's lines name it: none for the default storage. */
+const isDefaultStorage = (storage: string | undefined): boolean => {
+    return TenantStorageId.from(storage).isDefault();
+};
+
 /**
- * On its own connection to the writer:
- * 1. runs the storage's schema setup (`SqlSchemaSetupRunner`, in one transaction behind an advisory
- *    lock) on a container built the way a request's is (`ApiRequestRegistration`), so it creates
- *    every table the storage and the project's modules use, and the API runs schema-managed;
+ * For every SQL storage of the API, the default storage first (when it is Postgres), then each extra
+ * one, on that storage's own connection to its writer (`SqlSchemaSetupConnection`):
+ * 1. runs the storage's schema setup (its `SqlSchemaSetupRunner`, in one transaction behind an
+ *    advisory lock) on a container built the way a scope on that storage is
+ *    (`ApiRequestRegistration`), so it creates every table the storage and the project's modules
+ *    use, and the API runs schema-managed;
  * 2. sets `idle_session_timeout` on the database user (`WEBINY_PG_IDLE_SESSION_TIMEOUT_MS`, default
  *    10 minutes, 0 = off), so connections left open by old function copies after a deploy close;
- * 3. stores the service manifests it is given, where service discovery reads them. The api deploy
- *    passes `core`, `api` and `scheduler`; the admin deploy passes `admin` alone.
- * 4. when the API connects elsewhere (RDS Proxy, `SqlSchemaSetupConnection.openApi`), closes its own
- *    connection and waits until the API's is accepted (`WEBINY_PG_API_WAIT_MS`, default 10 minutes,
- *    0 = don't wait), so the deploy fails rather than finishing with an API that can't connect.
+ * 3. on the default storage only: stores the service manifests it is given, where service discovery
+ *    reads them. The api deploy passes `core`, `api` and `scheduler`; the admin deploy passes `admin`
+ *    alone. With a DynamoDB default storage the deploy stores them in DynamoDB and passes none.
  *
- * The manifest writer and its table manager are built per call: they work on the connection this
- * call opens and closes.
+ * Then, for each storage whose API connects elsewhere (RDS Proxy, `SqlSchemaSetupConnection.openApi`),
+ * waits until the API's connection is accepted (`WEBINY_PG_API_WAIT_MS`, default 10 minutes, 0 = don't
+ * wait), so the deploy fails rather than finishing with an API that can't connect. The storages wait
+ * one after another, within one budget.
+ *
+ * Lines of an extra storage start with its id: `pg-eu: core`. The manifest writer and its table
+ * manager are built per call: they work on the connection the call opens and closes.
  */
 class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
     public constructor(
-        private readonly runner: SqlSchemaSetupRunner.Interface,
+        private readonly runners: SqlSchemaSetupRunner.Interface[],
         private readonly request: ApiRequestRegistration.Interface,
-        private readonly connection: SqlSchemaSetupConnection.Interface,
-        private readonly schemaConfig: SqlSchemaConfig.Interface
+        private readonly connections: SqlSchemaSetupConnection.Interface[]
     ) {}
 
     public async setup({
@@ -80,31 +85,83 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
         );
         const apiWaitMs = readMsSetting("WEBINY_PG_API_WAIT_MS", DEFAULT_API_WAIT_MS);
 
-        const done = await this.setupOnWriter(serviceManifests, idleSessionTimeoutMs);
+        const runners = [
+            ...this.runners.filter(runner => isDefaultStorage(runner.storage)),
+            ...this.runners.filter(runner => !isDefaultStorage(runner.storage))
+        ];
+        const steps = runners.map(runner => {
+            return { runner, connection: this.connectionOf(runner.storage) };
+        });
 
-        // After the writer's connection is closed: one connection at a time.
-        const openApi = this.connection.openApi?.bind(this.connection);
-        if (openApi && apiWaitMs > 0) {
+        if (serviceManifests.length && !steps.some(step => isDefaultStorage(step.runner.storage))) {
+            throw new Error(
+                "The service manifests are stored on the default storage, and it isn't a SQL storage here. Pass none: the deploy stores them where the default storage keeps them."
+            );
+        }
+
+        const done: string[] = [];
+        for (const { runner, connection } of steps) {
+            const lines = await this.setupOnWriter({
+                runner,
+                connection,
+                serviceManifests: isDefaultStorage(runner.storage) ? serviceManifests : [],
+                idleSessionTimeoutMs
+            });
+            done.push(...this.label(runner.storage, lines));
+        }
+
+        // After each writer's connection is closed: one connection at a time.
+        const start = Date.now();
+        for (const { runner, connection } of steps) {
+            const openApi = connection.openApi?.bind(connection);
+            if (!openApi || apiWaitMs <= 0) {
+                continue;
+            }
+            // One budget for all of them: a proxy that became ready while another was waited for
+            // answers at once.
+            const left = apiWaitMs - (Date.now() - start);
             const waitMs =
                 deadline === undefined
-                    ? apiWaitMs
-                    : Math.max(
-                          Math.min(apiWaitMs, deadline - RESERVED_AFTER_WAIT_MS - Date.now()),
-                          0
-                      );
-            done.push(await waitForApiConnection({ open: openApi, waitMs }));
+                    ? Math.max(left, 0)
+                    : Math.max(Math.min(left, deadline - RESERVED_AFTER_WAIT_MS - Date.now()), 0);
+            const line = await waitForApiConnection({ open: openApi, waitMs });
+            done.push(...this.label(runner.storage, [line]));
         }
 
         return done;
     }
 
-    private async setupOnWriter(
-        serviceManifests: SqlSchemaSetupService.Params["serviceManifests"],
-        idleSessionTimeoutMs: number
-    ): Promise<string[]> {
-        const knex = this.connection.open();
+    private connectionOf(storage: string | undefined): SqlSchemaSetupConnection.Interface {
+        const id = TenantStorageId.from(storage).toString();
+        const connection = this.connections.find(item => {
+            return TenantStorageId.from(item.storage).toString() === id;
+        });
+        if (!connection) {
+            throw new Error(
+                `Storage "${id}" has no schema-setup connection (SqlSchemaSetupConnection), so its schema can't be set up.`
+            );
+        }
+        return connection;
+    }
+
+    private label(storage: string | undefined, lines: string[]): string[] {
+        if (isDefaultStorage(storage)) {
+            return lines;
+        }
+        const id = TenantStorageId.from(storage).toString();
+        return lines.map(line => `${id}: ${line}`);
+    }
+
+    private async setupOnWriter(params: {
+        runner: SqlSchemaSetupRunner.Interface;
+        connection: SqlSchemaSetupConnection.Interface;
+        serviceManifests: SqlSchemaSetupService.Params["serviceManifests"];
+        idleSessionTimeoutMs: number;
+    }): Promise<string[]> {
+        const { runner, connection, serviceManifests, idleSessionTimeoutMs } = params;
+        const knex = connection.open();
         try {
-            const done = await this.runner.run({ request: this.request, knex });
+            const done = await runner.run({ request: this.request, knex });
 
             // A role default: it applies to new sessions of this user. ALTER ROLE takes no
             // bindings; the value is a checked integer.
@@ -114,7 +171,7 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
             done.push(`idle_session_timeout ${idleSessionTimeoutMs} ms`);
 
             if (serviceManifests.length) {
-                const tableManager = new TableManager(knex, this.schemaConfig.tableNamePrefix);
+                const tableManager = new TableManager(knex, connection.tableNamePrefix);
                 await new SqlServiceManifestWriter(knex, tableManager).write(serviceManifests);
                 done.push(
                     `service manifests: ${serviceManifests.map(item => item.name).join(", ")}`
@@ -131,9 +188,8 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
 export const SqlSchemaSetupServiceImplementation = SqlSchemaSetupService.createImplementation({
     implementation: SqlSchemaSetupServiceImpl,
     dependencies: [
-        SqlSchemaSetupRunner,
+        [SqlSchemaSetupRunner, { multiple: true }],
         ApiRequestRegistration,
-        SqlSchemaSetupConnection,
-        SqlSchemaConfig
+        [SqlSchemaSetupConnection, { multiple: true }]
     ]
 });

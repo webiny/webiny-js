@@ -40,6 +40,14 @@ export interface CorePostgresParams {
      * AWS to ask.
      */
     getEngineVersion?: () => pulumi.Input<string>;
+    /*
+     * Put before the name of every resource, so a project can have several clusters: none for the
+     * cluster of `<Infra.AuroraPostgres />`, `storage-<id>-` for each `<Infra.TenantStorage.AuroraPostgres>`.
+     * It is part of the resources' Pulumi names, so it can't change once a cluster is deployed.
+     */
+    namePrefix?: string;
+    /* What the secret and the database's AWS descriptions call it. Default: "the Webiny Postgres database". */
+    description?: string;
 }
 
 const getLatestEngineVersion = () => {
@@ -71,16 +79,20 @@ export const CorePostgres = createAppModule({
     config(app: PulumiApp, params: CorePostgresParams) {
         const { network, protect } = params;
         const getEngineVersion = params.getEngineVersion ?? getLatestEngineVersion;
+        const prefix = params.namePrefix ?? "";
+        const name = (value: string) => `${prefix}${value}`;
+        const database = params.description ?? "the Webiny Postgres database";
+        const Database = database.charAt(0).toUpperCase() + database.slice(1);
 
         const password = app.addResource(random.RandomPassword, {
-            name: "pg-db-password",
+            name: name("pg-db-password"),
             config: { length: 32, special: false }
         });
 
         const secret = app.addResource(aws.secretsmanager.Secret, {
-            name: "pg-db",
+            name: name("pg-db"),
             config: {
-                description: "Credentials of the Webiny Postgres database.",
+                description: `Credentials of ${database}.`,
                 // Outside production, a destroyed project can be deployed again at once.
                 recoveryWindowInDays: protect ? 7 : 0
             },
@@ -88,7 +100,7 @@ export const CorePostgres = createAppModule({
         });
 
         app.addResource(aws.secretsmanager.SecretVersion, {
-            name: "pg-db",
+            name: name("pg-db"),
             config: {
                 secretId: secret.output.id,
                 secretString: pulumi
@@ -100,9 +112,9 @@ export const CorePostgres = createAppModule({
         });
 
         const subnetGroup = app.addResource(aws.rds.SubnetGroup, {
-            name: "pg-db",
+            name: name("pg-db"),
             config: {
-                description: "Subnets of the Webiny Postgres database.",
+                description: `Subnets of ${database}.`,
                 subnetIds: network.subnetIds
             }
         });
@@ -112,10 +124,10 @@ export const CorePostgres = createAppModule({
          * environment that was recycled) within about two minutes, and frees the connection.
          */
         const parameterGroup = app.addResource(aws.rds.ClusterParameterGroup, {
-            name: "pg-db",
+            name: name("pg-db"),
             config: {
                 family: PARAMETER_GROUP_FAMILY,
-                description: "Webiny Postgres database: TCP keepalives.",
+                description: `${Database}: TCP keepalives.`,
                 parameters: [
                     { name: "tcp_keepalives_idle", value: "60" },
                     { name: "tcp_keepalives_interval", value: "10" },
@@ -127,13 +139,13 @@ export const CorePostgres = createAppModule({
         // A final snapshot needs a name that no earlier snapshot of the account has.
         const finalSnapshotSuffix = protect
             ? app.addResource(random.RandomId, {
-                  name: "pg-db-final-snapshot",
+                  name: name("pg-db-final-snapshot"),
                   config: { byteLength: 4 }
               })
             : null;
 
         const cluster = app.addResource(aws.rds.Cluster, {
-            name: "pg-db",
+            name: name("pg-db"),
             config: {
                 engine: ENGINE,
                 engineMode: "provisioned",
@@ -166,7 +178,7 @@ export const CorePostgres = createAppModule({
                 deleteAutomatedBackups: protect ? false : undefined,
                 skipFinalSnapshot: !protect,
                 finalSnapshotIdentifier: finalSnapshotSuffix
-                    ? pulumi.interpolate`webiny-pg-final-${finalSnapshotSuffix.output.hex}`
+                    ? pulumi.interpolate`webiny-${prefix}pg-final-${finalSnapshotSuffix.output.hex}`
                     : undefined,
                 // Capacity changes apply now, not in the next maintenance window.
                 applyImmediately: true
@@ -184,7 +196,7 @@ export const CorePostgres = createAppModule({
             const isWriter = index === 0;
             instances.push(
                 app.addResource(aws.rds.ClusterInstance, {
-                    name: isWriter ? "pg-db-writer" : `pg-db-reader-${index}`,
+                    name: name(isWriter ? "pg-db-writer" : `pg-db-reader-${index}`),
                     config: {
                         clusterIdentifier: cluster.output.id,
                         instanceClass: "db.serverless",
@@ -203,7 +215,7 @@ export const CorePostgres = createAppModule({
 
         let proxy: ReturnType<typeof addProxy> | null = null;
         if (params.rdsProxy) {
-            proxy = addProxy(app, { secret, cluster, instances, network });
+            proxy = addProxy(app, { secret, cluster, instances, network, prefix });
         }
 
         return {
@@ -231,18 +243,19 @@ interface AddProxyParams {
     cluster: PulumiAppResource<typeof aws.rds.Cluster>;
     instances: PulumiAppResource<typeof aws.rds.ClusterInstance>[];
     network: PostgresNetwork;
+    prefix: string;
 }
 
 function addProxy(app: PulumiApp, params: AddProxyParams) {
-    const { secret, cluster, instances, network } = params;
+    const { secret, cluster, instances, network, prefix } = params;
 
     const role = app.addResource(aws.iam.Role, {
-        name: "pg-proxy",
+        name: `${prefix}pg-proxy`,
         config: { assumeRolePolicy: assumeRolePolicy("rds.amazonaws.com") }
     });
 
     app.addResource(aws.iam.RolePolicy, {
-        name: "pg-proxy",
+        name: `${prefix}pg-proxy`,
         config: {
             role: role.output.id,
             policy: pulumi.all([secret.output.arn]).apply(([arn]) =>
@@ -261,7 +274,7 @@ function addProxy(app: PulumiApp, params: AddProxyParams) {
     });
 
     const proxy = app.addResource(aws.rds.Proxy, {
-        name: "pg-proxy",
+        name: `${prefix}pg-proxy`,
         config: {
             engineFamily: "POSTGRESQL",
             auths: [{ authScheme: "SECRETS", iamAuth: "DISABLED", secretArn: secret.output.arn }],
@@ -275,7 +288,7 @@ function addProxy(app: PulumiApp, params: AddProxyParams) {
     });
 
     const targetGroup = app.addResource(aws.rds.ProxyDefaultTargetGroup, {
-        name: "pg-proxy",
+        name: `${prefix}pg-proxy`,
         config: {
             dbProxyName: proxy.output.name,
             connectionPoolConfig: {
@@ -287,7 +300,7 @@ function addProxy(app: PulumiApp, params: AddProxyParams) {
     });
 
     app.addResource(aws.rds.ProxyTarget, {
-        name: "pg-proxy",
+        name: `${prefix}pg-proxy`,
         config: {
             dbProxyName: proxy.output.name,
             targetGroupName: targetGroup.output.name,

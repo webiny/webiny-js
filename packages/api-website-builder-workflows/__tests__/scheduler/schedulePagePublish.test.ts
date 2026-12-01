@@ -11,9 +11,10 @@ import {
     cancelPageReview,
     rejectPageReview,
     requestPageReview,
+    savePublishingOverrides,
     storeWbWorkflow
 } from "~tests/__helpers/engine.js";
-import { READER, WB_READER } from "~tests/__helpers/identities.js";
+import { ADMIN, READER, WB_READER } from "~tests/__helpers/identities.js";
 import {
     recordScheduleAction,
     scheduledRequests
@@ -84,6 +85,10 @@ describe("WB schedule page publish rule", () => {
     it("refuses to schedule the publish while the review is in progress, rejected or cancelled", async () => {
         const context = await createContext();
         await storeWbWorkflow(context);
+        // A listed user can force publish, but still cannot schedule a blocked page.
+        await savePublishingOverrides(context, [
+            { userId: ADMIN.id, app: "wb", targets: ["page"] }
+        ]);
         const inProgress = await createPage(context, { title: "In progress" });
         await requestPageReview(context, inProgress);
         const rejected = await createPage(context, { title: "Rejected" });

@@ -24,7 +24,10 @@ export const FeatureFlags = () => (
             fileManager: {
                 threatDetection: false
             },
-            recordLocking: true
+            recordLocking: true,
+            // The Tenant Manager's storage picker, with the local PGlite tenant storage
+            // (webiny.config.standalone.tsx).
+            perTenantStorage: process.env.WEBINY_PGLITE_STORAGE === "1"
         }}
     />
 );

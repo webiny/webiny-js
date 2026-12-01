@@ -52,6 +52,7 @@ vi.mock("~/Components/ContentEntryForm/index.js", () => {
     return {
         CmsEntryReviewBar: () => null,
         CmsEntryReviewBlockedActions: () => null,
+        ForcePublishNoticeDecorator: () => null,
         CmsEntryReviewFormLock: () => null,
         CmsEntryReviewNewRevision: () => null,
         CmsEntryReviewScheduleMenuItem: () => null
@@ -84,7 +85,7 @@ vi.mock("~/features/feature.js", () => {
     };
 });
 
-const MODEL = { modelId: "article", singularApiName: "Article" } as CmsModel;
+const MODEL = { modelId: "article", singularApiName: "Article", tags: [] } as unknown as CmsModel;
 
 describe("CmsWorkflows (composition root)", () => {
     const createContainer = (isEnabled: boolean) => {

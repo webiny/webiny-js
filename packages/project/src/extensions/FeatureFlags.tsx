@@ -71,7 +71,8 @@ export const FeatureFlags = defineExtension({
                     })
                 ])
                 .optional(),
-            webhooks: z.boolean().optional()
+            webhooks: z.boolean().optional(),
+            perTenantStorage: z.boolean().optional()
         })
     }),
     render: ({ features = {} }) => {

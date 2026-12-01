@@ -155,6 +155,13 @@ const ReviewDetailsDrawerView = createReactiveComponent(function ReviewDetailsDr
                             </Alert>
                         </div>
                     )}
+                    {vm.overriddenText !== null && (
+                        <div className={"mb-md"}>
+                            <Alert data-role={"overridden-alert"} type={"info"} variant={"subtle"}>
+                                <Text as={"span"}>{vm.overriddenText}</Text>
+                            </Alert>
+                        </div>
+                    )}
                     {vm.steps.length > 0 && (
                         // `background` is the surface the accordion sits on: on the white drawer
                         // body its items take the light background, so each step is a light card.

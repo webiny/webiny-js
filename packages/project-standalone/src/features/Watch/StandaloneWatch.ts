@@ -6,7 +6,7 @@ import {
 import { spawnApiServer } from "../../serve/spawnApiServer.js";
 import { spawnDevProxy } from "../../serve/spawnDevProxy.js";
 import { isDevProxyEnabled } from "../../serve/devProxy/index.js";
-import { createPgliteProcess } from "../../serve/spawnPglite.js";
+import { createDatabaseProcesses } from "../../serve/databaseProcesses.js";
 import { getStandaloneDatabase } from "../../deploy/getStandaloneDbDriver.js";
 
 /**
@@ -96,15 +96,17 @@ export class StandaloneWatch implements Watch.Interface {
             return [];
         }
         /*
-         * `<Infra.Pglite>`: the database runs next to the api, as a process of its own so an
-         * api restart on rebuild leaves it running. The api starts once it accepts connections.
+         * `<Infra.Pglite>` and each `<Infra.TenantStorage.Pglite>`: the databases run next to the
+         * api, each as a process of its own so an api restart on rebuild leaves them running. The
+         * api starts once they all accept connections, with the extra storages in its environment.
+         * (The storages line is printed by the workspace build, `GenerateApiDbConnection`.)
          */
-        const { pglite } = await getStandaloneDatabase(this.getProjectConfigService);
-        const db = pglite ? createPgliteProcess(pglite) : null;
+        const database = await getStandaloneDatabase(this.getProjectConfigService);
+        const databases = createDatabaseProcesses(database);
 
         return [
-            ...(db ? [db.spec] : []),
-            ...this.apiServerSpecs(appName, db?.ready),
+            ...databases.specs,
+            ...this.apiServerSpecs(appName, databases.ready),
             ...this.devProxySpecs(appName)
         ];
     }

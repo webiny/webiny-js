@@ -1,13 +1,14 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
+import type { WorkflowSettingsUpdate } from "~/settings/domain/types.js";
 
 /*
- * Replaces the tenant's workflow settings record with the given one and returns it as saved
+ * Replaces each list of the tenant's workflow settings the params carry (a list left out stays) and returns the record as saved
  * (D106, A108). Throws a `GraphQLOperationError` for a server error and the transport `Error` as
  * is (R360).
  */
 export interface IUpdateWorkflowSettingsUseCase {
-    execute(params: WorkflowSettings): Promise<WorkflowSettings>;
+    execute(params: WorkflowSettingsUpdate): Promise<WorkflowSettings>;
 }
 
 export const UpdateWorkflowSettingsUseCase = createAbstraction<IUpdateWorkflowSettingsUseCase>(
@@ -16,5 +17,5 @@ export const UpdateWorkflowSettingsUseCase = createAbstraction<IUpdateWorkflowSe
 
 export namespace UpdateWorkflowSettingsUseCase {
     export type Interface = IUpdateWorkflowSettingsUseCase;
-    export type Params = WorkflowSettings;
+    export type Params = WorkflowSettingsUpdate;
 }

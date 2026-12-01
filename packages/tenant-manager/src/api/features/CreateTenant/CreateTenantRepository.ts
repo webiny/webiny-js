@@ -6,6 +6,7 @@ import { CreateEntryUseCase } from "@webiny/api-headless-cms/exports/api/cms/ent
 import { GetModelUseCase } from "@webiny/api-headless-cms/exports/api/cms/model";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 
+/** Creates the tenant's entry in the CMS of the scope it's resolved in. */
 class CreateTenantRepository implements RepositoryAbstraction.Interface {
     constructor(
         private getModelUseCase: GetModelUseCase.Interface,
@@ -27,6 +28,7 @@ class CreateTenantRepository implements RepositoryAbstraction.Interface {
                 status: tenant.values.status,
                 description: tenant.values.description,
                 isInstalled: false,
+                parent: tenant.parent,
                 extensions: tenant.values.extensions || {}
             };
 

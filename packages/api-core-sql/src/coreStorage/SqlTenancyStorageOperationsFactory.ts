@@ -1,4 +1,4 @@
-// A deep import: the connection feature loads this, and the package root pulls in all of api-core.
+// A deep import: the package root pulls in all of api-core.
 import { TenancyStorageOperationsFactory } from "@webiny/api-core/features/storageOperations/abstractions.js";
 import type { TenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
 import { KnexClient } from "~/feature/KnexClient/index.js";
@@ -7,9 +7,8 @@ import { TableManager } from "~/TableManager.js";
 import { createStorageOperations as createTenancyStorageOperations } from "~/tenancy/index.js";
 
 /**
- * The tenant registry's storage on the container's connection: the tenants table only. The request
- * container reads the request's tenant from it, before any tenant scope (with the rest of the core
- * storage) exists.
+ * The tenant registry's storage on the container's connection: the tenants table only. Root's scope
+ * reads every tenant's record from it, the request's tenant's included.
  */
 class SqlTenancyStorageOperationsFactoryImpl implements TenancyStorageOperationsFactory.Interface {
     public constructor(

@@ -179,7 +179,11 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
         const zed = createWorkflowUserSummary({ id: "user-zed", displayName: "Aaron Zec" });
         const exclusions = [...createThree(), { userId: "user-zed", reason: null, endsOn: null }];
 
-        presenter.applySaved({ settings: { exclusions }, change: "add", user: zed });
+        presenter.applySaved({
+            settings: { exclusions, publishingOverrides: [] },
+            change: "add",
+            user: zed
+        });
 
         expect(presenter.vm.rows.map(row => row.label)).toEqual([
             "Aaron Zec",

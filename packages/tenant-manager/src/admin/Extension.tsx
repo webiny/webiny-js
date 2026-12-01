@@ -17,6 +17,7 @@ import { TmPermissionsFeature } from "./features/permissions/feature.js";
 import { InstallTenantFeature } from "./InstallTenant/index.js";
 import { TenantSwitcherFeature } from "./TenantSwitcher/feature.js";
 import { ManageTenantsItem } from "./TenantSwitcher/ManageTenantsItem.js";
+import { TenantStorages } from "./TenantStorages/TenantStorages.js";
 
 const { Menu } = AdminConfig;
 
@@ -49,6 +50,7 @@ export const Extension = () => {
             <ManageTenantsItem />
             <TenantEntryList />
             <SecurityPermission />
+            <TenantStorages />
             <AdminConfig>
                 <IsRootTenant>
                     <RegisterFeature feature={DisableTenantFeature} />

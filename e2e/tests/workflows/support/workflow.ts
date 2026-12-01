@@ -186,3 +186,47 @@ export const deleteTestWorkflow = async (
         null
     );
 };
+
+/** One row of the Force publish list: a user and the targets they may force publish in an app. */
+export interface PublishingOverrideRow {
+    userId: string;
+    app: string;
+    targets: string[];
+}
+
+interface UpdateSettingsData {
+    workflows: {
+        updateSettings: {
+            error: WorkflowsError | null;
+        };
+    };
+}
+
+const UPDATE_SETTINGS = /* GraphQL */ `
+    mutation UpdateSettings($data: WorkflowsSettingsInput!) {
+        workflows {
+            updateSettings(data: $data) {
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+/**
+ * Replaces the tenant's Force publish list with `rows` (an empty list clears it). Returns the
+ * error message, or null when saved.
+ */
+export const savePublishingOverrides = async (
+    session: ApiSession,
+    rows: PublishingOverrideRow[]
+): Promise<string | null> => {
+    const result = await callGraphql<UpdateSettingsData>(session, "graphql", UPDATE_SETTINGS, {
+        data: { publishingOverrides: rows }
+    });
+    return (
+        result.errors?.[0]?.message ?? result.data?.workflows.updateSettings.error?.message ?? null
+    );
+};

@@ -165,6 +165,16 @@ class ReviewModelImpl implements ModelFactory.Interface {
                             displayName: cancelledByFields.text().label("Display name"),
                             identityType: cancelledByFields.text().label("Identity type")
                         })),
+                    overriddenBy: fields
+                        .object()
+                        .label("Overridden by")
+                        .fields(overriddenByFields => ({
+                            type: overriddenByFields.text().label("Type"),
+                            id: overriddenByFields.text().label("ID"),
+                            displayName: overriddenByFields.text().label("Display name"),
+                            identityType: overriddenByFields.text().label("Identity type")
+                        })),
+                    overriddenOn: fields.datetime().label("Overridden on").withoutTimezone(),
                     lastChangedOn: fields.datetime().label("Last changed on").withoutTimezone()
                 }))
         ];
