@@ -585,6 +585,52 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
         });
     });
 
+    it("refreshes the review after a forced publish", async () => {
+        await presenter.loadRevision("entry-1#0001");
+        fake.setVm({ ...IN_REVIEW, allowsPublishing: true, isForcePublish: true });
+        base.publishRevision.mockImplementation(async () => {
+            base.vm = loadedVm({ entry: createEntry({ status: "published" }) });
+            return true;
+        });
+
+        const published = await presenter.publishRevision();
+
+        expect(published).toBe(true);
+        expect(fake.presenter.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not refresh the review after a normal publish", async () => {
+        await presenter.loadRevision("entry-1#0001");
+        fake.setVm(APPROVED);
+
+        await presenter.publishRevision();
+
+        expect(fake.presenter.refresh).not.toHaveBeenCalled();
+    });
+
+    it("does not refresh the review when a forced publish failed", async () => {
+        await presenter.loadRevision("entry-1#0001");
+        fake.setVm({ ...IN_REVIEW, allowsPublishing: true, isForcePublish: true });
+        base.publishRevision.mockResolvedValue(false);
+
+        await presenter.publishRevision();
+
+        expect(fake.presenter.refresh).not.toHaveBeenCalled();
+    });
+
+    it("Save & Publish with unsaved changes stops at the save for a listed user", async () => {
+        base.loadRevision.mockImplementation(async () => {
+            base.vm = loadedVm({ isDirty: true });
+        });
+        await presenter.loadRevision("entry-1#0001");
+        fake.setVm({ ...IN_REVIEW, allowsPublishing: true, isForcePublish: true });
+
+        const saved = await presenter.saveRevision();
+
+        expect(saved).toBe(false);
+        expect(base.publishRevision).not.toHaveBeenCalled();
+    });
+
     it("clears the published flag without reloading after an unpublish", async () => {
         base.loadRevision.mockImplementation(async () => {
             base.vm = loadedVm({ entry: createEntry({ status: "published" }) });

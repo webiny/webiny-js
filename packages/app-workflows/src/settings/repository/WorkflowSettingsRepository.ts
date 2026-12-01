@@ -1,4 +1,5 @@
 import type { WorkflowSettings } from "~/settings/domain/types.js";
+import type { WorkflowSettingsUpdate } from "~/settings/domain/types.js";
 import { WorkflowSettingsGateway } from "~/settings/gateway/abstractions.js";
 import type { GetSettingsParams } from "~/settings/domain/GetSettingsParams.js";
 import { mapWorkflowSettings } from "~/settings/gateway/mapWorkflowSettings.js";
@@ -7,7 +8,7 @@ import { WorkflowSettingsRepository as RepositoryAbstraction } from "./abstracti
 
 /*
  * One implementation for every app: the settings live on the shared `workflows` root and the
- * gateway is bound once (R317). A save replaces the whole record and the server returns it as
+ * gateway is bound once (R317). A save replaces each list it carries whole and the server returns it as
  * saved (D106, A108), so the saved record is mapped and returned.
  */
 class WorkflowSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -18,7 +19,7 @@ class WorkflowSettingsRepositoryImpl implements RepositoryAbstraction.Interface 
         return mapWorkflowSettings(dto);
     }
 
-    public async updateSettings(settings: WorkflowSettings): Promise<WorkflowSettings> {
+    public async updateSettings(settings: WorkflowSettingsUpdate): Promise<WorkflowSettings> {
         const data = toWorkflowSettingsDto(settings);
         const dto = await this.gateway.updateSettings(data);
         return mapWorkflowSettings(dto);

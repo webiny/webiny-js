@@ -11,5 +11,6 @@ export const REVIEW_LIST_STATES: ReviewListStateOption[] = [
     { value: "inReview", label: "In review" },
     { value: "failed", label: "Failed" },
     { value: "approved", label: "Approved" },
-    { value: "rejected", label: "Rejected" }
+    { value: "rejected", label: "Rejected" },
+    { value: "overridden", label: "Force published" }
 ];

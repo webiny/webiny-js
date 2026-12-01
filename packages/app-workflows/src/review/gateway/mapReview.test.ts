@@ -189,6 +189,8 @@ describe("mapReview", () => {
                 identityType: "admin"
             },
             cancelledBy: null,
+            overriddenBy: null,
+            overriddenOn: null,
             createdOn: T0,
             savedOn: T3,
             lastChangedOn: T3

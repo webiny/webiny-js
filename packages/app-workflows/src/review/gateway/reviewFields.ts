@@ -91,6 +91,10 @@ export const REVIEW_FIELDS = /* GraphQL */ `
     cancelledBy {
         ${ACTOR_FIELDS}
     }
+    overriddenBy {
+        ${ACTOR_FIELDS}
+    }
+    overriddenOn
     createdOn
     savedOn
     lastChangedOn

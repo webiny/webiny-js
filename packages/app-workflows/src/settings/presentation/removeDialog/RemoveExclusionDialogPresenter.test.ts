@@ -9,7 +9,7 @@ import { createFakeEditorToasts } from "~/editor/testing/fakeWorkflowEditorToast
 import type { FakeWorkflowEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 import { RemoveExclusionDialogPresenter } from "~/settings/presentation/removeDialog/abstractions.js";
 import { RemoveExclusionDialogPresenterFeature } from "~/settings/presentation/removeDialog/feature.js";
 import { createAnaExclusion } from "~/settings/testing/exclusionFixtures.js";
@@ -24,7 +24,7 @@ import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflo
 
 const TRANSPORT_ALERT = "The server did not respond, so nothing was changed. Try again.";
 
-const BEN_NAME: ExclusionUserName = {
+const BEN_NAME: SettingsUserName = {
     userId: "user-ben",
     label: "Ben Babić",
     state: "found",
@@ -55,7 +55,7 @@ const createRemoveSetup = (): RemoveSetup => {
 const openRemove = (
     setup: RemoveSetup,
     userId: string,
-    names: ExclusionUserName[] = [BEN_NAME]
+    names: SettingsUserName[] = [BEN_NAME]
 ): FakeExclusionsSource => {
     const source = createFakeExclusionsSource({
         exclusions: [createAnaExclusion(), createBenExclusion(), createCidExclusion()],
@@ -120,7 +120,10 @@ describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
 
     it("hands the saved record to the page, toasts Exclusion removed and closes (R327)", async () => {
         const source = openRemove(setup, "user-ben");
-        const saved = { exclusions: [createAnaExclusion(), createCidExclusion()] };
+        const saved = {
+            exclusions: [createAnaExclusion(), createCidExclusion()],
+            publishingOverrides: []
+        };
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(saved);
 
         await setup.presenter.confirm();
@@ -192,7 +195,10 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
         expect(setup.presenter.vm.alert).toBeNull();
         expect(setup.presenter.vm.removing).toBe(true);
-        pending.resolve({ exclusions: [createAnaExclusion(), createCidExclusion()] });
+        pending.resolve({
+            exclusions: [createAnaExclusion(), createCidExclusion()],
+            publishingOverrides: []
+        });
         await confirm;
     });
 
@@ -205,7 +211,10 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
         const second = setup.presenter.confirm();
 
         expect(setup.updateWorkflowSettings.execute).toHaveBeenCalledTimes(1);
-        pending.resolve({ exclusions: [createAnaExclusion(), createCidExclusion()] });
+        pending.resolve({
+            exclusions: [createAnaExclusion(), createCidExclusion()],
+            publishingOverrides: []
+        });
         await Promise.all([first, second]);
         expect(setup.toasts.success).toHaveBeenCalledTimes(1);
     });
@@ -233,7 +242,10 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
         const confirm = setup.presenter.confirm();
 
         setup.presenter.dispose();
-        pending.resolve({ exclusions: [createAnaExclusion(), createCidExclusion()] });
+        pending.resolve({
+            exclusions: [createAnaExclusion(), createCidExclusion()],
+            publishingOverrides: []
+        });
         await confirm;
 
         expect(source.applySaved).not.toHaveBeenCalled();

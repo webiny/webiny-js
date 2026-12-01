@@ -5,6 +5,7 @@ import { CmsEntryReviewBar } from "~/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewBlockedActions } from "~/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewFormLock } from "~/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewNewRevision } from "~/Components/ContentEntryForm/index.js";
+import { ForcePublishNoticeDecorator } from "~/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewScheduleMenuItem } from "~/Components/ContentEntryForm/index.js";
 import { CmsContentReviews } from "~/Components/ContentReviews/CmsContentReviews.js";
 import { CmsContentReviewsSidebarItem } from "~/Components/ContentReviews/CmsContentReviewsSidebarItem.js";
@@ -19,6 +20,7 @@ import { CmsWorkflowsCacheFeature } from "~/features/feature.js";
 import { CmsWorkflowEditorMountingFeature } from "~/features/editorMounting/feature.js";
 import { CmsReviewFeature } from "~/features/gateway/feature.js";
 import { CmsWorkflowEditorFeature } from "~/features/editorGateway/feature.js";
+import { CmsForcePublishFeature } from "~/features/forcePublish/feature.js";
 import { CmsContentReviewsPresenterFeature } from "~/presentation/contentReviews/feature.js";
 import { CmsReviewTrashFeature } from "~/features/trash/feature.js";
 import { ModelDeleteWorkflowError } from "~/Components/ModelDelete/ModelDeleteWorkflowError.js";
@@ -34,6 +36,7 @@ export const CmsWorkflows = () => {
         <>
             <RegisterFeature feature={CmsReviewFeature} />
             <RegisterFeature feature={CmsWorkflowEditorFeature} />
+            <RegisterFeature feature={CmsForcePublishFeature} />
             <RegisterFeature feature={CmsContentReviewsPresenterFeature} />
             <RegisterFeature feature={CmsWorkflowsFeature} />
             <RegisterFeature feature={CmsWorkflowsCacheFeature} />
@@ -49,6 +52,7 @@ export const CmsWorkflows = () => {
             <CmsEntryReviewBlockedActions />
             <CmsEntryReviewScheduleMenuItem />
             <CmsEntryReviewNewRevision />
+            <ForcePublishNoticeDecorator />
             <CmsReviewMoveEntryAction />
             <CmsReviewScheduleEntryAction />
             <CmsReviewPublishEntryAction />
