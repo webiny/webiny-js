@@ -10,14 +10,16 @@ const ROOT_TENANT: TenantSwitcherSource.Tenant = { id: ROOT_TENANT_ID, name: "Ro
 
 /**
  * Adds what Tenant Manager knows to the tenant switcher:
- * - the current tenant's logo, for every user (other tenants' logos only reach root admins: the
- *   identity's tenant list has none);
+ * - tenant logos, for every user (the identity's tenant list has none);
  * - for root admins, every tenant, Root first, with search.
  *
  * For root admins the list replaces the default one rather than adding to it: a root admin's own
  * tenant list is Root, which this list already starts with.
  */
 class TenantSwitcherSourceDecoratorImpl implements TenantSwitcherSource.Interface {
+    // The logos of a regular user's own tenants, by tenant id. Loaded once.
+    private logos: Promise<Map<string, string | null>> | undefined;
+
     constructor(
         private identityContext: IdentityContext.Interface,
         private featureFlags: FeatureFlagsService.Interface,
@@ -39,10 +41,19 @@ class TenantSwitcherSourceDecoratorImpl implements TenantSwitcherSource.Interfac
 
     async listTenants(search?: string): Promise<TenantSwitcherSource.Tenant[]> {
         if (!this.isRootAdmin()) {
-            // The identity's tenants come without logos; the current tenant's is already loaded.
-            const current = await this.getCurrentTenant();
-            const tenants = await this.decoratee.listTenants(search);
-            return tenants.map(tenant => (tenant.id === current.id ? current : tenant));
+            // The identity's tenants come without logos. The current tenant's is already loaded and
+            // the freshest, so it wins over the listed one.
+            const [current, tenants, logos] = await Promise.all([
+                this.getCurrentTenant(),
+                this.decoratee.listTenants(search),
+                this.loadLogos()
+            ]);
+            return tenants.map(tenant => {
+                if (tenant.id === current.id) {
+                    return current;
+                }
+                return { ...tenant, logo: logos.get(tenant.id) ?? tenant.logo };
+            });
         }
 
         const term = search?.trim().toLowerCase();
@@ -69,6 +80,24 @@ class TenantSwitcherSourceDecoratorImpl implements TenantSwitcherSource.Interfac
 
     canSearch(): boolean {
         return this.isRootAdmin() || this.decoratee.canSearch();
+    }
+
+    private loadLogos(): Promise<Map<string, string | null>> {
+        if (!this.logos) {
+            this.logos = this.gateway
+                .listTenants()
+                .then(
+                    tenants =>
+                        new Map(tenants.map(tenant => [tenant.id, tenant.values.logo ?? null]))
+                )
+                .catch(() => {
+                    // The tenants still show, with initials. The next list tries again.
+                    this.logos = undefined;
+                    return new Map();
+                });
+        }
+
+        return this.logos;
     }
 
     private isRootAdmin(): boolean {

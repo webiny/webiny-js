@@ -12,10 +12,18 @@ export interface IListSwitcherTenantsInput {
     search?: string;
 }
 
+export interface IListSwitcherTenantsRepositoryInput extends IListSwitcherTenantsInput {
+    /**
+     * Only these tenants. Without it, every tenant under root.
+     */
+    tenantIds?: string[];
+}
+
 /**
  * ListSwitcherTenants Use Case
- * Lists the enabled, installed tenants under the root tenant, sorted by name. For the tenant
- * switcher in the admin, so a root admin can open any tenant without going through Tenant Manager.
+ * Lists enabled, installed tenants, sorted by name, for the tenant switcher in the admin. A root
+ * admin gets every tenant under root, so they can open any tenant without going through Tenant
+ * Manager. Anyone else gets the tenants they have a user record in, which brings their logos.
  */
 export interface IListSwitcherTenantsUseCase {
     execute(input: IListSwitcherTenantsInput): Promise<Result<Tenant[], UseCaseError>>;
@@ -40,7 +48,7 @@ export namespace ListSwitcherTenantsUseCase {
 }
 
 export interface IListSwitcherTenantsRepository {
-    execute(input: IListSwitcherTenantsInput): Promise<Result<Tenant[], RepositoryError>>;
+    execute(input: IListSwitcherTenantsRepositoryInput): Promise<Result<Tenant[], RepositoryError>>;
 }
 
 export interface IListSwitcherTenantsRepositoryErrors {
@@ -57,6 +65,6 @@ export const ListSwitcherTenantsRepository = createAbstraction<IListSwitcherTena
 
 export namespace ListSwitcherTenantsRepository {
     export type Interface = IListSwitcherTenantsRepository;
-    export type Input = IListSwitcherTenantsInput;
+    export type Input = IListSwitcherTenantsRepositoryInput;
     export type Error = RepositoryError;
 }

@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { TenantSwitcherSource } from "@webiny/app-admin/features/tenantSwitcher/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
@@ -47,6 +48,7 @@ const createSource = (params: {
     identity: Identity;
     multiTenancy?: boolean;
     currentTenantLogo?: string | null;
+    gatewayFails?: boolean;
 }) => {
     const container = new Container();
     container.registerInstance(IdentityContext, {
@@ -63,21 +65,28 @@ const createSource = (params: {
                 params.currentTenantLogo ?? null
             )
     } as any);
-    container.registerInstance(TenantListGateway, {
-        listTenants: async (search?: string) =>
-            [tenantDto("eu", "Acme Europe", "eu.png"), tenantDto("us", "Acme US")].filter(
-                tenant => !search || tenant.values.name.toLowerCase().includes(search)
-            )
+    const listTenants = vi.fn(async (search?: string) => {
+        if (params.gatewayFails) {
+            throw new Error("Network error.");
+        }
+        return [
+            tenantDto("eu", "Acme Europe", "eu.png"),
+            tenantDto("us", "Acme US", "us.png")
+        ].filter(tenant => !search || tenant.values.name.toLowerCase().includes(search));
     });
+    container.registerInstance(TenantListGateway, { listTenants });
     // The default source: the identity's own tenants.
     container.registerInstance(TenantSwitcherSource, {
         getCurrentTenant: async () => ({ ...params.identity.currentTenant, logo: null }),
-        listTenants: async () => params.identity.tenants.map(tenant => ({ ...tenant, logo: null })),
+        listTenants: async (search?: string) =>
+            params.identity.tenants
+                .filter(tenant => !search || tenant.name.toLowerCase().includes(search))
+                .map(tenant => ({ ...tenant, logo: null })),
         canSwitch: () => params.identity.canSwitchTenant,
-        canSearch: () => false
+        canSearch: () => true
     });
     container.registerDecorator(TenantSwitcherSourceDecorator);
-    return container.resolve(TenantSwitcherSource);
+    return { source: container.resolve(TenantSwitcherSource), listTenants };
 };
 
 const rootAdmin = (currentTenant = "root") =>
@@ -89,24 +98,23 @@ const rootAdmin = (currentTenant = "root") =>
 
 describe("Tenant switcher source", () => {
     it("gives a root admin every tenant, Root first, with search", async () => {
-        const source = createSource({ identity: rootAdmin() });
+        const { source } = createSource({ identity: rootAdmin() });
 
         expect(source.canSwitch()).toBe(true);
         expect(source.canSearch()).toBe(true);
         expect(await source.listTenants()).toEqual([
             { id: "root", name: "Root", logo: null },
             { id: "eu", name: "Acme Europe", logo: "eu.png" },
-            { id: "us", name: "Acme US", logo: null }
+            { id: "us", name: "Acme US", logo: "us.png" }
         ]);
         expect((await source.listTenants("us")).map(tenant => tenant.id)).toEqual(["us"]);
         expect((await source.listTenants("roo")).map(tenant => tenant.id)).toEqual(["root"]);
     });
 
     it("gives a root admin nothing to switch to without multi-tenancy on the license", async () => {
-        const source = createSource({ identity: rootAdmin(), multiTenancy: false });
+        const { source } = createSource({ identity: rootAdmin(), multiTenancy: false });
 
         expect(source.canSwitch()).toBe(false);
-        expect(source.canSearch()).toBe(false);
     });
 
     it("treats a sub-tenant user with full access in that tenant as a regular user", async () => {
@@ -115,7 +123,7 @@ describe("Tenant switcher source", () => {
             tenants: [{ id: "eu", name: "Acme Europe" }],
             permissions: [{ name: "*" }]
         });
-        const source = createSource({ identity, currentTenantLogo: "eu.png" });
+        const { source } = createSource({ identity, currentTenantLogo: "eu.png" });
 
         expect(isRootAdmin(identity, true)).toBe(false);
         expect(source.canSwitch()).toBe(false);
@@ -126,7 +134,7 @@ describe("Tenant switcher source", () => {
         });
     });
 
-    it("gives a user linked to several tenants their own tenants, the current one with its logo", async () => {
+    it("gives a user linked to several tenants their own tenants, with their logos", async () => {
         const identity = createIdentity({
             currentTenant: "eu",
             tenants: [
@@ -135,12 +143,32 @@ describe("Tenant switcher source", () => {
             ],
             permissions: [{ name: "cms.contentEntry" }]
         });
-        const source = createSource({ identity, currentTenantLogo: "eu.png" });
+        const { source, listTenants } = createSource({ identity, currentTenantLogo: "eu.png" });
 
         expect(source.canSwitch()).toBe(true);
-        expect(source.canSearch()).toBe(false);
         expect(await source.listTenants()).toEqual([
             { id: "eu", name: "Acme Europe", logo: "eu.png" },
+            { id: "us", name: "Acme US", logo: "us.png" }
+        ]);
+
+        // The logos load once; a search filters the identity's tenants.
+        expect((await source.listTenants("us")).map(tenant => tenant.id)).toEqual(["us"]);
+        expect(listTenants).toHaveBeenCalledTimes(1);
+    });
+
+    it("still lists a user's own tenants when their logos fail to load", async () => {
+        const identity = createIdentity({
+            currentTenant: "eu",
+            tenants: [
+                { id: "eu", name: "Acme Europe" },
+                { id: "us", name: "Acme US" }
+            ],
+            permissions: [{ name: "cms.contentEntry" }]
+        });
+        const { source } = createSource({ identity, gatewayFails: true });
+
+        expect(await source.listTenants()).toEqual([
+            { id: "eu", name: "Acme Europe", logo: null },
             { id: "us", name: "Acme US", logo: null }
         ]);
     });

@@ -30,7 +30,7 @@ class IdentityTenantSwitcherSourceImpl implements Abstraction.Interface {
     }
 
     canSearch(): boolean {
-        return false;
+        return true;
     }
 
     private listOwnTenants(): Abstraction.Tenant[] {

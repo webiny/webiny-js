@@ -25,26 +25,26 @@ class TenantAccess implements Abstraction.Interface {
         return Result.ok();
     }
 
-    async canList() {
-        const canCreate = await this.canCreate();
-        if (canCreate.isFail()) {
-            return canCreate;
-        }
-
-        /* `tm.tenant` alone isn't enough: a user with full access in a sub-tenant has it there too,
-           and must not see the root's other tenants. Only users of the root tenant list them. */
+    async getListScope(): Promise<Result<Abstraction.ListScope, NotAuthorizedError>> {
         const identity = this.identityContext.getIdentity();
         const tenantsResult = await this.resolveIdentityTenants.execute(identity.id);
         if (tenantsResult.isFail()) {
             return Result.fail(new NotAuthorizedError());
         }
 
-        const isRootUser = tenantsResult.value.some(tenant => tenant.id === ROOT_TENANT_ID);
-        if (!isRootUser) {
+        const tenantIds = tenantsResult.value.map(tenant => tenant.id);
+        if (!tenantIds.length) {
             return Result.fail(new NotAuthorizedError());
         }
 
-        return Result.ok();
+        /* `tm.tenant` alone isn't enough: a user with full access in a sub-tenant has it there too,
+           and must not see the root's other tenants. Only users of the root tenant list them. */
+        const canCreate = await this.canCreate();
+        if (canCreate.isOk() && tenantIds.includes(ROOT_TENANT_ID)) {
+            return Result.ok({ all: true });
+        }
+
+        return Result.ok({ all: false, tenantIds });
     }
 
     async canManage(tenantId: string) {

@@ -27,7 +27,8 @@ export interface ITenantSwitcherSource {
      */
     canSwitch(): boolean;
     /**
-     * Whether `listTenants` takes a search, so the switcher shows a search field.
+     * Whether `listTenants` takes a search. The switcher shows a search field only once the list is
+     * too long to show in full.
      */
     canSearch(): boolean;
 }

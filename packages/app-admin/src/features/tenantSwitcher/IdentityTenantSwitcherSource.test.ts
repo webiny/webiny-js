@@ -34,6 +34,14 @@ describe("IdentityTenantSwitcherSource", () => {
         expect(tenants.map(tenant => tenant.id)).toEqual(["eu", "us"]);
     });
 
+    it("searches the tenants by name", async () => {
+        const source = createSource({ currentTenant: "eu", tenants: ["eu", "us"] });
+
+        expect(source.canSearch()).toBe(true);
+        const tenants = await source.listTenants(" US ");
+        expect(tenants.map(tenant => tenant.id)).toEqual(["us"]);
+    });
+
     it("offers nothing to a user of one tenant", async () => {
         const source = createSource({ currentTenant: "eu", tenants: ["eu"] });
 

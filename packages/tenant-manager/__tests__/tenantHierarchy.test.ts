@@ -121,8 +121,8 @@ const LegacyEntry = EntryBeforeCreateEventHandler.createImplementation({
     dependencies: []
 });
 
-/* `rootUser`: the identity has a user record in root, as the switcher's list requires. */
-const createHandler = (tenants: string[], inRoot = true, rootUser = false) => {
+/* `userTenants`: the tenants the identity has a user record in, which decide the switcher's list. */
+const createHandler = (tenants: string[], inRoot = true, userTenants?: string[]) => {
     const byTenant: Record<string, { name: string }[]> = {};
     for (const tenant of tenants) {
         byTenant[tenant] = TENANT_ADMIN;
@@ -134,9 +134,9 @@ const createHandler = (tenants: string[], inRoot = true, rootUser = false) => {
         setup: container => {
             Extension.register(container);
             container.register(LegacyEntry);
-            if (rootUser) {
+            if (userTenants) {
                 container.registerInstance(ResolveIdentityTenantsUseCase, {
-                    execute: async () => Result.ok([{ id: "root", name: "Root" }])
+                    execute: async () => Result.ok(userTenants.map(id => ({ id, name: id })))
                 } as any);
             }
         }
@@ -209,8 +209,8 @@ const getRootEntry = async (handler: Handler, id: string) => {
 };
 
 /* Root creates and installs A; A's admin creates and installs A1; A1's creates and installs A1a. */
-const createTree = async (rootUser = false) => {
-    const handler = createHandler(["acme", "acme-one"], true, rootUser);
+const createTree = async (userTenants?: string[]) => {
+    const handler = createHandler(["acme", "acme-one"], true, userTenants);
     await createTenant(handler, "root", "acme");
     expect(await call(handler, "root", "installTenant", "acme")).toEqual({
         data: true,
@@ -315,7 +315,7 @@ describe("Tenant manager runs on root", () => {
     });
 
     it("lists every installed tenant for root's switcher, next to the paged list", async () => {
-        const handler = await createTree(true);
+        const handler = await createTree(["root"]);
         /* Not installed: not in the switcher, but in the paged list. */
         await createTenant(handler, "acme", "acme-two");
 
@@ -329,6 +329,21 @@ describe("Tenant manager runs on root", () => {
         expect(found.listSwitcherTenants.data).toEqual([{ id: "acme-one" }, { id: "acme-one-a" }]);
 
         expect(await listTenantIds(handler, "root", true)).toContain("acme-two");
+    });
+
+    it("lists only their own tenants for the switcher of a user outside root", async () => {
+        await createTree();
+        /* A user of two tenants, with no permissions in root or anywhere else. */
+        const handler = createHandler([], false, ["acme-one-a", "beta"]);
+
+        const own = await run(handler, "beta", LIST_SWITCHER_TENANTS);
+        expect(own.listSwitcherTenants).toEqual({
+            data: [{ id: "acme-one-a" }, { id: "beta" }],
+            error: null
+        });
+
+        const found = await run(handler, "beta", LIST_SWITCHER_TENANTS, { search: "beta" });
+        expect(found.listSwitcherTenants.data).toEqual([{ id: "beta" }]);
     });
 
     it("lists an entry stored without a parent as root's child", async () => {

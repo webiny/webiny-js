@@ -24,6 +24,10 @@ export interface ITenantSwitcherViewModel {
     current: ITenantSwitcherTenant | null;
     tenants: ITenantSwitcherTenant[];
     canSwitch: boolean;
+    /**
+     * The menu shows a search field: the source takes a search, and there are more tenants than the
+     * menu lists in full.
+     */
     canSearch: boolean;
     search: string;
     loading: boolean;

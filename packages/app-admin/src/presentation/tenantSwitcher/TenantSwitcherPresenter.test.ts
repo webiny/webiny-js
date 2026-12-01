@@ -18,7 +18,7 @@ const tenants: Tenant[] = [
 
 const root: Tenant = { id: "root", name: "Root", logo: null };
 
-// Root first, then ten tenants by name: what a root admin's list looks like.
+// Root first, then ten tenants by name: one more than the menu lists in full.
 const manyTenants: Tenant[] = [
     root,
     ...["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"].map(letter => {
@@ -149,7 +149,18 @@ describe("TenantSwitcherPresenter", () => {
         expect(setTenant).toHaveBeenCalledWith("us");
     });
 
-    describe("short list for users who can search every tenant", () => {
+    it("lists every tenant, without a search field, when there are ten or fewer", async () => {
+        const ten = manyTenants.slice(0, 10);
+        const { presenter } = createPresenter({ list: ten, current: root });
+
+        await presenter.init();
+
+        expect(shownIds(presenter)).toHaveLength(10);
+        expect(presenter.vm.canSearch).toBe(false);
+        expect(presenter.vm.showSearchHint).toBe(false);
+    });
+
+    describe("short list when there are more than ten tenants", () => {
         it("shows only Root and the current tenant when nothing was switched to yet", async () => {
             const { presenter } = createPresenter({ list: manyTenants, current: manyTenants[3] });
 
@@ -220,6 +231,20 @@ describe("TenantSwitcherPresenter", () => {
 
             expect(shownIds(presenter)).toHaveLength(10);
             expect(presenter.vm.showSearchHint).toBe(false);
+            vi.useRealTimers();
+        });
+
+        it("keeps the search field while a search narrows the list", async () => {
+            vi.useFakeTimers();
+            const { presenter } = createPresenter({ list: manyTenants, current: root });
+            await presenter.init();
+            expect(presenter.vm.canSearch).toBe(true);
+
+            presenter.setSearch("tenant b");
+            await vi.advanceTimersByTimeAsync(300);
+
+            expect(shownIds(presenter)).toEqual(["b"]);
+            expect(presenter.vm.canSearch).toBe(true);
             vi.useRealTimers();
         });
 

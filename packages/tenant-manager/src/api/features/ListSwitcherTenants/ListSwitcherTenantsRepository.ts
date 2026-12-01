@@ -26,6 +26,12 @@ class ListSwitcherTenantsRepository implements RepositoryAbstraction.Interface {
                 valuesWhere.name_contains = search;
             }
 
+            // A user's own tenants are listed whole: the switcher needs every one of them.
+            const where = input.tenantIds
+                ? { entryId_in: input.tenantIds, values: valuesWhere }
+                : { values: valuesWhere };
+            const limit = input.tenantIds ? Math.max(LIMIT, input.tenantIds.length) : LIMIT;
+
             // Every tenant's entry lives in root's CMS, so this lists tenants at any depth below
             // root, wherever the request comes from.
             const listResult = await this.tenantScopes.withRootTenant(async scope => {
@@ -37,8 +43,10 @@ class ListSwitcherTenantsRepository implements RepositoryAbstraction.Interface {
                 const result = await scope
                     .resolve(ListLatestEntriesUseCase)
                     .execute<TenantValues>(modelResult.value, {
-                        where: { values: valuesWhere },
-                        limit: LIMIT
+                        where,
+                        // Sorted before the limit, so the first page is the first tenants by name.
+                        sort: ["values_name_ASC"],
+                        limit
                     });
                 if (result.isFail()) {
                     return Result.fail(new TenantPersistenceError(result.error as Error));

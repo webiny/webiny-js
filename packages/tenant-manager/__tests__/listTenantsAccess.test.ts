@@ -26,28 +26,35 @@ const createAccess = (params: { canManageTenants: boolean; tenants: string[] }) 
     return container.resolve(TenantAccess);
 };
 
-describe("Tenant manager: who may list every tenant", () => {
-    it("lets a root user with the Tenant Manager permission list tenants", async () => {
+describe("Tenant manager: which tenants the switcher may list", () => {
+    it("lets a root user with the Tenant Manager permission list every tenant", async () => {
         const access = createAccess({ canManageTenants: true, tenants: ["root"] });
 
-        const result = await access.canList();
+        const result = await access.getListScope();
 
-        expect(result.isOk()).toBe(true);
+        expect(result.value).toEqual({ all: true });
     });
 
-    it("refuses a sub-tenant user, even with the Tenant Manager permission there", async () => {
-        const access = createAccess({ canManageTenants: true, tenants: ["acme"] });
+    it("gives a sub-tenant user their own tenants, even with the Tenant Manager permission there", async () => {
+        const access = createAccess({ canManageTenants: true, tenants: ["acme", "beta"] });
 
-        const result = await access.canList();
+        const result = await access.getListScope();
 
-        expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("NOT_AUTHORIZED");
+        expect(result.value).toEqual({ all: false, tenantIds: ["acme", "beta"] });
     });
 
-    it("refuses a root user without the Tenant Manager permission", async () => {
+    it("gives a root user without the Tenant Manager permission their own tenants", async () => {
         const access = createAccess({ canManageTenants: false, tenants: ["root"] });
 
-        const result = await access.canList();
+        const result = await access.getListScope();
+
+        expect(result.value).toEqual({ all: false, tenantIds: ["root"] });
+    });
+
+    it("refuses an identity with no user record in any tenant", async () => {
+        const access = createAccess({ canManageTenants: true, tenants: [] });
+
+        const result = await access.getListScope();
 
         expect(result.isFail()).toBe(true);
         expect(result.error?.code).toBe("NOT_AUTHORIZED");

@@ -7,7 +7,9 @@ import { ROOT_TENANT_ID } from "~/features/tenancy/rootTenant.js";
 import { TenantSwitcherPresenter as Abstraction } from "./abstractions.js";
 
 const SEARCH_DELAY_MS = 250;
-// Recent tenants shown while nothing is searched, for users who can search every tenant.
+// Up to this many tenants, the menu lists them all. Past it, it shows search and a short list.
+const FULL_LIST_SIZE = 10;
+// Recent tenants shown in the short list.
 const RECENT_LIST_SIZE = 5;
 
 const toInitials = (name: string): string => {
@@ -33,6 +35,8 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
     // The search `tenants` was loaded for. It lags `search` while a search is on its way.
     private listedSearch = "";
     private loading = false;
+    // Whether the list without a search has more tenants than the menu lists in full.
+    private isLongList = false;
     private searchTimer: ReturnType<typeof setTimeout> | undefined;
     private initialized: Promise<void> | undefined;
     // Only the latest list request may write its result.
@@ -60,7 +64,7 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
             current: this.current ? toViewTenant(this.current) : null,
             tenants: this.shownTenants().map(toViewTenant),
             canSwitch: this.source.canSwitch(),
-            canSearch: this.source.canSearch(),
+            canSearch: this.canSearch(),
             search: this.search,
             loading: this.loading,
             showSearchHint: this.showSearchHint()
@@ -98,9 +102,9 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
     }
 
     /**
-     * Users who can search every tenant (root admins) get a short list while nothing is searched:
-     * Root, the current tenant and the ones they switched to last. They find any other tenant by
-     * searching. Everyone else gets their whole list, which is their own few tenants.
+     * With more tenants than the menu lists in full, the user gets a short list while nothing is
+     * searched: Root, the current tenant and the ones they switched to last. They find any other
+     * tenant by searching. With fewer, they get the whole list.
      */
     private shownTenants(): TenantSwitcherSource.Tenant[] {
         // An empty list is a failed request too: then nothing, not even the recent tenants.
@@ -131,8 +135,12 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
         return [...shown.values()];
     }
 
+    private canSearch(): boolean {
+        return this.source.canSearch() && this.isLongList;
+    }
+
     private isShortList(): boolean {
-        return this.source.canSearch() && !this.listedSearch.trim();
+        return this.canSearch() && !this.listedSearch.trim();
     }
 
     // Nothing to show besides Root and the current tenant: point the user to the search.
@@ -175,6 +183,10 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
         }
 
         runInAction(() => {
+            // Only the list without a search says how many tenants there are.
+            if (!search) {
+                this.isLongList = tenants.length > FULL_LIST_SIZE;
+            }
             this.tenants = tenants;
             this.listedSearch = search;
             this.loading = false;
