@@ -1,7 +1,8 @@
 import type { AssistantClientTools } from "@webiny/app-admin";
 import type { FormModel } from "@webiny/app-admin";
-import { findField, findList, isObjectField } from "./formFields.js";
-import { entryOutline } from "./entryOutline.js";
+import { findField } from "./findField.js";
+import { findList } from "./findList.js";
+import { isObjectField } from "./isObjectField.js";
 
 /**
  * What the tools need from the entry editor. Kept narrow so the tools can be tested with a form and
@@ -23,8 +24,9 @@ const MAX_VALUES_LENGTH = 12000;
 const TEMPLATE_KEY = "_templateId";
 
 /**
- * How to write values. The one-shot entry generator (`CmsGenerateEntryContent/buildPrompt.ts`)
- * gives its model the same rules; these are the ones that hold for editing a form as well.
+ * How to write values. The one-shot entry generator gives its model the same rules in
+ * `api/features/CmsGenerateEntryContent/buildPrompt.ts`; these are the ones that hold for editing a
+ * form as well. A change to one likely belongs in the other.
  */
 const VALUE_RULES = `Values by field type:
 - text, number, boolean, datetime, and fields with "one of": the plain value.
@@ -189,7 +191,8 @@ export const createEntryEditorTools = (access: EntryEditorAccess): AssistantClie
             async execute(raw) {
                 const input = isRecord(raw) ? raw : {};
                 const path = readString(input, "path");
-                const list = findList(access.form(), path);
+                const form = access.form();
+                const list = findList(form, path);
                 const templateId = input["templateId"];
                 const values = isRecord(input["values"]) ? input["values"] : {};
 
@@ -232,7 +235,8 @@ export const createEntryEditorTools = (access: EntryEditorAccess): AssistantClie
                 const path = readString(input, "path");
                 const from = readIndex(input, "from");
                 const to = readIndex(input, "to");
-                const list = findList(access.form(), path);
+                const form = access.form();
+                const list = findList(form, path);
                 const count = list.items.length;
                 if (from >= count || to >= count) {
                     throw new Error(`"${path}" has ${count} items, numbered from 0.`);
@@ -257,12 +261,13 @@ export const createEntryEditorTools = (access: EntryEditorAccess): AssistantClie
                 const input = isRecord(raw) ? raw : {};
                 const path = readString(input, "path");
                 const index = readIndex(input, "index");
-                const list = findList(access.form(), path);
+                const form = access.form();
+                const list = findList(form, path);
                 if (index >= list.items.length) {
                     throw new Error(`"${path}" has ${list.items.length} items, numbered from 0.`);
                 }
                 list.removeItem(index);
-                return { removed: `${path}.${index}`, outline: entryOutline(access.form()).lines };
+                return { removed: `${path}.${index}` };
             }
         },
         {

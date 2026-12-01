@@ -92,6 +92,14 @@ export const ContentEntryEditorBody = createReactiveComponent(
             );
         }
 
+        // The wizard takes the whole editor, so the panels beside the form wait for it.
+        let sidePanels: React.ReactNode = null;
+        if (!showWizard) {
+            sidePanels = panels.map(panel => (
+                <React.Fragment key={panel.name}>{panel.element}</React.Fragment>
+            ));
+        }
+
         return (
             <Container fullScreen={fullScreen}>
                 <Helmet title={vm.entry?.meta?.title || modelName} />
@@ -114,11 +122,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
                         <OlderRevisionAlert />
                         {content}
                     </ScrollArea>
-                    {showWizard
-                        ? null
-                        : panels.map(panel => (
-                              <React.Fragment key={panel.name}>{panel.element}</React.Fragment>
-                          ))}
+                    {sidePanels}
                 </div>
                 <RevisionDrawer />
             </Container>

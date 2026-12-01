@@ -1,5 +1,10 @@
 import type { JsonSchema } from "@webiny/api-headless-cms/utils/contentModelToJsonSchema/types.js";
 
+/*
+ * The value rules here (rich text envelopes, files, references) are also given to the admin
+ * assistant's entry editor tools, in `admin/presentation/CmsEntryAssistant/entryEditorTools.ts`.
+ * A change to one likely belongs in the other.
+ */
 export function buildEntryPrompt(
     modelName: string,
     entrySchema: JsonSchema,

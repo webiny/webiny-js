@@ -21,6 +21,16 @@ export interface ILayoutTreeNode {
      * at the first field inside them, so focusing opens every collapsed level on the way.
      */
     focusPath: string | null;
+    /**
+     * Where the node's value is in the form data, as `form.field()` takes it: set on fields,
+     * objects, lists and list items (`content.2`). Not set on tabs, which hold no value, nor on the
+     * template level of a single templated object, which shares its object's path.
+     */
+    path?: string;
+    /** The field's view model, on fields, objects and lists. */
+    field?: IFieldVM;
+    /** The template a list item uses, on items of a templated list. */
+    templateId?: string;
     /** Set on tab nodes: activates the tab when the node is clicked. */
     activateTab?: () => void;
     /** This node's own validation message. */
@@ -171,6 +181,8 @@ export class LayoutTree {
                 label,
                 fieldType: field.type,
                 focusPath: field.scopedName,
+                path: field.scopedName,
+                field,
                 error,
                 hasErrors: !!error,
                 children: []
@@ -191,6 +203,8 @@ export class LayoutTree {
             fieldType: field.type,
             isTemplated: field.isTemplated,
             focusPath: LayoutTree.firstFocusPath(children) ?? field.scopedName,
+            path: field.scopedName,
+            field,
             error,
             hasErrors: !!error || children.some(child => child.hasErrors),
             children
@@ -230,6 +244,8 @@ export class LayoutTree {
                 kind: "item",
                 label: LayoutTree.itemLabel(field, item, index),
                 focusPath: LayoutTree.firstFocusPath(children),
+                path: `${field.scopedName}.${index}`,
+                templateId: item.templateId,
                 hasErrors: children.some(child => child.hasErrors),
                 children
             };

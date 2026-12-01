@@ -1,5 +1,6 @@
 import React from "react";
-import { RegisterFeature, useFeatureFlags } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
+import { useFeatureFlags } from "@webiny/app-admin";
 import { InternalContentEntryEditorConfig } from "@webiny/app-headless-cms/admin/config/contentEntries/index.js";
 import { EntryAssistantPanel } from "./EntryAssistantPanel.js";
 import { EntryEditorAssistantFeature } from "./feature.js";

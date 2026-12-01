@@ -1,29 +1,17 @@
-import React, { useCallback, useEffect } from "react";
+import React from "react";
+import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { useFeature, useLocalStorage, useLocalStorageValue } from "@webiny/app";
-import { AiChatsPanelRenderer, AssistantComposerControlsFeature } from "@webiny/app-admin";
+import { useFeature } from "@webiny/app";
+import { AiChatsPanelRenderer } from "@webiny/app-admin";
 import { CollapsibleSidePanel } from "@webiny/admin-ui";
-import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
+import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
+import { usePanelOpen } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { ReactComponent as CollapseIcon } from "@webiny/icons/left_panel_open.svg";
-import { PromptContextFeature } from "~/admin/presentation/WbAssistant/promptContextFeature.js";
-import { PromptContextChips } from "~/admin/presentation/WbAssistant/PromptContextChips.js";
+import { usePromptContextControl } from "~/admin/presentation/AssistantPromptContext/usePromptContextControl.js";
 import { EntryEditorAssistantFeature } from "./feature.js";
-import type { EntryEditorSource } from "./abstractions.js";
+import { createEntryEditorSource } from "./createEntryEditorSource.js";
 
 const WIDTH = 400;
-
-const OPEN_KEY = "cms-entry-editor/assistant-panel/open";
-
-/** The name the server reads the project and persona choice under. */
-const PROMPT_CONTEXT_CONTROL = "promptContext";
-
-/** Open or collapsed, kept across entries. Collapsed until the user opens it. */
-const usePanelOpen = (): [boolean, (open: boolean) => void] => {
-    const localStorage = useLocalStorage();
-    const open = useLocalStorageValue<boolean>(OPEN_KEY) === true;
-    const setOpen = useCallback((value: boolean) => localStorage.set(OPEN_KEY, value), []);
-    return [open, setOpen];
-};
 
 /**
  * The AI chats panel on the right of the entry editor. While the editor is open it also connects
@@ -34,42 +22,16 @@ const usePanelOpen = (): [boolean, (open: boolean) => void] => {
 export const EntryAssistantPanel = observer(() => {
     const presenter = useContentEntryFormPresenter();
     const { connector } = useFeature(EntryEditorAssistantFeature);
-    const { promptContext } = useFeature(PromptContextFeature);
-    const { composerControls } = useFeature(AssistantComposerControlsFeature);
-    const [open, setOpen] = usePanelOpen();
+    // Collapsed until the user opens it.
+    const [open, setOpen] = usePanelOpen("cms-entry-editor/assistant-panel", false);
 
     useEffect(() => {
-        const source: EntryEditorSource = {
-            state: () => {
-                const { form, model, entry, status } = presenter.vm;
-                if (!form) {
-                    return null;
-                }
-                return {
-                    modelId: model.modelId,
-                    modelName: model.name,
-                    entryId: entry?.id || null,
-                    title: entry?.meta?.title || null,
-                    status: status ?? null,
-                    form
-                };
-            },
-            canEdit: () => presenter.vm.canSave
-        };
+        const source = createEntryEditorSource(presenter);
         connector.attach(source);
         return () => connector.detach();
     }, [presenter]);
 
-    useEffect(() => {
-        const owner = composerControls.register([
-            {
-                name: PROMPT_CONTEXT_CONTROL,
-                element: <PromptContextChips />,
-                value: () => promptContext.value()
-            }
-        ]);
-        return () => composerControls.unregister(owner);
-    }, []);
+    usePromptContextControl();
 
     return (
         <CollapsibleSidePanel

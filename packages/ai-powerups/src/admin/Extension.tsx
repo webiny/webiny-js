@@ -15,7 +15,7 @@ import { AiPowerUpsSettingsPage } from "./presentation/AiPowerUpsSettings/AiPowe
 import { WbAssistant } from "~/admin/presentation/WbAssistant/Extension.js";
 import { CmsContentGeneration } from "~/admin/presentation/CmsContentGeneration/Extension.js";
 import { CmsEntryAssistant } from "~/admin/presentation/CmsEntryAssistant/Extension.js";
-import { PromptContextFeature } from "~/admin/presentation/WbAssistant/promptContextFeature.js";
+import { PromptContextFeature } from "~/admin/presentation/AssistantPromptContext/feature.js";
 import { CmsEntryWizardExtension } from "~/admin/presentation/CmsEntryWizard/Extension.js";
 import { CmsCompareEntryRevisions } from "~/admin/presentation/CmsCompareEntryRevisions/Extension.js";
 import { AiPowerUpsHeadlessFeatures } from "~/admin/features/feature.js";
@@ -77,6 +77,8 @@ export const Extension = () => {
         return null;
     }
 
+    const adminAssistant = featureFlags.isEnabled("aiPowerups.adminAssistant");
+
     return (
         <>
             <RegisterFeature feature={AiPowerUpsPermissionsFeature} />
@@ -85,9 +87,7 @@ export const Extension = () => {
             <RegisterFeature feature={AiPowerUpsSettingsFeature} />
             <AiPowerUpsSettings />
             {/* The project and persona pickers, shared by the editors' assistant panels. */}
-            {featureFlags.isEnabled("aiPowerups.adminAssistant") ? (
-                <RegisterFeature feature={PromptContextFeature} />
-            ) : null}
+            {adminAssistant && <RegisterFeature feature={PromptContextFeature} />}
             {/* Website Builder Extension */}
             <WbAssistant />
             {/* Headless CMS Extension */}
