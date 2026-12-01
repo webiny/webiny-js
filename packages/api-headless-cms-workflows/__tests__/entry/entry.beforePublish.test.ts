@@ -8,6 +8,8 @@ import { model as modelDefinition } from "~tests/__cms/models.js";
 import { StartWorkflowStateStepUseCase } from "@webiny/api-workflows/features/workflowState/StartWorkflowStateStep/index.js";
 import { ApproveWorkflowStateStepUseCase } from "@webiny/api-workflows/features/workflowState/ApproveWorkflowStateStep/index.js";
 import { CancelWorkflowStateUseCase } from "@webiny/api-workflows/features/workflowState/CancelWorkflowState/index.js";
+import { GetTargetWorkflowStateUseCase } from "@webiny/api-workflows/features/workflowState/GetTargetWorkflowState/index.js";
+import { WorkflowStatePersistenceError } from "@webiny/api-workflows/domain/workflowState/errors.js";
 import { FULL_ACCESS_TEAM_ID } from "@webiny/testing";
 import { GetUserTeamsUseCase } from "@webiny/api-workflows/features/internal/GetUserTeams/index.js";
 import { Result } from "@webiny/feature/api/index.js";
@@ -149,6 +151,20 @@ describe("On Before Entry Publish", () => {
 
         await expect(context.cms.publishEntry(model, entry.id)).rejects.toMatchObject({
             code: "WORKFLOW_STATE_NOT_COMPLETED"
+        });
+    });
+
+    it("should not publish an entry when its review cannot be read", async () => {
+        const { context, model, entry } = await setup({ withWorkflow: false });
+
+        context.container.registerInstance(GetTargetWorkflowStateUseCase, {
+            async execute() {
+                return Result.fail(new WorkflowStatePersistenceError(new Error("storage down")));
+            }
+        });
+
+        await expect(context.cms.publishEntry(model, entry.id)).rejects.toMatchObject({
+            code: "Workflows/State/Persistence"
         });
     });
 
