@@ -257,6 +257,42 @@ describe("page editor tools", () => {
     });
 });
 
+/*
+ * The preview registers the components once it has loaded. An editor opened from the assistant's
+ * link asks it to build at once, before that, and the catalog it read was empty.
+ */
+describe("listPageComponents before the preview has loaded", () => {
+    /** An editor whose preview registers its components after `afterReads` reads. */
+    const loadingEditor = (afterReads: number) => {
+        let reads = 0;
+        const access = {
+            components: () => (reads++ < afterReads ? {} : COMPONENTS),
+            valueTools: () => []
+        } as unknown as PageEditorAccess;
+        const tools = createPageEditorTools(access, { componentsWaitMs: 200, componentsPollMs: 5 });
+        const list = tools.find(tool => tool.name === "listPageComponents")!;
+        return { list: (): Promise<any> => list.execute({}), reads: () => reads };
+    };
+
+    it("waits for the components the preview registers, then lists them", async () => {
+        const editor = loadingEditor(3);
+
+        const result: { components: { name: string }[] } = await editor.list();
+
+        expect(result.components.map(component => component.name)).toEqual([
+            "Webiny/Lexical",
+            "Webiny/Grid"
+        ]);
+        expect(editor.reads()).toBe(4);
+    });
+
+    it("says the preview has not loaded when no components come in time", async () => {
+        const editor = loadingEditor(Number.MAX_SAFE_INTEGER);
+
+        await expect(editor.list()).rejects.toThrow("has not registered any components yet");
+    });
+});
+
 describe("pageOutline", () => {
     it("lists the page's elements under root in slot order, without globals", () => {
         const elements: Elements = {
