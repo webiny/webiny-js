@@ -18,8 +18,8 @@ export const Encryption = defineExtension({
     tags: { runtimeContext: "project", hosting: "standalone" },
     description: "Choose the API's encryption algorithm (encryption is always on in standalone).",
     paramsSchema: z.object({
-        // Removed: secrets are env vars only. Rejected rather than dropped, so a config that still
-        // passes one fails the build instead of running on whatever value the environment holds.
+        // Secrets are env vars only. Behind `Infra.Crypto.Encryption`'s hosting switch the AWS props
+        // still type-check, so a value passed here fails the build instead of being dropped silently.
         passphrase: z
             .never({ error: "Remove `passphrase`: set WEBINY_ENCRYPTION_PASSPHRASE instead." })
             .optional(),

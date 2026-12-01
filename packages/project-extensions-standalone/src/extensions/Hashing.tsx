@@ -17,8 +17,8 @@ export const Hashing = defineExtension({
     tags: { runtimeContext: "project", hosting: "standalone" },
     description: "Configure the API's hashing service (scrypt).",
     paramsSchema: z.object({
-        // Removed: the pepper is an env var only. Rejected rather than dropped, so a config that
-        // still passes one fails the build instead of running on whatever value the environment holds.
+        // The pepper is an env var only. Behind `Infra.Crypto.Hashing`'s hosting switch the AWS prop
+        // still type-checks, so a value passed here fails the build instead of being dropped silently.
         pepper: z
             .never({ error: "Remove `pepper`: set WEBINY_HASHING_PEPPER instead." })
             .optional(),
