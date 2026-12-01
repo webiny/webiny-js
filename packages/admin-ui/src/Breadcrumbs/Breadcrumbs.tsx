@@ -61,7 +61,11 @@ const BreadcrumbItem = ({ item }: { item: BreadcrumbsItem }) => {
         </span>
     );
 
-    // The current (active) item and any item without an action render as plain text.
+    /*
+     * The current (active) item and any item without an action render as plain text. An
+     * ancestor with no action (an app or menu group such as "Website Builder") stays muted, a
+     * step lighter than the clickable ancestors, so the trail shows which steps can be clicked.
+     */
     if (!interactive) {
         return (
             <span
@@ -69,7 +73,7 @@ const BreadcrumbItem = ({ item }: { item: BreadcrumbsItem }) => {
                 title={title}
                 className={cn(
                     "flex items-center rounded-sm px-xs py-xxs",
-                    item.current ? "text-neutral-primary" : "text-neutral-muted"
+                    item.current ? "font-medium text-neutral-primary" : "text-neutral-muted"
                 )}
             >
                 {content}
@@ -84,7 +88,7 @@ const BreadcrumbItem = ({ item }: { item: BreadcrumbsItem }) => {
             title={title}
             className={cn(
                 "flex items-center rounded-sm px-xs py-xxs",
-                "cursor-pointer text-neutral-muted transition-colors",
+                "cursor-pointer text-neutral-strong transition-colors",
                 "hover:bg-neutral-dimmed hover:text-neutral-primary",
                 "focus-visible:outline-none focus-visible:ring-md focus-visible:ring-primary-dimmed"
             )}

@@ -27,7 +27,8 @@ import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/S3
 import { applyAwsResourceTags, getAwsRegion } from "~/pulumi/apps/awsUtils.js";
 import { configureS3BucketMalwareProtection } from "./configureS3BucketMalwareProtection.js";
 import { addCoreDynamoDb } from "./coreDynamoDb.js";
-import { addCoreVpcEndpoints } from "./coreVpcEndpoints.js";
+import { addCoreVpcEndpoints, addDynamoDbGatewayEndpoint } from "./coreVpcEndpoints.js";
+import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 
 export type CorePulumiApp = ReturnType<typeof createCorePulumiApp>;
@@ -224,6 +225,19 @@ export function createCorePulumiApp() {
             const vpc = isVpcEnabled(vpcExtensionsConfig, isProduction)
                 ? app.addModule(CoreVpc)
                 : null;
+
+            /*
+             * With a `<Infra.TenantStorage.AuroraPostgres>` on a DynamoDB default storage, the API
+             * functions reach both from the VPC. The DynamoDB gateway endpoint keeps the DynamoDB
+             * traffic off the NAT gateway. `useVpcEndpoints` adds it with the other endpoints.
+             */
+            const usesVpcEndpoints =
+                typeof vpcExtensionsConfig === "object" &&
+                Boolean(vpcExtensionsConfig.useVpcEndpoints);
+            const hasTenantStorages = getTenantStoragesFromExtension(projectConfig).length > 0;
+            if (vpc && hasTenantStorages && !usesPostgres && !usesVpcEndpoints) {
+                addDynamoDbGatewayEndpoint(app, { vpc, region: getAwsRegion(app) });
+            }
 
             // Setup Cognito
             const cognito = app.addModule(CoreCognito, {

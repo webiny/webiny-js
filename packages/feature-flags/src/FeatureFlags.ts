@@ -25,7 +25,8 @@ export type KnownFeatureFlag =
     | "collaboration"
     | "collaboration.comments"
     | "collaboration.activityLog"
-    | "webhooks";
+    | "webhooks"
+    | "perTenantStorage";
 
 export type FeatureFlagName = KnownFeatureFlag | (string & {});
 
@@ -136,7 +137,8 @@ export class FeatureFlags {
                 : false,
             // Opt-out, not opt-in: `isEnabled` would turn an unset flag into `false` here, and the
             // license decorators rebuild from `toDto()`.
-            webhooks: !this.isExplicitlyDisabled("webhooks")
+            webhooks: !this.isExplicitlyDisabled("webhooks"),
+            perTenantStorage: this.isEnabled("perTenantStorage")
         };
     }
 }

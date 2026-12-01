@@ -17,6 +17,12 @@ import DisableTenantSchema from "./graphql/DisableTenantSchema.js";
 import EnableTenantSchema from "./graphql/EnableTenantSchema.js";
 import GetCurrentTenantSchema from "./graphql/GetCurrentTenantSchema.js";
 import { AddCmsPermissionsFeature } from "~/api/features/AddCmsPermissions/feature.js";
+import { GetTenantModelFeature } from "./features/GetTenantModel/feature.js";
+import { TenantParentFeature } from "./features/TenantParent/feature.js";
+import { ListTenantsFeature } from "./features/ListTenants/feature.js";
+import { DeleteTenantEntryFeature } from "./features/DeleteTenantEntry/feature.js";
+import ManageTenantsSchema from "./graphql/ManageTenantsSchema.js";
+import { TenantStorageFeature } from "./features/TenantStorage/feature.js";
 
 export const Extension = createFeature({
     name: "TenantManagement",
@@ -29,6 +35,7 @@ export const Extension = createFeature({
         container.register(DisableTenantSchema);
         container.register(EnableTenantSchema);
         container.register(GetCurrentTenantSchema);
+        container.register(ManageTenantsSchema);
 
         // Features
         CreateAndInstallTenantFeature.register(container);
@@ -43,5 +50,10 @@ export const Extension = createFeature({
         DeleteTenantOnEntryDeleteFeature.register(container);
         SyncTenantOnEntryUpdateFeature.register(container);
         AddCmsPermissionsFeature.register(container);
+        GetTenantModelFeature.register(container);
+        TenantParentFeature.register(container);
+        ListTenantsFeature.register(container);
+        DeleteTenantEntryFeature.register(container);
+        TenantStorageFeature.register(container);
     }
 });

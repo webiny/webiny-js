@@ -17,7 +17,8 @@ vi.mock("@webiny/aws-sdk/client-secrets-manager/index.js", () => {
     return { SecretsManagerClient, GetSecretValueCommand };
 });
 
-const { createLambdaPgConnection } = await import("~/connection/createLambdaPgConnection.js");
+const { createLambdaPgConnection, getLambdaPgKnex } =
+    await import("~/connection/createLambdaPgConnection.js");
 const { readPgPassword, PG_SECRET_TTL_MS } = await import("~/connection/readPgPassword.js");
 
 const accessDenied = () =>
@@ -282,5 +283,80 @@ describe("the Postgres password on Lambda", () => {
         ).rejects.toThrow(
             'The Postgres secret arn:secret:not-json is not JSON. It must hold { "username", "password" }.'
         );
+    });
+
+    describe("of an extra storage", () => {
+        let main: Awaited<ReturnType<typeof startPglite>>;
+        let extra: Awaited<ReturnType<typeof startPglite>>;
+
+        beforeAll(async () => {
+            main = await startPglite();
+            extra = await startPglite();
+            // Marks the extra database, so a query shows which database it reached.
+            const knex = extra.createKnex();
+            await knex.raw("CREATE TABLE extra_marker (id int)");
+            await knex.destroy();
+        });
+
+        afterAll(async () => {
+            await main.stop();
+            await extra.stop();
+        });
+
+        const reachesExtra = async (knex: Knex): Promise<boolean> => {
+            const result = await knex.raw(
+                "SELECT to_regclass('extra_marker') IS NOT NULL AS found"
+            );
+            return result.rows[0].found === true;
+        };
+
+        it("connects with its own settings and reads its own secret, not the default storage's", async () => {
+            // The default storage's settings, in the process env.
+            for (const [name, value] of Object.entries(main.env)) {
+                vi.stubEnv(name, value);
+            }
+            vi.stubEnv("WEBINY_PG_SECRET_ARN", "arn:secret:default");
+            secrets.send.mockImplementation(async () => {
+                return { SecretString: JSON.stringify({ password: "postgres" }) };
+            });
+
+            const knex = createLambdaPgConnection({
+                env: { ...extra.env, WEBINY_PG_SECRET_ARN: "arn:secret:extra" }
+            });
+            try {
+                expect(await reachesExtra(knex)).toBe(true);
+                expect(secrets.send.mock.calls.map(call => call[0].input.SecretId)).toEqual([
+                    "arn:secret:extra"
+                ]);
+            } finally {
+                await knex.destroy();
+            }
+        });
+
+        it("keeps one pool per storage for the execution environment", async () => {
+            for (const [name, value] of Object.entries(main.env)) {
+                vi.stubEnv(name, value);
+            }
+            vi.stubEnv("WEBINY_PG_PASSWORD", "postgres");
+
+            const first = getLambdaPgKnex({
+                storage: "pool-extra",
+                env: { ...extra.env, WEBINY_PG_PASSWORD: "postgres" }
+            });
+            const again = getLambdaPgKnex({ storage: "pool-extra" });
+            const other = getLambdaPgKnex({
+                storage: "pool-other",
+                env: { ...main.env, WEBINY_PG_PASSWORD: "postgres" }
+            });
+            try {
+                expect(again).toBe(first);
+                expect(other).not.toBe(first);
+                expect(await reachesExtra(first)).toBe(true);
+                expect(await reachesExtra(other)).toBe(false);
+            } finally {
+                await first.destroy();
+                await other.destroy();
+            }
+        });
     });
 });

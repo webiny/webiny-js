@@ -23,3 +23,14 @@ export interface WebinyApiCompositionConfig {
      */
     registerRootStorage: (container: Container) => void | Promise<void>;
 }
+
+/**
+ * Extra storages tenants can be placed on, next to the variant's own storage (the deploy's default
+ * storage, root's). Each registers in the root container, once per process: its backend, which a
+ * tenant scope on it registers, and whatever it sets up at deploy time. Only the tenants whose
+ * `settings.storage` names one run on it. Built by `createAwsPgTenantStorages`
+ * (`@webiny/api-composition-aws-pg`) from the storages the deploy declares.
+ */
+export interface AwsTenantStorages {
+    register(container: Container): void | Promise<void>;
+}

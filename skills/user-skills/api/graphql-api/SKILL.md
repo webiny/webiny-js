@@ -440,6 +440,7 @@ export default PermissionTransformer.createImplementation({
 
 ## Key Rules
 
+- A resolver only routes to the proper use case and maps its `Result` to `Response` / `ErrorResponse`. It never checks permissions, switches tenant scope, disables authorization or calls a repository: that's the use case's job. The same goes for `getSchemaKey()` and `execute()` when they read data (call a use case, as in "Dynamic Input Fields from CMS Model").
 - Implement `GraphQLSchemaFactory.Interface`
 - Use `builder.addTypeDefs()` for schema definitions and `builder.addResolver()` for resolvers
 - Resolver `dependencies` array lists DI abstractions; resolver function receives resolved instances in same order

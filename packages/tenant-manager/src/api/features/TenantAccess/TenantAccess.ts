@@ -1,10 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
-import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantContext, TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
 import { TenantAccess as Abstraction } from "./abstractions.js";
 import { TenantNotChildError, TenantNotFoundError } from "../../domain/errors.js";
+import type { Tenant } from "~/shared/Tenant.js";
 
 class TenantAccess implements Abstraction.Interface {
     constructor(
@@ -31,13 +32,38 @@ class TenantAccess implements Abstraction.Interface {
             return Result.fail(new TenantNotFoundError(tenantId));
         }
 
-        /* Only a direct child of the current tenant. This also rules out the root tenant
-           (no parent) and the current tenant itself. */
-        if (tenantResult.value.parent !== this.tenantContext.getTenant().id) {
+        /* Only a tenant below the current one. This also rules out root and the current tenant. */
+        if (!TenantPath.fromStored(tenantResult.value).isDescendantOf(this.currentPath())) {
             return Result.fail(new TenantNotChildError(tenantId));
         }
 
         return Result.ok();
+    }
+
+    async canManageEntry(entry: Tenant) {
+        const installed = await this.getTenantById.execute(entry.id);
+        if (installed.isOk()) {
+            return this.canManage(entry.id);
+        }
+
+        const canCreate = await this.canCreate();
+        if (canCreate.isFail()) {
+            return canCreate;
+        }
+
+        const parent = entry.parent;
+        if (parent === this.tenantContext.getTenant().id) {
+            return Result.ok();
+        }
+        if (parent && (await this.canManage(parent)).isOk()) {
+            return Result.ok();
+        }
+
+        return Result.fail(new TenantNotFoundError(entry.id));
+    }
+
+    private currentPath() {
+        return TenantPath.fromStored(this.tenantContext.getTenant());
     }
 }
 

@@ -59,4 +59,10 @@ export interface IFeatureFlagsDto {
      * extension (API + Admin) out of the build entirely.
      */
     webhooks?: boolean;
+    /**
+     * Opt-in. Shows the Tenant Manager's storage picker and Storage column, for a deploy that
+     * declares extra tenant storages (`Infra.TenantStorage.*`). Only the UI: a tenant whose
+     * `settings.storage` names a storage keeps running there when it's off.
+     */
+    perTenantStorage?: boolean;
 }

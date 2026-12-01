@@ -74,16 +74,19 @@ describe("createWebsocketsAuthenticator", () => {
         } as unknown as IdentityContext.Interface);
         container.registerInstance(Logger, logger);
         // The tenant's scope: here, the same container, with the scope's tenant set when entered.
+        // Root's, where the requested tenant's record is read, is the same container too.
+        const enter: TenantScopes.Interface["withTenant"] = async (tenant, cb) => {
+            currentTenant = tenant;
+            return cb({
+                tenant,
+                storage: "default",
+                resolve: abstraction => container.resolve(abstraction),
+                resolveAll: abstraction => container.resolveAll(abstraction)
+            });
+        };
         container.registerInstance(TenantScopes, {
-            withTenant: async (tenant, cb) => {
-                currentTenant = tenant;
-                return cb({
-                    tenant,
-                    storage: "default",
-                    resolve: abstraction => container.resolve(abstraction),
-                    resolveAll: abstraction => container.resolveAll(abstraction)
-                });
-            }
+            withTenant: enter,
+            withRootTenant: cb => enter({ id: "root" } as Tenant, cb)
         } as TenantScopes.Interface);
     });
 

@@ -24,6 +24,7 @@ import { installAndLogIn } from "./installAndLogIn.js";
 
 const ORIGIN = "https://admin.example.com";
 const DISABLED_TENANT = "disabled-probe";
+const SUB_TENANT = "sub-probe";
 const REJECTING_ISSUER = "https://rejecting-idp.example.com";
 
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -44,21 +45,21 @@ const createProbe = () => {
         async execute(builder: GraphQLSchemaFactory.SchemaBuilder) {
             builder.addTypeDefs(/* GraphQL */ `
                 extend type Mutation {
-                    createDisabledProbeTenant: Boolean!
+                    createProbeTenant(id: String!, disabled: Boolean!): Boolean!
                 }
             `);
             builder.addResolver({
-                path: "Mutation.createDisabledProbeTenant",
+                path: "Mutation.createProbeTenant",
                 dependencies: [CreateTenantUseCase, InstallTenantUseCase, UpdateTenantUseCase],
                 resolver: (
                     createTenant: CreateTenantUseCase.Interface,
                     installTenant: InstallTenantUseCase.Interface,
                     updateTenant: UpdateTenantUseCase.Interface
                 ) => {
-                    return async () => {
+                    return async ({ args }: { args: { id: string; disabled: boolean } }) => {
                         const created = await createTenant.execute({
-                            id: DISABLED_TENANT,
-                            name: "Disabled probe",
+                            id: args.id,
+                            name: "Probe",
                             description: "",
                             tags: [],
                             parent: "root"
@@ -74,7 +75,10 @@ const createProbe = () => {
                         if (installed.isFail()) {
                             throw installed.error;
                         }
-                        const updated = await updateTenant.execute(DISABLED_TENANT, {
+                        if (!args.disabled) {
+                            return true;
+                        }
+                        const updated = await updateTenant.execute(args.id, {
                             status: "disabled"
                         });
                         if (updated.isFail()) {
@@ -183,7 +187,7 @@ describe("api-composition-standalone-sql — HTTP requests and tenant scopes", (
         expect(runs).toEqual([]);
     });
 
-    it("answers an unknown tenant with a 500 and the CORS headers, building no tenant scope", async () => {
+    it("answers an unknown tenant with a 500 and the CORS headers, building only root's scope", async () => {
         let response: Response | undefined;
         const runs = await runsDuring(async () => {
             response = await send("POST", {
@@ -194,12 +198,17 @@ describe("api-composition-standalone-sql — HTTP requests and tenant scopes", (
 
         expect(response!.status).toBe(500);
         expect(response!.headers.get("access-control-allow-origin")).toBe(ORIGIN);
-        expect(runs).toEqual([]);
+        // Only root's: the tenant's record was looked for there.
+        expect(runs).toEqual(["scope:root"]);
     });
 
-    it("answers a disabled tenant with a 500 and the CORS headers, building no tenant scope", async () => {
-        const created = await server.graphql("mutation { createDisabledProbeTenant }", {}, token);
-        expect(created.body).toEqual({ data: { createDisabledProbeTenant: true } });
+    it("answers a disabled tenant with a 500 and the CORS headers, building only root's scope", async () => {
+        const created = await server.graphql(
+            `mutation { createProbeTenant(id: "${DISABLED_TENANT}", disabled: true) }`,
+            {},
+            token
+        );
+        expect(created.body).toEqual({ data: { createProbeTenant: true } });
 
         let response: Response | undefined;
         const runs = await runsDuring(async () => {
@@ -211,7 +220,28 @@ describe("api-composition-standalone-sql — HTTP requests and tenant scopes", (
 
         expect(response!.status).toBe(500);
         expect(response!.headers.get("access-control-allow-origin")).toBe(ORIGIN);
-        expect(runs).toEqual([]);
+        expect(runs).toEqual(["scope:root"]);
+    });
+
+    it("reads a sub-tenant's record in root's scope, then runs the request in the sub-tenant's", async () => {
+        const created = await server.graphql(
+            `mutation { createProbeTenant(id: "${SUB_TENANT}", disabled: false) }`,
+            {},
+            token
+        );
+        expect(created.body).toEqual({ data: { createProbeTenant: true } });
+
+        let response: Response | undefined;
+        const runs = await runsDuring(async () => {
+            response = await send("POST", {
+                "content-type": "application/json",
+                "x-tenant": SUB_TENANT
+            });
+        });
+
+        expect(response!.status).toBe(200);
+        // Two scopes: root's, where the request's tenant was read, then the tenant's own.
+        expect(runs).toEqual(["scope:root", `scope:${SUB_TENANT}`]);
     });
 
     it("answers a rejected token with a 401 and the CORS headers, from the tenant's scope", async () => {

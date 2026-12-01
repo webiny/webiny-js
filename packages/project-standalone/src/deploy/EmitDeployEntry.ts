@@ -8,6 +8,7 @@ import {
 } from "@webiny/project/abstractions/index.js";
 import { getStandaloneBuildPaths } from "./getStandaloneBuildPaths.js";
 import { getStandaloneDatabase } from "./getStandaloneDbDriver.js";
+import { TENANT_STORAGES_ENV } from "./tenantStoragesEnv.js";
 
 /**
  * Make the deployed build/ folder runnable on its own:
@@ -43,10 +44,26 @@ class EmitDeployEntryImpl implements ApiAfterBuild.Interface {
         this.ui.info("Emitted build/start.mjs + package.json (run with: node start.mjs).");
 
         // PGlite is started by `watch` / `serve`, never by the deployed entry.
-        const { pglite } = await getStandaloneDatabase(this.getProjectConfigService);
+        const { pglite, tenantStorages } = await getStandaloneDatabase(
+            this.getProjectConfigService
+        );
         if (pglite) {
             this.ui.warning(
                 "This build connects to the PGlite database of <Infra.Pglite>, which only `webiny watch` and `webiny-standalone serve` start. For a deployment, configure <Infra.Postgres> with your Postgres server."
+            );
+        }
+        const pgliteStorages = tenantStorages.filter(storage => !!storage.pglite);
+        if (pgliteStorages.length > 0) {
+            this.ui.warning(
+                "%s run on PGlite databases, which only `webiny watch` and `webiny-standalone serve` start. For a deployment, declare <Infra.TenantStorage.Postgres> with your Postgres server instead.",
+                pgliteStorages.map(storage => storage.component).join(", ")
+            );
+        }
+        // `serve` sets it from the config; `node start.mjs` reads it from the environment.
+        if (tenantStorages.length > 0) {
+            this.ui.info(
+                "The extra storages' connections are read from %s when the server starts: `webiny-standalone serve` sets it from webiny.config; with `node start.mjs`, set it yourself.",
+                TENANT_STORAGES_ENV
             );
         }
     }

@@ -6,6 +6,7 @@ import type {
     Identity,
     IdentityData
 } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { TestIdentity } from "./TestAuthenticator.js";
 
 /**
@@ -16,10 +17,14 @@ import { TestIdentity } from "./TestAuthenticator.js";
  * `byIdentity` grants other identities their own permissions (by identity id), for code that
  * evaluates another user through `IdentityContext.withIdentity`. Other identities not listed get
  * no permissions.
+ *
+ * `byTenant` gives the request identity different permissions per tenant (by tenant id), for code
+ * that crosses tenants: in a tenant it lists, the identity gets that list instead of `list`.
  */
 export interface TestPermissionsHolder {
     list: SecurityPermission[];
     byIdentity?: Record<string, SecurityPermission[]>;
+    byTenant?: Record<string, SecurityPermission[]>;
 }
 
 export const TestPermissions = new Abstraction<TestPermissionsHolder>("TestPermissions");
@@ -27,11 +32,16 @@ export const TestPermissions = new Abstraction<TestPermissionsHolder>("TestPermi
 class TestAuthorizerImpl implements IAuthorizer {
     constructor(
         private permissions: TestPermissionsHolder,
-        private requestIdentity: IdentityData | null
+        private requestIdentity: IdentityData | null,
+        private tenantContext?: TenantContext.Interface
     ) {}
 
     async authorize(identity: Identity): Promise<SecurityPermission[] | null> {
         if (this.isRequestIdentity(identity)) {
+            const tenantPermissions = this.getTenantPermissions();
+            if (tenantPermissions) {
+                return tenantPermissions;
+            }
             if (this.permissions.list.length > 0) {
                 return this.permissions.list;
             }
@@ -49,6 +59,14 @@ class TestAuthorizerImpl implements IAuthorizer {
         return this.permissions.byIdentity?.[identity.id] ?? [];
     }
 
+    private getTenantPermissions(): SecurityPermission[] | undefined {
+        if (!this.permissions.byTenant || !this.tenantContext) {
+            return undefined;
+        }
+        const tenant = this.tenantContext.getTenant()?.id;
+        return tenant ? this.permissions.byTenant[tenant] : undefined;
+    }
+
     private isRequestIdentity(identity: Identity): boolean {
         if (!this.requestIdentity) {
             return identity.isAnonymous();
@@ -59,5 +77,5 @@ class TestAuthorizerImpl implements IAuthorizer {
 
 export const TestAuthorizer = Authorizer.createImplementation({
     implementation: TestAuthorizerImpl,
-    dependencies: [TestPermissions, TestIdentity]
+    dependencies: [TestPermissions, TestIdentity, [TenantContext, { optional: true }]]
 });

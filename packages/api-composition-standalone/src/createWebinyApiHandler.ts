@@ -56,7 +56,7 @@ import { createWebsocketsAuthenticator } from "~/websockets/createWebsocketsAuth
 import { EmptyTrashBinsFeature } from "@webiny/api-headless-cms-bulk-actions-standalone";
 import { ConfigPublicUrlsFeature } from "~/publicUrls/feature.js";
 import { StandaloneConfig } from "~/config/abstractions.js";
-import { readStandaloneConfig } from "~/config/readStandaloneConfig.js";
+import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
 import type { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { assertNoBakedSecrets } from "~/config/bakedSecrets.js";
 import { assertFileStorage } from "~/config/assertFileStorage.js";
@@ -67,6 +67,7 @@ import {
     registerRootBuildParams
 } from "@webiny/api-composition-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { guardDeclaredTenantStorages } from "~/tenantStorages/guardDeclaredTenantStorages.js";
 
 export interface CreateWebinyApiHandlerConfig {
     /**
@@ -103,7 +104,7 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
      * Deployment-specific settings (public URLs, file storage, secrets) come from env, read once here
      * so a missing value stops the server at boot. Nothing deployment-specific is baked into the build.
      */
-    const standaloneConfig = readStandaloneConfig(process.env);
+    const standaloneConfig = EnvStandaloneConfig.fromEnv(process.env);
 
     // One per process, to stdout. The root singletons below log through it, and so does every request.
     const logger = createLogger();
@@ -157,6 +158,7 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
     };
 
     return createServerHandler({
+        keepAliveTimeoutMs: standaloneConfig.keepAliveTimeoutMs,
         root: async rootContainer => {
             /*
              * Secrets come from env only. A build that bakes one (the shared <Infra.Crypto.*> from
@@ -185,7 +187,9 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             TenantScopesRootFeature.register(rootContainer);
 
             rootContainer.registerInstance(ApiRequestRegistration, {
-                register: container => registerApiRequestStackInOneContainer(container, stackConfig)
+                register: (container, options) => {
+                    return registerApiRequestStackInOneContainer(container, stackConfig, options);
+                }
             });
 
             // ── Storage + identity provider (variant-supplied) ─────────
@@ -249,6 +253,14 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             // register). Last: it registers what a request has, the extensions included, in a
             // throwaway container.
             await registerRootAllowedRequestHeaders(rootContainer);
+
+            // ── Declared storages (root) ───────────────────────────────
+            // Refuses to start when an extra storage that wasn't retired was removed from the
+            // config: tenants may still run on it. Needs a request's services, so it runs last.
+            await guardDeclaredTenantStorages({
+                root: rootContainer,
+                registerRequest: container => registerApiRequestStack(container, stackConfig)
+            });
         },
 
         child: async container => {

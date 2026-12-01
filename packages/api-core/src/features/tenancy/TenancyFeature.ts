@@ -14,12 +14,18 @@ import { DeleteTenantFeature } from "./DeleteTenant/feature.js";
 import { GetTenantByIdFeature } from "./GetTenantById/feature.js";
 import { TenantContextFeature } from "./TenantContext/feature.js";
 import { InstallTenantFeature } from "./InstallTenant/index.js";
+import { TenantScope } from "./TenantScopes/abstractions.js";
+import { TenantStorageId } from "./TenantStorages/TenantStorageId.js";
+import { RootScopeTenancyStorageOperations } from "./RootScope/RootScopeTenancyStorageOperations.js";
+import { RootScopeGlobalKeyValueStore } from "./RootScope/RootScopeGlobalKeyValueStore.js";
+import { DefaultScopeTenancyStorageOperations } from "./RootScope/DefaultScopeTenancyStorageOperations.js";
+import { DefaultTenancyStorageOperationsProvider } from "~/features/storageOperations/TenancyStorageOperationsProvider.js";
 
 /**
- * The tenant registry: the tenant records' storage, the request's tenant cache, and reading a tenant
- * by id (`GetTenantById`, `GetRootTenant`). Tenant-neutral: the request container registers it, so
- * the request's tenant can be loaded before any tenant scope exists, and every scope of the request
- * shares it (one cache, cleared by whichever scope changes a tenant).
+ * The tenant registry of a container that holds the whole API for one tenant (a test harness that
+ * builds no tenant scopes): the tenant records' storage, its tenant cache, and reading a tenant by id
+ * (`GetTenantById`, `GetRootTenant`). With tenant scopes, each scope has `TenantScopeRegistryFeature`
+ * instead, and the request holds only the cache.
  */
 export const TenantRegistryFeature = createFeature<ITenancyStorageOperations>({
     name: "TenantRegistryFeature",
@@ -38,6 +44,34 @@ export const TenantRegistryFeature = createFeature<ITenancyStorageOperations>({
                 return ids.map(id => tenants.find(tenant => tenant?.id === id) as Tenant);
             })
         );
+
+        GetRootTenantFeature.register(container);
+        GetTenantByIdFeature.register(container);
+    }
+});
+
+/**
+ * The tenant registry of a tenant scope: the tenant records' storage and reading a tenant by id
+ * (`GetTenantById`, `GetRootTenant`). The records are root's data, on the default storage, so a scope
+ * on the default storage reads them with its own storage, and a scope on any other reaches them
+ * through root's scope. The global key-value store is root's data too, and goes the same way. Every
+ * scope reads through the request's `TenantCache`, which loads in root's scope.
+ *
+ * Register it after `KeyValueStoreFeature`: it replaces the global key-value store of a scope that
+ * isn't on the default storage.
+ */
+export const TenantScopeRegistryFeature = createFeature({
+    name: "TenantScopeRegistryFeature",
+    register: container => {
+        const [scope] = container.resolveAll(TenantScope);
+        const onDefaultStorage = !scope || TenantStorageId.from(scope.storage).isDefault();
+        if (onDefaultStorage) {
+            container.register(DefaultTenancyStorageOperationsProvider);
+            container.register(DefaultScopeTenancyStorageOperations).inSingletonScope();
+        } else {
+            container.register(RootScopeTenancyStorageOperations).inSingletonScope();
+            container.register(RootScopeGlobalKeyValueStore).inSingletonScope();
+        }
 
         GetRootTenantFeature.register(container);
         GetTenantByIdFeature.register(container);

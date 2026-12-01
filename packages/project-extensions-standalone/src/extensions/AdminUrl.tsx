@@ -7,7 +7,7 @@ import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
  * Configure the standalone hosting type's public Admin app URL.
  *
  * Sets the `WEBINY_ADMIN_URL` env var for `webiny watch` and `webiny serve`, which pass it to the API
- * server. The API reads it at startup (`readStandaloneConfig`) for `PublicUrls.getAdminUrl()`, which
+ * server. The API reads it at startup (`EnvStandaloneConfig.fromEnv`) for `PublicUrls.getAdminUrl()`, which
  * the Next.js and Nuxt starter-kit configs hand to websites. A deployed container sets
  * `WEBINY_ADMIN_URL` itself.
  *

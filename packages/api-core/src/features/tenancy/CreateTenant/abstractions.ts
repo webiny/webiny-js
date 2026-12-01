@@ -2,7 +2,12 @@ import { createAbstraction, Result } from "@webiny/feature/api";
 import type { IEventHandler, DomainEvent } from "~/features/eventPublisher/index.js";
 import type { Tenant, CreateTenantInput } from "~/types/tenancy.js";
 import type { TenantBeforeCreatePayload, TenantAfterCreatePayload } from "./events.js";
-import type { CreateTenantError, TenantAlreadyExistsError } from "./errors.js";
+import type {
+    CreateTenantError,
+    InvalidTenantIdError,
+    ParentTenantNotFoundError,
+    TenantAlreadyExistsError
+} from "./errors.js";
 
 /**
  * Errors
@@ -10,6 +15,8 @@ import type { CreateTenantError, TenantAlreadyExistsError } from "./errors.js";
 export interface ICreateTenantErrors {
     base: CreateTenantError;
     alreadyExists: TenantAlreadyExistsError;
+    invalidId: InvalidTenantIdError;
+    parentNotFound: ParentTenantNotFoundError;
 }
 
 /**
@@ -21,7 +28,10 @@ export interface ICreateTenantUseCase {
     ): Promise<Result<Tenant, ICreateTenantErrors[keyof ICreateTenantErrors]>>;
 }
 
-/** Create a new tenant. */
+/**
+ * Create a new tenant. Its `parent` is the tenant that creates it (root when none is given), and
+ * its `path` is the parent's path plus its id. Both are set here, once, and never change.
+ */
 export const CreateTenantUseCase = createAbstraction<ICreateTenantUseCase>("CreateTenantUseCase");
 
 export namespace CreateTenantUseCase {
