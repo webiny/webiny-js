@@ -48,7 +48,7 @@ For file/image fields, always use the \`cmsResolveImage\` tool envelope with an 
 
 ### Reference Fields
 
-Reference fields expect \`{ "entryId": "<id>", "modelId": "<model>" }\`. If you don't have real entry IDs, leave reference fields empty or use placeholder values.
+Reference fields expect \`{ "id": "<entry id>", "modelId": "<model>" }\`, where \`id\` is the \`id\` of an entry that exists. If you don't have a real entry id, leave the reference field empty.
 
 ### SEO & Content Best Practices
 
