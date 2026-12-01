@@ -5,6 +5,8 @@ import { Actions } from "./Actions/index.js";
 import { Width } from "./Width.js";
 import { NewEntryWizard } from "./NewEntryWizard.js";
 import type { NewEntryWizardConfig } from "./NewEntryWizard.js";
+import { Panel } from "./Panel.js";
+import type { PanelConfig } from "./Panel.js";
 
 const base = createConfigurableComponent<ContentEntryEditorConfig>("ContentEntryEditorConfig");
 
@@ -21,13 +23,15 @@ PublicEditorConfig.displayName = "ContentEntryEditorConfig";
 export const ContentEntryEditorConfig = Object.assign(PublicEditorConfig, {
     Actions,
     Width,
-    NewEntryWizard
+    NewEntryWizard,
+    Panel
 });
 
 export const InternalContentEntryEditorConfig = Object.assign(InternalEditorConfig, {
     Actions,
     Width,
-    NewEntryWizard
+    NewEntryWizard,
+    Panel
 });
 
 export const ContentEntryEditorWithConfig = base.WithConfig;
@@ -36,6 +40,7 @@ interface ContentEntryEditorConfig {
     actions: ActionsConfig;
     width: string;
     newEntryWizards: NewEntryWizardConfig[];
+    panels: PanelConfig[];
 }
 
 export function useContentEntryEditorConfig() {
@@ -51,7 +56,8 @@ export function useContentEntryEditorConfig() {
                 ...(actions.filter(action => action.$type === "menu-item-action") || [])
             ],
             width: config.width !== undefined ? config.width : "1020px",
-            newEntryWizard: wizards.at(-1)?.element ?? null
+            newEntryWizard: wizards.at(-1)?.element ?? null,
+            panels: (config.panels as PanelConfig[]) || []
         }),
         [config]
     );
