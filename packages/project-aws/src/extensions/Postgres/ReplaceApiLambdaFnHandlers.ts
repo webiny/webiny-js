@@ -3,9 +3,11 @@ import fs from "fs";
 import {
     BuildAppWorkspaceService,
     GetApp,
+    GetProjectConfigService,
     LoggerService
 } from "@webiny/project/abstractions/index.js";
 import { getTemplatesFolderPath } from "~/utils/index.js";
+import { hasTenantStorages } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 
 /**
  * With `<Infra.AuroraPostgres />`, the api workspace gets the Postgres entry file: it exports the
@@ -15,6 +17,7 @@ import { getTemplatesFolderPath } from "~/utils/index.js";
 class ReplaceApiLambdaFnHandlersDecorator implements BuildAppWorkspaceService.Interface {
     constructor(
         private getApp: GetApp.Interface,
+        private getProjectConfigService: GetProjectConfigService.Interface,
         private logger: LoggerService.Interface,
         private decoratee: BuildAppWorkspaceService.Interface
     ) {}
@@ -22,6 +25,11 @@ class ReplaceApiLambdaFnHandlersDecorator implements BuildAppWorkspaceService.In
     async execute(appName: GetApp.AppName, options: BuildAppWorkspaceService.Options = {}) {
         const result = await this.decoratee.execute(appName, options);
         if (appName !== "api") {
+            return result;
+        }
+
+        // With tenant storages, `ApplyTenantStoragesApiEntry` puts the entry with them in place.
+        if (hasTenantStorages(await this.getProjectConfigService.execute())) {
             return result;
         }
 
@@ -46,5 +54,5 @@ class ReplaceApiLambdaFnHandlersDecorator implements BuildAppWorkspaceService.In
 
 export const ReplaceApiLambdaFnHandlers = BuildAppWorkspaceService.createDecorator({
     decorator: ReplaceApiLambdaFnHandlersDecorator,
-    dependencies: [GetApp, LoggerService]
+    dependencies: [GetApp, GetProjectConfigService, LoggerService]
 });

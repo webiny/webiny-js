@@ -1,6 +1,6 @@
 import net from "node:net";
 import { describe, expect, it } from "vitest";
-import { pickPglitePort } from "~/serve/spawnPglite.js";
+import { pickPglitePort, PglitePorts } from "~/serve/spawnPglite.js";
 
 const listen = (port: number, host: string): Promise<net.Server> =>
     new Promise((resolve, reject) => {
@@ -29,5 +29,22 @@ describe("pickPglitePort", () => {
         } finally {
             await close(holder);
         }
+    });
+});
+
+describe("PglitePorts", () => {
+    it("never picks automatically a port another database of the session is configured with", async () => {
+        // The first free port: the one an automatic pick would take.
+        const firstFree = await pickPglitePort({ port: null, dataDir: "/data" });
+        const automatic = { port: null, dataDir: "/data/default" };
+        const configured = { port: firstFree, dataDir: "/data/local-pg" };
+
+        // The automatic database is picked first, as the default storage's is.
+        const ports = new PglitePorts([automatic, configured]);
+        const automaticPort = await ports.pick(automatic);
+        const configuredPort = await ports.pick(configured);
+
+        expect(configuredPort).toBe(firstFree);
+        expect(automaticPort).not.toBe(firstFree);
     });
 });

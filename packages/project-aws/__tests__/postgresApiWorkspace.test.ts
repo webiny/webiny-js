@@ -6,18 +6,41 @@ import { Container } from "@webiny/di";
 import {
     BuildAppWorkspaceService,
     GetApp,
+    GetProjectConfigService,
     LoggerService
 } from "@webiny/project/abstractions/index.js";
+import { DatabaseSetup } from "@webiny/project/extensions/index.js";
+import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ReplaceApiLambdaFnHandlers } from "~/extensions/Postgres/ReplaceApiLambdaFnHandlers.js";
+import { ReplaceApiLambdaFnHandlers as ReplaceWithOpenSearchHandlers } from "~/extensions/OpenSearch/ReplaceApiLambdaFnHandlers.js";
+import { ApplyTenantStoragesApiEntry } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
+import { toProjectConfig } from "./renderAwsConfig.js";
 
 const DDB_ENTRY = `export const handler = createAwsDdbApiHandler({ extensions });`;
 
-describe("the api workspace with <Infra.AuroraPostgres />", () => {
+const PG_EU = { id: "pg-eu", label: "Postgres EU" };
+
+describe("the api workspace's entry", () => {
     let tmp: string;
     let container: Container;
 
     const workspaceOf = (appName: string) => path.join(tmp, appName);
-    const entryOf = (appName: string) => path.join(workspaceOf(appName), "graphql/src/index.ts");
+    const entryOf = (appName: string, file = "index.ts") =>
+        path.join(workspaceOf(appName), "graphql/src", file);
+
+    /*
+     * The project's database setup (what `ProjectAws`, `<Infra.OpenSearch>` and
+     * `<Infra.AuroraPostgres />` render) and its `<Infra.TenantStorage.AuroraPostgres>`s.
+     */
+    const useConfig = (setupName: string, storages: (typeof PG_EU)[] = []) => {
+        const projectConfig = toProjectConfig({
+            [DatabaseSetup.def.type]: { setupName },
+            [TenantStorageAuroraPostgres.def.type]: storages
+        });
+        container.registerInstance(GetProjectConfigService, {
+            execute: async () => projectConfig
+        } as unknown as GetProjectConfigService.Interface);
+    };
 
     beforeEach(() => {
         tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pg-workspace-"));
@@ -39,29 +62,125 @@ describe("the api workspace with <Infra.AuroraPostgres />", () => {
         container.registerInstance(LoggerService, {
             debug: () => {}
         } as unknown as LoggerService.Interface);
-        container.registerDecorator(ReplaceApiLambdaFnHandlers);
     });
 
     afterEach(() => {
         fs.rmSync(tmp, { recursive: true, force: true });
     });
 
-    it("exports both handlers from @webiny/api-composition-aws-pg in the api entry", async () => {
-        await container.resolve(BuildAppWorkspaceService).execute("api");
+    describe("with <Infra.AuroraPostgres />", () => {
+        beforeEach(() => {
+            useConfig("pg");
+            container.registerDecorator(ApplyTenantStoragesApiEntry);
+            container.registerDecorator(ReplaceApiLambdaFnHandlers);
+        });
 
-        const entry = fs.readFileSync(entryOf("api"), "utf8");
-        expect(entry).toContain(`from "@webiny/api-composition-aws-pg"`);
-        expect(entry).toContain("export const handler = createAwsPgApiHandler({ extensions });");
-        expect(entry).toContain(
-            "export const streamHandler = createAwsPgStreamApiHandler({ extensions });"
-        );
+        it("exports both handlers from @webiny/api-composition-aws-pg in the api entry", async () => {
+            await container.resolve(BuildAppWorkspaceService).execute("api");
+
+            const entry = fs.readFileSync(entryOf("api"), "utf8");
+            expect(entry).toContain(`from "@webiny/api-composition-aws-pg"`);
+            expect(entry).toContain(
+                "export const handler = createAwsPgApiHandler({ extensions });"
+            );
+            expect(entry).toContain(
+                "export const streamHandler = createAwsPgStreamApiHandler({ extensions });"
+            );
+        });
+
+        it("leaves every other app's workspace alone", async () => {
+            await container.resolve(BuildAppWorkspaceService).execute("core");
+            await container.resolve(BuildAppWorkspaceService).execute("admin");
+
+            expect(fs.readFileSync(entryOf("core"), "utf8")).toBe(DDB_ENTRY);
+            expect(fs.readFileSync(entryOf("admin"), "utf8")).toBe(DDB_ENTRY);
+        });
     });
 
-    it("leaves every other app's workspace alone", async () => {
-        await container.resolve(BuildAppWorkspaceService).execute("core");
-        await container.resolve(BuildAppWorkspaceService).execute("admin");
+    describe("with a <Infra.TenantStorage.AuroraPostgres>", () => {
+        const expectEntry = (handlerPackage: string, handler: string, web: string) => {
+            const entry = fs.readFileSync(entryOf("api"), "utf8");
+            expect(entry).toContain(`from "${handlerPackage}"`);
+            expect(entry).toContain("const tenantStorages = createAwsPgTenantStorages();");
+            expect(entry).toContain(
+                `export const handler = ${handler}({ extensions, tenantStorages });`
+            );
+            const webEntry = fs.readFileSync(entryOf("api", "web.ts"), "utf8");
+            expect(webEntry).toContain(
+                `${web}({ extensions, tenantStorages: createAwsPgTenantStorages() })`
+            );
+        };
 
-        expect(fs.readFileSync(entryOf("core"), "utf8")).toBe(DDB_ENTRY);
-        expect(fs.readFileSync(entryOf("admin"), "utf8")).toBe(DDB_ENTRY);
+        it("adds the storages to the DynamoDB handlers on a DynamoDB default", async () => {
+            useConfig("ddb", [PG_EU]);
+            container.registerDecorator(ApplyTenantStoragesApiEntry);
+
+            await container.resolve(BuildAppWorkspaceService).execute("api");
+
+            expectEntry(
+                "@webiny/api-composition-aws-ddb",
+                "createAwsDdbApiHandler",
+                "startAwsDdbWebApi"
+            );
+        });
+
+        it.each([
+            ["before", true],
+            ["after", false]
+        ])(
+            "adds the storages to the DynamoDB + OpenSearch handlers, with the OpenSearch decorator registered %s it",
+            async (_, openSearchFirst) => {
+                useConfig("ddb+os", [PG_EU]);
+                if (openSearchFirst) {
+                    container.registerDecorator(ReplaceWithOpenSearchHandlers);
+                }
+                container.registerDecorator(ApplyTenantStoragesApiEntry);
+                if (!openSearchFirst) {
+                    container.registerDecorator(ReplaceWithOpenSearchHandlers);
+                }
+
+                await container.resolve(BuildAppWorkspaceService).execute("api");
+
+                expectEntry(
+                    "@webiny/api-composition-aws-ddb-os",
+                    "createAwsDdbOsApiHandler",
+                    "startAwsDdbOsWebApi"
+                );
+            }
+        );
+
+        it.each([
+            ["before", true],
+            ["after", false]
+        ])(
+            "adds the storages to the Postgres handlers on a Postgres default, with its decorator registered %s it",
+            async (_, postgresFirst) => {
+                useConfig("pg", [PG_EU]);
+                if (postgresFirst) {
+                    container.registerDecorator(ReplaceApiLambdaFnHandlers);
+                }
+                container.registerDecorator(ApplyTenantStoragesApiEntry);
+                if (!postgresFirst) {
+                    container.registerDecorator(ReplaceApiLambdaFnHandlers);
+                }
+
+                await container.resolve(BuildAppWorkspaceService).execute("api");
+
+                expectEntry(
+                    "@webiny/api-composition-aws-pg",
+                    "createAwsPgApiHandler",
+                    "startAwsPgWebApi"
+                );
+            }
+        );
+
+        it("changes nothing without a declaration", async () => {
+            useConfig("ddb");
+            container.registerDecorator(ApplyTenantStoragesApiEntry);
+
+            await container.resolve(BuildAppWorkspaceService).execute("api");
+
+            expect(fs.readFileSync(entryOf("api"), "utf8")).toBe(DDB_ENTRY);
+        });
     });
 });

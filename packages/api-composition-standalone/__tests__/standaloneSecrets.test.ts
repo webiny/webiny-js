@@ -5,14 +5,13 @@ import { Container } from "@webiny/feature/api";
 import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { EncryptionConfig } from "@webiny/api-core/features/encryption/index.js";
 import { HashingConfig } from "@webiny/api-core/features/hashing/index.js";
-import { readStandaloneConfig } from "~/config/readStandaloneConfig.js";
+import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
 import { assertNoBakedSecrets } from "~/config/bakedSecrets.js";
 import { StandaloneConfig } from "~/config/abstractions.js";
 import { StandaloneCryptoConfigFeature } from "~/crypto/feature.js";
 
 const requiredEnv = {
     WEBINY_API_URL: "https://api.example.com",
-    WEBINY_LOCAL_STORAGE_PATH: "/data/storage",
     WEBINY_UPLOAD_SECRET: "upload-secret",
     WEBINY_ENCRYPTION_PASSPHRASE: "passphrase",
     WEBINY_HASHING_PEPPER: "pepper"
@@ -29,7 +28,7 @@ const createBuildParams = (params: Record<string, unknown>): BuildParams.Interfa
 
 const resolveConfigs = (env: Record<string, string>, params: Record<string, unknown>) => {
     const container = new Container();
-    const standaloneConfig = readStandaloneConfig({ ...requiredEnv, ...env });
+    const standaloneConfig = EnvStandaloneConfig.fromEnv({ ...requiredEnv, ...env });
     const buildParams = createBuildParams(params);
     container.registerInstance(StandaloneConfig, standaloneConfig);
     container.registerInstance(BuildParams, buildParams);

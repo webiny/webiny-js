@@ -3,16 +3,26 @@ import type { Container } from "@webiny/di";
 import { RequestStorage } from "@webiny/api-core";
 import {
     ApiCoreSqlFeature,
+    createSqlRequestStorage,
+    createSqlTenantStorageBackend,
+    registerTenantStorageBackend,
     runSchemaSetupSteps,
     setSqlServiceManifestLoader,
     SqlConnectionFeature,
+    type SqlDialect,
     SqlSchemaSetupRunner,
-    type SqlStorage
+    type SqlStorage,
+    type SqlStorageIdentityParams
 } from "@webiny/api-core-sql";
+import {
+    createDefaultTenantStorageBackend,
+    TenantStorageId,
+    type TenantStorageBackend
+} from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WebsocketsSqlFeature } from "@webiny/api-websockets-sql";
 import { AuditLogsSqlFeature } from "@webiny/api-audit-logs-sql";
 
-export interface CreatePgStorageParams {
+export interface CreatePgStorageParams extends SqlStorageIdentityParams {
     /** The connection: `createPgConnection()` on a server, `createLambdaPgConnection()` on Lambda. */
     knex: Knex;
     tableNamePrefix?: string;
@@ -34,17 +44,24 @@ const REQUIRED_MODULES = [
     }
 ];
 
+/** The storage's family, as `TenantStorages` lists it. */
+const PG_STORAGE_TYPE = "postgres";
+/** The connection's database family, registered with it as `SqlDialect`. */
+const PG_DIALECT: SqlDialect.Name = "postgres";
+const PG_STORAGE_LABEL = "Postgres";
+
 /*
- * The storages of a request: SQL core (tenancy, security, users, key-value store), audit logs and
- * the websocket connection registry. Each runs on the connection and table settings in the root.
+ * The storage's parts of a tenant scope: SQL core (tenancy, security, users, key-value store), audit
+ * logs and the websocket connection registry. Each runs on the scope's connection and table settings:
+ * the root's for the default storage, the scope's own for an extra one.
  */
-const PgRequestStorage: RequestStorage.Interface = {
-    register(container) {
-        ApiCoreSqlFeature.register(container);
-        AuditLogsSqlFeature.register(container);
-        WebsocketsSqlFeature.register(container);
-    }
+const registerPgParts = (container: Container): void => {
+    ApiCoreSqlFeature.register(container);
+    AuditLogsSqlFeature.register(container);
+    WebsocketsSqlFeature.register(container);
 };
+
+const PgRequestStorage: RequestStorage.Interface = createSqlRequestStorage(registerPgParts);
 
 /**
  * The advisory lock every schema setup of one storage takes. Keyed by the table prefix, so storages
@@ -70,7 +87,10 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
         private readonly root: Container,
         private readonly knex: Knex,
         private readonly tableNamePrefix: string | undefined,
-        private readonly state: SchemaState
+        private readonly state: SchemaState,
+        public readonly storage: string,
+        /** An extra storage's backend on the setup's connection; none for the default storage. */
+        private readonly backendOn?: (knex: Knex) => TenantStorageBackend.Interface
     ) {}
 
     public async run(params: SqlSchemaSetupRunner.RunParams): Promise<string[]> {
@@ -82,9 +102,11 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
             return runSchemaSetupSteps({
                 root: this.root,
                 knex: trx,
+                dialect: PG_DIALECT,
                 tableNamePrefix: this.tableNamePrefix,
                 request: params.request,
-                required: REQUIRED_MODULES
+                required: REQUIRED_MODULES,
+                backend: this.backendOn?.(trx)
             });
         });
         this.state.managed = true;
@@ -93,24 +115,41 @@ class PgSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
 }
 
 class PgStorage implements SqlStorage {
+    public readonly id: string;
     public readonly knex: Knex;
+    private readonly storageId: TenantStorageId;
     public readonly tableNamePrefix?: string;
+    private readonly label: string;
+    private readonly retired: boolean;
     private readonly state: SchemaState;
 
     public constructor(params: CreatePgStorageParams) {
+        this.storageId = TenantStorageId.from(params.id);
+        this.id = this.storageId.toString();
+        this.label = params.label ?? PG_STORAGE_LABEL;
+        this.retired = params.retired === true;
         this.knex = params.knex;
         this.tableNamePrefix = params.tableNamePrefix;
         this.state = { managed: params.schemaManaged === true };
     }
 
+    public register(container: Container): void {
+        if (this.storageId.isDefault()) {
+            this.registerAsDefault(container);
+            return;
+        }
+        this.registerAsExtra(container);
+    }
+
     /*
      * The root gets the connection and its settings, the schema setup runner, and service discovery
-     * reads the manifests on the connection. Every storage is registered per request, by
-     * `PgRequestStorage`.
+     * reads the manifests on the connection. Every storage is registered per scope, by
+     * `PgRequestStorage`, which the default storage's backend registers.
      */
-    public register(container: Container): void {
+    private registerAsDefault(container: Container): void {
         SqlConnectionFeature.register(container, {
             knex: this.knex,
+            dialect: PG_DIALECT,
             tableNamePrefix: this.tableNamePrefix,
             schemaManaged: () => this.state.managed
         });
@@ -120,16 +159,62 @@ class PgStorage implements SqlStorage {
             schemaManaged: () => this.state.managed
         });
         container.registerInstance(RequestStorage, PgRequestStorage);
+        registerTenantStorageBackend(
+            container,
+            createDefaultTenantStorageBackend({ type: PG_STORAGE_TYPE, label: this.label })
+        );
         container.registerInstance(
             SqlSchemaSetupRunner,
-            new PgSchemaSetupRunner(container, this.knex, this.tableNamePrefix, this.state)
+            new PgSchemaSetupRunner(container, this.knex, this.tableNamePrefix, this.state, this.id)
         );
+    }
+
+    /*
+     * The root gets only the storage's backend and its schema setup runner: the connection is
+     * registered in each scope on the storage, never in the root, where it would replace the default
+     * storage's. Service discovery stays on the default storage.
+     */
+    private registerAsExtra(container: Container): void {
+        registerTenantStorageBackend(
+            container,
+            this.backendOn(this.knex, () => this.state.managed)
+        );
+        container.registerInstance(
+            SqlSchemaSetupRunner,
+            new PgSchemaSetupRunner(
+                container,
+                this.knex,
+                this.tableNamePrefix,
+                this.state,
+                this.id,
+                // The setup's connection is a transaction: nothing is set up yet.
+                knex => this.backendOn(knex, () => false)
+            )
+        );
+    }
+
+    private backendOn(knex: Knex, schemaManaged: () => boolean): TenantStorageBackend.Interface {
+        return createSqlTenantStorageBackend({
+            id: this.id,
+            label: this.label,
+            type: PG_STORAGE_TYPE,
+            retired: this.retired,
+            connection: {
+                knex,
+                dialect: PG_DIALECT,
+                tableNamePrefix: this.tableNamePrefix,
+                schemaManaged
+            },
+            registerParts: registerPgParts
+        });
     }
 }
 
 /**
  * The Postgres SQL storage of the Webiny API, shared by every transport that runs it on Postgres
- * (the standalone server and AWS Lambda): SQL core, websockets and audit logs. Generic: it holds no
+ * (the standalone server and AWS Lambda): SQL core, websockets and audit logs. It is the deploy's
+ * default storage, or, with an `id`, an extra storage that only the tenants naming it in
+ * `settings.storage` run on (see `SqlStorage.register`). Generic: it holds no
  * CMS and no ACO. Those are modules the project adds with its extensions (`<HeadlessCmsPg />`,
  * `<AcoPg />`), which run on what the storage registers: the connection, the table prefix and the
  * schema-managed setting. Without the CMS module, its schema setup fails, naming it.

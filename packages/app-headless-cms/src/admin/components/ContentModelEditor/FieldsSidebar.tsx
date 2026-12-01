@@ -3,9 +3,11 @@ import React, { useMemo } from "react";
 import { useContainer } from "@webiny/app";
 import { useModelEditor } from "~/admin/hooks/index.js";
 import Draggable from "../Draggable.js";
+import { IconButton } from "@webiny/admin-ui";
 import { GridItem } from "./GridItem.js";
 import { SectionHeader } from "./SectionHeader.js";
 import { FieldsGrid } from "./FieldsGrid.js";
+import { ReactComponent as CollapseSidebarIcon } from "@webiny/icons/right_panel_open.svg";
 import { CmsFieldType, type ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
 import {
     CmsLayoutFieldType,
@@ -59,13 +61,10 @@ const LayoutFieldItem = ({
 
 interface FieldsSidebarProps {
     onFieldDragStart: DragEventHandler;
+    onCollapse?: () => void;
 }
 
-/**
- * The field types that can be dragged onto the model. The "Fields" heading and the collapse
- * button come from the `CollapsiblePanel` it sits in.
- */
-export const FieldsSidebar = ({ onFieldDragStart }: FieldsSidebarProps) => {
+export const FieldsSidebar = ({ onFieldDragStart, onCollapse }: FieldsSidebarProps) => {
     const container = useContainer();
     const { data: model } = useModelEditor();
 
@@ -91,6 +90,19 @@ export const FieldsSidebar = ({ onFieldDragStart }: FieldsSidebarProps) => {
 
     return (
         <>
+            <SectionHeader
+                title={"Fields"}
+                action={
+                    onCollapse && (
+                        <IconButton
+                            variant={"ghost"}
+                            size={"xs"}
+                            icon={<CollapseSidebarIcon />}
+                            onClick={onCollapse}
+                        />
+                    )
+                }
+            />
             <FieldsGrid>
                 {fieldTypes.map(ft => (
                     <Field key={ft.type} fieldType={ft} onFieldDragStart={onFieldDragStart} />

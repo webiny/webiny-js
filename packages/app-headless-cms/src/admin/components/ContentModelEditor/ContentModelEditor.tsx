@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { CollapsiblePanel, makeDecoratable, useDialogs } from "@webiny/app-admin";
+import { makeDecoratable, useDialogs } from "@webiny/app-admin";
 import { useRouter } from "@webiny/app";
 import { i18n } from "@webiny/app/i18n/index.js";
-import { OverlayLoader, SegmentedControlPrimitive, Tag, Text } from "@webiny/admin-ui";
+import {
+    CollapsibleSidePanel,
+    OverlayLoader,
+    SegmentedControlPrimitive,
+    Tag,
+    Text
+} from "@webiny/admin-ui";
 import { ReactComponent as ViewCompactAltIcon } from "@webiny/icons/view_compact_alt.svg";
 import { ReactComponent as ViewDayIcon } from "@webiny/icons/view_day.svg";
 import { FieldsSidebar } from "./FieldsSidebar.js";
@@ -81,16 +87,19 @@ export const ContentModelEditor = makeDecoratable("ContentModelEditor", () => {
             <Header activeTab={activeTab} onTabChange={setActiveTab} />
             <div className={"w-full overflow-y-auto h-main-content"}>
                 <div className={"flex h-full"}>
-                    <CollapsiblePanel
-                        title={"Fields"}
-                        side={"left"}
-                        width={200}
+                    <CollapsibleSidePanel
                         open={isSidebarOpen}
-                        onOpenChange={setIsSidebarOpen}
-                        className={"h-main-content"}
+                        label={"Fields"}
+                        width={200}
+                        bordered={true}
+                        onExpand={() => setIsSidebarOpen(true)}
+                        className={"bg-neutral-base h-main-content"}
                     >
-                        <FieldsSidebar onFieldDragStart={() => setActiveTab("edit")} />
-                    </CollapsiblePanel>
+                        <FieldsSidebar
+                            onFieldDragStart={() => setActiveTab("edit")}
+                            onCollapse={() => setIsSidebarOpen(false)}
+                        />
+                    </CollapsibleSidePanel>
                     <div
                         className={
                             "flex-1 overflow-y-scroll h-main-content " +

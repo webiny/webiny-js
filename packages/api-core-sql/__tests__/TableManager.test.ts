@@ -223,14 +223,16 @@ describe("ApiCoreSqlFeature", () => {
         knex = createKnex();
         const checks = countTableChecks(knex);
         const root = new Container();
-        SqlConnectionFeature.register(root, { knex, tableNamePrefix: "many" });
+        SqlConnectionFeature.register(root, { knex, dialect: "sqlite", tableNamePrefix: "many" });
 
         const before = countMemories();
         const built = new Set<unknown>();
         for (let request = 0; request < 25; request++) {
             const container = root.createChildContainer();
             ApiCoreSqlFeature.register(container);
-            const operations = container.resolve(ApiCoreStorageOperationsFactory).create();
+            const operations = container
+                .resolve(ApiCoreStorageOperationsFactory)
+                .create({ scopeTenant: { getId: () => "root" } });
             built.add(operations);
             await operations.keyValueStorageOperations.get("key", "scope");
         }
@@ -246,7 +248,7 @@ describe("ApiCoreSqlFeature", () => {
     it("registers no storage in the root: the connection only", () => {
         knex = createKnex();
         const root = new Container();
-        SqlConnectionFeature.register(root, { knex });
+        SqlConnectionFeature.register(root, { knex, dialect: "sqlite" });
 
         expect(() => root.resolve(ApiCoreStorageOperationsFactory)).toThrow();
         expect(root.resolveAll(SqlSchemaSetup)).toEqual([]);
@@ -255,7 +257,11 @@ describe("ApiCoreSqlFeature", () => {
     it("sets up the core tables, including the service manifests, on the container's connection", async () => {
         knex = createKnex();
         const container = new Container();
-        SqlConnectionFeature.register(container, { knex, tableNamePrefix: "setup" });
+        SqlConnectionFeature.register(container, {
+            knex,
+            dialect: "sqlite",
+            tableNamePrefix: "setup"
+        });
         ApiCoreSqlFeature.register(container);
 
         const [step] = container.resolveAll(SqlSchemaSetup);

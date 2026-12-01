@@ -9,9 +9,16 @@ import {
 import { forgetPgPassword, isPgPasswordStale, readPgPassword } from "./readPgPassword.js";
 import { checkIdleConnections } from "./checkIdleConnections.js";
 
+type Env = Record<string, string | undefined>;
+
 export interface CreateLambdaPgConnectionOptions {
     /** Overrides `WEBINY_PG_HOST` (the schema setup connects to the cluster's writer). */
     host?: string;
+    /**
+     * Where the `WEBINY_PG_*` settings are read from, the password's secret ARN included. Default:
+     * `process.env`, the default storage's. An extra storage passes its own, under the same names.
+     */
+    env?: Env;
 }
 
 /** Fail a connect quickly (e.g. to a server that's failing over), so a retry can try again. */
@@ -60,7 +67,8 @@ const LOGIN_REFUSED_CODES = new Set(["28P01", "28000"]);
  *   (default 5,000), keep-alive on unless `WEBINY_PG_KEEP_ALIVE=false`.
  */
 export function createLambdaPgConnection(options: CreateLambdaPgConnectionOptions = {}): Knex {
-    const env = readPgConnectionEnv();
+    const settings = options.env ?? process.env;
+    const env = readPgConnectionEnv(settings);
     const connection = env.connection;
 
     const host = options.host || connection.host;
@@ -85,7 +93,7 @@ export function createLambdaPgConnection(options: CreateLambdaPgConnectionOption
         // first connection. Until the password goes stale (see readPgPassword), knex keeps the
         // result for the connections after it.
         connection: async (): Promise<Knex.PgConnectionConfig> => {
-            const password = passwordInString ? undefined : await readPgPassword();
+            const password = passwordInString ? undefined : await readPgPassword(settings);
             const config: Knex.PgConnectionConfig & { expirationChecker?: () => boolean } = {
                 application_name: process.env.AWS_LAMBDA_FUNCTION_NAME || "webiny",
                 keepAlive: true,
@@ -104,7 +112,7 @@ export function createLambdaPgConnection(options: CreateLambdaPgConnectionOption
                 config.password = password;
             }
             if (!passwordInString) {
-                config.expirationChecker = () => isPgPasswordStale();
+                config.expirationChecker = () => isPgPasswordStale(settings);
             }
             return config;
         },
@@ -117,7 +125,7 @@ export function createLambdaPgConnection(options: CreateLambdaPgConnectionOption
         acquireConnectionTimeout: 15_000
     });
 
-    forgetPasswordOnRefusedLogin(knex);
+    forgetPasswordOnRefusedLogin(knex, settings);
     closeDroppedConnectionsWithin(knex, CLOSE_TIMEOUT_MS);
     checkIdleConnections(knex, {
         checkAfterIdleMs: CHECK_AFTER_IDLE_MS,
@@ -136,7 +144,7 @@ export function createLambdaPgConnection(options: CreateLambdaPgConnectionOption
  * A login the database refuses (the secret was rotated since its password was read) makes the next
  * connection read the secret again, instead of trying the old password until it goes stale.
  */
-const forgetPasswordOnRefusedLogin = (knex: Knex): void => {
+const forgetPasswordOnRefusedLogin = (knex: Knex, env: Env): void => {
     const client = knex.client as { acquireRawConnection(): Promise<unknown> };
     const acquireRawConnection = client.acquireRawConnection;
     client.acquireRawConnection = async function (this: unknown) {
@@ -145,7 +153,7 @@ const forgetPasswordOnRefusedLogin = (knex: Knex): void => {
         } catch (error) {
             const code = (error as { code?: unknown }).code;
             if (typeof code === "string" && LOGIN_REFUSED_CODES.has(code)) {
-                forgetPgPassword();
+                forgetPgPassword(env);
             }
             throw error;
         }
@@ -176,13 +184,26 @@ const closeDroppedConnectionsWithin = (knex: Knex, timeoutMs: number): void => {
     };
 };
 
-let instance: Knex | undefined;
+const instances = new Map<string, Knex>();
+
+export interface GetLambdaPgKnexOptions {
+    /** The storage the connection is for. Default: `default`, the deploy's own storage. */
+    storage?: string;
+    /** The storage's `WEBINY_PG_*` settings. Default: `process.env` (see `createLambdaPgConnection`). */
+    env?: Env;
+}
 
 /**
- * The execution environment's Knex client, created on first use and kept for every invocation
- * after it. The API's storage holds on to it.
+ * The execution environment's Knex client of a storage, created on its first use and kept for every
+ * invocation after it: one pool per storage. The API's storage holds on to it. The settings of a
+ * storage's first call are the ones it keeps.
  */
-export function getLambdaPgKnex(): Knex {
-    instance ??= createLambdaPgConnection();
+export function getLambdaPgKnex(options: GetLambdaPgKnexOptions = {}): Knex {
+    const storage = options.storage || "default";
+    let instance = instances.get(storage);
+    if (!instance) {
+        instance = createLambdaPgConnection({ env: options.env });
+        instances.set(storage, instance);
+    }
     return instance;
 }

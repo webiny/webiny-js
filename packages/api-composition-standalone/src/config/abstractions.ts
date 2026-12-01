@@ -7,8 +7,6 @@ export interface IStandaloneConfig {
     /** `WEBINY_ADMIN_URL`. Optional: unknown when not set. */
     readonly adminUrl: PublicUrl;
     readonly fileStorage: {
-        /** `WEBINY_LOCAL_STORAGE_PATH`, resolved to an absolute path. Required. */
-        readonly storagePath: string;
         /** `WEBINY_UPLOAD_SECRET`. Required. */
         readonly uploadSecret: string;
     };
@@ -27,6 +25,12 @@ export interface IStandaloneConfig {
      * through this Redis or Valkey server; required when more than one API process runs.
      */
     readonly redisUrl: string | undefined;
+    /**
+     * `WEBINY_KEEP_ALIVE_TIMEOUT_MS`. Optional. How long an idle HTTP connection stays open; set it
+     * above the idle timeout of the proxy in front of the API. Unset keeps the server's default of
+     * 65 s, above an AWS Application Load Balancer's 60 s.
+     */
+    readonly keepAliveTimeoutMs: number | undefined;
 }
 
 /**

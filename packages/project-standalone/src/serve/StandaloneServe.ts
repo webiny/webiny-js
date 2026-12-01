@@ -13,8 +13,9 @@ import { spawnApiServer } from "./spawnApiServer.js";
 import { spawnAdminServer } from "./spawnAdminServer.js";
 import { spawnDevProxy } from "./spawnDevProxy.js";
 import { isDevProxyEnabled } from "./devProxy/index.js";
-import { createPgliteProcess } from "./spawnPglite.js";
+import { createDatabaseProcesses } from "./databaseProcesses.js";
 import { getStandaloneDatabase } from "../deploy/getStandaloneDbDriver.js";
+import { formatStandaloneStoragesLine } from "../deploy/tenantStoragesEnv.js";
 
 /**
  * Standalone hosting-type Serve implementation: describes the server process(es) for the requested app(s) as
@@ -51,18 +52,21 @@ export class StandaloneServe implements Serve.Interface {
         const specs: IServerProcessSpec[] = [];
 
         if (serveApi) {
-            // `<Infra.Pglite>`: start the database first; the api waits until it is ready.
-            const { pglite } = await getStandaloneDatabase(this.getProjectConfigService);
-            const db = pglite ? createPgliteProcess(pglite) : null;
-            if (db) {
-                specs.push(db.spec);
-            }
+            /*
+             * `<Infra.Pglite>` and each `<Infra.TenantStorage.Pglite>`: start the databases first;
+             * the api waits until they are all ready, then starts with the extra storages in its
+             * environment.
+             */
+            const database = await getStandaloneDatabase(this.getProjectConfigService);
+            this.ui.info("%s", formatStandaloneStoragesLine(database));
+            const databases = createDatabaseProcesses(database);
+            specs.push(...databases.specs);
 
             const app = this.getApp.execute("api");
             specs.push({
                 name: "api",
                 spawn: async () => {
-                    await db?.ready;
+                    await databases.ready;
                     return spawnApiServer(app, { watch: false, ignoreGenericPort: both });
                 }
             });

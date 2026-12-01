@@ -4,29 +4,37 @@ import { Response } from "@webiny/api-graphql";
 import { ErrorResponse } from "@webiny/api-graphql";
 import { renderInputFields } from "@webiny/api-headless-cms/utils/renderInputFields.js";
 import { CreateTenantUseCase } from "../features/CreateTenant/abstractions.js";
-import { ListModelsUseCase } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import { TENANT_MODEL_ID } from "~/shared/constants.js";
+import { UpdateTenantUseCase } from "../features/UpdateTenant/abstractions.js";
+import { GetTenantModelUseCase } from "../features/GetTenantModel/abstractions.js";
+import { TenantModelNotFoundError } from "../domain/errors.js";
 import { CmsModelFieldToGraphQLRegistry } from "@webiny/api-headless-cms/exports/api/cms/graphql.js";
-import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
+import type { TenantExtensions } from "~/shared/Tenant.js";
 
+interface IUpdateTenantArgs {
+    tenantId: string;
+    input: {
+        name?: string;
+        description?: string;
+        extensions?: TenantExtensions;
+    };
+}
+
+/** Creating and updating a tenant. The input's `extensions` follow the Tenant model. */
 class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
     constructor(
-        private identityContext: IdentityContext.Interface,
-        private listModelsUseCase: ListModelsUseCase.Interface,
+        private getTenantModel: GetTenantModelUseCase.Interface,
         private readonly fieldRegistry: CmsModelFieldToGraphQLRegistry.Interface
     ) {}
 
     async getSchemaKey(): Promise<string> {
-        const models = await this.loadModels();
-        if (!models) {
-            return "TenantManager/CreateTenant:no-models";
+        const result = await this.getTenantModel.execute();
+        if (result.isFail()) {
+            return result.error instanceof TenantModelNotFoundError
+                ? "TenantManager/CreateTenant:no-tenant-model"
+                : "TenantManager/CreateTenant:no-models";
         }
 
-        const model = models.find(m => m.modelId === TENANT_MODEL_ID);
-        if (!model) {
-            return "TenantManager/CreateTenant:no-tenant-model";
-        }
-
+        const { model, models } = result.value;
         const modelKey = createModelSchemaKey([model], models);
         return `TenantManager/CreateTenant:${modelKey}`;
     }
@@ -45,11 +53,18 @@ class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
                 description: String
                 ${inputCreateFields.map(f => f.fields).join("\n")}
             }
+
+            input UpdateTenantInput {
+                name: String
+                description: String
+                ${inputCreateFields.map(f => f.fields).join("\n")}
+            }
         `);
 
         builder.addTypeDefs(/* GraphQL */ `
             extend type TenantManagerMutation {
                 createTenant(input: CreateTenantInput!): BooleanResponse
+                updateTenant(tenantId: ID!, input: UpdateTenantInput!): BooleanResponse
             }
         `);
 
@@ -69,54 +84,47 @@ class CreateTenantSchema implements GraphQLSchemaFactory.Interface {
             }
         });
 
+        builder.addResolver<IUpdateTenantArgs>({
+            path: "TenantManagerMutation.updateTenant",
+            dependencies: [UpdateTenantUseCase],
+            resolver: (updateTenant: UpdateTenantUseCase.Interface) => {
+                return async ({ args }) => {
+                    const { name, description, extensions } = args.input;
+                    const result = await updateTenant.execute(args.tenantId, {
+                        ...(name !== undefined ? { name } : {}),
+                        ...(description !== undefined ? { description } : {}),
+                        ...(extensions !== undefined ? { extensions } : {})
+                    });
+
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+
+                    return new Response(true);
+                };
+            }
+        });
+
         return builder;
     }
 
-    // The full model list, or null when it can't be read.
-    private async loadModels() {
-        const modelsResult = await this.identityContext.withoutAuthorization(() => {
-            return this.listModelsUseCase.execute({
-                includePlugins: true,
-                includePrivate: false
-            });
-        });
-
-        if (modelsResult.isFail()) {
-            return null;
-        }
-
-        return modelsResult.value;
-    }
-
     private async getExtensionsInput() {
-        const models = await this.loadModels();
-        if (!models) {
-            return [
-                {
-                    typeDefs: "",
-                    fields: "extensions: JSON"
-                }
-            ];
-        }
-
-        const model = models.find(m => m.modelId === TENANT_MODEL_ID);
-
-        if (!model) {
+        const result = await this.getTenantModel.execute();
+        if (result.isFail()) {
             return [{ typeDefs: "", fields: "extensions: JSON" }];
         }
 
-        const inputCreateFields = renderInputFields({
+        const { model, models } = result.value;
+        return renderInputFields({
             models,
             model,
             fields: model.fields.filter(f => f.fieldId === "extensions"),
             fieldRegistry: this.fieldRegistry
         });
-
-        return inputCreateFields;
     }
 }
 
 export default GraphQLSchemaFactory.createImplementation({
     implementation: CreateTenantSchema,
-    dependencies: [IdentityContext, ListModelsUseCase, CmsModelFieldToGraphQLRegistry]
+    dependencies: [GetTenantModelUseCase, CmsModelFieldToGraphQLRegistry]
 });

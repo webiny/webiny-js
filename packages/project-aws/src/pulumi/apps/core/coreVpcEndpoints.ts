@@ -29,14 +29,7 @@ export const addCoreVpcEndpoints = (app: PulumiApp, params: CoreVpcEndpointsPara
     });
 
     if (!params.usesPostgres) {
-        app.addResource(aws.ec2.VpcEndpoint, {
-            name: "vpc-dynamodb-vpc-endpoint",
-            config: {
-                vpcId: vpc.output.id,
-                serviceName: pulumi.interpolate`com.amazonaws.${region}.dynamodb`,
-                routeTableIds: [routeTables.privateSubnets.output.id]
-            }
-        });
+        addDynamoDbGatewayEndpoint(app, params);
     }
 
     app.addResource(aws.ec2.VpcEndpoint, {
@@ -60,6 +53,27 @@ export const addCoreVpcEndpoints = (app: PulumiApp, params: CoreVpcEndpointsPara
             privateDnsEnabled: true,
             securityGroupIds: [vpc.output.defaultSecurityGroupId],
             subnetIds: subnets.private.map(subNet => subNet.output.id)
+        }
+    });
+};
+
+/**
+ * The DynamoDB gateway endpoint: DynamoDB traffic from the private subnets goes to it instead of
+ * through the NAT gateway. Gateway endpoints cost nothing. Added by `<Infra.Vpc useVpcEndpoints />`,
+ * and on a DynamoDB default storage with a `<Infra.TenantStorage.AuroraPostgres>`, whose API functions
+ * run in the VPC.
+ */
+export const addDynamoDbGatewayEndpoint = (
+    app: PulumiApp,
+    params: Pick<CoreVpcEndpointsParams, "vpc" | "region">
+) => {
+    const { vpc, routeTables } = params.vpc;
+    return app.addResource(aws.ec2.VpcEndpoint, {
+        name: "vpc-dynamodb-vpc-endpoint",
+        config: {
+            vpcId: vpc.output.id,
+            serviceName: pulumi.interpolate`com.amazonaws.${params.region}.dynamodb`,
+            routeTableIds: [routeTables.privateSubnets.output.id]
         }
     });
 };
