@@ -62,10 +62,8 @@ export class ResetPasswordCommand implements CliCommandFactory.Interface<IResetP
                 {
                     name: "api-url",
                     description:
-                        "API origin to call, e.g. https://api.example.com. Defaults to " +
-                        "$WEBINY_API_URL, which webiny.config's <Infra.ApiUrl> sets when it isn't " +
-                        "set already. Pass it to reset a password on a deployed instance from a " +
-                        "machine configured for localhost.",
+                        "API URL to call, e.g. https://api.example.com, or <proxy URL>/api for " +
+                        "`webiny watch`. Defaults to $WEBINY_API_URL.",
                     type: "string"
                 },
                 {

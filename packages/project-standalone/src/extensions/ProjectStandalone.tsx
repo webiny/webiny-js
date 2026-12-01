@@ -20,8 +20,8 @@ export const ProjectStandalone = () => {
     return (
         <>
             <Project />
-            <AdminBeforeBuild src={p("ProjectStandalone/SetAdminDeploymentIdBeforeBuild.js")} />
-            <AdminBeforeWatch src={p("ProjectStandalone/SetAdminDeploymentIdBeforeWatch.js")} />
+            <AdminBeforeBuild src={p("ProjectStandalone/SetAdminEnvBeforeBuild.js")} />
+            <AdminBeforeWatch src={p("ProjectStandalone/SetAdminEnvBeforeWatch.js")} />
             <AdminAfterBuild src={p("ProjectStandalone/TelemetryNoLongerNewUser.js")} />
             <ExtensionDefinitions src={p("definitions.js")} />
         </>

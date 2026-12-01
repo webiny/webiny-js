@@ -221,7 +221,8 @@ describe("reserveDevProxyPorts", () => {
         });
 
         it("takes over the admin URLs, because by now the config has already set them", async () => {
-            // `<Admin.ApiUrl>` emits an env var, and webiny.config was evaluated before the command
+            // `<Admin.ApiUrl>`, when a project renders it, emits an env var, and webiny.config was
+            // evaluated before the command
             // handler ran, so filling in blanks would never win. Pointing admin anywhere other than
             // the proxy is broken while the proxy is in front, so the proxy owns these; `--no-proxy`
             // is the way out. AWS does the same in SetAdminEnvVarsBeforeWatch.

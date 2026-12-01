@@ -72,19 +72,10 @@ export const StandaloneExtensions = () => {
                 uploadSecret={process.env.WEBINY_UPLOAD_SECRET || "dev-only-insecure-upload-secret"}
             />
 
-            {/* The API's public origin. AWS derives this from stack output; the server has none, so it
-                is configured here. Admin.ApiUrl points the admin bundle at it (baked in at build
-                time); Infra.ApiUrl tells the API its own origin for `webiny watch` / `webiny serve`
-                (used for the file-upload URL + file srcPrefix; a deployed API reads WEBINY_API_URL
-                from its environment). `Infra.AdminUrl` tells it where the admin app is served from
-                (handed to websites, e.g. the Next.js starter kit).
-                Without WEBINY_API_URL the admin bundle gets `/api`, resolved against the page's own
-                origin: that is where `webiny watch` and `webiny serve` put the API behind their
-                proxy. Set WEBINY_API_URL when building for an API on another domain, or for
-                `--no-proxy`. */}
-            <Admin.ApiUrl url={process.env.WEBINY_API_URL || "/api"} />
-            <Infra.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.AdminUrl url={process.env.WEBINY_ADMIN_URL || "http://localhost:3001"} />
+            {/* No URL components here. The API reads its public URLs from WEBINY_API_URL and
+                WEBINY_ADMIN_URL at startup: `webiny watch` and `webiny serve` set both when they
+                spawn it, and a deployed API gets them from its environment. The admin bundle calls
+                `/api` on its own origin unless WEBINY_ADMIN_API_URL is set when it is built. */}
 
             {/* NOT required. By default the admin derives the WebSocket URL from the API URL (same
                 origin, http -> ws), which is what the server flavour needs. Rendered only when

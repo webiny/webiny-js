@@ -36,9 +36,9 @@ function readSecret(env: Env, name: string): string {
  * The standalone API's settings, read from env. `fromEnv` throws one error naming every missing or
  * invalid variable, so a misconfigured container fails at boot instead of on the first upload or login.
  *
- * Nothing falls back to a default: `webiny watch` and `webiny serve` get their values from
- * `<Infra.ApiUrl>`, `<Infra.AdminUrl>`, `<Infra.FileStorage.*>` and `<Infra.Crypto.*>` in
- * webiny.config, and a deployed container must set them explicitly.
+ * Nothing falls back to a default: `webiny watch` and `webiny serve` set the URLs when they spawn
+ * the api and get the rest from `<Infra.FileStorage.*>` and `<Infra.Crypto.*>` in webiny.config,
+ * and a deployed container must set them explicitly.
  */
 export class EnvStandaloneConfig implements StandaloneConfig.Interface {
     private constructor(

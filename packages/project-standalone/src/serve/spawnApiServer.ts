@@ -69,15 +69,20 @@ export async function spawnApiServer(
     // (`WcpLicenseLoader.load`) fetches a fresh license rather than reading the build-time plaintext value.
     const runtimeEnv = pickServerRuntimeEnvVariables();
 
-    // Behind the proxy the api is reached at <proxy>/api, whatever `<Infra.ApiUrl>` and
-    // `<Infra.AdminUrl>` said: their values are for running without one. Set here rather than by
-    // each command, so `watch` and `serve` both get it; before, `serve` didn't, and the api handed
-    // out file and upload URLs on a port nothing listened on. Absolute, unlike the admin's `/api`:
-    // the api hands URLs to clients that have no page origin to resolve a relative one against.
+    // The api refuses to start without WEBINY_API_URL, its own public URL. Set here rather than by
+    // each command, so `watch` and `serve` both get it. Absolute, unlike the admin's `/api`: the api
+    // hands URLs (file `srcPrefix`, the upload endpoint) to clients that have no page origin to
+    // resolve a relative one against.
+    // - Behind the proxy the api is reached at <proxy>/api, and the admin at the proxy's root. Both
+    //   win over the environment, which can't know the port the proxy took.
+    // - Without one, the api is reached on its own port. A URL already in the environment wins.
+    //   WEBINY_ADMIN_URL stays unset: it is optional, and nothing here knows where the admin runs.
     const devProxyUrls = getDevProxyUrls();
     if (devProxyUrls) {
         runtimeEnv.WEBINY_API_URL = devProxyUrls.apiUrl;
         runtimeEnv.WEBINY_ADMIN_URL = devProxyUrls.url;
+    } else if (!runtimeEnv.WEBINY_API_URL) {
+        runtimeEnv.WEBINY_API_URL = `http://localhost:${port}`;
     }
 
     // The database is driver-agnostic here: the DB infra extension in webiny.config (<Infra.Sqlite> /
