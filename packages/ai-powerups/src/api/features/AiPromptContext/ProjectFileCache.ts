@@ -42,7 +42,8 @@ class ProjectFileCacheImpl implements Abstraction.Interface {
             const compressed = await compress(JSON.stringify(payload));
             const expiresAt = new Date();
             expiresAt.setDate(expiresAt.getDate() + CACHE_TTL_DAYS);
-            await this.keyValueStore.set(key, compressed.toString("base64"), { expiresAt });
+            const encoded = compressed.toString("base64");
+            await this.keyValueStore.set(key, encoded, { expiresAt });
         } catch (error) {
             console.warn("ProjectFileCache: cache write failed", { key, error });
         }

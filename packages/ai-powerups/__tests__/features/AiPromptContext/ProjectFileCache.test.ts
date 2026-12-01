@@ -69,10 +69,10 @@ describe("ProjectFileCache", () => {
         const { cache, globalStore } = setup("tenant-a");
 
         // Before this change the cache wrote here itself, with the tenant id as the scope.
-        const payload = await compress(JSON.stringify({ files: FILES }));
-        await globalStore.set("AiProjectContext/project-1/v1", payload.toString("base64"), {
-            scope: "tenant-a"
-        });
+        const json = JSON.stringify({ files: FILES });
+        const payload = await compress(json);
+        const encoded = payload.toString("base64");
+        await globalStore.set("AiProjectContext/project-1/v1", encoded, { scope: "tenant-a" });
 
         const result = await cache.get("project-1", 1);
         expect(result).toEqual({ files: FILES, hit: true });
