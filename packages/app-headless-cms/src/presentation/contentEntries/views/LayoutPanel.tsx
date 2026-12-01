@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react-lite";
-import { CollapsiblePanel, FormLayoutTree } from "@webiny/app-admin";
-import { Icon, Input } from "@webiny/admin-ui";
+import { FormLayoutTree } from "@webiny/app-admin";
+import { CollapsibleSidePanel, CollapsibleSidePanelHeader, Icon, Input } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { usePanelOpen } from "./usePanelOpen.js";
 
 /**
  * The left column of the entry editor: the fields of the entry as a tree, with a search box that
- * filters it. Collapses to a strip, and remembers that choice across entries.
+ * filters it. Collapses to a rail, and remembers that choice across entries.
  */
 export const LayoutPanel = observer(() => {
     const { vm } = useContentEntryFormPresenter();
@@ -20,14 +20,24 @@ export const LayoutPanel = observer(() => {
     }
 
     return (
-        <CollapsiblePanel
-            title={"Layout"}
+        <CollapsibleSidePanel
+            open={open}
+            label={"Layout"}
             side={"left"}
             width={264}
-            open={open}
-            onOpenChange={setOpen}
+            bordered={true}
+            onExpand={() => setOpen(true)}
+            className={"h-full bg-neutral-base"}
         >
-            <div className={"flex h-full flex-col"}>
+            <div className={"flex h-full flex-col bg-neutral-base"}>
+                <div className={"shrink-0 p-sm pb-0"}>
+                    <CollapsibleSidePanelHeader
+                        label={"Layout"}
+                        side={"left"}
+                        onCollapse={() => setOpen(false)}
+                        className={"px-sm"}
+                    />
+                </div>
                 <div className={"shrink-0 px-sm pb-sm"}>
                     <Input
                         value={query}
@@ -44,6 +54,6 @@ export const LayoutPanel = observer(() => {
                     <FormLayoutTree form={vm.form} query={query} />
                 </div>
             </div>
-        </CollapsiblePanel>
+        </CollapsibleSidePanel>
     );
 });

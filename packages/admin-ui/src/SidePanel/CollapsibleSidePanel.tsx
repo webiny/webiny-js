@@ -19,6 +19,11 @@ interface CollapsibleSidePanelProps extends Omit<React.HTMLAttributes<HTMLDivEle
      */
     width?: number;
     /**
+     * Fills the parent while open, ignoring `width`: for a panel whose width is set from outside,
+     * such as a split view pane. Collapsed, it is the rail's width as usual.
+     */
+    fill?: boolean;
+    /**
      * Draws the border on the page side, around the open panel and the rail alike. Leave it off when
      * the content draws its own; the rail then draws one while collapsed.
      */
@@ -43,6 +48,7 @@ const CollapsibleSidePanelBase = ({
     side = "left",
     onExpand,
     width,
+    fill = false,
     bordered = false,
     className,
     style,
@@ -57,7 +63,7 @@ const CollapsibleSidePanelBase = ({
     // Without a set width, the panel animates to whatever width the content takes.
     React.useLayoutEffect(() => {
         const content = contentRef.current;
-        if (width !== undefined || !content) {
+        if (fill || width !== undefined || !content) {
             return;
         }
         const measure = () => setContentWidth(content.offsetWidth);
@@ -65,7 +71,7 @@ const CollapsibleSidePanelBase = ({
         const observer = new ResizeObserver(measure);
         observer.observe(content);
         return () => observer.disconnect();
-    }, [width]);
+    }, [fill, width]);
 
     React.useEffect(() => {
         if (!mounted.current) {
@@ -84,10 +90,17 @@ const CollapsibleSidePanelBase = ({
         (collapse ?? first)?.focus();
     }, [open]);
 
-    let panelWidth: number | undefined = COLLAPSED_WIDTH;
-    if (open) {
+    let panelWidth: number | string | undefined = COLLAPSED_WIDTH;
+    if (open && fill) {
+        panelWidth = "100%";
+    } else if (open) {
         // Unmeasured on the first render: the content's own width, without an animation.
         panelWidth = width ?? contentWidth ?? undefined;
+    }
+
+    let contentWidthStyle = width;
+    if (fill) {
+        contentWidthStyle = undefined;
     }
 
     return (
@@ -108,12 +121,13 @@ const CollapsibleSidePanelBase = ({
                 inert={!open}
                 className={cn(
                     "absolute inset-y-0 transition-opacity duration-150",
-                    width === undefined && "w-max",
+                    fill && "inset-x-0",
+                    !fill && width === undefined && "w-max",
                     // Pinned to the page's edge, so the panel closes from the inner side.
-                    side === "left" ? "left-0" : "right-0",
+                    !fill && (side === "left" ? "left-0" : "right-0"),
                     open ? "opacity-100 delay-75" : "pointer-events-none opacity-0"
                 )}
-                style={{ width }}
+                style={{ width: contentWidthStyle }}
             >
                 {children}
             </div>

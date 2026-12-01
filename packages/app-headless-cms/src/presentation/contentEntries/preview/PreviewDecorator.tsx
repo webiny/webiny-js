@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import { CollapsiblePanel, createReactiveComponent } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { CollapsibleSidePanel, CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import {
     SplitView,
     LeftPanel,
@@ -54,30 +55,45 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
             const formContent = <Original {...props} width={"100%"} className={"px-lg pb-lg"} />;
 
             const preview = (
-                <CollapsiblePanel
-                    title={"Preview"}
-                    side={"right"}
+                <CollapsibleSidePanel
                     open={previewOpen}
-                    onOpenChange={setPreviewOpen}
-                    // Inside the split view the resize handle already draws the border.
-                    className={previewOpen ? "!border-l-0" : undefined}
+                    label={"Preview"}
+                    side={"right"}
+                    // Inside the split view the pane sets the width, and its resize handle draws
+                    // the border.
+                    fill={previewOpen}
+                    bordered={!previewOpen}
+                    onExpand={() => setPreviewOpen(true)}
+                    className={"h-full bg-neutral-base"}
                 >
-                    <div className={"flex h-full flex-col px-md pb-md"}>
-                        {domain.previewDomain ? (
-                            <PreviewPane
-                                domain={domain.previewDomain}
-                                settingsDomain={domain.isOverridden ? domain.settingsDomain : null}
-                                onResetDomain={domain.unsetPreviewDomain}
-                                previewPath={previewPath}
-                                entryId={entryId}
-                                entryData={entryData}
-                                urlEntryData={urlEntryData}
+                    <div className={"flex h-full flex-col bg-neutral-base px-sm pb-md"}>
+                        <div className={"shrink-0 pt-sm"}>
+                            <CollapsibleSidePanelHeader
+                                label={"Preview"}
+                                side={"right"}
+                                onCollapse={() => setPreviewOpen(false)}
+                                className={"px-sm"}
                             />
-                        ) : (
-                            <PreviewDomainStatus error={domain.error} onRetry={domain.retry} />
-                        )}
+                        </div>
+                        <div className={"flex min-h-0 flex-1 flex-col px-sm"}>
+                            {domain.previewDomain ? (
+                                <PreviewPane
+                                    domain={domain.previewDomain}
+                                    settingsDomain={
+                                        domain.isOverridden ? domain.settingsDomain : null
+                                    }
+                                    onResetDomain={domain.unsetPreviewDomain}
+                                    previewPath={previewPath}
+                                    entryId={entryId}
+                                    entryData={entryData}
+                                    urlEntryData={urlEntryData}
+                                />
+                            ) : (
+                                <PreviewDomainStatus error={domain.error} onRetry={domain.retry} />
+                            )}
+                        </div>
                     </div>
-                </CollapsiblePanel>
+                </CollapsibleSidePanel>
             );
 
             if (!previewOpen) {
