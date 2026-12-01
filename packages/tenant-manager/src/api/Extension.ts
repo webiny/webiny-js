@@ -6,7 +6,7 @@ import { DisableTenantFeature } from "./features/DisableTenant/feature.js";
 import { EnableTenantFeature } from "./features/EnableTenant/feature.js";
 import { GetTenantByIdFeature } from "./features/GetTenantById/feature.js";
 import { GetCurrentTenantFeature } from "./features/GetCurrentTenant/feature.js";
-import { ListSwitcherTenantsFeature } from "./features/ListSwitcherTenants/feature.js";
+import { ListAccessibleTenantsFeature } from "./features/ListAccessibleTenants/feature.js";
 import { UpdateTenantFeature } from "./features/UpdateTenant/feature.js";
 import { DeleteTenantOnEntryDeleteFeature } from "./features/DeleteTenantOnEntryDelete/feature.js";
 import { SyncTenantOnEntryUpdateFeature } from "./features/SyncTenantOnEntryUpdate/feature.js";
@@ -17,7 +17,7 @@ import CreateTenantSchema from "./graphql/CreateTenantSchema.js";
 import DisableTenantSchema from "./graphql/DisableTenantSchema.js";
 import EnableTenantSchema from "./graphql/EnableTenantSchema.js";
 import GetCurrentTenantSchema from "./graphql/GetCurrentTenantSchema.js";
-import ListSwitcherTenantsSchema from "./graphql/ListSwitcherTenantsSchema.js";
+import ListAccessibleTenantsSchema from "./graphql/ListAccessibleTenantsSchema.js";
 import { AddCmsPermissionsFeature } from "~/api/features/AddCmsPermissions/feature.js";
 import { GetTenantModelFeature } from "./features/GetTenantModel/feature.js";
 import { TenantParentFeature } from "./features/TenantParent/feature.js";
@@ -37,7 +37,7 @@ export const Extension = createFeature({
         container.register(DisableTenantSchema);
         container.register(EnableTenantSchema);
         container.register(GetCurrentTenantSchema);
-        container.register(ListSwitcherTenantsSchema);
+        container.register(ListAccessibleTenantsSchema);
         container.register(ManageTenantsSchema);
 
         // Features
@@ -47,7 +47,7 @@ export const Extension = createFeature({
         EnableTenantFeature.register(container);
         GetTenantByIdFeature.register(container);
         GetCurrentTenantFeature.register(container);
-        ListSwitcherTenantsFeature.register(container);
+        ListAccessibleTenantsFeature.register(container);
         UpdateTenantFeature.register(container);
         TenantAccessFeature.register(container);
         DeleteTenantFeature.register(container);

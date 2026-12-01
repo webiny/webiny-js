@@ -3,10 +3,10 @@ import { TenantListGateway as GatewayAbstraction } from "./abstractions.js";
 import { Tenant } from "../../shared/Tenant.js";
 import type { TenantDto } from "../../shared/Tenant.js";
 
-const LIST_SWITCHER_TENANTS = /* GraphQL */ `
-    query ListSwitcherTenants($search: String) {
+const LIST_ACCESSIBLE_TENANTS = /* GraphQL */ `
+    query ListAccessibleTenants($search: String) {
         tenantManager {
-            listSwitcherTenants(search: $search) {
+            listAccessibleTenants(search: $search) {
                 data {
                     id
                     values
@@ -20,9 +20,9 @@ const LIST_SWITCHER_TENANTS = /* GraphQL */ `
     }
 `;
 
-type ListSwitcherTenantsResponse = {
+type ListAccessibleTenantsResponse = {
     tenantManager: {
-        listSwitcherTenants: {
+        listAccessibleTenants: {
             data: TenantDto[] | null;
             error: { code: string; message: string } | null;
         };
@@ -33,12 +33,12 @@ class TenantListGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async listTenants(search?: string): Promise<Tenant[]> {
-        const response = await this.client.execute<ListSwitcherTenantsResponse>({
-            query: LIST_SWITCHER_TENANTS,
+        const response = await this.client.execute<ListAccessibleTenantsResponse>({
+            query: LIST_ACCESSIBLE_TENANTS,
             variables: { search: search || null }
         });
 
-        const envelope = response.tenantManager.listSwitcherTenants;
+        const envelope = response.tenantManager.listAccessibleTenants;
         if (envelope.error) {
             throw new Error(envelope.error.message);
         }

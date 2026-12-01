@@ -5,15 +5,15 @@ import type { CmsEntryListWhereValues } from "@webiny/api-headless-cms/types/ind
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { TenantModelNotFoundError } from "../../domain/errors.js";
 import { TenantPersistenceError } from "../../domain/errors.js";
-import { ListSwitcherTenantsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListAccessibleTenantsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js";
 
-// Enough for a switcher; past this, the search narrows it down.
+// Enough to pick a tenant from; past this, the search narrows it down.
 const LIMIT = 50;
 
-class ListSwitcherTenantsRepository implements RepositoryAbstraction.Interface {
+class ListAccessibleTenantsRepository implements RepositoryAbstraction.Interface {
     constructor(private tenantScopes: TenantScopes.Interface) {}
 
     async execute(
@@ -26,7 +26,7 @@ class ListSwitcherTenantsRepository implements RepositoryAbstraction.Interface {
                 valuesWhere.name_contains = search;
             }
 
-            // A user's own tenants are listed whole: the switcher needs every one of them.
+            // A user's own tenants are listed whole: the caller needs every one of them.
             const where = input.tenantIds
                 ? { entryId_in: input.tenantIds, values: valuesWhere }
                 : { values: valuesWhere };
@@ -72,6 +72,6 @@ class ListSwitcherTenantsRepository implements RepositoryAbstraction.Interface {
 }
 
 export default RepositoryAbstraction.createImplementation({
-    implementation: ListSwitcherTenantsRepository,
+    implementation: ListAccessibleTenantsRepository,
     dependencies: [TenantScopes]
 });

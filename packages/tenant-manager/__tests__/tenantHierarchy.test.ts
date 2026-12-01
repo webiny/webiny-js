@@ -79,10 +79,10 @@ const LIST_TENANTS = /* GraphQL */ `
     }
 `;
 
-const LIST_SWITCHER_TENANTS = /* GraphQL */ `
-    query ListSwitcherTenants($search: String) {
+const LIST_ACCESSIBLE_TENANTS = /* GraphQL */ `
+    query ListAccessibleTenants($search: String) {
         tenantManager {
-            listSwitcherTenants(search: $search) {
+            listAccessibleTenants(search: $search) {
                 data {
                     id
                 }
@@ -319,14 +319,17 @@ describe("Tenant manager runs on root", () => {
         /* Not installed: not in the switcher, but in the paged list. */
         await createTenant(handler, "acme", "acme-two");
 
-        const all = await run(handler, "root", LIST_SWITCHER_TENANTS);
-        expect(all.listSwitcherTenants).toEqual({
+        const all = await run(handler, "root", LIST_ACCESSIBLE_TENANTS);
+        expect(all.listAccessibleTenants).toEqual({
             data: [{ id: "acme" }, { id: "acme-one" }, { id: "acme-one-a" }, { id: "beta" }],
             error: null
         });
 
-        const found = await run(handler, "root", LIST_SWITCHER_TENANTS, { search: "acme-one" });
-        expect(found.listSwitcherTenants.data).toEqual([{ id: "acme-one" }, { id: "acme-one-a" }]);
+        const found = await run(handler, "root", LIST_ACCESSIBLE_TENANTS, { search: "acme-one" });
+        expect(found.listAccessibleTenants.data).toEqual([
+            { id: "acme-one" },
+            { id: "acme-one-a" }
+        ]);
 
         expect(await listTenantIds(handler, "root", true)).toContain("acme-two");
     });
@@ -336,14 +339,14 @@ describe("Tenant manager runs on root", () => {
         /* A user of two tenants, with no permissions in root or anywhere else. */
         const handler = createHandler([], false, ["acme-one-a", "beta"]);
 
-        const own = await run(handler, "beta", LIST_SWITCHER_TENANTS);
-        expect(own.listSwitcherTenants).toEqual({
+        const own = await run(handler, "beta", LIST_ACCESSIBLE_TENANTS);
+        expect(own.listAccessibleTenants).toEqual({
             data: [{ id: "acme-one-a" }, { id: "beta" }],
             error: null
         });
 
-        const found = await run(handler, "beta", LIST_SWITCHER_TENANTS, { search: "beta" });
-        expect(found.listSwitcherTenants.data).toEqual([{ id: "beta" }]);
+        const found = await run(handler, "beta", LIST_ACCESSIBLE_TENANTS, { search: "beta" });
+        expect(found.listAccessibleTenants.data).toEqual([{ id: "beta" }]);
     });
 
     it("lists an entry stored without a parent as root's child", async () => {

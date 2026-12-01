@@ -26,7 +26,7 @@ const createAccess = (params: { canManageTenants: boolean; tenants: string[] }) 
     return container.resolve(TenantAccess);
 };
 
-describe("Tenant manager: which tenants the switcher may list", () => {
+describe("Tenant manager: which tenants an identity may list", () => {
     it("lets a root user with the Tenant Manager permission list every tenant", async () => {
         const access = createAccess({ canManageTenants: true, tenants: ["root"] });
 

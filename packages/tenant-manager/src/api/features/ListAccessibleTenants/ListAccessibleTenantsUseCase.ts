@@ -2,13 +2,13 @@ import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import type { Tenant } from "~/shared/Tenant.js";
 import { TenantAccess } from "../TenantAccess/abstractions.js";
-import { ListSwitcherTenantsRepository } from "./abstractions.js";
-import { ListSwitcherTenantsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListAccessibleTenantsRepository } from "./abstractions.js";
+import { ListAccessibleTenantsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
-class ListSwitcherTenantsUseCase implements UseCaseAbstraction.Interface {
+class ListAccessibleTenantsUseCase implements UseCaseAbstraction.Interface {
     constructor(
         private tenantAccess: TenantAccess.Interface,
-        private repository: ListSwitcherTenantsRepository.Interface,
+        private repository: ListAccessibleTenantsRepository.Interface,
         private identityContext: IdentityContext.Interface
     ) {}
 
@@ -31,6 +31,6 @@ class ListSwitcherTenantsUseCase implements UseCaseAbstraction.Interface {
 }
 
 export default UseCaseAbstraction.createImplementation({
-    implementation: ListSwitcherTenantsUseCase,
-    dependencies: [TenantAccess, ListSwitcherTenantsRepository, IdentityContext]
+    implementation: ListAccessibleTenantsUseCase,
+    dependencies: [TenantAccess, ListAccessibleTenantsRepository, IdentityContext]
 });

@@ -7,7 +7,7 @@ import type { Tenant } from "~/shared/Tenant.js";
 type ManageError = NotAuthorizedError | TenantNotFoundError | TenantNotChildError;
 
 /**
- * The tenants the tenant switcher may list for the current identity: every tenant under root, or
+ * The tenants the current identity may list: every tenant under root, or
  * only the tenants the identity has a user record in.
  */
 export type TenantListScope = { all: true } | { all: false; tenantIds: string[] };
@@ -21,7 +21,7 @@ export interface ITenantAccess {
     /** The current identity may create tenants (as children of the current tenant). */
     canCreate(): Promise<Result<void, NotAuthorizedError>>;
     /**
-     * Which tenants the tenant switcher may list. Every tenant under root needs the Tenant Manager
+     * Which tenants the current identity may list. Every tenant under root needs the Tenant Manager
      * permission and a user record in the root tenant, wherever the request comes from. Anyone else
      * gets the tenants they have a user record in.
      */
