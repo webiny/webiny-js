@@ -1,8 +1,7 @@
 import { ACTION } from "./utils/index.js";
 import { createWorkflow } from "github-actions-wac";
 import { createJob, createSlackFailureJob } from "./jobs/index.js";
-import { BETA_SECTION_END } from "./beta/statusSteps.js";
-import { BETA_SECTION_START } from "./beta/statusSteps.js";
+import { BETA_SECTION } from "./release/prBodySteps.js";
 
 const VERSION = "${{ github.event.inputs.version }}";
 
@@ -156,11 +155,11 @@ export const v6_fullRelease = createWorkflow({
                     run: [
                         "set -euo pipefail",
                         "cat > /tmp/pr-body.md <<'EOF'",
-                        BETA_SECTION_START,
+                        BETA_SECTION.start,
                         "### Latest beta",
                         "",
                         "None yet. Comment `/beta` to publish one.",
-                        BETA_SECTION_END,
+                        BETA_SECTION.end,
                         "",
                         `Release ${VERSION}`,
                         "",

@@ -21,3 +21,25 @@ export class TenantAlreadyExistsError extends BaseError<{ id: string }> {
         });
     }
 }
+
+export class InvalidTenantIdError extends BaseError<{ id: string; character: string }> {
+    override readonly code = "INVALID_TENANT_ID" as const;
+
+    constructor(id: string, character: string) {
+        super({
+            message: `Tenant id "${id}" may not contain "${character}".`,
+            data: { id, character }
+        });
+    }
+}
+
+export class ParentTenantNotFoundError extends BaseError<{ id: string; parent: string }> {
+    override readonly code = "PARENT_TENANT_NOT_FOUND" as const;
+
+    constructor(id: string, parent: string) {
+        super({
+            message: `Tenant "${id}" can't be created: its parent tenant "${parent}" doesn't exist.`,
+            data: { id, parent }
+        });
+    }
+}

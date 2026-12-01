@@ -7,7 +7,7 @@ import { EnvVar } from "@webiny/project/extensions/EnvVar.js";
  * Configure the standalone hosting type's public API URL.
  *
  * Sets the `WEBINY_API_URL` env var for `webiny watch` and `webiny serve`, which pass it to the API
- * server. The API reads it at startup (`readStandaloneConfig`) for the file upload URLs, the file
+ * server. The API reads it at startup (`EnvStandaloneConfig.fromEnv`) for the file upload URLs, the file
  * `srcPrefix` and `PublicUrls.getApiUrl()`. Nothing is baked into the build: a deployed container
  * sets `WEBINY_API_URL` itself, so one build runs on any domain.
  *

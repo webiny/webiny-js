@@ -1,13 +1,23 @@
 import type { Container } from "@webiny/di";
 import { createAbstraction } from "@webiny/feature/api";
+import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+
+export interface IApiRequestRegistrationOptions {
+    /**
+     * The storage to register, as a tenant scope on it would: an extra storage's backend (the SQL
+     * schema setup binds it to its own connection). Default: the default storage's.
+     */
+    backend?: TenantStorageBackend.Interface;
+}
 
 export interface IApiRequestRegistration {
     /**
      * Registers what a request has into `container`, exactly as the transport does for every request
-     * (its `child` step): the storages (every `RequestStorage`), the API's features with the
-     * transport's adapters, and the project's extensions.
+     * (its `child` step) and the tenant scope on the storage: the storage (the default storage's
+     * backend unless `options.backend` names another), the API's features with the transport's
+     * adapters, and the project's extensions.
      */
-    register(container: Container): Promise<void>;
+    register(container: Container, options?: IApiRequestRegistrationOptions): Promise<void>;
 }
 
 /**
@@ -21,4 +31,5 @@ export const ApiRequestRegistration = createAbstraction<IApiRequestRegistration>
 
 export namespace ApiRequestRegistration {
     export type Interface = IApiRequestRegistration;
+    export type Options = IApiRequestRegistrationOptions;
 }

@@ -1,6 +1,8 @@
 import type { Knex } from "knex";
 import type { Container } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
+// A deep import: the package root pulls in all of api-core.
+import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/abstractions.js";
 
 export interface ISqlSchemaSetup {
     /**
@@ -31,13 +33,21 @@ export namespace SqlSchemaSetup {
     export type Interface = ISqlSchemaSetup;
 }
 
+export interface ISqlSchemaSetupRequestOptions {
+    /**
+     * The storage to register, as a tenant scope on it would: an extra storage's backend, bound to
+     * the setup's connection. Default: the default storage's.
+     */
+    backend?: TenantStorageBackend.Interface;
+}
+
 /**
  * What a request registers, as the transport builds every request's container: its storages (every
  * `RequestStorage`), the API's features and the project's extensions. The schema setup builds its
  * container with it, so it sets up exactly the tables the API uses, with their settings.
  */
 export interface ISqlSchemaSetupRequest {
-    register(container: Container): Promise<void>;
+    register(container: Container, options?: ISqlSchemaSetupRequestOptions): Promise<void>;
 }
 
 export interface SqlSchemaSetupRunParams {
@@ -51,6 +61,8 @@ export interface SqlSchemaSetupRunParams {
 }
 
 export interface ISqlSchemaSetupRunner {
+    /** The id of the storage it sets up: `default`, or an extra storage's. Default: `default`. */
+    readonly storage?: string;
     /**
      * Creates every table, index and function the API uses: opens the setup's transaction (on
      * Postgres, behind an advisory lock), builds a container on it the way a request's is built,
@@ -62,7 +74,8 @@ export interface ISqlSchemaSetupRunner {
 }
 
 /**
- * Runs the schema setup of the SQL storage. Each storage registers its implementation in the root:
+ * Runs the schema setup of one SQL storage. Each storage registers its implementation in the root,
+ * the default storage and every extra one (`runSqlSchemaSetups` runs them all):
  * it knows how its engine runs DDL safely (a transaction behind an advisory lock on Postgres, a plain
  * transaction on SQLite) and which modules it can't run without. The transport runs it before the
  * API takes traffic: the standalone server at start, the Lambda API on its schema-setup event.
@@ -74,5 +87,6 @@ export const SqlSchemaSetupRunner = createAbstraction<ISqlSchemaSetupRunner>(
 export namespace SqlSchemaSetupRunner {
     export type Interface = ISqlSchemaSetupRunner;
     export type Request = ISqlSchemaSetupRequest;
+    export type RequestOptions = ISqlSchemaSetupRequestOptions;
     export type RunParams = SqlSchemaSetupRunParams;
 }

@@ -45,6 +45,7 @@ import { CorePulumi } from "@webiny/project-extensions-aws/extensions/index.js";
 import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/index.js";
 import { OpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/index.js";
 import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
@@ -54,6 +55,8 @@ import { Postgres } from "@webiny/project-extensions-standalone/extensions/index
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 export { useEnv };
 
@@ -132,6 +135,18 @@ export const Infra = {
     FileStorage,
     ApiUrl,
     AdminUrl,
+
+    /*
+     * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
+     * any other database component (or none, on AWS: DynamoDB) is the default storage, root's.
+     */
+    TenantStorage: {
+        // AWS.
+        AuroraPostgres: TenantStorageAuroraPostgres,
+        // Standalone.
+        Postgres: TenantStoragePostgres,
+        Pglite: TenantStoragePglite
+    },
 
     Ci: {
         Is: CiIs,

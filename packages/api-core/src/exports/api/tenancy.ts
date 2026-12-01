@@ -3,15 +3,30 @@ export { ScopeTenant } from "~/features/tenancy/ScopeTenant/index.js";
 export {
     TenantScope,
     TenantScopes,
-    DEFAULT_TENANT_STORAGE
+    DEFAULT_TENANT_STORAGE,
+    TenantStorageNotConfiguredError
 } from "~/features/tenancy/TenantScopes/index.js";
+export {
+    TenantStorages,
+    TenantStorageBackend,
+    createDefaultTenantStorageBackend
+} from "~/features/tenancy/TenantStorages/index.js";
 export {
     CreateTenantUseCase,
     CreateTenantRepository,
     TenantBeforeCreateEventHandler,
     TenantAfterCreateEventHandler
 } from "~/features/tenancy/CreateTenant/index.js";
+export {
+    TenantStorageReadiness,
+    TenantStorageNotReadyError
+} from "~/features/tenancy/TenantStorageReadiness/index.js";
+export type { TenantStorageProblem } from "~/features/tenancy/TenantStorageReadiness/index.js";
+export { TenantStorageId } from "~/features/tenancy/TenantStorages/TenantStorageId.js";
 export { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
+export { ListTenantsUseCase } from "~/features/tenancy/ListTenants/index.js";
+export { TenantPath } from "~/features/tenancy/shared/TenantPath.js";
+export { RootTenantId } from "~/features/tenancy/TenantStorages/RootTenantId.js";
 export {
     UpdateTenantUseCase,
     UpdateTenantRepository,

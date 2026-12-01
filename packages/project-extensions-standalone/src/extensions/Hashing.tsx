@@ -6,7 +6,7 @@ import { BuildParam } from "@webiny/project/extensions/ApiBuildParam.js";
 
 /**
  * Hashing settings for a standalone project. A standalone API always folds a pepper into every hash:
- * it refuses to start without `WEBINY_HASHING_PEPPER` (`readStandaloneConfig` in
+ * it refuses to start without `WEBINY_HASHING_PEPPER` (`EnvStandaloneConfig.fromEnv` in
  * @webiny/api-composition-standalone).
  *
  * The pepper is a secret that differs per environment, so it is not baked into the build. This

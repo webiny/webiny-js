@@ -1,5 +1,8 @@
 import type { Knex } from "knex";
-import type { CreateWebinyApiHandlerConfig as BaseConfig } from "@webiny/api-composition-aws";
+import type {
+    AwsTenantStorages,
+    CreateWebinyApiHandlerConfig as BaseConfig
+} from "@webiny/api-composition-aws";
 import { getSqlTablePrefix } from "@webiny/api-core-sql";
 import { createPgStorage } from "@webiny/api-storage-pg";
 import {
@@ -32,6 +35,12 @@ export interface CreateAwsPgApiHandlerConfig extends Pick<BaseConfig, "extension
      * Injectable so tests can point it at a local Postgres.
      */
     createApiKnex?: () => Knex;
+    /**
+     * More Postgres storages tenants can be placed on, each a cluster of its own:
+     * `createAwsPgTenantStorages()`, for the storages the deploy declares. The cluster this handler
+     * runs on stays the default storage (root's).
+     */
+    tenantStorages?: AwsTenantStorages;
 }
 
 const openWriterConnection = (): Knex => {
@@ -63,9 +72,10 @@ export function storageConfig(
             // Built here, in `root`, rather than at factory time: one bundle exports both the buffered
             // and the streaming handler, and `root` runs once, lazily. The web function's bundle
             // registers the schema-setup event too; nothing sends it there.
+            const tableNamePrefix = config.tableNamePrefix ?? (getSqlTablePrefix() || undefined);
             const storage = createPgStorage({
                 knex: config.knex ?? getLambdaPgKnex(),
-                tableNamePrefix: config.tableNamePrefix ?? (getSqlTablePrefix() || undefined),
+                tableNamePrefix,
                 // The schema-setup event set the schema up before the deploy finished.
                 schemaManaged: true
             });
@@ -74,9 +84,14 @@ export function storageConfig(
             // The deploy-time schema setup: an event the deployment invokes this function with.
             SqlSchemaSetupFeature.register(container);
             container.registerInstance(SqlSchemaSetupConnection, {
+                storage: storage.id,
+                tableNamePrefix,
                 open: config.createSetupKnex ?? openWriterConnection,
                 openApi: config.createApiKnex ?? apiConnectionToWaitFor()
             });
+
+            // After the default storage: an extra storage's backend never replaces its parts.
+            await config.tenantStorages?.register(container);
         }
     };
 }

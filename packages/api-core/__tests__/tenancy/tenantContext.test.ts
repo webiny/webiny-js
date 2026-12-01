@@ -21,6 +21,7 @@ const createTenant = (id: string, parent: string | null): Tenant => {
         id,
         name: id,
         parent,
+        path: parent ? `root/${id}` : id,
         isInstalled: true,
         createdOn: new Date().toISOString(),
         description: "",

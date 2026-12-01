@@ -2,7 +2,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as aws from "@pulumi/aws";
 import type { PulumiApp, PulumiAppModule } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
-import type { PostgresOutputs } from "~/pulumi/apps/common/CoreOutput.js";
+import type { PostgresOutputs, TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import type { PostgresExtensionConfig } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 import type { ServiceManifest } from "~/pulumi/utils/addServiceManifestTableItem.js";
 import { WEB_FUNCTION_RDS_CA_CERTS } from "~/extensions/Postgres/rdsCaBundle.js";
@@ -87,10 +87,11 @@ export const getPostgresLambdaEnvFromCore = (
 
 /**
  * Env only the API's web function gets, on top of the `graphql` Lambda's (and over it), with
- * `<Infra.AuroraPostgres />`. Nothing without Postgres.
+ * `<Infra.AuroraPostgres />` or a `<Infra.TenantStorage.AuroraPostgres>`. Nothing without Postgres.
  *
- * - `WEBINY_PG_POOL_MAX`: its pool size. One web function environment serves several requests at
- *   once, so it needs more than the 1 connection the plain Lambda functions keep.
+ * - `WEBINY_PG_POOL_MAX`: its pool size, for each Postgres storage. One web function environment
+ *   serves several requests at once, so it needs more than the 1 connection the plain Lambda
+ *   functions keep.
  * - `NODE_EXTRA_CA_CERTS`: the RDS CA bundle shipped in its code. Its runtime has no
  *   `/var/runtime/ca-cert.pem`, the bundle the plain Lambda functions verify the database with.
  */
@@ -106,8 +107,55 @@ export const getPostgresWebFunctionEnv = (
     };
 };
 
-/* Lets the API functions read the database password, and nothing else, from the core's secret. */
-export const createPostgresSecretPolicy = (secretArn: string): aws.iam.PolicyDocument => {
+/* The env var the API reads its extra storages from (`createAwsPgTenantStorages`). */
+export const TENANT_STORAGES_ENV = "WEBINY_TENANT_STORAGES";
+
+/**
+ * The value of `WEBINY_TENANT_STORAGES` for the core's `storages` output: a JSON list of
+ * `{ id, label, retired, type, connection }`, where `connection` holds the storage's `WEBINY_PG_*`
+ * settings, as `getPostgresLambdaEnv` builds them for the default storage's cluster. Retired storages
+ * are in it: tenants already on them keep running there.
+ */
+export const getTenantStoragesLambdaEnv = (storages: TenantStorageOutput[]): string => {
+    return JSON.stringify(
+        storages.map(storage => {
+            // The CA bundle is the process's: the functions get it once, for every storage.
+            const { NODE_EXTRA_CA_CERTS, ...connection } = getPostgresLambdaEnv(storage);
+            void NODE_EXTRA_CA_CERTS;
+            return {
+                id: storage.id,
+                label: storage.label,
+                retired: storage.retired === true,
+                type: "postgres",
+                connection
+            };
+        })
+    );
+};
+
+/**
+ * The env an API function gets with a `<Infra.TenantStorage.AuroraPostgres>`: the storages'
+ * connections, and the RDS certificates the plain Lambda functions verify every cluster with (the
+ * web function's env replaces it with the bundle shipped in its code).
+ */
+export const getTenantStoragesLambdaEnvFromCore = (
+    core: pulumi.Output<{ storages: TenantStorageOutput[] | undefined }>
+) => {
+    return {
+        [TENANT_STORAGES_ENV]: core.apply(({ storages }) =>
+            getTenantStoragesLambdaEnv(storages ?? [])
+        ),
+        NODE_EXTRA_CA_CERTS: LAMBDA_RDS_CA_CERTS
+    };
+};
+
+/*
+ * Lets the API functions read the database passwords, and nothing else, from the secrets of the
+ * deploy's clusters: the default storage's and every extra storage's.
+ */
+export const createPostgresSecretPolicy = (
+    secretArns: string | string[]
+): aws.iam.PolicyDocument => {
     return {
         Version: "2012-10-17",
         Statement: [
@@ -115,7 +163,7 @@ export const createPostgresSecretPolicy = (secretArn: string): aws.iam.PolicyDoc
                 Sid: "PermissionForPostgresSecret",
                 Effect: "Allow",
                 Action: ["secretsmanager:GetSecretValue"],
-                Resource: [secretArn]
+                Resource: Array.isArray(secretArns) ? secretArns : [secretArns]
             }
         ]
     };
@@ -156,9 +204,14 @@ export const getSchemaSetupServiceManifests = (
 };
 
 export interface ApiSchemaSetupParams {
-    /* The core stack's Postgres outputs. */
-    postgres: pulumi.Output<PostgresOutputs>;
-    /* Stored in the database by the setup, for service discovery. */
+    /* The core stack's Postgres outputs, with `<Infra.AuroraPostgres />` (a Postgres default storage). */
+    postgres?: pulumi.Output<PostgresOutputs>;
+    /* The core stack's `storages`, with a `<Infra.TenantStorage.AuroraPostgres>`. */
+    tenantStorages?: pulumi.Output<TenantStorageOutput[] | undefined>;
+    /*
+     * Stored in the default storage's database by the setup, for service discovery. None on a
+     * DynamoDB default storage, which keeps them in DynamoDB.
+     */
     serviceManifests: pulumi.Input<ServiceManifest[]>;
     /* Changes on every deploy, so every deploy runs the setup. Replaced in tests. */
     trigger?: string;
@@ -167,14 +220,15 @@ export interface ApiSchemaSetupParams {
 export type ApiSchemaSetup = PulumiAppModule<typeof ApiSchemaSetup>;
 
 /**
- * The API on Postgres, at deploy time:
- * - lets the API role read the database password from the core's secret;
+ * The API's Postgres storages, at deploy time: the default storage's cluster
+ * (`<Infra.AuroraPostgres />`) and each `<Infra.TenantStorage.AuroraPostgres>`'s.
+ * - lets the API role read the database passwords from the clusters' secrets;
  * - adds the `schema-setup` function: the GraphQL function's bundle, role, env and VPC, with time
  *   for the setup and no route to it;
- * - invokes it on every deploy with the `WebinySqlSchemaSetup` event. A failed setup fails the
- *   deploy, so the schema is in place before the after-deploy hooks (AutoInstall) run. With RDS
- *   Proxy the setup also waits until the proxy accepts the API's connections, and fails the deploy
- *   when it doesn't within 10 minutes.
+ * - invokes it on every deploy with the `WebinySqlSchemaSetup` event, which sets every cluster up,
+ *   each on its own writer. A failed setup fails the deploy, so the schema is in place before the
+ *   after-deploy hooks (AutoInstall) run. With RDS Proxy the setup also waits until the proxy accepts
+ *   the API's connections, and fails the deploy when it doesn't within 10 minutes.
  *
  * The GraphQL function gets the `WEBINY_PG_*` env from `createApiPulumiApp`, before this module
  * copies its config.
@@ -188,10 +242,19 @@ export const ApiSchemaSetup = createAppModule({
             name: "api-lambda-pg-secret",
             config: {
                 role: graphql.role.output.id,
-                policy: params.postgres.apply(pg => {
-                    const { WEBINY_PG_SECRET_ARN } = getPostgresLambdaEnv(pg);
-                    return JSON.stringify(createPostgresSecretPolicy(WEBINY_PG_SECRET_ARN));
-                })
+                policy: pulumi
+                    .all([params.postgres, params.tenantStorages])
+                    .apply(([postgres, storages]) => {
+                        const arns = [
+                            ...(postgres
+                                ? [getPostgresLambdaEnv(postgres).WEBINY_PG_SECRET_ARN]
+                                : []),
+                            ...(storages ?? []).map(storage => {
+                                return getPostgresLambdaEnv(storage).WEBINY_PG_SECRET_ARN;
+                            })
+                        ];
+                        return JSON.stringify(createPostgresSecretPolicy(arns));
+                    })
             }
         });
 

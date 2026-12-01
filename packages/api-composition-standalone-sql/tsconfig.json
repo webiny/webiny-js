@@ -21,7 +21,8 @@
     { "path": "../api-object-storage-disk" },
     { "path": "../api-storage-pg" },
     { "path": "../api-storage-sqlite" },
-    { "path": "../api-websockets" }
+    { "path": "../api-websockets" },
+    { "path": "../tenant-manager" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -69,7 +70,9 @@
       "@webiny/api-storage-sqlite/*": ["../api-storage-sqlite/src/*"],
       "@webiny/api-storage-sqlite": ["../api-storage-sqlite/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
-      "@webiny/api-websockets": ["../api-websockets/src"]
+      "@webiny/api-websockets": ["../api-websockets/src"],
+      "@webiny/tenant-manager/*": ["../tenant-manager/src/*"],
+      "@webiny/tenant-manager": ["../tenant-manager/src"]
     }
   }
 }

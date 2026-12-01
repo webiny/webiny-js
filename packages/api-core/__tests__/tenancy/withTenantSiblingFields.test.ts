@@ -13,6 +13,7 @@ const otherTenant: Tenant = {
     id: "other-tenant",
     name: "Other tenant",
     parent: "root",
+    path: "root/other-tenant",
     isInstalled: true,
     createdOn: new Date().toISOString(),
     description: "",

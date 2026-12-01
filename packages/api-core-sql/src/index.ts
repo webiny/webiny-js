@@ -1,6 +1,7 @@
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import type { Knex } from "knex";
 import { KnexClientFeature } from "./feature/KnexClient/index.js";
+import { SqlDialect } from "./feature/SqlDialect/index.js";
 
 export { createApiCoreSql } from "./createApiCoreSql.js";
 export { ApiCoreSqlFeature } from "./coreStorage/index.js";
@@ -10,9 +11,17 @@ export { getSqlTablePrefix } from "./getSqlTablePrefix.js";
 export { TableManager } from "./TableManager.js";
 export type { TableManagerOptions } from "./TableManager.js";
 export { SqlSchemaConfig } from "./schemaConfig/index.js";
-export { SqlSchemaSetup, SqlSchemaSetupRunner, runSchemaSetupSteps } from "./schemaSetup/index.js";
+export {
+    SqlSchemaSetup,
+    SqlSchemaSetupRunner,
+    runSchemaSetupSteps,
+    runSqlSchemaSetups
+} from "./schemaSetup/index.js";
 export type {
     ISqlSchemaSetupRequest,
+    ISqlSchemaSetupRequestOptions,
+    RunSqlSchemaSetupsParams,
+    SqlSchemaSetupResult,
     RequiredSqlSchemaSetup,
     RunSchemaSetupStepsParams,
     SqlSchemaSetupRunParams
@@ -23,17 +32,35 @@ export { ensureTable, createTableIfMissing, recordTable } from "./schemaMemory/e
 export type { EnsureTableParams, TableCreator, TableUpgrade } from "./schemaMemory/ensureTable.js";
 export type { ISchemaMemory } from "./schemaMemory/getSchemaMemory.js";
 export type { SqlStorage } from "./storage/types.js";
+export {
+    createSqlRequestStorage,
+    createSqlTenantStorageBackend,
+    registerSqlScopeStorages,
+    registerTenantStorageBackend
+} from "./storage/sqlTenantStorage.js";
+export type {
+    CreateSqlTenantStorageBackendParams,
+    RegisterSqlStorageParts,
+    SqlStorageIdentityParams
+} from "./storage/sqlTenantStorage.js";
+export { SqlScopeStorage, isPostgresScope } from "./scopeStorage/index.js";
+export type { ISqlScopeStorage } from "./scopeStorage/index.js";
 export * from "./connectionRetry/index.js";
 export { SqlServiceManifestLoader, SqlServiceManifestWriter } from "./serviceDiscovery/index.js";
 
 export { KnexClient } from "./feature/KnexClient/index.js";
+export { SqlDialect };
+export type { ISqlDialect, SqlDialectName } from "./feature/SqlDialect/index.js";
 
 interface IRegisterApiCoreSqlExtension {
     knex: Knex;
+    /** The connection's database family, registered as `SqlDialect` (`isPostgresScope` reads it). */
+    dialect: SqlDialect.Name;
 }
 
-export const registerSQLCore = ({ knex }: IRegisterApiCoreSqlExtension) => {
+export const registerSQLCore = ({ knex, dialect }: IRegisterApiCoreSqlExtension) => {
     return createRegisterExtensionPlugin(async context => {
         KnexClientFeature.register(context.container, knex);
+        context.container.registerInstance(SqlDialect, { name: dialect });
     });
 };
