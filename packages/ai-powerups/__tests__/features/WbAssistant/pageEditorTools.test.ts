@@ -262,34 +262,70 @@ describe("page editor tools", () => {
  * link asks it to build at once, before that, and the catalog it read was empty.
  */
 describe("listPageComponents before the preview has loaded", () => {
-    /** An editor whose preview registers its components after `afterReads` reads. */
-    const loadingEditor = (afterReads: number) => {
-        let reads = 0;
+    const ROOT = manifest("Webiny/Root", { useInAiContentGeneration: false });
+    const LEXICAL = COMPONENTS["Webiny/Lexical"];
+
+    /**
+     * An editor whose preview registers its components a few at a time: each read returns the next
+     * of `reads`, and the last one from then on.
+     */
+    const loadingEditor = (reads: ComponentManifest[][]) => {
+        let count = 0;
         const access = {
-            components: () => (reads++ < afterReads ? {} : COMPONENTS),
+            components: () => {
+                const registered = reads[Math.min(count, reads.length - 1)];
+                count++;
+                return Object.fromEntries(registered.map(component => [component.name, component]));
+            },
             valueTools: () => []
         } as unknown as PageEditorAccess;
         const tools = createPageEditorTools(access, { componentsWaitMs: 200, componentsPollMs: 5 });
         const list = tools.find(tool => tool.name === "listPageComponents")!;
-        return { list: (): Promise<any> => list.execute({}), reads: () => reads };
+        return { list: (): Promise<any> => list.execute({}), reads: () => count };
+    };
+
+    const names = (result: { components: { name: string }[] }) => {
+        return result.components.map(component => component.name);
     };
 
     it("waits for the components the preview registers, then lists them", async () => {
-        const editor = loadingEditor(3);
+        const all = Object.values(COMPONENTS);
+        const editor = loadingEditor([[], [], [], all]);
 
-        const result: { components: { name: string }[] } = await editor.list();
+        const result = await editor.list();
 
-        expect(result.components.map(component => component.name)).toEqual([
-            "Webiny/Lexical",
-            "Webiny/Grid"
-        ]);
-        expect(editor.reads()).toBe(4);
+        const listed = names(result);
+        expect(listed).toEqual(["Webiny/Lexical", "Webiny/Grid"]);
+        // The fourth read is the first with components; the fifth sees the same number and ends it.
+        const reads = editor.reads();
+        expect(reads).toBe(5);
+    });
+
+    it("keeps waiting while only components the assistant may not place are registered", async () => {
+        const editor = loadingEditor([[], [ROOT], [ROOT, LEXICAL], [ROOT, LEXICAL]]);
+
+        const result = await editor.list();
+
+        const listed = names(result);
+        expect(listed).toEqual(["Webiny/Lexical"]);
+    });
+
+    it("keeps waiting while the preview is still registering components", async () => {
+        const all = Object.values(COMPONENTS);
+        const editor = loadingEditor([[], [LEXICAL], all]);
+
+        const result = await editor.list();
+
+        const listed = names(result);
+        expect(listed).toEqual(["Webiny/Lexical", "Webiny/Grid"]);
     });
 
     it("says the preview has not loaded when no components come in time", async () => {
-        const editor = loadingEditor(Number.MAX_SAFE_INTEGER);
+        const editor = loadingEditor([[ROOT]]);
 
-        await expect(editor.list()).rejects.toThrow("has not registered any components yet");
+        const listing = editor.list();
+
+        await expect(listing).rejects.toThrow("has not registered any components yet");
     });
 });
 

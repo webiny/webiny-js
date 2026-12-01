@@ -72,24 +72,30 @@ const COMPONENTS_WAIT_MS = 20_000;
 const COMPONENTS_POLL_MS = 250;
 
 /**
- * The components a page can place, waiting for them while there are none yet.
+ * The catalog of components the assistant may place, waiting for the preview to register them.
  *
  * The preview registers the components once it has loaded. An editor opened from the assistant's
  * link to a page it just created asks the assistant to build at once, before that, and the catalog
- * it read was empty, so the assistant said it had nothing to place. Global components have one
- * instance per site, placed by the layout, not the page, so they are left out and don't count.
+ * it read was empty, so the assistant said it had nothing to place.
+ *
+ * The preview sends one message per component, so a read can land in the middle of them. The wait
+ * ends when the catalog has a component in it and the number of registered components is the same
+ * as on the read before. Global components have one instance per site, placed by the layout, not
+ * the page, so they are left out of the catalog.
  */
-const placeableComponents = async (
-    access: PageEditorAccess,
-    waitMs: number,
-    pollMs: number
-): Promise<ComponentManifest[]> => {
+const placeableCatalog = async (access: PageEditorAccess, waitMs: number, pollMs: number) => {
     const deadline = Date.now() + waitMs;
+    let registeredBefore = -1;
     while (true) {
-        const placeable = Object.values(access.components()).filter(component => !component.global);
-        if (placeable.length > 0 || Date.now() >= deadline) {
-            return placeable;
+        const components = access.components();
+        const manifests = Object.values(components);
+        const placeable = manifests.filter(component => !component.global);
+        const catalog = aiComponentCatalog(placeable);
+        const settled = catalog.length > 0 && manifests.length === registeredBefore;
+        if (settled || Date.now() >= deadline) {
+            return catalog;
         }
+        registeredBefore = manifests.length;
         await new Promise(resolve => setTimeout(resolve, pollMs));
     }
 };
@@ -228,14 +234,14 @@ export const createPageEditorTools = (
                 "Lists the components the page editor can place, with their inputs, the value tools for inputs that need converting, and the rules for writing elements. Call it once before adding or changing elements.",
             inputSchema: { type: "object", properties: {} },
             async execute() {
-                const placeable = await placeableComponents(access, waitMs, pollMs);
-                if (placeable.length === 0) {
+                const catalog = await placeableCatalog(access, waitMs, pollMs);
+                if (catalog.length === 0) {
                     throw new Error(
                         "The page preview has not registered any components yet. Ask the user to wait until the page shows in the editor, then try again."
                     );
                 }
                 return {
-                    components: aiComponentCatalog(placeable),
+                    components: catalog,
                     valueTools: access.valueTools(),
                     rules: BUILDING_RULES
                 };
