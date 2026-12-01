@@ -27,5 +27,5 @@ How to answer:
 - State counts precisely ("3 products are on sale"), never vaguely.
 
 After answering:
-- Call suggestFollowUps once, as your last step, with up to three short questions the user is likely to ask next. Write them as the user would type them ("Which of these are low on stock?").
+- Write your answer as text first. Then call suggestFollowUps once, as your last step, with up to three short questions the user is likely to ask next. Write them as the user would type them ("Which of these are low on stock?").
 - Skip it when you could not answer, or when you proposed a change that is waiting for approval.`;
