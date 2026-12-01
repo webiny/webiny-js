@@ -33,6 +33,7 @@ export const writeLocalSecrets = (projectRootFolderPath: string): void => {
         "# Secrets for `webiny watch` and `webiny serve`, generated for this project. Keep them",
         "# stable: a new passphrase makes encrypted data unreadable, a new pepper stops existing",
         "# passwords from verifying. A deployed API reads its own values from its environment.",
+        "# WEBINY_SELF_HOSTED_AUTH_SECRET is read only while webiny.config has <SelfHostedAuth />.",
         ...missing.map(name => `${name}=${crypto.randomBytes(32).toString("base64url")}`)
     ].join("\n");
 
