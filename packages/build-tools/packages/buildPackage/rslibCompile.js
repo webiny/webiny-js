@@ -2,6 +2,7 @@ import path from "path";
 import fs from "fs";
 import { dirname } from "path";
 import glob from "fast-glob";
+import { pluginSvg } from "../../bundling/svg/pluginSvg.js";
 
 const COMPILE_EXTENSIONS = [".js", ".jsx", ".ts", ".tsx"];
 const SKIP_EXTENSIONS = [".d.ts"];
@@ -29,17 +30,14 @@ export const rslibCompile = async ({ cwd, outputDir }) => {
     // version via rsbuild, so two native binaries end up in the same process
     // and cause a SIGSEGV. Deferring the import keeps each rspack isolated to
     // the workers that actually need it.
-    const [{ createRslib }, { pluginSvgr }] = await Promise.all([
-        import("@rslib/core"),
-        import("@rsbuild/plugin-svgr")
-    ]);
+    const { createRslib } = await import("@rslib/core");
 
     const rslib = await createRslib({
         cwd,
         config: {
             lib: [{ format: "esm", bundle: false }],
             source: {
-                // SVGs included so rslib runs them through pluginSvgr and emits
+                // SVGs included so rslib runs them through pluginSvg and emits
                 // a .js React-component module alongside the copied .svg asset.
                 entry: ["./src/**/*.{ts,tsx,js,jsx,svg}"],
                 alias: { "~": "./src" }
@@ -56,7 +54,7 @@ export const rslibCompile = async ({ cwd, outputDir }) => {
                 // "foo.hashsvg". Use an explicit ".svg" suffix instead.
                 filename: { svg: "[name].[contenthash:8].svg" }
             },
-            plugins: [pluginSvgr({ mixedImport: true, svgrOptions: { exportType: "named" } })]
+            plugins: [pluginSvg()]
         }
     });
 

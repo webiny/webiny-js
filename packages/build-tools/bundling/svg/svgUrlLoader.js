@@ -1,0 +1,60 @@
+import path from "path";
+import { createHash } from "crypto";
+
+/**
+ * Exports the URL of an SVG file as the module's default export.
+ *
+ * Files up to `limit` bytes are inlined as a data URI. Larger files are emitted under `name`,
+ * which supports `[name]`, `[ext]`, `[hash]` and `[contenthash]` (optionally with a length,
+ * for example `[contenthash:8]`).
+ *
+ * `publicPath` is set by rslib for package builds. It marks the URL so rslib can replace it
+ * with an import of the emitted file.
+ */
+
+const DEFAULT_NAME = "static/svg/[name].[contenthash:8].svg";
+
+const HASH_PLACEHOLDER_REGEX = /\[(?:hash|contenthash)(?::(\d+))?]/gi;
+
+const interpolateName = (template, { resourcePath, content }) => {
+    const extension = path.extname(resourcePath);
+    const name = path.basename(resourcePath, extension);
+    const hash = createHash("sha256").update(content).digest("hex");
+
+    return template
+        .replace(/\[name]/g, name)
+        .replace(/\[ext]/g, extension.slice(1))
+        .replace(HASH_PLACEHOLDER_REGEX, (_, length) => hash.slice(0, Number(length) || 20));
+};
+
+const getPublicPathCode = (publicPath, filename) => {
+    if (typeof publicPath === "function") {
+        return JSON.stringify(publicPath(filename));
+    }
+    if (typeof publicPath === "string") {
+        const base = publicPath.endsWith("/") ? publicPath : `${publicPath}/`;
+        return JSON.stringify(`${base}${filename}`);
+    }
+    return `__webpack_public_path__ + ${JSON.stringify(filename)}`;
+};
+
+export default function svgUrlLoader(content) {
+    const { limit = 0, name, publicPath } = this.getOptions();
+
+    if (content.length <= limit) {
+        const dataUri = `data:image/svg+xml;base64,${content.toString("base64")}`;
+        return `export default ${JSON.stringify(dataUri)};`;
+    }
+
+    const template = typeof name === "string" ? name : DEFAULT_NAME;
+    const filename = interpolateName(template, { resourcePath: this.resourcePath, content });
+
+    this.emitFile(filename, content, undefined, {
+        sourceFilename: path.relative(this.rootContext, this.resourcePath).replace(/\\/g, "/"),
+        immutable: /\[(?:hash|contenthash)/i.test(template)
+    });
+
+    return `export default ${getPublicPathCode(publicPath, filename)};`;
+}
+
+svgUrlLoader.raw = true;

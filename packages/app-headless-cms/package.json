@@ -74,7 +74,6 @@
         "!!raw-loader!."
       ],
       "dependencies": [
-        "@svgr/webpack",
         "raw-loader"
       ],
       "peerDependencies": [

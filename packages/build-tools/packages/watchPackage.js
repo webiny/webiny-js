@@ -1,11 +1,10 @@
+import { pluginSvg } from "../bundling/svg/pluginSvg.js";
+
 export default async options => {
     const { cwd } = options;
 
     // Must be a dynamic import — see rslibCompile.js for the reason.
-    const [{ createRslib }, { pluginSvgr }] = await Promise.all([
-        import("@rslib/core"),
-        import("@rsbuild/plugin-svgr")
-    ]);
+    const { createRslib } = await import("@rslib/core");
 
     const rslib = await createRslib({
         cwd,
@@ -21,7 +20,7 @@ export default async options => {
                 cleanDistPath: false,
                 sourceMap: { js: "source-map" }
             },
-            plugins: [pluginSvgr({ mixedImport: true, svgrOptions: { exportType: "named" } })]
+            plugins: [pluginSvg()]
         }
     });
 
