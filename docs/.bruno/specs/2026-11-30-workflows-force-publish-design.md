@@ -163,8 +163,10 @@ New behaviour:
 - Bulk publish: no server change. The admin bulk UI stays blocked for blocked rows (decision 8). The
   CMS bulk task publishes per entry through `PublishEntryUseCase`, so a listed user starting it through
   the API would get the override; accepted, like any other API call.
-- AI and automation: step tasks run as the requester (D87). A tool such as `PublishEntryTool` publishing
-  under a listed requester gets the override, the same as the API path. Accepted (my call).
+- AI and automation: step tasks run as the requester (D87), but get no override. `StepRunScope`
+  (api-workflows, a call-chain flag like `ScheduledPublishRun`) is set around `StepRunner.run`, and
+  `ApprovedReviewPublishRule` refuses the override while it is active. A tool such as
+  `PublishEntryTool` must not force publish past its own review.
 - The rule stays the single place deciding; hooks keep calling it as they do now
   (`RequireApprovedReviewOnPublish`, `RequireApprovedReviewOnRepublish`,
   `RequireApprovedReviewOnPagePublish`). WB has no page republish use case. Singletons cannot be bound
@@ -405,7 +407,7 @@ is shown as today.
 - Target names line up with existing namespaces: `cms` + modelId, `wb` + `page`.
 - Admin-user identities only; API keys never match.
 - A shared query exposing the current user's own rows, with no workflows permission needed.
-- AI and automation tools publishing as a listed requester get the override, like the API.
+- AI and automation step tasks never get the override (`StepRunScope`).
 - A rejected review is moved to `overridden` too.
 - Marking failure after publish is logged; the publish still succeeds; no repair path.
 - An overridden review keeps the interrupted step as current, with step state `overridden`.

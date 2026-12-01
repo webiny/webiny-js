@@ -3,6 +3,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { GetBoundWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetBoundWorkflow/index.js";
 import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
 import { PublishingOverridePolicy } from "@webiny/api-workflows/features/settings/PublishingOverridePolicy/index.js";
+import { StepRunScope } from "@webiny/api-workflows/features/stepRun/StepRunScope/index.js";
 import { ReviewPublishBlockedError } from "@webiny/api-workflows/domain/review/errors.js";
 import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
 import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/index.js";
@@ -15,7 +16,8 @@ class ApprovedReviewPublishRuleImpl implements Abstraction.Interface {
         private identityContext: IdentityContext.Interface,
         private publishingOverridePolicy: PublishingOverridePolicy.Interface,
         private forcePublishMarkers: ForcePublishMarkers.Interface,
-        private scheduledPublishRun: ScheduledPublishRun.Interface
+        private scheduledPublishRun: ScheduledPublishRun.Interface,
+        private stepRunScope: StepRunScope.Interface
     ) {}
 
     public async check(params: Abstraction.Params): Abstraction.Return {
@@ -41,7 +43,7 @@ class ApprovedReviewPublishRuleImpl implements Abstraction.Interface {
             return Result.ok();
         }
 
-        // Force publish: immediate publish paths only (never scheduling, never a scheduled run),
+        // Force publish: immediate publish paths only (never scheduling, never a scheduled run, never a workflow step runner),
         // only inside a marker scope so the after-publish handlers see the marker, and only for
         // admin users; API keys and other identity types never match, even if an id collides.
         const identity = this.identityContext.getIdentity();
@@ -49,6 +51,7 @@ class ApprovedReviewPublishRuleImpl implements Abstraction.Interface {
             params.allowForcePublish === true &&
             this.forcePublishMarkers.isOpen() &&
             !this.scheduledPublishRun.isActive() &&
+            !this.stepRunScope.isActive() &&
             !identity.isAnonymous() &&
             identity.isAdmin();
         if (mayForcePublish) {
@@ -84,6 +87,7 @@ export const ApprovedReviewPublishRule = Abstraction.createImplementation({
         IdentityContext,
         PublishingOverridePolicy,
         ForcePublishMarkers,
-        ScheduledPublishRun
+        ScheduledPublishRun,
+        StepRunScope
     ]
 });

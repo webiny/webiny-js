@@ -66,6 +66,7 @@ import { GetReviewStepRunFeature } from "~/features/stepRun/GetReviewStepRun/fea
 import { StepRunnerRegistryFeature } from "~/features/stepRun/StepRunnerRegistryService/feature.js";
 import { StepRunStaleCheckFeature } from "~/features/stepRun/StepRunStaleCheckService/feature.js";
 import { AutomationStepRunnerFeature } from "~/features/stepRun/AutomationStepRunner/feature.js";
+import { StepRunScopeFeature } from "~/features/stepRun/StepRunScope/feature.js";
 import { WorkflowStepRunTaskFeature } from "~/features/stepRun/WorkflowStepRunTask/feature.js";
 import { WorkflowsPermissionsFeature } from "~/features/permissions/WorkflowsPermissions/feature.js";
 import { WorkflowEditorAccessFeature } from "~/features/permissions/WorkflowEditorAccess/feature.js";
@@ -196,6 +197,7 @@ export const WorkflowsFeature = createFeature({
         // The stored-review stale check for runners whose call outlives the run start (R175)
         StepRunStaleCheckFeature.register(container);
         // The private task that runs a workflow step (R142)
+        StepRunScopeFeature.register(container);
         WorkflowStepRunTaskFeature.register(container);
         // Reading the kept task of one step attempt for the app wrappers (R257, D161)
         GetReviewStepRunFeature.register(container);

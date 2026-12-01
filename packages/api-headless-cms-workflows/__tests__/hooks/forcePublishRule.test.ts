@@ -8,6 +8,7 @@ import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import type { Container } from "@webiny/di";
 import { GetWorkflowSettingsUseCase } from "@webiny/api-workflows/features/settings/GetWorkflowSettings/index.js";
 import { WorkflowSettingsPersistenceError } from "@webiny/api-workflows/domain/settings/errors.js";
+import { StepRunScope } from "@webiny/api-workflows/features/stepRun/StepRunScope/index.js";
 import { OverrideReviewUseCase } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
 import { ApprovedReviewPublishRule } from "~/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
@@ -235,5 +236,26 @@ describe("CMS force publish rule", () => {
             settingsReads.failing = false;
         }
         expect((await readEntry(context, entry.id)).status).toBe("draft");
+    });
+
+    it("refuses the override inside a workflow step run scope", async () => {
+        const context = await createTestContext({ identity: ADMIN });
+        await savePublishingOverrides(context, LISTED_ROWS);
+        const entry = await createAuthorEntry(context, { name: "Ann" });
+        await requestEntryReview(context, entry);
+        const markers = context.container.resolve(ForcePublishMarkers);
+        const stepRunScope = context.container.resolve(StepRunScope);
+        const rule = context.container.resolve(ApprovedReviewPublishRule);
+        const params = {
+            namespace: "cms.author",
+            targetRevisionId: entry.id,
+            allowForcePublish: true
+        };
+
+        const inScope = await markers.run(() => stepRunScope.run(() => rule.check(params)));
+        const outsideScope = await markers.run(() => rule.check(params));
+
+        expect(inScope.error?.code).toBe("Workflows/Review/PublishBlocked");
+        expect(outsideScope.isOk()).toBe(true);
     });
 });

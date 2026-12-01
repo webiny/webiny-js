@@ -26,6 +26,7 @@ import {
 } from "../constants.js";
 import { StepRunFailure } from "../StepRunFailure.js";
 import type { StepRunner } from "../StepRunner/index.js";
+import { StepRunScope } from "../StepRunScope/index.js";
 import { StepRunnerRegistryService } from "../StepRunnerRegistryService/index.js";
 import type { StepRunTaskInput } from "../types.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
@@ -51,7 +52,8 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
         private runners: StepRunnerRegistryService.Interface,
         private approveStep: ApproveReviewStepUseCase.Interface,
         private rejectStep: RejectReviewStepUseCase.Interface,
-        private identityContext: IdentityContext.Interface
+        private identityContext: IdentityContext.Interface,
+        private stepRunScope: StepRunScope.Interface
     ) {}
 
     public async run({ input, controller }: RunParams) {
@@ -155,15 +157,18 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 // dependencies and texts; a failure is a thrown `StepRunFailure` (R146).
                 let outcome: StepRunner.Outcome;
                 try {
-                    outcome = await runner.run({
-                        review: data,
-                        step,
-                        requester,
-                        task: { id: task.id, createdById: task.createdBy.id },
-                        iteration,
-                        state,
-                        signal: timeout.signal
-                    });
+                    // The scope tells publish rules a step runner is running: no force publish.
+                    outcome = await this.stepRunScope.run(() =>
+                        runner.run({
+                            review: data,
+                            step,
+                            requester,
+                            task: { id: task.id, createdById: task.createdBy.id },
+                            iteration,
+                            state,
+                            signal: timeout.signal
+                        })
+                    );
                 } finally {
                     clearTimeout(timer);
                 }
@@ -609,6 +614,7 @@ export const WorkflowStepRunTaskHandler = TaskHandler.createImplementation({
         StepRunnerRegistryService,
         ApproveReviewStepUseCase,
         RejectReviewStepUseCase,
-        IdentityContext
+        IdentityContext,
+        StepRunScope
     ]
 });
