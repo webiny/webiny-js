@@ -1,5 +1,4 @@
 import React from "react";
-import { Admin } from "webiny/extensions";
 import { Infra } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
@@ -75,15 +74,8 @@ export const StandaloneExtensions = () => {
             {/* No URL components here. The API reads its public URLs from WEBINY_API_URL and
                 WEBINY_ADMIN_URL at startup: `webiny watch` and `webiny serve` set both when they
                 spawn it, and a deployed API gets them from its environment. The admin bundle calls
-                `/api` on its own origin unless WEBINY_ADMIN_API_URL is set when it is built. */}
-
-            {/* NOT required. By default the admin derives the WebSocket URL from the API URL (same
-                origin, http -> ws), which is what the server flavour needs. Rendered only when
-                WEBINY_ADMIN_WS_API_URL is set, for WebSockets served from a different origin: a
-                fallback here would be baked into every admin build. */}
-            {process.env.WEBINY_ADMIN_WS_API_URL && (
-                <Admin.WebsocketsUrl url={process.env.WEBINY_ADMIN_WS_API_URL} />
-            )}
+                `/api` on its own origin unless WEBINY_ADMIN_API_URL is set when it is built. The
+                WebSocket URL follows the API URL unless WEBINY_ADMIN_WS_API_URL is set. */}
 
             {/* Encryption and the hashing pepper are always on in a standalone API, which refuses to
                 start without WEBINY_ENCRYPTION_PASSPHRASE and WEBINY_HASHING_PEPPER. These set them
