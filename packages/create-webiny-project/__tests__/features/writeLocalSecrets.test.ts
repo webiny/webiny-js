@@ -1,4 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import path from "path";
 import fs from "fs-extra";
 import os from "os";
@@ -18,11 +22,13 @@ describe("writeLocalSecrets", () => {
     const readEnv = (): Record<string, string> => {
         const lines = fs.readFileSync(envFilePath, "utf8").split("\n");
         const entries = lines.map(line => line.match(/^([A-Z_]+)=(.*)$/)).filter(match => !!match);
-        return Object.fromEntries(entries.map(match => [match[1], match[2]]));
+        const pairs = entries.map(match => [match[1], match[2]]);
+        return Object.fromEntries(pairs);
     };
 
     beforeEach(() => {
-        projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cwp-secrets-"));
+        const prefix = path.join(os.tmpdir(), "cwp-secrets-");
+        projectRoot = fs.mkdtempSync(prefix);
         envFilePath = path.join(projectRoot, ".env");
     });
 
@@ -37,7 +43,8 @@ describe("writeLocalSecrets", () => {
         for (const name of SECRETS) {
             expect(env[name]).toMatch(/^[A-Za-z0-9_-]{43}$/);
         }
-        expect(new Set(SECRETS.map(name => env[name])).size).toBe(SECRETS.length);
+        const values = SECRETS.map(name => env[name]);
+        expect(new Set(values).size).toBe(SECRETS.length);
     });
 
     it("gives each project its own values", () => {

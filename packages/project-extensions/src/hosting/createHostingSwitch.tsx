@@ -17,8 +17,9 @@ type HostingSwitchProps<TVersions extends HostingVersions> =
 /**
  * A namespace member for an extension that has a different version per hosting type, such as
  * `Infra.Crypto.Encryption`: the AWS version passes the secrets as build params, while the
- * standalone version takes no secrets at all (the API reads them from env vars). Renders the version for `WEBINY_HOSTING_TYPE`, or the `fallback` hosting
- * type's version when the variable isn't set.
+ * standalone version takes no secrets at all (the API reads them from env vars). Renders the
+ * version for `WEBINY_HOSTING_TYPE`, or the `fallback` hosting type's version when the variable
+ * isn't set.
  */
 export const createHostingSwitch = <TVersions extends HostingVersions>(
     versions: TVersions,

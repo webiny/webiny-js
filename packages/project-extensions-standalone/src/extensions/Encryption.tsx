@@ -18,6 +18,12 @@ export const Encryption = defineExtension({
     tags: { runtimeContext: "project", hosting: "standalone" },
     description: "Choose the API's encryption algorithm (encryption is always on in standalone).",
     paramsSchema: z.object({
+        // Removed: secrets are env vars only. Rejected rather than dropped, so a config that still
+        // passes one fails the build instead of running on whatever value the environment holds.
+        passphrase: z
+            .never({ error: "Remove `passphrase`: set WEBINY_ENCRYPTION_PASSPHRASE instead." })
+            .optional(),
+        salt: z.never({ error: "Remove `salt`: set WEBINY_ENCRYPTION_SALT instead." }).optional(),
         algorithm: z
             .enum(SUPPORTED_ALGORITHMS)
             .optional()

@@ -36,5 +36,6 @@ export const writeLocalSecrets = (projectRootFolderPath: string): void => {
     ].join("\n");
 
     const prefix = existing ? `${existing.trimEnd()}\n\n` : "";
-    fs.writeFileSync(envFilePath, `${prefix}${block}\n`);
+    // Owner-only when the file is created here. An existing `.env` keeps its mode.
+    fs.writeFileSync(envFilePath, `${prefix}${block}\n`, { mode: 0o600 });
 };

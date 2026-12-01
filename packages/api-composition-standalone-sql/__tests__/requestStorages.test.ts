@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createServer } from "./createServer.js";
-import { acoPg, createPgServer, headlessCmsPg, signingSecret } from "./createPgServer.js";
+import { acoPg, createPgServer, headlessCmsPg } from "./createPgServer.js";
 import { createStorageInspector, SQLITE_STORAGES, STORAGES } from "./inspectStorages.js";
 
 /**
@@ -33,7 +33,7 @@ describe("api-composition-standalone-sql — storages per request", () => {
     it("on PGlite, the root holds no storage and a request's container holds all of them", async () => {
         const { extension, reports } = createStorageInspector(STORAGES);
         const server = await createPgServer({
-            extensions: [signingSecret, headlessCmsPg, acoPg, extension]
+            extensions: [headlessCmsPg, acoPg, extension]
         });
 
         let before = 0;

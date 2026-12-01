@@ -16,7 +16,7 @@ import { SIGNING_SECRET_ENV_VAR } from "~/shared/envVars.js";
  * reset is available to anything that is not a terminal.
  *
  * Which instance it talks to: `WEBINY_API_URL` and `WEBINY_SELF_HOSTED_AUTH_SECRET` from the
- * environment of the machine running the command, which hold the webiny.config defaults unless the
+ * environment of the machine running the command, which hold the project's `.env` values unless the
  * operator set them. Setting them, or passing `--api-url` / `--signing-secret`, is what makes it
  * possible to reset on a deployed instance from a laptop configured for localhost, with the
  * production secret coming out of a secret manager rather than the repo.
@@ -80,8 +80,9 @@ export class ResetPasswordCommand implements CliCommandFactory.Interface<IResetP
             ],
             handler: async params => {
                 /*
-                 * Loading the project copies webiny.config's env vars into process.env, without
-                 * overwriting any the operator set. That is where the defaults below come from.
+                 * Loading the project loads its `.env` and copies webiny.config's env vars into
+                 * process.env, without overwriting any the operator set. That is where the
+                 * defaults below come from: the signing secret from `.env`.
                  */
                 await this.getProjectSdkService.execute();
 
