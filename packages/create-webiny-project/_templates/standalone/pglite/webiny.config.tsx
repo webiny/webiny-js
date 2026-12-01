@@ -24,8 +24,8 @@ export const Extensions = () => {
             <HeadlessCmsPg />
             <AcoPg />
 
-            {/* Local file storage (uploaded files) + upload signing secret. Storage path resolves
-                against the project root, so uploads persist across rebuilds. */}
+            {/* Local file storage for uploaded files. The path resolves against the project root,
+                so uploads persist across rebuilds. */}
             <Infra.FileStorage.Disk
                 path={process.env.WEBINY_LOCAL_STORAGE_PATH || "./.webiny/storage"}
             />
