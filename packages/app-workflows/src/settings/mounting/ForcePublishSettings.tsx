@@ -25,7 +25,14 @@ export const ForcePublishSettings = () => {
                 name="settings.workflows.forcePublish"
                 parent="settings.workflows"
                 pinnable={true}
-                element={<Menu.Link text="Force publish" to={link} pinnable={true} />}
+                element={
+                    <Menu.Link
+                        text="Force publish"
+                        to={link}
+                        pinnable={true}
+                        badge={<Menu.Link.Badge text="BETA" />}
+                    />
+                }
             />
         );
     }
