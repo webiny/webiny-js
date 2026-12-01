@@ -90,7 +90,6 @@
   "adio": {
     "ignore": {
       "dependencies": [
-        "@svgr/webpack",
         "@iconify/json",
         "unicode-emoji-json",
         "@types/mime",
