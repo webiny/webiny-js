@@ -19,6 +19,7 @@ import { useContentEntriesPresenter } from "~/presentation/contentEntries/list/u
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { RevisionDrawer } from "./RevisionDrawer.js";
 import { OlderRevisionAlert } from "./OlderRevisionAlert.js";
+import { LayoutPanel } from "./LayoutPanel.js";
 
 export const ContentEntryFormView = observer(() => {
     const listPresenter = useContentEntriesPresenter();
@@ -94,19 +95,20 @@ export const ContentEntryFormView = observer(() => {
                 }
                 end={<EntryFormHeaderRight />}
             />
-            <ScrollArea>
-                {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
-                <OlderRevisionAlert />
-                {showWizard ? (
-                    newEntryWizard
-                ) : (
-                    <ContentEntryFormContent width={width}>
-                        <div className={"bg-neutral-base rounded-lg p-lg"}>
+            <div className={"flex h-main-content"}>
+                {showWizard ? null : <LayoutPanel />}
+                <ScrollArea className={"min-w-0 flex-1"}>
+                    {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
+                    <OlderRevisionAlert />
+                    {showWizard ? (
+                        newEntryWizard
+                    ) : (
+                        <ContentEntryFormContent width={width}>
                             <ContentEntryForm />
-                        </div>
-                    </ContentEntryFormContent>
-                )}
-            </ScrollArea>
+                        </ContentEntryFormContent>
+                    )}
+                </ScrollArea>
+            </div>
             <RevisionDrawer />
         </Container>
     );

@@ -20,6 +20,7 @@ export type { RichTextValueWithHtml } from "~/components/LexicalEditor/index.js"
 export { LexicalLinkForm } from "~/components/LexicalEditor/index.js";
 export * from "~/components/IconPicker/index.js";
 export * from "~/components/SplitView/index.js";
+export * from "~/components/CollapsiblePanel/index.js";
 export * from "~/components/Permissions/index.js";
 export * from "~/components/SearchUI.js";
 export * from "~/components/RegisterFeature.js";

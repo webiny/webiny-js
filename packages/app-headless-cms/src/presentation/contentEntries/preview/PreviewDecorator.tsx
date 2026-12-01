@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { createReactiveComponent } from "@webiny/app-admin";
+import { CollapsiblePanel, createReactiveComponent } from "@webiny/app-admin";
 import {
     SplitView,
     LeftPanel,
@@ -11,6 +11,7 @@ import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form
 import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
+import { usePanelOpen } from "~/presentation/contentEntries/views/usePanelOpen.js";
 import { getPatternRefFieldIds, getRefValues, withRefValues } from "./resolvePreviewUrl.js";
 
 export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original => {
@@ -21,6 +22,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
             const model = presenter.vm.model;
             const previewPath = model?.settings?.previewPath as string | undefined;
             const domain = usePreviewDomain();
+            const [previewOpen, setPreviewOpen] = usePanelOpen("cms-entry-editor/preview-panel");
 
             const form = presenter.vm.form;
             const entry = presenter.vm.entry;
@@ -49,25 +51,18 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
 
             const entryId = entry?.id || "new";
 
-            return (
-                <SplitView namespace={"cms-live-preview"} className="h-full">
-                    {/*
-                     * The form keeps at least 420px, so when the comments panel opens beside the
-                     * split, the preview gives up its width first.
-                     */}
-                    <LeftPanel span={5} minSize={420} className="bg-white overflow-y-auto">
-                        <Original
-                            {...props}
-                            width={"100%"}
-                            className={"!pt-0 [&>div]:!rounded-none"}
-                        />
-                    </LeftPanel>
-                    <RightPanel
-                        span={7}
-                        minSize={"20%"}
-                        className="overflow-hidden p-md"
-                        style={{ overflowY: "hidden" }}
-                    >
+            const formContent = <Original {...props} width={"100%"} className={"px-lg pb-lg"} />;
+
+            const preview = (
+                <CollapsiblePanel
+                    title={"Preview"}
+                    side={"right"}
+                    open={previewOpen}
+                    onOpenChange={setPreviewOpen}
+                    // Inside the split view the resize handle already draws the border.
+                    className={previewOpen ? "!border-l-0" : undefined}
+                >
+                    <div className={"flex h-full flex-col px-md pb-md"}>
                         {domain.previewDomain ? (
                             <PreviewPane
                                 domain={domain.previewDomain}
@@ -81,6 +76,37 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         ) : (
                             <PreviewDomainStatus error={domain.error} onRetry={domain.retry} />
                         )}
+                    </div>
+                </CollapsiblePanel>
+            );
+
+            if (!previewOpen) {
+                return (
+                    <div className={"flex h-full"}>
+                        <div className={"min-w-0 flex-1 overflow-y-auto bg-neutral-light"}>
+                            {formContent}
+                        </div>
+                        {preview}
+                    </div>
+                );
+            }
+
+            return (
+                <SplitView namespace={"cms-live-preview"} className="h-full">
+                    {/*
+                     * The form keeps at least 420px, so when the comments panel opens beside the
+                     * split, the preview gives up its width first.
+                     */}
+                    <LeftPanel span={5} minSize={420} className="bg-neutral-light overflow-y-auto">
+                        {formContent}
+                    </LeftPanel>
+                    <RightPanel
+                        span={7}
+                        minSize={"20%"}
+                        className="overflow-hidden"
+                        style={{ overflowY: "hidden" }}
+                    >
+                        {preview}
                     </RightPanel>
                 </SplitView>
             );
