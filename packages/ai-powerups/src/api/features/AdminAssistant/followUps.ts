@@ -1,5 +1,4 @@
 import { tool } from "ai";
-import type { StopCondition, ToolSet } from "ai";
 import { z } from "zod";
 
 export const FOLLOW_UPS_TOOL = "suggestFollowUps";
@@ -37,30 +36,13 @@ export const followUpsTool = tool({
         "Call once, last, after you have written your answer as text, with up to three follow-up questions. Do not call it when your answer is an error, or when you have proposed a change that waits for approval.",
     inputSchema,
     /*
-     * The model reads this only when it called the tool before writing any answer, since the loop
-     * stops on the call otherwise (see `stopOnFollowUpsAfterAnswer`). So it asks for the answer.
+     * The model reads this only when it called the tool with no text after its last tool results,
+     * since the loop stops on the call otherwise (see `stopOnFollowUpsAfterAnswer`). Text from
+     * before those results may already be on screen, so it asks for the answer without a repeat.
      */
     execute: async () =>
-        "Shown to the user. You have not written an answer yet: write it now as text, for the question the user asked."
+        "Shown to the user. You have not answered since your last tool results: write the answer now as text, for the question the user asked. Do not repeat what you wrote before those results."
 });
-
-/**
- * Stops the agent loop on the follow-ups call, but only once the run has written some answer text.
- *
- * The prompt asks for the answer first and the follow-ups last, and stopping on the call saves the
- * step the SDK would spend letting the model react to its own suggestions. Some models skip the
- * answer and go straight from their last lookup to the follow-ups. Stopping there ended the run with
- * no text, and the palette showed "No answer returned." Without any text yet, the loop goes on, and
- * the tool result asks for the answer.
- */
-export const stopOnFollowUpsAfterAnswer: StopCondition<ToolSet> = ({ steps }) => {
-    const last = steps[steps.length - 1];
-    if (!last || !last.toolCalls.some(call => call.toolName === FOLLOW_UPS_TOOL)) {
-        return false;
-    }
-
-    return steps.some(step => step.text.trim().length > 0);
-};
 
 /** The questions from a call's input, or none when the model sent something else. */
 export const readFollowUps = (input: unknown): string[] => {
