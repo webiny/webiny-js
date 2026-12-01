@@ -48,6 +48,7 @@ export function useContentEntryEditorConfig() {
 
     const actions = config.actions || [];
     const wizards = (config.newEntryWizards as NewEntryWizardConfig[]) || [];
+    const panels: PanelConfig[] = config.panels || [];
 
     return useMemo(
         () => ({
@@ -57,7 +58,7 @@ export function useContentEntryEditorConfig() {
             ],
             width: config.width !== undefined ? config.width : "1020px",
             newEntryWizard: wizards.at(-1)?.element ?? null,
-            panels: (config.panels as PanelConfig[]) || []
+            panels
         }),
         [config]
     );

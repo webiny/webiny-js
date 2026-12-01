@@ -2,7 +2,8 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { observable, runInAction } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { AssistantClientTools } from "@webiny/app-admin";
 import { AssistantClientToolsFeature } from "@webiny/app-admin";
@@ -19,6 +20,8 @@ import type { EntryEditorAccess } from "~/admin/presentation/CmsEntryAssistant/e
 import { entryOutline } from "~/admin/presentation/CmsEntryAssistant/entryOutline.js";
 import { EntryEditorAssistantFeature } from "~/admin/presentation/CmsEntryAssistant/feature.js";
 import type { EntryEditorState } from "~/admin/presentation/CmsEntryAssistant/describeEntry.js";
+import { createEntryEditorSource } from "~/admin/presentation/CmsEntryAssistant/createEntryEditorSource.js";
+import type { ContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 
 /** An article: a title, rich text, an SEO object and a dynamic zone of hero and text blocks. */
 const createArticleForm = (): IFormModel => {
@@ -55,12 +58,15 @@ const createArticleForm = (): IFormModel => {
     return form;
 };
 
+const isEnvelope = (value: unknown): value is { tool: string } => {
+    return typeof value === "object" && value !== null && "tool" in value;
+};
+
 /** Stands in for the envelope pipeline: an envelope becomes `{ resolved: <its tool> }`. */
 const resolveEnvelopes = async (value: Record<string, unknown>) => {
     const resolved: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) {
-        const isEnvelope = typeof item === "object" && item !== null && "tool" in item;
-        resolved[key] = isEnvelope ? { resolved: (item as { tool: string }).tool } : item;
+        resolved[key] = isEnvelope(item) ? { resolved: item.tool } : item;
     }
     return resolved;
 };
@@ -271,5 +277,54 @@ describe("EntryEditorAssistantConnector", () => {
 
         expect(pageContext.get()).toBeNull();
         expect(clientTools.list()).toEqual([]);
+    });
+});
+
+describe("createEntryEditorSource", () => {
+    const presenterWith = (vm: Record<string, unknown>) => {
+        const presenter = { vm };
+        return presenter as unknown as ContentEntryFormPresenter.Interface;
+    };
+
+    it("reads the entry and its form from the CMS form presenter", () => {
+        const formVm = createArticleForm().vm;
+        const presenter = presenterWith({
+            form: formVm,
+            model: { modelId: "article", name: "Article" },
+            entry: { id: "entry-1#0001", meta: { title: "Coffee" } },
+            status: "draft",
+            canSave: true
+        });
+
+        const source = createEntryEditorSource(presenter);
+
+        const state = source.state();
+        expect(state).toMatchObject({
+            modelId: "article",
+            modelName: "Article",
+            entryId: "entry-1#0001",
+            title: "Coffee",
+            status: "draft"
+        });
+        expect(state?.form).toBe(formVm);
+        expect(source.canEdit()).toBe(true);
+    });
+
+    it("has no entry until the form loads, and a new entry has no id", () => {
+        const form = createArticleForm();
+        const loading = presenterWith({ form: null, model: {}, canSave: false });
+        const fresh = presenterWith({
+            form: form.vm,
+            model: { modelId: "article", name: "Article" },
+            entry: null,
+            canSave: true
+        });
+
+        expect(createEntryEditorSource(loading).state()).toBeNull();
+        expect(createEntryEditorSource(fresh).state()).toMatchObject({
+            entryId: null,
+            title: null,
+            status: null
+        });
     });
 });

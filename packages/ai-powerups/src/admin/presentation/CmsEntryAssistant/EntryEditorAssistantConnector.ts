@@ -1,4 +1,5 @@
-import { compareStructural, reaction } from "mobx";
+import { compareStructural } from "mobx";
+import { reaction } from "mobx";
 import { AssistantClientTools } from "@webiny/app-admin";
 import { AssistantPageContext } from "@webiny/app-admin";
 import { ToolPipelineRunner } from "@webiny/app-admin";

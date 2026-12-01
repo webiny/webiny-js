@@ -1,7 +1,7 @@
+import { buildLayoutTree } from "@webiny/app-admin";
 import type { FormModel } from "@webiny/app-admin";
-import { isEditable, isObjectField, layoutFields } from "./formFields.js";
-
-type FieldVM = FormModel.FieldVM;
+import type { ILayoutTreeNode } from "@webiny/app-admin";
+import { isObjectField } from "./isObjectField.js";
 
 /**
  * Past this many characters the outline stops, and says so. The server drops page context details
@@ -11,8 +11,8 @@ const MAX_LENGTH = 5000;
 
 /**
  * The fields of the entry open in the editor, one line each, for the assistant: the path a tool
- * takes, the type, the label, and what a list holds. Values are left out; `getEntryValues` reads
- * them.
+ * takes, the type, the label, and what a list holds. Built from the tree the Layout panel shows
+ * (`buildLayoutTree`), with tabs left out. Values are left out too; `getEntryValues` reads them.
  *
  *   - title (text, required): "Title"
  *   - content (list of templates hero "Hero", banner "Banner"; 2 items): "Content"
@@ -25,7 +25,8 @@ export const entryOutline = (form: FormModel.FormVM): { lines: string[]; truncat
     let truncated = false;
 
     const push = (depth: number, line: string) => {
-        const text = `${"  ".repeat(depth)}- ${line}`;
+        const indent = "  ".repeat(depth);
+        const text = `${indent}- ${line}`;
         if (truncated || length + text.length > MAX_LENGTH) {
             truncated = true;
             return;
@@ -34,37 +35,42 @@ export const entryOutline = (form: FormModel.FormVM): { lines: string[]; truncat
         length += text.length + 1;
     };
 
-    const walk = (fields: FieldVM[], prefix: string, depth: number) => {
-        for (const field of fields) {
-            const path = prefix ? `${prefix}.${field.name}` : field.name;
-            push(depth, describeField(field, path));
-
-            if (!isObjectField(field)) {
+    const walk = (nodes: ILayoutTreeNode[], depth: number) => {
+        for (const node of nodes) {
+            if (node.kind === "tab") {
+                walk(node.children, depth);
                 continue;
             }
-            if (!field.isList) {
-                walk(field.fields.filter(isEditable), path, depth + 1);
-                continue;
-            }
-            field.items.forEach((item, index) => {
-                const itemPath = `${path}.${index}`;
-                const template = item.templateId ? `, template ${item.templateId}` : "";
-                push(depth + 1, `${itemPath} (item${template})`);
-                walk(item.fields.filter(isEditable), itemPath, depth + 2);
-            });
+            const line = describeNode(node);
+            push(depth, line);
+            walk(node.children, depth + 1);
         }
     };
 
-    walk(layoutFields(form.layout), "", 0);
+    const tree = buildLayoutTree(form);
+    walk(tree, 0);
     return { lines, truncated };
 };
 
-const describeField = (field: FieldVM, path: string): string => {
+const describeNode = (node: ILayoutTreeNode): string => {
+    if (node.kind === "item" && node.path) {
+        const template = node.templateId ? `, template ${node.templateId}` : "";
+        return `${node.path} (item${template})`;
+    }
+    if (!node.field || !node.path) {
+        // The template level of a single templated object, which shares the object's path.
+        return `template "${node.label}"`;
+    }
+    return describeField(node.field, node.path);
+};
+
+const describeField = (field: FormModel.FieldVM, path: string): string => {
     const label = field.label ? `: "${field.label}"` : "";
     const traits: string[] = [];
 
     if (isObjectField(field) && field.isList) {
-        const items = `${field.items.length} ${field.items.length === 1 ? "item" : "items"}`;
+        const noun = field.items.length === 1 ? "item" : "items";
+        const items = `${field.items.length} ${noun}`;
         if (field.isTemplated) {
             const templates = field.availableTemplates
                 .map(template => `${template.id} "${template.label}"`)
