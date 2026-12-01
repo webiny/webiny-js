@@ -18,6 +18,7 @@ import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/Revie
 import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
 import type { ReviewWorkflow } from "@webiny/app-workflows/review/domain/types.js";
 import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/getBoundWorkflow/abstractions.js";
+import { PublishingOverridesRepository } from "@webiny/app-workflows/review/publishingOverrides/repository/abstractions.js";
 import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
 import "~/types.js";
 import { PageBulkPublishGate } from "./PageBulkPublishGate.js";
@@ -71,6 +72,7 @@ interface MountParams {
     workflow: ReviewWorkflow | null;
     allSelected?: boolean;
     hasMore?: boolean;
+    listedUser?: boolean;
 }
 
 const mountGate = (params: MountParams) => {
@@ -87,6 +89,11 @@ const mountGate = (params: MountParams) => {
     execute.mockResolvedValue(params.workflow);
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
+    container.registerInstance(PublishingOverridesRepository, {
+        load: async () => undefined,
+        reset: () => undefined,
+        canForcePublish: () => params.listedUser ?? false
+    });
 
     render(
         <AdminUiProvider>
@@ -116,6 +123,20 @@ describe("PageBulkPublishGate", () => {
         });
 
         await waitFor(() => expect(execute).toHaveBeenCalledWith({ namespace: "wb.page" }));
+        await waitFor(() => {
+            const blocked = screen.getByTestId("wb.page-list.bulk.publish.blocked");
+            expect(getDescription(blocked)).toBe(NEEDS_REVIEW);
+        });
+        expect(screen.queryByTestId("bulk-publish")).toBeNull();
+    });
+
+    it("keeps the bulk Publish blocked for a listed user: the lists do not force publish", async () => {
+        mountGate({
+            rows: [createPage("a", ReviewState.Approved), createPage("b", null)],
+            workflow: WORKFLOW,
+            listedUser: true
+        });
+
         await waitFor(() => {
             const blocked = screen.getByTestId("wb.page-list.bulk.publish.blocked");
             expect(getDescription(blocked)).toBe(NEEDS_REVIEW);

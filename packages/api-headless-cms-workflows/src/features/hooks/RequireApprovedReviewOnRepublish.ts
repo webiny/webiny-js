@@ -9,7 +9,8 @@ import { getCmsNamespace } from "~/utils/appName.js";
  * revision and publishes `EntryBeforeRepublish`, not `EntryBeforePublish`, so without this rule an
  * unapproved draft of a bound model could be published. The payload's `status` is already set to
  * published, so the stored revision is read as the caller: one that is already published is only
- * refreshed and allowed; any other needs what publish needs (`ApprovedReviewPublishRule`). Private
+ * refreshed and allowed; any other needs what publish needs (`ApprovedReviewPublishRule`, force
+ * publish included). Private
  * models are left to their app (R52); unbound models never read the revision or look up reviews;
  * failed lookups block (fail closed).
  */
@@ -45,7 +46,8 @@ class RequireApprovedReviewOnRepublishImpl implements EntryBeforeRepublishEventH
 
         const allowed = await this.publishRule.check({
             namespace,
-            targetRevisionId: entry.id
+            targetRevisionId: entry.id,
+            allowForcePublish: true
         });
         if (allowed.isFail()) {
             throw allowed.error;

@@ -29,7 +29,9 @@ export const matchesReviewListScope = (
             }
             // A finished review stays with everyone who owned one of its steps (B9).
             return (
-                (review.state === "approved" || review.state === "rejected") &&
+                (review.state === "approved" ||
+                    review.state === "rejected" ||
+                    review.state === "overridden") &&
                 hasOwnedReviewStep(review, params.viewerUserId)
             );
         case "pool":

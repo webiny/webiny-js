@@ -37,3 +37,12 @@ export interface CancelReviewInput {
      */
     reason?: string | null;
 }
+
+/** Override is by target, not by review id: the publish handlers know the revision (D132). */
+export interface OverrideReviewInput {
+    /** The review namespace of the target, e.g. "cms.article". */
+    model: string;
+    targetRevisionId: string;
+    /** Who force published the target. */
+    actor: Actor;
+}

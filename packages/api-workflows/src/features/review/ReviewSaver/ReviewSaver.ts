@@ -14,6 +14,7 @@ import { ReviewTargetSync } from "../ReviewTargetSync/abstractions.js";
 import { ReviewTaskAbortService } from "~/features/stepRun/ReviewTaskAbortService/index.js";
 import { ReviewApprovedEvent, ReviewStepApprovedEvent } from "../ApproveReviewStep/events.js";
 import { ReviewCancelledEvent } from "../CancelReview/events.js";
+import { ReviewOverriddenEvent } from "../OverrideReview/events.js";
 import { type ReviewEvent, ReviewStepFailedEvent } from "../shared/events.js";
 import { ReviewRequestedEvent } from "../RequestReview/events.js";
 import { ReviewStepReachedEvent } from "../ReviewStepReacher/events.js";
@@ -161,6 +162,8 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
                 return new ReviewCancelledEvent({ review, fact });
             case "approved":
                 return new ReviewApprovedEvent({ review, fact });
+            case "overridden":
+                return new ReviewOverriddenEvent({ review, fact });
         }
     }
 }

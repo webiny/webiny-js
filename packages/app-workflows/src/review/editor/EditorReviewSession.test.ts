@@ -7,6 +7,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
+import { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
+import { createFakePublishingOverridesRepository } from "~/review/testing/FakePublishingOverridesRepository.js";
 import { TargetReviewPresenter } from "~/review/presentation/targetReview/abstractions.js";
 import { TargetReviewPresenterFeature } from "~/review/presentation/targetReview/feature.js";
 import { EditorReviewSession } from "./EditorReviewSession.js";
@@ -56,6 +58,10 @@ const createContainer = () => {
     container.registerInstance(GetTargetReviewUseCase, getTargetReview);
     container.registerInstance(EventPublisher, { publish: vi.fn().mockResolvedValue(undefined) });
     container.registerInstance(ReviewActivity, createFakeActivity());
+    container.registerInstance(
+        PublishingOverridesRepository,
+        createFakePublishingOverridesRepository()
+    );
     container.registerInstance(IdentityContext, {
         getIdentity: () => ({ teams: [] })
     } as unknown as IdentityContext.Interface);

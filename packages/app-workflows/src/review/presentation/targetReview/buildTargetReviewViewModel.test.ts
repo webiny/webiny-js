@@ -22,6 +22,7 @@ const input = (overrides: Partial<TargetReviewViewModelInput> = {}): TargetRevie
         canRequest: true,
         isPublished: false,
         isUnpublished: false,
+        canForcePublish: false,
         viewerTeamIds: [],
         targetTitle: "Spring campaign",
         namespace: "cms.article",
@@ -65,15 +66,11 @@ describe("buildTargetReviewViewModel", () => {
         expect(vm.allowsEditing).toBe(false);
     });
 
-    it("offers no Request review on a published revision with no review (legacy)", () => {
+    it("offers no Request review on a published revision with no review", () => {
         const vm = buildTargetReviewViewModel(input({ status: "none", isPublished: true }));
         expect(vm.actions.map(action => action.kind)).not.toContain("request");
-        expect(vm.message).toBe(
-            "This content needs review before publishing (applies to new revisions)"
-        );
-        expect(vm.lockText).toBe(
-            "This revision was published before the workflow existed. Create a new revision to change it."
-        );
+        expect(vm.message).toBe("This revision was published without a review.");
+        expect(vm.lockText).toBe("Create a new revision to change it.");
     });
 
     it("still offers Request review on an unpublished draft with no review", () => {
@@ -268,6 +265,24 @@ describe("buildTargetReviewViewModel", () => {
         expect(vm.publishDisabledReason).toBe(
             "Publishing needs an approved review. Request a review first."
         );
+    });
+
+    it("tells a user who can force publish that no approved review is needed", () => {
+        const vm = buildTargetReviewViewModel(input({ status: "none", canForcePublish: true }));
+        expect(vm.isForcePublish).toBe(true);
+        expect(vm.lockText).toBe("You can force publish without an approved review.");
+    });
+
+    it("drops publishing from the in-review lock text for a user who can force publish", () => {
+        const review = createReview({ steps: [createStep({ state: StepState.Awaiting })] });
+        const vm = buildTargetReviewViewModel(
+            input({
+                status: "active",
+                review: createReviewWithFlags(review),
+                canForcePublish: true
+            })
+        );
+        expect(vm.lockText).toBe("Editing and moving are locked while this revision is in review.");
     });
 
     it("names the viewer's own teams in the pool message (QBZ-25)", () => {

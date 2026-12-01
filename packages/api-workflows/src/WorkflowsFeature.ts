@@ -24,6 +24,7 @@ import { RestartReviewStepFeature } from "~/features/review/RestartReviewStep/fe
 import { ApproveReviewStepFeature } from "~/features/review/ApproveReviewStep/feature.js";
 import { RejectReviewStepFeature } from "~/features/review/RejectReviewStep/feature.js";
 import { CancelReviewFeature } from "~/features/review/CancelReview/feature.js";
+import { OverrideReviewFeature } from "~/features/review/OverrideReview/feature.js";
 import { GetTargetReviewFeature } from "~/features/review/GetTargetReview/feature.js";
 import { GetActiveTargetReviewFeature } from "~/features/review/GetActiveTargetReview/feature.js";
 import { ListTargetReviewsFeature } from "~/features/review/ListTargetReviews/feature.js";
@@ -44,6 +45,8 @@ import { ListStepCandidatesFeature } from "~/features/routing/ListStepCandidates
 import { WorkflowSettingsSharedFeature } from "~/features/settings/shared/feature.js";
 import { GetWorkflowSettingsFeature } from "~/features/settings/GetWorkflowSettings/feature.js";
 import { SaveWorkflowSettingsFeature } from "~/features/settings/SaveWorkflowSettings/feature.js";
+import { PublishingOverridePolicyFeature } from "~/features/settings/PublishingOverridePolicy/feature.js";
+import { GetMyPublishingOverridesFeature } from "~/features/config/GetMyPublishingOverrides/feature.js";
 import { GetWorkflowSettingsForEditorFeature } from "~/features/config/GetWorkflowSettingsForEditor/feature.js";
 import { SaveWorkflowSettingsForEditorFeature } from "~/features/config/SaveWorkflowSettingsForEditor/feature.js";
 import { ListAutomationDefinitionsFeature } from "~/features/config/ListAutomationDefinitions/feature.js";
@@ -63,6 +66,7 @@ import { GetReviewStepRunFeature } from "~/features/stepRun/GetReviewStepRun/fea
 import { StepRunnerRegistryFeature } from "~/features/stepRun/StepRunnerRegistryService/feature.js";
 import { StepRunStaleCheckFeature } from "~/features/stepRun/StepRunStaleCheckService/feature.js";
 import { AutomationStepRunnerFeature } from "~/features/stepRun/AutomationStepRunner/feature.js";
+import { StepRunScopeFeature } from "~/features/stepRun/StepRunScope/feature.js";
 import { WorkflowStepRunTaskFeature } from "~/features/stepRun/WorkflowStepRunTask/feature.js";
 import { WorkflowsPermissionsFeature } from "~/features/permissions/WorkflowsPermissions/feature.js";
 import { WorkflowEditorAccessFeature } from "~/features/permissions/WorkflowEditorAccess/feature.js";
@@ -126,6 +130,7 @@ export const WorkflowsFeature = createFeature({
         ApproveReviewStepFeature.register(container);
         RejectReviewStepFeature.register(container);
         CancelReviewFeature.register(container);
+        OverrideReviewFeature.register(container);
         // Stuck detection on single reads (R152)
         StuckStepFeature.register(container);
 
@@ -159,6 +164,8 @@ export const WorkflowsFeature = createFeature({
         WorkflowSettingsSharedFeature.register(container);
         GetWorkflowSettingsFeature.register(container);
         SaveWorkflowSettingsFeature.register(container);
+        PublishingOverridePolicyFeature.register(container);
+        GetMyPublishingOverridesFeature.register(container);
 
         // Shared configuration operations behind `editor` (D133 point 2, R97)
         GetWorkflowSettingsForEditorFeature.register(container);
@@ -190,6 +197,7 @@ export const WorkflowsFeature = createFeature({
         // The stored-review stale check for runners whose call outlives the run start (R175)
         StepRunStaleCheckFeature.register(container);
         // The private task that runs a workflow step (R142)
+        StepRunScopeFeature.register(container);
         WorkflowStepRunTaskFeature.register(container);
         // Reading the kept task of one step attempt for the app wrappers (R257, D161)
         GetReviewStepRunFeature.register(container);

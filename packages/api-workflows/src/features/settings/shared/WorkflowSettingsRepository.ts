@@ -32,7 +32,7 @@ class WorkflowSettingsRepositoryImpl implements Abstraction.Interface {
         );
         if (result.isFail()) {
             if (result.error.code === ENTRY_NOT_FOUND) {
-                return Result.ok({ exclusions: [] });
+                return Result.ok({ exclusions: [], publishingOverrides: [] });
             }
             return Result.fail(new WorkflowSettingsPersistenceError(result.error));
         }

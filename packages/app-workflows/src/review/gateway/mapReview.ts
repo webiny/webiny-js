@@ -119,6 +119,8 @@ export const mapReview = (dto: ReviewDto): Review => {
         steps: dto.steps.map(mapStep),
         createdBy: mapActor(dto.createdBy),
         cancelledBy: mapOptionalActor(dto.cancelledBy),
+        overriddenBy: mapOptionalActor(dto.overriddenBy),
+        overriddenOn: dto.overriddenOn ?? null,
         createdOn: dto.createdOn,
         savedOn: dto.savedOn,
         lastChangedOn: dto.lastChangedOn
