@@ -64,7 +64,7 @@ const toStyleObject = value => {
     return style;
 };
 
-export const parseSvg = svg => {
+const parseSvg = svg => {
     const match = svg.match(ROOT_TAG_REGEX);
     if (!match) {
         throw new Error("The file does not start with an <svg> element.");
@@ -88,7 +88,7 @@ export const parseSvg = svg => {
     return { attributes, innerHTML };
 };
 
-export const createSvgModule = ({ svg, defaultExport }) => {
+const createSvgModule = ({ svg, defaultExport }) => {
     const { attributes, innerHTML } = parseSvg(svg);
 
     return `import { createElement } from "react";
@@ -108,8 +108,10 @@ export default function svgLoader(contents) {
     this.cacheable();
     const callback = this.async();
 
-    // When `svgUrlLoader` ran first, `contents` is its output (`export default <url>`), and the
-    // SVG itself has to be read from disk.
+    /*
+     * When `svgUrlLoader` ran first, `contents` is its output (`export default <url>`), and the
+     * SVG itself has to be read from disk.
+     */
     const defaultExport = contents.startsWith("export ") ? contents : "";
 
     const transform = source => {
@@ -121,7 +123,8 @@ export default function svgLoader(contents) {
     };
 
     if (!defaultExport) {
-        callback(null, transform(contents));
+        const code = transform(contents);
+        callback(null, code);
         return;
     }
 
@@ -130,10 +133,14 @@ export default function svgLoader(contents) {
             callback(error);
             return;
         }
+        let code;
         try {
-            callback(null, transform(String(source)));
+            const svg = String(source);
+            code = transform(svg);
         } catch (transformError) {
             callback(transformError);
+            return;
         }
+        callback(null, code);
     });
 }

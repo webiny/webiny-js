@@ -19,17 +19,24 @@ const HASH_PLACEHOLDER_REGEX = /\[(?:hash|contenthash)(?::(\d+))?]/gi;
 const interpolateName = (template, { resourcePath, content }) => {
     const extension = path.extname(resourcePath);
     const name = path.basename(resourcePath, extension);
+    const ext = extension.slice(1);
     const hash = createHash("sha256").update(content).digest("hex");
+
+    const getHash = (_, length) => {
+        const hashLength = Number(length) || 20;
+        return hash.slice(0, hashLength);
+    };
 
     return template
         .replace(/\[name]/g, name)
-        .replace(/\[ext]/g, extension.slice(1))
-        .replace(HASH_PLACEHOLDER_REGEX, (_, length) => hash.slice(0, Number(length) || 20));
+        .replace(/\[ext]/g, ext)
+        .replace(HASH_PLACEHOLDER_REGEX, getHash);
 };
 
 const getPublicPathCode = (publicPath, filename) => {
     if (typeof publicPath === "function") {
-        return JSON.stringify(publicPath(filename));
+        const url = publicPath(filename);
+        return JSON.stringify(url);
     }
     if (typeof publicPath === "string") {
         const base = publicPath.endsWith("/") ? publicPath : `${publicPath}/`;
@@ -49,12 +56,12 @@ export default function svgUrlLoader(content) {
     const template = typeof name === "string" ? name : DEFAULT_NAME;
     const filename = interpolateName(template, { resourcePath: this.resourcePath, content });
 
-    this.emitFile(filename, content, undefined, {
-        sourceFilename: path.relative(this.rootContext, this.resourcePath).replace(/\\/g, "/"),
-        immutable: /\[(?:hash|contenthash)/i.test(template)
-    });
+    const sourceFilename = path.relative(this.rootContext, this.resourcePath).replace(/\\/g, "/");
+    const immutable = /\[(?:hash|contenthash)/i.test(template);
+    this.emitFile(filename, content, undefined, { sourceFilename, immutable });
 
-    return `export default ${getPublicPathCode(publicPath, filename)};`;
+    const publicPathCode = getPublicPathCode(publicPath, filename);
+    return `export default ${publicPathCode};`;
 }
 
 svgUrlLoader.raw = true;

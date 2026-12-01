@@ -13,8 +13,9 @@ const SCRIPT_ISSUER_REGEX = /\.(?:js|jsx|mjs|cjs|ts|tsx|mts|cts)$/;
  * `include` limits which SVG files become components. Others are plain assets (a URL).
  *
  * The plugin name and the `svgr` and `url` loader IDs match `@rsbuild/plugin-svgr`, which this
- * plugin replaces. rslib looks for them in package builds and, when it finds them, turns the
- * URL export into an import of the emitted SVG file.
+ * plugin replaces. In package builds, rslib looks for the two loader IDs and, when it finds them,
+ * turns the URL export into an import of the emitted SVG file. The name makes rslib's asset
+ * plugin run after this one. `assertSvgModules` fails the package build if this stops working.
  */
 export const pluginSvg = ({ include } = {}) => ({
     name: "rsbuild:svgr",

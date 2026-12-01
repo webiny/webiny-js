@@ -3,6 +3,7 @@ import fs from "fs";
 import { dirname } from "path";
 import glob from "fast-glob";
 import { pluginSvg } from "../../bundling/svg/pluginSvg.js";
+import { assertSvgModules } from "./assertSvgModules.js";
 
 const COMPILE_EXTENSIONS = [".js", ".jsx", ".ts", ".tsx"];
 const SKIP_EXTENSIONS = [".d.ts"];
@@ -37,8 +38,10 @@ export const rslibCompile = async ({ cwd, outputDir }) => {
         config: {
             lib: [{ format: "esm", bundle: false }],
             source: {
-                // SVGs included so rslib runs them through pluginSvg and emits
-                // a .js React-component module alongside the copied .svg asset.
+                /*
+                 * SVGs included so rslib runs them through pluginSvg and emits
+                 * a .js React-component module alongside the copied .svg asset.
+                 */
                 entry: ["./src/**/*.{ts,tsx,js,jsx,svg}"],
                 alias: { "~": "./src" }
             },
@@ -60,4 +63,6 @@ export const rslibCompile = async ({ cwd, outputDir }) => {
 
     const { close } = await rslib.build();
     await close();
+
+    assertSvgModules({ cwd, distRoot });
 };

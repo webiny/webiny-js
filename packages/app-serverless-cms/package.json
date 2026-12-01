@@ -54,11 +54,6 @@
   "publishConfig": {
     "access": "public"
   },
-  "svgo": {
-    "plugins": {
-      "removeViewBox": false
-    }
-  },
   "adio": {
     "ignore": {
       "dependencies": [
