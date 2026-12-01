@@ -72,8 +72,8 @@ export class ResetPasswordCommand implements CliCommandFactory.Interface<IResetP
                     name: "signing-secret",
                     description:
                         "JWT signing secret to sign the reset token with. Defaults to " +
-                        `$${SIGNING_SECRET_ENV_VAR}, which webiny.config's <SelfHostedAuth ` +
-                        "signingSecret> sets when it isn't set already. Prefer the env var over " +
+                        `$${SIGNING_SECRET_ENV_VAR}, from .env or the environment. Prefer the ` +
+                        "env var over " +
                         "this flag: a flag is visible in shell history and the process list.",
                     type: "string"
                 }
