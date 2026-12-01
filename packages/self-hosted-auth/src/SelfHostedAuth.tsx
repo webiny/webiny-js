@@ -4,6 +4,7 @@ import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { AdminExtension, EnvVar, BuildParam } from "@webiny/project/extensions/index.js";
 import { CliCommand } from "@webiny/cli-core/extensions/index.js";
 import { CLI_PASSWORD_RESET_BUILD_PARAM } from "./shared/buildParams.js";
+import { SELF_HOSTED_AUTH_BUILD_PARAM } from "./shared/buildParams.js";
 import { TOKEN_EXPIRES_IN_BUILD_PARAM } from "./shared/buildParams.js";
 import { EMAIL_PASSWORD_RESET_BUILD_PARAM } from "./shared/buildParams.js";
 import { MINIMUM_PASSWORD_LENGTH } from "./shared/passwordRules.js";
@@ -17,8 +18,9 @@ const ADMIN_PASSWORD_POLICY: PasswordPolicy.Rules = { minimumLength: MINIMUM_PAS
  * Config-time extension rendered in `webiny.config.tsx` (like `Cognito`). It only wires things by
  * path/env/build-param — it does NOT import the admin app code, so `webiny.config.tsx` stays
  * lightweight. The API side (SelfHostedAuthApiFeature) is registered by the standalone hosting type's
- * request handler; it reads the signing secret from the `WEBINY_SELF_HOSTED_AUTH_SECRET` env var,
- * which is set in the environment only (`.env` for `webiny watch`), never here.
+ * request handler when this component is in the config; it reads the signing secret from the
+ * `WEBINY_SELF_HOSTED_AUTH_SECRET` env var, which is set in the environment only (`.env` for
+ * `webiny watch`), never here.
  */
 export const SelfHostedAuth = defineExtension({
     type: "Project/SelfHostedAuth",
@@ -55,6 +57,9 @@ export const SelfHostedAuth = defineExtension({
 
         return (
             <>
+                {/* Tells the standalone API to register self-hosted auth and to require its
+                    signing secret. Without this component the API needs neither. */}
+                <BuildParam paramName={SELF_HOSTED_AUTH_BUILD_PARAM} value={true} />
                 {tokenExpiresIn && (
                     <BuildParam paramName={TOKEN_EXPIRES_IN_BUILD_PARAM} value={tokenExpiresIn} />
                 )}

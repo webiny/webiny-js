@@ -3,7 +3,8 @@ import fs from "fs-extra";
 import path from "path";
 
 /**
- * The secrets a standalone API refuses to start without. None of them is in webiny.config: the API
+ * The secrets a standalone API refuses to start without (the signing secret only while the config
+ * has `<SelfHostedAuth />`, which the template does). None of them is in webiny.config: the API
  * reads them from its environment, and `webiny watch` / `webiny serve` load the project's `.env`.
  */
 const SECRET_ENV_VARS = [

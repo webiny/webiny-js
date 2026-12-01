@@ -11,6 +11,7 @@ import { HeadlessCmsPgExtension } from "@webiny/api-headless-cms-pg";
 import { AcoPgExtension } from "@webiny/api-aco-pg";
 import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
 import { diskFileStorage } from "./diskFileStorage.js";
+import { selfHostedAuth } from "./selfHostedAuth.js";
 
 // Mirror what `<HeadlessCmsPg />` and `<AcoPg />` generate into `extensions.ts`.
 export const headlessCmsPg = createRegisterExtensionPlugin(ctx => {
@@ -31,7 +32,7 @@ export interface GraphQLResult {
 const DDL = /^\s*(create|alter|drop|comment)\s/i;
 
 export interface CreatePgServerOptions {
-    /** The project's extensions. Default: the signing secret and the Postgres CMS and ACO modules. */
+    /** The project's extensions. Default: the Postgres CMS and ACO modules. */
     extensions?: unknown[];
     /**
      * Leave the timers faked after start, so a test fires the server's timers (the websocket
@@ -112,7 +113,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
     let server: Awaited<ReturnType<typeof createSqlApiHandler>>;
     try {
         server = await createSqlApiHandler({
-            extensions: () => [...diskFileStorage, ...extensions],
+            extensions: () => [...diskFileStorage, selfHostedAuth, ...extensions],
             storage: createPgStorage({ knex })
         });
     } catch (error) {

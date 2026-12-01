@@ -12,6 +12,7 @@ import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
 import { acoPg, headlessCmsPg } from "./createPgServer.js";
 import type { GraphQLResult } from "./createServer.js";
 import { diskFileStorage } from "./diskFileStorage.js";
+import { selfHostedAuth } from "./selfHostedAuth.js";
 
 /** DDL: what a schema-managed server must never run after it started. */
 const DDL = /^\s*(create|alter|drop|comment)\s/i;
@@ -73,7 +74,7 @@ export interface CreateMultiStorageServerOptions {
      * connection.
      */
     createExtraStorage?: (id: string, database: StartedPglite) => SqlStorage;
-    /** More extensions, next to the signing secret and the Postgres CMS and ACO modules. */
+    /** More extensions, next to the Postgres CMS and ACO modules. */
     extensions?: unknown[];
     /** Env overrides, applied after the defaults. */
     env?: Record<string, string>;
@@ -182,7 +183,13 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
         vi.stubEnv(name, value);
     }
 
-    const extensions = [...diskFileStorage, headlessCmsPg, acoPg, ...(options.extensions ?? [])];
+    const extensions = [
+        ...diskFileStorage,
+        selfHostedAuth,
+        headlessCmsPg,
+        acoPg,
+        ...(options.extensions ?? [])
+    ];
     let server: Awaited<ReturnType<typeof createSqlApiHandler>>;
     try {
         server = await createSqlApiHandler({
