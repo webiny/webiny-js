@@ -32,7 +32,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
     ({ entryId, modelName, onBack, fullScreen = true }: ContentEntryEditorBodyProps) => {
         const formPresenter = useContentEntryFormPresenter();
         const { presenter: revisionsPresenter } = useFeature(RevisionsListFeature);
-        const { newEntryWizard, width } = useContentEntryEditorConfig();
+        const { newEntryWizard, width, panels } = useContentEntryEditorConfig();
         const router = useRouter();
         const dialogs = useDialogs();
 
@@ -114,6 +114,11 @@ export const ContentEntryEditorBody = createReactiveComponent(
                         <OlderRevisionAlert />
                         {content}
                     </ScrollArea>
+                    {showWizard
+                        ? null
+                        : panels.map(panel => (
+                              <React.Fragment key={panel.name}>{panel.element}</React.Fragment>
+                          ))}
                 </div>
                 <RevisionDrawer />
             </Container>

@@ -202,7 +202,8 @@ vi.mock("~/admin/config/contentEntries/index.js", () => {
             buttonActions: hoisted.buttonActions.current,
             menuItemActions: [],
             width: "1020px",
-            newEntryWizard: null
+            newEntryWizard: null,
+            panels: []
         }),
         ContentEntryEditorConfig: {
             Actions: {
