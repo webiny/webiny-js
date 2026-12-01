@@ -154,11 +154,19 @@ describe("OverrideReviewUseCase", () => {
         const second = await setup(container => {
             container.register(FailingReviewTargetSync);
         });
-        expectOk(await second.reviews.create({ ...runningReview(), id: "review-2" }));
+        const secondRevision = "article-2#0001";
+        expectOk(
+            await second.reviews.create({
+                ...runningReview(),
+                id: "review-2",
+                targetId: "article-2",
+                targetRevisionId: secondRevision
+            })
+        );
 
         const result = await second.override.execute({
             ...input,
-            targetRevisionId: REVISION
+            targetRevisionId: secondRevision
         });
 
         expect(result.error?.code).toBe("Workflows/Review/TargetSync");

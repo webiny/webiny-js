@@ -279,7 +279,7 @@ describe("ReviewListPresenter", () => {
 
         expect(
             presenter.vm.states.filter(state => state.disabled).map(state => state.value)
-        ).toEqual(["failed", "approved", "rejected"]);
+        ).toEqual(["failed", "approved", "rejected", "overridden"]);
         await presenter.setState("failed");
         expect(listReviews.execute).toHaveBeenCalledTimes(1);
         expect(presenter.vm.state).toBe("inReview");
