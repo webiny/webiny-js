@@ -156,7 +156,7 @@ describe("TenantSwitcherPresenter", () => {
         await presenter.init();
 
         expect(shownIds(presenter)).toHaveLength(10);
-        expect(presenter.vm.canSearch).toBe(false);
+        expect(presenter.vm.showSearch).toBe(false);
         expect(presenter.vm.showSearchHint).toBe(false);
     });
 
@@ -238,13 +238,13 @@ describe("TenantSwitcherPresenter", () => {
             vi.useFakeTimers();
             const { presenter } = createPresenter({ list: manyTenants, current: root });
             await presenter.init();
-            expect(presenter.vm.canSearch).toBe(true);
+            expect(presenter.vm.showSearch).toBe(true);
 
             presenter.setSearch("tenant b");
             await vi.advanceTimersByTimeAsync(300);
 
             expect(shownIds(presenter)).toEqual(["b"]);
-            expect(presenter.vm.canSearch).toBe(true);
+            expect(presenter.vm.showSearch).toBe(true);
             vi.useRealTimers();
         });
 

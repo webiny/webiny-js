@@ -36,7 +36,7 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
     private listedSearch = "";
     private loading = false;
     // Whether the list without a search has more tenants than the menu lists in full.
-    private isLongList = false;
+    private hasMoreThanFullList = false;
     private searchTimer: ReturnType<typeof setTimeout> | undefined;
     private initialized: Promise<void> | undefined;
     // Only the latest list request may write its result.
@@ -64,7 +64,7 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
             current: this.current ? toViewTenant(this.current) : null,
             tenants: this.shownTenants().map(toViewTenant),
             canSwitch: this.source.canSwitch(),
-            canSearch: this.canSearch(),
+            showSearch: this.showSearch(),
             search: this.search,
             loading: this.loading,
             showSearchHint: this.showSearchHint()
@@ -108,7 +108,7 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
      */
     private shownTenants(): TenantSwitcherSource.Tenant[] {
         // An empty list is a failed request too: then nothing, not even the recent tenants.
-        if (!this.isShortList() || !this.tenants.length) {
+        if (!this.showRecentTenants() || !this.tenants.length) {
             return this.tenants;
         }
 
@@ -135,17 +135,19 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
         return [...shown.values()];
     }
 
-    private canSearch(): boolean {
-        return this.source.canSearch() && this.isLongList;
+    // The menu shows the search field.
+    private showSearch(): boolean {
+        return this.source.canSearch() && this.hasMoreThanFullList;
     }
 
-    private isShortList(): boolean {
-        return this.canSearch() && !this.listedSearch.trim();
+    // The menu shows Root, the current and the recent tenants rather than the loaded list.
+    private showRecentTenants(): boolean {
+        return this.showSearch() && !this.listedSearch.trim();
     }
 
     // Nothing to show besides Root and the current tenant: point the user to the search.
     private showSearchHint(): boolean {
-        if (!this.isShortList() || this.search.trim() || this.loading) {
+        if (!this.showRecentTenants() || this.search.trim() || this.loading) {
             return false;
         }
 
@@ -185,7 +187,7 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
         runInAction(() => {
             // Only the list without a search says how many tenants there are.
             if (!search) {
-                this.isLongList = tenants.length > FULL_LIST_SIZE;
+                this.hasMoreThanFullList = tenants.length > FULL_LIST_SIZE;
             }
             this.tenants = tenants;
             this.listedSearch = search;

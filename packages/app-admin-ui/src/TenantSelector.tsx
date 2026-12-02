@@ -44,7 +44,7 @@ const TenantRow = ({ tenant, isCurrent, onSelect }: TenantRowProps) => {
 export const TenantSelector = TenantSelectorRenderer.createDecorator(() => {
     return createReactiveComponent(function TenantSelector({ title }) {
         const presenter = useTenantSwitcher();
-        const { current, tenants, canSwitch, canSearch, search, showSearchHint } = presenter.vm;
+        const { current, tenants, canSwitch, showSearch, search, showSearchHint } = presenter.vm;
 
         const isRoot = !current || current.isRoot;
         const name = isRoot ? title : current.name;
@@ -58,7 +58,7 @@ export const TenantSelector = TenantSelectorRenderer.createDecorator(() => {
         }
 
         let searchField: React.ReactNode = null;
-        if (canSearch) {
+        if (showSearch) {
             searchField = (
                 <div className={"px-xs-plus pb-xs"}>
                     <InputPrimitive

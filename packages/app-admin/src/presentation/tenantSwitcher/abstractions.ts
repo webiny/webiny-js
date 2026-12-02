@@ -28,7 +28,7 @@ export interface ITenantSwitcherViewModel {
      * The menu shows a search field: the source takes a search, and there are more tenants than the
      * menu lists in full.
      */
-    canSearch: boolean;
+    showSearch: boolean;
     search: string;
     loading: boolean;
     /**
