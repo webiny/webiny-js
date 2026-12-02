@@ -220,7 +220,7 @@ Structural validation (zod, ours): unique ids, known type + valid `data`, title 
 **CMS — shared:**
 - Events: entry published, unpublished, deleted, trashed, restored, published revision deleted. Each maps to `cms:entry:<entryId>` and `cms:model:<modelId>`.
 - Pickers list non-private models only.
-- `mapToLanguage`: OPEN (section 7) — depends on how CMS content relates across languages.
+- `mapToLanguage`: returns data unchanged. CMS entries have no language and no link between language versions in this codebase (no language or locale concept in `packages/api-headless-cms/src`), so a copy keeps pointing at the same entry or model; `{language}` in URL templates still gives per-language URLs. If CMS gains languages later, only this method changes.
 - Settings contributed (5.8): `cms.entryUrlTemplate` and `cms.modelUrlTemplate` (defaults), and `cms.models` (map modelId → `{ entryUrlTemplate?, modelUrlTemplate? }`). Templates are overridable per node.
 
 ### 5.8 Settings and URLs
@@ -378,4 +378,4 @@ Load note: `cms:model:<id>` watches mean any entry change in an expanded model r
 
 ## 7. Open
 
-- **CMS content across languages**: how does `mapToLanguage` work for `cmsEntry` / `cmsModel`? Depends on whether CMS entries have a language and a link between language versions. Needs a decision before the CMS node types are planned.
+Nothing open.
