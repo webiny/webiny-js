@@ -19,6 +19,9 @@ export interface IMenuSettingsRecordRepository {
     listByGroup(
         groupId: string
     ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;
+    listByMenuIds(
+        menuIds: string[]
+    ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;
     create(
         record: NavigationMenuSettingsRecord
     ): Promise<Result<NavigationMenuSettingsRecord, NavigationMenuPersistenceError>>;

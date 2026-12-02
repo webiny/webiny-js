@@ -103,6 +103,45 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
         }
     }
 
+    async listByMenuIds(
+        menuIds: string[]
+    ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>> {
+        try {
+            if (menuIds.length === 0) {
+                return Result.ok([]);
+            }
+
+            const modelResult = await this.getModelRepository.execute(
+                NAVIGATION_MENU_SETTINGS_MODEL_ID
+            );
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+
+            const listResult =
+                await this.listEntriesRepository.execute<NavigationMenuSettingsValues>(
+                    modelResult.value,
+                    {
+                        where: {
+                            ...this.whereMapper.map({
+                                fields: modelResult.value.fields,
+                                input: { menuId_in: menuIds }
+                            }),
+                            latest: true
+                        },
+                        limit: menuIds.length
+                    }
+                );
+            if (listResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
+            }
+
+            return Result.ok(listResult.value.entries.map(e => this.transformer.fromStorage(e)));
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+
     async create(
         record: NavigationMenuSettingsRecord
     ): Promise<Result<NavigationMenuSettingsRecord, NavigationMenuPersistenceError>> {

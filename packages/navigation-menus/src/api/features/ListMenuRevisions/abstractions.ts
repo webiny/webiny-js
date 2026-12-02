@@ -1,0 +1,52 @@
+import { createAbstraction, type Result } from "@webiny/feature/api";
+import type { NavigationMenuIdentity, NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
+import type {
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
+    NavigationMenuPersistenceError
+} from "~/api/domain/errors.js";
+
+export interface NavigationMenuRevisionItem {
+    id: string;
+    version: number;
+    status: NavigationMenuStatus;
+    savedOn: string;
+    savedBy: NavigationMenuIdentity;
+}
+
+type IListMenuRevisionsError =
+    | NavigationMenuNotAuthorizedError
+    | NavigationMenuNotFoundError
+    | NavigationMenuPersistenceError;
+
+export interface IListMenuRevisionsUseCase {
+    execute(menuId: string): Promise<Result<NavigationMenuRevisionItem[], IListMenuRevisionsError>>;
+}
+
+export const ListMenuRevisionsUseCase = createAbstraction<IListMenuRevisionsUseCase>(
+    "NavigationMenus/ListMenuRevisionsUseCase"
+);
+
+export namespace ListMenuRevisionsUseCase {
+    export type Interface = IListMenuRevisionsUseCase;
+    export type Error = IListMenuRevisionsError;
+}
+
+type IListMenuRevisionsRepositoryError =
+    | NavigationMenuNotFoundError
+    | NavigationMenuPersistenceError;
+
+export interface IListMenuRevisionsRepository {
+    execute(
+        menuId: string
+    ): Promise<Result<NavigationMenuRevisionItem[], IListMenuRevisionsRepositoryError>>;
+}
+
+export const ListMenuRevisionsRepository = createAbstraction<IListMenuRevisionsRepository>(
+    "NavigationMenus/ListMenuRevisionsRepository"
+);
+
+export namespace ListMenuRevisionsRepository {
+    export type Interface = IListMenuRevisionsRepository;
+    export type Error = IListMenuRevisionsRepositoryError;
+}
