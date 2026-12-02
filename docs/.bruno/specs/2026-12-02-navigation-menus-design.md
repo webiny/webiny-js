@@ -17,7 +17,7 @@ Benchmark: the Siemens mega-menu (top bar → category column → panel with "Fe
 Goals:
 - Editors build menus in the admin with a drag-and-drop tree, nest freely, and publish when ready (brief stories #2, #3).
 - The navigation core knows only two node types (group, external link). Every other kind of node is an extension registered by an app: Website Builder adds pages, CMS adds entries and models, any other app can add its own.
-- Node types can generate children (one level), e.g. a CMS model node that lists the model's entries.
+- Node types can generate nodes from a query (one level), so editors do not pick records one by one: a CMS model node lists entries by `where` / `sort` / `limit`, a page list node lists Website Builder pages by rule. Generated nodes appear as children of the list node or in line at its level.
 - Developers add custom per-node fields through a small, self-explanatory code API (story #4).
 - URLs are built from settings (base URL, URL templates) with a global → language → menu → node cascade.
 - Developers fetch a published menu through GraphQL and the SDK (story #5).
@@ -171,7 +171,10 @@ A node type provides — API:
 - `titleRequired` — whether the editor must type a title (else the resolved title is the fallback)
 - `settings` *(optional)* — settings fields it contributes (5.8), each marked overridable per node or not
 - `resolve(nodes, context)` → per node `{ title, url, live }`, one batched call through the app's own use cases. `url` is a path or an absolute URL (5.8 URL rule). `context` carries the effective settings per node and the menu language.
-- `expand(nodes, context)` *(optional)* → per node a list of generated children `{ key, type, title, url, watchIds }` (one level; generated children never expand). `type` is declared by the node type (CMS: `cmsEntry`). Generated children inherit the parent's `openIn`. Batched. Each node's own limit applies (5.7).
+- `expand(nodes, context)` *(optional)* → per node a list of generated nodes `{ key, type, title, url, watchIds }` (one level; generated nodes never expand). `type` is declared by the node type (CMS: `cmsEntry`, pages: `wbPage`). Generated nodes inherit the list node's `openIn`. Batched. Each node's own limit applies (5.7). The query (`where`, `sort`, `limit`) is the node type's own business: it lives in the node's `data`, in the owning app's native format; the core never interprets it.
+- `describe(input)` *(optional)* → JSON description for the admin of what a query may contain, computed on the backend because it depends on runtime data (CMS, for a model: filterable fields, operators per field, sortable fields, maximum limit). The node type's admin form builds its filter UI from it.
+- `validate(nodes)` *(optional)* → async server-side validation on save, beyond the static `data` schema (CMS: `where` and `sort` against the model's fields, operators and value types). Errors reject the save.
+- A query that can no longer run at build time (e.g. a filtered field was removed from the model) yields no generated nodes; the list node is flagged "query no longer valid" and the rest of the menu builds.
 - `languageAware` — whether `mapToLanguage` can find a different target per language. For types that are not (CMS), a titleless node in a copy is flagged `needsTranslation`, because its fallback title stays in the source language.
 - `mapToLanguage(nodes, language)` → per node the equivalent `data` in `language`, or none. Types without a language concept return data unchanged.
 - `watchIds(node)` → ids to watch, namespaced by type (`wbPage:<entryId>`, `cms:entry:<entryId>`, `cms:model:<modelId>`)
@@ -184,6 +187,8 @@ Core types:
 - `external` — `data: { url }`. Title required. The URL is used as entered (5.8 URL rule).
 
 A node whose type is no longer registered keeps its data, shows as "unknown node type" in the admin, and is dropped from the build with its subtree.
+
+Placement: a node that expands has `expandPlacement`. `children` (default): generated nodes become the node's children. `inline`: generated nodes take the node's place at its own level, in order, and the node itself is not emitted (so it needs no title or URL). Either way the node has no manual children.
 
 Live vs. URL: a node that is **not live** (target gone) is dropped with its subtree. A node that is live but has **no URL** (template unset or empty value) is kept as a label (`url: null`) if it has live children, otherwise dropped; it is flagged "URL could not be built" either way. So a `cmsModel` node that only expands, with no model landing page, still shows its generated children.
 
@@ -198,7 +203,8 @@ interface MenuNode {
     data: Record<string, unknown>;       // validated by the node type's schema
     overrides?: Record<string, unknown>; // per-node values for the type's overridable settings (5.8)
     extensions: Record<string, unknown>; // node fields (5.4)
-    children: MenuNode[];                // must be empty when the type generates children for this node
+    expandPlacement?: "children" | "inline"; // for nodes that expand; default "children"
+    children: MenuNode[];                // must be empty when the type generates nodes for this node
     sourceNodeId?: string;               // node id in the source menu (language copies)
     sourceTextHash?: string;             // copies: hash of the source node's title + translatable fields at the last clone/sync
     movedBySync?: boolean;               // copy-only node moved up by sync (5.9); cleared on editor edit or "Mark as reviewed"
@@ -223,15 +229,24 @@ Structural validation (zod, ours): unique ids, valid `data` for known types, tit
 - Events: page published (covers path changes), unpublished, deleted, trashed, restored, page revision deleted (`PageRevisionAfterDeleteEvent`; `PageAfterDeleteEvent` fires only for the last revision, `DeletePageRevision/DeletePageRevisionUseCase.ts`).
 - No settings contributed (pages already have paths; `baseUrl` applies).
 
+**Website Builder — `wbPageList`** (pages by rule instead of one by one):
+- `data: { where, sort?, limit }`, in the pages' own list format (e.g. path prefix, folder), validated through `validate`; `describe` returns the filterable and sortable page fields and the maximum limit.
+- `expand`: lists **published** pages matching the query, in the menu's language, through a new internal use case (`ListPublishedPages` with where / sort / limit, without authorization; `ListPages` lists latest revisions and applies permissions). Generated nodes are `wbPage` nodes: title is the page title, URL the page path.
+- The list node itself has no target: with `expandPlacement: "children"` it is a label (title required, `url: null`); with `"inline"` it is not emitted at all.
+- Watch ids: `wbPages:any` — every page event maps to it too, so any page change rebuilds menus that contain a page list.
+- `mapToLanguage`: data unchanged; the query runs in the copy's language.
+
 **CMS — `cmsEntry`** (registered from CMS packages):
 - `data: { modelId, entryId }`. Title optional; fallback is the entry's title field (`model.titleFieldId`).
 - `resolve`: published entries by ids, batched per model, without authorization (same reasoning as pages). URL from the entry URL template (below).
 - Watch ids: `cms:entry:<entryId>`, `cms:modelDef:<modelId>`.
 
 **CMS — `cmsModel`**:
-- `data: { modelId, expand?: { limit, sortBy?, sortDirection? } }`. Title optional; fallback is the model name.
+- `data: { modelId, expand?: { where?, sort?, limit } }`. `where` and `sort` use the CMS's own list format (the one its API uses, e.g. `{ category: "energy", price_gte: 10 }`, nested AND / OR included), mapped by the existing `CmsWhereMapper` / `CmsSortMapper` (`features/whereMapper`, `features/sortMapper`). Title optional; fallback is the model name.
 - `resolve`: URL from the model URL template.
-- `expand` (when `data.expand` is set): lists the model's published entries, sorted, capped at `limit` (editor-set, with a code-level maximum, e.g. 100). Each child: title from the title field, URL from the entry URL template. No filters in this iteration.
+- `expand` (when `data.expand` is set): lists the model's published entries matching `where`, sorted, capped at `limit` (editor-set, with a code-level maximum, e.g. 100). Each generated node: title from the title field, URL from the entry URL template.
+- `describe({ modelId })`: filterable fields with operators, sortable fields, maximum limit. `validate`: `where` / `sort` against the model.
+- With `expandPlacement: "inline"` the model node itself is not emitted (no model link), only its entries.
 - Watch ids: `cms:modelDef:<modelId>`; with `expand` also `cms:model:<modelId>` (any entry change in the model rebuilds menus that expand it).
 
 **CMS — shared:**
@@ -324,7 +339,7 @@ interface ResolvedMenu {
 }
 
 interface ResolvedNode {
-    id: string;                          // generated nodes: "<parentId>:<key>"
+    id: string;                          // generated nodes: "<listNodeId>:<key>"
     type: string;
     title: string;
     url: string | null;                  // absolute when baseUrl is set, else equals path; null for groups and URL-less labels
@@ -407,7 +422,7 @@ Load note: `cms:model:<id>` watches mean any entry change in an expanded model r
 - Own section in the admin navigation, inside the admin layout.
 - Menu list (title, slug, language, status, build state; menus grouped by menu group).
 - Menu editor: drag-and-drop tree, node form (type-specific data form, title with inherited fallback, open-in, overrides, node fields), menu settings, revisions, Save / Publish, build status, Rebuild / Stop, language copies (clone, sync mode, "Sync now", flags).
-- Generated children shown as a read-only preview under their node.
+- Generated nodes shown as a read-only preview under (or, for in-line placement, at the level of) their list node. Query form per node type: a condition builder for flat conditions plus a raw mode for complex ones, both checked by `validate`.
 - Settings screen: global and per-language settings, with app-contributed sections (e.g. CMS URL templates per model), showing inherited values.
 - Visual design: from the designer (brief: `docs/.bruno/specs/2026-12-02-navigation-menus-ui-design-brief.md`).
 
