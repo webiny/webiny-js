@@ -113,7 +113,7 @@ Structural validation (zod, ours): unique ids, valid target per registered type,
 
 ### 5.4 Custom item fields (code API)
 
-Developers extend menu items only. This section is authoritative; the draft files in `extensions/navigationMenus/` predate it (`NavigationMenuFields.ts` extends the menu itself and `example.ts` has a CMS entry target, both out of scope). No per-target-type fields in this iteration. An optional `layout(...)` for the item form is allowed (cheap through `formModel`). API shape:
+Developers extend menu items only. No per-target-type fields in this iteration. An optional `layout(...)` for the item form is allowed (cheap through `formModel`). API shape:
 
 ```ts
 class MenuItemFields implements NavigationMenuItemExtension.Interface {
