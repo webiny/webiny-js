@@ -60,6 +60,11 @@ export interface IFeatureFlagsDto {
      */
     webhooks?: boolean;
     /**
+     * On unless explicitly `false`. Read at project-config time, so `false` keeps the navigation
+     * menus extension out of the build entirely.
+     */
+    navigationMenus?: boolean;
+    /**
      * Opt-in. Shows the Tenant Manager's storage picker and Storage column, for a deploy that
      * declares extra tenant storages (`Infra.TenantStorage.*`). Only the UI: a tenant whose
      * `settings.storage` names a storage keeps running there when it's off.

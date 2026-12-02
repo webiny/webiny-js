@@ -50,6 +50,15 @@ function CanUseWebhooks({ children }: { children: React.ReactNode }) {
     return flags.isExplicitlyDisabled("webhooks") ? null : <>{children}</>;
 }
 
+/**
+ * Navigation menus are on unless the project sets `navigationMenus: false`, so this can't go through
+ * `CanUse`: `isEnabled` reads an unset flag as off.
+ */
+function CanUseNavigationMenus({ children }: { children: React.ReactNode }) {
+    const flags = useProjectFeatureFlags();
+    return flags.isExplicitlyDisabled("navigationMenus") ? null : <>{children}</>;
+}
+
 export const FeatureFlag = {
     CanUse,
     CanUseMultiTenancy,
@@ -59,5 +68,6 @@ export const FeatureFlag = {
     CanUseFileManagerThreatDetection,
     CanUseHcmsFieldPermissions,
     CanUseAiPowerups,
-    CanUseWebhooks
+    CanUseWebhooks,
+    CanUseNavigationMenus
 };
