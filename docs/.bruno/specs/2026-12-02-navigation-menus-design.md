@@ -28,7 +28,7 @@ Non-goals (this iteration):
 
 Anti-goals:
 - Users must not see or need to know that menus are stored as CMS entries. No CMS concepts leak into the public API, types, exports or docs.
-- Menu builds must never slow down Website Builder page actions or menu saves noticeably, and must never run in parallel for the same menu group.
+- Menu builds must never slow down Website Builder page actions or menu saves noticeably. Builds for the same menu group should not run in parallel (best effort, see 5.9).
 
 ## 3. Constraints
 
@@ -157,7 +157,7 @@ export default NavigationMenuItemExtension.createImplementation({
 
 ### 5.6 Website Builder additions
 
-- New internal use case `ListPublishedPagesByEntryIds` in `api-website-builder`: lists the **published** revision of each page by entry id, built on CMS `GetPublishedEntriesByIds` (`packages/api-headless-cms/src/features/contentEntry/GetPublishedEntriesByIds/`). No permission checks, not exposed through GraphQL. Reason: the build is system work and must see every page the menu references, whatever the triggering editor may read. Trashed pages count as not live.
+- New internal use case `ListPublishedPagesByEntryIds` in `api-website-builder`: lists the **published** revision of each page by entry id, built on CMS `GetPublishedEntriesByIds` (`packages/api-headless-cms/src/features/contentEntry/GetPublishedEntriesByIds/`). No permission checks, not exposed through GraphQL; `GetPublishedEntriesByIds` applies access control itself, so the use case wraps the call in `withoutAuthorization` (needed when called from a request, already true inside a task). Reason: the build is system work and must see every page the menu references, whatever the triggering editor may read. Trashed pages count as not live.
 - New internal use case `ListPageTranslations` in `api-website-builder`: for a batch of page entry ids and a target language, returns the equivalent page entry id. Translation linkage today is `properties.sourcePage` pointing at the root page (`TranslatePage/TranslatePageUseCase.ts`); the only reader, `GetPageLanguagePaths`, takes one root and returns paths, not ids, so it does not fit. Rules:
   - The root page counts as its own language's version.
   - Only published translations count; an unpublished translation is "missing".
@@ -167,7 +167,7 @@ export default NavigationMenuItemExtension.createImplementation({
 
 ### 5.7 Languages: clone + sync
 
-- Each menu has one `language`. A language variant is created by cloning: the clone gets `source = <source menu id>`, a `syncMode`, a copy of the tree with every item's `sourceItemId` set, and each `wbPage` target swapped to the page's translation in the new language (missing translation: item kept and flagged in the admin).
+- Each menu has at most one `language`. A language variant is created by cloning: the clone gets `source = <source menu id>`, a `syncMode`, a copy of the tree with every item's `sourceItemId` set, and each `wbPage` target swapped to the page's translation in the new language (missing translation: item keeps the source-language page, is flagged in the admin and is left out of the published copy until a translation is published; see 5.9).
 - Sync (source → copy):
   - Copied from source: structure (added, removed, moved items) and targets (pages swapped to the copy's language).
   - Kept from copy: `title` and translatable extension fields.
@@ -179,14 +179,14 @@ export default NavigationMenuItemExtension.createImplementation({
 
 ### 5.8 Website API
 
-- Read GraphQL query, e.g. `getNavigationMenu(slug, language?)`, returning the `NavigationMenuBuild.resolvedTree` (one read). Access works like Website Builder's website reads: the SDK sends its API key token, and the key needs `navigationMenus.menu` read permission. Not anonymous.
+- Read GraphQL query, e.g. `getNavigationMenu(slug, language?)`, returning the `NavigationMenuBuild.resolvedTree` (one read). Access works like Website Builder's website reads: the SDK sends its API key token, and the key needs `navigationMenus.menu` read permission. Not anonymous. Without `language` it returns the menu with that slug and no language; there is no fallback to a language copy.
 - SDK method in `@webiny/sdk` / `website-builder-sdk`, e.g. `sdk.navigationMenus.get({ slug, language })`, used by the Next.js, Nuxt and Vue integrations.
 - Response shape:
 
 ```ts
 interface ResolvedMenu {
     slug: string;
-    language: string;
+    language?: string;
     items: ResolvedMenuItem[];
 }
 
@@ -204,43 +204,51 @@ interface ResolvedMenuItem {
 - Field changes on deploy: stored builds are not rebuilt. The read resolver maps stored `extensions` onto the current fields: unknown keys are dropped, missing keys return `null`. Extension validation runs only on editor writes; the build and sync task never fail on extension values, so a newly required field cannot break auto-sync.
 - Build rules: dead targets (page not published / deleted / unknown type) are removed with their subtree; group labels left without live children are removed.
 
-### 5.9 Build pipeline and background-task uniqueness
+### 5.9 Build pipeline and one build per group
 
-Builds run in a background task, per **menu group** (a source menu and all its synced copies), because tens of languages with hundreds of items can take a while.
+Builds run in a background task, per **menu group** (a root menu and all its copies), because tens of languages with hundreds of items can take a while.
 
-Triggers (all go through the same keyed trigger):
-- menu published, unpublished or deleted (unpublish and delete remove the build record of that menu; delete rules in 5.2)
-- Website Builder page events registered by `wbPage`, for every build whose `targetIds` contains the page entry id (one query)
-- manual "Rebuild" in the admin
+**Guarantee level: best effort.** No storage package has conditional writes, and CMS create on a private model has no existence check at all unless `failIfExists` is passed (`packages/api-headless-cms/src/features/contentEntry/CreateEntry/CreateEntryUseCase.ts`, `isTakenEntryId`). So "one build per group" and "the final build reflects the latest published state" are best effort: the design makes overlap and missed rebuilds rare and self-healing, not impossible. An overlapping build is harmless (it reads the same published state and writes the same result). Manual "Rebuild" is the fallback.
 
-Task: for every menu in the group, run sync where needed (auto copies get published), resolve targets through each type's `resolve` (one call per target type per menu), write `NavigationMenuBuild`.
+Triggers (all go through the trigger below):
+- menu published, unpublished or deleted
+- Website Builder page events registered by `wbPage`, for every build whose `targetIds` contains the page entry id or its root page id (one query; see "targetIds" below)
+- manual "Rebuild" and "Sync now" in the admin
 
-**One build per group: task-id ownership.** No changes to `background-tasks` and no conditional writes are needed. (CMS create with a caller-supplied id is check-then-write and overwrites, `CreateEntryUseCase.ts` `isTakenEntryId`, and no storage package has conditional writes, so an insert-based lock would not be atomic.)
+Requests never write build records themselves; they only trigger. Only the task writes builds.
 
-`NavigationMenuGroupState` — private model, no revisions, no publishing, one record per menu group (id derived from the group id):
-- `buildTaskId` (text, optional) — the task that owns the current build
-- `rerunRequested` (boolean)
+`NavigationMenuGroupState` — private model, no revisions, no publishing, one record per menu group (id derived from the group id). Kept separate from `NavigationMenu` because menus are revisioned and lock updates there would create revisions.
+- `ownerToken` (text, optional) — random token of the run that owns the group
+- `buildTaskId` (text, optional) — background task id of that run; for status display and Stop only
+- `requestId` (text) — fresh random value written by every trigger
+- `heartbeatAt` (datetime, optional) — updated by the owning task after each menu
+- `syncRequested` (text, list) — copy ids whose manual "Sync now" is pending
 
-Kept separate from `NavigationMenu` because menus are revisioned: lock updates there would create revisions.
+Trigger (in the request):
+1. Write a fresh `requestId` (and, for "Sync now", add the copy id to `syncRequested`).
+2. If `ownerToken` is set and its run is alive, stop. Alive = `buildTaskId` resolves to a pending or running task (through `GetTaskUseCase`, exported at `webiny/api/tasks`; `navigation-menus` depends on `@webiny/background-tasks`, as `webhooks` does) **and** `heartbeatAt` is newer than the staleness timeout. A missing task (`TaskNotFoundError`), or a failed, aborted or finished one, counts as dead.
+3. Otherwise: generate a new `ownerToken`, write it (clear `buildTaskId`), then trigger the task with the token as input, then write `buildTaskId`. The token is written before the task can start, so the task's start check always sees its own token (the task id is not known until after triggering, `packages/background-tasks/src/api/features/TaskService/BackgroundTaskService.ts`).
 
-Trigger:
-- Read the group state. If `buildTaskId` points to a task that is pending or running: set `rerunRequested = true`, stop.
-- Otherwise: start a build task, write its id into `buildTaskId`.
+Task:
+1. Read state. If `ownerToken` is not its token, stop without writing. Remember the `requestId` it starts from.
+2. For every menu in the group: run sync where needed (auto copies; manual copies listed in `syncRequested`), publish auto copies only when sync actually changed them, resolve targets (one `resolve` call per target type per menu), write the `NavigationMenuBuild`. Delete builds of menus in the group that are no longer published or no longer exist (reconciles unpublish and delete). Before each write: re-read state, stop without writing if `ownerToken` is not its token; after each menu: update `heartbeatAt`.
+3. Finish, ownership-checked: re-read state. If not owner, stop without writing. If `requestId` changed since the run started, start over from step 1's "remember" with the new value. Otherwise clear `ownerToken`, `buildTaskId` and the handled `syncRequested` entries.
+4. After clearing, re-read once more: if `requestId` changed in between and nobody owns the group, run the trigger itself (self-retrigger). This closes most of the "trigger landed during finish" window; the remainder is accepted (best effort).
 
-Task ownership check:
-- At start, and before writing each menu (sync result, auto-publish, build record), the task re-reads `buildTaskId`. If it is not its own id, the task stops immediately without writing.
-- Two simultaneous triggers may both start a task, but last write wins on `buildTaskId`, so only one task owns it; the other quits before writing anything.
-
-Finish:
-- If `rerunRequested`: clear it and run the build again in the same task (it still owns `buildTaskId`).
-- Otherwise: clear `buildTaskId`.
+Self-trigger loop: publishes made by the task (auto copies) must not trigger a build. The publish handler skips menus published by the build task (marked through the publish call's context; exact mechanism is the builder's call). The running task already includes them.
 
 Stop and recovery:
-- Admin shows "Building…" while `buildTaskId` is set and its task is pending or running, with a Stop button. Stop aborts the task through the existing background-task abort and clears `buildTaskId`.
-- "Rebuild" goes through the normal trigger.
-- A `buildTaskId` whose task has failed, been aborted or finished without clearing it is treated as free by the next trigger.
+- Admin shows "Building…" while the group has a live owner, with a Stop button.
+- Stop clears `ownerToken` and `buildTaskId`, then calls the existing background-task abort for `buildTaskId`. Abort only flips the task status (`packages/background-tasks/src/api/features/TaskService/BackgroundTaskService.ts` `abort`); the running task actually stops on its next ownership re-read. Note: a task that returns `done` after being aborted has its status overwritten to success (`packages/background-tasks/src/api/response/DatabaseResponse.ts`), so the task list may not show it as aborted; the group state is the source of truth.
+- A run stuck in `running` with no heartbeat past the staleness timeout is treated as dead by the next trigger. Timeout value is the builder's call (a few minutes).
 
-Result: rapid saves coalesce into one or two builds, never writing in parallel, and the final build always reflects the latest published state. Editors are never blocked.
+`targetIds` on a build:
+- Holds every target page entry id the menu points to, live or dead at build time, so republishing a page re-adds it.
+- For copies, also the root page id (`sourcePage`) of every item whose translation was missing. Publishing a translation fires a page event whose page has that `sourcePage`; the page-event handler matches on both the page's own entry id and its `sourcePage`, so the copy rebuilds and re-maps the item.
+
+Missing translations in copies: the copy's item keeps the source item's target (the source-language page) with a "missing translation" flag. The build drops such items from the copy's published menu until a translation is published; the rebuild above then maps it.
+
+Result: rapid saves coalesce into one or two builds, overlap is rare and harmless, editors are never blocked, and missed rebuilds self-heal on the next trigger or through "Rebuild".
 
 ### 5.10 Admin
 
