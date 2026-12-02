@@ -101,7 +101,7 @@ Menu group: a root menu plus every menu whose `source` is that root, whatever it
 Deletes and unpublish (requests update state records and trigger; the task removes builds, so the website serves the old build for the few seconds until the task runs):
 - Deleting a copy: its settings record is deleted; the task deletes its sync state and its build.
 - Deleting a menu's **published revision** is blocked by `navigation-menus` (CMS allows it on non-singleton models, `DeleteEntryRevisionUseCase.ts`). Unpublish first, which follows the unpublish rules.
-- Deleting a root: its records are deleted; its copies' settings records become standalone (`source`, `syncMode` cleared, `groupId` = own id). No revisions involved. The delete triggers the old group (removes the root's build) and each ex-copy's new group (rebuilds it under its new `groupId`). Copies keep their published state. Sync fields left in ex-copy trees (`sourceItemId`, tombstones, translation flags) are ignored for menus without `source` and stripped on the next editor save; cloning strips tombstones too.
+- Deleting a root: its settings record is deleted (the task deletes its sync state and build); its copies' settings records become standalone (`source`, `syncMode` cleared, `groupId` = own id). No revisions involved. The delete triggers the old group (removes the root's build) and each ex-copy's new group (rebuilds it under its new `groupId`). Copies keep their published state. Sync fields left in ex-copy trees (`sourceItemId`, tombstones, translation flags) are ignored for menus without `source` and stripped on the next editor save; cloning strips tombstones too.
 - Unpublishing a root unpublishes nothing else; copies keep their published state and builds.
 
 The menu itself is not extendable.
