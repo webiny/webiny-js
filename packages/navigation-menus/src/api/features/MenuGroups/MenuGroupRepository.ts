@@ -101,6 +101,44 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
         }
     }
 
+    async listByGroupIds(
+        groupIds: string[]
+    ): Promise<Result<NavigationMenuGroup[], NavigationMenuPersistenceError>> {
+        try {
+            if (groupIds.length === 0) {
+                return Result.ok([]);
+            }
+
+            const modelResult = await this.getModelRepository.execute(
+                NAVIGATION_MENU_GROUP_MODEL_ID
+            );
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+
+            const listResult = await this.listEntriesRepository.execute<NavigationMenuGroupValues>(
+                modelResult.value,
+                {
+                    where: {
+                        ...this.whereMapper.map({
+                            fields: modelResult.value.fields,
+                            input: { groupId_in: groupIds }
+                        }),
+                        latest: true
+                    },
+                    limit: groupIds.length
+                }
+            );
+            if (listResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
+            }
+
+            return Result.ok(listResult.value.entries.map(e => this.transformer.fromStorage(e)));
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+
     async create(
         group: NavigationMenuGroup
     ): Promise<Result<NavigationMenuGroup, NavigationMenuPersistenceError>> {
