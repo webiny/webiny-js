@@ -118,36 +118,13 @@ This document provides the correct import paths and type definitions for commonl
 
 - **Import:** `import { WebsocketsEventValidator } from "@webiny/api-websockets/exports/api.js"`
 - **Interface Type:** See `packages/api-websockets/src/validator/abstractions/WebsocketsEventValidator.ts`
-- **Usage:** DI abstraction for event validation. Namespace types: `.Interface`. AWS and server packages provide implementations.
+- **Usage:** DI abstraction for event validation. Namespace types: `.Interface`. The AWS package provides the implementation.
 
 ### WebsocketsRunner
 
 - **Import:** `import { WebsocketsRunner } from "@webiny/api-websockets/exports/api.js"`
 - **Interface Type:** See `packages/api-websockets/src/runner/WebsocketsRunner.ts`
 - **Usage:** Processes websocket events through route plugins. Namespace types: `.Event<T>`, `.EventData`, `.EventContext`, `.EventType`, `.Route`, `.Response`.
-
-### WebsocketsServerAdapter
-
-- **Import:** `import { WebsocketsServerAdapter } from "@webiny/api-websockets-server"`
-- **Interface Type:** See `packages/api-websockets-server/src/abstractions.ts`
-- **Usage:** DI abstraction wrapping the WebSocket library. Default implementation uses Node built-in `ws`. Namespace types: `WebsocketsServerAdapter.Interface<TSocket>`. Swap to use a different WS library (uWebSockets, etc.) via `WebsocketsServerAdapter.createImplementation(...)`.
-
-### WebsocketsUpgradeHandler
-
-- **Import:** `import { WebsocketsUpgradeHandler } from "@webiny/api-websockets-server"`
-- **Interface Type:** See `packages/api-websockets-server/src/abstractions.ts`
-- **Usage:** Pre-connection filtering during HTTP upgrade (CORS, rate limiting, IP allowlists). Default accepts all. Namespace types: `WebsocketsUpgradeHandler.Interface`, `.Decision`. Swap via `WebsocketsUpgradeHandler.createImplementation(...)`.
-
-### WebsocketsConnectionManager
-
-- **Import:** `import { WebsocketsConnectionManager } from "@webiny/api-websockets-server"`
-- **Interface Type:** See `packages/api-websockets-server/src/abstractions.ts`
-- **Usage:** Manages local socket map, syncs with SQL connection registry, handles heartbeat/TTL updates. Namespace types: `WebsocketsConnectionManager.Interface<TSocket>`, `.AddParams<TSocket>`, `.ConnectionMetadata`.
-
-### Server Factory Functions
-
-- **Import:** `import { createWebsocketsServer, attachWebsocketsServer } from "@webiny/api-websockets-server"`
-- **Usage:** `createWebsocketsServer({ port, host, plugins, heartbeatInterval })` for standalone mode (creates HTTP+WS server). `attachWebsocketsServer({ server, plugins, heartbeatInterval })` for attach mode (uses existing HTTP server). Both return `IWebsocketsServer` with `start()`/`stop()`/`port()`.
 
 ### FileAfterCreateEventHandler (File Manager)
 
@@ -177,19 +154,19 @@ This document provides the correct import paths and type definitions for commonl
 
 - **Import:** `import { GetUploadPayloadUseCase } from "@webiny/api-file-manager/features/upload/GetUploadPayload/index.js"`
 - **Interface Type:** See `packages/api-file-manager/src/features/upload/GetUploadPayload/abstractions.ts`
-- **Usage:** DI abstraction for generating upload payloads (presigned URLs or HMAC tokens). `execute(file, settings)` returns `{ data, file }`. S3 implementation uses S3 presigned POST; server implementation uses HMAC tokens + upload URL. Registered by provider packages (`api-file-manager-s3` or `api-file-manager-server`).
+- **Usage:** DI abstraction for generating upload payloads (presigned URLs). `execute(file, settings)` returns `{ data, file }`. The S3 implementation uses S3 presigned POST. Registered by `api-file-manager-s3`.
 
 ### CreateMultiPartUploadUseCase (File Manager)
 
 - **Import:** `import { CreateMultiPartUploadUseCase } from "@webiny/api-file-manager/features/upload/CreateMultiPartUpload/index.js"`
 - **Interface Type:** See `packages/api-file-manager/src/features/upload/CreateMultiPartUpload/abstractions.ts`
-- **Usage:** DI abstraction for initiating multipart uploads. `execute({ file, numberOfParts })` returns `{ file, uploadId, parts }`. S3 implementation uses S3 multipart API; server implementation creates local part directories with HMAC-signed URLs.
+- **Usage:** DI abstraction for initiating multipart uploads. `execute({ file, numberOfParts })` returns `{ file, uploadId, parts }`. The S3 implementation uses the S3 multipart API.
 
 ### CompleteMultiPartUploadUseCase (File Manager)
 
 - **Import:** `import { CompleteMultiPartUploadUseCase } from "@webiny/api-file-manager/features/upload/CompleteMultiPartUpload/index.js"`
 - **Interface Type:** See `packages/api-file-manager/src/features/upload/CompleteMultiPartUpload/abstractions.ts`
-- **Usage:** DI abstraction for completing multipart uploads. `execute({ fileKey, uploadId })` returns `void`. S3 implementation uses S3 `CompleteMultipartUploadCommand`; server implementation reassembles parts from local disk.
+- **Usage:** DI abstraction for completing multipart uploads. `execute({ fileKey, uploadId })` returns `void`. The S3 implementation uses S3 `CompleteMultipartUploadCommand`.
 
 ### FmUploadGraphQLSchema (File Manager)
 
@@ -201,7 +178,7 @@ This document provides the correct import paths and type definitions for commonl
 
 - **Import:** `import { ExtractMetadataHandler } from "@webiny/api-file-manager/features/extractMetadata/ExtractMetadataHandler.js"`
 - **Interface Type:** See `packages/api-file-manager/src/features/extractMetadata/ExtractMetadataHandler.ts`
-- **Usage:** Shared event handler that triggers the `fileManagerExtractMetadata` background task after a file is created. Uses `FileAfterCreateEventHandler.createImplementation` with `TaskService` as a dependency. Registered by provider packages (`api-file-manager-s3` or `api-file-manager-server`) alongside their storage-specific `ExtractMetadataTaskDefinition`.
+- **Usage:** Shared event handler that triggers the `fileManagerExtractMetadata` background task after a file is created. Uses `FileAfterCreateEventHandler.createImplementation` with `TaskService` as a dependency. Registered by `api-file-manager-s3` alongside its storage-specific `ExtractMetadataTaskDefinition`.
 
 ### ExtractMetadataInput (File Manager)
 
