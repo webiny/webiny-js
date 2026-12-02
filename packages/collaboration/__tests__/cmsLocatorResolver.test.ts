@@ -101,8 +101,10 @@ describe("CmsLocatorResolver", () => {
         expect(getEntry.execute).not.toHaveBeenCalled();
     });
 
-    it("treats entries of system models as missing", async () => {
-        const { resolver, getEntry } = setup({ tags: ["$publishing:false", "$hidden:true"] });
+    it("treats entries of models tagged $collaboration:false as missing", async () => {
+        const { resolver, getEntry } = setup({
+            tags: ["$publishing:false", "$hidden:true", "$collaboration:false"]
+        });
 
         const resolution = await resolver.resolve({
             contentType: "cms.entry",
@@ -111,8 +113,16 @@ describe("CmsLocatorResolver", () => {
         });
 
         expect(resolution).toEqual({ exists: false, authorized: false });
-        // The system model's entry is never loaded.
+        // The entry is never loaded.
         expect(getEntry.execute).not.toHaveBeenCalled();
+    });
+
+    it("authorizes threads on hidden models without $collaboration:false", async () => {
+        const { resolver } = setup({ tags: ["$hidden:true"] });
+
+        const resolution = await resolveEntry(resolver);
+
+        expect(resolution).toMatchObject({ exists: true, authorized: true });
     });
 
     it("denies access when the entry read is not authorized (e.g. folder level permissions)", async () => {
