@@ -53,7 +53,7 @@ Benchmark: a Siemens-style mega-menu must be buildable — top bar → category 
 4. **Menu settings**: the same settings, scoped to one menu, showing what is inherited.
 5. **Language copies**: create a copy (language, sync mode), see all copies and their states, change sync mode, "Sync now", what changed since last sync, translation progress.
 6. **Flags and problems**: how each flag looks in the tree and the node form; a way to jump to the next flagged node. A "Mark as translated" action, per node and in bulk, for nodes whose inherited title is already right. Nodes moved by sync ("moved by sync") need a visible marker.
-10. **Original deleted**: a language copy whose original menu was deleted shows "original deleted" and offers "Detach" to make it an independent menu.
+10. **Detach and delete**: "Detach" turns a language copy into an independent menu (asks for a new identifier). An original cannot be deleted while it has copies; show why and what to do. The menu identifier (slug) is editable until the menu is first built, then locked; "Duplicate as new menu" creates a full copy (all languages) under a new identifier. "Sync now" exists for every sync mode.
 11. **Code changed**: after a deploy, the settings screen may show "code changed since the last build" with "Rebuild all".
 7. **Background build**: Building… indicator, Stop, Rebuild, failure state.
 8. **Rejected save**: "This menu was updated by sync, reload" without losing the editor's unsaved input from view.
