@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
 import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
+import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/exports/api/security.js";
+import { Result } from "@webiny/feature/api";
 import {
     GetTenantByIdUseCase as CoreGetTenantByIdUseCase,
     TenantScope,
@@ -77,6 +79,22 @@ const LIST_TENANTS = /* GraphQL */ `
     }
 `;
 
+const LIST_ACCESSIBLE_TENANTS = /* GraphQL */ `
+    query ListAccessibleTenants($search: String, $limit: Int) {
+        tenantManager {
+            listAccessibleTenants(search: $search, limit: $limit) {
+                data {
+                    id
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
 /* What a tenant admin holds in its own tenant. */
 const TENANT_ADMIN = [{ name: "tm.*" }];
 
@@ -103,7 +121,8 @@ const LegacyEntry = EntryBeforeCreateEventHandler.createImplementation({
     dependencies: []
 });
 
-const createHandler = (tenants: string[], inRoot = true) => {
+/* `userTenants`: the tenants the identity has a user record in, which decide the switcher's list. */
+const createHandler = (tenants: string[], inRoot = true, userTenants?: string[]) => {
     const byTenant: Record<string, { name: string }[]> = {};
     for (const tenant of tenants) {
         byTenant[tenant] = TENANT_ADMIN;
@@ -115,6 +134,11 @@ const createHandler = (tenants: string[], inRoot = true) => {
         setup: container => {
             Extension.register(container);
             container.register(LegacyEntry);
+            if (userTenants) {
+                container.registerInstance(ResolveIdentityTenantsUseCase, {
+                    execute: async () => Result.ok(userTenants.map(id => ({ id, name: id })))
+                } as any);
+            }
         }
     });
 };
@@ -185,8 +209,8 @@ const getRootEntry = async (handler: Handler, id: string) => {
 };
 
 /* Root creates and installs A; A's admin creates and installs A1; A1's creates and installs A1a. */
-const createTree = async () => {
-    const handler = createHandler(["acme", "acme-one"]);
+const createTree = async (userTenants?: string[]) => {
+    const handler = createHandler(["acme", "acme-one"], true, userTenants);
     await createTenant(handler, "root", "acme");
     expect(await call(handler, "root", "installTenant", "acme")).toEqual({
         data: true,
@@ -288,6 +312,63 @@ describe("Tenant manager runs on root", () => {
         const acmePages = await listPages(handler, "acme", true, 1);
         expect(acmePages).toHaveLength(3);
         expect(acmePages.flat().sort()).toEqual(["acme-one", "acme-one-a", "acme-two"]);
+    });
+
+    it("lists every installed tenant for root's switcher, next to the paged list", async () => {
+        const handler = await createTree(["root"]);
+        /* Not installed: not in the switcher, but in the paged list. */
+        await createTenant(handler, "acme", "acme-two");
+
+        const all = await run(handler, "root", LIST_ACCESSIBLE_TENANTS);
+        expect(all.listAccessibleTenants).toEqual({
+            data: [{ id: "acme" }, { id: "acme-one" }, { id: "acme-one-a" }, { id: "beta" }],
+            error: null
+        });
+
+        const found = await run(handler, "root", LIST_ACCESSIBLE_TENANTS, { search: "acme-one" });
+        expect(found.listAccessibleTenants.data).toEqual([
+            { id: "acme-one" },
+            { id: "acme-one-a" }
+        ]);
+
+        expect(await listTenantIds(handler, "root", true)).toContain("acme-two");
+    });
+
+    it("lists as many tenants as the limit asks for, and every one without a limit", async () => {
+        const handler = await createTree(["root"]);
+        /* 12 installed tenants with the four of the tree. */
+        for (let i = 1; i <= 8; i++) {
+            const id = `extra-${i}`;
+            await createTenant(handler, "root", id);
+            expect(await call(handler, "root", "installTenant", id)).toEqual({
+                data: true,
+                error: null
+            });
+        }
+
+        const limited = await run(handler, "root", LIST_ACCESSIBLE_TENANTS, { limit: 11 });
+        expect(limited.listAccessibleTenants.data).toHaveLength(11);
+
+        const all = await run(handler, "root", LIST_ACCESSIBLE_TENANTS);
+        expect(all.listAccessibleTenants.data).toHaveLength(12);
+
+        const found = await run(handler, "root", LIST_ACCESSIBLE_TENANTS, { search: "Tenant" });
+        expect(found.listAccessibleTenants.data).toHaveLength(12);
+    });
+
+    it("lists only their own tenants for the switcher of a user outside root", async () => {
+        await createTree();
+        /* A user of two tenants, with no permissions in root or anywhere else. */
+        const handler = createHandler([], false, ["acme-one-a", "beta"]);
+
+        const own = await run(handler, "beta", LIST_ACCESSIBLE_TENANTS);
+        expect(own.listAccessibleTenants).toEqual({
+            data: [{ id: "acme-one-a" }, { id: "beta" }],
+            error: null
+        });
+
+        const found = await run(handler, "beta", LIST_ACCESSIBLE_TENANTS, { search: "beta" });
+        expect(found.listAccessibleTenants.data).toEqual([{ id: "beta" }]);
     });
 
     it("lists an entry stored without a parent as root's child", async () => {
