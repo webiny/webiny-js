@@ -28,6 +28,7 @@ export type KnownFeatureFlag =
     | "collaboration.activityLog"
     | "webhooks"
     | "oauth"
+    | "navigationMenus"
     | "perTenantStorage";
 
 export type FeatureFlagName = KnownFeatureFlag | (string & {});
@@ -142,6 +143,7 @@ export class FeatureFlags {
             // license decorators rebuild from `toDto()`.
             webhooks: !this.isExplicitlyDisabled("webhooks"),
             oauth: !this.isExplicitlyDisabled("oauth"),
+            navigationMenus: !this.isExplicitlyDisabled("navigationMenus"),
             perTenantStorage: this.isEnabled("perTenantStorage")
         };
     }
