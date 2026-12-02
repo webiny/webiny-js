@@ -17,7 +17,7 @@
     "@webiny/app": "0.0.0",
     "@webiny/app-admin": "0.0.0",
     "@webiny/feature": "0.0.0",
-    "mobx": "^7.1.7",
+    "mobx": "^7.1.8",
     "react": "19.3.1"
   },
   "devDependencies": {
@@ -30,11 +30,6 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "svgo": {
-    "plugins": {
-      "removeViewBox": false
-    }
   },
   "gitHead": "b8aec8a1be3f25c3b428b357fe1e352c7cbff9ae",
   "webiny": {

@@ -11,6 +11,7 @@ import { GraphQLSchema } from "graphql";
 import { getAutocompleteSuggestions } from "graphql-language-service";
 import { Position } from "graphql-language-service";
 import type { IPlaygroundSchema } from "../abstractions.js";
+import { getOperationNameAtOffset } from "../graphqlOperations.js";
 
 /* Monarch tokenizer for basic GraphQL syntax highlighting. */
 const graphqlTokensProvider: languages.IMonarchLanguage = {
@@ -98,7 +99,7 @@ const graphqlLanguageConfig: languages.LanguageConfiguration = {
 };
 
 interface UseMonacoGraphQLParams {
-    onExecute: () => void;
+    onExecute: (operationName?: string) => void;
     schema: IPlaygroundSchema | null;
 }
 
@@ -128,8 +129,15 @@ export function useMonacoGraphQL(params: UseMonacoGraphQLParams) {
                 id: "execute-query",
                 label: "Execute Query",
                 keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
-                run: () => {
-                    params.onExecute();
+                run: instance => {
+                    const model = instance.getModel();
+                    const position = instance.getPosition();
+                    if (!model || !position) {
+                        params.onExecute();
+                        return;
+                    }
+                    const offset = model.getOffsetAt(position);
+                    params.onExecute(getOperationNameAtOffset(model.getValue(), offset));
                 }
             });
         },

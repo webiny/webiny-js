@@ -1,17 +1,8 @@
 import React, { useEffect } from "react";
 import { makeDecoratable } from "@webiny/react-composition";
 import { EditorConfig } from "./EditorConfig.js";
-import styled from "@emotion/styled";
 import { useReservedUISpace } from "~/BaseEditor/hooks/useReservedUISpace.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
-
-// The editor takes the whole window: the body does not scroll while it is open (see below).
-const EditorLayoutContainer = styled.div`
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-`;
 
 export const Layout = makeDecoratable("EditorLayout", () => {
     const editor = useDocumentEditor();
@@ -30,8 +21,9 @@ export const Layout = makeDecoratable("EditorLayout", () => {
         };
     }, []);
 
+    // The editor takes the whole window: the body does not scroll while it is open (see above).
     return (
-        <EditorLayoutContainer>
+        <div className={"flex h-screen flex-col overflow-hidden"}>
             <EditorConfig.Ui.TopBar />
             {/*
              * The rest of the window, so a panel's long content scrolls inside it rather than
@@ -51,6 +43,6 @@ export const Layout = makeDecoratable("EditorLayout", () => {
                 <EditorConfig.Ui.Panels />
             </div>
             <EditorConfig.Ui.Elements group={"overlays"} />
-        </EditorLayoutContainer>
+        </div>
     );
 });

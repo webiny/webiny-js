@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { join } from "node:path";
+import { pluginSvg } from "../bundling/svg/pluginSvg.js";
 
 export default async options => {
     const { cwd } = options;
@@ -12,10 +13,7 @@ export default async options => {
     fs.rmSync(join(cwd, "dist", ".webiny-build-hash"), { force: true });
 
     // Must be a dynamic import — see rslibCompile.js for the reason.
-    const [{ createRslib }, { pluginSvgr }] = await Promise.all([
-        import("@rslib/core"),
-        import("@rsbuild/plugin-svgr")
-    ]);
+    const { createRslib } = await import("@rslib/core");
 
     const rslib = await createRslib({
         cwd,
@@ -31,7 +29,7 @@ export default async options => {
                 cleanDistPath: false,
                 sourceMap: { js: "source-map" }
             },
-            plugins: [pluginSvgr({ mixedImport: true, svgrOptions: { exportType: "named" } })]
+            plugins: [pluginSvg()]
         }
     });
 

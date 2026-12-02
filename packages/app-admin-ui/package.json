@@ -39,11 +39,6 @@
   "publishConfig": {
     "access": "public"
   },
-  "svgo": {
-    "plugins": {
-      "removeViewBox": false
-    }
-  },
   "webiny": {
     "publishFrom": "dist"
   }
