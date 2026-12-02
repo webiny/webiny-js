@@ -13799,6 +13799,33 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@webiny/navigation-menus@npm:0.0.0, @webiny/navigation-menus@workspace:packages/navigation-menus":
+  version: 0.0.0-use.local
+  resolution: "@webiny/navigation-menus@workspace:packages/navigation-menus"
+  dependencies:
+    "@webiny/api": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-core-testing": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-kernel-core": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/handler": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    "@webiny/project-extensions": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
+    "@webiny/wcp": "npm:0.0.0"
+    graphql: "npm:^16.15.0"
+    lodash: "npm:^4.18.1"
+    react: "npm:19.3.1"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.1"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
 "@webiny/notifications-integrations@npm:0.0.0, @webiny/notifications-integrations@workspace:packages/notifications-integrations":
   version: 0.0.0-use.local
   resolution: "@webiny/notifications-integrations@workspace:packages/notifications-integrations"
@@ -14079,6 +14106,7 @@ __metadata:
     "@webiny/collaboration": "npm:0.0.0"
     "@webiny/frontend-settings": "npm:0.0.0"
     "@webiny/languages": "npm:0.0.0"
+    "@webiny/navigation-menus": "npm:0.0.0"
     "@webiny/notifications": "npm:0.0.0"
     "@webiny/notifications-integrations": "npm:0.0.0"
     "@webiny/tenant-manager": "npm:0.0.0"
