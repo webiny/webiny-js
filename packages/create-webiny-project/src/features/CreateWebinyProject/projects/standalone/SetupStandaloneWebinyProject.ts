@@ -7,6 +7,7 @@ import { StandaloneProjectParams } from "./types.js";
 import { GetTemplatesFolderPath } from "../../../../services/GetTemplatesFolderPath.js";
 import { addProjectDependencies } from "../addProjectDependencies.js";
 import { addProjectScripts } from "../addProjectScripts.js";
+import { writeLocalSecrets } from "./writeLocalSecrets.js";
 
 export class SetupStandaloneWebinyProject {
     async execute(cliArgs: CliParams): Promise<StandaloneProjectParams> {
@@ -24,9 +25,12 @@ export class SetupStandaloneWebinyProject {
         const getProjectRoot = new GetProjectRootPath();
         const projectRootFolderPath = getProjectRoot.execute(cliArgs);
 
-        // Copies the storage-specific template files into the project — `webiny.config.tsx` and a
-        // `.env.example` (all vars commented; the project runs on config defaults with no `.env`).
+        // Copies the storage-specific template files into the project: `webiny.config.tsx` and a
+        // `.env.example` (all vars commented).
         fs.copySync(storageTemplatePath, projectRootFolderPath);
+
+        // The secrets go into `.env` with random values, because webiny.config holds none.
+        writeLocalSecrets(projectRootFolderPath);
 
         // Standalone hosting-type dependencies. The `webiny` CLI (server bin) sets
         // WEBINY_HOSTING_TYPE=standalone; `@webiny/project-standalone` registers the standalone hosting type

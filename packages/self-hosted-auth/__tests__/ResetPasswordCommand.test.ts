@@ -108,9 +108,7 @@ describe("reset-password command", () => {
 
         await expect(
             definition.handler({ email: "admin@example.com", apiUrl: "http://localhost:3002" })
-        ).rejects.toThrow(
-            /Set \$WEBINY_SELF_HOSTED_AUTH_SECRET.*<SelfHostedAuth signingSecret.*--signing-secret/s
-        );
+        ).rejects.toThrow(/Set \$WEBINY_SELF_HOSTED_AUTH_SECRET.*--signing-secret/s);
     });
 
     it("points at the API URL config when there is nothing to call", async () => {

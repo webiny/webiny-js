@@ -12,8 +12,9 @@
  * At start, before the server accepts a request, it runs every storage's schema setup
  * (`runSqlSchemaSetups`) on a container built the way a scope on that storage is, so the storage,
  * the login tables and the modules among the project's extensions set up theirs. Then each storage
- * is schema-managed: no request checks for or creates tables. The JWT signing secret is read from
- * `WEBINY_SELF_HOSTED_AUTH_SECRET` when the handler is created.
+ * is schema-managed: no request checks for or creates tables. When the config has
+ * `<SelfHostedAuth />`, the JWT signing secret is read from `WEBINY_SELF_HOSTED_AUTH_SECRET` at
+ * start.
  */
 import type { Container } from "@webiny/di";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
@@ -24,6 +25,7 @@ import {
     type CreateWebinyApiHandlerConfig as BaseConfig
 } from "@webiny/api-composition-standalone";
 import { SelfHostedAuthApiFeature } from "@webiny/self-hosted-auth";
+import { SELF_HOSTED_AUTH_BUILD_PARAM, isSelfHostedAuthInBuild } from "@webiny/self-hosted-auth";
 import { SelfHostedAuthSqlFeature } from "@webiny/self-hosted-auth-sql";
 import { readSigningSecret } from "~/readSigningSecret.js";
 
@@ -75,14 +77,15 @@ const assertStorageIds = (storage: SqlStorage, storages: SqlStorage[]): void => 
 /**
  * What the handler puts in the root container, once per process: the default storage (the
  * connection and its settings, its `RequestStorage` and its schema setup runner), each extra storage
- * (its backend and its runner), the login storage's part of every SQL storage (`SqlScopeStorage`),
- * and the self-hosted JWT identity provider. The IdP is in the root so the RequestIdentityLoader
- * (driven by HttpIdentityLoaderDecorator) can resolve it; it only needs the token issuer, and the
- * login use cases it registers resolve the credential storage from the tenant's scope.
+ * (its backend and its runner), and, given a signing secret, self-hosted auth: the login storage's
+ * part of every SQL storage (`SqlScopeStorage`) and the JWT identity provider. The IdP is in the
+ * root so the RequestIdentityLoader (driven by HttpIdentityLoaderDecorator) can resolve it; it only
+ * needs the token issuer, and the login use cases it registers resolve the credential storage from
+ * the tenant's scope.
  */
 export function registerSqlApiRoot(
     container: Container,
-    params: { storage: SqlStorage; storages?: SqlStorage[]; signingSecret: string }
+    params: { storage: SqlStorage; storages?: SqlStorage[]; signingSecret?: string }
 ): void {
     const storages = params.storages ?? [];
     assertStorageIds(params.storage, storages);
@@ -90,18 +93,28 @@ export function registerSqlApiRoot(
     for (const extra of storages) {
         extra.register(container);
     }
+    if (params.signingSecret === undefined) {
+        return;
+    }
     container.registerInstance(SqlScopeStorage, SelfHostedAuthScopeStorage);
     SelfHostedAuthApiFeature.register(container, { signingSecret: params.signingSecret });
 }
 
 export function createSqlApiHandler(config: CreateSqlApiHandlerConfig) {
     const { storage, storages } = config;
-    // Read once, so a missing secret stops the server at boot instead of failing the first login.
-    const signingSecret = readSigningSecret(process.env);
 
     return createBaseHandler({
         extensions: config.extensions,
-        registerRootStorage: async container => {
+        registerRootStorage: async (container, { buildParams }) => {
+            /*
+             * Self-hosted auth only when the config has `<SelfHostedAuth />`. A project on another
+             * identity provider (Okta, Auth0) needs no signing secret. When it is in, a missing
+             * secret stops the server here, before it takes traffic, not on the first login.
+             */
+            const selfHostedAuth = isSelfHostedAuthInBuild(
+                buildParams.get(SELF_HOSTED_AUTH_BUILD_PARAM)
+            );
+            const signingSecret = selfHostedAuth ? readSigningSecret(process.env) : undefined;
             registerSqlApiRoot(container, { storage, storages, signingSecret });
             /*
              * Before the server takes traffic: `root` runs before the server is handed back to

@@ -9,9 +9,10 @@ import type { SqlStorage } from "@webiny/api-core-sql";
 import { createPgStorage } from "@webiny/api-storage-pg";
 import { createSqliteStorage } from "@webiny/api-storage-sqlite";
 import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
-import { acoPg, headlessCmsPg, signingSecret } from "./createPgServer.js";
+import { acoPg, headlessCmsPg } from "./createPgServer.js";
 import type { GraphQLResult } from "./createServer.js";
 import { diskFileStorage } from "./diskFileStorage.js";
+import { selfHostedAuth } from "./selfHostedAuth.js";
 
 /** DDL: what a schema-managed server must never run after it started. */
 const DDL = /^\s*(create|alter|drop|comment)\s/i;
@@ -73,7 +74,7 @@ export interface CreateMultiStorageServerOptions {
      * connection.
      */
     createExtraStorage?: (id: string, database: StartedPglite) => SqlStorage;
-    /** More extensions, next to the signing secret and the Postgres CMS and ACO modules. */
+    /** More extensions, next to the Postgres CMS and ACO modules. */
     extensions?: unknown[];
     /** Env overrides, applied after the defaults. */
     env?: Record<string, string>;
@@ -184,7 +185,7 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
 
     const extensions = [
         ...diskFileStorage,
-        signingSecret,
+        selfHostedAuth,
         headlessCmsPg,
         acoPg,
         ...(options.extensions ?? [])
