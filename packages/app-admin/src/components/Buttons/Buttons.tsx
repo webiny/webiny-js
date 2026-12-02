@@ -76,6 +76,3 @@ export const IconButton = ({
 
     return <BaseIconButton {...other} onClick={onAction} disabled={disabled} />;
 };
-
-// Kept so deep imports of `Buttons.js` keep working in this patch release.
-export { ButtonContainer };

@@ -5,7 +5,7 @@ export interface CmsEntriesReader {
     displayName: string;
 }
 
-// Gateway
+// Gateway.
 
 export interface IListUsersWhoCanReadEntriesGateway {
     execute(modelId: string): Promise<CmsEntriesReader[]>;
@@ -18,7 +18,7 @@ export namespace ListUsersWhoCanReadEntriesGateway {
     export type Interface = IListUsersWhoCanReadEntriesGateway;
 }
 
-// UseCase
+// UseCase.
 
 /**
  * Lists the users who can read the given model's entries, by ID and name. The entry list offers

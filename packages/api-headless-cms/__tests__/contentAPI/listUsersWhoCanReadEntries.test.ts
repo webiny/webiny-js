@@ -97,9 +97,10 @@ const guardPlugin = (container: Container) => {
 };
 
 const seedUsersRolesAndTeams = async () => {
-    const storageOperations = getStorageOps<ApiCoreStorageOperationsBuilder>(
-        "apiCore"
-    ).storageOperations({ scopeTenant: createFixedScopeTenant(TENANT) });
+    const { storageOperations: buildStorage } =
+        getStorageOps<ApiCoreStorageOperationsBuilder>("apiCore");
+    const scopeTenant = createFixedScopeTenant(TENANT);
+    const storageOperations = buildStorage({ scopeTenant });
     const security = storageOperations.securityStorageOperations;
 
     for (const [id, permissions] of Object.entries(roles)) {

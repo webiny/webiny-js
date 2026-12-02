@@ -1,7 +1,5 @@
-import {
-    ListUsersWhoCanReadEntriesUseCase as UseCaseAbstraction,
-    ListUsersWhoCanReadEntriesGateway
-} from "./abstractions.js";
+import { ListUsersWhoCanReadEntriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListUsersWhoCanReadEntriesGateway } from "./abstractions.js";
 
 class ListUsersWhoCanReadEntriesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ListUsersWhoCanReadEntriesGateway.Interface) {}

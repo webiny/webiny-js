@@ -137,7 +137,8 @@ export function useMonacoGraphQL(params: UseMonacoGraphQLParams) {
                         return;
                     }
                     const offset = model.getOffsetAt(position);
-                    params.onExecute(getOperationNameAtOffset(model.getValue(), offset));
+                    const operationName = getOperationNameAtOffset(model.getValue(), offset);
+                    params.onExecute(operationName);
                 }
             });
         },

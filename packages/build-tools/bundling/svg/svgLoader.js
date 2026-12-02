@@ -10,8 +10,10 @@ import { optimize } from "svgo";
  */
 
 const SVGO_PLUGINS = [
-    // svgo 4 keeps `viewBox` by default (`removeViewBox` is no longer in `preset-default`),
-    // so icons stay resizable with CSS.
+    /*
+     * svgo 4 keeps `viewBox` by default (`removeViewBox` is no longer in `preset-default`),
+     * so icons stay resizable with CSS.
+     */
     "preset-default",
     // Prefixes `id`s with the file name, so two different SVGs on one page don't share an `id`.
     "prefixIds"

@@ -1,9 +1,7 @@
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
-import {
-    ListUsersWhoCanReadEntriesGateway as GatewayAbstraction,
-    type CmsEntriesReader
-} from "./abstractions.js";
+import { ListUsersWhoCanReadEntriesGateway as GatewayAbstraction } from "./abstractions.js";
+import type { CmsEntriesReader } from "./abstractions.js";
 
 interface ListUsersWhoCanReadEntriesResponse {
     readers: {

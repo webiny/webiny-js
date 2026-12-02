@@ -30,15 +30,37 @@ export const PlaygroundToolbar = observer((props: PlaygroundToolbarProps) => {
     const isExecuting = vm.activeTab ? vm.activeTab.isExecuting : false;
     const hasMultipleOperations = vm.operationNames.length > 1;
 
+    // With several operations the button opens the menu below, so it runs nothing on its own.
+    let onExecuteClick: (() => void) | undefined = () => props.presenter.executeQuery();
+    if (hasMultipleOperations) {
+        onExecuteClick = undefined;
+    }
+
     const executeButton = (
         <Button
-            onClick={hasMultipleOperations ? undefined : () => props.presenter.executeQuery()}
+            onClick={onExecuteClick}
             disabled={isExecuting}
             icon={isExecuting ? <Loader size="xs" variant="negative" /> : <PlayArrowIcon />}
         >
             {isExecuting ? "Executing..." : "Execute"}
         </Button>
     );
+
+    let execute = executeButton;
+    if (hasMultipleOperations) {
+        execute = (
+            <DropdownMenu trigger={executeButton}>
+                <DropdownMenu.Label text={"Select operation to execute"} />
+                {vm.operationNames.map(operationName => (
+                    <DropdownMenu.Item
+                        key={operationName}
+                        text={operationName}
+                        onClick={() => props.presenter.executeQuery(operationName)}
+                    />
+                ))}
+            </DropdownMenu>
+        );
+    }
 
     return (
         <div className="flex justify-between items-center px-4 py-2 bg-white border-b border-gray-200 shadow-sm">
@@ -84,20 +106,7 @@ export const PlaygroundToolbar = observer((props: PlaygroundToolbarProps) => {
                 >
                     Prettify
                 </Button>
-                {hasMultipleOperations ? (
-                    <DropdownMenu trigger={executeButton}>
-                        <DropdownMenu.Label text={"Select operation to execute"} />
-                        {vm.operationNames.map(operationName => (
-                            <DropdownMenu.Item
-                                key={operationName}
-                                text={operationName}
-                                onClick={() => props.presenter.executeQuery(operationName)}
-                            />
-                        ))}
-                    </DropdownMenu>
-                ) : (
-                    executeButton
-                )}
+                {execute}
             </div>
         </div>
     );

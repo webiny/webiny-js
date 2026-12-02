@@ -8,7 +8,7 @@ function getOperations(query: string): OperationDefinitionNode[] {
             return definition.kind === "OperationDefinition";
         });
     } catch {
-        /* Invalid query — no operations can be determined. */
+        // The query is invalid, so no operations can be found.
         return [];
     }
 }
