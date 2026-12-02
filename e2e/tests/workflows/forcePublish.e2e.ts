@@ -11,6 +11,7 @@ import { acceptEntryFormLeavePrompt } from "../../support/leavePrompt.ts";
 import { recordPageErrorsFromNowOn, takePageErrors } from "../../support/pageErrors.ts";
 import { cancelReviewsForDelete, requestReview } from "./support/review.ts";
 import { createReviewCast, deleteReviewCast } from "./support/reviewCast.ts";
+import { openReviewList } from "./support/reviewList.ts";
 import type { ReviewCast } from "./support/reviewCast.ts";
 import { createReviewWorkflow } from "./support/reviewWorkflow.ts";
 import type { ReviewWorkflow } from "./support/reviewWorkflow.ts";
@@ -122,14 +123,7 @@ describe(
             browser
         }) => {
             await signInAs({ app, screen, browser }, cast!.author);
-            await app.open("/cms/content-reviews");
-            await screen
-                .getByRole("radiogroup", "Whose reviews")
-                .getByRole("radio", "Requested by me")
-                .tap();
-            // A scope change keeps the state filter, and the page opens on "In review".
-            await screen.getByRole("radiogroup", "Review state").getByRole("radio", "All").tap();
-            await screen.getByPlaceholder("Search...").fill(entryTitle);
+            await openReviewList(app, screen, "Requested by me", entryTitle, "All");
 
             // The state filter also reads "Force published", so the label is looked for in the row.
             const row = screen.getByRole("row", entryTitle, { exact: false });
