@@ -80,7 +80,7 @@ Revisioned content is kept apart from system state: published revisions are lock
 
 `NavigationMenu` — one entry per menu, revisions and publishing enabled. Editor content only:
 - `title` (text, required)
-- `slug` (text, required, URL-safe pattern like webhooks). Unique per tenant + language. Language copies share the root's slug (5.9).
+- `slug` (text, URL-safe pattern like webhooks). Required on roots, unique per tenant + language. Copies have no own slug: their builds use the root's effective slug (5.9).
 - `language` (text, optional, fixed at creation). Empty means "no language".
 - `tree` (text, `.compress()`) — JSON of the node tree (5.6), validated by zod on every write
 - `settings` (text, `.compress()`, optional) — partial menu-level settings (5.8), validated by zod
@@ -105,7 +105,8 @@ Revisioned content is kept apart from system state: published revisions are lock
 Publish is **pending** for a copy when the latest revision's `systemStamp` equals `pendingStamp` or `nextStamp`, and the published revision's `systemStamp` does not (or nothing is published). Any publish of that revision settles it without a write.
 
 `NavigationMenuBuild` — one record per published menu, no revisions. Written only by the build task:
-- `menuId`, `groupId`, `slug`, `language`
+- `menuId`, `groupId`, `slug`, `language` — `slug` is the menu's own for roots, the root's effective slug for copies
+- `fingerprint` — hash of the registered node types, node fields and settings schema the build used (deploy detection, 5.11)
 - `resolvedTree` (text, `.compress()`) — the ready-to-render JSON returned to the website
 - `builtAt`
 
@@ -119,7 +120,8 @@ Affected menus for an event are found by querying `editorWatchIds` and `systemWa
 Deletes and unpublish (requests update request-written records and trigger; the task removes builds, so the website serves the old build for the few seconds until the task runs):
 - Deleting a copy: its settings record is deleted; the task deletes its sync state and build.
 - Deleting a menu's **published revision** is blocked by `navigation-menus` (CMS allows it on non-singleton models, `DeleteEntryRevisionUseCase.ts`). Unpublish first.
-- Deleting a root: its settings record is deleted (the task deletes its sync state and build); copies' settings records become standalone (`source`, `syncMode` cleared, `groupId` = own id). The delete triggers the old group and each ex-copy's new group. Sync fields left in ex-copy trees are ignored for menus without `source` and stripped on the next editor save; cloning strips tombstones too.
+- Deleting a root: its settings record is deleted; the delete is recorded on the group request record (`deletedMenuIds`) and the group is triggered once. Copies keep `source` and `groupId` pointing at the deleted root (no fan-out of writes in the request): a copy whose source no longer exists is treated as **orphaned** — no sync, sync mode ignored, built with its own last effective slug (5.9). The admin shows "original deleted" and offers "Detach" per copy, which makes it a standalone root (its own settings record write, one user action per copy). Sync fields left in orphaned or detached trees are ignored and stripped on the next editor save; cloning strips tombstones too.
+- Deleting any menu records its id in `deletedMenuIds`; the task deletes that menu's sync state and build. This is how the task finds menus whose settings record is gone.
 - Unpublishing a root unpublishes nothing else.
 
 ### 5.4 Node fields (code API, projects)
@@ -190,8 +192,9 @@ interface MenuNode {
     extensions: Record<string, unknown>; // node fields (5.4)
     children: MenuNode[];                // must be empty when the type generates children for this node
     sourceNodeId?: string;               // node id in the source menu (language copies)
+    sourceTextHash?: string;             // copies: hash of the source node's title + translatable fields at the last clone/sync
     excludedFromSync?: boolean;          // tombstone: copy deleted this source node; hidden, skipped by build, never re-added
-    needsTranslation?: boolean;          // set by clone and sync (5.9); cleared when an editor edits the node
+    needsTranslation?: boolean;          // set by clone and sync (5.9); cleared when an editor edits the node or marks it translated
     missingTranslation?: boolean;        // set when mapToLanguage finds no equivalent; cleared by re-map
 }
 ```
@@ -266,7 +269,7 @@ node override  →  menu settings  →  language settings  →  global settings
 - Date format modifier: `{key:date:FORMAT}`, `{key:date}` = `YYYY-MM-DD`. Tokens: a small fixed set (`YYYY`, `MM`, `DD`, `HH`). UTC. `:date` on a non-date key is rejected. The admin warns against `lastPublishedOn` (URL changes on every republish).
 - Model templates may only use `modelId` and `language`.
 - Validation on save: syntax and modifiers always; keys against the model's fields where the model is known (per-model templates, node overrides). Default templates are checked per model at build.
-- Build: values URL-encoded. An empty value, or a field that no longer exists, gives the node no URL: dropped from the build and flagged in the admin ("URL could not be built").
+- Build: values URL-encoded. An empty value, or a field that no longer exists, gives the node no URL and flags it in the admin ("URL could not be built"); the node then follows the live-vs-URL rule (5.5): kept as a label if it has live children, otherwise dropped.
 - Example: `/news/{entry.firstPublishedOn:date:YYYY}/{entry.firstPublishedOn:date:MM}/{entry.values.slug}`.
 
 ### 5.9 Languages: clone + sync
@@ -277,11 +280,19 @@ node override  →  menu settings  →  language settings  →  global settings
   - The task creates sync state (`lastSyncedSourceHash` = `clonedSourceHash`) and adopts: in a publishing mode it writes a `systemStamp` (same write rule and order as sync) and records it, so the copy publishes per its mode without a manual first publish. Under the default `publishWhenTranslated` a fresh clone stays offline until translated; under `publish` it goes live at once with source-language text (intended).
 - An editor unpublishing a copy in a publishing mode, or publishing a revision that is not its latest (rollback), switches the copy to `draft` mode in the same request. The admin says so.
 - Switching to `publish` / `publishWhenTranslated` sets `adoptRequestedAt` and triggers a build; the task adopts the latest revision. If it is locked (after unpublish or rollback), adopting creates a new revision, so switching back republishes at once (intended).
-- `slug` on a copy always equals the root's: set on clone, not editable on copies, copied by every sync regardless of mode. Slug uniqueness (tenant + language) is checked against latest and published revisions; a root slug change is validated against every language in its group and rejected on collision.
-- Sync (source → copy): structure, node `data` (mapped to the copy's language), `openIn` and non-translatable node fields copied from the source; `title`, translatable node fields and `overrides` kept from the copy; copy-only nodes kept; nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; new source nodes arrive with the source's title and `needsTranslation`.
+- Copies have no own slug. A copy's build uses the root's **effective slug**: the root's published slug, else its latest slug. A root slug change therefore reaches every copy's build on the root's publish, whatever the copies' sync modes. An orphaned copy (root deleted) keeps the slug of its last build; "Detach" turns it into a root with that slug.
+- Slug uniqueness (tenant + language) is checked against latest and published revisions of roots, for the root's language and every language in its group. Checked on root save and on every root publish, including publishing an older revision (rollback); a collision rejects the action.
+- Sync (source → copy):
+  - Structure, node `data` (mapped to the copy's language), `openIn` and non-translatable node fields are copied from the source.
+  - `title`, translatable node fields and `overrides` are kept from the copy.
+  - Source text changes: each copy node stores `sourceTextHash`. When the source node's title or translatable fields change, the copy keeps its translation but gets `needsTranslation` again, so `publishWhenTranslated` waits for a re-translation.
+  - Copy-only nodes are kept. If their parent disappears from the source, or becomes an expanding node, they move up to the nearest surviving ancestor (or the root level) and are flagged "moved by sync". Never dropped.
+  - Nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; the tombstone covers the whole subtree, so new source children under it are not added either.
+  - New source nodes arrive with the source's title and `needsTranslation`.
+- "Mark as translated" (per node and in bulk) clears `needsTranslation` without other changes, for nodes whose fallback title or override is already right. It is an editor save.
 - Re-map: every build, for each copy not in `manual` mode, nodes with `missingTranslation` or a dead target are mapped again through `mapToLanguage` from their root data. Found: data replaced, flag cleared. Not found: a flagged node stays as is; a node whose translated target died stays dead (dropped by the build, does not block `publishWhenTranslated`). For `manual` copies, re-map runs as part of "Sync now".
 - Sync, re-map and adopt write into the latest revision if it is an unlocked draft, otherwise into a new revision from it. Sync and re-map write only when something changed. Every write sets a new `systemStamp`.
-- Write order (interrupted runs heal): (1) new stamp → `nextStamp` in sync state (publishing modes; `pendingStamp` untouched); (2) revision with that stamp; (3) `pendingStamp` = `nextStamp`, clear `nextStamp`, write `lastSyncedSourceHash` / `adoptHandledAt` / `syncHandledAt`. Crash after (1): earlier pending publish survives, unchanged hash makes the next run sync again. Crash after (2): publish pending, next run completes it.
+- Write order (interrupted runs heal): (1) new stamp → `nextStamp` in sync state (publishing modes; `pendingStamp` untouched); (2) revision with that stamp; (3) in sync state: `pendingStamp` = `nextStamp`, clear `nextStamp`, write `lastSyncedSourceHash` / `adoptHandledAt`; (4) in the owner record: `syncHandledAt`. Crash after (1): earlier pending publish survives, unchanged hash makes the next run sync again. Crash after (2): publish pending, next run completes it. Crash after (3): the "Sync now" stays pending and runs again; the sync finds nothing to change (idempotent).
 - Sync modes (per copy). Automatic sync runs when the source is published, never on source save:
   - `manual`: "source has changes" + "Sync now" (syncs into the draft, no publish).
   - `draft`: sync and re-map into the draft; never published automatically.
@@ -338,11 +349,13 @@ Group coordination, split by writer:
 
 `NavigationMenuGroupRequest` — written by triggers only:
 - `requestId` (text) — fresh random value on every trigger
+- `deletedMenuIds` (JSON map menu id → deletedAt) — menus deleted in this group; the task removes their sync state and builds and records them in `deletionsHandledAt` on the owner record
 - `syncRequestedAt` (JSON map copy id → timestamp)
 
 `NavigationMenuGroupOwner` — written by a trigger only when taking ownership, otherwise by the owning task and by Stop:
 - `ownerToken`, `buildTaskId`, `heartbeatAt`
 - `syncHandledAt` (JSON map copy id → timestamp). A "Sync now" is pending while requested is newer than handled.
+- `deletionsHandledAt` (JSON map menu id → deletedAt handled)
 
 Owner is **alive** when `ownerToken` is set, `heartbeatAt` is within the staleness timeout, and `buildTaskId` is empty (being triggered) or resolves to a pending or running task (`GetTaskUseCase`, exported at `webiny/api/tasks`; `navigation-menus` depends on `@webiny/background-tasks` like `webhooks`). A missing task (`TaskNotFoundError` — export needed, today only in `packages/background-tasks/src/api/index.ts`), or a failed, aborted or finished one, is dead.
 
@@ -362,9 +375,11 @@ Task:
    - from the published revision: `resolve` (one call per node type per menu), `expand` (one call per node type per menu), apply the URL rule, write `NavigationMenuBuild`
    - update `systemWatchIds` (including generated nodes' watch ids)
    - before each write: re-read the owner record, stop if not owner; after each menu: `heartbeatAt`
-4. Delete builds whose menu is no longer published or no longer exists (by `menuId` for the group's menus and by `groupId`).
+4. Delete builds whose menu is no longer published or no longer exists (by `menuId` for the group's menus and by `groupId`), and the sync state and build of every pending entry in `deletedMenuIds`.
 5. Finish, ownership-checked: if `requestId` changed, go back to step 2. Otherwise clear `ownerToken`, `buildTaskId`.
 6. Re-read the request record: if `requestId` changed and nobody owns the group, self-retrigger. Remaining window accepted.
+
+Deploys: removing a node type, changing node fields, or changing a code-defined CMS model emits no event. Every build stores a `fingerprint` (registered node types, node fields, settings schema). The admin compares it with the running code's fingerprint and shows "code changed since the last build — Rebuild all". No automatic rebuild on deploy in this iteration.
 
 Self-trigger loop: task-originated publishes do not trigger (marked through the publish call's context; mechanism: builder's call).
 
