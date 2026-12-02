@@ -9,6 +9,8 @@ import { CreateMenuFeature } from "./features/CreateMenu/feature.js";
 import { GetMenuFeature } from "./features/GetMenu/feature.js";
 import { StaleMenuGuardFeature } from "./features/StaleMenuGuard/feature.js";
 import { UpdateMenuFeature } from "./features/UpdateMenu/feature.js";
+import { PublishMenuFeature } from "./features/PublishMenu/feature.js";
+import { UnpublishMenuFeature } from "./features/UnpublishMenu/feature.js";
 import { ListMenusFeature } from "./features/ListMenus/feature.js";
 import { ListMenuRevisionsFeature } from "./features/ListMenuRevisions/feature.js";
 import { NavigationMenuModel } from "./models/NavigationMenuModel.js";
@@ -37,6 +39,8 @@ export const NavigationMenusFeature = createFeature({
         GetMenuFeature.register(container);
         StaleMenuGuardFeature.register(container);
         UpdateMenuFeature.register(container);
+        PublishMenuFeature.register(container);
+        UnpublishMenuFeature.register(container);
         ListMenusFeature.register(container);
         ListMenuRevisionsFeature.register(container);
     }
