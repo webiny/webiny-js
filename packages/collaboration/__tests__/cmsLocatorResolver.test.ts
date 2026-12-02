@@ -13,10 +13,11 @@ import { CollabLocatorResolver } from "~/api/domain/locator/abstractions.js";
 import { CmsLocatorResolver } from "~/api/features/cms/CmsLocatorResolver/CmsLocatorResolver.js";
 import { formatCmsContentId } from "~/api/utils/cmsContentId.js";
 
-const createModel = (modelId: string, isPrivate: boolean) => {
+const createModel = (modelId: string, isPrivate: boolean, tags: string[]) => {
     return {
         modelId,
         isPrivate,
+        tags,
         titleFieldId: "title",
         fields: [{ id: "title", fieldId: "title", type: "text", storageId: "text@title" }]
     };
@@ -26,6 +27,7 @@ const ENTRY = { id: "entry-1#0001", entryId: "entry-1", values: { title: "Secret
 
 interface SetupParams {
     isPrivate?: boolean;
+    tags?: string[];
     getEntryResult?: () => Result<any, any>;
     includingDeletedResult?: () => Result<any, any>;
 }
@@ -48,7 +50,7 @@ const setup = (params: SetupParams = {}) => {
 
     container.registerInstance(GetModelUseCase, {
         execute: async (modelId: string) =>
-            Result.ok(createModel(modelId, params.isPrivate ?? false))
+            Result.ok(createModel(modelId, params.isPrivate ?? false, params.tags ?? []))
     } as unknown as GetModelUseCase.Interface);
     container.registerInstance(GetEntryUseCase, getEntry as unknown as GetEntryUseCase.Interface);
     container.registerInstance(
@@ -96,6 +98,20 @@ describe("CmsLocatorResolver", () => {
 
         expect(resolution).toEqual({ exists: false, authorized: false });
         // The private entry is never loaded.
+        expect(getEntry.execute).not.toHaveBeenCalled();
+    });
+
+    it("treats entries of system models as missing", async () => {
+        const { resolver, getEntry } = setup({ tags: ["$publishing:false", "$hidden:true"] });
+
+        const resolution = await resolver.resolve({
+            contentType: "cms.entry",
+            contentId: formatCmsContentId("wbyTenant", "entry-1"),
+            locator: ""
+        });
+
+        expect(resolution).toEqual({ exists: false, authorized: false });
+        // The system model's entry is never loaded.
         expect(getEntry.execute).not.toHaveBeenCalled();
     });
 

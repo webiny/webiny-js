@@ -4,7 +4,7 @@ import { Button } from "@webiny/admin-ui";
 import { ReactComponent as CommentIcon } from "@webiny/icons/comment.svg";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { useCommentsPresenter } from "../useComments.js";
-import { areCommentsEnabled } from "~/admin/cms/areCommentsEnabled.js";
+import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
 
 export const CommentsToggle = createReactiveComponent(() => {
     const presenter = useCommentsPresenter();
