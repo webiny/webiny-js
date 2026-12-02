@@ -78,7 +78,6 @@ Per-menu system state is split by writer, because CMS update is a whole-entry re
 - `editorWatchIds` (text, list) — watch ids (5.5) of the latest revision as last saved by an editor
 - `clonedSourceHash` (text, optional) — content hash (tree + slug) of the root revision this copy was cloned from; set once at clone
 - `adoptRequestedAt` (datetime, optional) — set at clone and when `syncMode` switches to a publishing mode: asks the task to adopt the copy's current latest revision as a system write
-- `publishHoldStamp` (text, optional) — set when an editor unpublishes a copy, or publishes a revision that is not the latest (rollback), to the copy's current `pendingStamp`; holds that pending publish
 
 `NavigationMenuSyncState` — one record per menu, no revisions, no publishing. Written by the build task only:
 - `menuId`, `groupId`
@@ -86,7 +85,7 @@ Per-menu system state is split by writer, because CMS update is a whole-entry re
 - `pendingStamp` (text, optional) — the `systemStamp` of the task's last write into this copy in a publishing mode
 - `adoptHandledAt` (datetime, optional) — last `adoptRequestedAt` the task handled
 
-Publish is **pending** for a copy when all hold: `pendingStamp` is set, the latest revision's `systemStamp` equals it, the published revision's `systemStamp` does not (or nothing is published), and `publishHoldStamp` does not equal it. Any publish of that revision settles it without a write. An editor's draft created after deleting the system-written revision carries the published revision's stamp, so it is never mistaken for a system write. An editor's unpublish or rollback holds the publish until the next system write (the next sync after a source publish) creates a new stamp.
+Publish is **pending** for a copy when all hold: `pendingStamp` is set, the latest revision's `systemStamp` equals it, the published revision's `systemStamp` does not (or nothing is published). Any publish of that revision settles it without a write. An editor's draft created after deleting the system-written revision carries the published revision's stamp, so it is never mistaken for a system write. An editor's unpublish or rollback of a copy in a publishing mode switches the copy to `draft` mode (5.7), so it stays as the editor left it.
 - `systemWatchIds` (text, list) — watch ids of the published revision and of every revision the task wrote
 
 Page events find affected menus by querying `editorWatchIds` and `systemWatchIds` (two queries).
@@ -196,6 +195,7 @@ export default NavigationMenuItemExtension.createImplementation({
   - The clone copies the root's published revision (latest revision if the root was never published), sets every item's `sourceItemId`, and maps each target through `mapToLanguage`. No equivalent: the item keeps the source-language target and gets `missingTranslation`.
   - The request creates the menu and its settings record (`source` = root, `syncMode`, `clonedSourceHash`, `adoptRequestedAt`) and triggers a build. It does not touch sync state.
   - The task creates the copy's sync state on first sight (`lastSyncedSourceHash` = `clonedSourceHash`) and handles the adopt request: in a publishing mode it writes a `systemStamp` into the latest revision and records it as `pendingStamp`, so the copy publishes per its mode without a manual first publish.
+- An editor unpublishing a copy in `publish` or `publishWhenTranslated` mode, or publishing a revision that is not its latest (rollback), switches the copy to `draft` mode in the same request. The admin says so. The copy stays down (or rolled back) until someone switches the mode back.
 - Switching a copy's `syncMode` to `publish` or `publishWhenTranslated` sets `adoptRequestedAt` and triggers a build; the task adopts the latest revision as above (if it differs from the published one).
 - `slug` on a copy always equals the root's slug: set on clone, not editable on copies, and copied by every sync regardless of mode (it is the language-switch contract), into the copy's draft. Until a copy is published, its published slug can lag. Slug uniqueness (tenant + language) is checked against both the latest and the published revisions.
 - Sync (source → copy):
@@ -253,7 +253,7 @@ Triggers (all go through the trigger below):
 - manual "Rebuild" and "Sync now" in the admin
 - editor save of a `publishWhenTranslated` copy with a pending publish and no translation flags left
 - clone of a copy, switching a copy to a publishing mode, root delete (5.2, 5.7)
-- editor unpublish or rollback publish of a copy (records `publishHoldStamp` first)
+- editor unpublish or rollback publish of a copy (switches it to `draft` mode first, 5.7)
 - for every trigger the handler names the group(s) to build; for target-type events, the groups of all matching menus
 
 Requests never write build records; only the task does.
