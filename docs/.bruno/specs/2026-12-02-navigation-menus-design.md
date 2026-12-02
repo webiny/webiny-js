@@ -87,10 +87,11 @@ Revisioned content is kept apart from system state: published revisions are lock
 
 `NavigationMenuGroup` — one record per menu group (id = group id = the root's entry id; a detached copy's group id is its own entry id), no revisions. Written by editor requests only (create root, change slug while unlocked, Detach creates one, root delete removes it):
 - `groupId`, `rootMenuId` — a group always has its root (a root cannot be deleted while it has copies, see deletes below)
-- `slug` (text, required, URL-safe pattern like webhooks) — the slug the website asks for; shared by the root and all its copies. **Unique per tenant** across all groups (checked on group create, slug change and Detach; best effort). Within a group each language appears at most once (checked on clone). Together this makes every (slug, language) pair unique.
+- `slug` (text, required, URL-safe pattern like webhooks) — the slug the website asks for; shared by the root and all its copies. **Unique per tenant** across all groups (checked on group create, slug change, Detach and Duplicate, against group records and against existing builds, so a slug whose old build has not been removed yet is refused; best effort). Within a group each language appears at most once (checked on clone). Together this makes every (slug, language) pair unique.
+- Slug conflict safety net: before writing a group's first build the task checks for a build with the same slug in another group. If one exists, it does not build, flags the group "slug conflict" and leaves the slug unlocked so the editor can change it.
 - Not revisioned on purpose (confirmed): the slug is the menu identifier website code uses to fetch the menu (`main`, `footer`), not content. Not to be confused with `{entry.values.slug}` in URL templates.
 - **Locked once the group has ever been built.** The lock is not a field here: it is `everBuilt` on `NavigationMenuGroupOwner` (5.11), set by the task when it writes the group's first build. That covers first publishes made by the task itself (a clone in a publishing mode), which no editor publish request would see. While unlocked, a slug change is allowed and triggers the group (so a build racing the rename picks up the new slug). After that it can never change, so website code never breaks from a rename.
-- "Duplicate as new menu" is the way to get a different identifier after the lock: it copies the whole group (root and every copy, their latest revisions, menu settings, sync modes, node links and tombstones) into a new group with a new slug, everything unpublished. It runs as a background task (many menus to create); the old group is untouched and can be deleted once website code has switched.
+- "Duplicate as new menu" is the way to get a different identifier after the lock: it copies the whole group (root and every copy, their latest revisions, menu settings, sync modes, node links and tombstones) into a new group with a new slug, everything unpublished. It runs as a background task (many menus to create): the request creates the new group record marked `duplicating`, the task creates menus with ids derived from the old ids and the new group id, so a rerun continues where it stopped; the admin shows "Duplicating…" with Retry. Duplicated copies get no adopt request and an empty `lastSyncedSourceHash`, so nothing is published by the system until the new root is published and changes; the old group is untouched and can be deleted once website code has switched.
 
 `NavigationMenuSettings` — one record per menu (id derived from the menu entry id), no revisions. Written by requests only:
 - `menuId`, `groupId`
@@ -128,7 +129,7 @@ Deletes and unpublish (requests update request-written records and trigger; the 
 - Deleting a menu's **published revision** is blocked by `navigation-menus` (CMS allows it on non-singleton models, `DeleteEntryRevisionUseCase.ts`). Unpublish first.
 - Menu delete is permanent (no bin in this iteration).
 - Deleting a root is **blocked while it has copies**: delete or detach the copies first. So a group always has a root, and a copy always has its source. Deleting a root without copies deletes its settings record and the `NavigationMenuGroup` record.
-- "Detach" (any copy): the editor enters a new unique slug; the request creates a new `NavigationMenuGroup` (group id = the copy's own id, the copy is its root), sets the copy's settings `groupId` to it, clears `source` and `syncMode`, and triggers both groups. The old group's task simply no longer lists the menu (it lists menus by settings `groupId`); the new group's task rewrites the build under the new group id and slug. Sync fields left in a detached tree are ignored and stripped on the next editor save.
+- "Detach" (any copy): the editor enters a new unique slug; the request creates a new `NavigationMenuGroup` (group id = the copy's own id, the copy is its root), sets the copy's settings `groupId` to it, clears `source` and `syncMode`, and triggers both groups. The old group's task simply no longer lists the menu (it lists menus by settings `groupId`); the new group's task rewrites the build under the new group id and slug. Tombstoned nodes (`excludedFromSync`) keep being skipped by every build whatever the menu's state; in a detached tree they are removed with their subtree on the next editor save, and the other sync fields are stripped then.
 - Deleting any menu records its id in `deletedMenuIds`; the task deletes that menu's sync state and build. This is how the task finds menus whose settings record is gone.
 - Unpublishing a root unpublishes nothing else.
 
@@ -168,12 +169,12 @@ The core ships `group` and `external`. Apps register more through a node type ab
 
 A node type provides — API:
 - `type` id and zod schema for its `data` payload
-- `titleRequired` — whether the editor must type a title (else the resolved title is the fallback)
+- `titleRequired(node)` — whether the editor must type a title for this node; may depend on the node (a `wbPageList` needs one only in `children` placement) (else the resolved title is the fallback)
 - `settings` *(optional)* — settings fields it contributes (5.8), each marked overridable per node or not
 - `resolve(nodes, context)` → per node `{ title, url, live }`, one batched call through the app's own use cases. `url` is a path or an absolute URL (5.8 URL rule). `context` carries the effective settings per node and the menu language.
-- `expand(nodes, context)` *(optional)* → per node a list of generated nodes `{ key, type, title, url, watchIds }` (one level; generated nodes never expand). `type` is declared by the node type (CMS: `cmsEntry`, pages: `wbPage`). Generated nodes inherit the list node's `openIn`. Batched. Each node's own limit applies (5.7). The query (`where`, `sort`, `limit`) is the node type's own business: it lives in the node's `data`, in the owning app's native format; the core never interprets it.
+- `expand(nodes, context)` *(optional)* → per node a list of generated nodes `{ key, type, title, url, watchIds }` (one level; generated nodes never expand). `type` is declared by the node type (CMS: `cmsEntry`, pages: `wbPage`). Generated nodes inherit the list node's `openIn`. Each node's own limit applies (5.7). Every list node is its own query, so a menu may hold at most a code-level maximum of list nodes (e.g. 20) and the build runs them with bounded concurrency. The query (`where`, `sort`, `limit`) is the node type's own business: it lives in the node's `data`, in the owning app's native format; the core never interprets it.
 - `describe(input)` *(optional)* → JSON description for the admin of what a query may contain, computed on the backend because it depends on runtime data (CMS, for a model: filterable fields, operators per field, sortable fields, maximum limit). The node type's admin form builds its filter UI from it.
-- `validate(nodes)` *(optional)* → async server-side validation on save, beyond the static `data` schema (CMS: `where` and `sort` against the model's fields, operators and value types). Errors reject the save.
+- `validate(nodes)` *(optional)* → async server-side validation on save, beyond the static `data` schema (CMS: `where` and `sort` against the model's fields, operators and value types). Errors reject the save. `validate` runs only on nodes whose `data` changed in that editor save; never on untouched nodes and never on task writes (sync, re-map, adopt). So a model or code change can never make saves or syncs fail; a query that became invalid is caught at build time (next point).
 - A query that can no longer run at build time (e.g. a filtered field was removed from the model) yields no generated nodes; the list node is flagged "query no longer valid" and the rest of the menu builds.
 - `languageAware` — whether `mapToLanguage` can find a different target per language. For types that are not (CMS), a titleless node in a copy is flagged `needsTranslation`, because its fallback title stays in the source language.
 - `mapToLanguage(nodes, language)` → per node the equivalent `data` in `language`, or none. Types without a language concept return data unchanged.
@@ -191,6 +192,8 @@ A node whose type is no longer registered keeps its data, shows as "unknown node
 Placement: a node that expands has `expandPlacement`. `children` (default): generated nodes become the node's children. `inline`: generated nodes take the node's place at its own level, in order, and the node itself is not emitted (so it needs no title or URL). Either way the node has no manual children.
 
 Live vs. URL: a node that is **not live** (target gone) is dropped with its subtree. A node that is live but has **no URL** (template unset or empty value) is kept as a label (`url: null`) if it has live children, otherwise dropped; it is flagged "URL could not be built" either way. So a `cmsModel` node that only expands, with no model landing page, still shows its generated children.
+
+Exempt from flags: a node with `expandPlacement: "inline"` is never emitted, so it gets neither `needsTranslation` for a missing title nor "URL could not be built"; a `wbPageList` in `children` placement is a label by design and is not flagged for having no URL.
 
 ### 5.6 Node (stored shape in `tree`)
 
@@ -216,7 +219,7 @@ interface MenuNode {
 
 Structural validation (zod, ours): unique ids, valid `data` for known types, title rules, `overrides` for overridable settings of the node's type, `extensions` against node fields, no manual children under a node that expands. Max depth: builder's call (suggest 10; the Siemens benchmark needs 5).
 - Unknown parts are preserved, not validated and not stripped: nodes of unregistered types, override keys for settings that no longer exist, extension keys for removed fields. A deploy that removes a type, setting or field never makes saves fail; the stale parts are ignored by the build and shown in the admin.
-- The same validation applies to editor and task writes, with two task-only repairs so a sync can never produce a tree that fails forever: copy-only children under a node that now expands are moved out to the parent level right after that node (flagged "moved by sync"); max depth is an editor guardrail and is not enforced on task writes.
+- The same validation applies to editor and task writes, with three task-only repairs so a sync can never produce a tree that fails forever: a node that needs a title and has none (e.g. the source switched a list from `inline` to `children`) takes the source's title and gets `needsTranslation`; copy-only children under a node that now expands are moved out to the parent level right after that node (flagged "moved by sync"); max depth is an editor guardrail and is not enforced on task writes.
 
 ### 5.7 App node types
 
@@ -226,12 +229,14 @@ Structural validation (zod, ours): unique ids, valid `data` for known types, tit
 - `resolve`: new internal use case `ListPublishedPagesByEntryIds` (built on CMS `GetPublishedEntriesByIds`, wrapped in `withoutAuthorization` because that use case applies access control, `GetPublishedEntriesByIdsUseCase.ts`). URL is the page path. Trashed pages are not live.
 - `mapToLanguage`: new internal use case `ListPageTranslations` — batch of root ids + language → published page id. Linkage is `properties.sourcePage` (`TranslatePage/TranslatePageUseCase.ts`); existing readers return single paths, not batched ids. Root counts as its own language's version; only published translations count; several published for one root + language → most recently published wins; one query for the batch (verify the `sourcePage` "in" filter, else add it).
 - Watch ids: `wbPage:<entryId>`, `wbPage:<rootEntryId>`.
-- Events: page published (covers path changes), unpublished, deleted, trashed, restored, page revision deleted (`PageRevisionAfterDeleteEvent`; `PageAfterDeleteEvent` fires only for the last revision, `DeletePageRevision/DeletePageRevisionUseCase.ts`).
+- Events: page published (covers path changes), unpublished, deleted, trashed, restored, page moved (`PageAfterMoveEvent`, `MovePage/MovePageUseCase.ts`; a move changes folder-based lists and fires no publish event), page revision deleted (`PageRevisionAfterDeleteEvent`; `PageAfterDeleteEvent` fires only for the last revision, `DeletePageRevision/DeletePageRevisionUseCase.ts`).
 - No settings contributed (pages already have paths; `baseUrl` applies).
 
 **Website Builder — `wbPageList`** (pages by rule instead of one by one):
 - `data: { where, sort?, limit }`, in the pages' own list format (e.g. path prefix, folder), validated through `validate`; `describe` returns the filterable and sortable page fields and the maximum limit.
 - `expand`: lists **published** pages matching the query, in the menu's language, through a new internal use case (`ListPublishedPages` with where / sort / limit, without authorization; `ListPages` lists latest revisions and applies permissions). Generated nodes are `wbPage` nodes: title is the page title, URL the page path.
+- Query constraints `ListPublishedPages` and `validate` must handle: `path` and `language` live inside `properties`, a searchable-JSON field, and OpenSearch rejects more than one key per `properties` condition (`packages/api-headless-cms-utils-os/src/features/CmsEntryOpenSearchValueSearch/fields/SearchableJsonSearch.ts`), so conditions are normalised into separate `AND` entries (precedent: `features/layouts/GetLayoutUsage/CountLayoutPagesRepository.ts`). `startsWith` on a searchable-JSON key must be spiked on every storage. Folder is an exact match (`location.folderId`); subfolders are not included in this iteration.
+- A menu without a language applies no language filter.
 - The list node itself has no target: with `expandPlacement: "children"` it is a label (title required, `url: null`); with `"inline"` it is not emitted at all.
 - Watch ids: `wbPages:any` — every page event maps to it too, so any page change rebuilds menus that contain a page list.
 - `mapToLanguage`: data unchanged; the query runs in the copy's language.
@@ -245,7 +250,7 @@ Structural validation (zod, ours): unique ids, valid `data` for known types, tit
 - `data: { modelId, expand?: { where?, sort?, limit } }`. `where` and `sort` use the CMS's own list format (the one its API uses, e.g. `{ category: "energy", price_gte: 10 }`, nested AND / OR included), mapped by the existing `CmsWhereMapper` / `CmsSortMapper` (`features/whereMapper`, `features/sortMapper`). Title optional; fallback is the model name.
 - `resolve`: URL from the model URL template.
 - `expand` (when `data.expand` is set): lists the model's published entries matching `where`, sorted, capped at `limit` (editor-set, with a code-level maximum, e.g. 100). Each generated node: title from the title field, URL from the entry URL template.
-- `describe({ modelId })`: filterable fields with operators, sortable fields, maximum limit. `validate`: `where` / `sort` against the model.
+- `describe({ modelId })`: filterable fields with operators, sortable fields, maximum limit. `validate`: `where` / `sort` against the model. Both are new code: the mappers only move field keys under `values` and validate nothing. `validate` must reject system keys (`published`, `latest`, `wbyDeleted`, `location` and the like) anywhere in `where`, nested `AND` / `OR` included, because the published filter is applied at the top level only and the read runs without authorization.
 - With `expandPlacement: "inline"` the model node itself is not emitted (no model link), only its entries.
 - Watch ids: `cms:modelDef:<modelId>`; with `expand` also `cms:model:<modelId>` (any entry change in the model rebuilds menus that expand it).
 
@@ -256,7 +261,7 @@ Structural validation (zod, ours): unique ids, valid `data` for known types, tit
   - `EntryAfterDeleteMultipleEvent` (bulk delete publishes no per-entry event, `DeleteMultipleEntries/DeleteMultipleEntriesUseCase.ts`; maps every id in the payload)
   - `EntryAfterRestoreFromBinEvent`
   - `EntryRevisionAfterDeleteEvent` (only when the deleted revision was published, from `entry.status` in the payload)
-  - `EntryAfterMoveEvent` is a folder move and is not used.
+  - `EntryAfterMoveEvent` (folder move) maps to `cms:model:<modelId>` only.
 - Model events (map to `cms:modelDef:<modelId>`): `ModelAfterUpdateEvent` (rename, field removal, title-field change) and `ModelAfterDeleteEvent`.
 - These events fire for every model, private ones included, unless a model is built with `lifecycleEvents: false` (`features/modelBuilder/models/PrivateModelBuilder.ts`). The CMS node type ignores events of private models, and every `navigation-menus` model is built with `lifecycleEvents: false` (like webhooks), so the task's own writes never run watch queries.
 - Pickers list non-private models with publishing enabled only (models tagged `$publishing:false` are excluded in this iteration).
@@ -307,11 +312,11 @@ node override  →  menu settings  →  language settings  →  global settings
 - The slug lives on `NavigationMenuGroup` (5.3), not on menus: root and copies always share it, and it is locked once the group has been built.
 - Clone rejects a language that already exists in the group.
 - Sync (source → copy):
-  - Structure, node `data` (mapped to the copy's language), `openIn` and non-translatable node fields are copied from the source.
+  - Structure, node `data` (mapped to the copy's language), `openIn`, `expandPlacement` and non-translatable node fields are copied from the source.
   - `title`, translatable node fields and `overrides` are kept from the copy.
   - Source text changes: each copy node stores `sourceTextHash`. When the source node's title or translatable fields change, the copy keeps its translation but gets `needsTranslation` again, so `publishWhenTranslated` waits for a re-translation.
   - Copy-only nodes are kept. If their parent disappears from the source, or becomes an expanding node, they move up to the nearest surviving ancestor (or the root level) and are flagged "moved by sync". Never dropped.
-  - Nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; the tombstone covers the whole subtree, so new source children under it are not added either. The admin lists a copy's tombstones with "Restore from source", which removes the tombstone (an editor save) and requests a forced sync (below), so the node comes back on the next build in every mode.
+  - Nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; the tombstone covers the whole subtree, so new source children under it are not added either. The admin lists a copy's tombstones with "Restore from source", which removes the tombstone (an editor save) and requests a forced sync (below), so the node comes back in the copy's draft on the next build (and goes live per the copy's mode).
   - New source nodes arrive with the source's title and `needsTranslation`.
 - "Mark as translated" (per node and in bulk) clears `needsTranslation` without other changes, for nodes whose fallback title or override is already right. It is an editor save.
 - Re-map: every build, for each copy not in `manual` mode, nodes with `missingTranslation` or a dead target are mapped again through `mapToLanguage` from their root data. Found: data replaced, flag cleared. Not found: a flagged node stays as is; a node whose translated target died stays dead (dropped by the build, does not block `publishWhenTranslated`). For `manual` copies, re-map runs as part of "Sync now".
@@ -319,7 +324,7 @@ node override  →  menu settings  →  language settings  →  global settings
 - Write order (interrupted runs heal): (1) new stamp → `nextStamp` in sync state (publishing modes; `pendingStamp` untouched); (2) revision with that stamp; (3) in sync state: `pendingStamp` = `nextStamp`, clear `nextStamp`, write `lastSyncedSourceHash` / `adoptHandledAt`; (4) in the owner record: `syncHandledAt`. Crash after (1): earlier pending publish survives, unchanged hash makes the next run sync again. Crash after (2): publish pending, next run completes it. Crash after (3): the "Sync now" stays pending and runs again; the sync finds nothing to change (idempotent).
 - Sync modes (per copy). Automatic sync runs when the source is published, never on source save:
   - `manual`: "source has changes" + "Sync now" (syncs into the draft, no publish).
-- Forced sync: "Sync now" is available in every mode and syncs regardless of `lastSyncedSourceHash`; afterwards the copy's mode applies (publishing modes set a pending publish when the sync wrote something). It is also requested automatically when an editor deletes a revision of a copy (a system-written draft may have been deleted) and by "Restore from source". Without it, a copy that lost a synced draft would stay behind until the source changed again.
+- Forced sync: "Sync now" is available in every mode and syncs regardless of `lastSyncedSourceHash`; afterwards the copy's mode applies (publishing modes set a pending publish when the sync wrote something). It is also requested automatically by "Restore from source" and when an editor deletes a revision of a non-`manual` copy (a system-written draft may have been deleted); for a `manual` copy the admin shows "sync recommended" instead (`syncSuggestedAt` on the request record). A forced sync stays pending while the source has no published revision. Without it, a copy that lost a synced draft would stay behind until the source changed again.
   - `draft`: sync and re-map into the draft; never published automatically.
   - `publish`: pending publishes are published by the task, the whole draft including a copy editor's unpublished edits. Never-published copies too.
   - `publishWhenTranslated` (default): like `publish`, only when no `needsTranslation` / `missingTranslation` nodes remain. An editor save that clears the last flag triggers a build that publishes the whole draft.
@@ -363,7 +368,7 @@ Builds run in a background task per **menu group**, because tens of languages wi
 Triggers (all go through the trigger below; each names the group(s) to build):
 - menu published, unpublished or deleted (not task-originated publishes)
 - node type events (5.5), for every menu whose `editorWatchIds` or `systemWatchIds` contains a touched id
-- `NavigationSettings` saved: a "rebuild all" dispatcher task, coordinated like a group under the reserved key `__all__` (same request/owner records), pages through all `NavigationMenuGroup` records and runs the group trigger for each. A rerun restarts from the first page; a crash mid-way is retried by the next settings save or by "Rebuild all" in the settings screen (best effort, like everything else here). No storage calls in a loop inside the request.
+- `NavigationSettings` saved: a "rebuild all" dispatcher task, coordinated like a group under the reserved key `__all__` (same request/owner records), pages through all `NavigationMenuGroup` records and runs the group trigger for each, then pages through `NavigationMenuBuild` records and deletes builds whose group record no longer exists (cleans up after a root delete whose task never ran). A rerun restarts from the first page; a crash mid-way is retried by the next settings save or by "Rebuild all" in the settings screen (best effort, like everything else here). No storage calls in a loop inside the request.
 - manual "Rebuild" and "Sync now" (forced sync), revision delete on a copy, "Restore from source"
 - Detach (both groups); slug change while unlocked
 - editor save of a `publishWhenTranslated` copy with a pending publish and no flags left
@@ -377,6 +382,7 @@ Group coordination, split by writer:
 - `requestId` (text) — fresh random value on every trigger
 - `deletedMenuIds` (JSON map menu id → deletedAt) — menus deleted in this group; the task removes their sync state and builds and records them in `deletionsHandledAt` on the owner record
 - `syncRequestedAt` (JSON map copy id → timestamp)
+- `syncSuggestedAt` (JSON map copy id → timestamp) — `manual` copies where a sync is recommended (a revision was deleted); cleared from view once `syncHandledAt` is newer
 
 `NavigationMenuGroupOwner` — written by a trigger only when taking ownership, otherwise by the owning task and by Stop:
 - `ownerToken`, `buildTaskId`, `heartbeatAt`
