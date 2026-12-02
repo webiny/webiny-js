@@ -25,7 +25,7 @@ class GetMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
         }
-        const { menu, publishedRevisionId } = menuResult.value;
+        const { menu, publishedRevisionId, token } = menuResult.value;
 
         const recordResult = await this.settingsRecords.get(menu.menuId);
         if (recordResult.isFail()) {
@@ -55,7 +55,7 @@ class GetMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             );
         }
 
-        return Result.ok({ menu, group, record, publishedRevisionId });
+        return Result.ok({ menu, group, record, publishedRevisionId, token });
     }
 }
 
