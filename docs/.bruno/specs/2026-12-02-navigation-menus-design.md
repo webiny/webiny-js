@@ -68,13 +68,21 @@ Revisioned content is kept apart from system state: published revisions are lock
 - `language` (text, optional) — follows Website Builder, where page language is optional. Empty means "no language" (single-language projects).
 - `tree` (text, `.compress()`) — JSON of the item tree, validated by zod on every write
 
-`NavigationMenuState` — one record per menu (id derived from the menu entry id), no revisions, no publishing:
+Per-menu system state is split by writer, because CMS update is a whole-entry read-merge-write: two writers on one record can silently drop each other's fields.
+
+`NavigationMenuSettings` — one record per menu (id derived from the menu entry id), no revisions, no publishing. Written by requests only (editor actions):
 - `menuId`, `groupId`
-- `source` (text, optional) — entry id of the menu this one was cloned from. Always the group root: cloning a copy clones its root instead (no clone-of-clone chains).
+- `source` (text, optional) — entry id of the root this menu was cloned from. Cloning a copy clones its root instead (no clone-of-clone chains).
 - `syncMode` (text, optional) — `manual` | `draft` | `publish` | `publishWhenTranslated` (default for new copies); only meaningful with `source`
+- `editorWatchIds` (text, list) — watch ids (5.5) of the latest revision as last saved by an editor
+
+`NavigationMenuSyncState` — one record per menu, no revisions, no publishing. Written by the build task only:
+- `menuId`, `groupId`
 - `lastSyncedSourceRevision` (text, optional) — source revision id the copy was last synced from, updated even when the sync changed nothing; drives "source has changes" for `manual` copies
-- `pendingPublish` (boolean) — set when the system (sync or re-map, 5.7) writes into the copy's draft in a publishing mode; cleared by any publish of the menu. Distinguishes a system-written draft from an editor's work in progress.
-- `watchIds` (text, list) — every id a target type asks to be watched for this menu (5.5), from both the published and the latest revision. Updated on every menu save, publish, sync and re-map. Page events find affected menus with one query on this field.
+- `pendingPublishVersion` (number, optional) — revision version the system (sync, re-map, clone, mode change; 5.7) wrote into the copy's draft in a publishing mode. Publish is pending while this is newer than the menu's published revision version, so any publish (editor or task) settles it without a write. Distinguishes a system-written draft from an editor's work in progress.
+- `systemWatchIds` (text, list) — watch ids of the published revision and of every revision the task wrote
+
+Page events find affected menus by querying `editorWatchIds` and `systemWatchIds` (two queries).
 
 Menu group: a root menu plus every menu whose `source` is that root, whatever its `syncMode`. Group id = root entry id.
 
@@ -84,8 +92,8 @@ Menu group: a root menu plus every menu whose `source` is that root, whatever it
 - `builtAt`
 
 Deletes and unpublish (requests update state records and trigger; the task removes builds, so the website serves the old build for the few seconds until the task runs):
-- Deleting a copy: its state record is deleted; the task deletes its build.
-- Deleting a root: its state record is deleted; its copies' state records are updated to standalone (`source`, `syncMode`, `lastSyncedSourceRevision`, `pendingPublish` cleared, `groupId` = own id). No revisions involved. Copies keep their builds.
+- Deleting a copy: its settings and sync state records are deleted; the task deletes its build.
+- Deleting a root: its records are deleted; its copies' settings records become standalone (`source`, `syncMode` cleared, `groupId` = own id). No revisions involved. The delete triggers the old group (removes the root's build) and each ex-copy's new group (rebuilds it under its new `groupId`). Copies keep their published state. Sync fields left in ex-copy trees (`sourceItemId`, tombstones, translation flags) are ignored for menus without `source` and stripped on the next editor save; cloning strips tombstones too.
 - Unpublishing a root unpublishes nothing else; copies keep their published state and builds.
 
 The menu itself is not extendable.
@@ -161,7 +169,7 @@ export default NavigationMenuItemExtension.createImplementation({
     - `resolve(targets)` → per target `{ title, path, live }`, one batched call through that app's own use cases
     - `mapToLanguage(targets, language)` → per target the equivalent target payload in `language`, or none; one batched call. Used by clone, sync and re-map. Types without a language concept (`url`) return targets unchanged.
     - `watchIds(target)` → ids to watch for this target (`wbPage`: `entryId` and `rootEntryId`)
-    - `events` and `idsForEvent(event)` → the domain events that affect menus, and for each event the ids it touches (`wbPage`: the page's entry id and its root id). The handler queries `NavigationMenuState.watchIds` for any of them.
+    - `events` and `idsForEvent(event)` → the domain events that affect menus, and for each event the ids it touches (`wbPage`: the page's entry id and its root id). The handler queries `NavigationMenuSettings.editorWatchIds` and `NavigationMenuSyncState.systemWatchIds` for any of them.
   - Admin: label, icon, picker component.
 - A target whose type is no longer registered keeps its data and shows as "unknown target" in the admin; the build drops it from the published menu.
 
@@ -177,20 +185,25 @@ export default NavigationMenuItemExtension.createImplementation({
 
 ### 5.7 Languages: clone + sync
 
-- Each menu has at most one `language`. A language variant is created by cloning: the clone gets a state record with `source` (the root) and a `syncMode`, a copy of the tree with every item's `sourceItemId` set, and each target mapped through `mapToLanguage`. No equivalent: the item keeps the source-language target and gets `missingTranslation`.
+- Each menu has at most one `language`, fixed at creation. A language variant is created by cloning the root:
+  - The clone copies the root's published revision (latest revision if the root was never published), sets every item's `sourceItemId`, and maps each target through `mapToLanguage`. No equivalent: the item keeps the source-language target and gets `missingTranslation`.
+  - It gets a settings record (`source` = root, `syncMode`) and a sync state record with `lastSyncedSourceRevision` = the copied revision.
+  - In a publishing mode the clone counts as a system write: `pendingPublishVersion` is set and a build is triggered, so the copy publishes per its mode without a manual first publish.
+- Switching a copy's `syncMode` to `publish` or `publishWhenTranslated` triggers a build; if the copy's latest revision is a draft newer than its published one, the task treats it as pending (sets `pendingPublishVersion`).
+- `slug` on a copy always equals the root's slug: set on clone, not editable on copies, and copied by every sync regardless of mode (it is the language-switch contract), into the copy's draft. Until a copy is published, its published slug can lag. Slug uniqueness (tenant + language) is checked against both the latest and the published revisions.
 - Sync (source → copy):
   - Copied from source: structure (added, removed, moved items) and targets (mapped to the copy's language).
   - Kept from copy: `title` and translatable extension fields.
   - Items only in the copy are kept. Source items the copy deleted are marked `excludedFromSync` and not re-added.
   - New source items arrive with the source's title and `needsTranslation`.
-- Re-map: every build, for each copy, items with `missingTranslation` or a dead target are mapped again through `mapToLanguage` on their root. Found: target replaced, `missingTranslation` cleared. This also picks up a replaced translation (old translation deleted, new one published).
-- Sync and re-map always write into the copy's latest revision (its draft; a new draft revision if the latest is published), never into a published revision, and only when something changed. In publishing modes they set `pendingPublish`.
+- Re-map: every build, for each copy not in `manual` mode, items with `missingTranslation` or a dead target are mapped again through `mapToLanguage` on their root. Found: target replaced, `missingTranslation` cleared. Not found: an item already flagged stays as is; an item whose translated page died is left pointing at the dead page (not switched to the source-language page) and is dropped by the build; it does not block `publishWhenTranslated`. This also picks up a replaced translation (old translation deleted, new one published). For `manual` copies, re-map runs as part of "Sync now" only.
+- Sync and re-map always write into the copy's latest revision (its draft; a new draft revision if the latest is published), never into a published revision, and only when something changed. In publishing modes they set `pendingPublishVersion` to the written revision's version.
 - Sync modes (per copy). Automatic sync runs when the source is published, never on source save:
   - `manual`: nothing automatic. Admin shows "source has changes" and a "Sync now" button; "Sync now" syncs into the draft and does not publish.
   - `draft`: sync and re-map into the draft; the copy is never published automatically.
-  - `publish`: when `pendingPublish` is set, the task publishes the copy's draft. The whole draft is published, including unpublished edits a copy editor made (`publish` means the copy has no publish timing of its own; editors who need that use `draft` or `manual`). Never-published copies are published too.
-  - `publishWhenTranslated` (default for new copies): like `publish`, but only when the draft has no `needsTranslation` and no `missingTranslation` items. Otherwise `pendingPublish` stays set and the copy waits. An editor save that clears the last flag triggers a build (5.9), which publishes it, including whatever else that editor changed in the draft.
-- Because `pendingPublish` is persisted, an interrupted run (Stop, crash, timeout) leaves the publish pending, and the next build of the group completes it.
+  - `publish`: when a publish is pending (5.2), the task publishes the copy's draft. The whole draft is published, including unpublished edits a copy editor made (`publish` means the copy has no publish timing of its own; editors who need that use `draft` or `manual`). Never-published copies are published too.
+  - `publishWhenTranslated` (default for new copies): like `publish`, but only when the draft has no `needsTranslation` and no `missingTranslation` items. Otherwise the publish stays pending and the copy waits. An editor save that clears the last flag triggers a build (5.9), which publishes it, including whatever else that editor changed in the draft.
+- Because the pending publish is persisted, an interrupted run (Stop, crash, timeout) leaves the publish pending, and the next build of the group completes it.
 - More modes (structure-only, mirror without translation) may come later.
 - Sync, re-map and the website build run inside the same background task (5.9).
 
@@ -229,9 +242,11 @@ Builds run in a background task, per **menu group** (a root menu and all its cop
 
 Triggers (all go through the trigger below):
 - menu published, unpublished or deleted (not task-originated publishes, see below)
-- target-type events (5.5), for every menu whose `NavigationMenuState.watchIds` contains any id from `idsForEvent` (one query)
+- target-type events (5.5), for every menu whose `editorWatchIds` or `systemWatchIds` contains any id from `idsForEvent` (two queries)
 - manual "Rebuild" and "Sync now" in the admin
-- editor save of a `publishWhenTranslated` copy that has `pendingPublish` and no translation flags left
+- editor save of a `publishWhenTranslated` copy with a pending publish and no translation flags left
+- clone of a copy, switching a copy to a publishing mode, root delete (5.2, 5.7)
+- for every trigger the handler names the group(s) to build; for target-type events, the groups of all matching menus
 
 Requests never write build records; only the task does.
 
@@ -239,31 +254,32 @@ Group coordination uses two records per group (ids derived from the group id), s
 
 `NavigationMenuGroupRequest` — written by triggers only:
 - `requestId` (text) — fresh random value on every trigger
-- `syncRequested` (text, list) — copy ids whose manual "Sync now" is pending (the task removes handled ids)
+- `syncRequestedAt` (JSON map copy id → timestamp) — latest "Sync now" request per copy; never cleared by the task
 
 `NavigationMenuGroupOwner` — written by a trigger only when taking ownership, otherwise by the owning task and by Stop:
 - `ownerToken` (text, optional) — random token of the run that owns the group
 - `buildTaskId` (text, optional) — background task id of that run; for status display and Stop only
 - `heartbeatAt` (datetime, optional)
+- `syncHandledAt` (JSON map copy id → timestamp) — request timestamp the task last handled per copy. A "Sync now" is pending while `syncRequestedAt[copy]` is newer than `syncHandledAt[copy]`.
 
-Owner is **alive** when `ownerToken` is set, `heartbeatAt` is newer than the staleness timeout, and either `buildTaskId` is still empty (task being triggered) or it resolves to a pending or running task (through `GetTaskUseCase`, exported at `webiny/api/tasks`; `navigation-menus` depends on `@webiny/background-tasks`, as `webhooks` does). A missing task (`TaskNotFoundError`), or a failed, aborted or finished one, counts as dead.
+Owner is **alive** when `ownerToken` is set, `heartbeatAt` is newer than the staleness timeout, and either `buildTaskId` is still empty (task being triggered) or it resolves to a pending or running task (through `GetTaskUseCase`, exported at `webiny/api/tasks`; `navigation-menus` depends on `@webiny/background-tasks`, as `webhooks` does). A missing task (`TaskNotFoundError`; not exported from `webiny/api/tasks` today, only from `packages/background-tasks/src/api/index.ts`, so an export is needed), or a failed, aborted or finished one, counts as dead.
 
 Trigger (in the request):
-1. Write a fresh `requestId` (and, for "Sync now", add the copy id to `syncRequested`).
+1. Write a fresh `requestId` (and, for "Sync now", set `syncRequestedAt[copy] = now`).
 2. Read the owner record. If alive, stop.
 3. Otherwise take ownership: write a new `ownerToken` with `heartbeatAt = now` and empty `buildTaskId`; trigger the task with the token as input (the task id is only known after triggering, `packages/background-tasks/src/api/features/TaskService/BackgroundTaskService.ts`); re-read the owner record and write `buildTaskId` only if `ownerToken` is still this token. If triggering fails, clear the token.
 
 Task:
 1. Read the owner record. If `ownerToken` is not its token, stop without writing. Write `heartbeatAt = now`. Remember the current `requestId`.
 2. For every menu in the group:
-   - sync where needed: copies in `draft`, `publish`, `publishWhenTranslated` whose source has a published revision newer than `lastSyncedSourceRevision`; `manual` copies listed in `syncRequested`. Update `lastSyncedSourceRevision` even when nothing changed.
+   - sync where needed: copies in `draft`, `publish`, `publishWhenTranslated` whose source has a published revision newer than `lastSyncedSourceRevision`; `manual` copies with a pending "Sync now" (sync includes re-map). Update `lastSyncedSourceRevision` even when nothing changed; record handled "Sync now" timestamps in `syncHandledAt`.
    - re-map copies (5.7).
-   - publish copies per their mode when `pendingPublish` is set (`publishWhenTranslated` only without flags).
+   - publish copies per their mode when a publish is pending (`publishWhenTranslated` only without flags).
    - resolve targets (one `resolve` call per target type per menu) and write the `NavigationMenuBuild` from the published revision.
-   - update `watchIds`.
+   - update `systemWatchIds`.
    - Before each write: re-read the owner record, stop without writing if `ownerToken` is not its token. After each menu: write `heartbeatAt = now`.
-3. Delete builds of the group (`groupId`) whose menu is no longer published or no longer exists.
-4. Finish, ownership-checked: re-read the owner record; if not owner, stop without writing. If `requestId` changed since the run started, go back to step 2 with the new value. Otherwise clear `ownerToken` and `buildTaskId`, and remove handled `syncRequested` ids.
+3. Delete builds whose menu is no longer published or no longer exists, matched by `menuId` for the group's menus and by `groupId` (so builds left under an old group id after a root delete are found too).
+4. Finish, ownership-checked: re-read the owner record; if not owner, stop without writing. If `requestId` changed since the run started, go back to step 2 with the new value. Otherwise clear `ownerToken` and `buildTaskId`.
 5. After clearing, re-read the request record once more: if `requestId` changed and nobody owns the group, run the trigger itself (self-retrigger). The remaining window is accepted (best effort).
 
 Self-trigger loop: publishes made by the task must not trigger a build. The publish handler skips menus published by the build task (marked through the publish call's context; exact mechanism is the builder's call). The running task already includes them.
