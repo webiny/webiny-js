@@ -17,7 +17,7 @@ Benchmark: the Siemens mega-menu (top bar → category column → panel with "Fe
 Goals:
 - Editors build menus in the admin with a drag-and-drop tree, nest freely, and publish when ready (brief stories #2, #3).
 - The navigation core knows only two node types (group, external link). Every other kind of node is an extension registered by an app: Website Builder adds pages, CMS adds entries and models, any other app can add its own.
-- Node types can generate nodes from a query (one level), so editors do not pick records one by one: a CMS model node lists entries by `where` / `sort` / `limit`, a page list node lists Website Builder pages by rule. Generated nodes appear as children of the list node or in line at its level.
+- Node types can generate nodes from a query (one level), so editors do not pick records one by one: a CMS entry list node lists entries by `where` / `sort` / `limit`, a page list node lists Website Builder pages by rule. Generated nodes appear as children of the list node or in line at its level.
 - Developers add custom per-node fields through a small, self-explanatory code API (story #4).
 - URLs are built from settings (base URL, URL templates) with a global → language → menu → node cascade.
 - Developers fetch a published menu through GraphQL and the SDK (story #5).
@@ -68,7 +68,7 @@ Also considered for URLs: per-node editor patterns vs. code-defined routes vs. s
 
 - **Menu**: one navigation tree with an optional language. Its slug belongs to its menu group.
 - **Node**: one element of the tree. Every node has a **node type**.
-- **Node type**: what a node is and how it resolves (group, external, wbPage, cmsEntry, cmsModel, ...). Registered by apps (5.5).
+- **Node type**: what a node is and how it resolves (group, external, wbPage, wbPageList, cmsEntry, cmsModel, cmsEntryList, ...). Registered by apps (5.5).
 - **Node fields**: project-defined metadata on every node (icon, description, section, ...). Registered by projects in code (5.4).
 - **Generated node**: a child produced at build time by a node type's `expand` (5.5). Exists only in the build output.
 - **Settings**: base URL, URL templates and other node-type settings, cascading global → language → menu → node (5.8).
@@ -191,7 +191,7 @@ A node whose type is no longer registered keeps its data, shows as "unknown node
 
 Placement: a node that expands has `expandPlacement`. `children` (default): generated nodes become the node's children. `inline`: generated nodes take the node's place at its own level, in order, and the node itself is not emitted (so it needs no title or URL). Either way the node has no manual children.
 
-Live vs. URL: a node that is **not live** (target gone) is dropped with its subtree. A node that is live but has **no URL** (template unset or empty value) is kept as a label (`url: null`) if it has live children, otherwise dropped; it is flagged "URL could not be built" either way. So a `cmsModel` node that only expands, with no model landing page, still shows its generated children.
+Live vs. URL: a node that is **not live** (target gone) is dropped with its subtree. A node that is live but has **no URL** (template unset or empty value) is kept as a label (`url: null`) if it has live children, otherwise dropped; it is flagged "URL could not be built" either way.
 
 Exempt from flags: a node with `expandPlacement: "inline"` is never emitted, so it gets neither `needsTranslation` for a missing title nor "URL could not be built"; a `wbPageList` in `children` placement is a label by design and is not flagged for having no URL.
 
@@ -200,7 +200,8 @@ Exempt from flags: a node with `expandPlacement: "inline"` is never emitted, so 
 ```ts
 interface MenuNode {
     id: string;                          // unique within the menu
-    type: string;                        // "group" | "external" | "wbPage" | "cmsEntry" | "cmsModel" | ...
+    type: string;                        // "group" | "external" | "wbPage" | "wbPageList" | "cmsEntry" | "cmsModel" | "cmsEntryList" | ...
+    hidden?: boolean;                    // "Visible" switch off: the build leaves out the node and its subtree; default visible
     title?: string;                      // required for types with titleRequired; else optional with fallback
     openIn?: "self" | "blank";           // for nodes with a URL
     data: Record<string, unknown>;       // validated by the node type's schema
@@ -209,6 +210,8 @@ interface MenuNode {
     expandPlacement?: "children" | "inline"; // for nodes that expand; default "children"
     children: MenuNode[];                // must be empty when the type generates nodes for this node
     sourceNodeId?: string;               // node id in the source menu (language copies)
+    changedBySync?: boolean;             // copies: set by sync on nodes it added, moved, re-targeted or re-flagged; cleared on editor edit or "Mark as reviewed"
+    sourceTitleBefore?: string;          // copies: the source title before its last change, kept while needsTranslation is set (shows "was …")
     sourceTextHash?: string;             // copies: hash of the source node's title + translatable fields at the last clone/sync
     movedBySync?: boolean;               // copy-only node moved up by sync (5.9); cleared on editor edit or "Mark as reviewed"
     excludedFromSync?: boolean;          // tombstone: copy deleted this source node; hidden, skipped by build, never re-added
@@ -247,13 +250,17 @@ Structural validation (zod, ours): unique ids, valid `data` for known types, tit
 - `resolve`: published entries by ids, batched per model, without authorization (same reasoning as pages). URL from the entry URL template (below).
 - Watch ids: `cms:entry:<entryId>`, `cms:modelDef:<modelId>`.
 
-**CMS — `cmsModel`**:
-- `data: { modelId, expand?: { where?, sort?, limit } }`. `where` and `sort` use the CMS's own list format (the one its API uses, e.g. `{ category: "energy", price_gte: 10 }`, nested AND / OR included), mapped by the existing `CmsWhereMapper` / `CmsSortMapper` (`features/whereMapper`, `features/sortMapper`). Title optional; fallback is the model name.
+**CMS — `cmsModel`** (a link to a model's landing page):
+- `data: { modelId }`. Title optional; fallback is the model name.
 - `resolve`: URL from the model URL template.
-- `expand` (when `data.expand` is set): lists the model's published entries matching `where`, sorted, capped at `limit` (editor-set, default 10, code-level maximum 100; the same default and maximum apply to `wbPageList`). Each generated node: title from the title field, URL from the entry URL template.
+- Watch ids: `cms:modelDef:<modelId>`.
+
+**CMS — `cmsEntryList`** (entries by query instead of one by one):
+- `data: { modelId, where?, sort?, limit }`. `where` and `sort` use the CMS's own list format (the one its API uses, e.g. `{ category: "energy", price_gte: 10 }`, nested AND / OR included, which also covers the admin's "all / any of these conditions"), mapped by the existing `CmsWhereMapper` / `CmsSortMapper` (`features/whereMapper`, `features/sortMapper`).
+- `expand`: lists the model's published entries matching `where`, sorted, capped at `limit` (editor-set, default 10, code-level maximum 100; the same default and maximum apply to `wbPageList`). Each generated node is a `cmsEntry` node: title from the title field, URL from the entry URL template. A generated node whose URL cannot be built is left out and counted on the list node's flag ("URL not built · n").
+- The list node itself has no target: with `expandPlacement: "children"` it is a label (title required, `url: null`); with `"inline"` it is not emitted at all.
 - `describe({ modelId })`: filterable fields with operators, sortable fields, maximum limit. `validate`: `where` / `sort` against the model. Both are new code: the mappers only move field keys under `values` and validate nothing. `validate` must reject system keys (`published`, `latest`, `wbyDeleted` and the like) anywhere in `where`, and allows `location` only as an exact `location.folderId` (the folder filter, exposed by `describe`; this folder only, no subfolders), nested `AND` / `OR` included, because the published filter is applied at the top level only and the read runs without authorization.
-- With `expandPlacement: "inline"` the model node itself is not emitted (no model link), only its entries.
-- Watch ids: `cms:modelDef:<modelId>`; with `expand` also `cms:model:<modelId>` (any entry change in the model rebuilds menus that expand it).
+- Watch ids: `cms:modelDef:<modelId>` and `cms:model:<modelId>` (any entry change in the model rebuilds menus that list it).
 
 **CMS — shared:**
 - Entry events (each maps to `cms:entry:<entryId>` and `cms:model:<modelId>`):
@@ -319,10 +326,15 @@ node override  →  menu settings  →  language settings  →  global settings
 - Sync (source → copy):
   - Structure, node `data` (mapped to the copy's language), `openIn`, `expandPlacement` and non-translatable node fields are copied from the source.
   - `title`, translatable node fields and `overrides` are kept from the copy.
-  - Source text changes: each copy node stores `sourceTextHash`. When the source node's title or translatable fields change, the copy keeps its translation but gets `needsTranslation` again, so `publishWhenTranslated` waits for a re-translation.
+  - Source text changes: each copy node stores `sourceTextHash`. When the source node's title or translatable fields change, the copy keeps its translation but gets `needsTranslation` again, so `publishWhenTranslated` waits for a re-translation. The source title before the change is kept in `sourceTitleBefore` so the admin can show "was …"; nodes sync touched get `changedBySync` (the "Changed by sync" filter).
   - Copy-only nodes are kept. If their parent disappears from the source, or becomes an expanding node, they move up to the nearest surviving ancestor (or the root level) and are flagged "moved by sync". Never dropped.
   - Nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; the tombstone covers the whole subtree, so new source children under it are not added either. The admin lists a copy's tombstones with "Restore from source", which removes the tombstone (an editor save) and requests a forced sync (below), so the node comes back in the copy's draft on the next build (and goes live per the copy's mode).
   - New source nodes arrive with the source's title and `needsTranslation`.
+- Changing a node's type: allowed in the editor. The node keeps its id, title, `openIn`, node fields and, where the new type allows them, its children; `data` and `overrides` are reset unless the new type can take them over (`cmsModel` ↔ `cmsEntryList` keep `modelId`). The admin says what will be lost before the change. Not available for unknown types.
+- `hidden` is copied from the source by sync, like structure.
+- Admin read endpoints for copies (computed on demand, nothing stored):
+  - "what changed in the original since the last sync": added, moved, renamed, re-linked and removed nodes, from the source's published tree against the copy, matched by origin id;
+  - clone preflight for a root and a language: how many nodes have an equivalent target in that language and how many will be flagged `missingTranslation` (a dry run of `mapToLanguage`).
 - "Mark as translated" (per node and in bulk) clears `needsTranslation` without other changes, for nodes whose fallback title or override is already right. It is an editor save.
 - Re-map: every build, for each copy not in `manual` mode, nodes with `missingTranslation` or a dead target are mapped again through `mapToLanguage` from their root data. Found: data replaced, flag cleared. Not found: a flagged node stays as is; a node whose translated target died stays dead (dropped by the build, does not block `publishWhenTranslated`). For `manual` copies, re-map runs as part of "Sync now".
 - Sync, re-map and adopt write into the latest revision if it is an unlocked draft, otherwise into a new revision from it. Sync and re-map write only when something changed. Every write sets a new `systemStamp`.
@@ -362,7 +374,7 @@ interface ResolvedNode {
 ```
 
 - `extensions` is typed in GraphQL (generated type; omitted when no node fields are registered). Field changes on deploy: the read resolver maps stored values onto current fields (unknown dropped, missing `null`); the build never fails on extension values.
-- Build rules: not-live nodes and unknown types are removed with their subtree; URL-less nodes follow 5.5 (label if live children, else removed); groups left without live children are removed.
+- Build rules: hidden nodes, not-live nodes and unknown types are removed with their subtree; URL-less nodes follow 5.5 (label if live children, else removed); groups left without live children are removed.
 
 ### 5.11 Build pipeline and one build per group
 
@@ -434,6 +446,7 @@ Load note: `cms:model:<id>` watches mean any entry change in an expanded model r
 - Own section in the admin navigation, inside the admin layout.
 - Menu list (title, slug, language, status, build state; menus grouped by menu group).
 - Menu editor: drag-and-drop tree, node form (type-specific data form, title with inherited fallback, open-in, overrides, node fields), menu settings, revisions, Save / Publish, build status, Rebuild / Stop, language copies (clone, sync mode, "Sync now", flags).
+- List preview endpoint: for a list node's current (unsaved) `data` it runs `validate` and the query and returns the first generated nodes with their URL or the reason a URL could not be built, plus the total number of matches (a count next to the limit: "12 of 17 matching").
 - Generated nodes shown as a read-only preview under (or, for in-line placement, at the level of) their list node. Query form per node type: a condition builder for flat conditions plus a raw mode for complex ones, both checked by `validate`.
 - Settings screen: global and per-language settings, with app-contributed sections (e.g. CMS URL templates per model), showing inherited values.
 - Visual design: from the designer (brief: `docs/.bruno/specs/2026-12-02-navigation-menus-ui-design-brief.md`).
