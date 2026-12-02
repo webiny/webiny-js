@@ -14,7 +14,9 @@ const SCOPE = "sidebar";
 const BaseSidebar = makeDecoratable("SidebarScopedLayout", () => {
     return (
         <div
-            className={"w-[var(--wb-spacing-sidebar)] flex-none relative"}
+            // The panel's full height: the sidebar layout fills it (`h-full`), also when its content
+            // is shorter than the window, so the sidebar's background runs to the bottom.
+            className={"w-[var(--wb-spacing-sidebar)] h-full flex-none relative"}
             data-role={"wb-object-panel-anchor"}
         >
             <Layout />
