@@ -160,13 +160,13 @@ This document provides the correct import paths and type definitions for commonl
 
 - **Import:** `import { CreateMultiPartUploadUseCase } from "@webiny/api-file-manager/features/upload/CreateMultiPartUpload/index.js"`
 - **Interface Type:** See `packages/api-file-manager/src/features/upload/CreateMultiPartUpload/abstractions.ts`
-- **Usage:** DI abstraction for initiating multipart uploads. `execute({ file, numberOfParts })` returns `{ file, uploadId, parts }`. S3 implementation uses S3 multipart API; server implementation creates local part directories with HMAC-signed URLs.
+- **Usage:** DI abstraction for initiating multipart uploads. `execute({ file, numberOfParts })` returns `{ file, uploadId, parts }`. The S3 implementation uses the S3 multipart API.
 
 ### CompleteMultiPartUploadUseCase (File Manager)
 
 - **Import:** `import { CompleteMultiPartUploadUseCase } from "@webiny/api-file-manager/features/upload/CompleteMultiPartUpload/index.js"`
 - **Interface Type:** See `packages/api-file-manager/src/features/upload/CompleteMultiPartUpload/abstractions.ts`
-- **Usage:** DI abstraction for completing multipart uploads. `execute({ fileKey, uploadId })` returns `void`. S3 implementation uses S3 `CompleteMultipartUploadCommand`; server implementation reassembles parts from local disk.
+- **Usage:** DI abstraction for completing multipart uploads. `execute({ fileKey, uploadId })` returns `void`. The S3 implementation uses S3 `CompleteMultipartUploadCommand`.
 
 ### FmUploadGraphQLSchema (File Manager)
 
