@@ -85,10 +85,11 @@ Revisioned content is kept apart from system state: published revisions are lock
 - `settings` (text, `.compress()`, optional) — partial menu-level settings (5.8), validated by zod
 - `systemStamp` (text, optional, hidden from editors) — random value written by the build task whenever it writes this revision (sync, re-map, adopt; 5.9). Editor saves leave it unchanged (CMS update merges input over the original values and skips undefined fields, `UpdateEntryDataFactory.ts`; the save input must omit it); a new revision copies it from its origin (`CreateEntryRevisionFromDataFactory.ts`). Stale-form guard: every editor save, create-revision and publish sends the `systemStamp` it loaded, and `navigation-menus` rejects the action when the menu's **latest** revision's stamp differs ("this menu was updated by sync, reload"). Best effort (check-then-write). Revision versions cannot serve this purpose: they are reused after a revision delete and publish accepts any revision.
 
-`NavigationMenuGroup` — one record per menu group (id = group id = the root's entry id; a detached copy's group id is its own entry id), no revisions. Written by editor requests only (create root, change slug, Detach):
+`NavigationMenuGroup` — one record per menu group (id = group id = the root's entry id; a detached copy's group id is its own entry id), no revisions. Written by editor requests only (create root, change slug before first publish, first publish, Detach):
 - `groupId`, `rootMenuId` (empty once the root is deleted)
 - `slug` (text, required, URL-safe pattern like webhooks) — the slug the website asks for; shared by the root and all its copies. **Unique per tenant** across all groups (checked on group create, slug change and Detach; best effort). Within a group each language appears at most once (checked on clone). Together this makes every (slug, language) pair unique.
-- Not revisioned on purpose (confirmed): the slug is the menu identifier website code uses to fetch the menu (`main`, `footer`), not content. Not to be confused with `{entry.values.slug}` in URL templates. A slug change triggers the group and applies to every menu in the group on that build, without a menu publish.
+- Not revisioned on purpose (confirmed): the slug is the menu identifier website code uses to fetch the menu (`main`, `footer`), not content. Not to be confused with `{entry.values.slug}` in URL templates.
+- **Locked after the first publish** of any menu in the group (`slugLocked`, set by the publish request). Before that it can be edited; after that, never, so website code never breaks from a rename. To get a different identifier, the editor duplicates the menu as a new root with a new slug ("Duplicate as new menu").
 - Deleted when its last menu is deleted.
 
 `NavigationMenuSettings` — one record per menu (id derived from the menu entry id), no revisions. Written by requests only:
@@ -286,7 +287,7 @@ node override  →  menu settings  →  language settings  →  global settings
   - The task creates sync state (`lastSyncedSourceHash` = `clonedSourceHash`) and adopts: in a publishing mode it writes a `systemStamp` (same write rule and order as sync) and records it, so the copy publishes per its mode without a manual first publish. Under the default `publishWhenTranslated` a fresh clone stays offline until translated; under `publish` it goes live at once with source-language text (intended).
 - An editor unpublishing a copy in a publishing mode, or publishing a revision that is not its latest (rollback), switches the copy to `draft` mode in the same request. The admin says so.
 - Switching to `publish` / `publishWhenTranslated` sets `adoptRequestedAt` and triggers a build; the task adopts the latest revision. If it is locked (after unpublish or rollback), adopting creates a new revision, so switching back republishes at once (intended).
-- The slug lives on `NavigationMenuGroup` (5.3), not on menus: root and copies always share it, orphans keep it, and a slug change reaches every language on the next build regardless of sync modes.
+- The slug lives on `NavigationMenuGroup` (5.3), not on menus: root and copies always share it, orphans keep it, and it is locked after the group's first publish.
 - Clone rejects a language that already exists in the group.
 - Sync (source → copy):
   - Structure, node `data` (mapped to the copy's language), `openIn` and non-translatable node fields are copied from the source.
@@ -346,7 +347,7 @@ Triggers (all go through the trigger below; each names the group(s) to build):
 - node type events (5.5), for every menu whose `editorWatchIds` or `systemWatchIds` contains a touched id
 - `NavigationSettings` saved: a "rebuild all" dispatcher task, coordinated like a group under the reserved key `__all__` (same request/owner records), pages through all `NavigationMenuGroup` records (orphaned groups included) and runs the group trigger for each. A rerun restarts from the first page; a crash mid-way is retried by the next settings save or by "Rebuild all" in the settings screen (best effort, like everything else here). No storage calls in a loop inside the request.
 - manual "Rebuild" and "Sync now"
-- group slug change; Detach (both groups)
+- Detach (both groups)
 - editor save of a `publishWhenTranslated` copy with a pending publish and no flags left
 - clone, switch to a publishing mode, root delete, editor unpublish or rollback of a copy (5.3, 5.9)
 
