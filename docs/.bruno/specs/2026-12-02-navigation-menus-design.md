@@ -215,17 +215,32 @@ Triggers (all go through the same keyed trigger):
 
 Task: for every menu in the group, run sync where needed (auto copies get published), resolve targets through each type's `resolve` (one call per target type per menu), write `NavigationMenuBuild`.
 
-New `background-tasks` feature: **unique key per task run**.
-- Triggering accepts an optional `uniqueKey` (e.g. `navigation-menus:build:<groupId>`).
-- On trigger, a lock record is created whose id is derived from the key.
-- **Atomicity is not free.** CMS create with a caller-supplied id is check-then-write and storage overwrites an existing record (`packages/api-headless-cms/src/features/contentEntry/CreateEntry/CreateEntryUseCase.ts`, `isTakenEntryId`); the check is also skipped for private models and without authorization, and tasks always run without authorization (`packages/background-tasks/src/api/runner/TaskManager.ts`). No storage package uses conditional writes today. Approach: OPEN (see section 7).
-- If a lock exists and its task is pending or running: no new task; set `rerunRequested` on the lock.
-- When the task finishes: if `rerunRequested`, clear it and run again; otherwise delete the lock.
-- A lock whose task failed or exceeded its timeout is taken over by the next trigger.
-- Query "is a task with key X pending or running" — drives the admin "Building…" indicator.
-- Task records and logs keep working as today; only the lock carries the key.
+**One build per group: task-id ownership.** No changes to `background-tasks` and no conditional writes are needed. (CMS create with a caller-supplied id is check-then-write and overwrites, `CreateEntryUseCase.ts` `isTakenEntryId`, and no storage package has conditional writes, so an insert-based lock would not be atomic.)
 
-Result: rapid saves coalesce into one or two builds, never parallel, and the final build always reflects the latest published state. Editors are never blocked.
+`NavigationMenuGroupState` — private model, no revisions, no publishing, one record per menu group (id derived from the group id):
+- `buildTaskId` (text, optional) — the task that owns the current build
+- `rerunRequested` (boolean)
+
+Kept separate from `NavigationMenu` because menus are revisioned: lock updates there would create revisions.
+
+Trigger:
+- Read the group state. If `buildTaskId` points to a task that is pending or running: set `rerunRequested = true`, stop.
+- Otherwise: start a build task, write its id into `buildTaskId`.
+
+Task ownership check:
+- At start, and before writing each menu (sync result, auto-publish, build record), the task re-reads `buildTaskId`. If it is not its own id, the task stops immediately without writing.
+- Two simultaneous triggers may both start a task, but last write wins on `buildTaskId`, so only one task owns it; the other quits before writing anything.
+
+Finish:
+- If `rerunRequested`: clear it and run the build again in the same task (it still owns `buildTaskId`).
+- Otherwise: clear `buildTaskId`.
+
+Stop and recovery:
+- Admin shows "Building…" while `buildTaskId` is set and its task is pending or running, with a Stop button. Stop aborts the task through the existing background-task abort and clears `buildTaskId`.
+- "Rebuild" goes through the normal trigger.
+- A `buildTaskId` whose task has failed, been aborted or finished without clearing it is treated as free by the next trigger.
+
+Result: rapid saves coalesce into one or two builds, never writing in parallel, and the final build always reflects the latest published state. Editors are never blocked.
 
 ### 5.10 Admin
 
@@ -241,11 +256,9 @@ Result: rapid saves coalesce into one or two builds, never parallel, and the fin
 - How item field definitions reach the admin.
 - Max tree depth constant, zod schema details.
 - Admin component structure, within the designer's output.
-- Stale-lock timeout value.
 - How CMS validators and `formModel` are run against field definitions not attached to a real model (technical risk; spike early).
 - Feature flag: a new flag means editing `@webiny/project` (`packages/project/src/components/FeatureFlag.tsx`).
 
 ## 7. Open
 
 - Sync vs. the copy's drafts: which revision sync writes to, and what auto-publish does when the copy has an unpublished draft.
-- Background-task lock atomicity (5.9).
