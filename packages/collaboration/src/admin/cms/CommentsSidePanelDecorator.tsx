@@ -8,6 +8,7 @@ import { CommentsPanel } from "~/admin/presentation/comments/components/Comments
 import { CommentMarkersProvider } from "~/admin/cms/CommentMarkersContext.js";
 import { collectItemLocators } from "~/admin/cms/listItemLocators.js";
 import { buildLocatorLabel } from "~/admin/cms/fieldLabels.js";
+import { areCommentsEnabled } from "~/admin/cms/areCommentsEnabled.js";
 import { cmsContentId, COLLAB_THREAD_PARAM, COLLAB_FIELD_PARAM } from "~/admin/constants.js";
 
 export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorator(Original => {
@@ -19,7 +20,8 @@ export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorato
 
         const vm = formPresenter.vm;
         const entryId = vm.entry?.entryId;
-        const modelId = vm.model?.modelId;
+        // A system model's entries get no comments, so treat its form like a new entry.
+        const modelId = vm.model && areCommentsEnabled(vm.model) ? vm.model.modelId : undefined;
         const contentId =
             !vm.isNewEntry && entryId && modelId ? cmsContentId(modelId, entryId) : null;
 
