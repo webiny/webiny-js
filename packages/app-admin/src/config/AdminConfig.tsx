@@ -15,6 +15,7 @@ import type { PermissionRendererConfig } from "../permissions/types.js";
 import { LexicalTheme } from "./AdminConfig/LexicalTheme.js";
 import { Title } from "./AdminConfig/Title.js";
 import { Logo } from "./AdminConfig/Logo.js";
+import { isDefaultSquareLogo } from "~/base/Base/Tenant/defaultLogo.js";
 import { Dialog } from "./AdminConfig/Dialog.js";
 import type { DialogConfig } from "./AdminConfig/Dialog.js";
 import { Drawer } from "./AdminConfig/Drawer.js";
@@ -84,7 +85,11 @@ export const useAdminConfig = () => {
         title: baseConfig.title,
         logo: {
             squareLogo: baseConfig.squareLogo,
-            horizontalLogo: baseConfig.horizontalLogo
+            horizontalLogo: baseConfig.horizontalLogo,
+            /**
+             * The logo is Webiny's own: nothing set one with `AdminConfig.Logo`.
+             */
+            isDefault: isDefaultSquareLogo(baseConfig.squareLogo)
         },
         widgets: baseConfig.widgets ?? [],
         breadcrumbs: baseConfig.breadcrumbs ?? [],
