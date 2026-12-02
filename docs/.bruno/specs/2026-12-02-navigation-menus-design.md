@@ -65,11 +65,11 @@ Also considered for link resolution: resolving page links on every website read 
 - `slug` (text, required, URL-safe pattern like webhooks). Unique per tenant + language. Language copies share the source's slug, so the website switches language by passing a different `language` with the same slug.
 - `language` (text, optional) — follows Website Builder, where page language is optional. Empty means "no language" (single-language projects).
 - `source` (text, optional) — entry id of the menu this one was cloned from. Always the group root: cloning a copy clones its root instead (no clone-of-clone chains).
-- `syncMode` (text, optional) — `auto` | `manual`; only meaningful with `source`
+- `syncMode` (text, optional) — `manual` | `draft` | `publish` | `publishWhenTranslated` (default for new copies); only meaningful with `source`
 - `lastSyncedSourceRevision` (text, optional) — source revision id the copy was last synced from; drives "source has changes" for `manual` copies
 - `tree` (text, `.compress()`) — JSON of the item tree, validated by zod on every write
 
-Menu group: a root menu plus every menu whose `source` is that root, `auto` and `manual` alike. Group id = root entry id.
+Menu group: a root menu plus every menu whose `source` is that root, whatever its `syncMode`. Group id = root entry id.
 
 Deletes:
 - Deleting a copy deletes its build record.
@@ -173,8 +173,13 @@ export default NavigationMenuItemExtension.createImplementation({
   - Kept from copy: `title` and translatable extension fields.
   - Items only in the copy are kept. Source items the copy deleted are marked `excludedFromSync` and not re-added.
   - New source items arrive with the source's title and a "needs translation" flag in the admin.
-- `auto`: runs when the source is published, and the copy is **published automatically** as part of it.
-- `manual`: admin shows "source has changes" and a "Sync now" button.
+- Sync always writes into the copy's latest revision (its draft; a new draft revision if the latest is published), never into a published revision.
+- Sync modes (per copy). All automatic modes run when the source is published, never on source save:
+  - `manual`: nothing automatic. Admin shows "source has changes" and a "Sync now" button; "Sync now" syncs into the draft and does not publish.
+  - `draft`: sync into the draft; the copy is never published automatically.
+  - `publish`: sync, then publish the copy together with the source. The whole draft is published, including unpublished edits a copy editor made (`publish` means the copy has no publish timing of its own; editors who need that use `draft` or `manual`). Never-published copies are published too.
+  - `publishWhenTranslated` (default for new copies): like `publish`, but only when the copy has no items flagged `needsTranslation` (and no missing-translation items). Otherwise behaves like `draft`; the copy is published by the first build after the last flag is cleared (saving the copy with its last flag cleared triggers a build, 5.9).
+- More modes (structure-only, mirror without translation) may come later.
 - Sync and the website build run inside the same background task (5.9).
 
 ### 5.8 Website API
@@ -201,7 +206,7 @@ interface ResolvedMenuItem {
 ```
 
 - `extensions` is typed in GraphQL: a type generated from the registered item fields. With no fields registered the `extensions` field is omitted (GraphQL forbids empty object types).
-- Field changes on deploy: stored builds are not rebuilt. The read resolver maps stored `extensions` onto the current fields: unknown keys are dropped, missing keys return `null`. Extension validation runs only on editor writes; the build and sync task never fail on extension values, so a newly required field cannot break auto-sync.
+- Field changes on deploy: stored builds are not rebuilt. The read resolver maps stored `extensions` onto the current fields: unknown keys are dropped, missing keys return `null`. Extension validation runs only on editor writes; the build and sync task never fail on extension values, so a newly required field cannot break sync.
 - Build rules: dead targets (page not published / deleted / unknown type) are removed with their subtree; group labels left without live children are removed.
 
 ### 5.9 Build pipeline and one build per group
@@ -214,6 +219,7 @@ Triggers (all go through the trigger below):
 - menu published, unpublished or deleted
 - Website Builder page events registered by `wbPage`, for every build whose `targetIds` contains the page entry id or its root page id (one query; see "targetIds" below)
 - manual "Rebuild" and "Sync now" in the admin
+- save of a `publishWhenTranslated` copy whose draft is synced but unpublished and now has no translation flags left
 
 Requests never write build records themselves; they only trigger. Only the task writes builds.
 
@@ -231,11 +237,11 @@ Trigger (in the request):
 
 Task:
 1. Read state. If `ownerToken` is not its token, stop without writing. Remember the `requestId` it starts from.
-2. For every menu in the group: run sync where needed (auto copies; manual copies listed in `syncRequested`), publish auto copies only when sync actually changed them, resolve targets (one `resolve` call per target type per menu), write the `NavigationMenuBuild`. Delete builds of menus in the group that are no longer published or no longer exist (reconciles unpublish and delete). Before each write: re-read state, stop without writing if `ownerToken` is not its token; after each menu: update `heartbeatAt`.
+2. For every menu in the group: run sync where needed (copies in `draft`, `publish`, `publishWhenTranslated` mode when their source was published since `lastSyncedSourceRevision`; `manual` copies listed in `syncRequested`), publish copies per their mode only when sync actually changed them or a `publishWhenTranslated` copy just became fully translated, resolve targets (one `resolve` call per target type per menu), write the `NavigationMenuBuild`. Delete builds of menus in the group that are no longer published or no longer exist (reconciles unpublish and delete). Before each write: re-read state, stop without writing if `ownerToken` is not its token; after each menu: update `heartbeatAt`.
 3. Finish, ownership-checked: re-read state. If not owner, stop without writing. If `requestId` changed since the run started, start over from step 1's "remember" with the new value. Otherwise clear `ownerToken`, `buildTaskId` and the handled `syncRequested` entries.
 4. After clearing, re-read once more: if `requestId` changed in between and nobody owns the group, run the trigger itself (self-retrigger). This closes most of the "trigger landed during finish" window; the remainder is accepted (best effort).
 
-Self-trigger loop: publishes made by the task (auto copies) must not trigger a build. The publish handler skips menus published by the build task (marked through the publish call's context; exact mechanism is the builder's call). The running task already includes them.
+Self-trigger loop: publishes made by the task (copies) must not trigger a build. The publish handler skips menus published by the build task (marked through the publish call's context; exact mechanism is the builder's call). The running task already includes them.
 
 Stop and recovery:
 - Admin shows "Building…" while the group has a live owner, with a Stop button.
@@ -269,4 +275,5 @@ Result: rapid saves coalesce into one or two builds, overlap is rare and harmles
 
 ## 7. Open
 
-- Sync vs. the copy's drafts: which revision sync writes to, and what auto-publish does when the copy has an unpublished draft.
+Nothing open. Resolved: sync writes into the copy's draft; publishing behaviour is per copy through `syncMode` (5.7).
+
