@@ -185,7 +185,9 @@ Admin side: label, icon, node form for `data` (picker etc.), and the forms for i
 
 Core types:
 - `group` — no link, only children. `data: {}`. Title required.
-- `external` — `data: { url }`. Title required. The URL is used as entered (5.8 URL rule).
+- `external` — `data: { url }`. Title required. The URL is used as entered (5.8 URL rule), within the safe-URL rule below.
+
+Safe URLs (security): a menu URL ends up in an `href` on the website, so a stored `javascript:` URL would be stored XSS. Every URL a node carries or resolves to must, after trimming, contain no control characters and be one of: an absolute `http:`, `https:`, `mailto:` or `tel:` URL; a protocol-relative `//host/...` URL; or a relative reference starting with `/`, `#` or `?`. Anything else (any other scheme, such as `javascript:`, `data:`, `vbscript:`; a bare `word:` prefix) is rejected: `external` rejects it on save through its `dataSchema`, and the build applies the same check to every resolved and generated URL (a failing URL counts as "URL could not be built"). One shared function implements the rule.
 
 A node whose type is no longer registered keeps its data, shows as "unknown node type" in the admin, and is dropped from the build with its subtree.
 
