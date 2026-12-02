@@ -4,11 +4,9 @@ import { isPublishingEnabled } from "@webiny/api-headless-cms/exports/api/cms/mo
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NavigationMenuTransformersFeature } from "~/api/features/Transformers/feature.js";
-import {
-    NavigationMenuTransformer,
-    NavigationMenuGroupTransformer,
-    NavigationMenuSettingsTransformer
-} from "~/api/features/Transformers/abstractions.js";
+import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
+import { NavigationMenuGroupTransformer } from "~/api/features/Transformers/NavigationMenuGroupTransformer/abstractions.js";
+import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/NavigationMenuSettingsTransformer/abstractions.js";
 import { groupRecordId, settingsRecordId } from "~/api/domain/recordIds.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import {
@@ -78,8 +76,11 @@ describe("NavigationMenuTransformer", () => {
         expect(menu.savedBy).toEqual(identity);
     });
 
-    it("writes systemStamp only when present", () => {
-        expect(menus.toStorage({ systemStamp: "stamp" })).toEqual({ systemStamp: "stamp" });
+    it("writes systemStamp only when set, clears it on null", () => {
+        const out = menus.toStorage({ title: "A", systemStamp: undefined });
+        expect("systemStamp" in out).toBe(false);
+        expect(menus.toStorage({ systemStamp: null })).toEqual({ systemStamp: null });
+        expect(menus.toStorage({ systemStamp: "s1" })).toEqual({ systemStamp: "s1" });
     });
 
     it("reads missing tree and settings as empty", () => {
@@ -96,9 +97,16 @@ describe("NavigationMenuTransformer", () => {
     });
 
     it("throws on corrupt tree JSON", () => {
-        expect(() =>
-            menus.fromStorage(createEntry<NavigationMenuValues>({ title: "Main", tree: "{oops" }))
-        ).toThrow(NavigationMenuPersistenceError);
+        const read = () =>
+            menus.fromStorage(createEntry<NavigationMenuValues>({ title: "Main", tree: "{oops" }));
+        expect(read).toThrow(NavigationMenuPersistenceError);
+        try {
+            read();
+        } catch (error) {
+            expect((error as NavigationMenuPersistenceError).code).toBe(
+                "NAVIGATION_MENU_PERSISTENCE_ERROR"
+            );
+        }
     });
 });
 
@@ -123,6 +131,14 @@ describe("NavigationMenuSettingsTransformer", () => {
             clonedSourceHash: undefined,
             adoptRequestedAt: undefined
         });
+    });
+
+    it("clears on null and skips undefined", () => {
+        expect(settings.toStorage({ source: null, syncMode: null })).toEqual({
+            source: null,
+            syncMode: null
+        });
+        expect(settings.toStorage({ source: undefined })).toEqual({});
     });
 
     it("reads unknown syncMode as undefined", () => {

@@ -1,7 +1,7 @@
 import { createFeature } from "@webiny/feature/api";
-import { NavigationMenuTransformer } from "./NavigationMenuTransformer.js";
-import { NavigationMenuGroupTransformer } from "./NavigationMenuGroupTransformer.js";
-import { NavigationMenuSettingsTransformer } from "./NavigationMenuSettingsTransformer.js";
+import { NavigationMenuTransformer } from "./NavigationMenuTransformer/NavigationMenuTransformer.js";
+import { NavigationMenuGroupTransformer } from "./NavigationMenuGroupTransformer/NavigationMenuGroupTransformer.js";
+import { NavigationMenuSettingsTransformer } from "./NavigationMenuSettingsTransformer/NavigationMenuSettingsTransformer.js";
 
 export const NavigationMenuTransformersFeature = createFeature({
     name: "NavigationMenus/Transformers",

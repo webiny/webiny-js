@@ -9,3 +9,9 @@ export interface NavigationMenuGroupValues {
     rootMenuId: string;
     slug: string;
 }
+
+export interface NavigationMenuGroupStorageInput {
+    groupId?: string;
+    rootMenuId?: string;
+    slug?: string;
+}
