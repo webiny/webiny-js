@@ -88,7 +88,7 @@ Revisioned content is kept apart from system state: published revisions are lock
 `NavigationMenuGroup` — one record per menu group (id = group id = the root's entry id; a detached copy's group id is its own entry id), no revisions. Written by editor requests only (create root, change slug, Detach):
 - `groupId`, `rootMenuId` (empty once the root is deleted)
 - `slug` (text, required, URL-safe pattern like webhooks) — the slug the website asks for; shared by the root and all its copies. **Unique per tenant** across all groups (checked on group create, slug change and Detach; best effort). Within a group each language appears at most once (checked on clone). Together this makes every (slug, language) pair unique.
-- Not revisioned on purpose: the slug is an identifier, not content. A slug change triggers the group and applies to every menu in the group on that build, without a menu publish.
+- Not revisioned on purpose (confirmed): the slug is the menu identifier website code uses to fetch the menu (`main`, `footer`), not content. Not to be confused with `{entry.values.slug}` in URL templates. A slug change triggers the group and applies to every menu in the group on that build, without a menu publish.
 - Deleted when its last menu is deleted.
 
 `NavigationMenuSettings` — one record per menu (id derived from the menu entry id), no revisions. Written by requests only:
