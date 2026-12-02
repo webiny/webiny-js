@@ -174,7 +174,12 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
 
         let tenants: TenantSwitcherSource.Tenant[] = [];
         try {
-            tenants = await this.source.listTenants(search || undefined);
+            if (search) {
+                tenants = await this.source.listTenants(search);
+            } else {
+                // One more than the full list: enough to tell whether there are too many to list all.
+                tenants = await this.source.listTenants(undefined, FULL_LIST_SIZE + 1);
+            }
         } catch {
             // A failed request leaves the menu with no tenants rather than an unhandled rejection.
             tenants = [];

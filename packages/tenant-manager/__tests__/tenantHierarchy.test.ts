@@ -80,9 +80,9 @@ const LIST_TENANTS = /* GraphQL */ `
 `;
 
 const LIST_ACCESSIBLE_TENANTS = /* GraphQL */ `
-    query ListAccessibleTenants($search: String) {
+    query ListAccessibleTenants($search: String, $limit: Int) {
         tenantManager {
-            listAccessibleTenants(search: $search) {
+            listAccessibleTenants(search: $search, limit: $limit) {
                 data {
                     id
                 }
@@ -334,7 +334,7 @@ describe("Tenant manager runs on root", () => {
         expect(await listTenantIds(handler, "root", true)).toContain("acme-two");
     });
 
-    it("lists 11 tenants for root's switcher without a search, and every match with one", async () => {
+    it("lists as many tenants as the limit asks for, and every one without a limit", async () => {
         const handler = await createTree(["root"]);
         /* 12 installed tenants with the four of the tree. */
         for (let i = 1; i <= 8; i++) {
@@ -346,8 +346,11 @@ describe("Tenant manager runs on root", () => {
             });
         }
 
+        const limited = await run(handler, "root", LIST_ACCESSIBLE_TENANTS, { limit: 11 });
+        expect(limited.listAccessibleTenants.data).toHaveLength(11);
+
         const all = await run(handler, "root", LIST_ACCESSIBLE_TENANTS);
-        expect(all.listAccessibleTenants.data).toHaveLength(11);
+        expect(all.listAccessibleTenants.data).toHaveLength(12);
 
         const found = await run(handler, "root", LIST_ACCESSIBLE_TENANTS, { search: "Tenant" });
         expect(found.listAccessibleTenants.data).toHaveLength(12);

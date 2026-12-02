@@ -17,16 +17,19 @@ class ListAccessibleTenantsSchema implements GraphQLSchemaFactory.Interface {
             }
 
             extend type TenantManagerQuery {
-                listAccessibleTenants(search: String): AccessibleTenantListResponse
+                listAccessibleTenants(search: String, limit: Int): AccessibleTenantListResponse
             }
         `);
 
-        builder.addResolver<{ search?: string }>({
+        builder.addResolver<{ search?: string; limit?: number }>({
             path: "TenantManagerQuery.listAccessibleTenants",
             dependencies: [ListAccessibleTenantsUseCase],
             resolver: (listAccessibleTenants: ListAccessibleTenantsUseCase.Interface) => {
                 return async ({ args }) => {
-                    const result = await listAccessibleTenants.execute({ search: args.search });
+                    const result = await listAccessibleTenants.execute({
+                        search: args.search,
+                        limit: args.limit ?? undefined
+                    });
 
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);

@@ -85,6 +85,19 @@ describe("TenantSwitcherPresenter", () => {
         expect(presenter.vm.canSwitch).toBe(true);
     });
 
+    it("asks for one tenant more than it lists in full, and for every match of a search", async () => {
+        vi.useFakeTimers();
+        const { presenter, listTenants } = createPresenter();
+
+        await presenter.init();
+        expect(listTenants).toHaveBeenLastCalledWith(undefined, 11);
+
+        presenter.setSearch("us");
+        await vi.advanceTimersByTimeAsync(300);
+        expect(listTenants).toHaveBeenLastCalledWith("us");
+        vi.useRealTimers();
+    });
+
     it("doesn't list tenants for a user who can't switch", async () => {
         const { presenter, listTenants } = createPresenter({ canSwitch: false });
 

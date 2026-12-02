@@ -20,8 +20,9 @@ export interface ITenantSwitcherSource {
     getCurrentTenant(): Promise<ISwitcherTenant>;
     /**
      * The tenants to offer, the current one included. With `search`, only those whose name contains it.
+     * With `limit`, at most that many.
      */
-    listTenants(search?: string): Promise<ISwitcherTenant[]>;
+    listTenants(search?: string, limit?: number): Promise<ISwitcherTenant[]>;
     /**
      * Whether the identity can switch tenants at all.
      */

@@ -17,11 +17,13 @@ class IdentityTenantSwitcherSourceImpl implements Abstraction.Interface {
         return { id: currentTenant.id, name: currentTenant.name, logo: null };
     }
 
-    async listTenants(search?: string): Promise<Abstraction.Tenant[]> {
+    async listTenants(search?: string, limit?: number): Promise<Abstraction.Tenant[]> {
         const term = search?.trim().toLowerCase();
         const tenants = this.listOwnTenants();
 
-        return tenants.filter(tenant => !term || tenant.name.toLowerCase().includes(term));
+        return tenants
+            .filter(tenant => !term || tenant.name.toLowerCase().includes(term))
+            .slice(0, limit);
     }
 
     canSwitch(): boolean {

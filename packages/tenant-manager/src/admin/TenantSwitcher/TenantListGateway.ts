@@ -4,9 +4,9 @@ import { Tenant } from "../../shared/Tenant.js";
 import type { TenantDto } from "../../shared/Tenant.js";
 
 const LIST_ACCESSIBLE_TENANTS = /* GraphQL */ `
-    query ListAccessibleTenants($search: String) {
+    query ListAccessibleTenants($search: String, $limit: Int) {
         tenantManager {
-            listAccessibleTenants(search: $search) {
+            listAccessibleTenants(search: $search, limit: $limit) {
                 data {
                     id
                     values
@@ -32,10 +32,10 @@ type ListAccessibleTenantsResponse = {
 class TenantListGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async listTenants(search?: string): Promise<Tenant[]> {
+    async listTenants(search?: string, limit?: number): Promise<Tenant[]> {
         const response = await this.client.execute<ListAccessibleTenantsResponse>({
             query: LIST_ACCESSIBLE_TENANTS,
-            variables: { search: search || null }
+            variables: { search: search || null, limit: limit ?? null }
         });
 
         const envelope = response.tenantManager.listAccessibleTenants;

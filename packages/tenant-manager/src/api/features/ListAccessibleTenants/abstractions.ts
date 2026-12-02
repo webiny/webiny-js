@@ -10,6 +10,11 @@ export interface IListAccessibleTenantsInput {
      * Only tenants whose name contains this text.
      */
     search?: string;
+    /**
+     * At most this many tenants, up to 50 (the default). A user's own tenants are always listed
+     * whole.
+     */
+    limit?: number;
 }
 
 export interface IListAccessibleTenantsRepositoryInput extends IListAccessibleTenantsInput {

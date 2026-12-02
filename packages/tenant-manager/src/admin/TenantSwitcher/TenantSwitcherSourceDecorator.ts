@@ -39,13 +39,13 @@ class TenantSwitcherSourceDecoratorImpl implements TenantSwitcherSource.Interfac
         return { ...current, logo: tenant.values.logo ?? null };
     }
 
-    async listTenants(search?: string): Promise<TenantSwitcherSource.Tenant[]> {
+    async listTenants(search?: string, limit?: number): Promise<TenantSwitcherSource.Tenant[]> {
         if (!this.isRootAdmin()) {
             // The identity's tenants come without logos. The current tenant's is already loaded and
             // the freshest, so it wins over the listed one.
             const [current, tenants, logos] = await Promise.all([
                 this.getCurrentTenant(),
-                this.decoratee.listTenants(search),
+                this.decoratee.listTenants(search, limit),
                 this.loadLogos()
             ]);
             return tenants.map(tenant => {
@@ -57,7 +57,7 @@ class TenantSwitcherSourceDecoratorImpl implements TenantSwitcherSource.Interfac
         }
 
         const term = search?.trim().toLowerCase();
-        const tenants = await this.gateway.listTenants(term);
+        const tenants = await this.gateway.listTenants(term, limit);
 
         const result: TenantSwitcherSource.Tenant[] = [];
         if (!term || ROOT_TENANT.name.toLowerCase().includes(term)) {
@@ -71,7 +71,8 @@ class TenantSwitcherSourceDecoratorImpl implements TenantSwitcherSource.Interfac
             });
         }
 
-        return result;
+        // Root comes on top of what the API listed, so the list can be one over the limit.
+        return result.slice(0, limit);
     }
 
     canSwitch(): boolean {
