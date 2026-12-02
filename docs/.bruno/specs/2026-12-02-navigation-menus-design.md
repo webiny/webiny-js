@@ -66,7 +66,7 @@ Also considered for URLs: per-node editor patterns vs. code-defined routes vs. s
 
 ### 5.2 Terms
 
-- **Menu**: one navigation tree with a slug and an optional language.
+- **Menu**: one navigation tree with an optional language. Its slug belongs to its menu group.
 - **Node**: one element of the tree. Every node has a **node type**.
 - **Node type**: what a node is and how it resolves (group, external, wbPage, cmsEntry, cmsModel, ...). Registered by apps (5.5).
 - **Node fields**: project-defined metadata on every node (icon, description, section, ...). Registered by projects in code (5.4).
@@ -80,23 +80,28 @@ Revisioned content is kept apart from system state: published revisions are lock
 
 `NavigationMenu` — one entry per menu, revisions and publishing enabled. Editor content only:
 - `title` (text, required)
-- `slug` (text, URL-safe pattern like webhooks). Required on roots, unique per tenant + language. Copies have no own slug: their builds use the root's effective slug (5.9).
 - `language` (text, optional, fixed at creation). Empty means "no language".
 - `tree` (text, `.compress()`) — JSON of the node tree (5.6), validated by zod on every write
 - `settings` (text, `.compress()`, optional) — partial menu-level settings (5.8), validated by zod
 - `systemStamp` (text, optional, hidden from editors) — random value written by the build task whenever it writes this revision (sync, re-map, adopt; 5.9). Editor saves leave it unchanged (CMS update merges input over the original values and skips undefined fields, `UpdateEntryDataFactory.ts`; the save input must omit it); a new revision copies it from its origin (`CreateEntryRevisionFromDataFactory.ts`). Stale-form guard: every editor save, create-revision and publish sends the `systemStamp` it loaded, and `navigation-menus` rejects the action when the menu's **latest** revision's stamp differs ("this menu was updated by sync, reload"). Best effort (check-then-write). Revision versions cannot serve this purpose: they are reused after a revision delete and publish accepts any revision.
+
+`NavigationMenuGroup` — one record per menu group (id = group id = the root's entry id; a detached copy's group id is its own entry id), no revisions. Written by editor requests only (create root, change slug, Detach):
+- `groupId`, `rootMenuId` (empty once the root is deleted)
+- `slug` (text, required, URL-safe pattern like webhooks) — the slug the website asks for; shared by the root and all its copies. **Unique per tenant** across all groups (checked on group create, slug change and Detach; best effort). Within a group each language appears at most once (checked on clone). Together this makes every (slug, language) pair unique.
+- Not revisioned on purpose: the slug is an identifier, not content. A slug change triggers the group and applies to every menu in the group on that build, without a menu publish.
+- Deleted when its last menu is deleted.
 
 `NavigationMenuSettings` — one record per menu (id derived from the menu entry id), no revisions. Written by requests only:
 - `menuId`, `groupId`
 - `source` (text, optional) — root this menu was cloned from. Cloning a copy clones its root (no clone-of-clone chains).
 - `syncMode` (text, optional) — `manual` | `draft` | `publish` | `publishWhenTranslated` (default for new copies); only meaningful with `source`
 - `editorWatchIds` (text, list) — watch ids (5.5) of the latest revision as last saved by an editor
-- `clonedSourceHash` (text, optional) — content hash (tree + slug) of the root revision cloned from; set once
+- `clonedSourceHash` (text, optional) — content hash of the tree of the root revision cloned from; set once
 - `adoptRequestedAt` (datetime, optional) — set at clone and on a switch to a publishing mode
 
 `NavigationMenuSyncState` — one record per menu, no revisions. Written by the build task only (created on first sight, deleted when its menu no longer exists). No `groupId`: the group always comes from `NavigationMenuSettings`:
 - `menuId`
-- `lastSyncedSourceHash` (text, optional) — content hash (tree + slug) of the source's published revision last synced from; updated even when sync changed nothing; initialised from `clonedSourceHash`
+- `lastSyncedSourceHash` (text, optional) — content hash of the tree of the source's published revision last synced from; updated even when sync changed nothing; initialised from `clonedSourceHash`
 - `pendingStamp` (text, optional) — `systemStamp` of the task's last completed write into this copy in a publishing mode
 - `nextStamp` (text, optional) — stamp of a write in progress (5.9 write order)
 - `adoptHandledAt` (datetime, optional)
@@ -105,8 +110,8 @@ Revisioned content is kept apart from system state: published revisions are lock
 Publish is **pending** for a copy when the latest revision's `systemStamp` equals `pendingStamp` or `nextStamp`, and the published revision's `systemStamp` does not (or nothing is published). Any publish of that revision settles it without a write.
 
 `NavigationMenuBuild` — one record per published menu, no revisions. Written only by the build task:
-- `menuId`, `groupId`, `slug`, `language` — `slug` is the menu's own for roots, the root's effective slug for copies
-- `fingerprint` — hash of the registered node types, node fields and settings schema the build used (deploy detection, 5.11)
+- `menuId`, `groupId`, `slug`, `language` — `slug` copied from `NavigationMenuGroup` at build time
+- `fingerprint` — hash of the registered node types, node fields, settings schema, and whatever node types add to it (CMS adds a hash of the models its nodes use), as used by this build (deploy detection, 5.11)
 - `resolvedTree` (text, `.compress()`) — the ready-to-render JSON returned to the website
 - `builtAt`
 
@@ -120,7 +125,7 @@ Affected menus for an event are found by querying `editorWatchIds` and `systemWa
 Deletes and unpublish (requests update request-written records and trigger; the task removes builds, so the website serves the old build for the few seconds until the task runs):
 - Deleting a copy: its settings record is deleted; the task deletes its sync state and build.
 - Deleting a menu's **published revision** is blocked by `navigation-menus` (CMS allows it on non-singleton models, `DeleteEntryRevisionUseCase.ts`). Unpublish first.
-- Deleting a root: its settings record is deleted; the delete is recorded on the group request record (`deletedMenuIds`) and the group is triggered once. Copies keep `source` and `groupId` pointing at the deleted root (no fan-out of writes in the request): a copy whose source no longer exists is treated as **orphaned** — no sync, sync mode ignored, built with its own last effective slug (5.9). The admin shows "original deleted" and offers "Detach" per copy, which makes it a standalone root (its own settings record write, one user action per copy). Sync fields left in orphaned or detached trees are ignored and stripped on the next editor save; cloning strips tombstones too.
+- Deleting a root: its settings record is deleted; the delete is recorded on the group request record (`deletedMenuIds`) and the group is triggered once. Copies keep `source` and `groupId` pointing at the deleted root, and the `NavigationMenuGroup` record (with its slug) stays while any copy exists (no fan-out of writes in the request). A copy whose source no longer exists is **orphaned**: no sync, sync mode ignored, still built under the group's slug. Orphans cannot be cloned. The admin shows "original deleted" and offers "Detach" per copy: the editor enters a new unique slug; the request creates a new `NavigationMenuGroup` (group id = the copy's own id), sets the copy's settings `groupId` to it and clears `source` and `syncMode`, records the move in both groups' request records, and triggers both groups. Sync fields left in orphaned or detached trees are ignored and stripped on the next editor save; cloning strips tombstones too.
 - Deleting any menu records its id in `deletedMenuIds`; the task deletes that menu's sync state and build. This is how the task finds menus whose settings record is gone.
 - Unpublishing a root unpublishes nothing else.
 
@@ -193,6 +198,7 @@ interface MenuNode {
     children: MenuNode[];                // must be empty when the type generates children for this node
     sourceNodeId?: string;               // node id in the source menu (language copies)
     sourceTextHash?: string;             // copies: hash of the source node's title + translatable fields at the last clone/sync
+    movedBySync?: boolean;               // copy-only node moved up by sync (5.9); cleared on editor edit or "Mark as reviewed"
     excludedFromSync?: boolean;          // tombstone: copy deleted this source node; hidden, skipped by build, never re-added
     needsTranslation?: boolean;          // set by clone and sync (5.9); cleared when an editor edits the node or marks it translated
     missingTranslation?: boolean;        // set when mapToLanguage finds no equivalent; cleared by re-map
@@ -280,14 +286,14 @@ node override  →  menu settings  →  language settings  →  global settings
   - The task creates sync state (`lastSyncedSourceHash` = `clonedSourceHash`) and adopts: in a publishing mode it writes a `systemStamp` (same write rule and order as sync) and records it, so the copy publishes per its mode without a manual first publish. Under the default `publishWhenTranslated` a fresh clone stays offline until translated; under `publish` it goes live at once with source-language text (intended).
 - An editor unpublishing a copy in a publishing mode, or publishing a revision that is not its latest (rollback), switches the copy to `draft` mode in the same request. The admin says so.
 - Switching to `publish` / `publishWhenTranslated` sets `adoptRequestedAt` and triggers a build; the task adopts the latest revision. If it is locked (after unpublish or rollback), adopting creates a new revision, so switching back republishes at once (intended).
-- Copies have no own slug. A copy's build uses the root's **effective slug**: the root's published slug, else its latest slug. A root slug change therefore reaches every copy's build on the root's publish, whatever the copies' sync modes. An orphaned copy (root deleted) keeps the slug of its last build; "Detach" turns it into a root with that slug.
-- Slug uniqueness (tenant + language) is checked against latest and published revisions of roots, for the root's language and every language in its group. Checked on root save and on every root publish, including publishing an older revision (rollback); a collision rejects the action.
+- The slug lives on `NavigationMenuGroup` (5.3), not on menus: root and copies always share it, orphans keep it, and a slug change reaches every language on the next build regardless of sync modes.
+- Clone rejects a language that already exists in the group.
 - Sync (source → copy):
   - Structure, node `data` (mapped to the copy's language), `openIn` and non-translatable node fields are copied from the source.
   - `title`, translatable node fields and `overrides` are kept from the copy.
   - Source text changes: each copy node stores `sourceTextHash`. When the source node's title or translatable fields change, the copy keeps its translation but gets `needsTranslation` again, so `publishWhenTranslated` waits for a re-translation.
   - Copy-only nodes are kept. If their parent disappears from the source, or becomes an expanding node, they move up to the nearest surviving ancestor (or the root level) and are flagged "moved by sync". Never dropped.
-  - Nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; the tombstone covers the whole subtree, so new source children under it are not added either.
+  - Nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; the tombstone covers the whole subtree, so new source children under it are not added either. The admin lists a copy's tombstones with "Restore from source", which removes the tombstone (an editor save); the next sync brings the node back.
   - New source nodes arrive with the source's title and `needsTranslation`.
 - "Mark as translated" (per node and in bulk) clears `needsTranslation` without other changes, for nodes whose fallback title or override is already right. It is an editor save.
 - Re-map: every build, for each copy not in `manual` mode, nodes with `missingTranslation` or a dead target are mapped again through `mapToLanguage` from their root data. Found: data replaced, flag cleared. Not found: a flagged node stays as is; a node whose translated target died stays dead (dropped by the build, does not block `publishWhenTranslated`). For `manual` copies, re-map runs as part of "Sync now".
@@ -338,8 +344,9 @@ Builds run in a background task per **menu group**, because tens of languages wi
 Triggers (all go through the trigger below; each names the group(s) to build):
 - menu published, unpublished or deleted (not task-originated publishes)
 - node type events (5.5), for every menu whose `editorWatchIds` or `systemWatchIds` contains a touched id
-- `NavigationSettings` saved: a "rebuild all" dispatcher task, coordinated like a group under the reserved key `__all__` (same request/owner records), pages through all root menus and runs the group trigger for each. A rerun restarts from the first page; a crash mid-way is retried by the next settings save or by "Rebuild all" in the settings screen (best effort, like everything else here). No storage calls in a loop inside the request.
+- `NavigationSettings` saved: a "rebuild all" dispatcher task, coordinated like a group under the reserved key `__all__` (same request/owner records), pages through all `NavigationMenuGroup` records (orphaned groups included) and runs the group trigger for each. A rerun restarts from the first page; a crash mid-way is retried by the next settings save or by "Rebuild all" in the settings screen (best effort, like everything else here). No storage calls in a loop inside the request.
 - manual "Rebuild" and "Sync now"
+- group slug change; Detach (both groups)
 - editor save of a `publishWhenTranslated` copy with a pending publish and no flags left
 - clone, switch to a publishing mode, root delete, editor unpublish or rollback of a copy (5.3, 5.9)
 
@@ -379,7 +386,7 @@ Task:
 5. Finish, ownership-checked: if `requestId` changed, go back to step 2. Otherwise clear `ownerToken`, `buildTaskId`.
 6. Re-read the request record: if `requestId` changed and nobody owns the group, self-retrigger. Remaining window accepted.
 
-Deploys: removing a node type, changing node fields, or changing a code-defined CMS model emits no event. Every build stores a `fingerprint` (registered node types, node fields, settings schema). The admin compares it with the running code's fingerprint and shows "code changed since the last build — Rebuild all". No automatic rebuild on deploy in this iteration.
+Deploys: removing a node type, changing node fields, or changing a code-defined CMS model emits no event. Every build stores a `fingerprint` (registered node types, node fields, settings schema, plus node-type contributions such as CMS's hash of the models it uses). The admin compares it with the running code's fingerprint and shows "code changed since the last build — Rebuild all". No automatic rebuild on deploy in this iteration.
 
 Self-trigger loop: task-originated publishes do not trigger (marked through the publish call's context; mechanism: builder's call).
 
@@ -393,7 +400,7 @@ Load note: `cms:model:<id>` watches mean any entry change in an expanded model r
 ### 5.12 Admin
 
 - Own section in the admin navigation, inside the admin layout.
-- Menu list (title, slug, language, status, build state; copies grouped under roots).
+- Menu list (title, slug, language, status, build state; menus grouped by menu group, orphans marked).
 - Menu editor: drag-and-drop tree, node form (type-specific data form, title with inherited fallback, open-in, overrides, node fields), menu settings, revisions, Save / Publish, build status, Rebuild / Stop, language copies (clone, sync mode, "Sync now", flags).
 - Generated children shown as a read-only preview under their node.
 - Settings screen: global and per-language settings, with app-contributed sections (e.g. CMS URL templates per model), showing inherited values.
