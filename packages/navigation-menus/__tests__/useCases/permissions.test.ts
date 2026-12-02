@@ -1,0 +1,37 @@
+import { describe, it, expect } from "vitest";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+
+const resolve = async (permissions?: SecurityPermission[]) => {
+    const { container } = await useHandler({ permissions }).handle();
+    return container.resolve(NavigationMenuPermissions);
+};
+
+describe("NavigationMenuPermissions", () => {
+    it("grants everything with default permissions", async () => {
+        const permissions = await resolve();
+        expect(await permissions.canRead("menu")).toBe(true);
+        expect(await permissions.canCreate("menu")).toBe(true);
+        expect(await permissions.canEdit("menu")).toBe(true);
+        expect(await permissions.canDelete("menu")).toBe(true);
+        expect(await permissions.canPublish("menu")).toBe(true);
+        expect(await permissions.canUnpublish("menu")).toBe(true);
+    });
+
+    it("grants only read with rwd: r", async () => {
+        const permissions = await resolve([{ name: "navigationMenus.menu", rwd: "r" }]);
+        expect(await permissions.canRead("menu")).toBe(true);
+        expect(await permissions.canCreate("menu")).toBe(false);
+        expect(await permissions.canEdit("menu")).toBe(false);
+        expect(await permissions.canDelete("menu")).toBe(false);
+        expect(await permissions.canPublish("menu")).toBe(false);
+        expect(await permissions.canUnpublish("menu")).toBe(false);
+    });
+
+    it("denies unpublish with pw: p", async () => {
+        const permissions = await resolve([{ name: "navigationMenus.menu", rwd: "rwd", pw: "p" }]);
+        expect(await permissions.canPublish("menu")).toBe(true);
+        expect(await permissions.canUnpublish("menu")).toBe(false);
+    });
+});
