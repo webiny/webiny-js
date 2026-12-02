@@ -9,3 +9,4 @@ export type {
     NavigationNodeQueryError,
     NavigationNodeDataIssue
 } from "./NodeType/types.js";
+export { isSafeMenuUrl } from "./isSafeMenuUrl.js";
