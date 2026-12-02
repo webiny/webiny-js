@@ -1,0 +1,112 @@
+import { Result } from "@webiny/feature/api";
+import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
+import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
+import { CreateEntryRevisionFromRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
+import {
+    CreateEntryRevisionFromDataFactory,
+    UpdateEntryDataFactory
+} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
+import { UpdateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
+import {
+    NavigationMenuNotFoundError,
+    NavigationMenuPersistenceError
+} from "~/api/domain/errors.js";
+import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
+import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+
+const ENTRY_NOT_FOUND_CODE = "Cms/Entry/NotFound";
+
+class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
+    constructor(
+        private readonly getModelRepository: GetModelRepository.Interface,
+        private readonly getLatestRevisionRepository: GetLatestRevisionByEntryIdRepository.Interface,
+        private readonly updateEntryDataFactory: UpdateEntryDataFactory.Interface,
+        private readonly updateEntryRepository: UpdateEntryRepository.Interface,
+        private readonly createRevisionDataFactory: CreateEntryRevisionFromDataFactory.Interface,
+        private readonly createRevisionRepository: CreateEntryRevisionFromRepository.Interface,
+        private readonly transformer: NavigationMenuTransformer.Interface
+    ) {}
+
+    async execute(
+        input: RepositoryAbstraction.Input
+    ): Promise<Result<NavigationMenu, RepositoryAbstraction.Error>> {
+        try {
+            const modelResult = await this.getModelRepository.execute(NAVIGATION_MENU_MODEL_ID);
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+            const model = modelResult.value;
+
+            const latestResult =
+                await this.getLatestRevisionRepository.execute<NavigationMenuValues>(model, {
+                    id: input.menuId
+                });
+            if (latestResult.isFail()) {
+                if (latestResult.error.code === ENTRY_NOT_FOUND_CODE) {
+                    return Result.fail(new NavigationMenuNotFoundError(input.menuId));
+                }
+                return Result.fail(NavigationMenuPersistenceError.from(latestResult.error));
+            }
+            const latest = latestResult.value;
+
+            // Never carries systemStamp: it survives untouched through the merge.
+            const values = this.transformer.toStorage({
+                title: input.title,
+                tree: input.tree,
+                settings: input.settings
+            }) as NavigationMenuValues;
+
+            if (!latest.locked && latest.status === "draft") {
+                const dataResult = await this.updateEntryDataFactory.create<NavigationMenuValues>(
+                    model,
+                    { values },
+                    latest
+                );
+                if (dataResult.isFail()) {
+                    return Result.fail(NavigationMenuPersistenceError.from(dataResult.error));
+                }
+                const { entry } = dataResult.value;
+
+                const updateResult = await this.updateEntryRepository.execute(model, entry);
+                if (updateResult.isFail()) {
+                    return Result.fail(NavigationMenuPersistenceError.from(updateResult.error));
+                }
+                return Result.ok(this.transformer.fromStorage(entry));
+            }
+
+            const dataResult = await this.createRevisionDataFactory.create<NavigationMenuValues>(
+                latest.id,
+                model,
+                { values },
+                latest
+            );
+            if (dataResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(dataResult.error));
+            }
+            const { entry } = dataResult.value;
+
+            const createResult = await this.createRevisionRepository.execute(model, entry);
+            if (createResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(createResult.error));
+            }
+            return Result.ok(this.transformer.fromStorage(entry));
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+}
+
+export const UpdateMenuRepository = RepositoryAbstraction.createImplementation({
+    implementation: UpdateMenuRepositoryImpl,
+    dependencies: [
+        GetModelRepository,
+        GetLatestRevisionByEntryIdRepository,
+        UpdateEntryDataFactory,
+        UpdateEntryRepository,
+        CreateEntryRevisionFromDataFactory,
+        CreateEntryRevisionFromRepository,
+        NavigationMenuTransformer
+    ]
+});
