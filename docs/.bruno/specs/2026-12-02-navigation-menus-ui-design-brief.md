@@ -39,7 +39,7 @@ Benchmark: a Siemens-style mega-menu must be buildable — top bar → category 
   - Draft — changes from the original arrive as a draft; the copy's editor publishes.
   - Publish — the copy publishes together with the original.
   - Publish when translated (default) — publishes automatically once every node is translated.
-- **Node flags**: "needs translation", "missing translation" (no version in this language yet), "broken" (target unpublished or deleted), "URL could not be built" (URL pattern produced nothing), "unknown type" (the app that provided the type is gone).
+- **Node flags**: "needs translation" (also set again when the original's text changes), "missing translation" (no version in this language yet), "broken" (target unpublished or deleted), "URL could not be built" (URL pattern produced nothing), "unknown type" (the app that provided the type is gone).
 - **Build status**: after publishing, the live menu is prepared in the background (seconds, longer for many languages). Show "Building…", allow Stop and a manual Rebuild.
 - **Concurrent sync**: if the system updated a menu while an editor had it open, the editor's save is rejected with a "reload" prompt.
 
@@ -52,7 +52,9 @@ Benchmark: a Siemens-style mega-menu must be buildable — top bar → category 
 3. **Settings**: site-wide settings and per-language settings (base URL, CMS URL patterns per model and defaults), app-contributed sections, inherited values visible, URL template editing help.
 4. **Menu settings**: the same settings, scoped to one menu, showing what is inherited.
 5. **Language copies**: create a copy (language, sync mode), see all copies and their states, change sync mode, "Sync now", what changed since last sync, translation progress.
-6. **Flags and problems**: how each flag looks in the tree and the node form; a way to jump to the next flagged node.
+6. **Flags and problems**: how each flag looks in the tree and the node form; a way to jump to the next flagged node. A "Mark as translated" action, per node and in bulk, for nodes whose inherited title is already right. Nodes moved by sync ("moved by sync") need a visible marker.
+10. **Original deleted**: a language copy whose original menu was deleted shows "original deleted" and offers "Detach" to make it an independent menu.
+11. **Code changed**: after a deploy, the settings screen may show "code changed since the last build" with "Rebuild all".
 7. **Background build**: Building… indicator, Stop, Rebuild, failure state.
 8. **Rejected save**: "This menu was updated by sync, reload" without losing the editor's unsaved input from view.
 9. **Mode switch side effects**: unpublishing or rolling back a copy in a publishing mode switches it to Draft mode; the editor must be told.
