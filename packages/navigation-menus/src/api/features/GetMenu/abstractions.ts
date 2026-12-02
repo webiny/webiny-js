@@ -1,5 +1,6 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type {
@@ -19,6 +20,8 @@ export interface NavigationMenuDetails {
     group: NavigationMenuGroup;
     record: NavigationMenuSettingsRecord;
     publishedRevisionId: string | null;
+    /** Built from the latest revision, whichever revision was requested. */
+    token: MenuEditToken;
 }
 
 type IGetMenuError =
@@ -41,6 +44,7 @@ export namespace GetMenuUseCase {
 export interface GetMenuRepositoryOutput {
     menu: NavigationMenu;
     publishedRevisionId: string | null;
+    token: MenuEditToken;
 }
 
 type IGetMenuRepositoryError = NavigationMenuNotFoundError | NavigationMenuPersistenceError;

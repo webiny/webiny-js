@@ -11,6 +11,7 @@ import {
     NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
+import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 const ENTRY_NOT_FOUND_CODE = "Cms/Entry/NotFound";
@@ -48,6 +49,18 @@ class GetMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             const published = publishedResult.isOk() ? publishedResult.value : null;
 
+            const latestResult =
+                await this.getLatestRevisionRepository.execute<NavigationMenuValues>(model, {
+                    id: menuId
+                });
+            if (latestResult.isFail()) {
+                if (latestResult.error.code === ENTRY_NOT_FOUND_CODE) {
+                    return Result.fail(new NavigationMenuNotFoundError(menuId));
+                }
+                return Result.fail(NavigationMenuPersistenceError.from(latestResult.error));
+            }
+            const latest = latestResult.value;
+
             let entry: CmsEntry<NavigationMenuValues>;
 
             if (revision === "published") {
@@ -55,18 +68,8 @@ class GetMenuRepositoryImpl implements RepositoryAbstraction.Interface {
                     return Result.fail(new NavigationMenuNotFoundError(menuId));
                 }
                 entry = published;
-            } else if (revision === "latest") {
-                const latestResult =
-                    await this.getLatestRevisionRepository.execute<NavigationMenuValues>(model, {
-                        id: menuId
-                    });
-                if (latestResult.isFail()) {
-                    if (latestResult.error.code === ENTRY_NOT_FOUND_CODE) {
-                        return Result.fail(new NavigationMenuNotFoundError(menuId));
-                    }
-                    return Result.fail(NavigationMenuPersistenceError.from(latestResult.error));
-                }
-                entry = latestResult.value;
+            } else if (revision === "latest" || revision === latest.id) {
+                entry = latest;
             } else {
                 const revisionResult =
                     await this.getRevisionByIdRepository.execute<NavigationMenuValues>(
@@ -85,9 +88,15 @@ class GetMenuRepositoryImpl implements RepositoryAbstraction.Interface {
                 entry = revisionResult.value;
             }
 
+            const publishedRevisionId = published ? published.id : null;
+
             return Result.ok({
                 menu: this.transformer.fromStorage(entry),
-                publishedRevisionId: published ? published.id : null
+                publishedRevisionId,
+                token: createMenuEditToken(
+                    this.transformer.fromStorage(latest),
+                    publishedRevisionId
+                )
             });
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));

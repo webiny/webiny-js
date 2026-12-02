@@ -76,6 +76,12 @@ describe("GetMenuUseCase", () => {
         expect(details.group.slug).toBe("main-header");
         expect(details.record.menuId).toBe(main.menuId);
         expect(details.publishedRevisionId).toBeNull();
+        expect(details.token).toEqual({
+            systemStamp: null,
+            savedOn: main.savedOn,
+            latestRevisionId: `${main.menuId}#0001`,
+            publishedRevisionId: null
+        });
     });
 
     it("resolves a revision id and rejects one of another menu", async () => {
