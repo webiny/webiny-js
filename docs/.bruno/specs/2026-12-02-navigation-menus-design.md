@@ -274,7 +274,7 @@ Structural validation (zod, ours): unique ids, valid `data` for known types, tit
 
 ### 5.8 Settings and URLs
 
-**Settings fields**: the core contributes `baseUrl`. Node types contribute their own (5.5), namespaced by app (`cms.*`). Each field: zod schema, admin form input, overridable-per-node flag.
+**Settings fields**: the core contributes `baseUrl` and `trailingSlash`. Node types contribute their own (5.5), namespaced by app (`cms.*`). Each field: zod schema, admin form input, overridable-per-node flag.
 
 **Cascade** — every setting is a leaf key (a map such as `cms.models` cascades per leaf, never as a whole). For each leaf key, the most specific level that has a value wins:
 
@@ -292,6 +292,8 @@ node override  →  menu settings  →  language settings  →  global settings
 **`baseUrl` unset**: `url` equals `path` (relative) and the admin shows a warning. A fresh tenant without a `NavigationSettings` entry behaves as all-empty.
 
 **URL rule** (all node types): a resolved value with a scheme (`https:`, `http:`, `mailto:`, `tel:`) or a leading `//` is used as is. Anything else is a path joined onto the effective `baseUrl` with exactly one `/`. `baseUrl` may include a path prefix (`https://www.siemens.com/de`), so `siemens.de` and `siemens.com/de` are both just settings.
+
+**Trailing slash** (`trailingSlash`: `leave` (default) | `add` | `remove`): applied last to every URL built from a path (page paths, template results), at the global, language and menu levels of the cascade; not overridable per node. Never applied to absolute values used as entered (external links), to the part after `?` or `#`, or to paths ending in a file name (`/files/report.pdf`). There is no per-model switch: with `leave`, the URL template itself decides (`/blog/{entry.values.slug}/`).
 
 **URL templates** (shared engine in the core, used by node types such as CMS):
 - Literal text plus `{key}` placeholders, one key per placeholder (no fallbacks).
