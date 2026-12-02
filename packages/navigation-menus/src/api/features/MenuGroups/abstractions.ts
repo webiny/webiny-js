@@ -14,6 +14,9 @@ export interface IMenuGroupRepository {
     findBySlug(
         slug: string
     ): Promise<Result<NavigationMenuGroup | null, NavigationMenuPersistenceError>>;
+    listByGroupIds(
+        groupIds: string[]
+    ): Promise<Result<NavigationMenuGroup[], NavigationMenuPersistenceError>>;
     create(
         group: NavigationMenuGroup
     ): Promise<Result<NavigationMenuGroup, NavigationMenuPersistenceError>>;
