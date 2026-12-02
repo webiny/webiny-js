@@ -1,8 +1,9 @@
 import { createFeature } from "@webiny/feature/api";
+import { NavigationMenuPermissionsFeature } from "./features/NavigationMenuPermissions/feature.js";
 
 export const NavigationMenusFeature = createFeature({
     name: "NavigationMenus",
-    register() {
-        // Registrations are added by later tasks.
+    register(container) {
+        NavigationMenuPermissionsFeature.register(container);
     }
 });
