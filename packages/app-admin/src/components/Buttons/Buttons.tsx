@@ -1,7 +1,6 @@
 import React from "react";
 
 import { ButtonsProvider } from "./useButtons.js";
-import { ButtonContainer } from "./ButtonContainer.js";
 import {
     Button,
     type ButtonProps as BaseButtonProps,
