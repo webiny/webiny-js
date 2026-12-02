@@ -14,6 +14,7 @@ import { ALPHA_SECTION } from "./release/prBodySteps.js";
 import { BETA_SECTION } from "./release/prBodySteps.js";
 import { commitLink } from "./release/prBodySteps.js";
 import { installCommand } from "./release/prBodySteps.js";
+import { prBodyEnv } from "./release/prBodySteps.js";
 import { replacePrBodySection } from "./release/prBodySteps.js";
 import { versionBadge } from "./release/versionBadge.js";
 
@@ -354,6 +355,29 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
                             ],
                             [ALPHA_SECTION]
                         )
+                    ].join("\n")
+                },
+                {
+                    /*
+                     * A patch release PR (base `release/x.y.z-base`) is never merged. The changes go
+                     * back to `next` through a back merge PR made by hand, because that merge always
+                     * differs from the release PR's diff. A minor release PR targets `next` and is
+                     * merged, so it stays open.
+                     */
+                    name: "Close patch release PR",
+                    "continue-on-error": true,
+                    env: { ...prBodyEnv, RELEASE_VERSION },
+                    run: [
+                        "set -euo pipefail",
+                        'BASE_REF=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .base.ref)',
+                        'case "$BASE_REF" in',
+                        "  release/*-base)",
+                        '    gh pr close "$PR_NUMBER" --repo "$REPO" --comment "${RELEASE_VERSION} is released. Closing; the back merge to next is done in a separate PR."',
+                        "    ;;",
+                        "  *)",
+                        '    echo "Base branch $BASE_REF is not a patch release base; leaving the PR open."',
+                        "    ;;",
+                        "esac"
                     ].join("\n")
                 },
                 {

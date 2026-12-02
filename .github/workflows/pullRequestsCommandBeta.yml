@@ -614,6 +614,24 @@ jobs:
 
           gh api -X PATCH "repos/$REPO/pulls/$PR_NUMBER" --field
           body=@/tmp/pr-body-new.md > /dev/null
+      - name: Close patch release PR
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          RELEASE_VERSION: ${{ needs.prBranch.outputs.release-version }}
+        run: |-
+          set -euo pipefail
+          BASE_REF=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .base.ref)
+          case "$BASE_REF" in
+            release/*-base)
+              gh pr close "$PR_NUMBER" --repo "$REPO" --comment "${RELEASE_VERSION} is released. Closing; the back merge to next is done in a separate PR."
+              ;;
+            *)
+              echo "Base branch $BASE_REF is not a patch release base; leaving the PR open."
+              ;;
+          esac
       - name: Report failed release on PR
         if: failure() && steps.guard.outputs.stale != 'true'
         env:
