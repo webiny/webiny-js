@@ -14,7 +14,7 @@ import {
     NavigationMenuSlugTakenError,
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
-import { flattenNodes } from "~/api/domain/tree.js";
+import { collectWatchIds } from "~/api/domain/watchIds.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 
 class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -72,18 +72,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(groupResult.error);
         }
 
-        const editorWatchIds: string[] = [];
-        for (const node of flattenNodes(tree)) {
-            const type = this.nodeTypes.get(node.type);
-            if (!type) {
-                continue;
-            }
-            for (const watchId of type.watchIds(node)) {
-                if (!editorWatchIds.includes(watchId)) {
-                    editorWatchIds.push(watchId);
-                }
-            }
-        }
+        const editorWatchIds = collectWatchIds(tree, type => this.nodeTypes.get(type));
 
         const settingsResult = await this.settingsRecords.create({
             menuId: menu.menuId,
