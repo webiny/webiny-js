@@ -5,6 +5,7 @@ import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type {
     NavigationMenu,
     NavigationMenuStatus,
+    NavigationMenuStorageInput,
     NavigationMenuValues
 } from "~/api/domain/NavigationMenu.js";
 
@@ -40,22 +41,23 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
         };
     }
 
-    public toStorage(menu: Partial<NavigationMenu>): Partial<NavigationMenuValues> {
+    /** undefined = not updated, null = clear. */
+    public toStorage(menu: NavigationMenuStorageInput): Partial<NavigationMenuValues> {
         const values: Partial<NavigationMenuValues> = {};
 
-        if ("title" in menu) {
+        if (menu.title !== undefined) {
             values.title = menu.title;
         }
-        if ("language" in menu) {
+        if (menu.language !== undefined) {
             values.language = menu.language;
         }
-        if ("tree" in menu) {
+        if (menu.tree !== undefined) {
             values.tree = JSON.stringify(menu.tree);
         }
-        if ("settings" in menu) {
-            values.settings = JSON.stringify(menu.settings);
+        if (menu.settings !== undefined) {
+            values.settings = menu.settings === null ? null : JSON.stringify(menu.settings);
         }
-        if ("systemStamp" in menu) {
+        if (menu.systemStamp !== undefined) {
             values.systemStamp = menu.systemStamp;
         }
 

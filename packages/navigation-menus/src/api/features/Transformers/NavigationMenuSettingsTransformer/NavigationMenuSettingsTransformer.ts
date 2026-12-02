@@ -2,6 +2,7 @@ import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuSettingsTransformer as TransformerAbstraction } from "./abstractions.js";
 import type {
     NavigationMenuSettingsRecord,
+    NavigationMenuSettingsStorageInput,
     NavigationMenuSettingsValues,
     NavigationMenuSyncMode
 } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -28,30 +29,31 @@ class NavigationMenuSettingsTransformerImpl implements TransformerAbstraction.In
         };
     }
 
+    /** undefined = not updated, null = clear. */
     public toStorage(
-        record: Partial<NavigationMenuSettingsRecord>
+        record: NavigationMenuSettingsStorageInput
     ): Partial<NavigationMenuSettingsValues> {
         const values: Partial<NavigationMenuSettingsValues> = {};
 
-        if ("menuId" in record) {
+        if (record.menuId !== undefined) {
             values.menuId = record.menuId;
         }
-        if ("groupId" in record) {
+        if (record.groupId !== undefined) {
             values.groupId = record.groupId;
         }
-        if ("source" in record) {
+        if (record.source !== undefined) {
             values.source = record.source;
         }
-        if ("syncMode" in record) {
+        if (record.syncMode !== undefined) {
             values.syncMode = record.syncMode;
         }
-        if ("editorWatchIds" in record) {
+        if (record.editorWatchIds !== undefined) {
             values.editorWatchIds = record.editorWatchIds;
         }
-        if ("clonedSourceHash" in record) {
+        if (record.clonedSourceHash !== undefined) {
             values.clonedSourceHash = record.clonedSourceHash;
         }
-        if ("adoptRequestedAt" in record) {
+        if (record.adoptRequestedAt !== undefined) {
             values.adoptRequestedAt = record.adoptRequestedAt;
         }
 

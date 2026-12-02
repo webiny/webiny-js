@@ -32,3 +32,11 @@ export interface NavigationMenuValues {
     settings?: string | null;
     systemStamp?: string | null;
 }
+
+export interface NavigationMenuStorageInput {
+    title?: string;
+    language?: string | null;
+    tree?: NavigationMenuNode[];
+    settings?: Record<string, unknown> | null;
+    systemStamp?: string | null;
+}
