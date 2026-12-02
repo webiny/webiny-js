@@ -38,8 +38,12 @@ export const ManageTenantsItem = TenantSwitcherManageItem.createDecorator(() => 
         // Tenant Manager lives in the root tenant: from any other tenant, switch to root first.
         const openTenantManager = () => {
             if (identity.currentTenant.id !== ROOT_TENANT_ID) {
+                // Stores root in local storage, so the next page load opens in root. It also makes
+                // `TenancyProvider` reload the page at the origin, which would land on the dashboard.
                 tenancy.setTenant(ROOT_TENANT_ID);
             }
+            // A new navigation cancels the one still in progress, so this one wins over the reload
+            // above and the user lands on Tenant Manager, not the dashboard.
             window.location.assign(link);
         };
 
