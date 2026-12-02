@@ -113,7 +113,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
     let server: Awaited<ReturnType<typeof createSqlApiHandler>>;
     try {
         server = await createSqlApiHandler({
-            extensions: () => [...diskFileStorage, selfHostedAuth, ...extensions],
+            extensions: () => [...diskFileStorage, ...selfHostedAuth, ...extensions],
             storage: createPgStorage({ knex })
         });
     } catch (error) {

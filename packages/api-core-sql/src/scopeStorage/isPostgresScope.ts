@@ -1,5 +1,6 @@
 import type { Container } from "@webiny/feature/api";
 import { SqlDialect } from "~/feature/SqlDialect/index.js";
+import { isSqlScope } from "./isSqlScope.js";
 
 /**
  * Whether the container's SQL connection is Postgres: the connection of the tenant scope's storage,
@@ -14,7 +15,7 @@ import { SqlDialect } from "~/feature/SqlDialect/index.js";
  * and that declares an extra Postgres storage registers them only where this is `true`.
  */
 export function isPostgresScope(container: Container): boolean {
-    if (container.resolveAll(SqlDialect).length === 0) {
+    if (!isSqlScope(container)) {
         return false;
     }
     return container.resolve(SqlDialect).name === "postgres";

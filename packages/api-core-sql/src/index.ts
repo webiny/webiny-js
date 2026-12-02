@@ -43,7 +43,7 @@ export type {
     RegisterSqlStorageParts,
     SqlStorageIdentityParams
 } from "./storage/sqlTenantStorage.js";
-export { SqlScopeStorage, isPostgresScope } from "./scopeStorage/index.js";
+export { SqlScopeStorage, isPostgresScope, isSqlScope } from "./scopeStorage/index.js";
 export type { ISqlScopeStorage } from "./scopeStorage/index.js";
 export * from "./connectionRetry/index.js";
 export { SqlServiceManifestLoader, SqlServiceManifestWriter } from "./serviceDiscovery/index.js";

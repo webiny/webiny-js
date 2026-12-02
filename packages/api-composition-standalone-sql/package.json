@@ -24,9 +24,7 @@
     "@webiny/api-core-sql": "0.0.0",
     "@webiny/api-mailer": "0.0.0",
     "@webiny/di": "^2.0.0",
-    "@webiny/handler": "0.0.0",
-    "@webiny/self-hosted-auth": "0.0.0",
-    "@webiny/self-hosted-auth-sql": "0.0.0"
+    "@webiny/handler": "0.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
@@ -45,6 +43,8 @@
     "@webiny/api-storage-sqlite": "0.0.0",
     "@webiny/api-websockets": "0.0.0",
     "@webiny/build-tools": "0.0.0",
+    "@webiny/self-hosted-auth": "0.0.0",
+    "@webiny/self-hosted-auth-sql": "0.0.0",
     "@webiny/tenant-manager": "0.0.0",
     "knex": "^3.3.0",
     "rimraf": "^6.1.4",

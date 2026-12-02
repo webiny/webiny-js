@@ -14105,9 +14105,12 @@ __metadata:
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/error": "npm:0.0.0"
     "@webiny/feature": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
     "@webiny/self-hosted-auth": "npm:0.0.0"
     knex: "npm:^3.3.0"
+    react: "npm:19.3.1"
     vitest: "npm:^5.1.1"
+    zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
 
