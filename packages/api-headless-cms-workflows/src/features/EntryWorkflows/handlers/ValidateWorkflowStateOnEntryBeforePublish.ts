@@ -3,11 +3,23 @@ import { EntryBeforePublishEventHandler } from "@webiny/api-headless-cms/feature
 import { createWorkflowAppName } from "~/utils/appName.js";
 import { isModelAllowed } from "~/utils/modelAllowed.js";
 import { GetTargetWorkflowStateUseCase } from "@webiny/api-workflows/features/workflowState/GetTargetWorkflowState/index.js";
+import { HasWorkflowUseCase } from "@webiny/api-workflows/features/internal/HasWorkflow/index.js";
+
+const createNotCompletedError = (data: { app: string; entryId: string; state: unknown }) => {
+    return new WebinyError(
+        "Cannot publish entry because its workflow state is not completed.",
+        "WORKFLOW_STATE_NOT_COMPLETED",
+        data
+    );
+};
 
 class ValidateWorkflowStateOnEntryBeforePublishImpl
     implements EntryBeforePublishEventHandler.Interface
 {
-    constructor(private getTargetState: GetTargetWorkflowStateUseCase.Interface) {}
+    constructor(
+        private getTargetState: GetTargetWorkflowStateUseCase.Interface,
+        private hasWorkflow: HasWorkflowUseCase.Interface
+    ) {}
 
     async handle(event: EntryBeforePublishEventHandler.Event): Promise<void> {
         const { model, entry } = event.payload;
@@ -21,11 +33,22 @@ class ValidateWorkflowStateOnEntryBeforePublishImpl
         const stateResult = await this.getTargetState.execute({ app, targetRevisionId: entry.id });
 
         if (stateResult.isFail()) {
-            // A refused read must not let the entry be published past its review.
-            if (stateResult.error.code === "Workflows/State/NotAuthorized") {
+            // A refused or failed read must not let the entry be published past its review.
+            if (stateResult.error.code !== "Workflows/State/NotFound") {
                 throw stateResult.error;
             }
-            // If there's no state to deal with, exit early.
+            /*
+             * The revision has no active review: it was never requested, or it was cancelled.
+             * That is only fine when the model has no workflow. With a workflow, every revision
+             * must pass its review before it can be published.
+             */
+            const hasWorkflow = await this.hasWorkflow.execute(app);
+            if (hasWorkflow.isFail()) {
+                throw hasWorkflow.error;
+            }
+            if (hasWorkflow.value) {
+                throw createNotCompletedError({ app, entryId: entry.id, state: null });
+            }
             return;
         }
 
@@ -39,22 +62,12 @@ class ValidateWorkflowStateOnEntryBeforePublishImpl
             return;
         }
 
-        throw new WebinyError(
-            "Cannot publish entry because its workflow state is not completed.",
-            "WORKFLOW_STATE_NOT_COMPLETED",
-            {
-                app,
-                entryId: entry.id,
-                state: {
-                    ...state
-                }
-            }
-        );
+        throw createNotCompletedError({ app, entryId: entry.id, state: { ...state } });
     }
 }
 
 export const ValidateWorkflowStateOnEntryBeforePublish =
     EntryBeforePublishEventHandler.createImplementation({
         implementation: ValidateWorkflowStateOnEntryBeforePublishImpl,
-        dependencies: [GetTargetWorkflowStateUseCase]
+        dependencies: [GetTargetWorkflowStateUseCase, HasWorkflowUseCase]
     });

@@ -39,6 +39,7 @@ import { ApproveWorkflowStateStepFeature } from "~/features/workflowState/Approv
 import { RejectWorkflowStateStepFeature } from "~/features/workflowState/RejectWorkflowStateStep/feature.js";
 import { TakeOverWorkflowStateStepFeature } from "~/features/workflowState/TakeOverWorkflowStateStep/feature.js";
 import { GetUserTeamsFeature } from "~/features/internal/GetUserTeams/feature.js";
+import { HasWorkflowFeature } from "~/features/internal/HasWorkflow/feature.js";
 import { ListNotificationTypesFeature } from "~/features/notifications/ListNotificationTypes/index.js";
 import { NotificationTransportFeature } from "./features/notifications/NotificationTransport/index.js";
 import { createNotificationsGraphQL } from "~/graphql/notifications.js";
@@ -100,6 +101,7 @@ export const createWorkflows = () => {
 
         // Register internal features
         GetUserTeamsFeature.register(context.container);
+        HasWorkflowFeature.register(context.container);
 
         // Register workflow state features
         GetWorkflowStateFeature.register(context.container);

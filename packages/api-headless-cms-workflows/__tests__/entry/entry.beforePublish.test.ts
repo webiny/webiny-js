@@ -7,6 +7,9 @@ import { CreateWorkflowStateUseCase } from "@webiny/api-workflows/features/workf
 import { model as modelDefinition } from "~tests/__cms/models.js";
 import { StartWorkflowStateStepUseCase } from "@webiny/api-workflows/features/workflowState/StartWorkflowStateStep/index.js";
 import { ApproveWorkflowStateStepUseCase } from "@webiny/api-workflows/features/workflowState/ApproveWorkflowStateStep/index.js";
+import { CancelWorkflowStateUseCase } from "@webiny/api-workflows/features/workflowState/CancelWorkflowState/index.js";
+import { GetTargetWorkflowStateUseCase } from "@webiny/api-workflows/features/workflowState/GetTargetWorkflowState/index.js";
+import { WorkflowStatePersistenceError } from "@webiny/api-workflows/domain/workflowState/errors.js";
 import { FULL_ACCESS_TEAM_ID } from "@webiny/testing";
 import { GetUserTeamsUseCase } from "@webiny/api-workflows/features/internal/GetUserTeams/index.js";
 import { Result } from "@webiny/feature/api/index.js";
@@ -80,5 +83,95 @@ describe("On Before Entry Publish", () => {
                 workflow: null
             }
         });
+    });
+
+    const setup = async (params: { withWorkflow: boolean }) => {
+        const { context: createContext } = createContextHandler({
+            identity: {
+                id: "main-user",
+                displayName: "MainUser",
+                type: "admin",
+                teams: [FULL_ACCESS_TEAM_ID]
+            }
+        });
+
+        const context = await createContext();
+        const workflow = params.withWorkflow ? (await createWorkflow(context)).workflow : null;
+
+        context.container.registerInstance(GetUserTeamsUseCase, {
+            async execute() {
+                return Result.ok([{ id: FULL_ACCESS_TEAM_ID }]);
+            }
+        });
+
+        const modelResult = await context.container
+            .resolve(GetModelUseCase)
+            .execute(modelDefinition.modelId);
+        const model = modelResult.value!;
+
+        const entryResult = await context.container.resolve(CreateEntryUseCase).execute(model, {
+            values: {
+                name: "John Doe"
+            }
+        });
+        expect(entryResult.isOk()).toBe(true);
+
+        return { context, workflow, model, entry: entryResult.value! };
+    };
+
+    it("should not publish an entry that was never reviewed, when its model has a workflow", async () => {
+        const { context, model, entry } = await setup({ withWorkflow: true });
+
+        await expect(context.cms.publishEntry(model, entry.id)).rejects.toMatchObject({
+            code: "WORKFLOW_STATE_NOT_COMPLETED"
+        });
+    });
+
+    it("should not publish an entry whose review was cancelled", async () => {
+        const { context, workflow, model, entry } = await setup({ withWorkflow: true });
+
+        const state = await context.container.resolve(CreateWorkflowStateUseCase).execute({
+            app: workflow!.app,
+            title: entry.values.name,
+            targetRevisionId: entry.id
+        });
+        expect(state.isOk()).toBe(true);
+
+        const cancelResult = await context.container
+            .resolve(CancelWorkflowStateUseCase)
+            .execute(state.value.id);
+        expect(cancelResult.isOk()).toBe(true);
+
+        const updated = await context.cms.updateEntry(model, entry.id, {
+            values: {
+                name: "John Doe, edited after the cancel"
+            }
+        });
+        expect(updated.values.name).toBe("John Doe, edited after the cancel");
+
+        await expect(context.cms.publishEntry(model, entry.id)).rejects.toMatchObject({
+            code: "WORKFLOW_STATE_NOT_COMPLETED"
+        });
+    });
+
+    it("should not publish an entry when its review cannot be read", async () => {
+        const { context, model, entry } = await setup({ withWorkflow: false });
+
+        context.container.registerInstance(GetTargetWorkflowStateUseCase, {
+            async execute() {
+                return Result.fail(new WorkflowStatePersistenceError(new Error("storage down")));
+            }
+        });
+
+        await expect(context.cms.publishEntry(model, entry.id)).rejects.toMatchObject({
+            code: "Workflows/State/Persistence"
+        });
+    });
+
+    it("should publish an entry when its model has no workflow", async () => {
+        const { context, model, entry } = await setup({ withWorkflow: false });
+
+        const published = await context.cms.publishEntry(model, entry.id);
+        expect(published.id).toBe(entry.id);
     });
 });
