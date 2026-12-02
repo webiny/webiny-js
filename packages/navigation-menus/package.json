@@ -1,0 +1,50 @@
+{
+  "name": "@webiny/navigation-menus",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./api": "./api/index.js",
+    "./*": "./*"
+  },
+  "description": "Navigation menus feature for Webiny",
+  "keywords": [
+    "navigation-menus:base"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webiny/webiny-js.git",
+    "directory": "packages/navigation-menus"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@webiny/api-core": "0.0.0",
+    "@webiny/api-graphql": "0.0.0",
+    "@webiny/api-headless-cms": "0.0.0",
+    "@webiny/feature": "0.0.0",
+    "@webiny/project": "0.0.0",
+    "@webiny/project-extensions": "0.0.0",
+    "@webiny/utils": "0.0.0",
+    "graphql": "^16.15.0",
+    "lodash": "^4.18.1",
+    "react": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@webiny/api": "0.0.0",
+    "@webiny/api-core-testing": "0.0.0",
+    "@webiny/api-kernel-core": "0.0.0",
+    "@webiny/build-tools": "0.0.0",
+    "@webiny/di": "^2.0.0",
+    "@webiny/handler": "0.0.0",
+    "@webiny/wcp": "0.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "webiny": {
+    "publishFrom": "dist"
+  }
+}

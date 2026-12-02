@@ -11,6 +11,7 @@ import { NotificationsIntegrations } from "@webiny/notifications-integrations";
 import { Webhooks } from "@webiny/webhooks";
 import { OAuth } from "@webiny/oauth";
 import { McpServer } from "@webiny/mcp-server";
+import { NavigationMenus } from "@webiny/navigation-menus";
 
 /**
  * Default feature extensions every Webiny project gets, shared across hosting types (aws + server). The
@@ -33,6 +34,7 @@ export const DefaultExtensions = () => {
             <Webhooks />
             <OAuth />
             <McpServer />
+            <NavigationMenus />
         </>
     );
 };
