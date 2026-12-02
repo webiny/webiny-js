@@ -21,7 +21,7 @@
 
 ## Settings and URLs
 
-10. **Inherited settings.** Base URL and the CMS URL patterns (default entry pattern, default model pattern, per-model patterns). Apps can add their own settings, and those inherit the same way. Trailing slash is not a setting yet — see "to confirm" below.
+10. **Inherited settings.** Base URL and the CMS URL patterns (default entry pattern, default model pattern, per-model patterns). Apps can add their own settings, and those inherit the same way. Trailing slash is an inherited setting too, with three values: leave as built (default), always add, always remove. It can be set site-wide, per language and per menu, not per node and not per model (a URL pattern can simply end with a slash). It never changes external links typed in full, anything after `?` or `#`, or URLs ending in a file name.
 11. **Per-node override.** Only settings the node's type marks as overridable. Today that is the URL patterns on CMS nodes. Base URL cannot be overridden on a node.
 12. **Placeholders and preview.** Yes to both: one endpoint lists the placeholders for a model, another renders a preview URL for a real entry (a chosen one, or the latest published one). Placeholders are the model's own top-level text and date fields plus `modelId`, `language`, the entry ids and the entry dates. References such as `category.slug` are not supported in this version.
 13. **"Risky" placeholders.** The backend decides and returns warnings with the validation result; the UI only displays them. Current warnings:
