@@ -112,7 +112,8 @@ describe(
             await confirm.getByRole("button", "Yes, publish!").tap();
             await expect(confirm).toBeHidden();
 
-            expect(await getEntryStatus(admin, model, entry)).toBe("published");
+            // The dialog closes when the publish starts, not when it is stored.
+            await expect.poll(() => getEntryStatus(admin!, model!, entry!)).toBe("published");
         });
 
         test("Content Reviews lists the review as Force published", async ({
@@ -126,6 +127,8 @@ describe(
                 .getByRole("radiogroup", "Whose reviews")
                 .getByRole("radio", "Requested by me")
                 .tap();
+            // A scope change keeps the state filter, and the page opens on "In review".
+            await screen.getByRole("radiogroup", "Review state").getByRole("radio", "All").tap();
             await screen.getByPlaceholder("Search...").fill(entryTitle);
 
             // The state filter also reads "Force published", so the label is looked for in the row.
