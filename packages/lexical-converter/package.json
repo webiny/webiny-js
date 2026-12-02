@@ -10,8 +10,6 @@
     "@lexical/headless": "^0.53.0",
     "@lexical/html": "^0.53.0",
     "@webiny/lexical-nodes": "0.0.0",
-    "dom-serializer": "^2.0.0",
-    "htmlparser2": "^10.1.0",
     "lexical": "^0.53.0"
   },
   "devDependencies": {

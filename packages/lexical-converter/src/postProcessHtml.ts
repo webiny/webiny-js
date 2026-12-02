@@ -1,22 +1,17 @@
-import { DomUtils, parseDocument } from "htmlparser2";
-import render from "dom-serializer";
-
+/*
+ * The HTML comes from Lexical's `$generateHtmlFromNodes`, which only runs where a DOM `document`
+ * exists, so the same `document` parses it here. A `<template>` keeps the content inert: no
+ * images load and no event handlers run.
+ */
 export const postProcessHtml = (html: string) => {
-    const document = parseDocument(html);
+    const template = document.createElement("template");
+    template.innerHTML = html;
 
-    // Replace <b> elements with their content (unwrap them)
-    const boldElements = DomUtils.getElementsByTagName("b", document);
+    // Replace <b> elements with their content (unwrap them).
+    const boldElements = template.content.querySelectorAll("b");
     for (const element of boldElements) {
-        const children = [...element.children];
-        for (const child of children) {
-            DomUtils.prepend(element, child);
-        }
-        DomUtils.removeElement(element);
+        element.replaceWith(...element.childNodes);
     }
 
-    /*
-     * These options make the output match the HTML serializer browsers use: the same escaped
-     * characters, `disabled=""` instead of `disabled`, and `<path></path>` instead of `<path/>`.
-     */
-    return render(document, { encodeEntities: "utf8", emptyAttrs: true, selfClosingTags: false });
+    return template.innerHTML;
 };
