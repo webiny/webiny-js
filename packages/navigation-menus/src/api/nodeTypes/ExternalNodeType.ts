@@ -1,12 +1,21 @@
 import { z } from "zod";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import {
+    NavigationNodeType,
+    isSafeMenuUrl
+} from "@webiny/api-core/features/navigationMenus/index.js";
 
 class ExternalNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "external";
     public readonly label = "External link";
     public readonly languageAware = true;
     public readonly expands = false;
-    public readonly dataSchema = z.object({ url: z.string().min(1).max(2048) }).strict();
+    public readonly dataSchema = z
+        .object({
+            url: z.string().min(1).max(2048).refine(isSafeMenuUrl, {
+                message: "URL must be an http(s), mailto or tel link, or start with /, # or ?."
+            })
+        })
+        .strict();
 
     public titleRequired(): boolean {
         return true;
@@ -23,11 +32,13 @@ class ExternalNodeTypeImpl implements NavigationNodeType.Interface {
     public async resolve(
         nodes: NavigationNodeType.Node[]
     ): Promise<NavigationNodeType.Resolution[]> {
-        return nodes.map(node => ({
-            nodeId: node.id,
-            live: true,
-            url: node.data.url as string
-        }));
+        return nodes.map(node => {
+            const url = node.data.url;
+            if (typeof url !== "string" || !isSafeMenuUrl(url)) {
+                return { nodeId: node.id, live: true };
+            }
+            return { nodeId: node.id, live: true, url };
+        });
     }
 }
 

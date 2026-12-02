@@ -67,6 +67,22 @@ describe("NodeTypeRegistry", () => {
         expect(schema.safeParse({ url: "x", extra: 1 }).success).toBe(false);
     });
 
+    it("rejects unsafe external urls", async () => {
+        const registry = await getRegistry();
+        const schema = registry.get("external")!.dataSchema;
+        expect(schema.safeParse({ url: "javascript:alert(1)" }).success).toBe(false);
+        expect(schema.safeParse({ url: "/products" }).success).toBe(true);
+        expect(schema.safeParse({ url: "mailto:a@b.c" }).success).toBe(true);
+    });
+
+    it("resolves an unsafe stored external url without a url", async () => {
+        const registry = await getRegistry();
+        const node = { ...createNode("external"), data: { url: "javascript:alert(1)" } };
+        expect(await registry.get("external")!.resolve([node], { settings: () => ({}) })).toEqual([
+            { nodeId: node.id, live: true }
+        ]);
+    });
+
     it("resolves group and external nodes", async () => {
         const registry = await getRegistry();
         const group = registry.get("group")!;
