@@ -1,12 +1,10 @@
 import React from "react";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
-import {
-    AdminExtension,
-    ApiExtension,
-    EnvVar,
-    BuildParam
-} from "@webiny/project/extensions/index.js";
+import { AdminExtension } from "@webiny/project/extensions/index.js";
+import { ApiExtension } from "@webiny/project/extensions/index.js";
+import { EnvVar } from "@webiny/project/extensions/index.js";
+import { BuildParam } from "@webiny/project/extensions/index.js";
 import { CliCommand } from "@webiny/cli-core/extensions/index.js";
 import { CLI_PASSWORD_RESET_BUILD_PARAM } from "./shared/buildParams.js";
 import { TOKEN_EXPIRES_IN_BUILD_PARAM } from "./shared/buildParams.js";
@@ -30,7 +28,7 @@ const ADMIN_PASSWORD_POLICY: PasswordPolicy.Rules = { minimumLength: MINIMUM_PAS
  */
 export const SelfHostedAuth = defineExtension({
     type: "Project/SelfHostedAuth",
-    tags: { runtimeContext: "project", hosting: "all" },
+    tags: { runtimeContext: "project", hosting: "standalone" },
     description: "Enable the self-hosted identity provider (login screen + JWT auth).",
     paramsSchema: z.object({
         tokenExpiresIn: z

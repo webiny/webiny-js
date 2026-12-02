@@ -16,8 +16,7 @@ import { readSigningSecret } from "./readSigningSecret.js";
 export const SelfHostedAuthExtension = createFeature({
     name: "SelfHostedAuthExtension",
     register(container) {
-        SelfHostedAuthApiFeature.register(container, {
-            signingSecret: readSigningSecret(process.env)
-        });
+        const signingSecret = readSigningSecret(process.env);
+        SelfHostedAuthApiFeature.register(container, { signingSecret });
     }
 });

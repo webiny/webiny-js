@@ -15,9 +15,9 @@
  * and the modules among the project's extensions set up theirs. Then each storage is
  * schema-managed: no request checks for or creates tables.
  */
-import type { Container } from "@webiny/di";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
-import { runSqlSchemaSetups, type SqlStorage } from "@webiny/api-core-sql";
+import { runSqlSchemaSetups } from "@webiny/api-core-sql";
+import type { SqlStorage } from "@webiny/api-core-sql";
 import { ApiRequestRegistration } from "@webiny/api-composition-core";
 import {
     createWebinyApiHandler as createBaseHandler,
@@ -58,30 +58,23 @@ const assertStorageIds = (storage: SqlStorage, storages: SqlStorage[]): void => 
     }
 };
 
-/**
- * What the handler puts in the root container, once per process: the default storage (the
- * connection and its settings, its `RequestStorage` and its schema setup runner) and each extra
- * storage (its backend and its runner).
- */
-export function registerSqlApiRoot(
-    container: Container,
-    params: { storage: SqlStorage; storages?: SqlStorage[] }
-): void {
-    const storages = params.storages ?? [];
-    assertStorageIds(params.storage, storages);
-    params.storage.register(container);
-    for (const extra of storages) {
-        extra.register(container);
-    }
-}
-
 export function createSqlApiHandler(config: CreateSqlApiHandlerConfig) {
-    const { storage, storages } = config;
+    const { storage } = config;
+    const storages = config.storages ?? [];
 
     return createBaseHandler({
         extensions: config.extensions,
         registerRootStorage: async container => {
-            registerSqlApiRoot(container, { storage, storages });
+            /*
+             * In the root, once per process: the default storage (the connection and its settings,
+             * its `RequestStorage` and its schema setup runner) and each extra storage (its backend
+             * and its runner).
+             */
+            assertStorageIds(storage, storages);
+            storage.register(container);
+            for (const extra of storages) {
+                extra.register(container);
+            }
             /*
              * Before the server takes traffic: `root` runs before the server is handed back to
              * listen. Each storage's setup container is built as a scope on that storage is
