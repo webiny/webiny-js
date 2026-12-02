@@ -1,13 +1,17 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { makeDecoratable } from "@webiny/react-composition";
 import { EditorConfig } from "./EditorConfig.js";
 import styled from "@emotion/styled";
 import { useReservedUISpace } from "~/BaseEditor/hooks/useReservedUISpace.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 
-// The editor takes the whole window: the body does not scroll while it is open (see below).
+/*
+ * The editor takes the whole window: the body does not scroll while it is open (see below).
+ * An app's own bars above the editor, marked with `data-affects-preview="height"`, are left out:
+ * `--wb-editor-reserved-height` is their height, so the editor fits below them.
+ */
 const EditorLayoutContainer = styled.div`
-    height: 100vh;
+    height: calc(100vh - var(--wb-editor-reserved-height, 0px));
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -15,12 +19,15 @@ const EditorLayoutContainer = styled.div`
 
 export const Layout = makeDecoratable("EditorLayout", () => {
     const editor = useDocumentEditor();
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [outsideHeight, setOutsideHeight] = useState(0);
 
-    useReservedUISpace(dimensions => {
+    useReservedUISpace((dimensions, outside) => {
         editor.updateEditor(state => {
             state.uiReservedSpace = dimensions;
         });
-    });
+        setOutsideHeight(outside.height);
+    }, containerRef);
 
     useEffect(() => {
         const currentOverflow = document.body.style.overflow;
@@ -31,7 +38,10 @@ export const Layout = makeDecoratable("EditorLayout", () => {
     }, []);
 
     return (
-        <EditorLayoutContainer>
+        <EditorLayoutContainer
+            ref={containerRef}
+            style={{ ["--wb-editor-reserved-height" as string]: `${outsideHeight}px` }}
+        >
             <EditorConfig.Ui.TopBar />
             {/*
              * The rest of the window, so a panel's long content scrolls inside it rather than
