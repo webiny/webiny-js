@@ -1,51 +1,57 @@
 # Navigation Menus — Design
 
-Date: 2026-12-02
+Date: 2026-12-02 (rewritten after the "node types" pivot)
 Status: draft, pending approval
 Source brief: "Tree Structure Builder Feature DRAFT" (Notion export, product brief for a "Webiny Navigation Menu Builder").
 
 ## 1. Intent
 
-Website owners need hierarchical navigation menus (mega-menus several levels deep, footer menus, mobile menus) that link to Website Builder pages and external URLs, carry project-specific metadata per item, and can be fetched by the website as ready-to-render JSON.
+Website owners need hierarchical navigation menus (mega-menus several levels deep, footer menus, mobile menus) that link to Website Builder pages, CMS entries and models, external URLs and whatever other apps provide, carry project-specific metadata per node, and can be fetched by the website as ready-to-render JSON.
 
 Today customers (e.g. Siemens) fake this with CMS folder structures or nested object fields in a CMS model. That approach is clumsy, cannot link Website Builder pages, and has no notion of "this menu is live".
+
+Benchmark: the Siemens mega-menu (top bar → category column → panel with "Featured" / "Explore catalog" sections → subheadings → links with descriptions, per-country language copies) must be reproducible. Rendering stays the website's job; the menu delivers structure and data.
 
 ## 2. Goals, non-goals, anti-goals
 
 Goals:
 - Editors build menus in the admin with a drag-and-drop tree, nest freely, and publish when ready (brief stories #2, #3).
-- Developers add custom per-item fields through a small, self-explanatory code API (story #4).
+- The navigation core knows only two node types (group, external link). Every other kind of node is an extension registered by an app: Website Builder adds pages, CMS adds entries and models, any other app can add its own.
+- Node types can generate children (one level), e.g. a CMS model node that lists the model's entries.
+- Developers add custom per-node fields through a small, self-explanatory code API (story #4).
+- URLs are built from settings (base URL, URL templates) with a global → language → menu → node cascade.
 - Developers fetch a published menu through GraphQL and the SDK (story #5).
-- Multiple menus per tenant (header, footer, mobile, ...).
-- Multi-language menus via cloned menus that can stay in sync with their source.
-- Dead links never reach the website: unpublished or deleted pages drop out of the published menu automatically.
+- Multiple menus per tenant; multi-language menus via cloned menus that can stay in sync with their source.
+- Dead links never reach the website: unpublished or deleted targets drop out of the published menu automatically.
 
 Non-goals (this iteration):
-- CMS entries as link targets. Only Website Builder pages and URLs.
 - Preview of menu changes on the website (story #1, "Won't Have").
-- Extending the menu itself with custom fields. Only menu items are extendable.
-- Admin-defined (UI-defined) custom fields. Custom fields are defined in code only.
+- Extending the menu itself with custom fields. Only nodes are extendable (menus get settings, 5.8, not fields).
+- Admin-defined (UI-defined) custom node fields. Defined in code only.
+- Nested generation (generated children that generate further children).
 
 Anti-goals:
-- Users must not see or need to know that menus are stored as CMS entries. No CMS concepts leak into the public API, types, exports or docs.
-- Menu builds must never slow down Website Builder page actions or menu saves noticeably. Builds for the same menu group should not run in parallel (best effort, see 5.9).
+- Users must not see or need to know that menus are stored as CMS entries. No CMS storage concepts leak into the public API, types, exports or docs. (CMS *content* as a node type is fine.)
+- Menu builds must never slow down page, entry or menu actions noticeably. Builds for the same menu group should not run in parallel (best effort, see 5.11).
 
 ## 3. Constraints
 
-- Storage-agnostic. The package must work on every storage combination Webiny supports (DDB, DDB+OS, SQL/Postgres). All data access goes through CMS and Website Builder use cases, never through storage directly.
+- Storage-agnostic. The package must work on every storage combination Webiny supports (DDB, DDB+OS, SQL/Postgres). All data access goes through CMS, Website Builder and other apps' use cases, never through storage directly.
 - Package organised like `packages/webhooks`: single package `@webiny/navigation-menus` with `src/api`, `src/admin`, shared code, a project-level extension component mounting `api/Extension.js` and `admin/Extension.js`.
 - Follows repo DI conventions (one abstraction/implementation per file, no `Impl` suffix on exports, minimal barrel exports, Result pattern).
-- `navigation-menus` must not hard-depend on Website Builder. Website Builder plugs its link target in.
+- `navigation-menus` does not depend on Website Builder or on any app that provides node types. Apps plug their node types in.
 - Admin UI uses admin-ui components only, desktop only, inside the admin layout. Visual design comes from the designer.
 
 ## 4. Approaches considered
 
-1. **CMS field type ("tree field")** — a generic tree field usable in any model. Rejected: menus need cross-app links (Website Builder pages), their own permissions, publishing semantics per menu and a dedicated editing experience. A field puts all of that on the model author and still does not solve page linking.
-2. **One CMS record per menu item** (`Menu` + `MenuItem` models with `parentId`). Rejected: a menu read becomes a list of hundreds of records, multi-language copies multiply it, drag-and-drop becomes many writes, and publishing a menu as one unit is hard.
-3. **Singleton record holding all menus.** Rejected: every save rewrites every menu, all menus share one record's size budget, concurrent edits to different menus collide.
-4. **Standalone app, one record per menu, tree as compressed JSON, published menu pre-built in a background task (chosen).** One read per menu on the website, revisions and publishing per menu from the CMS, size budget per menu, custom fields validated by our own layer.
+1. **CMS field type ("tree field")** — a generic tree field usable in any model. Rejected: menus need cross-app links, their own permissions, publishing per menu and a dedicated editing experience.
+2. **One CMS record per menu node** (`Menu` + `MenuNode` models with `parentId`). Rejected: a menu read becomes hundreds of records, language copies multiply it, drag-and-drop becomes many writes, publishing a menu as one unit is hard.
+3. **Singleton record holding all menus.** Rejected: every save rewrites every menu, one shared size budget, concurrent edits collide.
+4. **Standalone app, one record per menu, tree as compressed JSON, node types as extensions, published menu pre-built in a background task (chosen).** One read per menu on the website, revisions and publishing per menu, size budget per menu, every link kind added by the app that owns it.
 
-Also considered for link resolution: resolving page links on every website read (always fresh, but several use-case calls per menu view) vs. resolving at build time and rebuilding on page events (chosen: one read per menu view; writes carry the cost).
+Also considered for link resolution: resolving on every website read vs. resolving at build time and rebuilding on events (chosen: one read per menu view; writes carry the cost).
+
+Also considered for URLs: per-node editor patterns vs. code-defined routes vs. settings with templates (chosen: settings with templates, cascading global → language → menu → node).
 
 ## 5. Decided design
 
@@ -53,275 +59,323 @@ Also considered for link resolution: resolving page links on every website read 
 
 - Name: `@webiny/navigation-menus`, directory `packages/navigation-menus`.
 - Admin label: "Navigation" (final wording up to design).
-- Gated by a project feature flag the same way `webhooks` uses `FeatureFlag.CanUseWebhooks` (flag name: builder's call, e.g. `CanUseNavigationMenus`).
-- Own permissions schema via `createPermissionSchema` (prefix `navigationMenus`; entity `menu` with read, write, delete, publish).
-- Own domain events (`NavigationMenuAfterCreate`, `...AfterUpdate`, `...AfterDelete`, `...AfterPublish`, `...AfterUnpublish`, `...AfterBuild`).
+- Gated by a project feature flag the same way `webhooks` uses `FeatureFlag.CanUseWebhooks` (flag name: builder's call).
+- Own permissions schema via `createPermissionSchema` (prefix `navigationMenus`; entities `menu` with read, write, delete, publish, and `settings` with read, write).
+- Own domain events (`NavigationMenuAfterCreate`, `...AfterUpdate`, `...AfterDelete`, `...AfterPublish`, `...AfterUnpublish`, `...AfterBuild`, `NavigationSettingsAfterUpdate`).
 - Own GraphQL schema (manage + read).
 
-### 5.2 Storage (private CMS models, `$hidden`)
+### 5.2 Terms
 
-Revisioned content is kept apart from system state: published revisions are locked, and stay locked after unpublish (`packages/api-headless-cms/src/features/contentEntry/UpdateEntry/UpdateEntryUseCase.ts`, `CreateUnpublishEntryDataFactory.ts`), so anything the system updates outside an editor's save lives in non-revisioned records.
+- **Menu**: one navigation tree with a slug and an optional language.
+- **Node**: one element of the tree. Every node has a **node type**.
+- **Node type**: what a node is and how it resolves (group, external, wbPage, cmsEntry, cmsModel, ...). Registered by apps (5.5).
+- **Node fields**: project-defined metadata on every node (icon, description, section, ...). Registered by projects in code (5.4).
+- **Generated node**: a child produced at build time by a node type's `expand` (5.5). Exists only in the build output.
+- **Settings**: base URL, URL templates and other node-type settings, cascading global → language → menu → node (5.8).
+- **Menu group**: a root menu and its language copies (5.9).
 
-`NavigationMenu` — one entry per menu, revisions and publishing enabled (no `$publishing:false`). Editor content only:
+### 5.3 Storage (private CMS models, `$hidden`)
+
+Revisioned content is kept apart from system state: published revisions are locked, and stay locked after unpublish (`packages/api-headless-cms/src/features/contentEntry/UpdateEntry/UpdateEntryUseCase.ts`, `CreateUnpublishEntryDataFactory.ts`), so anything the system updates outside an editor's save lives in non-revisioned records. Per-menu system state is also split by writer, because CMS update is a whole-entry read-merge-write: two writers on one record can silently drop each other's fields.
+
+`NavigationMenu` — one entry per menu, revisions and publishing enabled. Editor content only:
 - `title` (text, required)
-- `slug` (text, required, URL-safe pattern like webhooks). Unique per tenant + language. Language copies share the source's slug, so the website switches language by passing a different `language` with the same slug.
-- `language` (text, optional) — follows Website Builder, where page language is optional. Empty means "no language" (single-language projects).
-- `tree` (text, `.compress()`) — JSON of the item tree, validated by zod on every write
-- `systemStamp` (text, optional, hidden from editors) — random value written by the build task whenever it writes this revision (sync, re-map, adopt; 5.7). Editor saves leave it unchanged (CMS update merges input over the original values and skips undefined fields, `UpdateEntryDataFactory.ts`; the save input must omit it); a new revision copies it from its origin (`CreateEntryRevisionFromDataFactory.ts`). It also guards editor saves: every editor save, create-revision and publish of a menu sends the `systemStamp` it loaded, and `navigation-menus` rejects the action when the menu's **latest** revision's stamp differs (not the stamp of the revision acted on: a stale tab on an old locked revision must not create a revision that buries a sync) ("this menu was updated by sync, reload"). That stops a stale editor form from silently reverting a sync. The check is check-then-write (best effort). Revision versions cannot serve this purpose: they are reused after a revision delete and publish accepts any revision.
+- `slug` (text, required, URL-safe pattern like webhooks). Unique per tenant + language. Language copies share the root's slug (5.9).
+- `language` (text, optional, fixed at creation). Empty means "no language".
+- `tree` (text, `.compress()`) — JSON of the node tree (5.6), validated by zod on every write
+- `settings` (text, `.compress()`, optional) — partial menu-level settings (5.8), validated by zod
+- `systemStamp` (text, optional, hidden from editors) — random value written by the build task whenever it writes this revision (sync, re-map, adopt; 5.9). Editor saves leave it unchanged (CMS update merges input over the original values and skips undefined fields, `UpdateEntryDataFactory.ts`; the save input must omit it); a new revision copies it from its origin (`CreateEntryRevisionFromDataFactory.ts`). Stale-form guard: every editor save, create-revision and publish sends the `systemStamp` it loaded, and `navigation-menus` rejects the action when the menu's **latest** revision's stamp differs ("this menu was updated by sync, reload"). Best effort (check-then-write). Revision versions cannot serve this purpose: they are reused after a revision delete and publish accepts any revision.
 
-Per-menu system state is split by writer, because CMS update is a whole-entry read-merge-write: two writers on one record can silently drop each other's fields.
-
-`NavigationMenuSettings` — one record per menu (id derived from the menu entry id), no revisions, no publishing. Written by requests only (editor actions):
+`NavigationMenuSettings` — one record per menu (id derived from the menu entry id), no revisions. Written by requests only:
 - `menuId`, `groupId`
-- `source` (text, optional) — entry id of the root this menu was cloned from. Cloning a copy clones its root instead (no clone-of-clone chains).
+- `source` (text, optional) — root this menu was cloned from. Cloning a copy clones its root (no clone-of-clone chains).
 - `syncMode` (text, optional) — `manual` | `draft` | `publish` | `publishWhenTranslated` (default for new copies); only meaningful with `source`
 - `editorWatchIds` (text, list) — watch ids (5.5) of the latest revision as last saved by an editor
-- `clonedSourceHash` (text, optional) — content hash (tree + slug) of the root revision this copy was cloned from; set once at clone
-- `adoptRequestedAt` (datetime, optional) — set at clone and when `syncMode` switches to a publishing mode: asks the task to adopt the copy's current latest revision as a system write
+- `clonedSourceHash` (text, optional) — content hash (tree + slug) of the root revision cloned from; set once
+- `adoptRequestedAt` (datetime, optional) — set at clone and on a switch to a publishing mode
 
-`NavigationMenuSyncState` — one record per menu, no revisions, no publishing. Written by the build task only (created on first sight, deleted by the task when its menu no longer exists). No `groupId`: the group always comes from `NavigationMenuSettings`:
+`NavigationMenuSyncState` — one record per menu, no revisions. Written by the build task only (created on first sight, deleted when its menu no longer exists). No `groupId`: the group always comes from `NavigationMenuSettings`:
 - `menuId`
-- `lastSyncedSourceHash` (text, optional) — content hash (tree + slug) of the source's published revision the copy was last synced from, updated even when the sync changed nothing; initialised from `clonedSourceHash`. Sync is needed when the source's published hash differs. Drives "source has changes" for `manual` copies. A hash, not a revision id, because a never-published root keeps editing and then publishes the same revision id.
-- `pendingStamp` (text, optional) — the `systemStamp` of the task's last completed write into this copy in a publishing mode
-- `nextStamp` (text, optional) — the stamp of a write in progress (write order, 5.7)
-- `adoptHandledAt` (datetime, optional) — last `adoptRequestedAt` the task handled
+- `lastSyncedSourceHash` (text, optional) — content hash (tree + slug) of the source's published revision last synced from; updated even when sync changed nothing; initialised from `clonedSourceHash`
+- `pendingStamp` (text, optional) — `systemStamp` of the task's last completed write into this copy in a publishing mode
+- `nextStamp` (text, optional) — stamp of a write in progress (5.9 write order)
+- `adoptHandledAt` (datetime, optional)
+- `systemWatchIds` (text, list) — watch ids of the published revision and of every revision the task wrote, plus watch ids of generated nodes in the last build (5.5)
 
-Publish is **pending** for a copy when all hold: the latest revision's `systemStamp` equals `pendingStamp` or `nextStamp`, the published revision's `systemStamp` does not (or nothing is published). Any publish of that revision settles it without a write. An editor's draft created after deleting the system-written revision carries the published revision's stamp, so it is never mistaken for a system write. An editor's unpublish or rollback of a copy in a publishing mode switches the copy to `draft` mode (5.7), so it stays as the editor left it.
-- `systemWatchIds` (text, list) — watch ids of the published revision and of every revision the task wrote
+Publish is **pending** for a copy when the latest revision's `systemStamp` equals `pendingStamp` or `nextStamp`, and the published revision's `systemStamp` does not (or nothing is published). Any publish of that revision settles it without a write.
 
-Page events find affected menus by querying `editorWatchIds` and `systemWatchIds` (two queries), then map each `menuId` to its group through `NavigationMenuSettings`.
-
-Menu group: a root menu plus every menu whose `source` is that root, whatever its `syncMode`. Group id = root entry id.
-
-`NavigationMenuBuild` — one record per published menu, no revisions, no publishing. Written only by the build task (5.9):
+`NavigationMenuBuild` — one record per published menu, no revisions. Written only by the build task:
 - `menuId`, `groupId`, `slug`, `language`
 - `resolvedTree` (text, `.compress()`) — the ready-to-render JSON returned to the website
 - `builtAt`
 
-Deletes and unpublish (requests update state records and trigger; the task removes builds, so the website serves the old build for the few seconds until the task runs):
-- Deleting a copy: its settings record is deleted; the task deletes its sync state and its build.
-- Deleting a menu's **published revision** is blocked by `navigation-menus` (CMS allows it on non-singleton models, `DeleteEntryRevisionUseCase.ts`). Unpublish first, which follows the unpublish rules.
-- Deleting a root: its settings record is deleted (the task deletes its sync state and build); its copies' settings records become standalone (`source`, `syncMode` cleared, `groupId` = own id). No revisions involved. The delete triggers the old group (removes the root's build) and each ex-copy's new group (rebuilds it under its new `groupId`). Copies keep their published state. Sync fields left in ex-copy trees (`sourceItemId`, tombstones, translation flags) are ignored for menus without `source` and stripped on the next editor save; cloning strips tombstones too.
-- Unpublishing a root unpublishes nothing else; copies keep their published state and builds.
+`NavigationSettings` — singleton private model (`.singleEntry()`, `$publishing:false`), one per tenant, like webhook settings:
+- `global` (text, `.compress()`) — full settings object (5.8)
+- `languages` (text, `.compress()`) — map language code → partial settings
+- both validated by zod built from the registered settings fields
 
-The menu itself is not extendable.
+Affected menus for an event are found by querying `editorWatchIds` and `systemWatchIds` (two queries), then mapping each `menuId` to its group through `NavigationMenuSettings`.
 
-### 5.3 Menu item (stored shape in `tree`)
+Deletes and unpublish (requests update request-written records and trigger; the task removes builds, so the website serves the old build for the few seconds until the task runs):
+- Deleting a copy: its settings record is deleted; the task deletes its sync state and build.
+- Deleting a menu's **published revision** is blocked by `navigation-menus` (CMS allows it on non-singleton models, `DeleteEntryRevisionUseCase.ts`). Unpublish first.
+- Deleting a root: its settings record is deleted (the task deletes its sync state and build); copies' settings records become standalone (`source`, `syncMode` cleared, `groupId` = own id). The delete triggers the old group and each ex-copy's new group. Sync fields left in ex-copy trees are ignored for menus without `source` and stripped on the next editor save; cloning strips tombstones too.
+- Unpublishing a root unpublishes nothing else.
 
-```ts
-interface MenuItem {
-    id: string;                          // unique within the menu
-    sourceItemId?: string;               // item id in the source menu (language copies only)
-    excludedFromSync?: boolean;          // tombstone: copy deleted this source item; stays in tree, hidden in admin, skipped by build, never re-added by sync
-    needsTranslation?: boolean;          // set by clone and sync on items whose text needs translating (see 5.7); cleared when an editor edits the item
-    missingTranslation?: boolean;        // set by clone/sync/re-map when the target has no published version in the copy's language; target keeps the source-language page; cleared by re-map
-    title?: string;                      // see title rules below
-    target: MenuItemTarget | null;       // null = group label without a link
-    extensions: Record<string, unknown>; // custom fields from code extensions
-    children: MenuItem[];
-}
+### 5.4 Node fields (code API, projects)
 
-type MenuItemTarget =
-    | { type: "url"; url: string; openIn: "self" | "blank" }
-    | { type: "wbPage"; entryId: string; rootEntryId: string; openIn: "self" | "blank" };
-```
-
-`rootEntryId` is the page's translation root (`properties.sourcePage`, or the page's own entry id when it is the root). Set when the page is picked and by clone, sync and re-map.
-
-Target type ids and payloads are registered (5.5); the union above is what ships.
-
-Title rules:
-- `url` items and group labels (`target: null`): `title` required.
-- `wbPage` items: `title` optional. Build uses `title ?? publishedPage.title`. Page renames flow into menus automatically.
-
-Structural validation (zod, ours): unique ids, valid target per registered type, `title` rules, `extensions` validated against registered fields (5.4). A max-depth limit is the builder's call (suggest a generous constant, e.g. 10).
-
-### 5.4 Custom item fields (code API)
-
-Developers extend menu items only. No per-target-type fields in this iteration. An optional `layout(...)` for the item form is allowed (cheap through `formModel`). API shape:
+Projects extend every node with metadata fields. API shape:
 
 ```ts
-class MenuItemFields implements NavigationMenuItemExtension.Interface {
-    execute(fields: NavigationMenuItemExtension.Fields) {
-        fields.add("icon", field =>
+class MenuNodeFields implements NavigationMenuNodeExtension.Interface {
+    execute(fields: NavigationMenuNodeExtension.Fields) {
+        fields.add("description", field =>
             field
-                .type("text")
-                .label("Icon")
+                .type("longText")
+                .label("Description")
                 .renderer("my-custom-renderer")
-                .validation(validation => validation.required().maxLength(50))
+                .validation(validation => validation.maxLength(200))
         );
     }
 }
 
-export default NavigationMenuItemExtension.createImplementation({
-    implementation: MenuItemFields,
+export default NavigationMenuNodeExtension.createImplementation({
+    implementation: MenuNodeFields,
     dependencies: []
 });
 ```
 
-- The builder is our own constrained wrapper. Under the hood it reuses CMS field definitions, CMS validators and the `app-admin` `formModel` renderers as much as possible. Nothing in the public API mentions CMS.
-- Exact method names, the allowed field types and validators are the builder's call within these rules: a small fixed set (text, long text, number, boolean, select with options, date are reasonable); no nested objects, lists or references; a sensible default renderer per type; `.renderer()` to plug in a custom admin component.
-- Fields can be marked translatable (for language sync, 5.7). Default: text-like fields translatable, others not. Method name is the builder's call.
-- Values are stored under `item.extensions[fieldId]`.
-- The same definitions drive: item validation on write, the item form in the admin, and the generated GraphQL type for `extensions` (5.8).
-- The API extension and the admin side must agree on the field list; how definitions reach the admin (shared code, or served by the API) is the builder's call.
-- Extensions are added through `webiny/api/navigation-menus` (exact export path is the builder's call, following the `webiny/api/tenant-manager` precedent).
+- Our own constrained wrapper; under the hood it reuses CMS field definitions, CMS validators and the `app-admin` `formModel` renderers. Nothing in the public API mentions CMS.
+- Allowed types and validators: builder's call within a small fixed set (text, long text, number, boolean, select with options, date); no nested objects, lists or references; default renderer per type; `.renderer()` for a custom admin component. Optional `layout(...)` for the node form.
+- Fields can be marked translatable (5.9). Default: text-like fields translatable.
+- Values are stored under `node.extensions[fieldId]`. Same fields for every node type (no per-type fields in this iteration). Generated nodes have empty `extensions`.
+- The same definitions drive validation on write, the node form, and the generated GraphQL type for `extensions` (5.10).
+- Export path following the `webiny/api/tenant-manager` precedent (builder's call).
 
-### 5.5 Link target types (registered)
+### 5.5 Node types (extensions, apps)
 
-- `navigation-menus` defines the target type abstraction and ships the `url` type.
-- Website Builder registers `wbPage` from its own packages, following the webhooks precedent: the API abstraction lives in `api-core` (like `WebhookProvider`, `packages/api-core/src/features/webhooks/Webhook/abstractions/WebhookProvider.ts`) and Website Builder implements it, so neither app depends on the other. The admin side has no precedent: the admin registry (label, icon, picker) in `app-admin` is new design. Exact placement is the builder's call within that rule.
-- A target type provides:
-  - API:
-    - `type` id and zod schema for its payload
-    - `resolve(targets)` → per target `{ title, path, live }`, one batched call through that app's own use cases
-    - `mapToLanguage(targets, language)` → per target the equivalent target payload in `language`, or none; one batched call. Used by clone, sync and re-map. Types without a language concept (`url`) return targets unchanged.
-    - `watchIds(target)` → ids to watch for this target (`wbPage`: `entryId` and `rootEntryId`)
-    - `events` and `idsForEvent(event)` → the domain events that affect menus, and for each event the ids it touches (`wbPage`: the page's entry id and its root id). The handler queries `NavigationMenuSettings.editorWatchIds` and `NavigationMenuSyncState.systemWatchIds` for any of them.
-  - Admin: label, icon, picker component.
-- A target whose type is no longer registered keeps its data and shows as "unknown target" in the admin; the build drops it from the published menu.
+The core ships `group` and `external`. Apps register more through a node type abstraction. The API abstraction lives in `api-core` (precedent: `WebhookProvider`, `packages/api-core/src/features/webhooks/Webhook/abstractions/WebhookProvider.ts`), implemented in each app's own package, so no app depends on `navigation-menus` and vice versa. The admin registry (label, icon, node form) in `app-admin` is new design (no precedent). Exact placement: builder's call within that rule.
 
-### 5.6 Website Builder additions
+A node type provides — API:
+- `type` id and zod schema for its `data` payload
+- `titleRequired` — whether the editor must type a title (else the resolved title is the fallback)
+- `settings` *(optional)* — settings fields it contributes (5.8), each marked overridable per node or not
+- `resolve(nodes, context)` → per node `{ title, url, live }`, one batched call through the app's own use cases. `url` is a path or an absolute URL (5.8 URL rule). `context` carries the effective settings per node and the menu language.
+- `expand(nodes, context)` *(optional)* → per node a list of generated children `{ key, title, url, watchIds }` (one level; generated children never expand). Batched. Each node's own limit applies (5.7).
+- `mapToLanguage(nodes, language)` → per node the equivalent `data` in `language`, or none. Types without a language concept return data unchanged.
+- `watchIds(node)` → ids to watch, namespaced by type (`wbPage:<entryId>`, `cms:entry:<entryId>`, `cms:model:<modelId>`)
+- `events` and `idsForEvent(event)` → which domain events affect menus, and the watch ids each event touches
 
-- New internal use case `ListPublishedPagesByEntryIds` in `api-website-builder`: lists the **published** revision of each page by entry id, built on CMS `GetPublishedEntriesByIds` (`packages/api-headless-cms/src/features/contentEntry/GetPublishedEntriesByIds/`). No permission checks, not exposed through GraphQL; `GetPublishedEntriesByIds` applies access control itself, so the use case wraps the call in `withoutAuthorization` (needed when called from a request, already true inside a task). Reason: the build is system work and must see every page the menu references, whatever the triggering editor may read. Trashed pages count as not live.
-- New internal use case `ListPageTranslations` in `api-website-builder`: for a batch of root page ids and a target language, returns the equivalent published page entry id. Translation linkage today is `properties.sourcePage` pointing at the root page (`TranslatePage/TranslatePageUseCase.ts`). Existing readers (`GetPageLanguagePaths`, the pages GraphQL resolver, the AI translate decorator) work on one page and return paths or single values, so none fits a batched id lookup. Rules:
-  - The root page counts as its own language's version.
-  - Only published translations count; an unpublished translation is "missing".
-  - If several published pages exist for one root + language (not prevented today), the most recently published wins.
-  - Must be one query for the whole batch (filter on `sourcePage` "in"); verify the `properties` field supports it, else add what is needed.
-- Menu-affecting events: page published (covers path changes: the published path only changes on publish), unpublished, deleted, trashed, restored, and page revision deleted (deleting a page's published revision while others remain takes the page offline and fires only `PageRevisionAfterDeleteEvent`; `PageAfterDeleteEvent` fires only for the last revision, `DeletePageRevision/DeletePageRevisionUseCase.ts`). Exact event classes from `packages/api-website-builder/src/features/pages/*/events.ts`. No separate path-changed event exists or is needed.
+Admin side: label, icon, node form for `data` (picker etc.), and the forms for its settings fields.
 
-### 5.7 Languages: clone + sync
+Core types:
+- `group` — no link, only children. `data: {}`. Title required.
+- `external` — `data: { url }`. Title required. The URL is used as entered (5.8 URL rule).
 
-- Each menu has at most one `language`, fixed at creation. A language variant is created by cloning the root:
-  - The clone copies the root's published revision (latest revision if the root was never published), sets every item's `sourceItemId`, maps each target through `mapToLanguage`, and sets `needsTranslation` on every item with its own text: items with a `title`, and translatable extension fields with a value. `wbPage` items without a title take the translated page's title and are not flagged. So under the default `publishWhenTranslated`, a clone does not go live until translated; under `publish`, it goes live at once with source-language text (intended). No equivalent: the item keeps the source-language target and gets `missingTranslation`.
-  - The request creates the menu and its settings record (`source` = root, `syncMode`, `clonedSourceHash`, `adoptRequestedAt`) and triggers a build. It does not touch sync state.
-  - The task creates the copy's sync state on first sight (`lastSyncedSourceHash` = `clonedSourceHash`) and handles the adopt request: in a publishing mode it writes a `systemStamp` (same write rule and order as sync, below) and records it as `pendingStamp`, so the copy publishes per its mode without a manual first publish.
-- An editor unpublishing a copy in `publish` or `publishWhenTranslated` mode, or publishing a revision that is not its latest (rollback), switches the copy to `draft` mode in the same request. The admin says so. The copy stays down (or rolled back) until someone switches the mode back.
-- Switching a copy's `syncMode` to `publish` or `publishWhenTranslated` sets `adoptRequestedAt` and triggers a build; the task adopts the latest revision as above (if it differs from the published one). If that revision is locked (typical after an unpublish or rollback), adopting creates a new revision from it, so switching back to a publishing mode republishes the copy right away; that is intended.
-- `slug` on a copy always equals the root's slug: set on clone, not editable on copies, and copied by every sync regardless of mode (it is the language-switch contract), into the copy's draft. Until a copy is published, its published slug can lag. Slug uniqueness (tenant + language) is checked against both the latest and the published revisions. A root's slug is validated against every language in its group at root save, and a root save that would collide in any copy's language is rejected, so sync never writes a duplicate.
-- Sync (source → copy):
-  - Copied from source: structure (added, removed, moved items) and targets (mapped to the copy's language).
-  - Kept from copy: `title` and translatable extension fields.
-  - Items only in the copy are kept. Source items the copy deleted are marked `excludedFromSync` and not re-added.
-  - New source items arrive with the source's title and `needsTranslation`.
-- Re-map: every build, for each copy not in `manual` mode, items with `missingTranslation` or a dead target are mapped again through `mapToLanguage` on their root. Found: target replaced, `missingTranslation` cleared. Not found: an item already flagged stays as is; an item whose translated page died is left pointing at the dead page (not switched to the source-language page) and is dropped by the build; it does not block `publishWhenTranslated`. This also picks up a replaced translation (old translation deleted, new one published). For `manual` copies, re-map runs as part of "Sync now" only.
-- Sync, re-map and adopt always write into the copy's latest revision if it is an unlocked draft, otherwise into a new revision created from it (published and unpublished revisions are locked). Sync and re-map write only when something changed. Every such write sets a new `systemStamp`.
-- Write order, so an interrupted run always heals: (1) generate the new stamp and, in a publishing mode, write it as `nextStamp` to sync state (`pendingStamp` untouched); (2) write the revision with that stamp; (3) set `pendingStamp` = `nextStamp`, clear `nextStamp`, write `lastSyncedSourceHash` / `adoptHandledAt` / `syncHandledAt`. A crash after (1): the revision still carries the old stamp, which still equals `pendingStamp`, so an earlier pending publish survives, and the unchanged hash makes the next run sync again. A crash after (2): the revision carries `nextStamp`, so the publish is pending and the next run completes it.
+A node whose type is no longer registered keeps its data, shows as "unknown node type" in the admin, and is dropped from the build with its subtree.
+
+### 5.6 Node (stored shape in `tree`)
+
+```ts
+interface MenuNode {
+    id: string;                          // unique within the menu
+    type: string;                        // "group" | "external" | "wbPage" | "cmsEntry" | "cmsModel" | ...
+    title?: string;                      // required for types with titleRequired; else optional with fallback
+    openIn?: "self" | "blank";           // for nodes with a URL
+    data: Record<string, unknown>;       // validated by the node type's schema
+    overrides?: Record<string, unknown>; // per-node values for the type's overridable settings (5.8)
+    extensions: Record<string, unknown>; // node fields (5.4)
+    children: MenuNode[];                // must be empty when the type generates children for this node
+    sourceNodeId?: string;               // node id in the source menu (language copies)
+    excludedFromSync?: boolean;          // tombstone: copy deleted this source node; hidden, skipped by build, never re-added
+    needsTranslation?: boolean;          // set by clone and sync (5.9); cleared when an editor edits the node
+    missingTranslation?: boolean;        // set when mapToLanguage finds no equivalent; cleared by re-map
+}
+```
+
+Structural validation (zod, ours): unique ids, known type + valid `data`, title rules, `overrides` only for overridable settings of that type, `extensions` against node fields, no manual children under a node that expands. Max depth: builder's call (suggest 10; the Siemens benchmark needs 5).
+
+### 5.7 App node types
+
+**Website Builder — `wbPage`** (registered from Website Builder's packages):
+- `data: { entryId, rootEntryId }`. `rootEntryId` is the translation root (`properties.sourcePage`, or the page's own id when it is the root); set when the page is picked and by clone, sync, re-map.
+- Title optional; fallback is the published page's title.
+- `resolve`: new internal use case `ListPublishedPagesByEntryIds` (built on CMS `GetPublishedEntriesByIds`, wrapped in `withoutAuthorization` because that use case applies access control, `GetPublishedEntriesByIdsUseCase.ts`). URL is the page path. Trashed pages are not live.
+- `mapToLanguage`: new internal use case `ListPageTranslations` — batch of root ids + language → published page id. Linkage is `properties.sourcePage` (`TranslatePage/TranslatePageUseCase.ts`); existing readers return single paths, not batched ids. Root counts as its own language's version; only published translations count; several published for one root + language → most recently published wins; one query for the batch (verify the `sourcePage` "in" filter, else add it).
+- Watch ids: `wbPage:<entryId>`, `wbPage:<rootEntryId>`.
+- Events: page published (covers path changes), unpublished, deleted, trashed, restored, page revision deleted (`PageRevisionAfterDeleteEvent`; `PageAfterDeleteEvent` fires only for the last revision, `DeletePageRevision/DeletePageRevisionUseCase.ts`).
+- No settings contributed (pages already have paths; `baseUrl` applies).
+
+**CMS — `cmsEntry`** (registered from CMS packages):
+- `data: { modelId, entryId }`. Title optional; fallback is the entry's title field (`model.titleFieldId`).
+- `resolve`: published entries by ids, batched per model, without authorization (same reasoning as pages). URL from the entry URL template (below).
+- Watch ids: `cms:entry:<entryId>`.
+
+**CMS — `cmsModel`**:
+- `data: { modelId, expand?: { limit, sortBy?, sortDirection? } }`. Title optional; fallback is the model name.
+- `resolve`: URL from the model URL template.
+- `expand` (when `data.expand` is set): lists the model's published entries, sorted, capped at `limit` (editor-set, with a code-level maximum, e.g. 100). Each child: title from the title field, URL from the entry URL template. No filters in this iteration.
+- Watch ids: `cms:model:<modelId>` (any entry change in the model rebuilds menus that expand it).
+
+**CMS — shared:**
+- Events: entry published, unpublished, deleted, trashed, restored, published revision deleted. Each maps to `cms:entry:<entryId>` and `cms:model:<modelId>`.
+- Pickers list non-private models only.
+- `mapToLanguage`: OPEN (section 7) — depends on how CMS content relates across languages.
+- Settings contributed (5.8): `cms.entryUrlTemplate` and `cms.modelUrlTemplate` (defaults), and `cms.models` (map modelId → `{ entryUrlTemplate?, modelUrlTemplate? }`). Templates are overridable per node.
+
+### 5.8 Settings and URLs
+
+**Settings fields**: the core contributes `baseUrl`. Node types contribute their own (5.5), namespaced by app (`cms.*`). Each field: zod schema, admin form input, overridable-per-node flag.
+
+**Cascade** — for each setting key, the most specific level that has a value wins:
+
+```
+node override  →  menu settings  →  language settings  →  global settings
+(node.overrides)  (menu.settings)   (settings.languages[menu.language])  (settings.global)
+```
+
+- Global and language levels live in `NavigationSettings`; language sets are partial.
+- Menu settings are partial, part of the menu revision, published with it. Clone copies the root's menu settings once; sync does not touch them.
+- Node overrides only for settings the node's type marks overridable.
+- The admin shows where each effective value comes from ("inherited from: language de").
+- Saving `NavigationSettings` triggers a rebuild of every menu group (coalesced, 5.11).
+
+**URL rule** (all node types): a resolved value with a scheme (`https:`, `http:`, `mailto:`, `tel:`) or a leading `//` is used as is. Anything else is a path joined onto the effective `baseUrl` with exactly one `/`. `baseUrl` may include a path prefix (`https://www.siemens.com/de`), so `siemens.de` and `siemens.com/de` are both just settings.
+
+**URL templates** (shared engine in the core, used by node types such as CMS):
+- Literal text plus `{key}` placeholders, one key per placeholder (no fallbacks).
+- Keys for CMS: `modelId`, `language`, `entry.id`, `entry.entryId`, `entry.values.<field>` (root-level, single-value text fields), and date keys `entry.createdOn`, `entry.firstPublishedOn`, `entry.lastPublishedOn` plus root-level single-value date/datetime fields.
+- Date format modifier: `{key:date:FORMAT}`, `{key:date}` = `YYYY-MM-DD`. Tokens: a small fixed set (`YYYY`, `MM`, `DD`, `HH`). UTC. `:date` on a non-date key is rejected. The admin warns against `lastPublishedOn` (URL changes on every republish).
+- Model templates may only use `modelId` and `language`.
+- Validation on save: syntax and modifiers always; keys against the model's fields where the model is known (per-model templates, node overrides). Default templates are checked per model at build.
+- Build: values URL-encoded. An empty value, or a field that no longer exists, gives the node no URL: dropped from the build and flagged in the admin ("URL could not be built").
+- Example: `/news/{entry.firstPublishedOn:date:YYYY}/{entry.firstPublishedOn:date:MM}/{entry.values.slug}`.
+
+### 5.9 Languages: clone + sync
+
+- Each menu has at most one `language`, fixed at creation. A copy is created by cloning the root:
+  - Copies the root's published revision (latest if never published), its menu settings, sets every node's `sourceNodeId`, maps every node's `data` through its type's `mapToLanguage`, and sets `needsTranslation` on every node with its own text (a `title`, or translatable node fields with a value). Nodes without a title use the translated target's title and are not flagged. No equivalent: data keeps the source-language target, `missingTranslation` set.
+  - The request creates the menu and its settings record (`source`, `syncMode`, `clonedSourceHash`, `adoptRequestedAt`) and triggers a build. It does not touch sync state.
+  - The task creates sync state (`lastSyncedSourceHash` = `clonedSourceHash`) and adopts: in a publishing mode it writes a `systemStamp` (same write rule and order as sync) and records it, so the copy publishes per its mode without a manual first publish. Under the default `publishWhenTranslated` a fresh clone stays offline until translated; under `publish` it goes live at once with source-language text (intended).
+- An editor unpublishing a copy in a publishing mode, or publishing a revision that is not its latest (rollback), switches the copy to `draft` mode in the same request. The admin says so.
+- Switching to `publish` / `publishWhenTranslated` sets `adoptRequestedAt` and triggers a build; the task adopts the latest revision. If it is locked (after unpublish or rollback), adopting creates a new revision, so switching back republishes at once (intended).
+- `slug` on a copy always equals the root's: set on clone, not editable on copies, copied by every sync regardless of mode. Slug uniqueness (tenant + language) is checked against latest and published revisions; a root slug change is validated against every language in its group and rejected on collision.
+- Sync (source → copy): structure and node `data` copied (data mapped to the copy's language); `title` and translatable node fields kept from the copy; copy-only nodes kept; nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; new source nodes arrive with the source's title and `needsTranslation`.
+- Re-map: every build, for each copy not in `manual` mode, nodes with `missingTranslation` or a dead target are mapped again through `mapToLanguage` from their root data. Found: data replaced, flag cleared. Not found: a flagged node stays as is; a node whose translated target died stays dead (dropped by the build, does not block `publishWhenTranslated`). For `manual` copies, re-map runs as part of "Sync now".
+- Sync, re-map and adopt write into the latest revision if it is an unlocked draft, otherwise into a new revision from it. Sync and re-map write only when something changed. Every write sets a new `systemStamp`.
+- Write order (interrupted runs heal): (1) new stamp → `nextStamp` in sync state (publishing modes; `pendingStamp` untouched); (2) revision with that stamp; (3) `pendingStamp` = `nextStamp`, clear `nextStamp`, write `lastSyncedSourceHash` / `adoptHandledAt` / `syncHandledAt`. Crash after (1): earlier pending publish survives, unchanged hash makes the next run sync again. Crash after (2): publish pending, next run completes it.
 - Sync modes (per copy). Automatic sync runs when the source is published, never on source save:
-  - `manual`: nothing automatic. Admin shows "source has changes" and a "Sync now" button; "Sync now" syncs into the draft and does not publish.
-  - `draft`: sync and re-map into the draft; the copy is never published automatically.
-  - `publish`: when a publish is pending (5.2), the task publishes the copy's draft. The whole draft is published, including unpublished edits a copy editor made (`publish` means the copy has no publish timing of its own; editors who need that use `draft` or `manual`). Never-published copies are published too.
-  - `publishWhenTranslated` (default for new copies): like `publish`, but only when the draft has no `needsTranslation` and no `missingTranslation` items. Otherwise the publish stays pending and the copy waits. An editor save that clears the last flag triggers a build (5.9), which publishes it, including whatever else that editor changed in the draft.
-- Because the pending publish is persisted, an interrupted run (Stop, crash, timeout) leaves the publish pending, and the next build of the group completes it.
-- More modes (structure-only, mirror without translation) may come later.
-- Sync, re-map and the website build run inside the same background task (5.9).
+  - `manual`: "source has changes" + "Sync now" (syncs into the draft, no publish).
+  - `draft`: sync and re-map into the draft; never published automatically.
+  - `publish`: pending publishes are published by the task, the whole draft including a copy editor's unpublished edits. Never-published copies too.
+  - `publishWhenTranslated` (default): like `publish`, only when no `needsTranslation` / `missingTranslation` nodes remain. An editor save that clears the last flag triggers a build that publishes the whole draft.
+- More modes (structure-only, mirror) may come later.
 
-### 5.8 Website API
+### 5.10 Website API
 
-- Read GraphQL query, e.g. `getNavigationMenu(slug, language?)`, returning the `NavigationMenuBuild.resolvedTree` (one read). Access works like Website Builder's website reads: the SDK sends its API key token, and the key needs `navigationMenus.menu` read permission. Not anonymous. Without `language` it returns the menu with that slug and no language; there is no fallback to a language copy.
-- SDK method in `@webiny/sdk` / `website-builder-sdk`, e.g. `sdk.navigationMenus.get({ slug, language })`, used by the Next.js, Nuxt and Vue integrations.
-- Response shape:
+- Read GraphQL query, e.g. `getNavigationMenu(slug, language?)`, returning `NavigationMenuBuild.resolvedTree` (one read). Access like Website Builder's website reads: SDK API key with `navigationMenus.menu` read permission. Without `language` it returns the menu with that slug and no language; no fallback.
+- SDK method in `@webiny/sdk` / `website-builder-sdk`, e.g. `sdk.navigationMenus.get({ slug, language })`.
+- Response:
 
 ```ts
 interface ResolvedMenu {
     slug: string;
     language?: string;
-    items: ResolvedMenuItem[];
+    nodes: ResolvedNode[];
 }
 
-interface ResolvedMenuItem {
-    id: string;
+interface ResolvedNode {
+    id: string;                          // generated nodes: "<parentId>:<key>"
+    type: string;
     title: string;
-    url: string | null;                 // null for group labels
-    target: { type: string; openIn?: "self" | "blank" } | null;
-    extensions?: NavigationMenuItemExtensions; // generated from registered fields; absent when none are registered
-    children: ResolvedMenuItem[];
+    url: string | null;                  // absolute; null for groups
+    path: string | null;                 // the part after baseUrl; null for groups and absolute links
+    openIn?: "self" | "blank";
+    generated: boolean;
+    extensions?: NavigationMenuNodeExtensions; // generated from node fields; absent when none registered
+    children: ResolvedNode[];
 }
 ```
 
-- `extensions` is typed in GraphQL: a type generated from the registered item fields. With no fields registered the `extensions` field is omitted (GraphQL forbids empty object types).
-- Field changes on deploy: stored builds are not rebuilt. The read resolver maps stored `extensions` onto the current fields: unknown keys are dropped, missing keys return `null`. Extension validation runs only on editor writes; the build and sync task never fail on extension values, so a newly required field cannot break sync.
-- Build rules: dead targets (page not published / deleted / unknown type) are removed with their subtree; group labels left without live children are removed.
+- `extensions` is typed in GraphQL (generated type; omitted when no node fields are registered). Field changes on deploy: the read resolver maps stored values onto current fields (unknown dropped, missing `null`); the build never fails on extension values.
+- Build rules: dead nodes (not live, unknown type, no URL) are removed with their subtree; groups left without live children are removed.
 
-### 5.9 Build pipeline and one build per group
+### 5.11 Build pipeline and one build per group
 
-Builds run in a background task, per **menu group** (a root menu and all its copies), because tens of languages with hundreds of items can take a while.
+Builds run in a background task per **menu group**, because tens of languages with hundreds of nodes, plus expansions, can take a while.
 
-**Guarantee level: best effort.** No storage package has conditional writes; CMS create on a private model has no existence check unless `failIfExists` is passed, and even that is check-then-write (`packages/api-headless-cms/src/features/contentEntry/CreateEntry/CreateEntryUseCase.ts`, `isTakenEntryId`); CMS update is read-merge-write of the whole entry. So "one build per group" and "the final build reflects the latest state" are best effort: the design makes overlap and missed rebuilds rare and self-healing, not impossible. An overlapping build is harmless (it reads the same state and writes the same result). Manual "Rebuild" is the fallback.
+**Guarantee level: best effort.** No storage package has conditional writes; private-model create has no existence check unless `failIfExists` is passed, and even that is check-then-write (`CreateEntryUseCase.ts`, `isTakenEntryId`); CMS update is read-merge-write. "One build per group" and "the final build reflects the latest state" are best effort: overlap and missed rebuilds are rare and self-healing. An overlapping build is harmless. Manual "Rebuild" is the fallback.
 
-Triggers (all go through the trigger below):
-- menu published, unpublished or deleted (not task-originated publishes, see below)
-- target-type events (5.5), for every menu whose `editorWatchIds` or `systemWatchIds` contains any id from `idsForEvent` (two queries)
-- manual "Rebuild" and "Sync now" in the admin
-- editor save of a `publishWhenTranslated` copy with a pending publish and no translation flags left
-- clone of a copy, switching a copy to a publishing mode, root delete (5.2, 5.7)
-- editor unpublish or rollback publish of a copy (switches it to `draft` mode first, 5.7)
-- for every trigger the handler names the group(s) to build; for target-type events, the groups of all matching menus
+Triggers (all go through the trigger below; each names the group(s) to build):
+- menu published, unpublished or deleted (not task-originated publishes)
+- node type events (5.5), for every menu whose `editorWatchIds` or `systemWatchIds` contains a touched id
+- `NavigationSettings` saved: every group
+- manual "Rebuild" and "Sync now"
+- editor save of a `publishWhenTranslated` copy with a pending publish and no flags left
+- clone, switch to a publishing mode, root delete, editor unpublish or rollback of a copy (5.3, 5.9)
 
 Requests never write build records; only the task does.
 
-Group coordination uses two records per group (ids derived from the group id), split by writer so whole-record writes from triggers and from the task never overwrite each other's fields:
+Group coordination, split by writer:
 
 `NavigationMenuGroupRequest` — written by triggers only:
 - `requestId` (text) — fresh random value on every trigger
-- `syncRequestedAt` (JSON map copy id → timestamp) — latest "Sync now" request per copy; never cleared by the task
+- `syncRequestedAt` (JSON map copy id → timestamp)
 
 `NavigationMenuGroupOwner` — written by a trigger only when taking ownership, otherwise by the owning task and by Stop:
-- `ownerToken` (text, optional) — random token of the run that owns the group
-- `buildTaskId` (text, optional) — background task id of that run; for status display and Stop only
-- `heartbeatAt` (datetime, optional)
-- `syncHandledAt` (JSON map copy id → timestamp) — request timestamp the task last handled per copy. A "Sync now" is pending while `syncRequestedAt[copy]` is newer than `syncHandledAt[copy]`.
+- `ownerToken`, `buildTaskId`, `heartbeatAt`
+- `syncHandledAt` (JSON map copy id → timestamp). A "Sync now" is pending while requested is newer than handled.
 
-Owner is **alive** when `ownerToken` is set, `heartbeatAt` is newer than the staleness timeout, and either `buildTaskId` is still empty (task being triggered) or it resolves to a pending or running task (through `GetTaskUseCase`, exported at `webiny/api/tasks`; `navigation-menus` depends on `@webiny/background-tasks`, as `webhooks` does). A missing task (`TaskNotFoundError`; not exported from `webiny/api/tasks` today, only from `packages/background-tasks/src/api/index.ts`, so an export is needed), or a failed, aborted or finished one, counts as dead.
+Owner is **alive** when `ownerToken` is set, `heartbeatAt` is within the staleness timeout, and `buildTaskId` is empty (being triggered) or resolves to a pending or running task (`GetTaskUseCase`, exported at `webiny/api/tasks`; `navigation-menus` depends on `@webiny/background-tasks` like `webhooks`). A missing task (`TaskNotFoundError` — export needed, today only in `packages/background-tasks/src/api/index.ts`), or a failed, aborted or finished one, is dead.
 
-Trigger (in the request):
-1. Write a fresh `requestId` (and, for "Sync now", set `syncRequestedAt[copy] = now`).
+Trigger (request):
+1. Write a fresh `requestId` (and `syncRequestedAt[copy] = now` for "Sync now").
 2. Read the owner record. If alive, stop.
-3. Otherwise take ownership: write a new `ownerToken` with `heartbeatAt = now` and empty `buildTaskId`; trigger the task with the token as input (the task id is only known after triggering, `packages/background-tasks/src/api/features/TaskService/BackgroundTaskService.ts`); re-read the owner record and write `buildTaskId` only if `ownerToken` is still this token. If triggering fails, clear the token.
+3. Take ownership: write `ownerToken` + `heartbeatAt = now` + empty `buildTaskId`; trigger the task with the token as input (task id known only after triggering, `BackgroundTaskService.ts`); re-read and write `buildTaskId` only if the token is still ours. If triggering fails, clear the token.
 
 Task:
-1. Read the owner record. If `ownerToken` is not its token, stop without writing. Write `heartbeatAt = now`. Remember the current `requestId`.
-2. For every menu in the group:
-   - create missing sync state records; handle pending adopt requests (`adoptRequestedAt` newer than `adoptHandledAt`).
-   - sync where needed: copies in `draft`, `publish`, `publishWhenTranslated` whose source's published hash differs from `lastSyncedSourceHash`; `manual` copies with a pending "Sync now" (sync includes re-map). Update `lastSyncedSourceHash` even when nothing changed; record handled "Sync now" timestamps in `syncHandledAt`.
-   - re-map copies (5.7).
-   - publish copies per their mode when a publish is pending (`publishWhenTranslated` only without flags).
-   - resolve targets (one `resolve` call per target type per menu) and write the `NavigationMenuBuild` from the published revision.
-   - update `systemWatchIds`.
-   - Before each write: re-read the owner record, stop without writing if `ownerToken` is not its token. After each menu: write `heartbeatAt = now`.
-3. Delete builds whose menu is no longer published or no longer exists, matched by `menuId` for the group's menus and by `groupId` (so builds left under an old group id after a root delete are found too).
-4. Finish, ownership-checked: re-read the owner record; if not owner, stop without writing. If `requestId` changed since the run started, go back to step 2 with the new value. Otherwise clear `ownerToken` and `buildTaskId`.
-5. After clearing, re-read the request record once more: if `requestId` changed and nobody owns the group, run the trigger itself (self-retrigger). The remaining window is accepted (best effort).
+1. Read the owner record; not our token → stop without writing. Write `heartbeatAt`. Remember `requestId`.
+2. Load effective settings once (global, languages); per menu add menu settings; per node add overrides.
+3. For every menu in the group:
+   - create missing sync state; handle pending adopt requests
+   - sync where needed (`draft`/`publish`/`publishWhenTranslated` copies whose source's published hash differs; `manual` copies with a pending "Sync now", including re-map); update `lastSyncedSourceHash`; record `syncHandledAt`
+   - re-map copies (5.9)
+   - publish copies per mode when a publish is pending
+   - from the published revision: `resolve` (one call per node type per menu), `expand` (one call per node type per menu), apply the URL rule, write `NavigationMenuBuild`
+   - update `systemWatchIds` (including generated nodes' watch ids)
+   - before each write: re-read the owner record, stop if not owner; after each menu: `heartbeatAt`
+4. Delete builds whose menu is no longer published or no longer exists (by `menuId` for the group's menus and by `groupId`).
+5. Finish, ownership-checked: if `requestId` changed, go back to step 2. Otherwise clear `ownerToken`, `buildTaskId`.
+6. Re-read the request record: if `requestId` changed and nobody owns the group, self-retrigger. Remaining window accepted.
 
-Self-trigger loop: publishes made by the task must not trigger a build. The publish handler skips menus published by the build task (marked through the publish call's context; exact mechanism is the builder's call). The running task already includes them.
+Self-trigger loop: task-originated publishes do not trigger (marked through the publish call's context; mechanism: builder's call).
 
 Stop and recovery:
-- Admin shows "Building…" while the group has a live owner, with a Stop button.
-- Stop clears `ownerToken` and `buildTaskId`, then calls the existing background-task abort for `buildTaskId` if set. Abort only flips the task status (`BackgroundTaskService.ts` `abort`); the running task stops on its next ownership re-read. A task that returns `done` after being aborted has its status overwritten to success (`packages/background-tasks/src/api/response/DatabaseResponse.ts`), so the owner record, not the task list, is the source of truth.
-- A Stop that races a trigger between "write token" and "write `buildTaskId`" can leave a token behind; the `buildTaskId` write is guarded by the token re-read, and any leftover token goes dead through heartbeat staleness.
-- Staleness timeout: builder's call (a few minutes); the task writes `heartbeatAt` well within it.
+- Admin shows "Building…" while the group has a live owner, with Stop. Stop clears `ownerToken`/`buildTaskId`, then aborts `buildTaskId` if set. Abort only flips the status (`BackgroundTaskService.ts`); the task stops on its next ownership re-read. A task returning `done` after abort is recorded as success (`DatabaseResponse.ts`), so the owner record is the source of truth.
+- A Stop racing a trigger can leave a token; the `buildTaskId` write is guarded, and a leftover token goes dead through staleness.
+- Staleness timeout: builder's call (a few minutes).
 
-Result: rapid saves coalesce into one or two builds, overlap is rare and harmless, editors are never blocked, pending publishes and missing translations are persisted and completed by the next build, and missed rebuilds self-heal on the next trigger or through "Rebuild".
+Load note: `cms:model:<id>` watches mean any entry change in an expanded model rebuilds the menus using it. Coalescing absorbs bursts; a busy model costs one build per burst.
 
-### 5.10 Admin
+### 5.12 Admin
 
 - Own section in the admin navigation, inside the admin layout.
-- Menu list (title, slug, language, status, build state).
-- Menu editor: drag-and-drop tree on one side, item form on the other (built-in fields + target picker + extension fields), revisions, Save / Publish, "Building…" indicator, "Rebuild", language variants (clone, sync mode, "Sync now", needs-translation and broken-target flags).
-- Visual design: from the designer. Brief mockup (tree left, form right) is a starting point only.
+- Menu list (title, slug, language, status, build state; copies grouped under roots).
+- Menu editor: drag-and-drop tree, node form (type-specific data form, title with inherited fallback, open-in, overrides, node fields), menu settings, revisions, Save / Publish, build status, Rebuild / Stop, language copies (clone, sync mode, "Sync now", flags).
+- Generated children shown as a read-only preview under their node.
+- Settings screen: global and per-language settings, with app-contributed sections (e.g. CMS URL templates per model), showing inherited values.
+- Visual design: from the designer (brief: `docs/.bruno/specs/2026-12-02-navigation-menus-ui-design-brief.md`).
 
 ## 6. Left to the builder
 
 - Exact names: feature flag, GraphQL types and operations, SDK method, event names, export paths, field builder method names.
-- Placement of the target type abstraction within base packages, following the webhooks / `WebhookProvider` precedent.
-- How item field definitions reach the admin.
-- Max tree depth constant, zod schema details.
+- Placement of the node type abstraction within base packages, following the `WebhookProvider` precedent.
+- How node field definitions and node type settings reach the admin.
+- Max depth constant, expand limit maximum, zod schema details, staleness timeout.
 - Admin component structure, within the designer's output.
-- How CMS validators and `formModel` are run against field definitions not attached to a real model (technical risk; spike early).
-- Feature flag: a new flag means editing `@webiny/project` (`packages/project/src/components/FeatureFlag.tsx`). `CanUseWebhooks` is on unless disabled; same default for menus unless decided otherwise.
+- How CMS validators and `formModel` run against field definitions not attached to a real model (technical risk; spike early).
+- Feature flag: a new flag means editing `@webiny/project` (`packages/project/src/components/FeatureFlag.tsx`); on by default like `CanUseWebhooks` unless decided otherwise.
 
 ## 7. Open
 
-Nothing open. Resolved: sync writes into the copy's draft; publishing behaviour is per copy through `syncMode` (5.7).
-
+- **CMS content across languages**: how does `mapToLanguage` work for `cmsEntry` / `cmsModel`? Depends on whether CMS entries have a language and a link between language versions. Needs a decision before the CMS node types are planned.
