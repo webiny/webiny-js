@@ -3,6 +3,9 @@ import { NavigationMenuPermissionsFeature } from "./features/NavigationMenuPermi
 import { NodeTypeRegistryFeature } from "./features/NodeTypeRegistry/feature.js";
 import { NodeFieldsFeature } from "./features/NodeFields/feature.js";
 import { MenuTreeValidatorFeature } from "./features/MenuTreeValidator/feature.js";
+import { MenuGroupsFeature } from "./features/MenuGroups/feature.js";
+import { MenuSettingsRecordsFeature } from "./features/MenuSettingsRecords/feature.js";
+import { CreateMenuFeature } from "./features/CreateMenu/feature.js";
 import { NavigationMenuModel } from "./models/NavigationMenuModel.js";
 import { NavigationMenuGroupModel } from "./models/NavigationMenuGroupModel.js";
 import { NavigationMenuSettingsModel } from "./models/NavigationMenuSettingsModel.js";
@@ -23,5 +26,8 @@ export const NavigationMenusFeature = createFeature({
         NodeTypeRegistryFeature.register(container);
         NodeFieldsFeature.register(container);
         MenuTreeValidatorFeature.register(container);
+        MenuGroupsFeature.register(container);
+        MenuSettingsRecordsFeature.register(container);
+        CreateMenuFeature.register(container);
     }
 });
