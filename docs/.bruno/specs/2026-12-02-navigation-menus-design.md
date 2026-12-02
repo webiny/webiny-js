@@ -60,13 +60,14 @@ Also considered for link resolution: resolving page links on every website read 
 
 ### 5.2 Storage (private CMS models, `$hidden`)
 
-Revisioned content is kept apart from system state: published revisions are locked (`packages/api-headless-cms/src/features/contentEntry/UpdateEntry/UpdateEntryUseCase.ts`), so anything the system updates outside an editor's save lives in non-revisioned records.
+Revisioned content is kept apart from system state: published revisions are locked, and stay locked after unpublish (`packages/api-headless-cms/src/features/contentEntry/UpdateEntry/UpdateEntryUseCase.ts`, `CreateUnpublishEntryDataFactory.ts`), so anything the system updates outside an editor's save lives in non-revisioned records.
 
 `NavigationMenu` — one entry per menu, revisions and publishing enabled (no `$publishing:false`). Editor content only:
 - `title` (text, required)
 - `slug` (text, required, URL-safe pattern like webhooks). Unique per tenant + language. Language copies share the source's slug, so the website switches language by passing a different `language` with the same slug.
 - `language` (text, optional) — follows Website Builder, where page language is optional. Empty means "no language" (single-language projects).
 - `tree` (text, `.compress()`) — JSON of the item tree, validated by zod on every write
+- `systemStamp` (text, optional, hidden from editors) — random value written by the build task whenever it writes this revision (sync, re-map, adopt; 5.7). Editor saves leave it unchanged; a new revision copies it from its origin. Revision versions cannot serve this purpose: they are reused after a revision delete and publish accepts any revision.
 
 Per-menu system state is split by writer, because CMS update is a whole-entry read-merge-write: two writers on one record can silently drop each other's fields.
 
@@ -75,11 +76,17 @@ Per-menu system state is split by writer, because CMS update is a whole-entry re
 - `source` (text, optional) — entry id of the root this menu was cloned from. Cloning a copy clones its root instead (no clone-of-clone chains).
 - `syncMode` (text, optional) — `manual` | `draft` | `publish` | `publishWhenTranslated` (default for new copies); only meaningful with `source`
 - `editorWatchIds` (text, list) — watch ids (5.5) of the latest revision as last saved by an editor
+- `clonedSourceHash` (text, optional) — content hash (tree + slug) of the root revision this copy was cloned from; set once at clone
+- `adoptRequestedAt` (datetime, optional) — set at clone and when `syncMode` switches to a publishing mode: asks the task to adopt the copy's current latest revision as a system write
+- `publishHoldStamp` (text, optional) — set when an editor unpublishes a copy, or publishes a revision that is not the latest (rollback), to the copy's current `pendingStamp`; holds that pending publish
 
 `NavigationMenuSyncState` — one record per menu, no revisions, no publishing. Written by the build task only:
 - `menuId`, `groupId`
-- `lastSyncedSourceRevision` (text, optional) — source revision id the copy was last synced from, updated even when the sync changed nothing; drives "source has changes" for `manual` copies
-- `pendingPublishVersion` (number, optional) — revision version the system (sync, re-map, clone, mode change; 5.7) wrote into the copy's draft in a publishing mode. Publish is pending while this is newer than the menu's published revision version, so any publish (editor or task) settles it without a write. Distinguishes a system-written draft from an editor's work in progress.
+- `lastSyncedSourceHash` (text, optional) — content hash (tree + slug) of the source's published revision the copy was last synced from, updated even when the sync changed nothing; initialised from `clonedSourceHash`. Sync is needed when the source's published hash differs. Drives "source has changes" for `manual` copies. A hash, not a revision id, because a never-published root keeps editing and then publishes the same revision id.
+- `pendingStamp` (text, optional) — the `systemStamp` of the task's last write into this copy in a publishing mode
+- `adoptHandledAt` (datetime, optional) — last `adoptRequestedAt` the task handled
+
+Publish is **pending** for a copy when all hold: `pendingStamp` is set, the latest revision's `systemStamp` equals it, the published revision's `systemStamp` does not (or nothing is published), and `publishHoldStamp` does not equal it. Any publish of that revision settles it without a write. An editor's draft created after deleting the system-written revision carries the published revision's stamp, so it is never mistaken for a system write. An editor's unpublish or rollback holds the publish until the next system write (the next sync after a source publish) creates a new stamp.
 - `systemWatchIds` (text, list) — watch ids of the published revision and of every revision the task wrote
 
 Page events find affected menus by querying `editorWatchIds` and `systemWatchIds` (two queries).
@@ -187,9 +194,9 @@ export default NavigationMenuItemExtension.createImplementation({
 
 - Each menu has at most one `language`, fixed at creation. A language variant is created by cloning the root:
   - The clone copies the root's published revision (latest revision if the root was never published), sets every item's `sourceItemId`, and maps each target through `mapToLanguage`. No equivalent: the item keeps the source-language target and gets `missingTranslation`.
-  - It gets a settings record (`source` = root, `syncMode`) and a sync state record with `lastSyncedSourceRevision` = the copied revision.
-  - In a publishing mode the clone counts as a system write: `pendingPublishVersion` is set and a build is triggered, so the copy publishes per its mode without a manual first publish.
-- Switching a copy's `syncMode` to `publish` or `publishWhenTranslated` triggers a build; if the copy's latest revision is a draft newer than its published one, the task treats it as pending (sets `pendingPublishVersion`).
+  - The request creates the menu and its settings record (`source` = root, `syncMode`, `clonedSourceHash`, `adoptRequestedAt`) and triggers a build. It does not touch sync state.
+  - The task creates the copy's sync state on first sight (`lastSyncedSourceHash` = `clonedSourceHash`) and handles the adopt request: in a publishing mode it writes a `systemStamp` into the latest revision and records it as `pendingStamp`, so the copy publishes per its mode without a manual first publish.
+- Switching a copy's `syncMode` to `publish` or `publishWhenTranslated` sets `adoptRequestedAt` and triggers a build; the task adopts the latest revision as above (if it differs from the published one).
 - `slug` on a copy always equals the root's slug: set on clone, not editable on copies, and copied by every sync regardless of mode (it is the language-switch contract), into the copy's draft. Until a copy is published, its published slug can lag. Slug uniqueness (tenant + language) is checked against both the latest and the published revisions.
 - Sync (source → copy):
   - Copied from source: structure (added, removed, moved items) and targets (mapped to the copy's language).
@@ -197,7 +204,7 @@ export default NavigationMenuItemExtension.createImplementation({
   - Items only in the copy are kept. Source items the copy deleted are marked `excludedFromSync` and not re-added.
   - New source items arrive with the source's title and `needsTranslation`.
 - Re-map: every build, for each copy not in `manual` mode, items with `missingTranslation` or a dead target are mapped again through `mapToLanguage` on their root. Found: target replaced, `missingTranslation` cleared. Not found: an item already flagged stays as is; an item whose translated page died is left pointing at the dead page (not switched to the source-language page) and is dropped by the build; it does not block `publishWhenTranslated`. This also picks up a replaced translation (old translation deleted, new one published). For `manual` copies, re-map runs as part of "Sync now" only.
-- Sync and re-map always write into the copy's latest revision (its draft; a new draft revision if the latest is published), never into a published revision, and only when something changed. In publishing modes they set `pendingPublishVersion` to the written revision's version.
+- Sync and re-map always write into the copy's latest revision if it is an unlocked draft, otherwise into a new revision created from it (published and unpublished revisions are locked), and only when something changed. Every such write sets a new `systemStamp`; in publishing modes it is recorded as `pendingStamp`.
 - Sync modes (per copy). Automatic sync runs when the source is published, never on source save:
   - `manual`: nothing automatic. Admin shows "source has changes" and a "Sync now" button; "Sync now" syncs into the draft and does not publish.
   - `draft`: sync and re-map into the draft; the copy is never published automatically.
@@ -246,6 +253,7 @@ Triggers (all go through the trigger below):
 - manual "Rebuild" and "Sync now" in the admin
 - editor save of a `publishWhenTranslated` copy with a pending publish and no translation flags left
 - clone of a copy, switching a copy to a publishing mode, root delete (5.2, 5.7)
+- editor unpublish or rollback publish of a copy (records `publishHoldStamp` first)
 - for every trigger the handler names the group(s) to build; for target-type events, the groups of all matching menus
 
 Requests never write build records; only the task does.
@@ -272,7 +280,8 @@ Trigger (in the request):
 Task:
 1. Read the owner record. If `ownerToken` is not its token, stop without writing. Write `heartbeatAt = now`. Remember the current `requestId`.
 2. For every menu in the group:
-   - sync where needed: copies in `draft`, `publish`, `publishWhenTranslated` whose source has a published revision newer than `lastSyncedSourceRevision`; `manual` copies with a pending "Sync now" (sync includes re-map). Update `lastSyncedSourceRevision` even when nothing changed; record handled "Sync now" timestamps in `syncHandledAt`.
+   - create missing sync state records; handle pending adopt requests (`adoptRequestedAt` newer than `adoptHandledAt`).
+   - sync where needed: copies in `draft`, `publish`, `publishWhenTranslated` whose source's published hash differs from `lastSyncedSourceHash`; `manual` copies with a pending "Sync now" (sync includes re-map). Update `lastSyncedSourceHash` even when nothing changed; record handled "Sync now" timestamps in `syncHandledAt`.
    - re-map copies (5.7).
    - publish copies per their mode when a publish is pending (`publishWhenTranslated` only without flags).
    - resolve targets (one `resolve` call per target type per menu) and write the `NavigationMenuBuild` from the published revision.
