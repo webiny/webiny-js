@@ -36,7 +36,7 @@
     "find-up": "^8.0.0",
     "get-tsconfig": "^4.14.3",
     "graphql-request": "^7.4.0",
-    "humanize-duration": "3.35.1",
+    "humanize-duration": "3.36.1",
     "jsdom": "^31.0.1",
     "load-json-file": "^7.0.1",
     "lodash": "^4.18.1",
@@ -59,7 +59,7 @@
     "@types/debounce": "^1.2.4",
     "@types/humanize-duration": "^3.27.4",
     "@types/jsdom": "^30.0.0",
-    "@types/lodash": "^4.17.27",
+    "@types/lodash": "^4.17.28",
     "rimraf": "^6.1.4",
     "type-fest": "^6.0.3",
     "typescript": "7.0.2"
