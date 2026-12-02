@@ -36,7 +36,7 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
     private listedSearch = "";
     private loading = false;
     // Whether the list without a search has more tenants than the menu lists in full.
-    private hasMoreThanFullList = false;
+    private tooManyToListAll = false;
     private searchTimer: ReturnType<typeof setTimeout> | undefined;
     private initialized: Promise<void> | undefined;
     // Only the latest list request may write its result.
@@ -137,7 +137,7 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
 
     // The menu shows the search field.
     private showSearch(): boolean {
-        return this.source.canSearch() && this.hasMoreThanFullList;
+        return this.source.canSearch() && this.tooManyToListAll;
     }
 
     // The menu shows Root, the current and the recent tenants rather than the loaded list.
@@ -187,7 +187,7 @@ class TenantSwitcherPresenterImpl implements Abstraction.Interface {
         runInAction(() => {
             // Only the list without a search says how many tenants there are.
             if (!search) {
-                this.hasMoreThanFullList = tenants.length > FULL_LIST_SIZE;
+                this.tooManyToListAll = tenants.length > FULL_LIST_SIZE;
             }
             this.tenants = tenants;
             this.listedSearch = search;
