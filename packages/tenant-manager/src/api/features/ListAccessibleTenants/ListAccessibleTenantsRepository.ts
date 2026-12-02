@@ -29,7 +29,9 @@ class ListAccessibleTenantsRepository implements RepositoryAbstraction.Interface
                 valuesWhere.name_contains = search;
             }
 
-            // A user's own tenants are listed whole: the caller needs every one of them.
+            /* Security: the use case reads without authorization, so `entryId_in` is the only thing
+               that keeps a regular user to their own tenants. Keep it whenever `tenantIds` is set.
+               A user's own tenants are listed whole: the caller needs every one of them. */
             const where = input.tenantIds
                 ? { entryId_in: input.tenantIds, values: valuesWhere }
                 : { values: valuesWhere };
