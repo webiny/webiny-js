@@ -13815,14 +13815,11 @@ __metadata:
     "@webiny/handler": "npm:0.0.0"
     "@webiny/project": "npm:0.0.0"
     "@webiny/project-extensions": "npm:0.0.0"
-    "@webiny/utils": "npm:0.0.0"
     "@webiny/wcp": "npm:0.0.0"
     graphql: "npm:^16.15.0"
-    lodash: "npm:^4.18.1"
     react: "npm:19.3.1"
     typescript: "npm:^7.0.2"
     vitest: "npm:^5.1.1"
-    zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
 
