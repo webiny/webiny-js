@@ -161,7 +161,8 @@ A node type provides — API:
 - `titleRequired` — whether the editor must type a title (else the resolved title is the fallback)
 - `settings` *(optional)* — settings fields it contributes (5.8), each marked overridable per node or not
 - `resolve(nodes, context)` → per node `{ title, url, live }`, one batched call through the app's own use cases. `url` is a path or an absolute URL (5.8 URL rule). `context` carries the effective settings per node and the menu language.
-- `expand(nodes, context)` *(optional)* → per node a list of generated children `{ key, title, url, watchIds }` (one level; generated children never expand). Batched. Each node's own limit applies (5.7).
+- `expand(nodes, context)` *(optional)* → per node a list of generated children `{ key, type, title, url, watchIds }` (one level; generated children never expand). `type` is declared by the node type (CMS: `cmsEntry`). Generated children inherit the parent's `openIn`. Batched. Each node's own limit applies (5.7).
+- `languageAware` — whether `mapToLanguage` can find a different target per language. For types that are not (CMS), a titleless node in a copy is flagged `needsTranslation`, because its fallback title stays in the source language.
 - `mapToLanguage(nodes, language)` → per node the equivalent `data` in `language`, or none. Types without a language concept return data unchanged.
 - `watchIds(node)` → ids to watch, namespaced by type (`wbPage:<entryId>`, `cms:entry:<entryId>`, `cms:model:<modelId>`)
 - `events` and `idsForEvent(event)` → which domain events affect menus, and the watch ids each event touches
@@ -173,6 +174,8 @@ Core types:
 - `external` — `data: { url }`. Title required. The URL is used as entered (5.8 URL rule).
 
 A node whose type is no longer registered keeps its data, shows as "unknown node type" in the admin, and is dropped from the build with its subtree.
+
+Live vs. URL: a node that is **not live** (target gone) is dropped with its subtree. A node that is live but has **no URL** (template unset or empty value) is kept as a label (`url: null`) if it has live children, otherwise dropped; it is flagged "URL could not be built" either way. So a `cmsModel` node that only expands, with no model landing page, still shows its generated children.
 
 ### 5.6 Node (stored shape in `tree`)
 
@@ -193,7 +196,9 @@ interface MenuNode {
 }
 ```
 
-Structural validation (zod, ours): unique ids, known type + valid `data`, title rules, `overrides` only for overridable settings of that type, `extensions` against node fields, no manual children under a node that expands. Max depth: builder's call (suggest 10; the Siemens benchmark needs 5).
+Structural validation (zod, ours): unique ids, valid `data` for known types, title rules, `overrides` for overridable settings of the node's type, `extensions` against node fields, no manual children under a node that expands. Max depth: builder's call (suggest 10; the Siemens benchmark needs 5).
+- Unknown parts are preserved, not validated and not stripped: nodes of unregistered types, override keys for settings that no longer exist, extension keys for removed fields. A deploy that removes a type, setting or field never makes saves fail; the stale parts are ignored by the build and shown in the admin.
+- The same validation applies to editor and task writes, with two task-only repairs so a sync can never produce a tree that fails forever: copy-only children under a node that now expands are moved out to the parent level right after that node (flagged "moved by sync"); max depth is an editor guardrail and is not enforced on task writes.
 
 ### 5.7 App node types
 
@@ -209,25 +214,36 @@ Structural validation (zod, ours): unique ids, known type + valid `data`, title 
 **CMS — `cmsEntry`** (registered from CMS packages):
 - `data: { modelId, entryId }`. Title optional; fallback is the entry's title field (`model.titleFieldId`).
 - `resolve`: published entries by ids, batched per model, without authorization (same reasoning as pages). URL from the entry URL template (below).
-- Watch ids: `cms:entry:<entryId>`.
+- Watch ids: `cms:entry:<entryId>`, `cms:modelDef:<modelId>`.
 
 **CMS — `cmsModel`**:
 - `data: { modelId, expand?: { limit, sortBy?, sortDirection? } }`. Title optional; fallback is the model name.
 - `resolve`: URL from the model URL template.
 - `expand` (when `data.expand` is set): lists the model's published entries, sorted, capped at `limit` (editor-set, with a code-level maximum, e.g. 100). Each child: title from the title field, URL from the entry URL template. No filters in this iteration.
-- Watch ids: `cms:model:<modelId>` (any entry change in the model rebuilds menus that expand it).
+- Watch ids: `cms:modelDef:<modelId>`; with `expand` also `cms:model:<modelId>` (any entry change in the model rebuilds menus that expand it).
 
 **CMS — shared:**
-- Events: entry published, unpublished, deleted, trashed, restored, published revision deleted. Each maps to `cms:entry:<entryId>` and `cms:model:<modelId>`.
-- Pickers list non-private models only.
+- Entry events (each maps to `cms:entry:<entryId>` and `cms:model:<modelId>`):
+  - `EntryAfterPublishEvent`, `EntryAfterUnpublishEvent`, `EntryAfterRepublishEvent` (republish rewrites `lastPublishedOn` and values, `CreateRepublishEntryDataFactory.ts`)
+  - `EntryAfterDeleteEvent` (covers both permanent delete and move to bin, `permanent: false`, `DeleteEntry/MoveEntryToBinUseCase.ts`; there is no separate trash event)
+  - `EntryAfterDeleteMultipleEvent` (bulk delete publishes no per-entry event, `DeleteMultipleEntries/DeleteMultipleEntriesUseCase.ts`; maps every id in the payload)
+  - `EntryAfterRestoreFromBinEvent`
+  - `EntryRevisionAfterDeleteEvent` (only when the deleted revision was published, from `entry.status` in the payload)
+  - `EntryAfterMoveEvent` is a folder move and is not used.
+- Model events (map to `cms:modelDef:<modelId>`): `ModelAfterUpdateEvent` (rename, field removal, title-field change) and `ModelAfterDeleteEvent`.
+- These events fire for every model, private ones included, unless a model is built with `lifecycleEvents: false` (`features/modelBuilder/models/PrivateModelBuilder.ts`). The CMS node type ignores events of private models, and every `navigation-menus` model is built with `lifecycleEvents: false` (like webhooks), so the task's own writes never run watch queries.
+- Pickers list non-private models with publishing enabled only (models tagged `$publishing:false` are excluded in this iteration).
+- Reads (`GetPublishedEntriesByIds`, `ListPublishedEntriesUseCase` for `expand`, `features/contentEntry/ListEntries/ListPublishedEntriesUseCase.ts`) run in `withoutAuthorization`.
 - `mapToLanguage`: returns data unchanged. CMS entries have no language and no link between language versions in this codebase (no language or locale concept in `packages/api-headless-cms/src`), so a copy keeps pointing at the same entry or model; `{language}` in URL templates still gives per-language URLs. If CMS gains languages later, only this method changes.
-- Settings contributed (5.8): `cms.entryUrlTemplate` and `cms.modelUrlTemplate` (defaults), and `cms.models` (map modelId → `{ entryUrlTemplate?, modelUrlTemplate? }`). Templates are overridable per node.
+- Settings contributed (5.8): `cms.entryUrlTemplate` and `cms.modelUrlTemplate` (defaults), and `cms.models.<modelId>.entryUrlTemplate` / `.modelUrlTemplate` (per model). Each is its own leaf key in the cascade. Node override keys: `entryUrlTemplate`, `modelUrlTemplate`.
+- Template lookup for a node: walk the levels node → menu → language → global; at each level take the per-model template if set, else the default; the first level that has either wins. So a German language-level default beats a global per-model template; a language that wants a per-model route sets it per model.
+- No built-in default templates: until a template exists, CMS nodes have no URL (5.5 live vs. URL) and the admin prompts to configure one.
 
 ### 5.8 Settings and URLs
 
 **Settings fields**: the core contributes `baseUrl`. Node types contribute their own (5.5), namespaced by app (`cms.*`). Each field: zod schema, admin form input, overridable-per-node flag.
 
-**Cascade** — for each setting key, the most specific level that has a value wins:
+**Cascade** — every setting is a leaf key (a map such as `cms.models` cascades per leaf, never as a whole). For each leaf key, the most specific level that has a value wins:
 
 ```
 node override  →  menu settings  →  language settings  →  global settings
@@ -235,10 +251,12 @@ node override  →  menu settings  →  language settings  →  global settings
 ```
 
 - Global and language levels live in `NavigationSettings`; language sets are partial.
-- Menu settings are partial, part of the menu revision, published with it. Clone copies the root's menu settings once; sync does not touch them.
+- Menu settings are partial, part of the menu revision, published with it. Clone does **not** copy them (a copy starts empty and inherits its language and global settings, so a root's `baseUrl` or language-specific template never leaks into another language); sync does not touch them.
 - Node overrides only for settings the node's type marks overridable.
 - The admin shows where each effective value comes from ("inherited from: language de").
 - Saving `NavigationSettings` triggers a rebuild of every menu group (coalesced, 5.11).
+
+**`baseUrl` unset**: `url` equals `path` (relative) and the admin shows a warning. A fresh tenant without a `NavigationSettings` entry behaves as all-empty.
 
 **URL rule** (all node types): a resolved value with a scheme (`https:`, `http:`, `mailto:`, `tel:`) or a leading `//` is used as is. Anything else is a path joined onto the effective `baseUrl` with exactly one `/`. `baseUrl` may include a path prefix (`https://www.siemens.com/de`), so `siemens.de` and `siemens.com/de` are both just settings.
 
@@ -254,13 +272,13 @@ node override  →  menu settings  →  language settings  →  global settings
 ### 5.9 Languages: clone + sync
 
 - Each menu has at most one `language`, fixed at creation. A copy is created by cloning the root:
-  - Copies the root's published revision (latest if never published), its menu settings, sets every node's `sourceNodeId`, maps every node's `data` through its type's `mapToLanguage`, and sets `needsTranslation` on every node with its own text (a `title`, or translatable node fields with a value). Nodes without a title use the translated target's title and are not flagged. No equivalent: data keeps the source-language target, `missingTranslation` set.
+  - Copies the root's published revision (latest if never published; not its menu settings, 5.8), sets every node's `sourceNodeId`, maps every node's `data` through its type's `mapToLanguage`, and sets `needsTranslation` on every node with its own text (a `title`, or translatable node fields with a value). Nodes without a title of a `languageAware` type use the translated target's title and are not flagged; titleless nodes of other types (CMS) are flagged. Nodes with `overrides` are flagged too (an override may hold a language-specific URL). Generated children always use their entries' titles and are accepted as untranslated. No equivalent: data keeps the source-language target, `missingTranslation` set.
   - The request creates the menu and its settings record (`source`, `syncMode`, `clonedSourceHash`, `adoptRequestedAt`) and triggers a build. It does not touch sync state.
   - The task creates sync state (`lastSyncedSourceHash` = `clonedSourceHash`) and adopts: in a publishing mode it writes a `systemStamp` (same write rule and order as sync) and records it, so the copy publishes per its mode without a manual first publish. Under the default `publishWhenTranslated` a fresh clone stays offline until translated; under `publish` it goes live at once with source-language text (intended).
 - An editor unpublishing a copy in a publishing mode, or publishing a revision that is not its latest (rollback), switches the copy to `draft` mode in the same request. The admin says so.
 - Switching to `publish` / `publishWhenTranslated` sets `adoptRequestedAt` and triggers a build; the task adopts the latest revision. If it is locked (after unpublish or rollback), adopting creates a new revision, so switching back republishes at once (intended).
 - `slug` on a copy always equals the root's: set on clone, not editable on copies, copied by every sync regardless of mode. Slug uniqueness (tenant + language) is checked against latest and published revisions; a root slug change is validated against every language in its group and rejected on collision.
-- Sync (source → copy): structure and node `data` copied (data mapped to the copy's language); `title` and translatable node fields kept from the copy; copy-only nodes kept; nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; new source nodes arrive with the source's title and `needsTranslation`.
+- Sync (source → copy): structure, node `data` (mapped to the copy's language), `openIn` and non-translatable node fields copied from the source; `title`, translatable node fields and `overrides` kept from the copy; copy-only nodes kept; nodes the copy deleted are tombstoned (`excludedFromSync`) and not re-added; new source nodes arrive with the source's title and `needsTranslation`.
 - Re-map: every build, for each copy not in `manual` mode, nodes with `missingTranslation` or a dead target are mapped again through `mapToLanguage` from their root data. Found: data replaced, flag cleared. Not found: a flagged node stays as is; a node whose translated target died stays dead (dropped by the build, does not block `publishWhenTranslated`). For `manual` copies, re-map runs as part of "Sync now".
 - Sync, re-map and adopt write into the latest revision if it is an unlocked draft, otherwise into a new revision from it. Sync and re-map write only when something changed. Every write sets a new `systemStamp`.
 - Write order (interrupted runs heal): (1) new stamp → `nextStamp` in sync state (publishing modes; `pendingStamp` untouched); (2) revision with that stamp; (3) `pendingStamp` = `nextStamp`, clear `nextStamp`, write `lastSyncedSourceHash` / `adoptHandledAt` / `syncHandledAt`. Crash after (1): earlier pending publish survives, unchanged hash makes the next run sync again. Crash after (2): publish pending, next run completes it.
@@ -288,7 +306,7 @@ interface ResolvedNode {
     id: string;                          // generated nodes: "<parentId>:<key>"
     type: string;
     title: string;
-    url: string | null;                  // absolute; null for groups
+    url: string | null;                  // absolute when baseUrl is set, else equals path; null for groups and URL-less labels
     path: string | null;                 // the part after baseUrl; null for groups and absolute links
     openIn?: "self" | "blank";
     generated: boolean;
@@ -298,7 +316,7 @@ interface ResolvedNode {
 ```
 
 - `extensions` is typed in GraphQL (generated type; omitted when no node fields are registered). Field changes on deploy: the read resolver maps stored values onto current fields (unknown dropped, missing `null`); the build never fails on extension values.
-- Build rules: dead nodes (not live, unknown type, no URL) are removed with their subtree; groups left without live children are removed.
+- Build rules: not-live nodes and unknown types are removed with their subtree; URL-less nodes follow 5.5 (label if live children, else removed); groups left without live children are removed.
 
 ### 5.11 Build pipeline and one build per group
 
@@ -309,7 +327,7 @@ Builds run in a background task per **menu group**, because tens of languages wi
 Triggers (all go through the trigger below; each names the group(s) to build):
 - menu published, unpublished or deleted (not task-originated publishes)
 - node type events (5.5), for every menu whose `editorWatchIds` or `systemWatchIds` contains a touched id
-- `NavigationSettings` saved: every group
+- `NavigationSettings` saved: a "rebuild all" dispatcher task, coordinated like a group under the reserved key `__all__` (same request/owner records), pages through all root menus and runs the group trigger for each. A rerun restarts from the first page; a crash mid-way is retried by the next settings save or by "Rebuild all" in the settings screen (best effort, like everything else here). No storage calls in a loop inside the request.
 - manual "Rebuild" and "Sync now"
 - editor save of a `publishWhenTranslated` copy with a pending publish and no flags left
 - clone, switch to a publishing mode, root delete, editor unpublish or rollback of a copy (5.3, 5.9)
