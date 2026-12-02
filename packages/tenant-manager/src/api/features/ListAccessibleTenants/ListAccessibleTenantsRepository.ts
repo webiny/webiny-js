@@ -10,8 +10,11 @@ import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js";
 
-// Enough to pick a tenant from; past this, the search narrows it down.
-const LIMIT = 50;
+// Search results: enough to pick a tenant from; past this, more letters narrow it down.
+const SEARCH_LIMIT = 50;
+// Without a search, the switcher only checks whether there are more than 10 tenants: up to 10 it
+// lists them all, past 10 it shows search and a short list. 11 rows answer that.
+const LIST_LIMIT = 11;
 
 class ListAccessibleTenantsRepository implements RepositoryAbstraction.Interface {
     constructor(private tenantScopes: TenantScopes.Interface) {}
@@ -30,7 +33,10 @@ class ListAccessibleTenantsRepository implements RepositoryAbstraction.Interface
             const where = input.tenantIds
                 ? { entryId_in: input.tenantIds, values: valuesWhere }
                 : { values: valuesWhere };
-            const limit = input.tenantIds ? Math.max(LIMIT, input.tenantIds.length) : LIMIT;
+            let limit = search ? SEARCH_LIMIT : LIST_LIMIT;
+            if (input.tenantIds) {
+                limit = Math.max(SEARCH_LIMIT, input.tenantIds.length);
+            }
 
             // Every tenant's entry lives in root's CMS, so this lists tenants at any depth below
             // root, wherever the request comes from.

@@ -334,6 +334,25 @@ describe("Tenant manager runs on root", () => {
         expect(await listTenantIds(handler, "root", true)).toContain("acme-two");
     });
 
+    it("lists 11 tenants for root's switcher without a search, and every match with one", async () => {
+        const handler = await createTree(["root"]);
+        /* 12 installed tenants with the four of the tree. */
+        for (let i = 1; i <= 8; i++) {
+            const id = `extra-${i}`;
+            await createTenant(handler, "root", id);
+            expect(await call(handler, "root", "installTenant", id)).toEqual({
+                data: true,
+                error: null
+            });
+        }
+
+        const all = await run(handler, "root", LIST_ACCESSIBLE_TENANTS);
+        expect(all.listAccessibleTenants.data).toHaveLength(11);
+
+        const found = await run(handler, "root", LIST_ACCESSIBLE_TENANTS, { search: "Tenant" });
+        expect(found.listAccessibleTenants.data).toHaveLength(12);
+    });
+
     it("lists only their own tenants for the switcher of a user outside root", async () => {
         await createTree();
         /* A user of two tenants, with no permissions in root or anywhere else. */
