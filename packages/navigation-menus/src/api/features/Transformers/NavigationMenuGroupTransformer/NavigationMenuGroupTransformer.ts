@@ -2,6 +2,7 @@ import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuGroupTransformer as TransformerAbstraction } from "./abstractions.js";
 import type {
     NavigationMenuGroup,
+    NavigationMenuGroupStorageInput,
     NavigationMenuGroupValues
 } from "~/api/domain/NavigationMenuGroup.js";
 
@@ -14,16 +15,17 @@ class NavigationMenuGroupTransformerImpl implements TransformerAbstraction.Inter
         };
     }
 
-    public toStorage(group: Partial<NavigationMenuGroup>): Partial<NavigationMenuGroupValues> {
+    /** undefined = not updated. */
+    public toStorage(group: NavigationMenuGroupStorageInput): Partial<NavigationMenuGroupValues> {
         const values: Partial<NavigationMenuGroupValues> = {};
 
-        if ("groupId" in group) {
+        if (group.groupId !== undefined) {
             values.groupId = group.groupId;
         }
-        if ("rootMenuId" in group) {
+        if (group.rootMenuId !== undefined) {
             values.rootMenuId = group.rootMenuId;
         }
-        if ("slug" in group) {
+        if (group.slug !== undefined) {
             values.slug = group.slug;
         }
 

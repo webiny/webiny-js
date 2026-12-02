@@ -19,3 +19,13 @@ export interface NavigationMenuSettingsValues {
     clonedSourceHash?: string | null;
     adoptRequestedAt?: string | null;
 }
+
+export interface NavigationMenuSettingsStorageInput {
+    menuId?: string;
+    groupId?: string;
+    source?: string | null;
+    syncMode?: NavigationMenuSyncMode | null;
+    editorWatchIds?: string[];
+    clonedSourceHash?: string | null;
+    adoptRequestedAt?: string | null;
+}
