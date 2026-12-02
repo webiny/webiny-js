@@ -1,4 +1,15 @@
 import { describe, it, expect } from "vitest";
+import type { Container } from "@webiny/di";
+import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
+import { PublishEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
+import { CreateEntryRevisionFromRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
+import {
+    CreateEntryRevisionFromDataFactory,
+    CreatePublishEntryDataFactory
+} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
@@ -14,6 +25,44 @@ const setup = async () => {
     const footer = (await create.execute({ title: "Footer", slug: "footer" })).value!;
     const mobile = (await create.execute({ title: "Mobile", slug: "mobile" })).value!;
     return { container, main, footer, mobile };
+};
+
+const publishLatest = async (container: Container, menuId: string): Promise<void> => {
+    const model = (await container.resolve(GetModelRepository).execute(NAVIGATION_MENU_MODEL_ID))
+        .value!;
+    const latest = (
+        await container
+            .resolve(GetLatestRevisionByEntryIdRepository)
+            .execute<NavigationMenuValues>(model, { id: menuId })
+    ).value!;
+    const { entry } = (
+        await container
+            .resolve(CreatePublishEntryDataFactory)
+            .create<NavigationMenuValues>(model, latest)
+    ).value!;
+    const published = await container
+        .resolve(PublishEntryRepository)
+        .execute<NavigationMenuValues>(model, entry);
+    expect(published.isOk()).toBe(true);
+};
+
+const createDraftRevision = async (container: Container, menuId: string): Promise<void> => {
+    const model = (await container.resolve(GetModelRepository).execute(NAVIGATION_MENU_MODEL_ID))
+        .value!;
+    const latest = (
+        await container
+            .resolve(GetLatestRevisionByEntryIdRepository)
+            .execute<NavigationMenuValues>(model, { id: menuId })
+    ).value!;
+    const { entry } = (
+        await container
+            .resolve(CreateEntryRevisionFromDataFactory)
+            .create<NavigationMenuValues>(latest.id, model, { values: latest.values }, latest)
+    ).value!;
+    const created = await container
+        .resolve(CreateEntryRevisionFromRepository)
+        .execute<NavigationMenuValues>(model, entry);
+    expect(created.isOk()).toBe(true);
 };
 
 describe("GetMenuUseCase", () => {
@@ -70,11 +119,10 @@ describe("GetMenuUseCase", () => {
     });
 
     it("fails without read permission", async () => {
-        const { container, main } = await setup();
+        const { main } = await setup();
         const { container: denied } = await useHandler({
             permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
         }).handle();
-        expect(container).toBeDefined();
 
         const result = await denied.resolve(GetMenuUseCase).execute({ menuId: main.menuId });
         expect(result.isFail()).toBe(true);
@@ -202,5 +250,53 @@ describe("ListMenuRevisionsUseCase", () => {
         }).handle();
         const result = await denied.resolve(ListMenuRevisionsUseCase).execute("any");
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+describe("published revisions", () => {
+    it("get reports and resolves the published revision", async () => {
+        const { container, main } = await setup();
+        await publishLatest(container, main.menuId);
+        const get = container.resolve(GetMenuUseCase);
+
+        const latest = await get.execute({ menuId: main.menuId });
+        expect(latest.value!.publishedRevisionId).toBe(`${main.menuId}#0001`);
+        expect(latest.value!.menu.status).toBe("published");
+
+        const published = await get.execute({ menuId: main.menuId, revision: "published" });
+        expect(published.isOk()).toBe(true);
+        expect(published.value!.menu.id).toBe(`${main.menuId}#0001`);
+        expect(published.value!.publishedRevisionId).toBe(`${main.menuId}#0001`);
+    });
+
+    it("list reports published revisions per menu", async () => {
+        const { container, main, footer } = await setup();
+        await publishLatest(container, main.menuId);
+
+        const { items } = (await container.resolve(ListMenusUseCase).execute({})).value!;
+        const published = items.find(item => item.menuId === main.menuId)!;
+        const draft = items.find(item => item.menuId === footer.menuId)!;
+        expect(published.publishedRevisionId).toBe(`${main.menuId}#0001`);
+        expect(published.status).toBe("published");
+        expect(draft.publishedRevisionId).toBeNull();
+        expect(draft.status).toBe("draft");
+    });
+
+    it("shows a newer draft revision next to the published one", async () => {
+        const { container, main } = await setup();
+        await publishLatest(container, main.menuId);
+        await createDraftRevision(container, main.menuId);
+
+        const details = (await container.resolve(GetMenuUseCase).execute({ menuId: main.menuId }))
+            .value!;
+        expect(details.menu.version).toBe(2);
+        expect(details.menu.status).toBe("draft");
+        expect(details.publishedRevisionId).toBe(`${main.menuId}#0001`);
+
+        const { items } = (await container.resolve(ListMenusUseCase).execute({})).value!;
+        const item = items.find(i => i.menuId === main.menuId)!;
+        expect(item.version).toBe(2);
+        expect(item.status).toBe("draft");
+        expect(item.publishedRevisionId).toBe(`${main.menuId}#0001`);
     });
 });
