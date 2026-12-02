@@ -1,0 +1,236 @@
+import { z } from "zod";
+import type {
+    INavigationNodeType,
+    NavigationMenuNode
+} from "@webiny/api-core/features/navigationMenus/index.js";
+import { MenuTreeValidator as ValidatorAbstraction } from "./abstractions.js";
+import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
+import { MAX_LIST_NODES, MAX_NODE_DEPTH, NODE_ID_PATTERN } from "~/api/domain/constants.js";
+import { changedNodeIds } from "~/api/domain/tree.js";
+
+const MAX_TITLE_LENGTH = 200;
+
+const recordSchema = z.record(z.string(), z.unknown());
+
+const nodeShapeSchema = z.object({
+    id: z.string(),
+    type: z.string(),
+    title: z.string().optional(),
+    hidden: z.boolean().optional(),
+    openIn: z.enum(["self", "blank"]).optional(),
+    data: recordSchema,
+    overrides: recordSchema.optional(),
+    extensions: recordSchema,
+    expandPlacement: z.enum(["children", "inline"]).optional(),
+    children: z.array(z.unknown()),
+    sourceNodeId: z.string().optional(),
+    movedBySync: z.boolean().optional(),
+    excludedFromSync: z.boolean().optional(),
+    needsTranslation: z.boolean().optional(),
+    missingTranslation: z.boolean().optional(),
+    changedBySync: z.boolean().optional(),
+    sourceTitleBefore: z.string().optional(),
+    sourceTextHash: z.string().optional()
+});
+
+class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
+    public constructor(
+        private readonly nodeTypes: NodeTypeRegistry.Interface,
+        private readonly nodeFields: NodeFieldRegistry.Interface
+    ) {}
+
+    public async execute(
+        input: ValidatorAbstraction.Input
+    ): Promise<NavigationMenuValidationIssue[]> {
+        const { tree, previousTree, mode } = input;
+        const issues: NavigationMenuValidationIssue[] = [];
+
+        if (!Array.isArray(tree)) {
+            return [{ path: "nodes", code: "invalidShape", message: "Nodes must be an array." }];
+        }
+
+        const seenIds = new Set<string>();
+        const typedNodes = new Map<string, NavigationMenuNode[]>();
+        let shapeFailed = false;
+        let listNodeCount = 0;
+        let listLimitReported = false;
+
+        const walk = (nodes: unknown[], depth: number, basePath: string, tooDeep: boolean) => {
+            nodes.forEach((raw, index) => {
+                const shape = nodeShapeSchema.safeParse(raw);
+                if (!shape.success) {
+                    shapeFailed = true;
+                    const rawId = (raw as { id?: unknown } | null)?.id;
+                    const hasId = typeof rawId === "string";
+                    issues.push({
+                        path: hasId ? `nodes.${rawId}` : `${basePath}[${index}]`,
+                        nodeId: hasId ? rawId : undefined,
+                        code: "invalidShape",
+                        message: "Node does not have a valid shape."
+                    });
+                    return;
+                }
+                const node = raw as NavigationMenuNode;
+                const path = `nodes.${node.id}`;
+
+                if (!NODE_ID_PATTERN.test(node.id)) {
+                    issues.push({
+                        path,
+                        nodeId: node.id,
+                        code: "invalidId",
+                        message: `Node id "${node.id}" is invalid.`
+                    });
+                }
+                if (seenIds.has(node.id)) {
+                    issues.push({
+                        path,
+                        nodeId: node.id,
+                        code: "duplicateId",
+                        message: `Node id "${node.id}" is used more than once.`
+                    });
+                }
+                seenIds.add(node.id);
+
+                let nodeTooDeep = tooDeep;
+                if (mode === "editor" && !tooDeep && depth > MAX_NODE_DEPTH) {
+                    nodeTooDeep = true;
+                    issues.push({
+                        path,
+                        nodeId: node.id,
+                        code: "maxDepth",
+                        message: `Menus can be nested at most ${MAX_NODE_DEPTH} levels deep.`
+                    });
+                }
+
+                const nodeType = this.nodeTypes.get(node.type);
+                if (nodeType) {
+                    this.validateKnownNode(node, nodeType, mode, issues);
+                    if (mode === "editor") {
+                        const list = typedNodes.get(node.type) ?? [];
+                        list.push(node);
+                        typedNodes.set(node.type, list);
+                        if (nodeType.expands) {
+                            listNodeCount++;
+                            if (listNodeCount > MAX_LIST_NODES && !listLimitReported) {
+                                listLimitReported = true;
+                                issues.push({
+                                    path,
+                                    nodeId: node.id,
+                                    code: "maxListNodes",
+                                    message: `A menu can contain at most ${MAX_LIST_NODES} list nodes.`
+                                });
+                            }
+                        }
+                    }
+                }
+
+                walk(node.children, depth + 1, `${path}.children`, nodeTooDeep);
+            });
+        };
+
+        walk(tree, 1, "nodes", false);
+
+        if (mode !== "editor" || shapeFailed) {
+            return issues;
+        }
+
+        const changedIds = new Set(changedNodeIds(previousTree ?? [], tree));
+        for (const [typeName, nodes] of typedNodes) {
+            const nodeType = this.nodeTypes.get(typeName);
+            if (!nodeType || !nodeType.validate) {
+                continue;
+            }
+            const changed = nodes.filter(node => changedIds.has(node.id));
+            if (changed.length === 0) {
+                continue;
+            }
+            const typeIssues = await nodeType.validate(changed);
+            for (const issue of typeIssues) {
+                issues.push({
+                    path: `nodes.${issue.nodeId}.${issue.path}`,
+                    nodeId: issue.nodeId,
+                    code: "invalidData",
+                    message: issue.message
+                });
+            }
+        }
+
+        return issues;
+    }
+
+    private validateKnownNode(
+        node: NavigationMenuNode,
+        nodeType: INavigationNodeType,
+        mode: ValidatorAbstraction.Input["mode"],
+        issues: NavigationMenuValidationIssue[]
+    ): void {
+        const path = `nodes.${node.id}`;
+
+        const data = nodeType.dataSchema.safeParse(node.data);
+        if (!data.success) {
+            for (const issue of data.error.issues) {
+                const suffix = issue.path.map(String).join(".");
+                issues.push({
+                    path: suffix ? `${path}.data.${suffix}` : `${path}.data`,
+                    nodeId: node.id,
+                    code: "invalidData",
+                    message: issue.message
+                });
+            }
+        }
+
+        if (mode !== "system") {
+            const title = node.title ?? "";
+            if (nodeType.titleRequired(node) && title.trim() === "") {
+                issues.push({
+                    path: `${path}.title`,
+                    nodeId: node.id,
+                    code: "titleRequired",
+                    message: "Title is required."
+                });
+            }
+            if (title.length > MAX_TITLE_LENGTH) {
+                issues.push({
+                    path: `${path}.title`,
+                    nodeId: node.id,
+                    code: "titleTooLong",
+                    message: `Title can be at most ${MAX_TITLE_LENGTH} characters long.`
+                });
+            }
+        }
+
+        if ((!nodeType.allowsChildren(node) || nodeType.expands) && node.children.length > 0) {
+            issues.push({
+                path: `${path}.children`,
+                nodeId: node.id,
+                code: "childrenNotAllowed",
+                message: `Nodes of type "${node.type}" cannot have children.`
+            });
+        }
+
+        if (node.expandPlacement !== undefined && !nodeType.expands) {
+            issues.push({
+                path: `${path}.expandPlacement`,
+                nodeId: node.id,
+                code: "placementNotAllowed",
+                message: `Nodes of type "${node.type}" do not expand.`
+            });
+        }
+
+        for (const issue of this.nodeFields.validate(node.extensions)) {
+            issues.push({
+                path: `${path}.extensions.${issue.fieldId}`,
+                nodeId: node.id,
+                code: "invalidField",
+                message: issue.message
+            });
+        }
+    }
+}
+
+export const MenuTreeValidator = ValidatorAbstraction.createImplementation({
+    implementation: MenuTreeValidatorImpl,
+    dependencies: [NodeTypeRegistry, NodeFieldRegistry]
+});
