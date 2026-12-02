@@ -1,4 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { LocalStorage } from "@webiny/app/features/localStorage/index.js";
 import { TenancyFeature } from "./feature.js";
@@ -14,13 +17,17 @@ const createLocalStorage = (): LocalStorage.Interface => {
             values.delete(key);
         },
         clear: () => values.clear(),
-        keys: () => Array.from(values.keys())
+        keys: () => {
+            const keys = values.keys();
+            return Array.from(keys);
+        }
     };
 };
 
 const createService = () => {
     const container = new Container();
-    container.registerInstance(LocalStorage, createLocalStorage());
+    const localStorage = createLocalStorage();
+    container.registerInstance(LocalStorage, localStorage);
     TenancyFeature.register(container);
     return TenancyFeature.resolve(container).service;
 };

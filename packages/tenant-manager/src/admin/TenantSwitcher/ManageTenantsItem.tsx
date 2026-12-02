@@ -35,8 +35,8 @@ export const ManageTenantsItem = TenantSwitcherManageItem.createDecorator(() => 
 
         const link = getLink(Routes.ContentEntries.List, { modelId: TENANT_MODEL_ID });
 
-        // Tenant Manager lives in the root tenant: from any other tenant, switch to root and reload
-        // straight into it.
+        /* Tenant Manager lives in the root tenant: from any other tenant, switch to root and reload
+           straight into it. */
         const openTenantManager = () => {
             if (identity.currentTenant.id !== ROOT_TENANT_ID) {
                 tenancy.setTenant(ROOT_TENANT_ID, { redirectTo: link });

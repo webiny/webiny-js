@@ -20,8 +20,9 @@ export function useTenantContext() {
         setTenant: (id: string | null, options?: TenantContext.SetTenantOptions) => {
             service.setTenant(id, options);
         },
+        // Returns the unsubscribe, so a caller can stop listening.
         onTenantChange: (callback: TenantContext.ChangeCallback) => {
-            service.onTenantChange(callback);
+            return service.onTenantChange(callback);
         }
     };
 }
