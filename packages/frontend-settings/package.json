@@ -23,8 +23,8 @@
     "@webiny/handler-graphql": "0.0.0",
     "@webiny/icons": "0.0.0",
     "@webiny/project-aws": "0.0.0",
-    "markdown-to-jsx": "^9.10.6",
-    "mobx": "^7.1.7",
+    "markdown-to-jsx": "^9.11.0",
+    "mobx": "^7.1.8",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
@@ -33,7 +33,7 @@
     "@webiny/di": "^1.1.0",
     "rimraf": "^6.1.4",
     "typescript": "7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

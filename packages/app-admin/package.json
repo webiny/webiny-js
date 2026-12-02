@@ -20,9 +20,9 @@
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.0",
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/react-fontawesome": "^3.5.0",
-    "@iconify/json": "^2.2.560",
+    "@iconify/json": "^2.2.563",
     "@lexical/utils": "^0.53.0",
-    "@types/react": "18.3.31",
+    "@types/react": "18.3.32",
     "@webiny/admin-ui": "0.0.0",
     "@webiny/app": "0.0.0",
     "@webiny/di": "^1.1.0",
@@ -53,10 +53,10 @@
     "is-hotkey": "^0.2.1",
     "lexical": "^0.53.0",
     "lodash": "^4.18.1",
-    "markdown-to-jsx": "^9.10.6",
+    "markdown-to-jsx": "^9.11.0",
     "mime": "^4.1.2",
     "minimatch": "^11.0.9",
-    "mobx": "^7.1.7",
+    "mobx": "^7.1.8",
     "mobx-react-lite": "^5.1.4",
     "monaco-editor": "0.53.0",
     "react": "18.3.1",
@@ -72,7 +72,7 @@
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
-    "@types/bytes": "^3.1.6",
+    "@types/bytes": "^3.1.7",
     "@types/graphlib": "^2.1.12",
     "@types/is-hotkey": "^0.1.10",
     "@types/react-resizable": "^4.0.0",
@@ -82,7 +82,7 @@
     "@webiny/build-tools": "0.0.0",
     "rimraf": "^6.1.4",
     "typescript": "7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
