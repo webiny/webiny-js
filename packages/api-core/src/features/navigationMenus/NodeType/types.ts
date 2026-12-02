@@ -1,0 +1,86 @@
+import type { ZodType } from "zod";
+
+export interface NavigationMenuNode {
+    id: string;
+    type: string;
+    title?: string;
+    hidden?: boolean;
+    openIn?: "self" | "blank";
+    data: Record<string, unknown>;
+    overrides?: Record<string, unknown>;
+    extensions: Record<string, unknown>;
+    expandPlacement?: "children" | "inline";
+    children: NavigationMenuNode[];
+    sourceNodeId?: string;
+    movedBySync?: boolean;
+    excludedFromSync?: boolean;
+    needsTranslation?: boolean;
+    missingTranslation?: boolean;
+    changedBySync?: boolean;
+    sourceTitleBefore?: string;
+    sourceTextHash?: string;
+}
+
+export interface NavigationNodeTypeContext {
+    language?: string;
+    settings(nodeId: string): Record<string, unknown>;
+}
+
+export interface NavigationNodeResolution {
+    nodeId: string;
+    title?: string;
+    url?: string;
+    live: boolean;
+}
+
+export interface NavigationGeneratedNode {
+    key: string;
+    type: string;
+    title: string;
+    url?: string;
+    watchIds: string[];
+}
+
+export interface NavigationNodeQueryError {
+    code: "fieldRemoved" | "fieldTypeChanged" | "operatorNotAllowed";
+    field: string;
+    message: string;
+}
+
+export interface NavigationNodeExpansion {
+    nodeId: string;
+    nodes: NavigationGeneratedNode[];
+    error?: NavigationNodeQueryError;
+}
+
+export interface NavigationNodeDataIssue {
+    nodeId: string;
+    path: string;
+    message: string;
+}
+
+export interface INavigationNodeType {
+    readonly type: string;
+    readonly label: string;
+    readonly languageAware: boolean;
+    readonly expands: boolean;
+    readonly dataSchema: ZodType<Record<string, unknown>>;
+    titleRequired(node: NavigationMenuNode): boolean;
+    allowsChildren(node: NavigationMenuNode): boolean;
+    watchIds(node: NavigationMenuNode): string[];
+    resolve(
+        nodes: NavigationMenuNode[],
+        context: NavigationNodeTypeContext
+    ): Promise<NavigationNodeResolution[]>;
+    expand?(
+        nodes: NavigationMenuNode[],
+        context: NavigationNodeTypeContext
+    ): Promise<NavigationNodeExpansion[]>;
+    mapToLanguage?(
+        nodes: NavigationMenuNode[],
+        language: string
+    ): Promise<Array<Record<string, unknown> | null>>;
+    describe?(input: Record<string, unknown>): Promise<Record<string, unknown>>;
+    validate?(nodes: NavigationMenuNode[]): Promise<NavigationNodeDataIssue[]>;
+    convertFrom?(node: NavigationMenuNode): Record<string, unknown> | null;
+}
