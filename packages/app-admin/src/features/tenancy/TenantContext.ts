@@ -7,7 +7,7 @@ const LOCAL_STORAGE_KEY = "tenantId";
 
 class TenantContextImpl implements Abstraction.Interface {
     private currentTenant: string | null = null;
-    private changeCallbacks = new Set<(tenantId: string | null) => void>();
+    private changeCallbacks = new Set<Abstraction.ChangeCallback>();
 
     constructor(private localStorage: LocalStorage.Interface) {
         makeAutoObservable(this, {}, { autoBind: true });
@@ -24,7 +24,7 @@ class TenantContextImpl implements Abstraction.Interface {
         return this.currentTenant;
     }
 
-    setTenant(tenantId: string | null): void {
+    setTenant(tenantId: string | null, options: Abstraction.SetTenantOptions = {}): void {
         const previousTenant = this.currentTenant;
 
         runInAction(() => {
@@ -39,21 +39,21 @@ class TenantContextImpl implements Abstraction.Interface {
 
         // Only notify if tenant actually changed
         if (previousTenant !== tenantId) {
-            this.notifyListeners(tenantId);
+            this.notifyListeners(tenantId, options);
         }
     }
 
-    onTenantChange(callback: (tenantId: string | null) => void): () => void {
+    onTenantChange(callback: Abstraction.ChangeCallback): () => void {
         this.changeCallbacks.add(callback);
         return () => {
             this.changeCallbacks.delete(callback);
         };
     }
 
-    private notifyListeners(tenantId: string | null): void {
+    private notifyListeners(tenantId: string | null, options: Abstraction.SetTenantOptions): void {
         this.changeCallbacks.forEach(callback => {
             try {
-                callback(tenantId);
+                callback(tenantId, options);
             } catch (error) {
                 console.error("Tenant change callback error:", error);
             }
