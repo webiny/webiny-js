@@ -6,26 +6,45 @@ import type { AvatarImageProps } from "@webiny/admin-ui";
 
 interface TenantAvatarProps {
     tenant: TenantSwitcherPresenter.Tenant;
+    /**
+     * The tenant the admin is open in. Only its avatar can show a logo set in code
+     * (`AdminConfig.Logo`), because that config belongs to the current tenant.
+     */
+    isCurrent: boolean;
 }
 
+interface ConfigLogoProps {
+    logo: React.ReactNode;
+    label: string;
+}
+
+// The same 24px box as the avatars below, so the rows line up.
+const ConfigLogo = ({ logo, label }: ConfigLogoProps) => {
+    return (
+        <span
+            className={"flex size-lg shrink-0 items-center justify-center [&_svg]:size-full!"}
+            role={"img"}
+            aria-label={label}
+        >
+            {logo}
+        </span>
+    );
+};
+
 /**
- * A tenant's logo, 24px. Root shows the admin's own logo; any other tenant shows its uploaded
- * logo, or its initials when it has none, never the root's logo.
+ * A tenant's logo, 24px. Root shows the admin's own logo. Any other tenant shows its uploaded logo;
+ * without one, the current tenant shows a logo set in code, and the rest show their initials. Webiny's
+ * default logo is never shown for a tenant other than root.
  */
-export const TenantAvatar = ({ tenant }: TenantAvatarProps) => {
+export const TenantAvatar = ({ tenant, isCurrent }: TenantAvatarProps) => {
     const { logo, title } = useAdminConfig();
 
-    // The same 24px box as the avatars below, so the rows line up.
     if (tenant.isRoot) {
-        return (
-            <span
-                className={"flex size-lg shrink-0 items-center justify-center [&_svg]:size-full!"}
-                role={"img"}
-                aria-label={title}
-            >
-                {logo.squareLogo}
-            </span>
-        );
+        return <ConfigLogo logo={logo.squareLogo} label={title} />;
+    }
+
+    if (!tenant.logo && isCurrent && !logo.isDefault) {
+        return <ConfigLogo logo={logo.squareLogo} label={tenant.name} />;
     }
 
     // While the logo loads, the initials wait a moment so they don't flash.

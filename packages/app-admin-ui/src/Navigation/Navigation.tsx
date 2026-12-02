@@ -19,7 +19,7 @@ export const Navigation = NavigationRenderer.createDecorator(() => {
         if (current) {
             icon = (
                 <SimpleLink to={"/"}>
-                    <TenantAvatar tenant={current} />
+                    <TenantAvatar tenant={current} isCurrent />
                 </SimpleLink>
             );
         }
