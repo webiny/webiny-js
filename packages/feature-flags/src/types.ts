@@ -60,8 +60,8 @@ export interface IFeatureFlagsDto {
      */
     webhooks?: boolean;
     /**
-     * On unless explicitly `false`. Read at project-config time, so `false` keeps the navigation
-     * menus extension out of the build entirely.
+     * Opt-in. Read at project-config time, so leaving it off keeps the navigation menus extension
+     * (API + Admin) out of the build entirely.
      */
     navigationMenus?: boolean;
     /**

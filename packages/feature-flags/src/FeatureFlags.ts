@@ -139,7 +139,7 @@ export class FeatureFlags {
             // Opt-out, not opt-in: `isEnabled` would turn an unset flag into `false` here, and the
             // license decorators rebuild from `toDto()`.
             webhooks: !this.isExplicitlyDisabled("webhooks"),
-            navigationMenus: !this.isExplicitlyDisabled("navigationMenus"),
+            navigationMenus: this.isEnabled("navigationMenus"),
             perTenantStorage: this.isEnabled("perTenantStorage")
         };
     }
