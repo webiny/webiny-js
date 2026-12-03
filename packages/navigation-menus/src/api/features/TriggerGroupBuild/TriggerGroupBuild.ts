@@ -7,7 +7,7 @@ import { GroupRequestRepository } from "~/api/features/GroupRequests/abstraction
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
-import { forEachWithConcurrency } from "~/api/domain/forEachWithConcurrency.js";
+import { forEachWithConcurrency } from "@webiny/utils";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type {
     NavigationMenuGroupRequest,
