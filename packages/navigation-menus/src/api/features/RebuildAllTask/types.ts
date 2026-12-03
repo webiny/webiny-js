@@ -17,6 +17,8 @@ export interface RebuildAllTaskInput {
     cursor?: string;
     /** Builds whose group is gone, collected by the sweep and removed by the delete phase. */
     orphanBuilds?: RebuildAllOrphanBuild[];
+    /** The owner was released; only the check for a request stored afterwards is left. */
+    released?: boolean;
     /** Default 50. */
     pageSize?: number;
 }
