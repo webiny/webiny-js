@@ -38,6 +38,11 @@ const nodeShapeSchema = z.object({
     sourceTextHash: z.string().optional()
 });
 
+/** A node payload that failed the shape check; only its id is read, to point the issue at it. */
+interface RawNodeCandidate {
+    id?: unknown;
+}
+
 class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
     public constructor(
         private readonly nodeTypes: NodeTypeRegistry.Interface,
@@ -65,7 +70,7 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                 const shape = nodeShapeSchema.safeParse(raw);
                 if (!shape.success) {
                     shapeFailed = true;
-                    const rawId = (raw as { id?: unknown } | null)?.id;
+                    const rawId = (raw as RawNodeCandidate | null)?.id;
                     const hasId = typeof rawId === "string";
                     issues.push({
                         path: hasId ? `nodes.${rawId}` : `${basePath}[${index}]`,

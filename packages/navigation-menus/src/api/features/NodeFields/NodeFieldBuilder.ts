@@ -27,6 +27,7 @@ class NodeFieldValidation implements INodeFieldValidation {
     public minLengthValue?: number;
     public maxLengthValue?: number;
     public patternValue?: string;
+    public patternFlagsValue?: string;
     public minValue?: number;
     public maxValue?: number;
 
@@ -50,6 +51,8 @@ class NodeFieldValidation implements INodeFieldValidation {
     public pattern(regex: RegExp | string): INodeFieldValidation {
         this.used.push("pattern");
         this.patternValue = typeof regex === "string" ? regex : regex.source;
+        this.patternFlagsValue =
+            typeof regex === "string" || !regex.flags ? undefined : regex.flags;
         return this;
     }
 
@@ -157,7 +160,7 @@ export class NodeFieldBuilder implements INodeFieldsBuilder {
 
         if (validation.patternValue !== undefined) {
             try {
-                new RegExp(validation.patternValue);
+                new RegExp(validation.patternValue, validation.patternFlagsValue);
             } catch {
                 throw new NavigationMenuValidationError(
                     `Node field "${fieldId}" has an invalid pattern.`
@@ -186,6 +189,9 @@ export class NodeFieldBuilder implements INodeFieldsBuilder {
         }
         if (validation.patternValue !== undefined) {
             definition.pattern = validation.patternValue;
+            if (validation.patternFlagsValue !== undefined) {
+                definition.patternFlags = validation.patternFlagsValue;
+            }
         }
         if (validation.minValue !== undefined) {
             definition.min = validation.minValue;
