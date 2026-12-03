@@ -11,6 +11,8 @@ export interface RunRebuildAllTaskOptions {
     input: RebuildAllTaskInput;
     /** Called on every `isCloseToTimeout()`; defaults to never close. */
     isCloseToTimeout?: () => boolean;
+    /** Runs before every iteration after the first, with the iteration index (1, 2, ...). */
+    beforeIteration?: (iteration: number) => Promise<void>;
     maxIterations?: number;
 }
 
@@ -58,6 +60,9 @@ export const runRebuildAllTask = async (
     let input: RebuildAllTaskInput = options.input;
     const maxIterations = options.maxIterations ?? 10;
     for (let iteration = 0; iteration < maxIterations; iteration++) {
+        if (iteration > 0) {
+            await options.beforeIteration?.(iteration);
+        }
         const response = await handler.run({
             input,
             controller: controller as unknown as TaskDefinition.RunParams<

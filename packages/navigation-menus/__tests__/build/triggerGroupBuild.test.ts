@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
+import type { Container } from "@webiny/di";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NoopTaskService } from "~tests/helpers/NoopTaskService.js";
 import { FakeBuildTaskStatus } from "~tests/helpers/FakeBuildTaskStatus.js";
@@ -7,14 +8,49 @@ import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js"
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import type { NavigationMenuGroupRequestPatch } from "~/api/domain/NavigationMenuGroupRequest.js";
 import {
     NAVIGATION_MENUS_BUILD_TASK,
     NAVIGATION_MENUS_REBUILD_ALL_TASK,
     REBUILD_ALL_GROUP_KEY
 } from "~/api/domain/constants.js";
 
+interface DropHooks {
+    /** How many next request updates lose their touched and deleted maps (a racing writer). */
+    dropMaps: number;
+    updates: NavigationMenuGroupRequestPatch[];
+}
+
+const dropHooks: DropHooks = { dropMaps: 0, updates: [] };
+
+class DroppingGroupRequestRepositoryImpl implements GroupRequestRepository.Interface {
+    constructor(private readonly decoratee: GroupRequestRepository.Interface) {}
+
+    get(groupKey: string) {
+        return this.decoratee.get(groupKey);
+    }
+
+    update(groupKey: string, patch: NavigationMenuGroupRequestPatch) {
+        dropHooks.updates.push(patch);
+        if (dropHooks.dropMaps > 0) {
+            dropHooks.dropMaps--;
+            return this.decoratee.update(groupKey, { requestId: patch.requestId });
+        }
+        return this.decoratee.update(groupKey, patch);
+    }
+}
+
+const DroppingGroupRequestRepository = GroupRequestRepository.createDecorator({
+    decorator: DroppingGroupRequestRepositoryImpl,
+    dependencies: []
+});
+
 const setup = async () => {
-    const { container } = await useHandler().handle();
+    const { container } = await useHandler({
+        register: (c: Container) => {
+            c.registerDecorator(DroppingGroupRequestRepository);
+        }
+    }).handle();
     return {
         trigger: container.resolve(TriggerGroupBuild),
         requests: container.resolve(GroupRequestRepository),
@@ -30,6 +66,11 @@ const ownerOf = async (owners: GroupOwnerRepository.Interface, key: string) => {
 };
 
 describe("TriggerGroupBuild", () => {
+    beforeEach(() => {
+        dropHooks.dropMaps = 0;
+        dropHooks.updates = [];
+    });
+
     it("starts one task and stores its id", async () => {
         const { trigger, tasks, owners, requests } = await setup();
         const result = await trigger.execute({ groupKeys: ["group-aaaa"] });
@@ -115,5 +156,59 @@ describe("TriggerGroupBuild", () => {
         const request = (await requests.get("group-aaaa")).value!;
         expect(Object.keys(request.touchedMenuIds).sort()).toEqual(["menu-aaaa", "menu-cccc"]);
         expect(request.deletedMenuIds).toEqual({ "menu-bbbb": "2026-01-01T00:00:00.000Z" });
+    });
+    it("starts one task for a group key given twice", async () => {
+        const { trigger, tasks } = await setup();
+        const result = await trigger.execute({ groupKeys: ["group-aaaa", "group-aaaa"] });
+        expect(result.isOk()).toBe(true);
+        expect(tasks.triggered).toHaveLength(1);
+        expect(dropHooks.updates).toHaveLength(1);
+    });
+
+    it("applies the touched and deleted menus again when a racing write dropped them", async () => {
+        const { trigger, requests } = await setup();
+        dropHooks.dropMaps = 1;
+        const result = await trigger.execute({
+            groupKeys: ["group-aaaa"],
+            touchedMenuIds: ["menu-aaaa"],
+            deletedMenuIds: { "menu-bbbb": "2026-01-01T00:00:00.000Z" }
+        });
+        expect(result.isOk()).toBe(true);
+        expect(dropHooks.updates).toHaveLength(2);
+        const request = (await requests.get("group-aaaa")).value!;
+        expect(Object.keys(request.touchedMenuIds)).toEqual(["menu-aaaa"]);
+        expect(request.deletedMenuIds).toEqual({ "menu-bbbb": "2026-01-01T00:00:00.000Z" });
+    });
+
+    it("fails after three attempts when the menus keep getting dropped", async () => {
+        const { trigger } = await setup();
+        dropHooks.dropMaps = 10;
+        const result = await trigger.execute({
+            groupKeys: ["group-aaaa"],
+            touchedMenuIds: ["menu-aaaa"]
+        });
+        expect(result.isFail()).toBe(true);
+        expect(dropHooks.updates).toHaveLength(3);
+    });
+
+    it("does not re-read the request when it names no menus", async () => {
+        const { trigger } = await setup();
+        dropHooks.dropMaps = 1;
+        const result = await trigger.execute({ groupKeys: ["group-aaaa"] });
+        expect(result.isOk()).toBe(true);
+        expect(dropHooks.updates).toHaveLength(1);
+    });
+
+    it("prunes touched menus older than an hour when the request is updated", async () => {
+        const { requests } = await setup();
+        const old = new Date(Date.now() - 61 * 60 * 1000).toISOString();
+        const recent = new Date(Date.now() - 59 * 60 * 1000).toISOString();
+        await requests.update("group-aaaa", {
+            touchedMenuIds: { "menu-old": old, "menu-recent": recent }
+        });
+        const fresh = new Date().toISOString();
+        await requests.update("group-aaaa", { touchedMenuIds: { "menu-new": fresh } });
+        const request = (await requests.get("group-aaaa")).value!;
+        expect(request.touchedMenuIds).toEqual({ "menu-recent": recent, "menu-new": fresh });
     });
 });
