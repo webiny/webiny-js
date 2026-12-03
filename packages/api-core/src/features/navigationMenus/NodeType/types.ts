@@ -59,6 +59,11 @@ export interface NavigationNodeDataIssue {
     message: string;
 }
 
+export interface NavigationNodeLanguageMapping {
+    nodeId: string;
+    data: Record<string, unknown> | null;
+}
+
 export interface INavigationNodeType {
     readonly type: string;
     readonly label: string;
@@ -79,7 +84,7 @@ export interface INavigationNodeType {
     mapToLanguage?(
         nodes: NavigationMenuNode[],
         language: string
-    ): Promise<Array<Record<string, unknown> | null>>;
+    ): Promise<NavigationNodeLanguageMapping[]>;
     describe?(input: Record<string, unknown>): Promise<Record<string, unknown>>;
     /** Receives only nodes whose data passed `dataSchema`. */
     validate?(nodes: NavigationMenuNode[]): Promise<NavigationNodeDataIssue[]>;

@@ -7,6 +7,7 @@ export type {
     NavigationGeneratedNode,
     NavigationNodeExpansion,
     NavigationNodeQueryError,
-    NavigationNodeDataIssue
+    NavigationNodeDataIssue,
+    NavigationNodeLanguageMapping
 } from "./NodeType/types.js";
 export { isSafeMenuUrl } from "./isSafeMenuUrl.js";

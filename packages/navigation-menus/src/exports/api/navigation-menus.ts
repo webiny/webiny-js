@@ -18,7 +18,8 @@ export type {
     NavigationGeneratedNode,
     NavigationNodeExpansion,
     NavigationNodeQueryError,
-    NavigationNodeDataIssue
+    NavigationNodeDataIssue,
+    NavigationNodeLanguageMapping
 } from "@webiny/api-core/features/navigationMenus/index.js";
 export type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 export type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
