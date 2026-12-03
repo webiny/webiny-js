@@ -1,10 +1,14 @@
 import { describe, it, expect } from "vitest";
+import { z } from "zod";
+import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
 import {
     CHANGE_MENU_SLUG,
     CREATE_MENU,
     DELETE_MENU,
     DELETE_MENU_REVISION,
+    DESCRIBE_NODE_TYPE,
     GET_MENU,
     GET_MENU_SYSTEM_STAMP,
     LIST_MENUS,
@@ -16,6 +20,48 @@ import {
     UNPUBLISH_MENU,
     UPDATE_MENU
 } from "./menuQueries.js";
+
+class DescribableNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type: string = "describable";
+    public readonly label = "Describable";
+    public readonly group: string | undefined = "Test group";
+    public readonly languageAware = false;
+    public readonly expands = false;
+    public readonly dataSchema = z.object({}).strict();
+    public titleRequired() {
+        return false;
+    }
+    public allowsChildren() {
+        return false;
+    }
+    public watchIds() {
+        return [];
+    }
+    public async resolve(nodes: NavigationMenuNode[]) {
+        return nodes.map(node => ({ nodeId: node.id, live: true }));
+    }
+    public async describe(input: Record<string, unknown>) {
+        return { fields: [{ id: "path" }], echo: input };
+    }
+}
+
+const DescribableNodeType = NavigationNodeType.createImplementation({
+    implementation: DescribableNodeTypeImpl,
+    dependencies: []
+});
+
+class UngroupedNodeTypeImpl
+    extends DescribableNodeTypeImpl
+    implements NavigationNodeType.Interface
+{
+    public override readonly type = "ungrouped";
+    public override readonly group: string | undefined = undefined;
+}
+
+const UngroupedNodeType = NavigationNodeType.createImplementation({
+    implementation: UngroupedNodeTypeImpl,
+    dependencies: []
+});
 
 const tree = [
     {
@@ -38,7 +84,12 @@ const tree = [
 ];
 
 describe("Navigation menus GraphQL", () => {
-    const handler = useGraphQLHandler();
+    const handler = useGraphQLHandler({
+        register: container => {
+            container.register(DescribableNodeType);
+            container.register(UngroupedNodeType);
+        }
+    });
 
     const run = async (query: string, variables?: Record<string, any>) => {
         const [response] = await handler.invoke({ body: { query, variables } });
@@ -320,19 +371,51 @@ describe("Navigation menus GraphQL", () => {
         expect(result.error).toBeNull();
         const types = result.data.map((item: { type: string }) => item.type);
         expect(types).toEqual(expect.arrayContaining(["group", "external"]));
+        const groupOf = (type: string) =>
+            result.data.find((item: { type: string }) => item.type === type).group;
+        expect(groupOf("group")).toBe("Basic");
+        expect(groupOf("external")).toBe("Basic");
+        expect(groupOf("describable")).toBe("Test group");
+        expect(groupOf("ungrouped")).toBeNull();
         expect(result.data[0]).toEqual({
             type: expect.any(String),
             label: expect.any(String),
+            group: expect.toBeOneOf([expect.any(String), null]),
             languageAware: expect.any(Boolean),
             expands: expect.any(Boolean),
             overridableSettings: expect.any(Array)
         });
     });
 
+    it("describes a node type", async () => {
+        const response = await run(DESCRIBE_NODE_TYPE, {
+            type: "describable",
+            input: { a: 1 }
+        });
+        const result = response.data.navigationMenus.describeNodeType;
+        expect(result.error).toBeNull();
+        expect(result.data).toEqual({ fields: [{ id: "path" }], echo: { a: 1 } });
+    });
+
+    it("returns NAVIGATION_MENU_NOT_FOUND when describing an unknown type or a type without describe", async () => {
+        for (const type of ["external", "doesNotExist"]) {
+            const response = await run(DESCRIBE_NODE_TYPE, { type });
+            const result = response.data.navigationMenus.describeNodeType;
+            expect(result.data).toBeNull();
+            expect(result.error.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        }
+    });
+
     it("returns NAVIGATION_MENU_NOT_AUTHORIZED from the node type and field queries without read permission", async () => {
         const denied = useGraphQLHandler({ permissions: [] });
         const [types] = await denied.invoke({ body: { query: LIST_NODE_TYPES } });
         expect(types.data.navigationMenus.listNodeTypes.error.code).toBe(
+            "NAVIGATION_MENU_NOT_AUTHORIZED"
+        );
+        const [described] = await denied.invoke({
+            body: { query: DESCRIBE_NODE_TYPE, variables: { type: "describable" } }
+        });
+        expect(described.data.navigationMenus.describeNodeType.error.code).toBe(
             "NAVIGATION_MENU_NOT_AUTHORIZED"
         );
         const [fields] = await denied.invoke({ body: { query: LIST_NODE_FIELDS } });
