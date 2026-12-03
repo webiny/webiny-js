@@ -21,6 +21,10 @@ import { ListPublishedMenusFeature } from "./features/ListPublishedMenus/feature
 import { BuildGroupTaskFeature } from "./features/BuildGroupTask/feature.js";
 import { RebuildAllTaskFeature } from "./features/RebuildAllTask/feature.js";
 import { RebuildAllMenusFeature } from "./features/RebuildAllMenus/feature.js";
+import { RebuildMenuFeature } from "./features/RebuildMenu/feature.js";
+import { StopMenuBuildFeature } from "./features/StopMenuBuild/feature.js";
+import { GetMenuBuildStatusFeature } from "./features/GetMenuBuildStatus/feature.js";
+import { ListLatestMenusFeature } from "./features/ListLatestMenus/feature.js";
 import { CreateMenuFeature } from "./features/CreateMenu/feature.js";
 import { GetMenuFeature } from "./features/GetMenu/feature.js";
 import { StaleMenuGuardFeature } from "./features/StaleMenuGuard/feature.js";
@@ -49,6 +53,7 @@ import { NavigationMenuSettingsModel } from "./models/NavigationMenuSettingsMode
 import { NavigationMenuTransformersFeature } from "./features/Transformers/feature.js";
 import { NavigationMenuSchema } from "./graphql/NavigationMenuSchema.js";
 import { NavigationSettingsSchema } from "./graphql/NavigationSettingsSchema.js";
+import { NavigationBuildSchema } from "./graphql/NavigationBuildSchema.js";
 import { NavigationNodeTypesSchema } from "./graphql/NavigationNodeTypesSchema.js";
 import { GroupNodeType } from "./nodeTypes/GroupNodeType.js";
 import { ExternalNodeType } from "./nodeTypes/ExternalNodeType.js";
@@ -93,6 +98,10 @@ export const NavigationMenusFeature = createFeature({
         BuildGroupTaskFeature.register(container);
         RebuildAllTaskFeature.register(container);
         RebuildAllMenusFeature.register(container);
+        ListLatestMenusFeature.register(container);
+        RebuildMenuFeature.register(container);
+        StopMenuBuildFeature.register(container);
+        GetMenuBuildStatusFeature.register(container);
         CreateMenuFeature.register(container);
         GetMenuFeature.register(container);
         StaleMenuGuardFeature.register(container);
@@ -113,5 +122,6 @@ export const NavigationMenusFeature = createFeature({
         container.register(NavigationMenuSchema);
         container.register(NavigationNodeTypesSchema);
         container.register(NavigationSettingsSchema);
+        container.register(NavigationBuildSchema);
     }
 });

@@ -1,0 +1,220 @@
+import { describe, it, expect } from "vitest";
+import type { Container } from "@webiny/di";
+import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestLinkNodeType, TestExtraNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { createCopy, publishLatest } from "~tests/helpers/menus.js";
+import { runBuildTask } from "~tests/helpers/runBuildTask.js";
+import { NoopTaskService } from "~tests/helpers/NoopTaskService.js";
+import { FakeBuildTaskStatus } from "~tests/helpers/FakeBuildTaskStatus.js";
+import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
+import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/api/features/RebuildMenu/abstractions.js";
+import { StopMenuBuildUseCase } from "~/api/features/StopMenuBuild/abstractions.js";
+import { GetMenuBuildStatusUseCase } from "~/api/features/GetMenuBuildStatus/abstractions.js";
+import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
+import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+
+const link = (id: string): NavigationMenuNode => ({
+    id,
+    type: "testLink",
+    title: id,
+    data: { url: `/${id}`, ref: id },
+    extensions: {},
+    children: []
+});
+
+const registerTypes = (withExtra: boolean) => (c: Container) => {
+    c.register(TestTemplateSettingsField);
+    c.register(TestLinkNodeType);
+    if (withExtra) {
+        c.register(TestExtraNodeType);
+    }
+};
+
+const setup = async (withExtra = false, permissions?: any[]) => {
+    const { container } = await useHandler({
+        register: registerTypes(withExtra),
+        permissions
+    }).handle();
+    return {
+        container,
+        rebuild: container.resolve(RebuildMenuUseCase),
+        stop: container.resolve(StopMenuBuildUseCase),
+        getStatus: container.resolve(GetMenuBuildStatusUseCase),
+        owners: container.resolve(GroupOwnerRepository),
+        tasks: container.resolve(TaskService) as unknown as NoopTaskService,
+        status: container.resolve(BuildTaskStatus) as unknown as FakeBuildTaskStatus
+    };
+};
+
+type Context = Awaited<ReturnType<typeof setup>>;
+
+const createGroup = async (ctx: Context) => {
+    const created = await ctx.container
+        .resolve(CreateMenuUseCase)
+        .execute({ title: "Main", slug: "main", tree: [link("link-root")] });
+    expect(created.isOk()).toBe(true);
+    const root = created.value!.menu;
+    await publishLatest(ctx.container, root.menuId);
+    const copy = await createCopy(ctx.container, root.menuId, "de", [link("link-de")]);
+    await publishLatest(ctx.container, copy.menuId);
+    return { root, copy };
+};
+
+const runLastTask = (ctx: Context) => {
+    const input = ctx.tasks.triggered[ctx.tasks.triggered.length - 1].input as BuildGroupTaskInput;
+    return runBuildTask(ctx.container, { input });
+};
+
+describe("menu build status", () => {
+    it("reads a never-built menu as idle, then outdated after a trigger that never ran", async () => {
+        const ctx = await setup();
+        const { root, copy } = await createGroup(ctx);
+
+        const before = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(before.building).toBe(false);
+        expect(before.outdated).toBe(false);
+        expect(before.slugConflict).toBe(false);
+        expect(before.nodeIssues).toEqual({});
+        expect(before.codeChanges).toEqual([]);
+        const byMenu = Object.fromEntries(before.languages.map(item => [item.menuId, item]));
+        expect(Object.keys(byMenu).sort()).toEqual([root.menuId, copy.menuId].sort());
+        expect(byMenu[copy.menuId].language).toBe("de");
+        expect(byMenu[root.menuId].language).toBeUndefined();
+        expect(byMenu[root.menuId].builtAt).toBeUndefined();
+        expect(byMenu[copy.menuId].builtAt).toBeUndefined();
+
+        const rebuilt = await ctx.rebuild.execute({ menuId: root.menuId });
+        expect(rebuilt.isOk()).toBe(true);
+        expect(ctx.tasks.triggered).toHaveLength(1);
+
+        const after = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(after.building).toBe(false);
+        expect(after.outdated).toBe(true);
+    });
+
+    it("reports building while the task is active", async () => {
+        const ctx = await setup();
+        const { root } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        ctx.status.active.set("task-1", true);
+        const status = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(status.building).toBe(true);
+        expect(status.outdated).toBe(false);
+    });
+
+    it("reports builtAt per language and no changes after a build run", async () => {
+        const ctx = await setup();
+        const { root, copy } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        await runLastTask(ctx);
+
+        const status = (await ctx.getStatus.execute({ menuId: copy.menuId })).value!;
+        expect(status.building).toBe(false);
+        expect(status.outdated).toBe(false);
+        expect(status.codeChanges).toEqual([]);
+        expect(status.nodeIssues).toEqual({});
+        for (const item of status.languages) {
+            expect(item.builtAt).toBeTruthy();
+            expect(item.error).toBeUndefined();
+        }
+    });
+
+    it("returns the node issues of the requested menu's build", async () => {
+        const ctx = await setup();
+        const created = await ctx.container.resolve(CreateMenuUseCase).execute({
+            title: "Issues",
+            slug: "issues",
+            tree: [
+                {
+                    id: "node-bad-1",
+                    type: "testLink",
+                    title: "Bad",
+                    data: { ref: "x", live: false },
+                    extensions: {},
+                    children: []
+                }
+            ]
+        });
+        const menuId = created.value!.menu.menuId;
+        await publishLatest(ctx.container, menuId);
+        await ctx.rebuild.execute({ menuId });
+        await runLastTask(ctx);
+        const status = (await ctx.getStatus.execute({ menuId })).value!;
+        expect(status.nodeIssues["node-bad-1"]).toEqual([{ code: "notLive" }]);
+    });
+
+    it("names a node type registered after the build in codeChanges", async () => {
+        const ctx = await setup(false);
+        const { root } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        await runLastTask(ctx);
+
+        const later = await setup(true);
+        const status = (await later.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(status.codeChanges).toEqual([{ part: "nodeTypes", names: ["testExtra"] }]);
+    });
+
+    it("shows an error recorded for the de copy on that language only", async () => {
+        const ctx = await setup();
+        const { root, copy } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        await runLastTask(ctx);
+        const error = { message: "Node type failed.", at: "2026-12-03T10:00:00.000Z" };
+        await ctx.owners.update(root.menuId, { buildErrors: { [copy.menuId]: error } });
+
+        const status = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
+        const byMenu = Object.fromEntries(status.languages.map(item => [item.menuId, item]));
+        expect(byMenu[copy.menuId].error).toEqual(error);
+        expect(byMenu[root.menuId].error).toBeUndefined();
+    });
+
+    it("stops a running build: clears the owner and aborts the task", async () => {
+        const ctx = await setup();
+        const { root } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        ctx.status.active.set("task-1", true);
+        expect((await ctx.getStatus.execute({ menuId: root.menuId })).value!.building).toBe(true);
+
+        const stopped = await ctx.stop.execute({ menuId: root.menuId });
+        expect(stopped.isOk()).toBe(true);
+        const owner = (await ctx.owners.get(root.menuId)).value!;
+        expect(owner.ownerToken).toBeUndefined();
+        expect(owner.buildTaskId).toBeUndefined();
+        expect(ctx.tasks.aborted).toEqual(["task-1"]);
+        expect((await ctx.getStatus.execute({ menuId: root.menuId })).value!.building).toBe(false);
+    });
+
+    it("lists the latest revisions of menus in one call", async () => {
+        const ctx = await setup();
+        const { root, copy } = await createGroup(ctx);
+        const listed = await ctx.container
+            .resolve(ListLatestMenusRepository)
+            .execute([root.menuId, copy.menuId]);
+        expect(listed.value!.map(menu => menu.menuId).sort()).toEqual(
+            [root.menuId, copy.menuId].sort()
+        );
+        expect((await ctx.container.resolve(ListLatestMenusRepository).execute([])).value).toEqual(
+            []
+        );
+    });
+
+    it("refuses every operation without menu permissions", async () => {
+        const ctx = await setup(false, [{ name: "navigationMenus.menu", rwd: "r" }]);
+        const { root } = await createGroup(await setup());
+        const edit = await ctx.rebuild.execute({ menuId: root.menuId });
+        expect(edit.isFail()).toBe(true);
+        expect(edit.error).toBeInstanceOf(NavigationMenuNotAuthorizedError);
+        const stopped = await ctx.stop.execute({ menuId: root.menuId });
+        expect(stopped.error).toBeInstanceOf(NavigationMenuNotAuthorizedError);
+
+        const none = await setup(false, [{ name: "navigationMenus.settings", rwd: "rwd" }]);
+        const read = await none.getStatus.execute({ menuId: root.menuId });
+        expect(read.error).toBeInstanceOf(NavigationMenuNotAuthorizedError);
+    });
+});
