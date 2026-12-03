@@ -43,6 +43,7 @@ import { GetNavigationSettingsFeature } from "./features/GetNavigationSettings/f
 import { UpdateNavigationSettingsFeature } from "./features/UpdateNavigationSettings/feature.js";
 import { GetMenuEffectiveSettingsFeature } from "./features/GetMenuEffectiveSettings/feature.js";
 import { NavigationSettingsModel } from "./models/NavigationSettingsModel.js";
+import { GetWebsiteMenuFeature } from "./features/GetWebsiteMenu/feature.js";
 import { NavigationMenuModel } from "./models/NavigationMenuModel.js";
 import { NavigationMenuGroupModel } from "./models/NavigationMenuGroupModel.js";
 import { NavigationMenuBuildModel } from "./models/NavigationMenuBuildModel.js";
@@ -55,6 +56,7 @@ import { NavigationMenuSchema } from "./graphql/NavigationMenuSchema.js";
 import { NavigationSettingsSchema } from "./graphql/NavigationSettingsSchema.js";
 import { NavigationBuildSchema } from "./graphql/NavigationBuildSchema.js";
 import { NavigationNodeTypesSchema } from "./graphql/NavigationNodeTypesSchema.js";
+import { NavigationWebsiteSchema } from "./graphql/NavigationWebsiteSchema.js";
 import { GroupNodeType } from "./nodeTypes/GroupNodeType.js";
 import { ExternalNodeType } from "./nodeTypes/ExternalNodeType.js";
 import { BaseUrlSettingsField } from "./settingsFields/BaseUrlSettingsField.js";
@@ -119,9 +121,11 @@ export const NavigationMenusFeature = createFeature({
         GetNavigationSettingsFeature.register(container);
         UpdateNavigationSettingsFeature.register(container);
         GetMenuEffectiveSettingsFeature.register(container);
+        GetWebsiteMenuFeature.register(container);
         container.register(NavigationMenuSchema);
         container.register(NavigationNodeTypesSchema);
         container.register(NavigationSettingsSchema);
         container.register(NavigationBuildSchema);
+        container.register(NavigationWebsiteSchema);
     }
 });
