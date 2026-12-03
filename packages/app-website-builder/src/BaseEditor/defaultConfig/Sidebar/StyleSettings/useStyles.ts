@@ -3,9 +3,11 @@ import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
 import { StylesStore, type ElementBreakpointStyles } from "./StylesStore.js";
 
-// Store containers, one per editor instance. Element IDs are not unique across documents
-// (duplicated and translated pages keep the IDs of the original page), so a store created
-// for one editor must never be handed to another editor.
+/*
+ * Store containers, one per editor instance. Element IDs are not unique across documents
+ * (duplicated and translated pages keep the IDs of the original page), so a store created
+ * for one editor must never be handed to another editor.
+ */
 const stylesStores = new WeakMap<object, Map<string, StylesStore>>();
 
 export type { ElementBreakpointStyles };

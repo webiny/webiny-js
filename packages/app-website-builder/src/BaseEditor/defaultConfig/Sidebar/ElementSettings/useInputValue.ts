@@ -162,9 +162,11 @@ export const useInputValue = (elementId: string, node: InputAstNode) => {
                 valueObject.get()
             );
 
-            // Styles must be resolved for the current breakpoint, same as inputs. The update below
-            // is created for the current breakpoint, so passing base styles would remove every
-            // style override of a non-base breakpoint (e.g. an element hidden on mobile).
+            /*
+             * Styles must be resolved for the current breakpoint, same as inputs. The update below
+             * is created for the current breakpoint, so passing base styles would remove every
+             * style override of a non-base breakpoint (e.g. an element hidden on mobile).
+             */
             const devFriendlyStyles = stylesProcessor.toDeepStyles(resolvedBindings.styles ?? {});
 
             // Process input's `onChange`.
