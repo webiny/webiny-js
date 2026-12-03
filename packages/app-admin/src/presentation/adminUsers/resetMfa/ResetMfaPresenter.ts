@@ -58,22 +58,19 @@ class ResetMfaPresenterImpl implements PresenterAbstraction.Interface {
         }
 
         this.resetting = true;
-        try {
-            await this.resetUserMfa.execute({ id: user.id });
-            return {
-                type: "reset",
-                message: `MFA reset for ${user.email}. They'll set it up again on their next sign-in.`
-            };
-        } catch (error) {
-            return {
-                type: "failed",
-                message: error instanceof Error ? error.message : "Unknown error"
-            };
-        } finally {
-            runInAction(() => {
-                this.resetting = false;
-            });
+        const result = await this.resetUserMfa.execute({ id: user.id });
+        runInAction(() => {
+            this.resetting = false;
+        });
+
+        if (result.isFail()) {
+            return { type: "failed", message: result.error.message };
         }
+
+        return {
+            type: "reset",
+            message: `MFA reset for ${user.email}. They'll set it up again on their next sign-in.`
+        };
     }
 }
 

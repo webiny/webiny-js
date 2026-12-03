@@ -11,7 +11,6 @@ import { AssistantPageContext } from "~/features/assistantPageContext/abstractio
 import { AssistantClientTools } from "~/features/assistantClientTools/abstractions.js";
 import { AssistantComposerControls } from "~/features/assistantComposerControls/abstractions.js";
 import type { AiChatSaveFailure } from "~/features/aiChats/abstractions.js";
-import { messageOf } from "~/features/aiChats/messageOf.js";
 import { turnsFromMessages } from "./turnsFromMessages.js";
 
 /** A turn plus the state the view never sees. `needsSetup` is derived from `errorCode`. */
@@ -304,23 +303,20 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
         const generation = this.generation;
         this.setOpening(true);
 
-        try {
-            const chat = await this.chats.get(chatId);
-            if (generation !== this.generation) {
-                return;
-            }
+        const result = await this.chats.get(chatId);
+        // A newer `open` or `reset` replaced this one: it owns the screen now.
+        if (generation !== this.generation) {
+            return;
+        }
+
+        if (result.isFail()) {
+            this.setStorageError(result.error.message);
+        } else {
+            const chat = result.value;
             const turns = turnsFromMessages(chat.messages);
             this.setConversation(chat.id, turns);
-        } catch (error) {
-            if (generation === this.generation) {
-                const message = messageOf(error);
-                this.setStorageError(message);
-            }
-        } finally {
-            if (generation === this.generation) {
-                this.setOpening(false);
-            }
         }
+        this.setOpening(false);
     }
 
     /**

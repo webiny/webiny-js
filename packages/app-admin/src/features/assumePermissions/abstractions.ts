@@ -1,4 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { AssumedPermissionsGrantNothingError } from "~/domain/assumePermissions/errors.js";
 
 /**
  * The role or team whose permissions to assume. `name` is carried alongside the id purely so the
@@ -46,11 +49,22 @@ export interface IAssumePermissionsOptions {
     returnTo?: string;
 }
 
+export interface IAssumePermissionsErrors {
+    grantsNothing: AssumedPermissionsGrantNothingError;
+    gateway: GatewayError;
+}
+
+type AssumePermissionsError = IAssumePermissionsErrors[keyof IAssumePermissionsErrors];
+
 export interface IAssumePermissionsUseCase {
+    /**
+     * Store the target, and verify with a login that it grants something. On failure the
+     * previous selection is put back.
+     */
     execute(
         target: IAssumePermissionsTarget | null,
         options?: IAssumePermissionsOptions
-    ): Promise<void>;
+    ): Promise<Result<void, AssumePermissionsError>>;
 }
 
 export const AssumePermissionsUseCase = createAbstraction<IAssumePermissionsUseCase>(
@@ -61,6 +75,8 @@ export namespace AssumePermissionsUseCase {
     export type Interface = IAssumePermissionsUseCase;
     export type Target = IAssumePermissionsTarget;
     export type Options = IAssumePermissionsOptions;
+    export type Error = AssumePermissionsError;
+    export type Return = Promise<Result<void, AssumePermissionsError>>;
 }
 
 export interface IAssumableTargetsDto {
@@ -85,13 +101,30 @@ export const ListAssumableTargetsGateway = createAbstraction<IListAssumableTarge
 export namespace ListAssumableTargetsGateway {
     export type Interface = IListAssumableTargetsGateway;
     export type Dto = IAssumableTargetsDto;
+    // Thrown, never returned: the use case turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<IAssumableTargetsDto>;
 }
 
+export interface IListAssumableTargetsParams {
+    includeTeams: boolean;
+}
+
+export interface IAssumableTargets {
+    roles: IAssumePermissionsTarget[];
+    teams: IAssumePermissionsTarget[];
+}
+
+export interface IListAssumableTargetsErrors {
+    gateway: GatewayError;
+}
+
+type ListAssumableTargetsError = IListAssumableTargetsErrors[keyof IListAssumableTargetsErrors];
+
 export interface IListAssumableTargetsUseCase {
-    execute(params: { includeTeams: boolean }): Promise<{
-        roles: IAssumePermissionsTarget[];
-        teams: IAssumePermissionsTarget[];
-    }>;
+    execute(
+        params: IListAssumableTargetsParams
+    ): Promise<Result<IAssumableTargets, ListAssumableTargetsError>>;
 }
 
 export const ListAssumableTargetsUseCase = createAbstraction<IListAssumableTargetsUseCase>(
@@ -101,4 +134,7 @@ export const ListAssumableTargetsUseCase = createAbstraction<IListAssumableTarge
 export namespace ListAssumableTargetsUseCase {
     export type Interface = IListAssumableTargetsUseCase;
     export type Target = IAssumePermissionsTarget;
+    export type Params = IListAssumableTargetsParams;
+    export type Error = ListAssumableTargetsError;
+    export type Return = Promise<Result<IAssumableTargets, ListAssumableTargetsError>>;
 }

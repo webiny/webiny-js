@@ -219,6 +219,34 @@ describe("UserFormPresenter: creating or linking a user", () => {
         expect(form.vm.mode).toBe("create");
     });
 
+    it("reports the API's error when linking fails", async () => {
+        execute.mockResolvedValueOnce(emailStatus("EXISTS_ELSEWHERE"));
+        execute.mockResolvedValueOnce(
+            userResponse(null, {
+                code: "AdminUser/EmailTaken",
+                message: "User with email already exists.",
+                data: { email: user.email }
+            })
+        );
+        const form = presenter();
+        await form.checkEmail(user.email);
+
+        const result = await form.submit({ email: user.email });
+
+        expect(result).toEqual({ type: "failed", message: "User with email already exists." });
+        expect(form.vm).toMatchObject({ mode: "link", saving: false });
+    });
+
+    it("reports a failed request and stays in create mode", async () => {
+        execute.mockRejectedValue(new Error("Network error: Failed to fetch"));
+        const form = presenter();
+
+        const result = await form.submit({ email: user.email, password: "SecurePass123!" });
+
+        expect(result).toEqual({ type: "failed", message: "Network error: Failed to fetch" });
+        expect(form.vm).toMatchObject({ mode: "create", saving: false });
+    });
+
     it("starts over in create mode after a reset", async () => {
         execute.mockResolvedValue(emailStatus("EXISTS_ELSEWHERE"));
         const form = presenter();

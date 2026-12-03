@@ -5,6 +5,7 @@ export {
 } from "./ResetUserMfaGateway.js";
 export {
     ResetUserMfaUseCase,
+    type IResetUserMfaErrors,
     type IResetUserMfaUseCase,
     type IResetUserMfaUseCaseParams
 } from "./ResetUserMfaUseCase.js";

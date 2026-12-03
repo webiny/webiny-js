@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     ListTeamsRepository as RepositoryAbstraction,
     ListTeamsGateway,
@@ -11,10 +13,16 @@ class ListTeamsRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: TeamsListCache.Interface
     ) {}
 
-    async execute(): Promise<IListTeamsGatewayResult> {
-        const result = await this.gateway.execute();
+    async execute(): RepositoryAbstraction.Return {
+        let result: IListTeamsGatewayResult;
+        try {
+            result = await this.gateway.execute();
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
+
         this.cache.setItems(result.data);
-        return result;
+        return Result.ok(result);
     }
 }
 

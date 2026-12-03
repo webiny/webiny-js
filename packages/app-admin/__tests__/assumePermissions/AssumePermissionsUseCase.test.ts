@@ -2,6 +2,8 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Identity } from "~/domain/Identity.js";
 import { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import { IdentityContext as IdentityContextImpl } from "~/features/security/IdentityContext/IdentityContext.js";
@@ -22,7 +24,12 @@ const identity = Identity.createAuthenticated({
     defaultTenant: { id: "root", name: "Root" }
 });
 
-const setup = (stored: AssumePermissionsContext.Value | null) => {
+const loggedIn = (): Awaited<LogInRepository.Return> => Result.ok({ step: "done", identity });
+
+const setup = (
+    stored: AssumePermissionsContext.Value | null,
+    login: () => Awaited<LogInRepository.Return> = loggedIn
+) => {
     let value = stored;
     const container = new Container();
 
@@ -36,7 +43,7 @@ const setup = (stored: AssumePermissionsContext.Value | null) => {
         }
     });
     container.registerInstance(LogInRepository, {
-        login: async () => ({ step: "done" as const, identity })
+        login: async () => login()
     });
     container.register(AssumePermissionsUseCase);
 
@@ -79,5 +86,44 @@ describe("AssumePermissionsUseCase", () => {
         await useCase.execute({ type: "team", id: "editors", name: "Editors" });
 
         expect(stored()).not.toHaveProperty("returnTo");
+    });
+
+    it("fails, and puts the previous selection back, when the role grants nothing", async () => {
+        const noPermissions = Identity.createAuthenticated({
+            id: "u1",
+            displayName: "Admin",
+            type: "admin",
+            roles: [],
+            teams: [],
+            permissions: [],
+            profile: { external: false },
+            currentTenant: { id: "root", name: "Root" },
+            defaultTenant: { id: "root", name: "Root" }
+        });
+        const { useCase, stored } = setup(null, () =>
+            Result.ok({ step: "done", identity: noPermissions })
+        );
+
+        const result = await useCase.execute({ type: "role", id: "empty", name: "Empty" });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.is("AssumePermissions/GrantsNothing")).toBe(true);
+        if (result.error.is("AssumePermissions/GrantsNothing")) {
+            expect(result.error.data.target).toEqual({ type: "role", id: "empty", name: "Empty" });
+        }
+        expect(result.error.message).toBe(`"Empty" grants no permissions on this tenant.`);
+        expect(stored()).toBeNull();
+    });
+
+    it("fails with the login's error, and puts the previous selection back", async () => {
+        const { useCase, stored } = setup(null, () =>
+            Result.fail(new GatewayError({ code: "Some/Code", message: "Login broke." }))
+        );
+
+        const result = await useCase.execute({ type: "role", id: "editor", name: "Editor" });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.is("Some/Code")).toBe(true);
+        expect(stored()).toBeNull();
     });
 });

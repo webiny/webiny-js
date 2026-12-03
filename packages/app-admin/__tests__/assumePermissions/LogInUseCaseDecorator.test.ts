@@ -2,6 +2,9 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { NoPermissionsError } from "~/domain/security/errors.js";
 import { Identity } from "~/domain/Identity.js";
 import { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import { IdentityContext as IdentityContextImpl } from "~/features/security/IdentityContext/IdentityContext.js";
@@ -50,17 +53,17 @@ const setup = (options: SetupOptions) => {
     });
 
     container.registerInstance(LogInUseCase, {
-        execute: async () => {
+        execute: async (): LogInUseCase.Return => {
             logins.push(stored ? "with preview" : "without preview");
 
             if (stored && failWithAssumedPermissions) {
-                throw new Error("You have no permissions on this tenant!");
+                return Result.fail(new NoPermissionsError());
             }
 
             const identity = identityFor(loginAs);
             identityContext.setIdentity(identity);
 
-            return { type: "loggedIn" as const };
+            return Result.ok({ type: "loggedIn" });
         }
     });
     container.registerDecorator(LogInUseCaseDecorator);
@@ -107,7 +110,7 @@ describe("LogInUseCaseDecorator", () => {
         expect(stored()).toBeNull();
     });
 
-    // A deleted role, or one from another tenant, grants nothing, and such a login throws.
+    // A deleted role, or one from another tenant, grants nothing, and such a login fails.
     it("drops a preview whose login fails, instead of stranding the user", async () => {
         const { login, logins, stored } = setup({
             stored: preview("u1"),
@@ -128,8 +131,8 @@ describe("LogInUseCaseDecorator", () => {
         });
         container.register(IdentityContextImpl).inSingletonScope();
         container.registerInstance(LogInUseCase, {
-            execute: async () => {
-                throw new Error("Network down");
+            execute: async (): LogInUseCase.Return => {
+                return Result.fail(new GatewayError({ message: "Network down" }));
             }
         });
         container.registerDecorator(LogInUseCaseDecorator);
@@ -137,7 +140,10 @@ describe("LogInUseCaseDecorator", () => {
         const logIn = container.resolve(LogInUseCase);
         const params = { idTokenProvider: async () => "token" } as LogInUseCase.Params;
 
-        await expect(logIn.execute(params)).rejects.toThrow("Network down");
+        const result = await logIn.execute(params);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.message).toBe("Network down");
     });
 });
 
@@ -154,8 +160,9 @@ describe("LogOutUseCaseDecorator", () => {
             }
         });
         container.registerInstance(LogOutUseCase, {
-            execute: async () => {
+            execute: async (): LogOutUseCase.Return => {
                 storedAtLogout = stored;
+                return Result.ok();
             }
         });
         container.registerDecorator(LogOutUseCaseDecorator);

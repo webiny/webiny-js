@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { ListCache } from "~/features/listCache/index.js";
 import { ListPresenter } from "~/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "~/features/assistantPageContext/abstractions.js";
@@ -36,10 +37,10 @@ describe("TeamsPresenter", () => {
         container.registerInstance(ListTeamsUseCase, {
             execute: vi.fn(async () => {
                 cache.setItems(TEAMS);
-                return { data: TEAMS };
+                return Result.ok({ data: TEAMS });
             })
         } as unknown as ListTeamsUseCase.Interface);
-        getTeam = vi.fn(async () => TEAMS[0]);
+        getTeam = vi.fn(async () => Result.ok(TEAMS[0]));
         container.registerInstance(GetTeamUseCase, {
             execute: getTeam
         } as unknown as GetTeamUseCase.Interface);
@@ -87,8 +88,8 @@ describe("TeamsPresenter", () => {
         let resolve: (team: Team) => void = () => {};
         getTeam.mockImplementationOnce(
             () =>
-                new Promise<Team>(done => {
-                    resolve = done;
+                new Promise(done => {
+                    resolve = value => done(Result.ok(value));
                 })
         );
 

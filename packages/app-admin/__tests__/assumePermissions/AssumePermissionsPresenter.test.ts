@@ -2,6 +2,9 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { AssumedPermissionsGrantNothingError } from "~/domain/assumePermissions/errors.js";
 import { Identity } from "~/domain/Identity.js";
 import { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import { IdentityContext as IdentityContextImpl } from "~/features/security/IdentityContext/IdentityContext.js";
@@ -19,7 +22,7 @@ interface SetupOptions {
     dto: Dto;
     teamsEnabled?: boolean;
     ownPermissions?: Array<{ name: string }>;
-    assumeError?: Error;
+    assumeError?: AssumePermissionsUseCase.Error;
 }
 
 const setup = (options: SetupOptions) => {
@@ -56,8 +59,9 @@ const setup = (options: SetupOptions) => {
             previewed.push(target);
             passedOptions.push(passed);
             if (assumeError) {
-                throw assumeError;
+                return Result.fail(assumeError);
             }
+            return Result.ok();
         }
     });
     container.registerInstance(FeatureFlagsService, {
@@ -99,7 +103,7 @@ describe("AssumePermissionsPresenter", () => {
     it("previews the option picked by value", async () => {
         const { presenter, previewed } = setup({
             dto: { roles: [], teams: [{ id: "t1", name: "Marketing" }] },
-            assumeError: new Error("Nope.")
+            assumeError: new GatewayError({ message: "Nope." })
         });
 
         await presenter.load();
@@ -112,7 +116,7 @@ describe("AssumePermissionsPresenter", () => {
     it("records no page when switching from the header control", async () => {
         const { presenter, passedOptions } = setup({
             dto: { roles: [{ id: "r1", name: "Editor" }], teams: [] },
-            assumeError: new Error("Nope.")
+            assumeError: new GatewayError({ message: "Nope." })
         });
 
         await presenter.load();
@@ -161,7 +165,7 @@ describe("AssumePermissionsPresenter", () => {
         it("passes the target straight to the use case", async () => {
             const { presenter, previewed } = setup({
                 dto: { roles: [], teams: [] },
-                assumeError: new Error("Nope.")
+                assumeError: new GatewayError({ message: "Nope." })
             });
 
             await presenter.assumeTarget({ type: "team", id: "editorial", name: "Editorial" });
@@ -173,7 +177,7 @@ describe("AssumePermissionsPresenter", () => {
             window.history.pushState({}, "", "/access-management/roles?id=editor");
             const { presenter, passedOptions } = setup({
                 dto: { roles: [], teams: [] },
-                assumeError: new Error("Nope.")
+                assumeError: new GatewayError({ message: "Nope." })
             });
 
             await presenter.assumeTarget({ type: "role", id: "editor", name: "Editor" });
@@ -184,7 +188,11 @@ describe("AssumePermissionsPresenter", () => {
         it("surfaces a failure and stops switching", async () => {
             const { presenter } = setup({
                 dto: { roles: [], teams: [] },
-                assumeError: new Error(`"Editor" grants no permissions on this tenant.`)
+                assumeError: new AssumedPermissionsGrantNothingError({
+                    type: "role",
+                    id: "editor",
+                    name: "Editor"
+                })
             });
 
             await presenter.assumeTarget({ type: "role", id: "editor", name: "Editor" });

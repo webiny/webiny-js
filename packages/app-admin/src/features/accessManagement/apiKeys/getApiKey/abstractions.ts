@@ -1,32 +1,21 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { ApiKeyNotAuthorizedError, ApiKeyNotFoundError } from "~/domain/apiKey/errors.js";
 import type { ApiKey } from "../../types.js";
 
-export interface IGetApiKeyGateway {
-    execute(id: string): Promise<ApiKey>;
+// Use Case
+
+export interface IGetApiKeyErrors {
+    notFound: ApiKeyNotFoundError;
+    notAuthorized: ApiKeyNotAuthorizedError;
+    gateway: GatewayError;
 }
 
-export const GetApiKeyGateway = createAbstraction<IGetApiKeyGateway>(
-    "AccessManagement/GetApiKeyGateway"
-);
-
-export namespace GetApiKeyGateway {
-    export type Interface = IGetApiKeyGateway;
-}
-
-export interface IGetApiKeyRepository {
-    execute(id: string): Promise<ApiKey>;
-}
-
-export const GetApiKeyRepository = createAbstraction<IGetApiKeyRepository>(
-    "AccessManagement/GetApiKeyRepository"
-);
-
-export namespace GetApiKeyRepository {
-    export type Interface = IGetApiKeyRepository;
-}
+type UseCaseError = IGetApiKeyErrors[keyof IGetApiKeyErrors];
 
 export interface IGetApiKeyUseCase {
-    execute(id: string): Promise<ApiKey>;
+    execute(id: string): Promise<Result<ApiKey, UseCaseError>>;
 }
 
 export const GetApiKeyUseCase = createAbstraction<IGetApiKeyUseCase>(
@@ -35,4 +24,48 @@ export const GetApiKeyUseCase = createAbstraction<IGetApiKeyUseCase>(
 
 export namespace GetApiKeyUseCase {
     export type Interface = IGetApiKeyUseCase;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<ApiKey, UseCaseError>>;
+}
+
+// Repository
+
+export interface IGetApiKeyRepositoryErrors {
+    notFound: ApiKeyNotFoundError;
+    notAuthorized: ApiKeyNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type RepositoryError = IGetApiKeyRepositoryErrors[keyof IGetApiKeyRepositoryErrors];
+
+export interface IGetApiKeyRepository {
+    execute(id: string): Promise<Result<ApiKey, RepositoryError>>;
+}
+
+export const GetApiKeyRepository = createAbstraction<IGetApiKeyRepository>(
+    "AccessManagement/GetApiKeyRepository"
+);
+
+export namespace GetApiKeyRepository {
+    export type Interface = IGetApiKeyRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<ApiKey, RepositoryError>>;
+}
+
+// Gateway
+
+export interface IGetApiKeyGateway {
+    /** Resolves to `null` when the API returns no apiKey and no error. */
+    execute(id: string): Promise<ApiKey | null>;
+}
+
+export const GetApiKeyGateway = createAbstraction<IGetApiKeyGateway>(
+    "AccessManagement/GetApiKeyGateway"
+);
+
+export namespace GetApiKeyGateway {
+    export type Interface = IGetApiKeyGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<ApiKey | null>;
 }

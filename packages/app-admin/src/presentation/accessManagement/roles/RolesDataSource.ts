@@ -16,7 +16,10 @@ export class RolesDataSource extends LocalDataSource<Role> {
     }
 
     protected async load(): Promise<void> {
-        await this.listRolesUseCase.execute();
+        const result = await this.listRolesUseCase.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
     protected searchIn(role: Role): Array<string | null | undefined> {

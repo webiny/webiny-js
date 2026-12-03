@@ -1,3 +1,7 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { RoleNotFoundError } from "~/domain/role/errors.js";
+import type { Role } from "../../types.js";
 import { GetRoleGateway } from "../getRole/abstractions.js";
 import { RolesListCache } from "../listRoles/abstractions.js";
 import { RefreshRoleInCacheRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -13,15 +17,26 @@ class RefreshRoleInCacheRepositoryImpl implements RepositoryAbstraction.Interfac
         private cache: RolesListCache.Interface
     ) {}
 
-    async execute(id: string): Promise<void> {
-        const role = await this.gateway.execute(id);
-
-        if (this.cache.getItem(item => item.id === id)) {
-            this.cache.updateItems(item => (item.id === id ? role : item));
-            return;
+    async execute(id: string): RepositoryAbstraction.Return {
+        let role: Role | null;
+        try {
+            role = await this.gateway.execute(id);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
         }
 
-        this.cache.addItems([role]);
+        if (!role) {
+            return Result.fail(new RoleNotFoundError());
+        }
+
+        const found = role;
+        if (this.cache.getItem(item => item.id === id)) {
+            this.cache.updateItems(item => (item.id === id ? found : item));
+            return Result.ok();
+        }
+
+        this.cache.addItems([found]);
+        return Result.ok();
     }
 }
 

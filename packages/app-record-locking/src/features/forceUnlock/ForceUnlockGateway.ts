@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { LOCK_RECORD_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
 import {
     ForceUnlockGateway as GatewayAbstraction,
@@ -33,16 +35,18 @@ const FORCE_UNLOCK_MUTATION = /* GraphQL */ `
 class ForceUnlockGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: IForceUnlockParams) {
-        const response = await this.client.execute<ForceUnlockResponse>({
-            query: FORCE_UNLOCK_MUTATION,
-            variables: { id: params.id, type: params.type, force: true }
+    async execute(params: IForceUnlockParams): GatewayAbstraction.Return {
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ForceUnlockResponse>({
+                query: FORCE_UNLOCK_MUTATION,
+                variables: { id: params.id, type: params.type, force: true }
+            });
+
+            return response.recordLocking.unlockEntry;
         });
 
-        const { data, error } = response.recordLocking.unlockEntry;
-
         if (!data) {
-            throw new Error(error?.message || "Failed to force unlock");
+            throw new GatewayError({ message: "Failed to force unlock" });
         }
 
         return data;

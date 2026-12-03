@@ -7,6 +7,10 @@ import { AiChatsRepository as RepositoryAbstraction } from "~/features/aiChats/a
 import type { AiChatSummary } from "~/features/aiChats/abstractions";
 import type { AiChatsPage } from "~/features/aiChats/abstractions";
 import { AiChatsRepository } from "~/features/aiChats/AiChatsRepository.js";
+import { AiChatsGateway as AiChatsGatewayImpl } from "~/features/aiChats/AiChatsGateway.js";
+import { AiChatNotFoundError } from "~/domain/aiChat/errors.js";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 
 const summary = (id: string): AiChatSummary => ({
     id,
@@ -108,8 +112,10 @@ describe("AiChatsRepository", () => {
     it("says why a read failed", async () => {
         const { repository } = setup({});
 
-        await repository.load();
+        const result = await repository.load();
 
+        expect(result.isFail()).toBe(true);
+        expect(result.error.message).toBe("Listing failed.");
         expect(repository.error).toBe("Listing failed.");
         expect(repository.loading).toBe(false);
     });
@@ -131,7 +137,9 @@ describe("AiChatsRepository", () => {
             async get() {
                 throw new Error("Not used.");
             },
-            async delete() {}
+            async delete() {
+                return undefined;
+            }
         };
         container.registerInstance(AiChatsGateway, gateway);
         container.register(AiChatsRepository);
@@ -145,5 +153,85 @@ describe("AiChatsRepository", () => {
         expect(repository.chats.map(chat => chat.id)).toEqual(["1"]);
         expect(repository.error).toBeNull();
         expect(repository.loading).toBe(false);
+    });
+});
+
+/**
+ * Through the real GraphQL gateway: the API's error envelope reaches the caller as the failed
+ * `Result`, with its code, message and data unchanged.
+ */
+describe("AiChatsRepository errors", () => {
+    const setupWithClient = (respond: () => unknown) => {
+        const container = new Container();
+        container.registerInstance(MainGraphQLClient, {
+            execute: async () => respond()
+        } as unknown as MainGraphQLClient.Interface);
+        container.register(AiChatsGatewayImpl).inSingletonScope();
+        container.register(AiChatsRepository).inSingletonScope();
+        return container.resolve(RepositoryAbstraction);
+    };
+
+    it("fails a read with the API's error", async () => {
+        const repository = setupWithClient(() => ({
+            aiPowerUps: {
+                getAiChat: {
+                    data: null,
+                    error: {
+                        code: "AiChat/NotFound",
+                        message: `Chat "c1" was not found.`,
+                        data: { id: "c1" }
+                    }
+                }
+            }
+        }));
+
+        const result = await repository.get("c1");
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error.is("AiChat/NotFound")).toBe(true);
+        if (result.error.is("AiChat/NotFound")) {
+            expect(result.error.data.id).toBe("c1");
+        }
+        expect(result.error.message).toBe(`Chat "c1" was not found.`);
+    });
+
+    it("fails with NotFound when the API answers with no chat and no error", async () => {
+        const repository = setupWithClient(() => ({
+            aiPowerUps: { getAiChat: { data: null, error: null } }
+        }));
+
+        const result = await repository.get("c1");
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(AiChatNotFoundError);
+        expect(result.error.is("AiChat/NotFound")).toBe(true);
+    });
+
+    it("keeps a chat whose delete failed", async () => {
+        let listed = false;
+        const repository = setupWithClient(() => {
+            if (!listed) {
+                listed = true;
+                return {
+                    aiPowerUps: {
+                        listAiChats: {
+                            data: [summary("1")],
+                            meta: { cursor: null, hasMoreItems: false },
+                            error: null
+                        }
+                    }
+                };
+            }
+            throw new Error("Network error: Failed to fetch");
+        });
+        await repository.load();
+
+        const result = await repository.delete("1");
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.is("Gateway/Error")).toBe(true);
+        expect(result.error.message).toBe("Network error: Failed to fetch");
+        expect(repository.chats.map(chat => chat.id)).toEqual(["1"]);
     });
 });

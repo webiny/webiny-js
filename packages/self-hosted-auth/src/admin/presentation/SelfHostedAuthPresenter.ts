@@ -124,7 +124,10 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
             }
 
             writeToken(result.data.token);
-            await this.establishSession();
+            const session = await this.establishSession();
+            if (session.isFail()) {
+                this.fail("Sign in failed", session.error.message);
+            }
         } catch (err) {
             this.fail("Sign in failed", toMessage(err, "Unable to sign in. Please try again."));
         } finally {
@@ -227,18 +230,16 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
             return;
         }
 
-        try {
-            await this.establishSession();
-        } catch {
+        const session = await this.establishSession();
+        if (session.isFail()) {
             clearToken();
-        } finally {
-            this.checkingSession = false;
         }
+        this.checkingSession = false;
     }
 
     /** Hands app-admin a provider that reads the stored JWT, plus a logout that clears it. */
-    private async establishSession(): Promise<void> {
-        await this.logInUseCase.execute({
+    private establishSession(): LogInUseCase.Return {
+        return this.logInUseCase.execute({
             idTokenProvider: async () => readToken() ?? undefined,
             logoutCallback: async () => {
                 clearToken();

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Container } from "@webiny/feature/admin";
+import { Container, Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { LogInUseCase } from "@webiny/app-admin/features/security/LogIn/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
 import { SelfHostedAuthGateway } from "~/admin/gateways/SelfHostedAuthGateway.js";
@@ -45,7 +46,7 @@ afterEach(() => {
 const setup = (options: { passwordResetEnabled?: boolean; results?: CannedResults } = {}) => {
     const container = new Container();
 
-    const logIn = vi.fn(async () => undefined);
+    const logIn = vi.fn(async () => Result.ok({ type: "loggedIn" as const }));
 
     const answers = (name: keyof SelfHostedAuthGateway.Interface) => {
         return vi.fn(async () => {
@@ -208,7 +209,30 @@ describe("SelfHostedAuthPresenter", () => {
         await presenter.signIn(EMAIL, "long-enough-password");
 
         expect(logIn).toHaveBeenCalled();
+        expect(presenter.vm.signIn.message).toBeNull();
         expect(store.get("webiny_self_hosted_auth_token")).toBe("a-jwt");
+    });
+
+    it("reports a failed app-admin login with its message", async () => {
+        const { presenter, logIn } = setup({
+            results: { signIn: { data: { token: "a-jwt", expiresIn: 3600 } } }
+        });
+        logIn.mockResolvedValueOnce(
+            Result.fail(
+                new GatewayError({
+                    code: "Security/Identity/NotAuthenticated",
+                    message: "Not authenticated!"
+                })
+            ) as never
+        );
+
+        await presenter.signIn(EMAIL, "long-enough-password");
+
+        expect(presenter.vm.screen).toBe("signIn");
+        expect(presenter.vm.signIn.message).toMatchObject({
+            type: "danger",
+            text: "Not authenticated!"
+        });
     });
 
     it("reports a refused sign in without storing anything", async () => {

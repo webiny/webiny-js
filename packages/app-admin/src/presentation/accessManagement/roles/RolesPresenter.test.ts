@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { ListCache } from "~/features/listCache/index.js";
 import { ListPresenter } from "~/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "~/features/assistantPageContext/abstractions.js";
@@ -18,6 +19,8 @@ import { GetRoleUseCase } from "~/features/accessManagement/roles/getRole/abstra
 import { CreateRoleUseCase } from "~/features/accessManagement/roles/createRole/abstractions.js";
 import { UpdateRoleUseCase } from "~/features/accessManagement/roles/updateRole/abstractions.js";
 import { DeleteRoleUseCase } from "~/features/accessManagement/roles/deleteRole/abstractions.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { RoleNotFoundError } from "~/domain/role/errors.js";
 import { RolesPresenter as Abstraction } from "./abstractions.js";
 import { RolesPresenter } from "./RolesPresenter.js";
 
@@ -31,14 +34,15 @@ describe("RolesPresenter", () => {
     let pageContext: AssistantPageContext.Interface;
     let getRole: Mock;
     let listRoles: Mock;
+    let deleteRole: Mock;
 
     /** Makes the next role lookup wait until the test resolves it. */
     const deferRole = () => {
         let resolve: (role: Role) => void = () => {};
         getRole.mockImplementationOnce(
             () =>
-                new Promise<Role>(done => {
-                    resolve = done;
+                new Promise(done => {
+                    resolve = value => done(Result.ok(value));
                 })
         );
         return { resolve: (role: Role) => resolve(role) };
@@ -51,12 +55,12 @@ describe("RolesPresenter", () => {
         container.registerInstance(RolesListCache, cache);
         listRoles = vi.fn(async () => {
             cache.setItems(ROLES);
-            return { data: ROLES };
+            return Result.ok({ data: ROLES });
         });
         container.registerInstance(ListRolesUseCase, {
             execute: listRoles
         } as unknown as ListRolesUseCase.Interface);
-        getRole = vi.fn(async (id: string) => ROLES.find(r => r.id === id)!);
+        getRole = vi.fn(async (id: string) => Result.ok(ROLES.find(r => r.id === id)!));
         container.registerInstance(GetRoleUseCase, {
             execute: getRole
         } as unknown as GetRoleUseCase.Interface);
@@ -66,7 +70,10 @@ describe("RolesPresenter", () => {
         container.registerInstance(StringFormatter, {} as StringFormatter.Interface);
         container.registerInstance(CreateRoleUseCase, {} as CreateRoleUseCase.Interface);
         container.registerInstance(UpdateRoleUseCase, {} as UpdateRoleUseCase.Interface);
-        container.registerInstance(DeleteRoleUseCase, {} as DeleteRoleUseCase.Interface);
+        deleteRole = vi.fn(async () => Result.ok());
+        container.registerInstance(DeleteRoleUseCase, {
+            execute: deleteRole
+        } as unknown as DeleteRoleUseCase.Interface);
         container.register(AssistantPageContextImpl).inSingletonScope();
         container.register(ListPresenter);
         container.register(RolesPresenter).inSingletonScope();
@@ -155,5 +162,30 @@ describe("RolesPresenter", () => {
 
         expect(presenter.vm.selectedRole?.id).toBe("role-2");
         expect(presenter.vm.loading).toBe(false);
+    });
+
+    it("rejects with the use case's error when a role can't be loaded, and stops loading", async () => {
+        getRole.mockResolvedValueOnce(Result.fail(new RoleNotFoundError()));
+
+        presenter.init();
+        await expect(presenter.selectRole("role-1")).rejects.toBeInstanceOf(RoleNotFoundError);
+
+        expect(presenter.vm.selectedRole).toBeNull();
+        expect(presenter.vm.loading).toBe(false);
+    });
+
+    it("rejects with the API's error when deleting a role fails, and keeps the role open", async () => {
+        const error = new GatewayError({
+            code: "CANNOT_DELETE_SYSTEM_ROLES",
+            message: "Cannot delete system roles."
+        });
+        deleteRole.mockResolvedValueOnce(Result.fail(error));
+
+        presenter.init();
+        await presenter.selectRole("role-1");
+        await expect(presenter.deleteRole("role-1")).rejects.toBe(error);
+
+        expect(presenter.vm.selectedRole?.id).toBe("role-1");
+        expect(presenter.vm.showForm).toBe(true);
     });
 });
