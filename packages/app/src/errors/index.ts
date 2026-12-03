@@ -7,4 +7,4 @@ export { AuthenticationErrorEventHandler } from "./abstractions.js";
 export { GraphQLOperationError } from "./GraphQLOperationError.js";
 export type { GraphQLOperationErrorInput } from "./GraphQLOperationError.js";
 export { GatewayError } from "./GatewayError.js";
-export type { GatewayErrorData, GatewayErrorInput } from "./GatewayError.js";
+export type { GatewayErrorData, GatewayErrorInput, SdkErrorLike } from "./GatewayError.js";

@@ -1,14 +1,23 @@
-import type { BackgroundTaskSettings } from "~/admin/shared/types.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
-    GetBackgroundTaskSettingsUseCase as UseCaseAbstraction,
-    GetBackgroundTaskSettingsGateway
+    GetBackgroundTaskSettingsGateway,
+    GetBackgroundTaskSettingsUseCase as UseCaseAbstraction
 } from "./abstractions.js";
 
+/*
+ * Has no repository: it does the repository's job itself and turns what the gateway throws into a
+ * failed `Result`.
+ */
 class GetBackgroundTaskSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: GetBackgroundTaskSettingsGateway.Interface) {}
 
-    async execute(): Promise<BackgroundTaskSettings> {
-        return this.gateway.execute();
+    async execute(): UseCaseAbstraction.Return {
+        try {
+            return Result.ok(await this.gateway.execute());
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
     }
 }
 

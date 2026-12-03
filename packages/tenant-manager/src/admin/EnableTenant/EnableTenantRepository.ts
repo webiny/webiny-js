@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     EnableTenantRepository as RepositoryAbstraction,
     EnableTenantGateway
@@ -11,8 +13,12 @@ class EnableTenantRepositoryImpl implements RepositoryAbstraction.Interface {
         private cacheProvider: ContentEntriesCacheProvider.Interface
     ) {}
 
-    async execute(tenantId: string): Promise<void> {
-        await this.gateway.enableTenant(tenantId);
+    async execute(tenantId: string): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.enableTenant(tenantId);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
 
         const cache = this.cacheProvider.get(TENANT_MODEL_ID);
         cache.updateItems(item => {
@@ -21,6 +27,8 @@ class EnableTenantRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             return item;
         });
+
+        return Result.ok();
     }
 }
 

@@ -58,6 +58,35 @@ export class GatewayError extends BaseError<GatewayErrorData> {
         const message = error ? String(error) : DEFAULT_MESSAGE;
         return new GatewayError({ message });
     }
+
+    /**
+     * Turns the error of a failed `@webiny/sdk` call into a `GatewayError`, for gateways whose
+     * source is the SDK.
+     *
+     * The SDK wraps an error the API answered with as `API_ERROR` and keeps the API's own code in
+     * `data.code`. That is the code callers recognize with `error.is(code)`, so it becomes the
+     * gateway error's code. Any other SDK failure (HTTP, network, input validation) keeps the
+     * SDK's own code, message and data.
+     */
+    public static fromSdkError(error: SdkErrorLike): GatewayError {
+        const data = isRecord(error.data) ? error.data : undefined;
+
+        if (error.code === "API_ERROR") {
+            return new GatewayError({
+                code: typeof data?.code === "string" ? data.code : undefined,
+                message: error.message
+            });
+        }
+
+        return new GatewayError({ code: error.code, message: error.message, data });
+    }
+}
+
+/** The shape of a `@webiny/sdk` error (`ApiError`, `HttpError`, `NetworkError`, …). */
+export interface SdkErrorLike {
+    code: string;
+    message: string;
+    data?: unknown;
 }
 
 function fromThrownObject(source: ThrownObject): GatewayError {

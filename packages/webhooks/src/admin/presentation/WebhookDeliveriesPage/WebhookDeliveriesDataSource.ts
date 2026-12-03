@@ -40,12 +40,16 @@ export class WebhookDeliveriesDataSource implements IDataSource<WebhookDelivery>
             limit: params.limit,
             after: params.cursor
         });
+        if (result.isFail()) {
+            throw result.error;
+        }
+        const { data, meta } = result.value;
         runInAction(() => {
-            this._rows = result.data;
+            this._rows = data;
             this._meta = {
-                cursor: result.meta.cursor,
-                hasMoreItems: result.meta.hasMoreItems,
-                totalCount: result.meta.totalCount
+                cursor: meta.cursor,
+                hasMoreItems: meta.hasMoreItems,
+                totalCount: meta.totalCount
             };
             this._loading = false;
         });
@@ -61,12 +65,16 @@ export class WebhookDeliveriesDataSource implements IDataSource<WebhookDelivery>
             limit: params.limit,
             after: this._meta.cursor ?? undefined
         });
+        if (result.isFail()) {
+            throw result.error;
+        }
+        const { data, meta } = result.value;
         runInAction(() => {
-            this._rows = [...this._rows, ...result.data];
+            this._rows = [...this._rows, ...data];
             this._meta = {
-                cursor: result.meta.cursor,
-                hasMoreItems: result.meta.hasMoreItems,
-                totalCount: result.meta.totalCount
+                cursor: meta.cursor,
+                hasMoreItems: meta.hasMoreItems,
+                totalCount: meta.totalCount
             };
             this._loading = false;
         });

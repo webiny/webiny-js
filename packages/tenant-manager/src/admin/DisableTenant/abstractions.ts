@@ -1,8 +1,29 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    TenantModelNotFoundError,
+    TenantNotAuthorizedError,
+    TenantNotChildError,
+    TenantNotFoundError,
+    TenantPersistenceError
+} from "~/admin/domain/errors.js";
 
-// UseCase abstraction - only execute method
+// Use Case
+
+export interface IDisableTenantErrors {
+    notFound: TenantNotFoundError;
+    notAuthorized: TenantNotAuthorizedError;
+    notChild: TenantNotChildError;
+    persistence: TenantPersistenceError;
+    modelNotFound: TenantModelNotFoundError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = IDisableTenantErrors[keyof IDisableTenantErrors];
+
 export interface IDisableTenantUseCase {
-    execute(tenantId: string): Promise<void>;
+    execute(tenantId: string): Promise<Result<void, UseCaseError>>;
 }
 
 export const DisableTenantUseCase =
@@ -10,11 +31,25 @@ export const DisableTenantUseCase =
 
 export namespace DisableTenantUseCase {
     export type Interface = IDisableTenantUseCase;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<void, UseCaseError>>;
 }
 
-// Repository abstraction - delegates to gateway
+// Repository
+
+export interface IDisableTenantRepositoryErrors {
+    notFound: TenantNotFoundError;
+    notAuthorized: TenantNotAuthorizedError;
+    notChild: TenantNotChildError;
+    persistence: TenantPersistenceError;
+    modelNotFound: TenantModelNotFoundError;
+    gateway: GatewayError;
+}
+
+type RepositoryError = IDisableTenantRepositoryErrors[keyof IDisableTenantRepositoryErrors];
+
 export interface IDisableTenantRepository {
-    execute(tenantId: string): Promise<void>;
+    execute(tenantId: string): Promise<Result<void, RepositoryError>>;
 }
 
 export const DisableTenantRepository =
@@ -22,11 +57,14 @@ export const DisableTenantRepository =
 
 export namespace DisableTenantRepository {
     export type Interface = IDisableTenantRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<void, RepositoryError>>;
 }
 
-// Gateway abstraction - GraphQL call
+// Gateway
+
 export interface IDisableTenantGateway {
-    disableTenant(tenantId: string): Promise<boolean>;
+    disableTenant(tenantId: string): Promise<void>;
 }
 
 export const DisableTenantGateway =
@@ -34,4 +72,7 @@ export const DisableTenantGateway =
 
 export namespace DisableTenantGateway {
     export type Interface = IDisableTenantGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<void>;
 }

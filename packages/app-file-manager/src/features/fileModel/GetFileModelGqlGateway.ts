@@ -1,13 +1,12 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { GetFileModelGateway as GatewayAbstraction } from "./abstractions.js";
 
 interface GetFileModelResponse {
     fileManager: {
-        getFileModel: {
-            data: CmsModel;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        getFileModel: GraphQLResponseEnvelope<CmsModel | null>;
     };
 }
 
@@ -29,18 +28,13 @@ const GET_FILE_MODEL = /* GraphQL */ `
 class GetFileModelGqlGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<CmsModel> {
-        const response = await this.client.execute<GetFileModelResponse>({
-            query: GET_FILE_MODEL
+    async execute(): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetFileModelResponse>({
+                query: GET_FILE_MODEL
+            });
+            return response.fileManager.getFileModel;
         });
-
-        const { data, error } = response.fileManager.getFileModel;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not fetch file model.");
-        }
-
-        return data;
     }
 }
 

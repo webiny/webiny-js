@@ -1,4 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { FileNotAuthorizedError, FileNotFoundError } from "~/domain/file/errors.js";
 
 // Gateway — performs the API call via @webiny/sdk.
 export interface DeleteFileGatewayParams {
@@ -13,11 +16,23 @@ export const DeleteFileGateway = createAbstraction<IDeleteFileGateway>("DeleteFi
 
 export namespace DeleteFileGateway {
     export type Interface = IDeleteFileGateway;
+    export type Params = DeleteFileGatewayParams;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<boolean>;
 }
 
 // Repository — delegates I/O to the gateway and removes the file from the shared cache.
+export interface IDeleteFileRepositoryErrors {
+    notFound: FileNotFoundError;
+    notAuthorized: FileNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type RepositoryError = IDeleteFileRepositoryErrors[keyof IDeleteFileRepositoryErrors];
+
 export interface IDeleteFileRepository {
-    execute(params: DeleteFileGatewayParams): Promise<boolean>;
+    execute(params: DeleteFileGatewayParams): Promise<Result<void, RepositoryError>>;
 }
 
 export const DeleteFileRepository =
@@ -25,6 +40,9 @@ export const DeleteFileRepository =
 
 export namespace DeleteFileRepository {
     export type Interface = IDeleteFileRepository;
+    export type Params = DeleteFileGatewayParams;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<void, RepositoryError>>;
 }
 
 // UseCase — orchestrates a single delete-file operation.
@@ -32,16 +50,23 @@ export interface DeleteFileUseCaseParams {
     id: string;
 }
 
-export type DeleteFileUseCaseResult =
-    | { success: true }
-    | { success: false; error: { code: string; message: string } };
+export interface IDeleteFileErrors {
+    notFound: FileNotFoundError;
+    notAuthorized: FileNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = IDeleteFileErrors[keyof IDeleteFileErrors];
 
 export interface IDeleteFileUseCase {
-    execute(params: DeleteFileUseCaseParams): Promise<DeleteFileUseCaseResult>;
+    execute(params: DeleteFileUseCaseParams): Promise<Result<void, UseCaseError>>;
 }
 
 export const DeleteFileUseCase = createAbstraction<IDeleteFileUseCase>("DeleteFileUseCase");
 
 export namespace DeleteFileUseCase {
     export type Interface = IDeleteFileUseCase;
+    export type Params = DeleteFileUseCaseParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<void, UseCaseError>>;
 }

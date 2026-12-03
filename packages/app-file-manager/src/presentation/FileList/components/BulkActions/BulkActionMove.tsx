@@ -33,30 +33,26 @@ export const BulkActionMove = observer(function BulkActionMove() {
                 loadingLabel: `Processing ${filesLabel}`,
                 execute: async () => {
                     await worker.processInSeries(async ({ item, report }) => {
-                        try {
-                            const result = await updateFileUseCase.execute({
-                                id: item.id,
-                                data: { location: { folderId: folder.id } }
-                            });
+                        const result = await updateFileUseCase.execute({
+                            id: item.id,
+                            data: { location: { folderId: folder.id } }
+                        });
 
-                            if (!result.success) {
-                                report.error({
-                                    title: `${item.name}`,
-                                    message: result.error.message
-                                });
-                                return;
-                            }
-
-                            report.success({
-                                title: `${item.name}`,
-                                message: "File successfully moved."
-                            });
-                        } catch (e) {
+                        if (result.isFail()) {
                             report.error({
+                                id: item.id,
                                 title: `${item.name}`,
-                                message: (e as Error).message
+                                message: result.error.message,
+                                error: result.error
                             });
+                            return;
                         }
+
+                        report.success({
+                            id: item.id,
+                            title: `${item.name}`,
+                            message: "File successfully moved."
+                        });
                     });
 
                     worker.resetItems();

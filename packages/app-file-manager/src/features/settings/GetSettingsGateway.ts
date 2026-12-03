@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { FmSettings } from "../shared/types.js";
 import { GetSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -24,32 +26,20 @@ const GET_SETTINGS = /* GraphQL */ `
 
 interface GetSettingsResponse {
     fileManager: {
-        getSettings: {
-            data: FmSettings | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        getSettings: GraphQLResponseEnvelope<FmSettings | null>;
     };
 }
 
 class GetSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<FmSettings> {
-        const response = await this.client.execute<GetSettingsResponse>({
-            query: GET_SETTINGS
+    async execute(): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetSettingsResponse>({
+                query: GET_SETTINGS
+            });
+            return response.fileManager.getSettings;
         });
-
-        const { data, error } = response.fileManager.getSettings;
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
-        if (!data) {
-            throw new Error("No settings data returned.");
-        }
-
-        return data;
     }
 }
 

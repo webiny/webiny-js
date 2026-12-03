@@ -1,8 +1,9 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import {
     ListTasksGateway as GatewayAbstraction,
     type IListTasksInput,
-    type IListTasksOutput
+    type IListTasksMeta
 } from "./abstractions.js";
 import type { Task } from "~/admin/shared/types.js";
 
@@ -52,46 +53,39 @@ const LIST_TASKS = /* GraphQL */ `
     }
 `;
 
-type ListTasksResponse = {
+interface ListTasksResponse {
     backgroundTasks: {
-        listTasks:
-            | {
-                  data: Task[];
-                  meta: { cursor: string | null; hasMoreItems: boolean; totalCount: number };
-                  error: null;
-              }
-            | {
-                  data: null;
-                  meta: null;
-                  error: { code: string; message: string; data: unknown };
-              };
+        listTasks: {
+            data: Task[] | null;
+            meta: IListTasksMeta | null;
+            error: { code: string; message: string; data: unknown } | null;
+        };
     };
-};
+}
+
+const EMPTY_META: IListTasksMeta = { cursor: null, hasMoreItems: false, totalCount: 0 };
 
 class ListTasksGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(input: IListTasksInput): Promise<IListTasksOutput> {
-        const response = await this.client.execute<ListTasksResponse>({
-            query: LIST_TASKS,
-            variables: {
-                where: input.where,
-                sort: input.sort,
-                limit: input.limit,
-                after: input.after,
-                search: input.search
-            }
+    async execute(input: IListTasksInput): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListTasksResponse>({
+                query: LIST_TASKS,
+                variables: {
+                    where: input.where,
+                    sort: input.sort,
+                    limit: input.limit,
+                    after: input.after,
+                    search: input.search
+                }
+            });
+            const { data, meta, error } = response.backgroundTasks.listTasks;
+            return {
+                data: { items: data || [], meta: meta || EMPTY_META },
+                error
+            };
         });
-
-        const envelope = response.backgroundTasks.listTasks;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
-        return {
-            items: envelope.data,
-            meta: envelope.meta
-        };
     }
 }
 

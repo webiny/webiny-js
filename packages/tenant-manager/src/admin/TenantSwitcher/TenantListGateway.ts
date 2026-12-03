@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { TenantListGateway as GatewayAbstraction } from "./abstractions.js";
 import { Tenant } from "../../shared/Tenant.js";
 import type { TenantDto } from "../../shared/Tenant.js";
@@ -14,36 +16,32 @@ const LIST_ACCESSIBLE_TENANTS = /* GraphQL */ `
                 error {
                     code
                     message
+                    data
                 }
             }
         }
     }
 `;
 
-type ListAccessibleTenantsResponse = {
+interface ListAccessibleTenantsResponse {
     tenantManager: {
-        listAccessibleTenants: {
-            data: TenantDto[] | null;
-            error: { code: string; message: string } | null;
-        };
+        listAccessibleTenants: GraphQLResponseEnvelope<TenantDto[] | null>;
     };
-};
+}
 
 class TenantListGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async listTenants(search?: string, limit?: number): Promise<Tenant[]> {
-        const response = await this.client.execute<ListAccessibleTenantsResponse>({
-            query: LIST_ACCESSIBLE_TENANTS,
-            variables: { search: search || null, limit: limit ?? null }
+    async listTenants(search?: string, limit?: number): GatewayAbstraction.Return {
+        const dtos = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListAccessibleTenantsResponse>({
+                query: LIST_ACCESSIBLE_TENANTS,
+                variables: { search: search || null, limit: limit ?? null }
+            });
+            return response.tenantManager.listAccessibleTenants;
         });
 
-        const envelope = response.tenantManager.listAccessibleTenants;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
-        return (envelope.data ?? []).map(dto => Tenant.from(dto));
+        return (dtos ?? []).map(dto => Tenant.from(dto));
     }
 }
 
