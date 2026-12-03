@@ -71,7 +71,11 @@ export function renderUrlTemplate(
             }
             url += formatTemplateDate(date, format);
         } else {
-            url += encodeURIComponent(String(value));
+            const text = String(value);
+            if (text.trim() === "." || text.trim() === ".." || !text.isWellFormed()) {
+                return { reason: "invalidValue", key };
+            }
+            url += encodeURIComponent(text);
         }
     }
     return { url };
