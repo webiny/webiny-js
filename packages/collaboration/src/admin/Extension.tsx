@@ -5,6 +5,7 @@ import { CommentsPresenterFeature } from "./presentation/comments/feature.js";
 import { CommentsHeaderButton } from "./cms/CommentsHeaderButton.js";
 import { CommentsSidePanelDecorator } from "./cms/CommentsSidePanelDecorator.js";
 import { FieldMarkerDecorator } from "./cms/FieldMarkerDecorator.js";
+import { FieldLabelDecorator } from "./cms/FieldLabelDecorator.js";
 
 export const Extension = () => {
     const wcp = useWcp();
@@ -21,6 +22,7 @@ export const Extension = () => {
             <CommentsHeaderButton />
             <CommentsSidePanelDecorator />
             <FieldMarkerDecorator />
+            <FieldLabelDecorator />
         </>
     );
 };
