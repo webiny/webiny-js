@@ -1,7 +1,10 @@
 import { Result } from "@webiny/feature/api";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
-import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import {
+    CreateEntryDataFactory,
+    UpdateEntryDataFactory
+} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { CreateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { DeleteMultipleEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
@@ -135,7 +138,11 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                     return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
                 }
                 const { entries, meta } = listResult.value;
-                items.push(...entries.map(e => this.transformer.fromStorage(e as any)));
+                items.push(
+                    ...entries.map(e =>
+                        this.transformer.fromStorage(e as CmsEntry<NavigationMenuBuildValues>)
+                    )
+                );
                 after = meta.hasMoreItems ? meta.cursor : null;
             } while (after);
 
@@ -182,7 +189,11 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                     return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
                 }
                 const { entries, meta } = listResult.value;
-                items.push(...entries.map(e => this.transformer.fromStorage(e as any)));
+                items.push(
+                    ...entries.map(e =>
+                        this.transformer.fromStorage(e as CmsEntry<NavigationMenuBuildValues>)
+                    )
+                );
                 after = meta.hasMoreItems ? meta.cursor : null;
             } while (after);
 
