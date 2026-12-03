@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { GetPublishedEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
+import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
@@ -11,7 +11,7 @@ class ListPublishedPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
     constructor(
         private readonly identityContext: IdentityContext.Interface,
         private readonly pageModelProvider: PageModelProvider.Interface,
-        private readonly getPublishedEntriesByIds: GetPublishedEntriesByIdsRepository.Interface
+        private readonly getPublishedEntriesByIds: GetPublishedEntriesByIdsUseCase.Interface
     ) {}
 
     async execute(entryIds: string[]): Promise<Result<NavigationPage[], WbNavigationPagesError>> {
@@ -28,9 +28,7 @@ class ListPublishedPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
                 return Result.fail(new WbNavigationPagesError(result.error));
             }
 
-            return Result.ok(
-                result.value.filter(entry => !entry.wbyDeleted).map(entry => this.toPage(entry))
-            );
+            return Result.ok(result.value.map(entry => this.toPage(entry)));
         } catch (error) {
             return Result.fail(new WbNavigationPagesError(error as Error));
         }
@@ -41,7 +39,7 @@ class ListPublishedPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
         const page: NavigationPage = {
             entryId: entry.entryId,
             rootEntryId: properties.sourcePage ?? entry.entryId,
-            title: properties.title
+            title: properties.title ?? ""
         };
         if (properties.path !== undefined) {
             page.path = properties.path;
@@ -58,5 +56,5 @@ class ListPublishedPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
 
 export const ListPublishedPagesByEntryIdsRepository = RepositoryAbstraction.createImplementation({
     implementation: ListPublishedPagesByEntryIdsRepositoryImpl,
-    dependencies: [IdentityContext, PageModelProvider, GetPublishedEntriesByIdsRepository]
+    dependencies: [IdentityContext, PageModelProvider, GetPublishedEntriesByIdsUseCase]
 });
