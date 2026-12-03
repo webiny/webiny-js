@@ -143,7 +143,7 @@ export class FeatureFlags {
             // license decorators rebuild from `toDto()`.
             webhooks: !this.isExplicitlyDisabled("webhooks"),
             oauth: !this.isExplicitlyDisabled("oauth"),
-            navigationMenus: this.isEnabled("navigationMenus"),
+            navigationMenus: !this.isExplicitlyDisabled("navigationMenus"),
             perTenantStorage: this.isEnabled("perTenantStorage")
         };
     }
