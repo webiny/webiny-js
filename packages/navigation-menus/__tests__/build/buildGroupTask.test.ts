@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { Result } from "@webiny/feature/api";
 import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
@@ -30,6 +31,11 @@ import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.
 import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type {
+    NavigationMenuBuild,
+    NavigationMenuBuildKey
+} from "~/api/domain/NavigationMenuBuild.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 interface TestHooks {
     onResolve: (() => Promise<void>) | null;
@@ -76,6 +82,54 @@ const TestHookNodeType = NavigationNodeType.createImplementation({
     dependencies: []
 });
 
+interface StorageFailures {
+    /** When set, the next `MenuBuildRepository.listByGroup` call fails and clears it. */
+    listByGroup: boolean;
+}
+
+const failures: StorageFailures = { listByGroup: false };
+
+class FailingMenuBuildRepositoryImpl implements MenuBuildRepository.Interface {
+    constructor(private readonly decoratee: MenuBuildRepository.Interface) {}
+
+    get(key: NavigationMenuBuildKey) {
+        return this.decoratee.get(key);
+    }
+
+    getMany(keys: NavigationMenuBuildKey[]) {
+        return this.decoratee.getMany(keys);
+    }
+
+    async listByGroup(groupId: string) {
+        if (failures.listByGroup) {
+            failures.listByGroup = false;
+            return Result.fail(NavigationMenuPersistenceError.from(new Error("Storage failed.")));
+        }
+        return this.decoratee.listByGroup(groupId);
+    }
+
+    listBySlug(slug: string) {
+        return this.decoratee.listBySlug(slug);
+    }
+
+    listPage(after: string | undefined, limit: number) {
+        return this.decoratee.listPage(after, limit);
+    }
+
+    save(build: NavigationMenuBuild) {
+        return this.decoratee.save(build);
+    }
+
+    deleteMany(keys: NavigationMenuBuildKey[]) {
+        return this.decoratee.deleteMany(keys);
+    }
+}
+
+const FailingMenuBuildRepository = MenuBuildRepository.createDecorator({
+    decorator: FailingMenuBuildRepositoryImpl,
+    dependencies: []
+});
+
 const link = (id: string): NavigationMenuNode => ({
     id,
     type: "testLink",
@@ -100,6 +154,7 @@ const setup = async () => {
             c.register(TestTemplateSettingsField);
             c.register(TestLinkNodeType);
             c.register(TestHookNodeType);
+            c.registerDecorator(FailingMenuBuildRepository);
         }
     }).handle();
     return {
@@ -174,6 +229,7 @@ const closeOnFirstCheck = () => {
 describe("BuildGroupTask", () => {
     beforeEach(() => {
         hooks.onResolve = null;
+        failures.listByGroup = false;
         resetBuildNodeTypeCalls();
     });
 
@@ -340,9 +396,10 @@ describe("BuildGroupTask", () => {
             nodeIssues: {},
             builtAt: "2026-01-01T00:00:00.000Z"
         };
-        expect((await ctx.builds.save(foreign)).isOk()).toBe(true);
+        // Created first: the create refuses a slug that a build already holds.
         const root = await createRoot(ctx.container, [link("link-root")]);
         await publishLatest(ctx.container, root.menuId);
+        expect((await ctx.builds.save(foreign)).isOk()).toBe(true);
 
         await build(ctx, { groupKeys: [root.menuId] });
 
@@ -505,5 +562,64 @@ describe("BuildGroupTask", () => {
         expect(builds.map(b => b.menuId)).toEqual([root.menuId]);
         expect((await ctx.builds.get({ slug: "other" })).value).toBeNull();
         expect(resolvedTestLinks()).toEqual(["link-root"]);
+    });
+
+    it("continues after a storage failure and builds in the next iteration", async () => {
+        const ctx = await setup();
+        const { groupId } = await createGroup(ctx);
+        const input = await startBuild(ctx, { groupKeys: [groupId] });
+
+        failures.listByGroup = true;
+        const responses = await runBuildTask(ctx.container, { input });
+
+        expect(responses.map(r => r.status)).toEqual([
+            TaskResultStatus.CONTINUE,
+            TaskResultStatus.DONE
+        ]);
+        const first = responses[0];
+        if (first.status !== TaskResultStatus.CONTINUE) {
+            throw new Error("Expected a continue response.");
+        }
+        expect(first.input).toEqual({
+            groupKey: groupId,
+            ownerToken: input.ownerToken,
+            requestId: await requestIdOf(ctx, groupId),
+            doneMenuIds: []
+        });
+        expect((await ctx.builds.listByGroup(groupId)).value).toHaveLength(2);
+        const owner = await ownerOf(ctx, groupId);
+        expect(owner.ownerToken).toBeUndefined();
+        expect(owner.handledRequestId).toBe(await requestIdOf(ctx, groupId));
+    });
+
+    it("removes deleted menus while a slug conflict lasts", async () => {
+        const ctx = await setup();
+        const { copy, groupId } = await createGroup(ctx);
+        await build(ctx, { groupKeys: [groupId] });
+
+        const foreign: NavigationMenuBuild = {
+            menuId: "menu-foreign",
+            groupId: "group-foreign",
+            slug: "main",
+            fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
+            resolvedTree: [],
+            nodeIssues: {},
+            builtAt: "2026-01-01T00:00:00.000Z"
+        };
+        expect((await ctx.builds.save(foreign)).isOk()).toBe(true);
+        const deleted = await ctx.container.resolve(DeleteMenuUseCase).execute(copy.menuId);
+        expect(deleted.isOk()).toBe(true);
+
+        await build(ctx, {
+            groupKeys: [groupId],
+            deletedMenuIds: { [copy.menuId]: new Date().toISOString() }
+        });
+
+        const owner = await ownerOf(ctx, groupId);
+        expect(owner.slugConflict).toBe(true);
+        expect(Object.keys(owner.deletionsHandledAt)).toEqual([copy.menuId]);
+        expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
+        expect((await ctx.syncStates.getMany([copy.menuId])).value).toEqual([]);
+        expect((await ctx.builds.get({ slug: "main" })).value!.groupId).toBe("group-foreign");
     });
 });
