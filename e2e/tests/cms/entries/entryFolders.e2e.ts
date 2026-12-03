@@ -12,7 +12,12 @@ import { recordPageErrorsFromNowOn, takePageErrors } from "../../../support/page
 import { CMS_ENTRIES_MODEL } from "../support/cmsModel.ts";
 import { deleteEntryFolder, findEntryFolder } from "../support/entryFolder.ts";
 import type { EntryFolder } from "../support/entryFolder.ts";
-import { entryRow, openEntryList, openEntryRowMenu, pickMenuItem } from "../support/entryList.ts";
+import {
+    entryRow,
+    openEntryList,
+    pickEntryRowMenuItem,
+    pickMenuItem
+} from "../support/entryList.ts";
 import { readEntryRecord } from "../support/entryRecord.ts";
 
 /** The folder every entry starts in. */
@@ -20,8 +25,7 @@ const ROOT_FOLDER_ID = "root";
 
 /** Moves the entry titled `title` to the folder labelled `target` through its row menu. */
 const moveEntryTo = async (screen: Screen, title: string, target: string) => {
-    await openEntryRowMenu(screen, title);
-    await pickMenuItem(screen, "Move");
+    await pickEntryRowMenuItem(screen, title, "Move");
     const dialog = screen.getByRole("dialog", "Move entry to a new location");
     await dialog.getByText(target, { exact: true }).tap();
     await dialog.getByRole("button", "Move entry").tap();

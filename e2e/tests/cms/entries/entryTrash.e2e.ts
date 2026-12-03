@@ -10,7 +10,12 @@ import type { TestEntry } from "../../../support/entry.ts";
 import { createRunId } from "../../../support/createRunId.ts";
 import { recordPageErrorsFromNowOn, takePageErrors } from "../../../support/pageErrors.ts";
 import { CMS_ENTRIES_MODEL } from "../support/cmsModel.ts";
-import { entryRow, openEntryList, openEntryRowMenu, pickMenuItem } from "../support/entryList.ts";
+import {
+    entryRow,
+    openEntryList,
+    pickEntryRowMenuItem,
+    pickMenuItem
+} from "../support/entryList.ts";
 import { readEntryRecord } from "../support/entryRecord.ts";
 import { isEntryInTrash, moveEntryToTrash } from "../support/trashBin.ts";
 
@@ -93,8 +98,7 @@ describe(
             await moveEntryToTrash(session, model, dropped);
             await openEntryList(app, screen, model);
 
-            await openEntryRowMenu(screen, keptTitle);
-            await pickMenuItem(screen, "Trash");
+            await pickEntryRowMenuItem(screen, keptTitle, "Trash");
             const confirm = screen.getByRole("dialog", "Trash entry");
             await expect(
                 confirm.getByText("This action will include all of the revisions.", {
