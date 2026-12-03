@@ -11,6 +11,7 @@ import { acceptEntryFormLeavePrompt } from "../../support/leavePrompt.ts";
 import { recordPageErrorsFromNowOn, takePageErrors } from "../../support/pageErrors.ts";
 import { cancelReviewsForDelete, requestReview } from "./support/review.ts";
 import { createReviewCast, deleteReviewCast } from "./support/reviewCast.ts";
+import { openReviewList } from "./support/reviewList.ts";
 import type { ReviewCast } from "./support/reviewCast.ts";
 import { createReviewWorkflow } from "./support/reviewWorkflow.ts";
 import type { ReviewWorkflow } from "./support/reviewWorkflow.ts";
@@ -112,7 +113,8 @@ describe(
             await confirm.getByRole("button", "Yes, publish!").tap();
             await expect(confirm).toBeHidden();
 
-            expect(await getEntryStatus(admin, model, entry)).toBe("published");
+            // The dialog closes when the publish starts, not when it is stored.
+            await expect.poll(() => getEntryStatus(admin!, model!, entry!)).toBe("published");
         });
 
         test("Content Reviews lists the review as Force published", async ({
@@ -121,12 +123,7 @@ describe(
             browser
         }) => {
             await signInAs({ app, screen, browser }, cast!.author);
-            await app.open("/cms/content-reviews");
-            await screen
-                .getByRole("radiogroup", "Whose reviews")
-                .getByRole("radio", "Requested by me")
-                .tap();
-            await screen.getByPlaceholder("Search...").fill(entryTitle);
+            await openReviewList(app, screen, "Requested by me", entryTitle, "All");
 
             // The state filter also reads "Force published", so the label is looked for in the row.
             const row = screen.getByRole("row", entryTitle, { exact: false });

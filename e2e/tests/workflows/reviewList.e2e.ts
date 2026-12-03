@@ -1,4 +1,3 @@
-import type { App, Screen } from "e2e";
 import { afterAll, afterEach, beforeEach, describe, test } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { captureApiSession, waitForApiSession } from "../../support/apiSession.ts";
@@ -11,6 +10,8 @@ import { acceptEntryFormLeavePrompt } from "../../support/leavePrompt.ts";
 import { recordPageErrorsFromNowOn, takePageErrors } from "../../support/pageErrors.ts";
 import { cancelReviewsForDelete, requestReview, startStep } from "./support/review.ts";
 import { createReviewCast, deleteReviewCast } from "./support/reviewCast.ts";
+import { openReviewList } from "./support/reviewList.ts";
+import type { ReviewListScopeLabel } from "./support/reviewList.ts";
 import type { ReviewCast } from "./support/reviewCast.ts";
 import { createReviewWorkflow } from "./support/reviewWorkflow.ts";
 import type { ReviewWorkflow } from "./support/reviewWorkflow.ts";
@@ -18,21 +19,7 @@ import { signInAs } from "../../support/signIn.ts";
 import { deleteTestWorkflow } from "./support/workflow.ts";
 import { createRunId } from "../../support/createRunId.ts";
 
-type ReviewListScopeLabel = "Assigned to me" | "Team pool" | "Team in review" | "Requested by me";
-
 const NO_MATCH = "No reviews match these filters";
-
-/** Opens the Headless CMS Content Reviews list afresh on `scope`, searched for `title`. */
-const openReviewList = async (
-    app: App,
-    screen: Screen,
-    scope: ReviewListScopeLabel,
-    title: string
-) => {
-    await app.open("/cms/content-reviews");
-    await screen.getByRole("radiogroup", "Whose reviews").getByRole("radio", scope).tap();
-    await screen.getByPlaceholder("Search...").fill(title);
-};
 
 /*
  * The Headless CMS Content Reviews list shows each person the reviews that involve them: the author
