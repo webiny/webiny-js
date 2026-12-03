@@ -126,9 +126,11 @@ describe("build records", () => {
             touchedMenuIds: {}
         });
 
+        // Touched menus older than an hour are pruned: use a recent time.
+        const touchedAt = new Date().toISOString();
         await requests.update("group-aaaa", {
             deletedMenuIds: { m2: "2026-12-03T11:00:00.000Z" },
-            touchedMenuIds: { m3: "2026-12-03T12:00:00.000Z" }
+            touchedMenuIds: { m3: touchedAt }
         });
         expect((await requests.get("group-aaaa")).value).toEqual({
             groupKey: "group-aaaa",
@@ -137,7 +139,7 @@ describe("build records", () => {
                 m1: "2026-12-03T10:00:00.000Z",
                 m2: "2026-12-03T11:00:00.000Z"
             },
-            touchedMenuIds: { m3: "2026-12-03T12:00:00.000Z" }
+            touchedMenuIds: { m3: touchedAt }
         });
     });
 

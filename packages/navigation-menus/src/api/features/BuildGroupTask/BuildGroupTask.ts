@@ -5,6 +5,7 @@ import { GroupRequestRepository } from "~/api/features/GroupRequests/abstraction
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
+import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
@@ -115,6 +116,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         private readonly groups: MenuGroupRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly publishedMenus: ListPublishedMenusRepository.Interface,
+        private readonly latestMenus: ListLatestMenusRepository.Interface,
         private readonly builds: MenuBuildRepository.Interface,
         private readonly syncStates: SyncStateRepository.Interface,
         private readonly navigationSettings: GetNavigationSettingsRepository.Interface,
@@ -305,11 +307,11 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (groupBuildsResult.isFail()) {
             return { status: "failed", error: groupBuildsResult.error };
         }
-        const groupBuilds = groupBuildsResult.value;
+        const listedBuilds = groupBuildsResult.value;
 
         if (!group) {
             // 3. The root was deleted.
-            return this.removeGroup({ ...params, groupBuilds });
+            return this.removeGroup({ ...params, groupBuilds: listedBuilds });
         }
 
         const settingsResult = await this.navigationSettings.execute();
@@ -345,6 +347,43 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             a.menuId.localeCompare(b.menuId)
         );
 
+        // 4. A build is never saved over a build of another group.
+        const keysById = new Map<string, NavigationMenuBuildKey>();
+        for (const menu of published) {
+            const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
+            keysById.set(buildKeyRecordId(key), key);
+        }
+        const keys = Array.from(keysById.values());
+
+        // The build list can lag (OpenSearch): the keys of the group's menus that are not
+        // published are read directly, so a stale build is found without the list.
+        const publishedIds = new Set(published.map(menu => menu.menuId));
+        const latestResult = await this.latestMenus.execute(
+            menuIds.filter(menuId => !publishedIds.has(menuId))
+        );
+        if (latestResult.isFail()) {
+            return { status: "failed", error: latestResult.error };
+        }
+        const candidateKeysById = new Map<string, NavigationMenuBuildKey>();
+        for (const menu of latestResult.value) {
+            const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
+            const id = buildKeyRecordId(key);
+            if (!keysById.has(id)) {
+                candidateKeysById.set(id, key);
+            }
+        }
+        const candidatesResult = await this.builds.getMany(Array.from(candidateKeysById.values()));
+        if (candidatesResult.isFail()) {
+            return { status: "failed", error: candidatesResult.error };
+        }
+        const groupBuildsById = new Map<string, NavigationMenuBuild>();
+        for (const build of [...listedBuilds, ...candidatesResult.value]) {
+            if (build.groupId === groupKey) {
+                groupBuildsById.set(buildKeyRecordId(build), build);
+            }
+        }
+        const groupBuilds = Array.from(groupBuildsById.values());
+
         const statesResult = await this.syncStates.getMany(
             unique([...menuIds, ...groupBuilds.map(build => build.menuId)])
         );
@@ -355,14 +394,6 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         for (const state of statesResult.value) {
             statesById.set(state.menuId, state);
         }
-
-        // 4. A build is never saved over a build of another group.
-        const keysById = new Map<string, NavigationMenuBuildKey>();
-        for (const menu of published) {
-            const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
-            keysById.set(buildKeyRecordId(key), key);
-        }
-        const keys = Array.from(keysById.values());
 
         const heldResult = await this.builds.getMany(keys);
         if (heldResult.isFail()) {
@@ -629,6 +660,7 @@ const BuildGroupTaskHandler = TaskHandler.createImplementation({
         MenuGroupRepository,
         MenuSettingsRecordRepository,
         ListPublishedMenusRepository,
+        ListLatestMenusRepository,
         MenuBuildRepository,
         SyncStateRepository,
         GetNavigationSettingsRepository,

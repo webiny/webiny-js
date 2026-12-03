@@ -86,9 +86,11 @@ const TestHookNodeType = NavigationNodeType.createImplementation({
 interface StorageFailures {
     /** When set, the next `MenuBuildRepository.listByGroup` call fails and clears it. */
     listByGroup: boolean;
+    /** While set, `MenuBuildRepository.listByGroup` returns no builds (a lagging list index). */
+    listByGroupLags: boolean;
 }
 
-const failures: StorageFailures = { listByGroup: false };
+const failures: StorageFailures = { listByGroup: false, listByGroupLags: false };
 
 class FailingMenuBuildRepositoryImpl implements MenuBuildRepository.Interface {
     constructor(private readonly decoratee: MenuBuildRepository.Interface) {}
@@ -105,6 +107,9 @@ class FailingMenuBuildRepositoryImpl implements MenuBuildRepository.Interface {
         if (failures.listByGroup) {
             failures.listByGroup = false;
             return Result.fail(NavigationMenuPersistenceError.from(new Error("Storage failed.")));
+        }
+        if (failures.listByGroupLags) {
+            return Result.ok<NavigationMenuBuild[]>([]);
         }
         return this.decoratee.listByGroup(groupId);
     }
@@ -270,6 +275,7 @@ describe("BuildGroupTask", () => {
     beforeEach(() => {
         hooks.onResolve = null;
         failures.listByGroup = false;
+        failures.listByGroupLags = false;
         releaseHooks.afterRelease = null;
         resetBuildNodeTypeCalls();
     });
@@ -325,6 +331,26 @@ describe("BuildGroupTask", () => {
             token: await tokenOf(ctx.container, copy.menuId)
         });
         expect(unpublished.isOk()).toBe(true);
+        await build(ctx, { groupKeys: [groupId] });
+
+        expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
+        expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
+        const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
+        expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [] }]);
+    });
+
+    it("deletes the build of an unpublished menu when the group's build list lags", async () => {
+        const ctx = await setup();
+        const { copy, groupId } = await createGroup(ctx);
+        await build(ctx, { groupKeys: [groupId] });
+        expect((await ctx.builds.get({ slug: "main", language: "de" })).value).not.toBeNull();
+
+        const unpublished = await ctx.container.resolve(UnpublishMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(ctx.container, copy.menuId)
+        });
+        expect(unpublished.isOk()).toBe(true);
+        failures.listByGroupLags = true;
         await build(ctx, { groupKeys: [groupId] });
 
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
