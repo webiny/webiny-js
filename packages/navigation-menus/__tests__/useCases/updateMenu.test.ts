@@ -61,7 +61,7 @@ const setup = async (register?: (container: Container) => void) => {
     const { container } = await useHandler({ register }).handle();
     const menu = (
         await container.resolve(CreateMenuUseCase).execute({ title: "Main", slug: "main" })
-    ).value!;
+    ).value!.menu;
     return { container, menu };
 };
 
@@ -115,13 +115,32 @@ describe("UpdateMenuUseCase", () => {
             .execute({ menuId: menu.menuId, token, tree });
 
         expect(result.isOk()).toBe(true);
-        const updated: NavigationMenu = result.value!;
+        const updated: NavigationMenu = result.value!.menu;
         expect(updated.id).toBe(menu.id);
         expect(updated.version).toBe(1);
         expect(updated.tree).toEqual(tree);
         expect(updated.savedOn).not.toBe(menu.savedOn);
         expect(updated.title).toBe("Main");
         expect(updated.systemStamp).toBeNull();
+    });
+
+    it("saves twice in a row with the token returned by the first save", async () => {
+        const { container, menu } = await setup();
+        const token = await tokenOf(container, menu.menuId);
+        const update = container.resolve(UpdateMenuUseCase);
+
+        const first = await update.execute({ menuId: menu.menuId, token, title: "One" });
+        expect(first.isOk()).toBe(true);
+        expect(first.value!.token).toEqual(await tokenOf(container, menu.menuId));
+
+        const second = await update.execute({
+            menuId: menu.menuId,
+            token: first.value!.token,
+            title: "Two"
+        });
+        expect(second.isOk()).toBe(true);
+        expect(second.value!.menu.title).toBe("Two");
+        expect(second.value!.token).toEqual(await tokenOf(container, menu.menuId));
     });
 
     it("rejects the same token a second time as an editor change", async () => {
@@ -172,7 +191,7 @@ describe("UpdateMenuUseCase", () => {
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, title: "Edited" });
         expect(result.isOk()).toBe(true);
-        expect(result.value!.systemStamp).toBe("stamp-1");
+        expect(result.value!.menu.systemStamp).toBe("stamp-1");
     });
 
     it("creates a new draft revision from a published one", async () => {
@@ -186,9 +205,9 @@ describe("UpdateMenuUseCase", () => {
             .execute({ menuId: menu.menuId, token, tree });
 
         expect(result.isOk()).toBe(true);
-        expect(result.value!.version).toBe(2);
-        expect(result.value!.status).toBe("draft");
-        expect(result.value!.tree).toEqual(tree);
+        expect(result.value!.menu.version).toBe(2);
+        expect(result.value!.menu.status).toBe("draft");
+        expect(result.value!.menu.tree).toEqual(tree);
 
         const get = container.resolve(GetMenuUseCase);
         const published = (await get.execute({ menuId: menu.menuId, revision: "published" }))

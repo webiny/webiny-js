@@ -42,7 +42,12 @@ export const CREATE_MENU = /* GraphQL */ `
         navigationMenus {
             createMenu(input: $input) {
                 data {
-                    ${MENU_FIELDS}
+                    menu {
+                        ${MENU_FIELDS}
+                    }
+                    token {
+                        ${TOKEN_FIELDS}
+                    }
                 }
                 ${ERROR_FIELDS}
             }
@@ -182,7 +187,12 @@ export const UPDATE_MENU = /* GraphQL */ `
         navigationMenus {
             updateMenu(input: $input) {
                 data {
-                    ${MENU_FIELDS}
+                    menu {
+                        ${MENU_FIELDS}
+                    }
+                    token {
+                        ${TOKEN_FIELDS}
+                    }
                 }
                 ${ERROR_FIELDS}
             }
@@ -195,7 +205,12 @@ export const PUBLISH_MENU = /* GraphQL */ `
         navigationMenus {
             publishMenu(revisionId: $revisionId, token: $token) {
                 data {
-                    ${MENU_FIELDS}
+                    menu {
+                        ${MENU_FIELDS}
+                    }
+                    token {
+                        ${TOKEN_FIELDS}
+                    }
                 }
                 ${ERROR_FIELDS}
             }
@@ -212,7 +227,9 @@ export const PUBLISH_MENU_WITH_ORIGIN = /* GraphQL */ `
         navigationMenus {
             publishMenu(revisionId: $revisionId, token: $token, origin: $origin) {
                 data {
-                    id
+                    menu {
+                        id
+                    }
                 }
             }
         }
@@ -224,7 +241,12 @@ export const UNPUBLISH_MENU = /* GraphQL */ `
         navigationMenus {
             unpublishMenu(menuId: $menuId, token: $token) {
                 data {
-                    ${MENU_FIELDS}
+                    menu {
+                        ${MENU_FIELDS}
+                    }
+                    token {
+                        ${TOKEN_FIELDS}
+                    }
                 }
                 ${ERROR_FIELDS}
             }

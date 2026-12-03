@@ -21,9 +21,9 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 const setup = async () => {
     const { container } = await useHandler().handle();
     const create = container.resolve(CreateMenuUseCase);
-    const main = (await create.execute({ title: "Main header", slug: "main-header" })).value!;
-    const footer = (await create.execute({ title: "Footer", slug: "footer" })).value!;
-    const mobile = (await create.execute({ title: "Mobile", slug: "mobile" })).value!;
+    const main = (await create.execute({ title: "Main header", slug: "main-header" })).value!.menu;
+    const footer = (await create.execute({ title: "Footer", slug: "footer" })).value!.menu;
+    const mobile = (await create.execute({ title: "Mobile", slug: "mobile" })).value!.menu;
     return { container, main, footer, mobile };
 };
 
