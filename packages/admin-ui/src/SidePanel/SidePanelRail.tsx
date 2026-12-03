@@ -48,7 +48,7 @@ const SidePanelRailBase = ({
             data-role={"side-panel-rail"}
             onClick={onExpand}
             className={cn(
-                "flex h-full w-[45px] flex-none cursor-pointer select-none flex-col items-center gap-md bg-neutral-base pt-sm",
+                "flex h-full w-[45px] flex-none cursor-pointer select-none flex-col items-center bg-neutral-base pt-sm",
                 bordered && side === "left" && "border-r-sm border-r-neutral-dimmed",
                 bordered && side === "right" && "border-l-sm border-l-neutral-dimmed",
                 className
@@ -65,7 +65,8 @@ const SidePanelRailBase = ({
                     data-role={"side-panel-rail-expand"}
                 />
             </div>
-            <div className={"self-stretch px-sm"}>
+            {/* As far below the icon as the icon is below the top of the rail. */}
+            <div className={"mt-sm mb-md self-stretch px-sm"}>
                 <Separator />
             </div>
             <span
