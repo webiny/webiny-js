@@ -10,6 +10,7 @@ export interface Fields extends ModelFields {
     "values.title": ModelField;
     "values.date": ModelField;
     "values.isMarried": ModelField;
+    "values.info": ModelField;
 }
 
 export const createModel = (): CmsModel => {
@@ -70,6 +71,15 @@ export const createModel = (): CmsModel => {
                 fieldId: "availableOn",
                 storageId: "availableOn",
                 label: "Available On",
+                validation: [],
+                listValidation: []
+            },
+            {
+                id: "info",
+                type: "searchable-json",
+                fieldId: "info",
+                storageId: "info",
+                label: "Info",
                 validation: [],
                 listValidation: []
             }
@@ -224,6 +234,28 @@ export const createFields = (): Fields => {
             sortable: true,
             systemField: false,
             type: "date",
+            parents: [
+                {
+                    fieldId: "values",
+                    type: "object",
+                    storageId: "values"
+                }
+            ]
+        },
+        "values.info": {
+            field: {
+                id: "info",
+                type: "searchable-json",
+                fieldId: "info",
+                storageId: "info",
+                label: "Info",
+                validation: [],
+                listValidation: []
+            },
+            searchable: true,
+            sortable: false,
+            systemField: false,
+            type: "searchable-json",
             parents: [
                 {
                     fieldId: "values",
