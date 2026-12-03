@@ -105,9 +105,9 @@ describe("UpdateMenuUseCase", () => {
         const set = await update.execute({
             menuId: menu.menuId,
             token: await tokenOf(container, menu.menuId),
-            settings: { a: 1 }
+            settings: { trailingSlash: "add" }
         });
-        expect(set.value!.menu.settings).toEqual({ a: 1 });
+        expect(set.value!.menu.settings).toEqual({ trailingSlash: "add" });
 
         const cleared = await update.execute({
             menuId: menu.menuId,

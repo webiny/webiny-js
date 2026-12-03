@@ -6,6 +6,7 @@ import { CreateMenuInputSchema } from "./schema.js";
 import { NavigationMenuAfterCreateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
+import { MenuSettingsValidator } from "~/api/features/MenuSettingsValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
@@ -22,6 +23,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly validator: MenuTreeValidator.Interface,
+        private readonly settingsValidator: MenuSettingsValidator.Interface,
         private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly groups: MenuGroupRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
@@ -43,12 +45,22 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const { title, slug } = parsed.data;
         const language = parsed.data.language || undefined;
-        const tree = (parsed.data.tree ?? []) as NavigationMenuNode[];
+        const inputTree = (parsed.data.tree ?? []) as NavigationMenuNode[];
 
-        const issues = await this.validator.execute({ tree, mode: "editor" });
+        const issues = await this.validator.execute({ tree: inputTree, mode: "editor" });
         if (issues.length > 0) {
             return Result.fail(new NavigationMenuValidationError(issues));
         }
+
+        const checked = await this.settingsValidator.execute({
+            previousSettings: {},
+            tree: inputTree,
+            previousTree: []
+        });
+        if (checked.issues.length > 0) {
+            return Result.fail(new NavigationMenuValidationError(checked.issues));
+        }
+        const tree = checked.tree ?? inputTree;
 
         const existing = await this.groups.findBySlug(slug);
         if (existing.isFail()) {
@@ -88,7 +100,11 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             new NavigationMenuAfterCreateEvent({ menu, group: groupResult.value })
         );
 
-        return Result.ok({ menu, token: createMenuEditToken(menu, null) });
+        return Result.ok({
+            menu,
+            token: createMenuEditToken(menu, null),
+            warnings: checked.warnings
+        });
     }
 }
 
@@ -97,6 +113,7 @@ export const CreateMenuUseCase = UseCaseAbstraction.createImplementation({
     dependencies: [
         NavigationMenuPermissions,
         MenuTreeValidator,
+        MenuSettingsValidator,
         NodeTypeRegistry,
         MenuGroupRepository,
         MenuSettingsRecordRepository,

@@ -1,4 +1,5 @@
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationSettingsWarning } from "~/api/domain/settings.js";
 
 /** What the editor loaded for a menu; sent back on save to detect concurrent changes. */
 export interface MenuEditToken {
@@ -12,6 +13,8 @@ export interface MenuEditToken {
 export interface NavigationMenuWriteResult {
     menu: NavigationMenu;
     token: MenuEditToken;
+    /** Settings warnings of an editor save (menu settings and node overrides). */
+    warnings?: NavigationSettingsWarning[];
 }
 
 export function createMenuEditToken(
