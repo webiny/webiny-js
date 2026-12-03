@@ -97,15 +97,9 @@ const CSS = `
 
 /* In-form per-field markers */
 .wby-collab-field { position:relative; }
-.wby-collab-marker { position:absolute; top:-7px; right:8px; display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 10px; border-radius:13px; cursor:pointer; font-size:12px; font-weight:600; box-shadow:var(--shadow-md); background:var(--color-neutral-0); border:1px solid var(--color-neutral-300); z-index:3; }
-.wby-collab-marker svg { width:15px; height:15px; }
-.wby-collab-marker--add { color:var(--color-primary); opacity:0; transform:translateY(3px); transition:opacity .12s ease, transform .12s ease, background .12s ease; }
-.wby-collab-field:hover .wby-collab-marker--add { opacity:1; transform:translateY(0); }
-.wby-collab-marker--add:hover { background:var(--color-neutral-50); }
-.wby-collab-marker--add svg { fill:var(--color-primary); }
-.wby-collab-marker--count { color:var(--color-neutral-800); }
-.wby-collab-marker--count svg { fill:var(--color-neutral-600); }
-.wby-collab-marker__badge { display:inline-flex; align-items:center; justify-content:center; min-width:16px; height:16px; padding:0 4px; background:var(--color-primary); color:#fff; border-radius:8px; font-size:10px; font-weight:700; }
+.wby-collab-marker { position:absolute; top:-6px; right:0; z-index:3; }
+.wby-collab-marker--add { opacity:0; transform:translateY(3px); transition:opacity .12s ease, transform .12s ease; }
+.wby-collab-field:hover .wby-collab-marker--add, .wby-collab-marker--add:focus-within { opacity:1; transform:translateY(0); }
 `;
 
 let injected = false;
