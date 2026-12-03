@@ -11,6 +11,9 @@ import { RebuildAllMenusUseCase } from "~/api/features/RebuildAllMenus/abstracti
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import {
     NAVIGATION_MENUS_BUILD_TASK,
@@ -20,8 +23,67 @@ import {
 import type { RebuildAllTaskInput } from "~/api/features/RebuildAllTask/types.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 
+interface ListPageHooks {
+    /** Called before every `MenuGroupRepository.listPage`, with the 1-based call number. */
+    onListPage: ((call: number) => Promise<void>) | null;
+    calls: number;
+}
+
+const hooks: ListPageHooks = { onListPage: null, calls: 0 };
+
+class HookedMenuGroupRepositoryImpl implements MenuGroupRepository.Interface {
+    constructor(private readonly decoratee: MenuGroupRepository.Interface) {}
+
+    get(groupId: string) {
+        return this.decoratee.get(groupId);
+    }
+
+    findBySlug(slug: string) {
+        return this.decoratee.findBySlug(slug);
+    }
+
+    listByGroupIds(groupIds: string[]) {
+        return this.decoratee.listByGroupIds(groupIds);
+    }
+
+    getMany(groupIds: string[]) {
+        return this.decoratee.getMany(groupIds);
+    }
+
+    async listPage(after: string | undefined, limit: number) {
+        hooks.calls++;
+        await hooks.onListPage?.(hooks.calls);
+        return this.decoratee.listPage(after, limit);
+    }
+
+    create(group: NavigationMenuGroup) {
+        return this.decoratee.create(group);
+    }
+
+    updateSlug(groupId: string, slug: string) {
+        return this.decoratee.updateSlug(groupId, slug);
+    }
+
+    delete(groupId: string) {
+        return this.decoratee.delete(groupId);
+    }
+}
+
+const HookedMenuGroupRepository = MenuGroupRepository.createDecorator({
+    decorator: HookedMenuGroupRepositoryImpl,
+    dependencies: []
+});
+
 const setup = async (params?: Parameters<typeof useHandler>[0]) => {
-    const { container } = await useHandler(params).handle();
+    hooks.onListPage = null;
+    hooks.calls = 0;
+    const { container } = await useHandler({
+        ...params,
+        register: c => {
+            c.registerDecorator(HookedMenuGroupRepository);
+            params?.register?.(c);
+        }
+    }).handle();
     return {
         container,
         rebuildAll: container.resolve(RebuildAllMenusUseCase),
@@ -167,5 +229,58 @@ describe("rebuild all menus", () => {
         expect(responses[0].status).toBe(TaskResultStatus.CONTINUE);
         expect(responses[responses.length - 1].status).toBe(TaskResultStatus.DONE);
         expect(groupTasks(ctx)).toEqual([...groupIds].sort());
+    });
+
+    it("stops paging when the owner token is no longer ours", async () => {
+        const ctx = await setup();
+        await createGroups(ctx, ["one", "two", "three"]);
+        const input = await startRebuildAll(ctx);
+        ctx.tasks.triggered.length = 0;
+
+        hooks.onListPage = async call => {
+            if (call === 2) {
+                await ctx.owners.update(REBUILD_ALL_GROUP_KEY, { ownerToken: "someone-else" });
+            }
+        };
+        const responses = await runRebuildAllTask(ctx.container, {
+            input: { ...input, pageSize: 1 }
+        });
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+        expect(groupTasks(ctx)).toHaveLength(2);
+        expect(hooks.calls).toBe(2);
+    });
+
+    it("repeats only the post-release check after a failure, so a late request is not lost", async () => {
+        const ctx = await setup();
+        await createGroups(ctx, ["one"]);
+        const input = await startRebuildAll(ctx);
+        const first = await runRebuildAllTask(ctx.container, { input });
+        expect(first.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+
+        // A request arrives after the release; the next trigger attempt fails once.
+        const requests = ctx.container.resolve(GroupRequestRepository);
+        expect((await requests.update(REBUILD_ALL_GROUP_KEY, { requestId: "late" })).isOk()).toBe(
+            true
+        );
+        ctx.tasks.triggered.length = 0;
+        ctx.tasks.nextFailure = new Error("Trigger failed.");
+        hooks.calls = 0;
+
+        const responses = await runRebuildAllTask(ctx.container, {
+            input: { ...input, requestId: "old",
+                released: true }
+        });
+        expect(responses.map(r => r.status)).toEqual([
+            TaskResultStatus.CONTINUE,
+            TaskResultStatus.DONE
+        ]);
+        expect(
+            (responses[0] as { input: RebuildAllTaskInput }).input.released
+        ).toBe(true);
+        expect(ctx.tasks.triggered.map(t => t.definition)).toEqual([
+            NAVIGATION_MENUS_REBUILD_ALL_TASK
+        ]);
+        // No pass ran: no group page was read.
+        expect(hooks.calls).toBe(0);
     });
 });
