@@ -1,11 +1,15 @@
-import React, { useMemo, useRef, useState } from "react";
+import React from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useContainer } from "@webiny/app";
 import { FormFieldWrapper } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import type { IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { useCommentMarkersContext } from "./CommentMarkersContext.js";
 import { CommentFieldMarker } from "./CommentFieldMarker.js";
-import { FieldCommentSlotProvider, type FieldCommentSlot } from "./FieldCommentSlot.js";
+import { FieldCommentSlotProvider } from "./FieldCommentSlot.js";
+import type { FieldCommentSlot } from "./FieldCommentSlot.js";
 
 interface WrapperProps {
     field: IFieldVM;
@@ -50,7 +54,13 @@ export const FieldMarkerDecorator = FormFieldWrapper.createDecorator(Original =>
         const active = !!contentId && container === currentContainer;
 
         if (!active) {
-            return <Original {...props} />;
+            // Reset the slot, so labels in a nested form (a referenced-entry drawer) never pick up
+            // an outer field's control.
+            return (
+                <FieldCommentSlotProvider value={null}>
+                    <Original {...props} />
+                </FieldCommentSlotProvider>
+            );
         }
 
         // Fields nested inside a list item resolve to an id-based locator (unique per array

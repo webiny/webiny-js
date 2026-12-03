@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Tooltip } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as AddCommentIcon } from "@webiny/icons/add_comment.svg";
 import { ReactComponent as ChatBubbleIcon } from "@webiny/icons/chat_bubble_outline.svg";
 import type { IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
@@ -33,10 +34,10 @@ export const CommentFieldMarker = createReactiveComponent(
 
         const locator = locatorProp ?? field.qualifiedName;
         const fieldLabel = field.label || field.name;
-        const count = vm.threads.filter(thread => thread.locator === locator).length;
+        const count = vm.threadCountByLocator[locator] ?? 0;
 
         if (count > 0) {
-            const pressed = vm.isOpen && vm.filterLocator === locator;
+            const pressed = vm.openFieldLocator === locator;
             return (
                 <Tooltip
                     content={"Show comments"}
@@ -48,9 +49,7 @@ export const CommentFieldMarker = createReactiveComponent(
                             text={count}
                             aria-label={`${count} comment${count === 1 ? "" : "s"} on ${fieldLabel}`}
                             aria-pressed={pressed}
-                            onClick={() =>
-                                pressed ? presenter.closePanel() : presenter.openForField(locator)
-                            }
+                            onClick={() => presenter.toggleField(locator)}
                         />
                     }
                 />

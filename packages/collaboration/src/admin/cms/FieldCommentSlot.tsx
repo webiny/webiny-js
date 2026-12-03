@@ -1,4 +1,6 @@
-import React, { createContext, useContext } from "react";
+import type React from "react";
+import { createContext } from "react";
+import { useContext } from "react";
 
 export interface FieldCommentSlot {
     /** The field's comment control, ready to render. */
