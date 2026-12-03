@@ -50,6 +50,7 @@ export const FloatingToolbar = ({
     const { editor, getOverlaysElement } = useRichTextEditor();
     const { toolbarElements } = useLexicalEditorConfig();
     const toolbarRef = useRef<HTMLDivElement | null>(null);
+    const cancelPositionRef = useRef<(() => void) | null>(null);
     const [isVisible, setIsVisible] = useState(true);
     const hasSelectedText = useDeriveValueFromSelection(({ rangeSelection }) => {
         return rangeSelection ? !rangeSelection.isCollapsed() : false;
@@ -65,8 +66,15 @@ export const FloatingToolbar = ({
         if (nativeSelection.isCollapsed || !rootElement.contains(nativeSelection.anchorNode)) {
             return;
         }
-        setFloatingElemPosition(nativeSelection.getRangeAt(0), toolbar, { placement: "above" });
+        cancelPositionRef.current?.();
+        const range = nativeSelection.getRangeAt(0);
+        cancelPositionRef.current = setFloatingElemPosition(range, toolbar, { placement: "above" });
     }, [editor]);
+
+    // A position still waiting on its timer would write to a toolbar that is gone.
+    useEffect(() => {
+        return () => cancelPositionRef.current?.();
+    }, []);
 
     useEffect(() => {
         return mergeRegister(

@@ -64,13 +64,7 @@ const select = async (from: number, to: number) => {
 };
 
 describe("FloatingToolbar", () => {
-    afterEach(async () => {
-        cleanup();
-        // setFloatingElemPosition places the toolbar from a 10ms timer. Let a pending one run
-        // now, while jsdom is still set up. After the last test, vitest removes jsdom's globals
-        // (DOMRect, window) and a late timer throws an unhandled error.
-        await new Promise(resolve => setTimeout(resolve, 20));
-    });
+    afterEach(cleanup);
 
     it("shows the toolbar elements while text is selected, and not otherwise", async () => {
         await renderEditor();
