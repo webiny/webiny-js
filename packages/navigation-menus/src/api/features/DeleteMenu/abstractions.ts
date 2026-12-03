@@ -27,10 +27,10 @@ export namespace DeleteMenuUseCase {
     export type Error = IDeleteMenuError;
 }
 
-type IDeleteMenuRepositoryError = NavigationMenuNotFoundError | NavigationMenuPersistenceError;
+type IDeleteMenuRepositoryError = NavigationMenuPersistenceError;
 
 export interface IDeleteMenuRepository {
-    /** Permanently deletes every revision of the menu. */
+    /** Permanently deletes every revision of the menu. A menu that does not exist is ok. */
     execute(menuId: string): Promise<Result<void, IDeleteMenuRepositoryError>>;
 }
 

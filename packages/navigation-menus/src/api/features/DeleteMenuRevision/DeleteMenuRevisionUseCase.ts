@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { parseIdentifier } from "@webiny/utils";
 import {
     DeleteMenuRevisionRepository,
     DeleteMenuRevisionUseCase as UseCaseAbstraction
@@ -8,10 +9,10 @@ import { NavigationMenuRevisionAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import {
     NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
+    NavigationMenuPublishedRevisionDeleteError,
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
-
-const REVISION_ID_PATTERN = /^[^#]+#\d+$/;
 
 class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -25,14 +26,48 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuNotAuthorizedError());
         }
 
-        if (!REVISION_ID_PATTERN.test(revisionId)) {
+        let menuId: string;
+        let version: number | null;
+        try {
+            ({ id: menuId, version } = parseIdentifier(revisionId));
+        } catch {
             return Result.fail(
                 new NavigationMenuValidationError("Revision id must be <menuId>#<version>.")
             );
         }
-        const menuId = revisionId.split("#")[0];
+        if (version === null || !Number.isInteger(version)) {
+            return Result.fail(
+                new NavigationMenuValidationError("Revision id must be <menuId>#<version>.")
+            );
+        }
 
-        const deleteResult = await this.repository.execute({ menuId, revisionId });
+        const revisionsResult = await this.repository.listRevisions(menuId);
+        if (revisionsResult.isFail()) {
+            return Result.fail(revisionsResult.error);
+        }
+        const revisions = revisionsResult.value;
+
+        const revision = revisions.find(item => item.id === revisionId);
+        if (!revision) {
+            return Result.fail(new NavigationMenuNotFoundError(revisionId));
+        }
+        if (revision.status === "published") {
+            return Result.fail(new NavigationMenuPublishedRevisionDeleteError(revisionId));
+        }
+        if (revisions.length === 1) {
+            return Result.fail(new NavigationMenuValidationError("Delete the menu instead."));
+        }
+
+        // Same rule as the CMS: only when the latest revision is deleted does the highest
+        // remaining version take over.
+        let latestRevisionId: string | null = null;
+        const isLatest = revisions.every(item => item.version <= revision.version);
+        if (isLatest) {
+            const remaining = revisions.filter(item => item.id !== revisionId);
+            latestRevisionId = remaining.reduce((a, b) => (b.version > a.version ? b : a)).id;
+        }
+
+        const deleteResult = await this.repository.delete({ menuId, revisionId, latestRevisionId });
         if (deleteResult.isFail()) {
             return Result.fail(deleteResult.error);
         }

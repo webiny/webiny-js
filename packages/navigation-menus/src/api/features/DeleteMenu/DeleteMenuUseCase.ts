@@ -50,14 +50,11 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             }
         }
 
+        // The settings record is the retry anchor, so it is deleted last. Deleting the entry
+        // and the group is idempotent: an earlier half-done attempt can be repeated.
         const deleteMenuResult = await this.repository.execute(menuId);
         if (deleteMenuResult.isFail()) {
             return Result.fail(deleteMenuResult.error);
-        }
-
-        const deleteRecordResult = await this.settingsRecords.delete(menuId);
-        if (deleteRecordResult.isFail()) {
-            return Result.fail(deleteRecordResult.error);
         }
 
         if (wasRoot) {
@@ -65,6 +62,11 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             if (deleteGroupResult.isFail()) {
                 return Result.fail(deleteGroupResult.error);
             }
+        }
+
+        const deleteRecordResult = await this.settingsRecords.delete(menuId);
+        if (deleteRecordResult.isFail()) {
+            return Result.fail(deleteRecordResult.error);
         }
 
         await this.eventPublisher.publish(

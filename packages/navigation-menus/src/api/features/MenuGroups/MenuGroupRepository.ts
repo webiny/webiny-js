@@ -229,8 +229,9 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
                     { id: groupRecordId(groupId) }
                 );
             if (entryResult.isFail()) {
+                // Already deleted: deleting is idempotent so a half-done menu delete can be retried.
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
-                    return Result.fail(new NavigationMenuNotFoundError(groupId));
+                    return Result.ok();
                 }
                 return Result.fail(NavigationMenuPersistenceError.from(entryResult.error));
             }

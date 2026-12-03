@@ -1,5 +1,6 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type {
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
@@ -32,21 +33,20 @@ export namespace DeleteMenuRevisionUseCase {
 export interface DeleteMenuRevisionRepositoryInput {
     menuId: string;
     revisionId: string;
+    /** The revision that becomes the latest one; null when the deleted revision is not the latest. */
+    latestRevisionId: string | null;
 }
 
 type IDeleteMenuRevisionRepositoryError =
     | NavigationMenuNotFoundError
-    | NavigationMenuPublishedRevisionDeleteError
-    | NavigationMenuValidationError
     | NavigationMenuPersistenceError;
 
 export interface IDeleteMenuRevisionRepository {
-    /**
-     * Reads the revisions of the menu once, rejects a missing, published or only revision,
-     * and deletes the revision. When the latest revision is deleted, the highest remaining
-     * version becomes the latest.
-     */
-    execute(
+    /** All revisions of the menu, one read. */
+    listRevisions(
+        menuId: string
+    ): Promise<Result<NavigationMenu[], IDeleteMenuRevisionRepositoryError>>;
+    delete(
         input: DeleteMenuRevisionRepositoryInput
     ): Promise<Result<void, IDeleteMenuRevisionRepositoryError>>;
 }
