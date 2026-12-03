@@ -6,9 +6,13 @@ export { NavigationMenuAfterUnpublishEventHandler } from "~/api/features/Unpubli
 export { NavigationMenuAfterDeleteEventHandler } from "~/api/features/DeleteMenu/abstractions.js";
 export { NavigationMenuRevisionAfterDeleteEventHandler } from "~/api/features/DeleteMenuRevision/abstractions.js";
 export { NavigationMenuGroupAfterSlugChangeEventHandler } from "~/api/features/ChangeMenuSlug/abstractions.js";
+export { NavigationSettingsAfterUpdateEventHandler } from "~/api/features/UpdateNavigationSettings/abstractions.js";
 export {
     NavigationNodeType,
-    isSafeMenuUrl
+    isSafeMenuUrl,
+    NavigationSettingsField,
+    validateUrlTemplate,
+    renderUrlTemplate
 } from "@webiny/api-core/features/navigationMenus/index.js";
 export type {
     INavigationNodeType,
@@ -19,7 +23,22 @@ export type {
     NavigationNodeExpansion,
     NavigationNodeQueryError,
     NavigationNodeDataIssue,
-    NavigationNodeLanguageMapping
+    NavigationNodeLanguageMapping,
+    INavigationSettingsField,
+    NavigationSettingsFieldIssue,
+    NavigationSettingsFieldValidateInput,
+    NavigationSettingsLevel,
+    NavigationOverridableSetting,
+    NavigationResolvedSettings,
+    NavigationSettingsLevelValues,
+    UrlTemplateKey,
+    UrlTemplateWarning,
+    UrlTemplatePlaceholder,
+    UrlTemplateValidation,
+    UrlTemplateValidationOptions,
+    UrlTemplateRender,
+    UrlTemplateRenderReason,
+    UrlTemplateValue
 } from "@webiny/api-core/features/navigationMenus/index.js";
 export type { NavigationMenuAfterCreatePayload } from "~/api/features/CreateMenu/abstractions.js";
 export type { NavigationMenuAfterUpdatePayload } from "~/api/features/UpdateMenu/abstractions.js";
@@ -30,3 +49,5 @@ export type { NavigationMenuRevisionAfterDeletePayload } from "~/api/features/De
 export type { NavigationMenuGroupAfterSlugChangePayload } from "~/api/features/ChangeMenuSlug/abstractions.js";
 export type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 export type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+export type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
+export type { NavigationSettingsAfterUpdatePayload } from "~/api/features/UpdateNavigationSettings/abstractions.js";
