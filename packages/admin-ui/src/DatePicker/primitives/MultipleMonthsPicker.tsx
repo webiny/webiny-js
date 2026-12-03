@@ -74,7 +74,7 @@ const MultipleMonthsPicker = ({
                     variant={variant}
                     invalid={invalid}
                 />
-                <PopoverPrimitive.Content align="start">
+                <PopoverPrimitive.Content align="start" fitViewport>
                     <YearStepper year={viewYear} onYearChange={setViewYear} />
                     <MonthGrid
                         selectedMonths={selectedMonthsInView}

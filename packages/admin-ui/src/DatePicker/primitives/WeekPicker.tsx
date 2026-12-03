@@ -88,7 +88,7 @@ const WeekPicker = ({
                     variant={variant}
                     invalid={invalid}
                 />
-                <PopoverPrimitive.Content align="start">
+                <PopoverPrimitive.Content align="start" fitViewport>
                     <Calendar
                         modifiers={modifiers}
                         modifiersClassNames={modifiersClassNames}
