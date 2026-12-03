@@ -96,3 +96,36 @@ export const TestOverrideNodeType = NavigationNodeType.createImplementation({
     implementation: TestOverrideNodeTypeImpl,
     dependencies: []
 });
+
+/** `validate` rejects when any input is "/throw" and returns an error for "/error". */
+class TestCheckedSettingsFieldImpl implements NavigationSettingsField.Interface {
+    public readonly key = "test.checked";
+    public readonly label = "Test checked";
+    public readonly group = "Test";
+    public readonly schema = z.string().startsWith("/");
+
+    public async validate(
+        inputs: NavigationSettingsField.ValidateInput[]
+    ): Promise<NavigationSettingsField.Issue[]> {
+        if (inputs.some(input => input.value === "/throw")) {
+            throw new Error("Validation backend is down.");
+        }
+        return inputs.flatMap((input, index) =>
+            input.value === "/error"
+                ? [
+                      {
+                          index,
+                          severity: "error" as const,
+                          code: "checkedError",
+                          message: "Checked value is not allowed."
+                      }
+                  ]
+                : []
+        );
+    }
+}
+
+export const TestCheckedSettingsField = NavigationSettingsField.createImplementation({
+    implementation: TestCheckedSettingsFieldImpl,
+    dependencies: []
+});

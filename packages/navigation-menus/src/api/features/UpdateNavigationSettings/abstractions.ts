@@ -20,7 +20,7 @@ export interface UpdateNavigationSettingsInput {
 
 export interface UpdateNavigationSettingsResult {
     settings: NavigationSettings;
-    /** Hash after the write. */
+    /** Hash after the write; the loaded hash when nothing changed. */
     hash: string;
     warnings: NavigationSettingsWarning[];
 }
@@ -66,6 +66,8 @@ export namespace UpdateNavigationSettingsRepository {
 
 export interface NavigationSettingsAfterUpdatePayload {
     settings: NavigationSettings;
+    /** The settings before the write. */
+    original: NavigationSettings;
 }
 
 /** Hook into the settings lifecycle after the navigation settings are updated. */

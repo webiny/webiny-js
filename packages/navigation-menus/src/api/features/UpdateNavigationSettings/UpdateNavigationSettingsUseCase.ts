@@ -4,7 +4,7 @@ import {
     UpdateNavigationSettingsRepository,
     UpdateNavigationSettingsUseCase as UseCaseAbstraction
 } from "./abstractions.js";
-import { UpdateNavigationSettingsInputSchema } from "./schema.js";
+import { MAX_SETTINGS_LANGUAGES, UpdateNavigationSettingsInputSchema } from "./schema.js";
 import { NavigationSettingsAfterUpdateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
@@ -18,7 +18,11 @@ import {
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import { hashNavigationSettings } from "~/api/domain/NavigationSettings.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
-import { dropNullSettings } from "~/api/domain/settings.js";
+import {
+    dropNullSettings,
+    MAX_SETTINGS_KEYS,
+    MAX_SETTINGS_KEYS_MESSAGE
+} from "~/api/domain/settings.js";
 import type { NavigationSettingsValues, NavigationSettingsWarning } from "~/api/domain/settings.js";
 
 class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -89,6 +93,40 @@ class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interfac
             });
         }
 
+        const next: NavigationSettings = { global, languages };
+        if (hashNavigationSettings(next) === hash) {
+            // Nothing changed: no write, no event.
+            return Result.ok({ settings: current, hash, warnings: [] });
+        }
+
+        const limitIssues: NavigationMenuValidationIssue[] = [];
+        if (Object.keys(languages).length > MAX_SETTINGS_LANGUAGES) {
+            limitIssues.push({
+                path: "languages",
+                code: "tooManyLanguages",
+                message: `At most ${MAX_SETTINGS_LANGUAGES} languages can have settings.`
+            });
+        }
+        if (Object.keys(global).length > MAX_SETTINGS_KEYS) {
+            limitIssues.push({
+                path: "global",
+                code: "tooManySettings",
+                message: MAX_SETTINGS_KEYS_MESSAGE
+            });
+        }
+        for (const code of Object.keys(languages)) {
+            if (Object.keys(languages[code]).length > MAX_SETTINGS_KEYS) {
+                limitIssues.push({
+                    path: `languages.${code}`,
+                    code: "tooManySettings",
+                    message: MAX_SETTINGS_KEYS_MESSAGE
+                });
+            }
+        }
+        if (limitIssues.length > 0) {
+            return Result.fail(new NavigationMenuValidationError(limitIssues));
+        }
+
         const validation = await this.validator.execute(maps);
         if (validation.issues.length > 0) {
             const issues: NavigationMenuValidationIssue[] = validation.issues.map(issue => ({
@@ -110,14 +148,15 @@ class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interfac
             };
         });
 
-        const next: NavigationSettings = { global, languages };
         const writeResult = await this.repository.execute(next);
         if (writeResult.isFail()) {
             return Result.fail(writeResult.error);
         }
         const settings = writeResult.value;
 
-        await this.eventPublisher.publish(new NavigationSettingsAfterUpdateEvent({ settings }));
+        await this.eventPublisher.publish(
+            new NavigationSettingsAfterUpdateEvent({ settings, original: current })
+        );
 
         return Result.ok({ settings, hash: hashNavigationSettings(settings), warnings });
     }

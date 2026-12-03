@@ -2,6 +2,11 @@ import type { NavigationSettingsLevel } from "@webiny/api-core/features/navigati
 
 export type NavigationSettingsValues = Record<string, unknown>;
 
+/** Most keys one settings map (a level) may hold. */
+export const MAX_SETTINGS_KEYS = 500;
+
+export const MAX_SETTINGS_KEYS_MESSAGE = `At most ${MAX_SETTINGS_KEYS} settings per level.`;
+
 export type TrailingSlashMode = "leave" | "add" | "remove";
 
 export interface NavigationSettingsWarning {
@@ -15,11 +20,6 @@ export interface NavigationSettingsWarning {
 
 /** An input value of `null` means "remove this key": drop it before validation and storage. */
 export function dropNullSettings(values: Record<string, unknown>): NavigationSettingsValues {
-    const result: NavigationSettingsValues = {};
-    for (const key of Object.keys(values)) {
-        if (values[key] !== null) {
-            result[key] = values[key];
-        }
-    }
-    return result;
+    // `Object.fromEntries` defines own keys, so a "__proto__" key stays a plain key.
+    return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null));
 }

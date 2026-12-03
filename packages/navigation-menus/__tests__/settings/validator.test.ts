@@ -2,11 +2,18 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { SettingsValidator } from "~/api/features/SettingsValidator/abstractions.js";
 import { dropNullSettings } from "~/api/domain/settings.js";
-import { TestTemplateSettingsField, templateValidateCalls } from "~tests/helpers/settings.js";
+import {
+    TestCheckedSettingsField,
+    TestTemplateSettingsField,
+    templateValidateCalls
+} from "~tests/helpers/settings.js";
 
 const getValidator = async () => {
     const { container } = await useHandler({
-        register: c => c.register(TestTemplateSettingsField)
+        register: c => {
+            c.register(TestTemplateSettingsField);
+            c.register(TestCheckedSettingsField);
+        }
     }).handle();
     return container.resolve(SettingsValidator) as SettingsValidator.Interface;
 };
@@ -57,6 +64,61 @@ describe("SettingsValidator", () => {
         expect(dropNullSettings({ trailingSlash: "add", baseUrl: null })).toEqual({
             trailingSlash: "add"
         });
+    });
+
+    it("keeps a __proto__ key as an own key", () => {
+        const values: Record<string, unknown> = JSON.parse('{"__proto__": 1, "a": 2}');
+        const result = dropNullSettings(values);
+        expect(Object.hasOwn(result, "__proto__")).toBe(true);
+        expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+        expect(Object.keys(result)).toEqual(["__proto__", "a"]);
+    });
+
+    it("reports a validate error as invalidSetting with the field's message", async () => {
+        const { issues, warnings } = await run({ "test.checked": "/error" });
+        expect(warnings).toEqual([]);
+        expect(issues).toEqual([
+            {
+                ref: "m",
+                key: "test.checked",
+                code: "invalidSetting",
+                message: "Checked value is not allowed."
+            }
+        ]);
+    });
+
+    it("reports every input of a field whose validate rejects", async () => {
+        const validator = await getValidator();
+        const output = await validator.execute([
+            {
+                ref: "g",
+                level: "global",
+                values: { "test.checked": "/throw", "test.template": "/same" },
+                previous: {}
+            },
+            {
+                ref: "l",
+                level: "language",
+                language: "de",
+                values: { "test.checked": "/ok" },
+                previous: {}
+            }
+        ]);
+        expect(output.issues).toEqual([
+            {
+                ref: "g",
+                key: "test.checked",
+                code: "invalidSetting",
+                message: "This value could not be validated."
+            },
+            {
+                ref: "l",
+                key: "test.checked",
+                code: "invalidSetting",
+                message: "This value could not be validated."
+            }
+        ]);
+        expect(output.warnings.map(w => w.code)).toEqual(["sameTemplate"]);
     });
 
     it("calls a field's validate once for all maps", async () => {
