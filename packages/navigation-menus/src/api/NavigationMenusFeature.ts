@@ -31,6 +31,7 @@ import { DeleteMenuFeature } from "./features/DeleteMenu/feature.js";
 import { DeleteMenuRevisionFeature } from "./features/DeleteMenuRevision/feature.js";
 import { ChangeMenuSlugFeature } from "./features/ChangeMenuSlug/feature.js";
 import { BuildTriggersFeature } from "./features/BuildTriggers/feature.js";
+import { WatchTriggerFeature } from "./features/WatchTrigger/feature.js";
 import { MenuGroupSlugLockFeature } from "./features/MenuGroupSlugLock/feature.js";
 import { GetNavigationSettingsFeature } from "./features/GetNavigationSettings/feature.js";
 import { UpdateNavigationSettingsFeature } from "./features/UpdateNavigationSettings/feature.js";
@@ -100,6 +101,7 @@ export const NavigationMenusFeature = createFeature({
         DeleteMenuRevisionFeature.register(container);
         MenuGroupSlugLockFeature.register(container);
         BuildTriggersFeature.register(container);
+        WatchTriggerFeature.register(container);
         ChangeMenuSlugFeature.register(container);
         GetNavigationSettingsFeature.register(container);
         UpdateNavigationSettingsFeature.register(container);
