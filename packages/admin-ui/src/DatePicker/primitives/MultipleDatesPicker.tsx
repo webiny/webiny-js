@@ -64,7 +64,7 @@ const MultipleDatesPicker = ({
                     variant={variant}
                     invalid={invalid}
                 />
-                <PopoverPrimitive.Content align="start">
+                <PopoverPrimitive.Content align="start" fitViewport>
                     <Calendar
                         mode="multiple"
                         selected={selectedDates}

@@ -61,7 +61,7 @@ const DateRangePicker = ({
                     variant={variant}
                     invalid={invalid}
                 />
-                <PopoverPrimitive.Content align="start">
+                <PopoverPrimitive.Content align="start" fitViewport>
                     <Calendar
                         mode="range"
                         selected={selected}
