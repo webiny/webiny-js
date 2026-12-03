@@ -1,4 +1,8 @@
 import type { ZodType } from "zod";
+import type {
+    NavigationOverridableSetting,
+    NavigationResolvedSettings
+} from "../SettingsField/types.js";
 
 export interface NavigationMenuNode {
     id: string;
@@ -23,7 +27,7 @@ export interface NavigationMenuNode {
 
 export interface NavigationNodeTypeContext {
     language?: string;
-    settings(nodeId: string): Record<string, unknown>;
+    settings(nodeId: string): NavigationResolvedSettings;
 }
 
 export interface NavigationNodeResolution {
@@ -70,6 +74,7 @@ export interface INavigationNodeType {
     readonly languageAware: boolean;
     readonly expands: boolean;
     readonly dataSchema: ZodType<Record<string, unknown>>;
+    readonly overridableSettings?: NavigationOverridableSetting[];
     titleRequired(node: NavigationMenuNode): boolean;
     allowsChildren(node: NavigationMenuNode): boolean;
     watchIds(node: NavigationMenuNode): string[];
