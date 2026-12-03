@@ -84,9 +84,17 @@ export class WatchOutputGate {
         });
     }
 
+    /** Output is still being held back. */
+    get isHolding() {
+        return !this.opened;
+    }
+
     /**
      * Start writing output through. Replays the sources that reported a problem — or, with
      * `replayAll`, the entire buffer, for when the apps never reached a known-good state.
+     *
+     * `replayAll` is ignored once a source has been opened on its own. That source's failure is
+     * already on screen, and replaying everyone else's startup chatter under it would bury it.
      */
     open(options: { replayAll?: boolean } = {}) {
         if (this.opened) {
@@ -95,7 +103,8 @@ export class WatchOutputGate {
 
         this.opened = true;
 
-        const replay = this.buffered.filter(line => options.replayAll || line.afterProblem);
+        const replayAll = options.replayAll && this.liveSources.size === 0;
+        const replay = this.buffered.filter(line => replayAll || line.afterProblem);
 
         this.buffered.length = 0;
         this.replay(replay);

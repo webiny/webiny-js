@@ -46,9 +46,6 @@ export class WatchStartup {
     private idleTimer: NodeJS.Timeout | undefined;
     private released = false;
 
-    /** A source failed and its output is already on screen. */
-    private failed = false;
-
     constructor(
         private gate: WatchOutputGate,
         private summary: WatchSummary | undefined
@@ -58,7 +55,12 @@ export class WatchStartup {
     begin() {
         this.startupTimer = setTimeout(() => this.abandon(), STARTUP_TIMEOUT);
         this.startupTimer.unref();
-        this.waitForIdle();
+
+        // Only held-back lines reset the idle timer. With the gate open from the start (`--verbose`, a
+        // single app) nothing would, and it would fire 30s in however busy the apps are.
+        if (this.gate.isHolding) {
+            this.waitForIdle();
+        }
     }
 
     /** A line was held back. Startup isn't finished while output is still arriving. */
@@ -88,24 +90,29 @@ export class WatchStartup {
      * One source failed: a server reported a failed start, or a watcher exited. Show that source's
      * output, and keep holding the others back. Their startup chatter would only bury the error.
      *
-     * Deliberately does not mark the phase released, same as `abandon()`. The idle timeout opens the
-     * gate for the rest once they go quiet, and if the failed app comes back up, the summary still
-     * prints.
+     * Stops a pending summary: without this, a ready or quiet timer armed before the failure would
+     * print "Ready" right under the error. Deliberately does not mark the phase released, same as
+     * `abandon()`. The idle timeout opens the gate for the rest once they go quiet, and if the failed
+     * app comes back up and reports in again, the summary still prints.
      */
     fail(source: string) {
-        this.failed = true;
+        clearTimeout(this.quietTimer);
+        clearTimeout(this.readyTimer);
+        this.readyTimer = undefined;
         this.gate.openSource(source);
     }
 
     /**
-     * Startup never reached a known-good state and nothing says why: the wait ran long. Replay
-     * everything so the reason is on screen.
+     * Startup ran long, or went quiet without all the apps coming up. Stop holding output back so the
+     * reason is on screen. The gate decides how much to replay.
      *
-     * Deliberately does not mark the phase released: if the apps do come up after this, the summary is
-     * still worth printing. This only stops holding output back.
+     * Deliberately does not mark the phase released, and leaves the ready and quiet timers running:
+     * if the apps do come up after this, the summary is still worth printing. This only stops holding
+     * output back.
      */
     abandon() {
-        this.clearTimers();
+        clearTimeout(this.startupTimer);
+        clearTimeout(this.idleTimer);
         this.gate.open({ replayAll: true });
     }
 
@@ -114,25 +121,14 @@ export class WatchStartup {
         this.clearTimers();
     }
 
-    /**
-     * The apps went quiet without all coming up. After a failure its output is already on screen, so
-     * only replay what looks like a problem. Otherwise nothing has said what went wrong, so replay
-     * everything.
-     */
+    /** The apps went quiet without all coming up. */
     private waitForIdle() {
         if (this.released) {
             return;
         }
 
         clearTimeout(this.idleTimer);
-        this.idleTimer = setTimeout(() => {
-            if (this.failed) {
-                this.clearTimers();
-                this.gate.open();
-                return;
-            }
-            this.abandon();
-        }, IDLE_TIMEOUT);
+        this.idleTimer = setTimeout(() => this.abandon(), IDLE_TIMEOUT);
         this.idleTimer.unref();
     }
 
