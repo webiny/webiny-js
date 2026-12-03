@@ -2,6 +2,7 @@ import { createFeature } from "@webiny/feature/api";
 import { DefaultFilter } from "./fields/DefaultFilter.js";
 import { RefFilter } from "./fields/RefFilter.js";
 import { ObjectFilter } from "./fields/ObjectFilter.js";
+import { SearchableJsonFilter } from "./fields/SearchableJsonFilter.js";
 import { CmsEntryOpenSearchFilterRegistry } from "./CmsEntryOpenSearchFilterRegistry.js";
 
 export const CmsEntryOpenSearchFilterFeature = createFeature({
@@ -10,6 +11,7 @@ export const CmsEntryOpenSearchFilterFeature = createFeature({
         container.register(DefaultFilter);
         container.register(RefFilter);
         container.register(ObjectFilter);
+        container.register(SearchableJsonFilter);
         container.register(CmsEntryOpenSearchFilterRegistry);
     }
 });
