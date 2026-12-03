@@ -16,6 +16,10 @@ export interface IMenuSettingsRecordRepository {
     get(
         menuId: string
     ): Promise<Result<NavigationMenuSettingsRecord | null, NavigationMenuPersistenceError>>;
+    /** One batched get by ids; menus without a record are skipped. */
+    getMany(
+        menuIds: string[]
+    ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;
     listByGroup(
         groupId: string
     ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;
