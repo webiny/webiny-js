@@ -6,6 +6,8 @@ import { CreateEntryRepository } from "@webiny/api-headless-cms/features/content
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { DeleteEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import { GetLatestEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
+import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 import { NavigationMenuGroupTransformer } from "~/api/features/Transformers/NavigationMenuGroupTransformer/abstractions.js";
@@ -25,6 +27,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private readonly getModelRepository: GetModelRepository.Interface,
         private readonly getLatestRevisionRepository: GetLatestRevisionByEntryIdRepository.Interface,
+        private readonly getLatestEntriesByIdsRepository: GetLatestEntriesByIdsRepository.Interface,
         private readonly listEntriesRepository: ListEntriesRepository.Interface,
         private readonly createEntryDataFactory: CreateEntryDataFactory.Interface,
         private readonly createEntryRepository: CreateEntryRepository.Interface,
@@ -32,6 +35,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
         private readonly updateEntryRepository: UpdateEntryRepository.Interface,
         private readonly deleteEntryRepository: DeleteEntryRepository.Interface,
         private readonly whereMapper: CmsWhereMapper.Interface,
+        private readonly sortMapper: CmsSortMapper.Interface,
         private readonly transformer: NavigationMenuGroupTransformer.Interface
     ) {}
 
@@ -132,6 +136,74 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
             }
 
             return Result.ok(listResult.value.entries.map(e => this.transformer.fromStorage(e)));
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+
+    async getMany(
+        groupIds: string[]
+    ): Promise<Result<NavigationMenuGroup[], NavigationMenuPersistenceError>> {
+        try {
+            if (groupIds.length === 0) {
+                return Result.ok([]);
+            }
+
+            const modelResult = await this.getModelRepository.execute(
+                NAVIGATION_MENU_GROUP_MODEL_ID
+            );
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+
+            const entriesResult =
+                await this.getLatestEntriesByIdsRepository.execute<NavigationMenuGroupValues>(
+                    modelResult.value,
+                    groupIds.map(groupId => groupRecordId(groupId))
+                );
+            if (entriesResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(entriesResult.error));
+            }
+
+            return Result.ok(entriesResult.value.map(e => this.transformer.fromStorage(e)));
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+
+    async listPage(
+        after: string | undefined,
+        limit: number
+    ): Promise<Result<RepositoryAbstraction.Page, NavigationMenuPersistenceError>> {
+        try {
+            const modelResult = await this.getModelRepository.execute(
+                NAVIGATION_MENU_GROUP_MODEL_ID
+            );
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+
+            const listResult = await this.listEntriesRepository.execute<NavigationMenuGroupValues>(
+                modelResult.value,
+                {
+                    where: { latest: true },
+                    sort: this.sortMapper.map({
+                        fields: modelResult.value.fields,
+                        input: ["groupId_ASC"]
+                    }),
+                    limit,
+                    after
+                }
+            );
+            if (listResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
+            }
+
+            const { entries, meta } = listResult.value;
+            return Result.ok({
+                items: entries.map(e => this.transformer.fromStorage(e)),
+                cursor: meta.hasMoreItems && meta.cursor ? meta.cursor : undefined
+            });
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }
@@ -254,6 +326,7 @@ export const MenuGroupRepository = RepositoryAbstraction.createImplementation({
     dependencies: [
         GetModelRepository,
         GetLatestRevisionByEntryIdRepository,
+        GetLatestEntriesByIdsRepository,
         ListEntriesRepository,
         CreateEntryDataFactory,
         CreateEntryRepository,
@@ -261,6 +334,7 @@ export const MenuGroupRepository = RepositoryAbstraction.createImplementation({
         UpdateEntryRepository,
         DeleteEntryRepository,
         CmsWhereMapper,
+        CmsSortMapper,
         NavigationMenuGroupTransformer
     ]
 });

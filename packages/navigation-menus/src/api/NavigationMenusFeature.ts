@@ -19,6 +19,8 @@ import { SyncStatesFeature } from "./features/SyncStates/feature.js";
 import { TriggerGroupBuildFeature } from "./features/TriggerGroupBuild/feature.js";
 import { ListPublishedMenusFeature } from "./features/ListPublishedMenus/feature.js";
 import { BuildGroupTaskFeature } from "./features/BuildGroupTask/feature.js";
+import { RebuildAllTaskFeature } from "./features/RebuildAllTask/feature.js";
+import { RebuildAllMenusFeature } from "./features/RebuildAllMenus/feature.js";
 import { CreateMenuFeature } from "./features/CreateMenu/feature.js";
 import { GetMenuFeature } from "./features/GetMenu/feature.js";
 import { StaleMenuGuardFeature } from "./features/StaleMenuGuard/feature.js";
@@ -89,6 +91,8 @@ export const NavigationMenusFeature = createFeature({
         TriggerGroupBuildFeature.register(container);
         ListPublishedMenusFeature.register(container);
         BuildGroupTaskFeature.register(container);
+        RebuildAllTaskFeature.register(container);
+        RebuildAllMenusFeature.register(container);
         CreateMenuFeature.register(container);
         GetMenuFeature.register(container);
         StaleMenuGuardFeature.register(container);
