@@ -16,6 +16,8 @@ import {
     NavigationMenuRevisionAfterDeleteEventHandler
 } from "~/api/features/DeleteMenuRevision/abstractions.js";
 import type { NavigationMenuRevisionAfterDeletePayload } from "~/api/features/DeleteMenuRevision/abstractions.js";
+import { DeleteMenuRepository } from "~/api/features/DeleteMenu/abstractions.js";
+import { NavigationMenuHasCopiesError } from "~/api/domain/errors.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
@@ -146,7 +148,7 @@ describe("DeleteMenuUseCase", () => {
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NAVIGATION_MENU_HAS_COPIES");
-        expect((result.error as any).data.copyIds).toContain("copy-1-abc");
+        expect((result.error as NavigationMenuHasCopiesError).data.copyIds).toContain("copy-1-abc");
 
         expect(
             (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId })).isOk()
@@ -158,6 +160,49 @@ describe("DeleteMenuUseCase", () => {
             (await container.resolve(MenuSettingsRecordRepository).get(menu.menuId)).value
         ).not.toBe(null);
         expect(recorded.menuDeleted).toHaveLength(0);
+    });
+
+    it("retries a half-done delete: entry gone, record and group left", async () => {
+        const { container, recorded } = await setup();
+        const menu = await createMenu(container);
+        expect((await container.resolve(DeleteMenuRepository).execute(menu.menuId)).isOk()).toBe(
+            true
+        );
+
+        const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
+        expect(result.isOk()).toBe(true);
+
+        expect((await container.resolve(MenuSettingsRecordRepository).get(menu.menuId)).value).toBe(
+            null
+        );
+        expect((await container.resolve(MenuGroupRepository).get(menu.menuId)).value).toBe(null);
+        expect(recorded.menuDeleted).toHaveLength(1);
+        const reused = await container
+            .resolve(CreateMenuUseCase)
+            .execute({ title: "Again", slug: "main" });
+        expect(reused.isOk()).toBe(true);
+    });
+
+    it("retries a half-done delete: entry and group gone, record left", async () => {
+        const { container } = await setup();
+        const menu = await createMenu(container);
+        await container.resolve(DeleteMenuRepository).execute(menu.menuId);
+        await container.resolve(MenuGroupRepository).delete(menu.menuId);
+
+        const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
+        expect(result.isOk()).toBe(true);
+        expect((await container.resolve(MenuSettingsRecordRepository).get(menu.menuId)).value).toBe(
+            null
+        );
+    });
+
+    it("fails with not found when nothing exists any more", async () => {
+        const { container } = await setup();
+        const menu = await createMenu(container);
+        await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
+
+        const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
     });
 
     it("fails for an unknown menu", async () => {
