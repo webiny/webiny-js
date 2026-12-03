@@ -16,9 +16,9 @@ export function pointAppsAtDevProxy(): void {
     // real reverse proxy — without knowing any of them at build time.
     //
     // Overwritten rather than filled in: a project that renders `<Admin.ApiUrl>` had it written by
-    // `applyEnvVars` during the bootstrap config render, so filling blanks would never win. Same thing AWS does
-    // in `SetAdminEnvVarsBeforeWatch`, where the real URL is only knowable at watch time from stack
-    // output. While the proxy is on it owns these URLs; `--no-proxy` is the way out.
+    // `applyEnvVars` during the bootstrap config render, so filling blanks would never win. AWS does
+    // the same in `SetAdminEnvVarsBeforeWatch`, where the real URL is only knowable at watch time
+    // from stack output. While the proxy is on it owns these URLs; `--no-proxy` is the way out.
     process.env.WEBINY_ADMIN_API_URL = API_PREFIX;
 
     // The websocket URL too. The admin would otherwise derive it from the API URL and land in the
