@@ -26,6 +26,10 @@ export interface IMenuSettingsRecordRepository {
     listByMenuIds(
         menuIds: string[]
     ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;
+    /** Latest records whose `editorWatchIds` contain one of the given ids exactly. */
+    listByWatchIds(
+        watchIds: string[]
+    ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>>;
     create(
         record: NavigationMenuSettingsRecord
     ): Promise<Result<NavigationMenuSettingsRecord, NavigationMenuPersistenceError>>;
