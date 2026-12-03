@@ -12,7 +12,8 @@ import { GroupRequestRepository as RepositoryAbstraction } from "./abstractions.
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import {
     NAVIGATION_MENU_GROUP_REQUEST_MODEL_ID,
-    ENTRY_NOT_FOUND_CODE
+    ENTRY_NOT_FOUND_CODE,
+    TOUCHED_MENU_TTL_MS
 } from "~/api/domain/constants.js";
 import { groupRequestRecordId } from "~/api/domain/recordIds.js";
 import type {
@@ -86,11 +87,18 @@ class GroupRequestRepositoryImpl implements RepositoryAbstraction.Interface {
             const stored = entryResult.isOk()
                 ? this.transformer.fromStorage(entryResult.value)
                 : undefined;
+            // Touched menus only cover list lag: entries older than the TTL are dropped.
+            const touchedSince = Date.now() - TOUCHED_MENU_TTL_MS;
+            const touchedMenuIds = Object.fromEntries(
+                Object.entries({ ...stored?.touchedMenuIds, ...patch.touchedMenuIds }).filter(
+                    ([, at]) => Date.parse(at) >= touchedSince
+                )
+            );
             const values = this.transformer.toStorage({
                 groupKey,
                 requestId: patch.requestId ?? stored?.requestId ?? "",
                 deletedMenuIds: { ...stored?.deletedMenuIds, ...patch.deletedMenuIds },
-                touchedMenuIds: { ...stored?.touchedMenuIds, ...patch.touchedMenuIds }
+                touchedMenuIds
             });
 
             if (!entryResult.isOk()) {

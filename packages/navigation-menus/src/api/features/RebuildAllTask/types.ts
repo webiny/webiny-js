@@ -2,6 +2,8 @@ export type RebuildAllPhase = "groups" | "sweep" | "delete";
 
 export interface RebuildAllOrphanBuild {
     menuId: string;
+    /** The gone group; the delete phase removes the build only while it still belongs to it. */
+    groupId: string;
     slug: string;
     language?: string;
 }
