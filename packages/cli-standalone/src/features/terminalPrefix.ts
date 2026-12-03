@@ -76,6 +76,12 @@ export interface ICreatePrefixerOptions {
 
     /** Called when the stream reports that it finished starting. Fires again on later rebuilds. */
     onReady?: () => void;
+
+    /**
+     * Called when a watch-mode server exits with an error and Node's `--watch` waits for a file change
+     * before starting it again. The process stays alive, so this is the only sign the server is down.
+     */
+    onFailed?: () => void;
 }
 
 /**

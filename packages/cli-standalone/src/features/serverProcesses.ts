@@ -1,20 +1,25 @@
 import { Transform } from "node:stream";
 import { type ICreatePrefixerOptions, LINE_BREAK, MAX_LINE_LENGTH } from "./terminalPrefix.js";
 
-// Node's built-in `--watch` prints control chatter we don't surface verbatim.
-const WATCH_NOISE =
-    /^(Restarting|Completed running|Failed running)\b|Waiting for file changes before restarting/;
+/*
+ * Node's built-in `--watch` prints this when the server exits with an error. The `--watch` process
+ * itself keeps running, waiting for a file change, so this line is the only sign the server is down.
+ */
+const WATCH_FAILED = /^Failed running\b/;
+// The rest of Node's `--watch` control chatter, which we don't surface verbatim.
+const WATCH_NOISE = /^(Restarting|Completed running)\b|Waiting for file changes before restarting/;
 const LISTENING = /listening on (\S+)/i;
 
 /**
  * Line-oriented Transform for a watch-mode server stream: drop Node `--watch` control chatter, turn
- * the runner's "listening on <url>" into a clean first-time/reload line, and prefix everything else
- * with `<prefix>: `. Real logs + error stacks pass through, just prefixed. Applied per stream — the
- * `started` flag lives on the stdout instance (which carries the "listening" line); the stderr
- * instance just drops noise + prefixes.
+ * the runner's "listening on <url>" into a clean first-time/reload line, turn Node's "Failed running"
+ * into a line saying the server stopped, and prefix everything else with `<prefix>: `. Real logs +
+ * error stacks pass through, just prefixed. Applied per stream — the `started` flag lives on the
+ * stdout instance (which carries the "listening" line); the stderr instance just drops noise +
+ * prefixes.
  */
 export function createWatchServerPrefixer(prefix: string, options: ICreatePrefixerOptions = {}) {
-    const { onUrl, onReady } = options;
+    const { onUrl, onReady, onFailed } = options;
     let started = false;
     let buffer = "";
 
@@ -30,6 +35,14 @@ export function createWatchServerPrefixer(prefix: string, options: ICreatePrefix
             }
 
             for (const line of lines) {
+                if (WATCH_FAILED.test(line)) {
+                    onFailed?.();
+                    this.push(
+                        `${prefix}: ✖ stopped. Fix the error above and save a file to restart it.\n`
+                    );
+                    continue;
+                }
+
                 if (!line.trim() || WATCH_NOISE.test(line)) {
                     continue;
                 }

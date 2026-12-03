@@ -262,12 +262,18 @@ export class StandaloneWatchCommand implements CliCommandFactory.Interface<IStan
                 for (const serverProcess of serverProcesses) {
                     const name = serverProcess.name;
                     const prefix = chalk.hex(colorForString(name))(name);
+                    // A server that fails to start stays down under Node's `--watch` without its
+                    // process exiting, so it never reaches the exit handler below. Stop holding output
+                    // back as soon as it reports the failure, or its error stays in the buffer until
+                    // the startup timeout.
+                    const onFailed = () => startup.abandon();
                     const signals = summary
                         ? {
                               onUrl: (url: string) => summary.reportUrl(name, url),
-                              onReady: () => summary.reportReady(name)
+                              onReady: () => summary.reportReady(name),
+                              onFailed
                           }
-                        : {};
+                        : { onFailed };
 
                     serverProcess.pipeStdout(stdout => {
                         stdout
@@ -276,7 +282,7 @@ export class StandaloneWatchCommand implements CliCommandFactory.Interface<IStan
                     });
                     serverProcess.pipeStderr(stderr => {
                         stderr
-                            .pipe(createWatchServerPrefixer(prefix))
+                            .pipe(createWatchServerPrefixer(prefix, { onFailed }))
                             .pipe(gate.sink(name, "stderr"));
                     });
                 }
