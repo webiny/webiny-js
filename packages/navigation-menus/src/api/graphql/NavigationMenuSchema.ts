@@ -31,16 +31,8 @@ interface ICreateMenuArgs {
     input: CreateMenuUseCase.Input;
 }
 
-interface IUpdateMenuInput {
-    menuId: string;
-    token: MenuEditToken;
-    title?: string;
-    tree?: UpdateMenuUseCase.Input["tree"];
-    settings?: Record<string, unknown>;
-}
-
 interface IUpdateMenuArgs {
-    input: IUpdateMenuInput;
+    input: UpdateMenuUseCase.Input;
 }
 
 interface IPublishMenuArgs {

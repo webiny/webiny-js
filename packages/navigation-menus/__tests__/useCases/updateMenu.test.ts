@@ -143,6 +143,28 @@ describe("UpdateMenuUseCase", () => {
         expect(second.value!.token).toEqual(await tokenOf(container, menu.menuId));
     });
 
+    it("clears the menu settings for settings null and rejects an empty update", async () => {
+        const { container, menu } = await setup();
+        const update = container.resolve(UpdateMenuUseCase);
+        const set = await update.execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId),
+            settings: { a: 1 }
+        });
+        expect(set.value!.menu.settings).toEqual({ a: 1 });
+
+        const cleared = await update.execute({
+            menuId: menu.menuId,
+            token: set.value!.token,
+            settings: null
+        });
+        expect(cleared.isOk()).toBe(true);
+        expect(cleared.value!.menu.settings).toEqual({});
+
+        const empty = await update.execute({ menuId: menu.menuId, token: cleared.value!.token });
+        expect(empty.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+    });
+
     it("rejects the same token a second time as an editor change", async () => {
         const { container, menu } = await setup();
         const token = await tokenOf(container, menu.menuId);
