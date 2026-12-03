@@ -23,6 +23,17 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 
 - Plan 1 (Foundation): implemented and reviewed on 2026-12-03, commits `daa969f3ff`..`c086a0c743` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** run `createMenu`, `getListMenus` and `publishMenu` tests with `yarn test:os` where OpenSearch is available.
 - Plan 2 (Settings and URLs): implemented on 2026-12-03, commits `d87e57b8fa`..`efc691d67e` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. The placeholder list and the preview endpoint moved to plan 5: they need a model and an entry.
+- Plan 3 (Build and website API): implemented on 2026-12-03, commits `0cf121b760`..`bd7cde21e6` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** the OpenSearch and SQL runs of the watch-id queries (`<field>_in`) were not done; Task 8's OpenSearch attempt failed in setup, likely because no local backend was running.
+
+## Notes carried from plan 3 into later plans
+
+- Plans 4 and 5: node types call `NavigationMenuWatchTrigger` (`api-core`, optional dependency) from their own event handlers, set `linkless` where nodes never link, and implement `fingerprint` where they depend on runtime data (CMS models).
+- Plan 6: sync writes publish with `origin: "system"`, which does not trigger a build. The build task gains the sync steps of spec 5.11 step 3. The request and owner records gain `syncRequestedAt`, `syncSuggestedAt` and `syncHandledAt` through `update` patches. Detach, clone and mode switches call `TriggerGroupBuild`. Detach triggers both groups: the old group's pass deletes the detached copy's build under the old slug.
+- Plan 6: enforce one language per group. Two published menus with the same language in one group share a build key today, and the later one wins.
+- Plan 6: the sync state holds only `systemWatchIds` until then; plan 6 adds its fields.
+- Plan 7: build status (`building`, `outdated`, per-language `builtAt` and `error`), `nodeIssues`, `codeChanges` and `slugConflict` drive the admin. A group stuck in `slugConflict` is resolved by the editor changing the slug, which triggers a build.
+- Build task behaviour for reference: it retries storage failures by returning `continue` (bounded by `maxIterations` 50) and uses the `released` flag after the owner is released. `isOwnerAlive` is the single liveness rule.
+- Open: run the watch-id queries on OpenSearch and SQL.
 
 ## Notes carried from plan 1 into later plans
 

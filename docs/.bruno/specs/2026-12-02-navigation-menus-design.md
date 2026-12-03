@@ -101,7 +101,7 @@ Revisioned content is kept apart from system state: published revisions are lock
 - `clonedSourceHash` (text, optional) — content hash of the tree of the root revision cloned from; set once
 - `adoptRequestedAt` (datetime, optional) — set at clone and on a switch to a publishing mode
 
-`NavigationMenuSyncState` — one record per menu, no revisions. Written by the build task only (created on first sight, deleted when its menu no longer exists). No `groupId`: the group always comes from `NavigationMenuSettings`:
+`NavigationMenuSyncState` — one record per menu, no revisions. Written by the build task only (created on first sight, deleted when its menu no longer exists). No `groupId`: the group always comes from `NavigationMenuSettings`. Until plan 6 the record holds only `menuId` and `systemWatchIds`; plan 6 adds the other fields:
 - `menuId`
 - `lastSyncedSourceHash` (text, optional) — content hash of the tree of the source's published revision last synced from; updated even when sync changed nothing; initialised from `clonedSourceHash`
 - `pendingStamp` (text, optional) — `systemStamp` of the task's last completed write into this copy in a publishing mode
@@ -111,10 +111,11 @@ Revisioned content is kept apart from system state: published revisions are lock
 
 Publish is **pending** for a copy when the latest revision's `systemStamp` equals `pendingStamp` or `nextStamp`, and the published revision's `systemStamp` does not (or nothing is published). Any publish of that revision settles it without a write.
 
-`NavigationMenuBuild` — one record per published menu, no revisions. Written only by the build task:
+`NavigationMenuBuild` — one record per (slug, language) pair, no revisions. Written only by the build task. Its id is derived from the pair (`b-` plus the first 32 hex characters of the SHA-256 of `slug`, a newline and the language), so the website read and the slug-conflict check are one get:
 - `menuId`, `groupId`, `slug`, `language` — `slug` copied from `NavigationMenuGroup` at build time
 - `fingerprint` — per-part hashes (one per node type, the node fields, the settings schema, each node-type contribution such as a CMS model) of the registered node types, node fields, settings schema, and whatever node types add to it (CMS adds a hash of the models its nodes use), as used by this build (deploy detection, 5.11)
 - `resolvedTree` (text, `.compress()`) — the ready-to-render JSON returned to the website
+- `nodeIssues` (text, `.compress()`) — JSON map node id → list of issues found by the build (`urlNotBuilt`, `notLive`, `unknownType`, `queryInvalid`, `generatedUrlNotBuilt`); the admin reads it
 - `builtAt`
 
 `NavigationSettings` — singleton private model (`.singleEntry()`, `$publishing:false`), one per tenant, like webhook settings:
@@ -179,6 +180,8 @@ A node type provides — API:
 - A query that can no longer run at build time (e.g. a filtered field was removed from the model) yields no generated nodes; the list node is flagged "query no longer valid" and the rest of the menu builds. The flag carries a reason code and the field: `fieldRemoved`, `fieldTypeChanged` or `operatorNotAllowed`. A removed model is not this state: the node is not live ("broken").
 - `languageAware` — whether `mapToLanguage` can find a different target per language. For types that are not (CMS), a titleless node in a copy is flagged `needsTranslation`, because its fallback title stays in the source language.
 - `mapToLanguage(nodes, language)` → `{ nodeId, data | null }[]`: per node the equivalent `data` in `language`, or `null` for none. Types without a language concept return data unchanged.
+- `linkless` *(optional)* — the type never has a URL (core `group`). Such a node never gets `urlNotBuilt` and is removed when it has no children
+- `fingerprint` *(optional)* — a hash of runtime data the type depends on (CMS: the models its nodes use), stored with every build (5.11, Deploys)
 - `watchIds(node)` → ids to watch, namespaced by type (`wbPage:<entryId>`, `cms:entry:<entryId>`, `cms:model:<modelId>`)
 - `events` and `idsForEvent(event)` → which domain events affect menus, and the watch ids each event touches
 
@@ -352,7 +355,7 @@ node override  →  menu settings  →  language settings  →  global settings
 
 ### 5.10 Website API
 
-- Read GraphQL query, e.g. `getNavigationMenu(slug, language?)`, returning `NavigationMenuBuild.resolvedTree` (one read). Access like Website Builder's website reads: SDK API key with `navigationMenus.menu` read permission. Without `language` it returns the menu with that slug and no language; no fallback.
+- Read GraphQL query, e.g. `getNavigationMenu(slug, language?)`, returning `NavigationMenuBuild.resolvedTree` (one read). GraphQL cannot select a tree of unknown depth, so the query returns a flat node list with `parentId`, and the SDK nests it. `extensionFields` carries the node-field values. Access like Website Builder's website reads: SDK API key with `navigationMenus.menu` read permission. Without `language` it returns the menu with that slug and no language; no fallback.
 - SDK method in `@webiny/sdk` / `website-builder-sdk`, e.g. `sdk.navigationMenus.get({ slug, language })`.
 - Response:
 
@@ -388,7 +391,7 @@ Builds run in a background task per **menu group**, because tens of languages wi
 Triggers (all go through the trigger below; each names the group(s) to build):
 - menu published, unpublished or deleted (not task-originated publishes)
 - node type events (5.5), for every menu whose `editorWatchIds` or `systemWatchIds` contains a touched id
-- `NavigationSettings` saved: a "rebuild all" dispatcher task, coordinated like a group under the reserved key `__all__` (same request/owner records), pages through all `NavigationMenuGroup` records and runs the group trigger for each, then pages through `NavigationMenuBuild` records and deletes builds whose group record no longer exists (cleans up after a root delete whose task never ran). A rerun restarts from the first page; a crash mid-way is retried by the next settings save or by "Rebuild all" in the settings screen (best effort, like everything else here). No storage calls in a loop inside the request.
+- `NavigationSettings` saved: a "rebuild all" dispatcher task, coordinated like a group under the reserved key `all-menus` (same request/owner records; `__all__` is not a valid entry id), runs in phases `groups`, `sweep` and `delete`: it pages through all `NavigationMenuGroup` records and runs the group trigger for each, then pages through `NavigationMenuBuild` records and finds builds whose group record no longer exists, then deletes them (cleans up after a root delete whose task never ran). A rerun restarts from the first page; a crash mid-way is retried by the next settings save or by "Rebuild all" in the settings screen (best effort, like everything else here). No storage calls in a loop inside the request.
 - manual "Rebuild" and "Sync now" (forced sync), revision delete on a copy, "Restore from source"
 - Detach (both groups); slug change while unlocked
 - editor save of a `publishWhenTranslated` copy with a pending publish and no flags left
@@ -401,16 +404,21 @@ Group coordination, split by writer:
 `NavigationMenuGroupRequest` — written by triggers only:
 - `requestId` (text) — fresh random value on every trigger
 - `deletedMenuIds` (JSON map menu id → deletedAt) — menus deleted in this group; the task removes their sync state and builds and records them in `deletionsHandledAt` on the owner record
+- `touchedMenuIds` (JSON map menu id → time) — menus a trigger named, so the task builds them even when a list query lags
 - `syncRequestedAt` (JSON map copy id → timestamp)
 - `syncSuggestedAt` (JSON map copy id → timestamp) — `manual` copies where a sync is recommended (a revision was deleted); cleared from view once `syncHandledAt` is newer
 
 `NavigationMenuGroupOwner` — written by a trigger only when taking ownership, otherwise by the owning task and by Stop:
 - `ownerToken`, `buildTaskId`, `heartbeatAt`
+- `slugConflict` (boolean) — set when the slug check finds the slug built by another group; build status shows it, and the editor resolves it by changing the slug
 - `everBuilt` (boolean) — set when the task writes the group's first build; locks the group slug (5.3)
+- `handledRequestId` (text) — the `requestId` the task last handled
 - `syncHandledAt` (JSON map copy id → timestamp). A "Sync now" is pending while requested is newer than handled.
 - `deletionsHandledAt` (JSON map menu id → deletedAt handled)
 
-Owner is **alive** when `ownerToken` is set, `heartbeatAt` is within the staleness timeout, and `buildTaskId` is empty (being triggered) or resolves to a pending or running task (`GetTaskUseCase`, exported at `webiny/api/tasks`; `navigation-menus` depends on `@webiny/background-tasks` like `webhooks`). A missing task (`TaskNotFoundError` — export needed, today only in `packages/background-tasks/src/api/index.ts`), or a failed, aborted or finished one, is dead.
+Owner and request records change through `update(groupKey, patch)`: only the given fields change. Owner `update` takes an optional `expectedOwnerToken` and applies the patch only when the stored token equals it. Both stay whole-entry read-merge-write in storage, so two racing writers can lose one patch; the next trigger or pass repairs it.
+
+Owner is **alive** when `ownerToken` is set, `heartbeatAt` is within the staleness timeout, and `buildTaskId` is empty (being triggered) or resolves to a pending or running task. `BuildTaskStatus` wraps `GetTaskUseCase`: a missing task is inactive, a pending or running one is active, and a read error counts as active (never start a second task on a read error). A failed, aborted or finished task is dead. `isOwnerAlive` is the single rule used by the trigger and by build status.
 
 Trigger (request):
 1. Write a fresh `requestId` (and `syncRequestedAt[copy] = now` for "Sync now").
@@ -418,7 +426,7 @@ Trigger (request):
 3. Take ownership: write `ownerToken` + `heartbeatAt = now` + empty `buildTaskId`; trigger the task with the token as input (task id known only after triggering, `BackgroundTaskService.ts`); re-read and write `buildTaskId` only if the token is still ours. If triggering fails, clear the token.
 
 Task:
-1. Read the owner record; not our token → stop without writing. Write `heartbeatAt`. Remember `requestId`.
+1. Read the owner record; not our token → stop without writing. Write `heartbeatAt`. Remember `requestId`. The task returns `continue` with its progress when the runtime is close to its timeout, and on a storage failure (the runner retries, bounded by `maxIterations` 50); after the owner was released, the `released` flag makes the next iteration skip the steps and only re-run the post-release check.
 2. Load effective settings once (global, languages); per menu add menu settings; per node add overrides.
 3. For every menu in the group:
    - create missing sync state; handle pending adopt requests
@@ -427,9 +435,10 @@ Task:
    - publish copies per mode when a publish is pending
    - from the published revision: `resolve` (one call per node type per menu), `expand` (one call per node type per menu), apply the URL rule, write `NavigationMenuBuild`
    - update `systemWatchIds` (including generated nodes' watch ids)
+   - `slugConflict` is checked every pass, before the build record is written (the deletion cleanup still runs during a conflict)
    - before each write: re-read the owner record, stop if not owner; after each menu: `heartbeatAt`
    - a menu whose build fails (a node type throws, a write fails) keeps its previous `NavigationMenuBuild`; the failure is recorded per menu on the owner record (`buildErrors`: menu id → message, cleared on the next successful build of that menu) and the task continues with the next menu. The admin shows build status per language.
-4. Delete builds of this group's menus that are no longer published, and the sync state and build of every pending entry in `deletedMenuIds`. A build whose menu now belongs to another group (Detach) is left alone; that group's task rewrites it.
+4. Delete builds whose build key no longer matches a published menu of this group, and the sync state and build of every pending entry in `deletedMenuIds`. Cleanup is by build key, so a renamed slug or a detached copy leaves no stale build.
 5. Finish, ownership-checked: if `requestId` changed, go back to step 2. Otherwise clear `ownerToken`, `buildTaskId`.
 6. Re-read the request record: if `requestId` changed and nobody owns the group, self-retrigger. Remaining window accepted.
 
