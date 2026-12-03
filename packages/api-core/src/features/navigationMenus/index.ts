@@ -10,6 +10,7 @@ export type {
     NavigationNodeDataIssue,
     NavigationNodeLanguageMapping
 } from "./NodeType/types.js";
+export { NavigationMenuWatchTrigger } from "./WatchTrigger/abstractions.js";
 export { isSafeMenuUrl } from "./isSafeMenuUrl.js";
 export { NavigationSettingsField } from "./SettingsField/abstractions.js";
 export type {
