@@ -4,6 +4,7 @@ import { ReactComponent as RightPanelIcon } from "@webiny/icons/right_panel_open
 import { cn } from "~/utils.js";
 import { makeDecoratable } from "~/utils.js";
 import { IconButton } from "~/Button/index.js";
+import { Separator } from "~/Separator/index.js";
 
 interface SidePanelRailProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onClick"> {
     /** The collapsed panel's name, written down the rail. */
@@ -21,8 +22,8 @@ interface SidePanelRailProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
 }
 
 /**
- * A collapsed side panel: a 45px strip with a button that opens the panel and the panel's label
- * written down the strip. The whole strip opens the panel; the button is there for the keyboard.
+ * A collapsed side panel: a 45px strip with a button that opens the panel, a rule, and the panel's
+ * label written down the strip. The whole strip opens the panel; the button is there for the keyboard.
  *
  * The button is centred 28px from the top, where `SidePanel` and the editors' panel headers have
  * their collapse button, so the button does not jump when the panel is toggled. The host finds it
@@ -63,6 +64,9 @@ const SidePanelRailBase = ({
                     title={expandLabel ?? `Open ${label}`}
                     data-role={"side-panel-rail-expand"}
                 />
+            </div>
+            <div className={"self-stretch px-sm"}>
+                <Separator />
             </div>
             <span
                 className={"text-sm font-semibold text-neutral-strong [writing-mode:vertical-rl]"}
