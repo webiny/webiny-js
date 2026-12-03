@@ -62,6 +62,21 @@ describe("navigationMenus SDK", () => {
         expect(calls[0].variables).toEqual({ slug: "main", language: "en" });
     });
 
+    it("ignores a node whose id was already seen", async () => {
+        const repeated = { ...node("a", "b"), title: "second" };
+        const { sdk } = createSdk(respond([node("a", null), node("b", null), repeated]));
+
+        const result = await sdk.navigationMenus.get({ slug: "main", language: "en" });
+
+        expect(result.isOk()).toBe(true);
+        const menu = result.value!;
+        expect(menu.nodes.map(n => [n.id, n.title])).toEqual([
+            ["a", "a"],
+            ["b", "b"]
+        ]);
+        expect(menu.nodes[1].children).toEqual([]);
+    });
+
     it("selects extensions only when extensionFields is given", async () => {
         const withFields = createSdk(respond([]));
         await withFields.sdk.navigationMenus.get({ slug: "main", extensionFields: ["icon"] });
