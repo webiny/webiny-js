@@ -7,6 +7,7 @@ import {
 class ExternalNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "external";
     public readonly label = "External link";
+    public readonly group = "Basic";
     public readonly languageAware = true;
     public readonly expands = false;
     public readonly dataSchema = z

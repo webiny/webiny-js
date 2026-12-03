@@ -168,6 +168,7 @@ export const LIST_NODE_TYPES = /* GraphQL */ `
                 data {
                     type
                     label
+                    group
                     languageAware
                     expands
                     overridableSettings {
@@ -175,6 +176,17 @@ export const LIST_NODE_TYPES = /* GraphQL */ `
                         settingKey
                     }
                 }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const DESCRIBE_NODE_TYPE = /* GraphQL */ `
+    query DescribeNodeType($type: String!, $input: JSON) {
+        navigationMenus {
+            describeNodeType(type: $type, input: $input) {
+                data
                 ${ERROR_FIELDS}
             }
         }

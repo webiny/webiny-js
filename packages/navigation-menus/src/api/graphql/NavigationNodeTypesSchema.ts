@@ -5,7 +5,15 @@ import { ErrorResponse } from "@webiny/api-graphql";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import {
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError
+} from "~/api/domain/errors.js";
+
+interface DescribeNodeTypeArgs {
+    type: string;
+    input?: Record<string, unknown> | null;
+}
 
 class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("navigationMenus/NavigationNodeTypesSchema");
@@ -17,6 +25,7 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
             type NavigationNodeTypeInfo {
                 type: String!
                 label: String!
+                group: String
                 languageAware: Boolean!
                 expands: Boolean!
                 overridableSettings: [NavigationOverridableSetting!]!
@@ -37,8 +46,14 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationNodeTypeDescriptionResponse {
+                data: JSON
+                error: NavigationMenuError
+            }
+
             extend type NavigationMenusQuery {
                 listNodeTypes: NavigationNodeTypeListResponse!
+                describeNodeType(type: String!, input: JSON): NavigationNodeTypeDescriptionResponse!
                 listNodeFields: NavigationNodeFieldListResponse!
             }
         `);
@@ -58,11 +73,32 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                         nodeTypes.list().map(nodeType => ({
                             type: nodeType.type,
                             label: nodeType.label,
+                            group: nodeType.group ?? null,
                             languageAware: nodeType.languageAware,
                             expands: nodeType.expands,
                             overridableSettings: nodeType.overridableSettings ?? []
                         }))
                     );
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "NavigationMenusQuery.describeNodeType",
+            dependencies: [NodeTypeRegistry, NavigationMenuPermissions],
+            resolver: (
+                nodeTypes: NodeTypeRegistry.Interface,
+                permissions: NavigationMenuPermissions.Interface
+            ) => {
+                return async ({ args }: { args: DescribeNodeTypeArgs }) => {
+                    if (!(await permissions.canRead("menu"))) {
+                        return new ErrorResponse(new NavigationMenuNotAuthorizedError());
+                    }
+                    const nodeType = nodeTypes.get(args.type);
+                    if (!nodeType?.describe) {
+                        return new ErrorResponse(new NavigationMenuNotFoundError(args.type));
+                    }
+                    return new Response(await nodeType.describe(args.input ?? {}));
                 };
             }
         });
