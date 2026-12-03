@@ -130,7 +130,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         let requestId = input.requestId;
         let doneMenuIds = [...(input.doneMenuIds ?? [])];
 
-        for (;;) {
+        while (input.released !== true) {
             // 1. Owner and request. The heartbeat update checks the token in the same read.
             const requestResult = await this.requests.get(groupKey);
             if (requestResult.isFail()) {
@@ -139,7 +139,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     groupKey,
                     ownerToken,
                     requestId,
-                    doneMenuIds
+                    doneMenuIds,
+                    released: false
                 });
             }
             const request = requestResult.value;
@@ -155,7 +156,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     groupKey,
                     ownerToken,
                     requestId,
-                    doneMenuIds
+                    doneMenuIds,
+                    released: false
                 });
             }
             if (!ownerResult.value) {
@@ -181,7 +183,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     groupKey,
                     ownerToken,
                     requestId,
-                    doneMenuIds
+                    doneMenuIds,
+                    released: false
                 });
             }
             if (pass.status === "released") {
@@ -192,7 +195,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     groupKey,
                     ownerToken,
                     requestId,
-                    doneMenuIds
+                    doneMenuIds,
+                    released: false
                 });
             }
 
@@ -204,7 +208,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     groupKey,
                     ownerToken,
                     requestId,
-                    doneMenuIds
+                    doneMenuIds,
+                    released: false
                 });
             }
             if (latestResult.value?.requestId !== requestId) {
@@ -214,7 +219,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                         groupKey,
                         ownerToken,
                         requestId,
-                        doneMenuIds
+                        doneMenuIds,
+                        released: false
                     });
                 }
                 continue;
@@ -231,54 +237,57 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                     groupKey,
                     ownerToken,
                     requestId,
-                    doneMenuIds
+                    doneMenuIds,
+                    released: false
                 });
             }
             if (!releasedResult.value) {
                 return controller.response.done();
             }
+            break;
+        }
 
-            // A request stored between the last check and the release found a live owner and
-            // started no task: start one for it.
-            const afterResult = await this.requests.get(groupKey);
-            if (afterResult.isFail()) {
-                // A read or write failed: the next iteration retries with the same progress.
+        // After the release. A request stored between the last check and the release found a
+        // live owner and started no task: start one for it. A failure here continues with
+        // `released: true`, so the next iteration repeats only this check.
+        const afterResult = await this.requests.get(groupKey);
+        if (afterResult.isFail()) {
+            return controller.response.continue({
+                groupKey,
+                ownerToken,
+                requestId,
+                doneMenuIds,
+                released: true
+            });
+        }
+        if (afterResult.value?.requestId !== requestId) {
+            const ownerAfterResult = await this.owners.get(groupKey);
+            if (ownerAfterResult.isFail()) {
                 return controller.response.continue({
                     groupKey,
                     ownerToken,
                     requestId,
-                    doneMenuIds
+                    doneMenuIds,
+                    released: true
                 });
             }
-            if (afterResult.value?.requestId !== requestId) {
-                const ownerAfterResult = await this.owners.get(groupKey);
-                if (ownerAfterResult.isFail()) {
-                    // A read or write failed: the next iteration retries with the same progress.
+            if (!ownerAfterResult.value?.ownerToken) {
+                const triggered = await this.triggerGroupBuild.execute({
+                    groupKeys: [groupKey]
+                });
+                if (triggered.isFail()) {
                     return controller.response.continue({
                         groupKey,
                         ownerToken,
                         requestId,
-                        doneMenuIds
+                        doneMenuIds,
+                        released: true
                     });
-                }
-                if (!ownerAfterResult.value?.ownerToken) {
-                    const triggered = await this.triggerGroupBuild.execute({
-                        groupKeys: [groupKey]
-                    });
-                    if (triggered.isFail()) {
-                        // A read or write failed: the next iteration retries with the same progress.
-                        return controller.response.continue({
-                            groupKey,
-                            ownerToken,
-                            requestId,
-                            doneMenuIds
-                        });
-                    }
                 }
             }
-
-            return controller.response.done();
         }
+
+        return controller.response.done();
     }
 
     /** Steps 2 to 6 of one pass. */
