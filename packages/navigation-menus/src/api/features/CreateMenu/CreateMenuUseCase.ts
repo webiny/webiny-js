@@ -15,7 +15,8 @@ import {
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
+import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -30,7 +31,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
     async execute(
         input: UseCaseAbstraction.Input
-    ): Promise<Result<NavigationMenu, UseCaseAbstraction.Error>> {
+    ): Promise<Result<NavigationMenuWriteResult, UseCaseAbstraction.Error>> {
         if (!(await this.permissions.canCreate("menu"))) {
             return Result.fail(new NavigationMenuNotAuthorizedError());
         }
@@ -87,7 +88,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             new NavigationMenuAfterCreateEvent({ menu, group: groupResult.value })
         );
 
-        return Result.ok(menu);
+        return Result.ok({ menu, token: createMenuEditToken(menu, null) });
     }
 }
 
