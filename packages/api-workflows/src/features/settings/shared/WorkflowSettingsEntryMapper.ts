@@ -1,5 +1,9 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type { WorkflowExclusion, WorkflowSettings } from "~/domain/settings/types.js";
+import type {
+    WorkflowExclusion,
+    WorkflowPublishingOverride,
+    WorkflowSettings
+} from "~/domain/settings/types.js";
 import { toIsoString } from "~/features/shared/toIsoString.js";
 
 export interface WorkflowSettingsEntryExclusion {
@@ -8,8 +12,15 @@ export interface WorkflowSettingsEntryExclusion {
     endsOn: string | Date | null;
 }
 
+export interface WorkflowSettingsEntryPublishingOverride {
+    userId: string;
+    app: string;
+    targets: string[] | null;
+}
+
 export interface WorkflowSettingsEntryValues {
     exclusions: WorkflowSettingsEntryExclusion[] | null;
+    publishingOverrides?: WorkflowSettingsEntryPublishingOverride[] | null;
 }
 
 export class WorkflowSettingsEntryMapper {
@@ -19,6 +30,11 @@ export class WorkflowSettingsEntryMapper {
                 userId: exclusion.userId,
                 reason: exclusion.reason ?? null,
                 endsOn: exclusion.endsOn ?? null
+            })),
+            publishingOverrides: settings.publishingOverrides.map(override => ({
+                userId: override.userId,
+                app: override.app,
+                targets: override.targets
             }))
         };
     }
@@ -27,6 +43,13 @@ export class WorkflowSettingsEntryMapper {
         return {
             exclusions: (entry.values.exclusions ?? []).map(exclusion =>
                 WorkflowSettingsEntryMapper.exclusionFromEntry(exclusion)
+            ),
+            publishingOverrides: (entry.values.publishingOverrides ?? []).map(
+                (override): WorkflowPublishingOverride => ({
+                    userId: override.userId,
+                    app: override.app,
+                    targets: override.targets ?? []
+                })
             )
         };
     }

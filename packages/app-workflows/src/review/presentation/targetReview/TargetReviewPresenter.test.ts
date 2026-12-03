@@ -12,6 +12,8 @@ import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import type { ITeam } from "@webiny/app-admin/domain/Identity.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
+import { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
+import { createFakePublishingOverridesRepository } from "~/review/testing/FakePublishingOverridesRepository.js";
 import { StepState } from "~/review/domain/StepState.js";
 import type { StepStateValue } from "~/review/domain/StepState.js";
 import { createActor } from "~/review/testing/createActor.js";
@@ -82,6 +84,10 @@ const createSetup = (teams: ITeam[] = []) => {
     container.registerInstance(GetTargetReviewUseCase, getTargetReview);
     container.registerInstance(EventPublisher, publisher);
     container.registerInstance(ReviewActivity, activity);
+    container.registerInstance(
+        PublishingOverridesRepository,
+        createFakePublishingOverridesRepository()
+    );
     container.registerInstance(IdentityContext, createIdentityContext(teams));
     TargetReviewPresenterFeature.register(container);
     const { presenter } = TargetReviewPresenterFeature.resolve(container);

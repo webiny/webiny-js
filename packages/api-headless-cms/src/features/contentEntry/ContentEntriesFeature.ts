@@ -33,6 +33,7 @@ import { CreateSingletonEntryRevisionFromFeature } from "./CreateSingletonEntryR
 import { PublishSingletonEntryFeature } from "./PublishSingletonEntry/feature.js";
 import { UnpublishSingletonEntryFeature } from "./UnpublishSingletonEntry/feature.js";
 import { DeleteSingletonEntryRevisionFeature } from "./DeleteSingletonEntryRevision/feature.js";
+import { ListUsersWhoCanReadEntriesFeature } from "./ListUsersWhoCanReadEntries/feature.js";
 import { UpdateSingletonEntryFeature } from "./UpdateSingletonEntry/feature.js";
 import { ContentEntryTraverserFeature } from "./ContentEntryTraverser/feature.js";
 import { UpdateRevisionDescriptionFeature } from "./UpdateRevisionDescription/feature.js";
@@ -60,6 +61,7 @@ export const ContentEntriesFeature = createFeature({
         GetEntryFeature.register(container);
         ListEntriesFeature.register(container);
         GetUniqueFieldValuesFeature.register(container);
+        ListUsersWhoCanReadEntriesFeature.register(container);
 
         // Provider features
         ContentEntryTraverserFeature.register(container);

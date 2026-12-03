@@ -10,7 +10,9 @@ export type { HigherOrderComponent, ProviderProps, ComposeProps } from "@webiny/
 // UI components
 export * from "./base/ui/Tags.js";
 export * from "./base/ui/Layout.js";
+export * from "./base/ui/AiChatsPanel.js";
 export * from "./base/ui/TenantSelector.js";
+export * from "./base/ui/TenantSwitcherManageItem.js";
 export * from "./base/ui/AssumedPermissionsSelector.js";
 export * from "./base/ui/DebuggerIndicator.js";
 export type { LayoutProps } from "./base/ui/Layout.js";
@@ -65,6 +67,11 @@ export type { ITool, IToolRegistry, IToolPipelineRunner } from "./features/tools
 
 export { Banners } from "./features/banners/abstractions.js";
 export { BannersFeature } from "./features/banners/feature.js";
+export { TenantSwitcherSource } from "./features/tenantSwitcher/index.js";
+export { TenantSwitcherFeature } from "./features/tenantSwitcher/index.js";
+export { ROOT_TENANT_ID } from "./features/tenancy/rootTenant.js";
+export { TenantSwitcherPresenter } from "./presentation/tenantSwitcher/index.js";
+export { TenantSwitcherPresenterFeature } from "./presentation/tenantSwitcher/index.js";
 export { Banner } from "./presentation/banners/components/Banner.js";
 export type { BannerProps } from "./presentation/banners/components/Banner.js";
 export { BannerBar } from "./presentation/banners/components/BannerBar.js";
@@ -131,6 +138,14 @@ export {
     AssistantPageContext,
     AssistantPageContextFeature
 } from "./features/assistantPageContext/index.js";
+export {
+    AssistantClientTools,
+    AssistantClientToolsFeature
+} from "./features/assistantClientTools/index.js";
+export {
+    AssistantComposerControls,
+    AssistantComposerControlsFeature
+} from "./features/assistantComposerControls/index.js";
 
 /*
  * AI chats: the saved assistant conversations and the side panel that lists them. Stored through the

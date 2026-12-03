@@ -26,6 +26,7 @@ class KeyValueStoreImpl implements ServiceAbstraction.Interface {
         options?: IKeyValueSetOptions
     ): Promise<Result<void, ServiceAbstraction.Error>> {
         return this.repository.set(key, value, this.scope(), {
+            expiresAt: options?.expiresAt,
             collection: options?.collection,
             condition: options?.condition
         });

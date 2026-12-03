@@ -119,7 +119,10 @@ describe("Workflow settings for editors (D133, R97)", () => {
             await saveForEditor.execute({ exclusions: [{ userId: "user-c", reason: "Leave" }] })
         );
 
-        expect(saved).toEqual({ exclusions: [{ userId: "user-c", reason: "Leave" }] });
+        expect(saved).toEqual({
+            exclusions: [{ userId: "user-c", reason: "Leave" }],
+            publishingOverrides: []
+        });
         const read = expectOk(
             await container.resolve(GetWorkflowSettingsUseCase).execute({ includeExpired: true })
         );

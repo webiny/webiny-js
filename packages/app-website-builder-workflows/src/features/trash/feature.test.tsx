@@ -32,6 +32,13 @@ vi.mock("~/Components/index.js", () => {
     };
 });
 
+vi.mock(
+    "@webiny/app-workflows/review/publishingOverrides/components/ForcePublishConfirmConfig.js",
+    () => {
+        return { ForcePublishConfirmConfig: () => null };
+    }
+);
+
 vi.mock("~/Components/ContentReviews/WbContentReviews.js", () => {
     return { WbContentReviews: () => null };
 });

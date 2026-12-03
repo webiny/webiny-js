@@ -152,7 +152,7 @@ describe("LogIn feature: tenant resolution", () => {
         expect(currentTenant()).toBe("acme");
         expect(storage.get("tenantId")).toBe("acme");
         // The tenancy provider reloads the app on this change.
-        expect(onChange).toHaveBeenCalledWith("acme");
+        expect(onChange).toHaveBeenCalledWith("acme", {});
     });
 
     it("asks the user to pick when they can access several tenants", async () => {

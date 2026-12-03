@@ -1,9 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { WorkflowSettingsValidationError } from "./errors.js";
-import type { WorkflowExclusion, WorkflowSettings } from "./types.js";
+import type { WorkflowExclusion, WorkflowPublishingOverride, WorkflowSettings } from "./types.js";
 
-const fail = (message: string, userId: string) => {
-    return Result.fail(new WorkflowSettingsValidationError(message, { userId }));
+const fail = (message: string, userId: string, app?: string) => {
+    return Result.fail(
+        new WorkflowSettingsValidationError(message, app ? { userId, app } : { userId })
+    );
 };
 
 /** One entry per user (D105); end dates are stored as UTC instants (D43, D110). */
@@ -41,6 +43,37 @@ export class WorkflowSettingsValidator {
             });
         }
 
-        return Result.ok({ exclusions });
+        const overrideKeys = new Set<string>();
+        const publishingOverrides: WorkflowPublishingOverride[] = [];
+
+        for (const override of settings.publishingOverrides) {
+            const userId = (override.userId ?? "").trim();
+            if (!userId) {
+                return fail("Every publishing override needs a user.", "");
+            }
+            const app = (override.app ?? "").trim();
+            if (!app) {
+                return fail("Every publishing override needs an app.", userId);
+            }
+            const targets = (override.targets ?? []).map(target => target.trim()).filter(Boolean);
+            if (targets.length === 0) {
+                return fail("Every publishing override needs at least one target.", userId, app);
+            }
+            if (targets.includes("*") && targets.length > 1) {
+                return fail("A wildcard cannot be combined with other targets.", userId, app);
+            }
+            const key = JSON.stringify([userId, app]);
+            if (overrideKeys.has(key)) {
+                return fail(
+                    "This user is already in the list for this app. Edit it instead.",
+                    userId,
+                    app
+                );
+            }
+            overrideKeys.add(key);
+            publishingOverrides.push({ userId, app, targets });
+        }
+
+        return Result.ok({ exclusions, publishingOverrides });
     }
 }

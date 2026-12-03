@@ -5,28 +5,13 @@ import knexLib, { type Knex } from "knex";
 import { vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { createRegisterBuildParamPlugin, createRegisterExtensionPlugin } from "@webiny/handler";
-import { BuildParam } from "@webiny/api-core/features/buildParams/abstractions.js";
+import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { createPgStorage } from "@webiny/api-storage-pg";
 import { HeadlessCmsPgExtension } from "@webiny/api-headless-cms-pg";
 import { AcoPgExtension } from "@webiny/api-aco-pg";
 import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
 import { diskFileStorage } from "./diskFileStorage.js";
-
-class SigningSecretBuildParam implements BuildParam.Interface {
-    key = "SelfHostedAuthSigningSecret";
-    value = "test-signing-secret";
-}
-
-const SigningSecret = BuildParam.createImplementation({
-    implementation: SigningSecretBuildParam,
-    dependencies: []
-});
-
-// Mirrors what `<SelfHostedAuth signingSecret>` generates into `extensions.ts`.
-export const signingSecret = createRegisterBuildParamPlugin(ctx => {
-    ctx.container.register(SigningSecret);
-});
+import { selfHostedAuth } from "./selfHostedAuth.js";
 
 // Mirror what `<HeadlessCmsPg />` and `<AcoPg />` generate into `extensions.ts`.
 export const headlessCmsPg = createRegisterExtensionPlugin(ctx => {
@@ -47,7 +32,7 @@ export interface GraphQLResult {
 const DDL = /^\s*(create|alter|drop|comment)\s/i;
 
 export interface CreatePgServerOptions {
-    /** The project's extensions. Default: the signing secret and the Postgres CMS and ACO modules. */
+    /** The project's extensions. Default: the Postgres CMS and ACO modules. */
     extensions?: unknown[];
     /**
      * Leave the timers faked after start, so a test fires the server's timers (the websocket
@@ -63,7 +48,7 @@ export interface CreatePgServerOptions {
  * DDL the server ran since it started (`ddlAfterStart`), and a `close` to shut everything down.
  */
 export const createPgServer = async (options: CreatePgServerOptions = {}) => {
-    const extensions = options.extensions ?? [signingSecret, headlessCmsPg, acoPg];
+    const extensions = options.extensions ?? [headlessCmsPg, acoPg];
 
     const db = await PGlite.create();
     const socketServer = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1" });
@@ -128,7 +113,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
     let server: Awaited<ReturnType<typeof createSqlApiHandler>>;
     try {
         server = await createSqlApiHandler({
-            extensions: () => [...diskFileStorage, ...extensions],
+            extensions: () => [...diskFileStorage, ...selfHostedAuth, ...extensions],
             storage: createPgStorage({ knex })
         });
     } catch (error) {

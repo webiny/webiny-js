@@ -17,15 +17,13 @@
     "Adrian Smijulj <adrian@webiny.com>"
   ],
   "dependencies": {
-    "@rsbuild/core": "^2.3.3",
+    "@rsbuild/core": "^2.3.5",
     "@rsbuild/plugin-react": "^2.1.1",
     "@rsbuild/plugin-sass": "^2.0.1",
-    "@rsbuild/plugin-svgr": "^2.0.5",
     "@rsbuild/plugin-type-check": "^1.6.1",
     "@rsdoctor/rspack-plugin": "^1.6.5",
-    "@rslib/core": "^1.0.7",
-    "@rspack/core": "^2.3.3",
-    "@swc/plugin-emotion": "^20.0.3",
+    "@rslib/core": "^1.1.0",
+    "@rspack/core": "^2.3.4",
     "@tailwindcss/postcss": "^4.3.5",
     "@webiny/stdlib": "^0.0.21",
     "chalk": "^6.0.1",
@@ -35,7 +33,7 @@
     "fs-extra": "^11.4.1",
     "load-json-file": "^7.0.1",
     "lodash": "^4.18.1",
-    "postcss-loader": "^8.2.1",
+    "postcss-loader": "^8.2.2",
     "raw-loader": "^4.0.2",
     "react-dom": "19.3.1",
     "react-refresh": "^0.19.0",
@@ -44,6 +42,7 @@
     "sass-loader": "^17.1.1",
     "strip-json-comments": "^5.1.0",
     "style-loader": "4.0.0",
+    "svgo": "^4.1.0",
     "ts-morph": "^28.0.0",
     "tsx": "4.23.15",
     "typescript": "^7.0.2",
@@ -60,7 +59,6 @@
         "!!raw-loader!"
       ],
       "dependencies": [
-        "@swc/plugin-emotion",
         "postcss-loader",
         "raw-loader",
         "react-refresh",

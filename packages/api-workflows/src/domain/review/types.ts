@@ -3,9 +3,16 @@ import type { WorkflowStep } from "~/domain/workflow/types.js";
 import type { AssignmentDecision, AssignmentSource } from "~/domain/assignment/types.js";
 import type { ReviewListState } from "./ReviewListState.js";
 
-export type ReviewState = "inProgress" | "approved" | "rejected" | "cancelled";
+export type ReviewState = "inProgress" | "approved" | "rejected" | "cancelled" | "overridden";
 
-export type StepState = "pending" | "awaiting" | "inReview" | "approved" | "rejected" | "failed";
+export type StepState =
+    | "pending"
+    | "awaiting"
+    | "inReview"
+    | "approved"
+    | "rejected"
+    | "failed"
+    | "overridden";
 
 export type ActorType = "user" | "ai" | "automation";
 
@@ -26,7 +33,7 @@ export interface ReviewStepAssignment {
 }
 
 /** How an earlier attempt of a step ended (D82). */
-export type StepRunOutcome = "approved" | "rejected" | "failed";
+export type StepRunOutcome = "approved" | "rejected" | "failed" | "overridden";
 
 /**
  * One earlier attempt of a step (D82, R139): the history `Review.restart` appends the failed
@@ -132,6 +139,13 @@ export interface ReviewData {
      * mapper reads both as `null`.
      */
     cancelledBy?: Actor | null;
+    /*
+     * Who force published the target while the review was not approved: set once by `override`,
+     * never changed after. Absent on a review that is not overridden; the mapper reads it as `null`.
+     */
+    overriddenBy?: Actor | null;
+    /** When the review was overridden (ISO datetime); absent or `null` like `overriddenBy`. */
+    overriddenOn?: string | null;
     createdOn: string;
     savedOn: string;
     /** Changes on every review event; list sort key (D119). */

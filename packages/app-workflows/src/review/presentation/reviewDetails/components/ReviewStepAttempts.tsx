@@ -13,7 +13,8 @@ const OUTCOME_VARIANTS: Record<AttemptOutcomeTone, TargetReviewTagVariant> = {
     failed: "destructive-light",
     approved: "success-light",
     rejected: getStepStateTag(StepState.Rejected).variant,
-    running: "accent-light"
+    running: "accent-light",
+    overridden: getStepStateTag(StepState.Overridden).variant
 };
 
 export interface ReviewStepAttemptsProps {

@@ -2,14 +2,14 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
 import type { ExclusionsSource } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 
 export interface FakeExclusionsSourceOptions {
     exclusions?: WorkflowExclusion[];
     // Default `Europe/Zagreb`.
     timeZone?: string;
     // The names the page knows; any other id is unknown and labelled with the id.
-    names?: ExclusionUserName[];
+    names?: SettingsUserName[];
 }
 
 export interface FakeExclusionsSource extends ExclusionsSource {
@@ -27,13 +27,13 @@ export const createFakeExclusionsSource = (
 ): FakeExclusionsSource => {
     const exclusions = options.exclusions ?? [];
     const timeZone = options.timeZone ?? "Europe/Zagreb";
-    const names = new Map<string, ExclusionUserName>();
+    const names = new Map<string, SettingsUserName>();
     const knownNames = options.names ?? [];
     for (const name of knownNames) {
         names.set(name.userId, name);
     }
 
-    const getUserName = (userId: string): ExclusionUserName => {
+    const getUserName = (userId: string): SettingsUserName => {
         const known = names.get(userId);
         if (known !== undefined) {
             return known;

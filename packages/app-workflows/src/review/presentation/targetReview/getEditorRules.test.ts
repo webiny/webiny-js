@@ -16,13 +16,16 @@ describe("getEditorRules", () => {
         const rules = getEditorRules({
             status: "loading",
             reviewKind: "none",
-            isUnpublished: false
+            isUnpublished: false,
+            canForcePublish: false
         });
         expect(rules).toEqual({
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: CHECKING,
-            moveDisabledReason: CHECKING
+            moveDisabledReason: CHECKING,
+            isForcePublish: false,
+            allowsScheduling: false
         });
     });
 
@@ -30,13 +33,16 @@ describe("getEditorRules", () => {
         const rules = getEditorRules({
             status: "failed",
             reviewKind: "none",
-            isUnpublished: false
+            isUnpublished: false,
+            canForcePublish: false
         });
         expect(rules).toEqual({
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: FAILED,
-            moveDisabledReason: FAILED
+            moveDisabledReason: FAILED,
+            isForcePublish: false,
+            allowsScheduling: false
         });
     });
 
@@ -44,33 +50,50 @@ describe("getEditorRules", () => {
         const rules = getEditorRules({
             status: "noWorkflow",
             reviewKind: "none",
-            isUnpublished: false
+            isUnpublished: false,
+            canForcePublish: false
         });
         expect(rules).toEqual({
             allowsEditing: true,
             allowsPublishing: true,
             publishDisabledReason: null,
-            moveDisabledReason: null
+            moveDisabledReason: null,
+            isForcePublish: false,
+            allowsScheduling: true
         });
     });
 
     it("allows editing but not publishing without a review", () => {
-        const rules = getEditorRules({ status: "none", reviewKind: "none", isUnpublished: false });
+        const rules = getEditorRules({
+            status: "none",
+            reviewKind: "none",
+            isUnpublished: false,
+            canForcePublish: false
+        });
         expect(rules).toEqual({
             allowsEditing: true,
             allowsPublishing: false,
             publishDisabledReason: NEEDS_REVIEW,
-            moveDisabledReason: null
+            moveDisabledReason: null,
+            isForcePublish: false,
+            allowsScheduling: false
         });
     });
 
     it("allows publishing an unpublished revision with no review (Q19, R226)", () => {
-        const rules = getEditorRules({ status: "none", reviewKind: "none", isUnpublished: true });
+        const rules = getEditorRules({
+            status: "none",
+            reviewKind: "none",
+            isUnpublished: true,
+            canForcePublish: false
+        });
         expect(rules).toEqual({
             allowsEditing: true,
             allowsPublishing: true,
             publishDisabledReason: null,
-            moveDisabledReason: null
+            moveDisabledReason: null,
+            isForcePublish: false,
+            allowsScheduling: true
         });
     });
 
@@ -78,18 +101,22 @@ describe("getEditorRules", () => {
         const inProgress = getEditorRules({
             status: "active",
             reviewKind: "inProgress",
-            isUnpublished: true
+            isUnpublished: true,
+            canForcePublish: false
         });
         expect(inProgress).toEqual({
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: IN_REVIEW,
-            moveDisabledReason: MOVE_BLOCKED_IN_REVIEW
+            moveDisabledReason: MOVE_BLOCKED_IN_REVIEW,
+            isForcePublish: false,
+            allowsScheduling: false
         });
         const rejected = getEditorRules({
             status: "active",
             reviewKind: "rejected",
-            isUnpublished: true
+            isUnpublished: true,
+            canForcePublish: false
         });
         expect(rejected.allowsPublishing).toBe(false);
     });
@@ -98,13 +125,16 @@ describe("getEditorRules", () => {
         const rules = getEditorRules({
             status: "active",
             reviewKind: "inProgress",
-            isUnpublished: false
+            isUnpublished: false,
+            canForcePublish: false
         });
         expect(rules).toEqual({
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: IN_REVIEW,
-            moveDisabledReason: MOVE_BLOCKED_IN_REVIEW
+            moveDisabledReason: MOVE_BLOCKED_IN_REVIEW,
+            isForcePublish: false,
+            allowsScheduling: false
         });
     });
 
@@ -112,13 +142,16 @@ describe("getEditorRules", () => {
         const rules = getEditorRules({
             status: "active",
             reviewKind: "approved",
-            isUnpublished: false
+            isUnpublished: false,
+            canForcePublish: false
         });
         expect(rules).toEqual({
             allowsEditing: false,
             allowsPublishing: true,
             publishDisabledReason: null,
-            moveDisabledReason: null
+            moveDisabledReason: null,
+            isForcePublish: false,
+            allowsScheduling: true
         });
     });
 
@@ -126,13 +159,70 @@ describe("getEditorRules", () => {
         const rules = getEditorRules({
             status: "active",
             reviewKind: "rejected",
-            isUnpublished: false
+            isUnpublished: false,
+            canForcePublish: false
         });
         expect(rules).toEqual({
             allowsEditing: false,
             allowsPublishing: false,
             publishDisabledReason: REJECTED,
-            moveDisabledReason: null
+            moveDisabledReason: null,
+            isForcePublish: false,
+            allowsScheduling: false
         });
+    });
+
+    it.each(["none", "rejected", "inProgress"] as const)(
+        "force publishes %s for a listed user",
+        kind => {
+            const rules = getEditorRules({
+                status: kind === "none" ? "none" : "active",
+                reviewKind: kind,
+                isUnpublished: false,
+                canForcePublish: true
+            });
+            expect(rules).toMatchObject({
+                allowsEditing: kind === "none",
+                allowsPublishing: true,
+                isForcePublish: true,
+                allowsScheduling: false,
+                publishDisabledReason: null
+            });
+        }
+    );
+
+    it.each([
+        { name: "approved", status: "active", reviewKind: "approved", isUnpublished: false },
+        { name: "overridden", status: "active", reviewKind: "overridden", isUnpublished: false },
+        { name: "noWorkflow", status: "noWorkflow", reviewKind: "none", isUnpublished: false },
+        { name: "none and unpublished", status: "none", reviewKind: "none", isUnpublished: true }
+    ] as const)("keeps isForcePublish false when publishing is allowed anyway: $name", row => {
+        const rules = getEditorRules({
+            status: row.status,
+            reviewKind: row.reviewKind,
+            isUnpublished: row.isUnpublished,
+            canForcePublish: true
+        });
+        expect(rules).toMatchObject({
+            allowsPublishing: true,
+            isForcePublish: false,
+            allowsScheduling: true
+        });
+    });
+
+    it("never force publishes while loading or after a failed load", () => {
+        for (const status of ["loading", "failed"] as const) {
+            const rules = getEditorRules({
+                status,
+                reviewKind: "none",
+                isUnpublished: false,
+                canForcePublish: true
+            });
+            expect(rules).toMatchObject({
+                allowsPublishing: false,
+                isForcePublish: false,
+                allowsScheduling: false
+            });
+        }
     });
 });

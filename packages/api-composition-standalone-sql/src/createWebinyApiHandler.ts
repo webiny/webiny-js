@@ -3,29 +3,26 @@
  *
  * Thin variant over the transport base (@webiny/api-composition-standalone): takes the storage
  * (`createSqliteStorage` from @webiny/api-storage-sqlite, or `createPgStorage` from
- * @webiny/api-storage-pg, each built from its connection) and adds the self-hosted identity provider
- * (JWT IdP + SQL credential storage) on the storage's connection.
+ * @webiny/api-storage-pg, each built from its connection). The identity provider comes from the
+ * project's extensions (`<SelfHostedAuth />` with `<SelfHostedAuthSql />`, Okta, ...), like every
+ * other module, so this package knows none of them.
  *
  * Extra storages (`storages`) are SQL storages built with an `id`: only the tenants whose
  * `settings.storage` names one run on it. Root and the tenant registry stay on the default storage.
  *
  * At start, before the server accepts a request, it runs every storage's schema setup
- * (`runSqlSchemaSetups`) on a container built the way a scope on that storage is, so the storage,
- * the login tables and the modules among the project's extensions set up theirs. Then each storage
- * is schema-managed: no request checks for or creates tables. The JWT signing secret is read from
- * `WEBINY_SELF_HOSTED_AUTH_SECRET` when the handler is created.
+ * (`runSqlSchemaSetups`) on a container built the way a scope on that storage is, so the storage
+ * and the modules among the project's extensions set up theirs. Then each storage is
+ * schema-managed: no request checks for or creates tables.
  */
-import type { Container } from "@webiny/di";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
-import { runSqlSchemaSetups, SqlScopeStorage, type SqlStorage } from "@webiny/api-core-sql";
+import { runSqlSchemaSetups } from "@webiny/api-core-sql";
+import type { SqlStorage } from "@webiny/api-core-sql";
 import { ApiRequestRegistration } from "@webiny/api-composition-core";
 import {
     createWebinyApiHandler as createBaseHandler,
     type CreateWebinyApiHandlerConfig as BaseConfig
 } from "@webiny/api-composition-standalone";
-import { SelfHostedAuthApiFeature } from "@webiny/self-hosted-auth";
-import { SelfHostedAuthSqlFeature } from "@webiny/self-hosted-auth-sql";
-import { readSigningSecret } from "~/readSigningSecret.js";
 
 export type CreateSqlApiHandlerConfig = Pick<BaseConfig, "extensions"> & {
     /** The SQL storage of the API, built from its connection: the default storage, root's. */
@@ -35,17 +32,6 @@ export type CreateSqlApiHandlerConfig = Pick<BaseConfig, "extensions"> & {
      * `createSqliteStorage`). A tenant runs on one when its `settings.storage` names it.
      */
     storages?: SqlStorage[];
-};
-
-/*
- * The login storage of a tenant scope: the credentials and reset codes, on the scope's SQL
- * connection and table settings (`KnexClient`, `SqlSchemaConfig`), on whichever SQL storage the
- * tenant runs.
- */
-const SelfHostedAuthScopeStorage: SqlScopeStorage.Interface = {
-    register(container) {
-        SelfHostedAuthSqlFeature.register(container);
-    }
 };
 
 /*
@@ -72,42 +58,30 @@ const assertStorageIds = (storage: SqlStorage, storages: SqlStorage[]): void => 
     }
 };
 
-/**
- * What the handler puts in the root container, once per process: the default storage (the
- * connection and its settings, its `RequestStorage` and its schema setup runner), each extra storage
- * (its backend and its runner), the login storage's part of every SQL storage (`SqlScopeStorage`),
- * and the self-hosted JWT identity provider. The IdP is in the root so the RequestIdentityLoader
- * (driven by HttpIdentityLoaderDecorator) can resolve it; it only needs the token issuer, and the
- * login use cases it registers resolve the credential storage from the tenant's scope.
- */
-export function registerSqlApiRoot(
-    container: Container,
-    params: { storage: SqlStorage; storages?: SqlStorage[]; signingSecret: string }
-): void {
-    const storages = params.storages ?? [];
-    assertStorageIds(params.storage, storages);
-    params.storage.register(container);
-    for (const extra of storages) {
-        extra.register(container);
-    }
-    container.registerInstance(SqlScopeStorage, SelfHostedAuthScopeStorage);
-    SelfHostedAuthApiFeature.register(container, { signingSecret: params.signingSecret });
-}
-
 export function createSqlApiHandler(config: CreateSqlApiHandlerConfig) {
-    const { storage, storages } = config;
-    // Read once, so a missing secret stops the server at boot instead of failing the first login.
-    const signingSecret = readSigningSecret(process.env);
+    const { storage } = config;
+    const storages = config.storages ?? [];
 
     return createBaseHandler({
         extensions: config.extensions,
         registerRootStorage: async container => {
-            registerSqlApiRoot(container, { storage, storages, signingSecret });
+            /*
+             * In the root, once per process: the default storage (the connection and its settings,
+             * its `RequestStorage` and its schema setup runner) and each extra storage (its backend
+             * and its runner).
+             */
+            assertStorageIds(storage, storages);
+            storage.register(container);
+            for (const extra of storages) {
+                extra.register(container);
+            }
             /*
              * Before the server takes traffic: `root` runs before the server is handed back to
              * listen. Each storage's setup container is built as a scope on that storage is
-             * (`ApiRequestRegistration`), so the login storage's part adds the login tables. A
-             * failure (a missing module, a database that's down) stops the server here.
+             * (`ApiRequestRegistration`), with the project's extensions, so their schema setup
+             * steps (the login tables of `<SelfHostedAuthSql />`) run. Building it also registers
+             * every extension once, so one that cannot start (a missing secret) stops the server
+             * here, as does a missing module or a database that's down.
              */
             await runSqlSchemaSetups({
                 root: container,

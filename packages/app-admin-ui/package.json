@@ -20,7 +20,8 @@
     "@webiny/feature": "0.0.0",
     "@webiny/icons": "0.0.0",
     "cmdk": "^1.1.1",
-    "mobx": "^7.1.7",
+    "markdown-to-jsx": "^9.11.0",
+    "mobx": "^7.1.8",
     "react": "19.3.1",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
@@ -33,15 +34,10 @@
     "@webiny/di": "^2.0.0",
     "rimraf": "^6.1.4",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
-  },
-  "svgo": {
-    "plugins": {
-      "removeViewBox": false
-    }
   },
   "webiny": {
     "publishFrom": "dist"

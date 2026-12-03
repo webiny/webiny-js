@@ -20,6 +20,15 @@ class WorkflowSettingsModelImpl implements ModelFactory.Interface {
                             userId: exclusionFields.text().label("User ID"),
                             reason: exclusionFields.longText().label("Reason"),
                             endsOn: exclusionFields.datetime().label("Ends on").withoutTimezone()
+                        })),
+                    publishingOverrides: fields
+                        .object()
+                        .label("Publishing overrides")
+                        .list()
+                        .fields(overrideFields => ({
+                            userId: overrideFields.text().label("User ID"),
+                            app: overrideFields.text().label("App"),
+                            targets: overrideFields.text().label("Targets").list()
                         }))
                 }))
         ];
