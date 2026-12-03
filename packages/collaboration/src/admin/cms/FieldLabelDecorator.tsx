@@ -27,7 +27,11 @@ export const FieldLabelDecorator = FormComponentLabel.createDecorator(Original =
         }
 
         return (
-            <div className="wby-collab-label-row">
+            <div
+                className={
+                    "flex items-center gap-sm min-h-lg mb-xs [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:mb-0"
+                }
+            >
                 <Original {...props} />
                 {slot.control}
             </div>

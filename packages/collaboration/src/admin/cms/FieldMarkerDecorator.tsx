@@ -7,8 +7,6 @@ import { useCommentMarkersContext } from "./CommentMarkersContext.js";
 import { CommentFieldMarker } from "./CommentFieldMarker.js";
 import { FieldCommentSlotProvider, type FieldCommentSlot } from "./FieldCommentSlot.js";
 
-const collabFieldStyle: React.CSSProperties = { position: "relative" };
-
 interface WrapperProps {
     field: IFieldVM;
     children?: React.ReactNode;
@@ -68,9 +66,9 @@ export const FieldMarkerDecorator = FormFieldWrapper.createDecorator(Original =>
 
         return (
             <FieldCommentSlotProvider value={slot}>
-                <div className="wby-collab-field" style={collabFieldStyle}>
+                <div className="group/collab-field relative">
                     <Original {...props} />
-                    {inLabel ? null : <div className="wby-collab-marker-corner">{control}</div>}
+                    {inLabel ? null : <div className={"absolute top-0 right-0 z-3"}>{control}</div>}
                 </div>
             </FieldCommentSlotProvider>
         );
