@@ -25,10 +25,13 @@
 - New model id `navSettings`, name "Navigation Settings", `.singleEntry()`, tags `["$publishing:false", "$hidden:true"]`, fields `global` and `languages` (text, `.compress()`, JSON). Its entry id comes from the singleton precedent in `packages/webhooks/src/api/features/GetWebhookSettings/GetWebhookSettingsRepository.ts` (`createCacheKey(model.modelId)`), which never collides with menu ids.
 - Reading settings never writes. A tenant without a `navSettings` entry reads as `{ global: {}, languages: {} }`.
 - `NavigationSettings` stale-form guard (user decision 2026-12-03): every read returns `hash`, a SHA-256 hex of the stable JSON (`fast-json-stable-stringify`) of the whole stored `{ global, languages }`. Every update sends the `hash` it loaded; the request recomputes the hash of what is stored now and rejects the update with `NavigationSettingsStaleError` (code `NAVIGATION_SETTINGS_STALE`, "settings were changed by someone else, reload") when they differ. A tenant without an entry hashes `{ global: {}, languages: {} }`. Best effort (check-then-write), like the menu guard. The update returns the new hash, so the client keeps saving without a refetch.
-- Language codes in settings: `z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$/)`. Look up `languages[code]` with own-property checks only (`Object.hasOwn`), never through the prototype.
-- Field `schema`s are synchronous zod schemas (no async refinements): the cascade uses `safeParse`. Storage keeps the value as sent (after `null` removal); the cascade uses the parsed value.
+- Language codes in settings: `z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$/)`.
+- Every lookup by a user-supplied key uses own-property checks (`Object.hasOwn`), never the prototype: `languages[code]`, `previous[key]`, level values, `node.overrides`, template values. `constructor` and `toString` are valid settings and template keys.
+- A menu with a language but no `languages[code]` entry has no language level. A known node type without `overridableSettings`, or a node without listed overrides, has no node level.
+- Path values (page paths, rendered templates) start with `/`. The build rejects any other non-absolute value through `isSafeMenuUrl` before `buildMenuUrl` (plan 3); `buildMenuUrl` itself still joins `about` defensively.
+- Field `schema`s are synchronous zod schemas (no async refinements): the cascade uses `safeParse`. Storage keeps the value as sent (after `null` removal); the cascade and `validate` inputs use the parsed value. An `overrides` object left empty after `null` removal is deleted from the node.
 - Settings field `validate` is batched: the core calls each field's `validate` at most once per save, with every changed key of that field from every map of the save.
-- URL templates: max length 500; placeholder `{key}` or `{key:date}` or `{key:date:FORMAT}`; key `[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*`; FORMAT is one or more of the tokens `YYYY`, `MM`, `DD`, `HH`, optionally separated by `-`, `_` or `.` (`YYYYMM` is valid); a date value is a valid `Date` object or a strict ISO 8601 string (`YYYY-MM-DD`, optionally `THH:mm[:ss[.sss]]` with `Z` or `±HH:mm`); `{key:date}` means `YYYY-MM-DD`; dates are UTC; rendered values are `encodeURIComponent`-encoded; no whitespace, control characters or unmatched `{` / `}` anywhere.
+- URL templates: max length 500; placeholder `{key}` or `{key:date}` or `{key:date:FORMAT}`; key `[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*`; FORMAT is one or more of the tokens `YYYY`, `MM`, `DD`, `HH`, optionally separated by `-`, `_` or `.` (`YYYYMM` is valid); a date value is a valid `Date` object or a strict ISO 8601 string (`YYYY-MM-DD`, optionally `THH:mm[:ss[.sss]]` with an optional `Z` or `±HH:mm`; a date-time without a zone is read as UTC); `{key:date}` means `YYYY-MM-DD`; dates are UTC; rendered values are `encodeURIComponent`-encoded; no whitespace, control characters or unmatched `{` / `}` anywhere.
 - Tests: one file at a time, by path. Storage tests `yarn test:ddb packages/navigation-menus/__tests__/<file>`; pure tests `yarn test packages/<pkg>/__tests__/<file>`. Never the whole package suite inside a task.
 - Before each commit: build changed dependency packages first (`yarn build -p @webiny/api-core 2>&1 | tail -5` when `api-core` changed), then `yarn build -p @webiny/navigation-menus 2>&1 | tail -5`; then `yarn format:fix > /dev/null 2>&1; yarn lint:fix 2>&1 | tail -5`. Commit style: Conventional Commits. Review diffs exclude `yarn.lock` and `packages/dependency-versions/references.json`.
 
@@ -66,6 +69,7 @@ Carried from plan 1: the helpers `publishLatest`, `getLatestEntry`, `tokenOf` an
 - Modify: `packages/api-core/src/features/navigationMenus/NodeType/types.ts` (add `overridableSettings`, change `NavigationNodeTypeContext.settings`), `packages/api-core/src/features/navigationMenus/index.ts`
 - Test: `packages/api-core/__tests__/navigationMenus/settingsKeys.test.ts`
 - Create: `packages/api-core/src/features/navigationMenus/SettingsField/settingsKeys.ts`
+- Modify: `packages/navigation-menus/__tests__/nodeTypes/registry.test.ts` (lines 81, 91, 97 pass `{ settings: () => ({}) }`; make them return a `NavigationResolvedSettings` stub so tests type-check)
 
 **Interfaces:**
 - Produces (all exported from `@webiny/api-core/features/navigationMenus/index.js`):
@@ -151,6 +155,7 @@ expect(matchesSettingsFieldKey("baseUrl", "baseUrl")).toBe(true);
 - Create: `packages/navigation-menus/src/api/features/SettingsValidator/{abstractions.ts,SettingsValidator.ts,feature.ts}`
 - Create: `packages/navigation-menus/src/api/domain/settings.ts` (types below)
 - Modify: `packages/navigation-menus/src/api/NavigationMenusFeature.ts` (register registry feature, both fields, validator feature)
+- Create: `packages/navigation-menus/__tests__/helpers/settings.ts` (test settings fields and test node types shared by Tasks 3, 4, 8 and 10: field `test.template` with `schema: z.string().startsWith("/")` and a counting `validate` that warns on `"/same"`; field pattern `cms.models.*.entryUrlTemplate`; field `cms.entryUrlTemplate`; node type `testOverride` with `overridableSettings: [{ overrideKey: "template", settingKey: "test.template" }, { overrideKey: "entryUrlTemplate", settingKey: "cms.entryUrlTemplate" }]`)
 - Test: `packages/navigation-menus/__tests__/settings/registry.test.ts`, `__tests__/settings/validator.test.ts`
 
 **Interfaces:**
@@ -183,12 +188,11 @@ export interface SettingsValidatorMap {
     node?: NavigationMenuNode;                  // node level only
     values: NavigationSettingsValues;           // null-valued keys already dropped by the caller
     previous: NavigationSettingsValues;         // as stored before the write ({} when none)
-    allowedKeys?: string[];                     // node level only: setting keys the node may set
 }
 export interface SettingsKeyIssue {
     ref: string;
     key: string;
-    code: "invalidSettingKey" | "unknownSetting" | "notOverridable" | "invalidSetting";
+    code: "invalidSettingKey" | "unknownSetting" | "invalidSetting";
     message: string;
 }
 export interface SettingsKeyWarning {
@@ -206,21 +210,20 @@ interface ISettingsValidator {
 export function dropNullSettings(values: Record<string, unknown>): NavigationSettingsValues;  // domain/settings.ts
 ```
 
-  Rules of `SettingsValidator`, for each key of each map whose value is not `deepEqual` (`~/api/domain/tree.js`) to `previous[key]`: invalid key → `invalidSettingKey`; no field → `unknownSetting`; `allowedKeys` given and key not in it → `notOverridable`; schema fails → `invalidSetting` with the zod message. Keys that pass are grouped by field; each field's `validate` (if any) is called once with its group, all fields with `Promise.all`; errors → `invalidSetting`, warnings → `warnings`. Unchanged keys are not checked. Callers turn `ref` + `key` into issue paths and `NavigationSettingsWarning`s.
+  Rules of `SettingsValidator`, for each key of each map whose value is not `deepEqual` (`~/api/domain/tree.js`) to `previous[key]`: invalid key → `invalidSettingKey`; no field → `unknownSetting`; schema fails → `invalidSetting` with the zod message. Keys that pass are grouped by field; each field's `validate` (if any) is called once with its group, all fields with `Promise.all`; errors → `invalidSetting`, warnings → `warnings`. Unchanged keys are not checked. Callers turn `ref` + `key` into issue paths and `NavigationSettingsWarning`s.
 
   Registry: duplicate field key throws `Duplicate navigation settings field "<key>".`; an invalid field key throws `Invalid navigation settings field key "<key>".`. Exact keys win over patterns; between patterns, the first registered wins.
 
 - [ ] **Step 1: Write the failing tests.** `registry.test.ts`: `find("baseUrl")` and `find("trailingSlash")` return the core fields; with a test field `cms.models.*.entryUrlTemplate` registered through `useHandler({ register })`, `find("cms.models.article.entryUrlTemplate")?.key` is the pattern; registering `baseUrl` twice makes resolving the registry throw the duplicate message (wrap `handle()` and `container.resolve(SettingsFieldRegistry)` in one call, like `__tests__/nodeTypes/registry.test.ts:107-113`).
   `validator.test.ts` (resolve `SettingsValidator` from `container`; one map `ref: "m"`, level `menu` unless stated):
   - `{ baseUrl: "https://www.siemens.com/de" }` and `{ baseUrl: " https://a.com " }` → no issues.
-  - `{ baseUrl: "javascript:alert(1)" }`, `{ baseUrl: "https://x.com/?a=1" }`, `{ baseUrl: "/de" }`, `{ baseUrl: "https://" }` → one `invalidSetting` each with `key: "baseUrl"`.
+  - `{ baseUrl: "javascript:alert(1)" }`, `{ baseUrl: "https://x.com/?a=1" }`, `{ baseUrl: "/de" }`, `{ baseUrl: "https://" }`, `{ baseUrl: "https:a.com" }` → one `invalidSetting` each with `key: "baseUrl"`.
   - `{ trailingSlash: "always" }` → `invalidSetting`.
   - `{ nope: 1 }` with `previous: {}` → `unknownSetting`; with `previous: { nope: 1 }` → no issues.
   - `dropNullSettings({ trailingSlash: "add", baseUrl: null })` equals `{ trailingSlash: "add" }`.
-  - level `node`, `allowedKeys: []`, `{ baseUrl: "https://a.com" }` → `notOverridable`.
   - a test field with a counting `validate` that warns on every input; two maps (`global` and `language` `de`) each changing that field's key → `validate` called once with 2 inputs; `warnings` has 2 items with refs of both maps.
 - [ ] **Step 2: Run** both files with `yarn test:ddb` — Expected: FAIL.
-- [ ] **Step 3: Implement** registry, the two fields (`BaseUrlSettingsField`: `key = "baseUrl"`, label "Base URL", schema trims, then requires `new URL()` to parse with protocol `http:` or `https:`, a non-empty host, no `?` or `#`, max 2048; `TrailingSlashSettingsField`: `key = "trailingSlash"`, label "Trailing slash"), the validator and `domain/settings.ts`; register in `NavigationMenusFeature`.
+- [ ] **Step 3: Implement** registry, the two fields (`BaseUrlSettingsField`: `key = "baseUrl"`, label "Base URL", schema trims, then requires `isSafeMenuUrl`, a literal start of `http://` or `https://` (so `https:a.com` fails), `new URL()` to parse with a non-empty host, no `?` or `#`, max 2048; `TrailingSlashSettingsField`: `key = "trailingSlash"`, label "Trailing slash"), the validator and `domain/settings.ts`; register in `NavigationMenusFeature`.
 - [ ] **Step 4: Run** both files — Expected: PASS.
 - [ ] **Step 5: Commit** — `feat(navigation-menus): settings field registry and validator`
 
@@ -229,7 +232,7 @@ export function dropNullSettings(values: Record<string, unknown>): NavigationSet
 ### Task 4: Cascade
 
 **Files:**
-- Create: `packages/navigation-menus/src/api/features/SettingsCascade/{abstractions.ts,SettingsCascade.ts,feature.ts}`
+- Create: `packages/navigation-menus/src/api/features/SettingsCascade/{abstractions.ts,SettingsCascade.ts,feature.ts}`, `packages/navigation-menus/src/api/domain/NavigationSettings.ts`
 - Modify: `NavigationMenusFeature.ts`
 - Test: `packages/navigation-menus/__tests__/settings/cascade.test.ts`
 
@@ -285,7 +288,7 @@ export function isAbsoluteMenuValue(value: string): boolean;  // used as entered
 export function buildMenuUrl(value: string, options: MenuUrlOptions): string | undefined;  // undefined: empty value
 ```
 
-  Rules (decided here, the spec leaves `#` / `?` open): the value is trimmed; an empty value gives `undefined` (no URL). It is used as entered, with no base URL and no trailing-slash change, when it starts with `http:`, `https:`, `mailto:` or `tel:` (any case), `//`, `#` or `?`. Otherwise it is a path: split it at the first `?` or `#` into path and suffix; strip leading `/` from the path and trailing `/` from `baseUrl`; the result is `baseUrl + "/" + path` (no `baseUrl`: `"/" + path`), then the trailing-slash mode is applied to the path part only, then the suffix is appended. A path whose last segment contains `.` is a file name: no trailing-slash change (accepted: `/releases/6.4` and `/blog/node.js` count as file names too; a template that wants the slash writes it). `remove` never removes the slash of a bare relative root `/`. `buildMenuUrl` does not check safety: the build calls `isSafeMenuUrl` on the result (plan 3).
+  Rules (decided here, the spec leaves `#` / `?` open): the value is trimmed; an empty value gives `undefined` (no URL). It is used as entered, with no base URL and no trailing-slash change, when it starts with `http:`, `https:`, `mailto:` or `tel:` (any case), `//`, `#` or `?`. Otherwise it is a path: split it at the first `?` or `#` into path and suffix; strip leading `/` from the path and trailing `/` from `baseUrl`; the result is `baseUrl + "/" + path` (no `baseUrl`: `"/" + path`), then the trailing-slash mode is applied to the path part only, then the suffix is appended. A path whose last non-empty segment (of the value's path, never of `baseUrl`) contains `.` is a file name: no trailing-slash change (accepted: `/releases/6.4` and `/blog/node.js` count as file names too; a template that wants the slash writes it). `remove` never removes the slash of a bare relative root `/`. `buildMenuUrl` does not check safety: the build calls `isSafeMenuUrl` on the result (plan 3).
 
 - [ ] **Step 1: Write the failing test** `urls.test.ts` with these exact cases:
 
@@ -359,7 +362,7 @@ export function validateUrlTemplate(template: string, options?: UrlTemplateValid
 export function renderUrlTemplate(template: string, values: Record<string, UrlTemplateValue>): UrlTemplateRender;
 ```
 
-  `parseUrlTemplate` and `formatTemplateDate` stay internal (not exported from `index.ts`). Warnings when `keys` is given: each used key's `warning` once; with `requireUniqueKey`, `"Every entry gets the same URL: use a placeholder that is unique per entry."` when no used key has `uniquePerEntry`. Rendering: a value of `null`, `undefined` or `""` (after `String()` and trim) → `{ reason: "missingValue", key }`; a `:date` value that is not a valid `Date` (an Invalid Date object included) or a strict ISO 8601 string (Global Constraints) → `{ reason: "invalidDate", key }`; text values are `encodeURIComponent(String(value))`.
+  `parseUrlTemplate` and `formatTemplateDate` stay internal (not exported from `index.ts`). Warnings when `keys` is given: each used key's `warning` once; with `requireUniqueKey`, `"Every entry gets the same URL: use a placeholder that is unique per entry."` when no used key has `uniquePerEntry` and no used key is unknown (an unknown key allowed by `allowUnknownKeys` may be unique; plan 5 checks it per model). Rendering: a value of `null`, `undefined` or `""` (after `String()` and trim) → `{ reason: "missingValue", key }`; a `:date` value that is not a valid `Date` (an Invalid Date object included) or a strict ISO 8601 string (Global Constraints) → `{ reason: "invalidDate", key }`; text values are `encodeURIComponent(String(value))`.
 
 - [ ] **Step 1: Write the failing test** `urlTemplate.test.ts`:
   - `validateUrlTemplate("/news/{entry.firstPublishedOn:date:YYYY}/{entry.firstPublishedOn:date:MM}/{entry.values.slug}").errors` is `[]`, and `placeholders` has 3 items, the first with `format: "YYYY"`.
@@ -370,7 +373,9 @@ export function renderUrlTemplate(template: string, values: Record<string, UrlTe
   - with `keys: [{ name: "entry.lastPublishedOn", kind: "date", warning: "The URL changes on every republish." }, { name: "entry.id", kind: "text", uniquePerEntry: true }]` and `requireUniqueKey: true`: `"/n/{entry.lastPublishedOn:date}"` → warnings contain both the republish warning and the "same URL" warning; `"/n/{entry.id}"` → no warnings.
   - render `"/news/{d:date:YYYY}/{d:date:MM}/{slug}"` with `{ d: "2026-01-05T23:30:00.000Z", slug: "a b/c" }` → `{ url: "/news/2026/01/a%20b%2Fc" }`.
   - render `"/n/{d:date}"` with `{ d: new Date("2026-03-04T05:06:07Z") }` → `{ url: "/n/2026-03-04" }`; `"{d:date:YYYY.MM.DD_HH}"` → `{ url: "2026.03.04_05" }`.
-  - render `"/n/{slug}"` with `{ slug: " " }` → `{ reason: "missingValue", key: "slug" }`; with `{}` → same.
+  - render `"/n/{slug}"` with `{ slug: " " }` → `{ reason: "missingValue", key: "slug" }`; with `{}` → same; `"/n/{constructor}"` with `{}` → `{ reason: "missingValue", key: "constructor" }`.
+  - render `"/n/{d:date:HH}"` with `{ d: "2026-01-05T23:30:00" }` → `{ url: "/n/23" }` (no zone = UTC).
+  - with `keys: [{ name: "entry.id", kind: "text", uniquePerEntry: true }]`, `allowUnknownKeys: true`, `requireUniqueKey: true`: `"/blog/{entry.values.slug}"` → no warnings.
   - render `"/n/{d:date}"` with `{ d: "soon" }`, `{ d: "March 4, 2026" }` and `{ d: new Date("x") }` → `{ reason: "invalidDate", key: "d" }` each.
   - render `"/n/{slug"` with anything → `{ reason: "invalidTemplate" }`.
 - [ ] **Step 2: Run** `yarn test packages/api-core/__tests__/navigationMenus/urlTemplate.test.ts` — Expected: FAIL.
@@ -396,10 +401,7 @@ export function renderUrlTemplate(template: string, values: Record<string, UrlTe
 - Produces:
 
 ```ts
-export interface NavigationSettings {
-    global: NavigationSettingsValues;
-    languages: Record<string, NavigationSettingsValues>;
-}
+// NavigationSettings comes from Task 4 (domain/NavigationSettings.ts).
 export interface NavigationSettingsState {
     settings: NavigationSettings;
     hash: string;                       // hashNavigationSettings(settings)
@@ -436,7 +438,7 @@ NavigationSettingsAfterUpdateEventHandler  // payload: NavigationSettingsAfterUp
   - event: a handler registered through `useHandler({ register })` receives `settings` equal to the returned settings.
   - permissions: identity with only `navigationMenus.menu` → get and update fail with `NavigationMenuNotAuthorizedError`; with `navigationMenus.settings` `rwd: "r"` → get works, update fails.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/useCases/navigationSettings.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement** model, transformer (JSON parse of `global` / `languages`; unparseable or non-object → `{}`), repositories (follow `packages/webhooks/src/api/features/{Get,Update}WebhookSettings/*Repository.ts`, but get never creates), use cases, event, permission entity.
+- [ ] **Step 3: Implement** model, transformer (JSON parse of `global` / `languages`; unparseable or non-object → `{}`), repositories (follow `packages/webhooks/src/api/features/{Get,Update}WebhookSettings/*Repository.ts`, but get never creates, and only an error with code `ENTRY_NOT_FOUND_CODE` means "no entry" (as `UpdateMenu/UpdateMenuRepository.ts:45-48` does); any other read error → `NavigationMenuPersistenceError`, never empty settings), use cases, event, permission entity.
 - [ ] **Step 4: Run** — Expected: PASS. Also rerun `__tests__/useCases/permissions.test.ts` — Expected: PASS.
 - [ ] **Step 5: Commit** — `feat(navigation-menus): navigation settings storage and use cases`
 
@@ -446,6 +448,7 @@ NavigationSettingsAfterUpdateEventHandler  // payload: NavigationSettingsAfterUp
 
 **Files:**
 - Create: `src/api/features/MenuSettingsValidator/{abstractions.ts,MenuSettingsValidator.ts,feature.ts}`
+- Modify: `__tests__/useCases/updateMenu.test.ts` (lines 152-154 save `settings: { a: 1 }`, now `unknownSetting`: use `{ trailingSlash: "add" }`)
 - Modify: `src/api/features/UpdateMenu/UpdateMenuUseCase.ts` and `src/api/features/CreateMenu/CreateMenuUseCase.ts` (call the new validator), `src/api/domain/MenuEditToken.ts` (`NavigationMenuWriteResult` gains `warnings?: NavigationSettingsWarning[]`), `src/api/NavigationMenusFeature.ts`
 - Test: `packages/navigation-menus/__tests__/useCases/menuSettings.test.ts`
 
@@ -468,19 +471,20 @@ export interface MenuSettingsValidatorOutput {
 }
 ```
 
-  One `SettingsValidator` call per save with all maps. Menu settings: map `ref: "settings"`, `level: "menu"`, issue path `settings.<key>`. Node overrides: for every node of a **registered** type with a non-empty `overrides` (after `dropNullSettings`), compare each override key with the previous same-id node's value (`deepEqual`; no previous node → changed). Changed keys the type's `overridableSettings` does not list → issue `notOverridable` here, path `nodes.<id>.overrides.<overrideKey>`; unchanged unlisted keys are kept unchecked. Listed keys go into one map per node: `ref: <nodeId>`, `level: "node"`, `node`, values and previous mapped from `overrideKey` to `settingKey`, no `allowedKeys` (mapping already restricts them). Issues and warnings from that map are mapped back from `settingKey` to `overrideKey`: path `nodes.<id>.overrides.<overrideKey>`, and the node `NavigationSettingsWarning` has `nodeId` and `key` = the override key. Nodes of unknown types keep their overrides untouched. `UpdateMenuUseCase` (previous = the loaded menu) and `CreateMenuUseCase` (previous settings `{}`, previous tree `[]`) run this after `MenuTreeValidator` passes and before the write; issues fail with `NavigationMenuValidationError`; the cleaned `settings` / `tree` are written; warnings go into the result. Publish and system writes do not run it.
+  One `SettingsValidator` call per save with all maps. Map refs: `menu` and `node:<nodeId>`. Menu settings: map `ref: "menu"`, `level: "menu"`, issue path `settings.<key>`. Node overrides: for every node of a **registered** type with a non-empty `overrides` (after `dropNullSettings`), compare each override key with the previous same-id node's value (`deepEqual`; no previous node → changed). Changed keys the type's `overridableSettings` does not list → issue `notOverridable` here, path `nodes.<id>.overrides.<overrideKey>`; unchanged unlisted keys are kept unchecked. Listed keys go into one map per node: `ref: node:<nodeId>`, `level: "node"`, `node`, values and previous mapped from `overrideKey` to `settingKey`. For a node in `changedNodeIds(previousTree, tree)` (`~/api/domain/tree.js`: new node, or its type or data changed) the map's `previous` is `{}`, so all its listed overrides are checked again (plan 5 needs this: an override template is checked against the node's model; accepted trade-off: a stale override can fail a save that edits that node). Issues and warnings from that map are mapped back from `settingKey` to `overrideKey`: path `nodes.<id>.overrides.<overrideKey>`, and the node `NavigationSettingsWarning` has `nodeId` and `key` = the override key. Nodes of unknown types keep their overrides untouched. `UpdateMenuUseCase` (previous = the loaded menu) and `CreateMenuUseCase` (previous settings `{}`, previous tree `[]`) run this after `MenuTreeValidator` passes and before the write; issues fail with `NavigationMenuValidationError`; the cleaned `settings` / `tree` are written; warnings go into the result. Publish and system writes do not run it.
 
-- [ ] **Step 1: Write the failing test** `menuSettings.test.ts` (a test node type with `overridableSettings: [{ overrideKey: "template", settingKey: "test.template" }]` and a field `test.template` with `schema: z.string().startsWith("/")` and a `validate` that warns on `"/same"`):
+- [ ] **Step 1: Write the failing test** `menuSettings.test.ts` (the `testOverride` node type and `test.template` field from `__tests__/helpers/settings.ts`):
   - update with `settings: { baseUrl: "https://a.com", trailingSlash: null }` → stored menu `settings` equals `{ baseUrl: "https://a.com" }`.
   - `settings: { baseUrl: "nope" }` → validation error, path `settings.baseUrl`.
   - node override `{ template: "x" }` → error, path `nodes.<id>.overrides.template`; `{ template: "/same" }` → saved, result `warnings` has one item with `nodeId` and `level: "node"`.
   - node of type `external` with `overrides: { baseUrl: "https://a.com" }` → error `notOverridable`.
-  - stale: write a menu whose stored `settings` is `{ ghost: 1 }` and whose node has `overrides: { template: 5 }` through the repository directly (bypassing validation, as an old deploy would), then update only the `title` with an unchanged tree → succeeds, both values are kept.
+  - stale: write a menu whose stored `settings` is `{ ghost: 1 }` and whose node has `overrides: { template: 5 }` through the repository directly (bypassing validation, as an old deploy would), then update with a new `title`, `settings: { ghost: 1 }` and the identical tree → succeeds, both values are kept; then update with `settings: { ghost: 2 }` → `unknownSetting`.
+  - same stale node, update with its `data` changed → `invalidSetting` on `nodes.<id>.overrides.template` (changed node: overrides re-checked).
   - node of an unregistered type with `overrides: { anything: true }` → saved unchanged.
   - create a menu whose tree has a node with `overrides: { template: "x" }` → validation error at create, path `nodes.<id>.overrides.template`.
   - test node with `overrides: { foo: 1 }` → `notOverridable`, path `nodes.<id>.overrides.foo`.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/useCases/menuSettings.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement** the validator and wire it into `UpdateMenuUseCase`.
+- [ ] **Step 3: Implement** the validator and wire it into `UpdateMenuUseCase` and `CreateMenuUseCase`.
 - [ ] **Step 4: Run** it, then `__tests__/useCases/updateMenu.test.ts`, `__tests__/useCases/createMenu.test.ts` and `__tests__/tree/validator.test.ts`, one at a time — Expected: PASS.
 - [ ] **Step 5: Commit** — `feat(navigation-menus): validate menu settings and node overrides`
 
@@ -522,7 +526,7 @@ GetMenuEffectiveSettingsUseCase.execute(input): Promise<Result<MenuEffectiveSett
 **Files:**
 - Create: `src/api/graphql/NavigationSettingsSchema.ts` (register next to `NavigationMenuSchema` in `NavigationMenusFeature.ts`)
 - Modify: `src/api/graphql/NavigationMenuSchema.ts` (`NavigationMenuWriteResult.warnings`), `src/api/graphql/NavigationNodeTypesSchema.ts` (`NavigationNodeTypeInfo.overridableSettings`)
-- Modify: `__tests__/graphql/menuQueries.ts`
+- Modify: `__tests__/graphql/menuQueries.ts`, `__tests__/helpers/useGraphQLHandler.ts` (add `register?: (container: Container) => void`, called right before `Extension.register(container)`, like `useHandler`)
 - Test: `packages/navigation-menus/__tests__/graphql/settings.test.ts`
 
 **Interfaces:**
@@ -554,7 +558,7 @@ extend type NavigationMenusMutation {
 
   `listSettingsFields` needs menu read or settings read (an editor's menu settings form needs the field list). The `listNodeTypes` resolver maps fields by hand (`NavigationNodeTypesSchema.ts:57-62`): add `overridableSettings: type.overridableSettings ?? []`.
 
-- [ ] **Step 1: Write the failing test** `settings.test.ts` (through `useGraphQLHandler`): `getSettings` then `updateSettings` with its `hash` then `getSettings` round trip; `updateSettings` with a stale hash returns `error.code` `NAVIGATION_SETTINGS_STALE`; `listSettingsFields` contains `baseUrl` and `trailingSlash`; `getMenuEffectiveSettings` for a menu returns the `source` values of Task 9; `updateSettings` with an invalid `baseUrl` returns `error.code` `NAVIGATION_MENU_VALIDATION_ERROR`; `updateMenu` with a warned override returns `warnings` (reuse the Task 8 test node type through the handler's `register`).
+- [ ] **Step 1: Write the failing test** `settings.test.ts` (through `useGraphQLHandler`): `getSettings` then `updateSettings` with its `hash` then `getSettings` round trip; `updateSettings` with a stale hash returns `error.code` `NAVIGATION_SETTINGS_STALE`; `listSettingsFields` contains `baseUrl` and `trailingSlash`; `getMenuEffectiveSettings` for a menu returns the `source` values of Task 9; `updateSettings` with an invalid `baseUrl` returns `error.code` `NAVIGATION_MENU_VALIDATION_ERROR`; `updateMenu` with a warned override returns `warnings` (register the `testOverride` node type and `test.template` field from `__tests__/helpers/settings.ts` through the new `register` param).
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/graphql/settings.test.ts` — Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** it and `__tests__/graphql/menus.test.ts` — Expected: PASS.
@@ -567,7 +571,7 @@ extend type NavigationMenusMutation {
 **Files:**
 - Modify: `packages/navigation-menus/src/exports/api/navigation-menus.ts`, `__tests__/exports.test.ts`
 - Modify: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md` (status line for plan 2; rows 2 and 5: "placeholders" and "preview" move from row 2 to row 5; notes for plans 3, 5 and 7 below)
-- Modify: `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` (5.5 `settings` bullet: settings fields are their own abstraction, a node type lists `overridableSettings`)
+- Modify: `docs/.bruno/specs/2026-12-02-navigation-menus-design.md`: 5.5 `settings` bullet (settings fields are their own abstraction, a node type lists `overridableSettings`); 5.3 `NavigationSettings` (flat leaf-key maps, partial at every level, validated per changed key by the registered fields, `hash` stale guard); 5.8 (URL rule: `#` / `?` values used as entered, path values start with `/`; placeholder list and preview endpoint are delivered with the CMS node types)
 
 **Interfaces:**
 - Produces in `webiny/api/navigation-menus` (through the package barrel): `NavigationSettingsField`, `NavigationSettingsAfterUpdateEventHandler`, `validateUrlTemplate`, `renderUrlTemplate`, and the types `INavigationSettingsField`, `NavigationSettingsFieldIssue`, `NavigationSettingsFieldValidateInput`, `NavigationSettingsLevel`, `NavigationOverridableSetting`, `NavigationResolvedSettings`, `NavigationSettingsLevelValues`, `UrlTemplateKey`, `UrlTemplatePlaceholder`, `UrlTemplateValidation`, `UrlTemplateValidationOptions`, `UrlTemplateRender`, `UrlTemplateValue`, `NavigationSettings`, `NavigationSettingsAfterUpdatePayload`. Not exported: registries, validators, cascade, `buildMenuUrl` (internal to the build).
@@ -576,6 +580,6 @@ extend type NavigationMenusMutation {
 - [ ] **Step 2: Run** `yarn adio 2>&1 | tail -5`, `yarn check-ts-configs 2>&1 | tail -5`, builds of `@webiny/api-core` and `@webiny/navigation-menus` — Expected: no errors.
 - [ ] **Step 3: Update the roadmap**: plan 2 status, and these notes:
   - Plan 3: the build reads `NavigationSettings` once per build through `GetNavigationSettingsRepository`, calls `SettingsCascade.forMenu` once per menu and `forNode(menuResolved, node)` per node. A resolved value must pass `isSafeMenuUrl` **before** `buildMenuUrl` (otherwise `javascript:x` becomes the harmless-looking path `/javascript:x` instead of "URL could not be built") and the result must pass it again; `buildMenuUrl` returning `undefined` means no URL. Use `value("baseUrl")` and `value("trailingSlash")`. Subscribe to `NavigationSettingsAfterUpdate` for "rebuild all".
-  - Plan 5: CMS registers `NavigationSettingsField`s `cms.entryUrlTemplate`, `cms.modelUrlTemplate`, `cms.models.*.entryUrlTemplate`, `cms.models.*.modelUrlTemplate` (schema: string + `validateUrlTemplate(...).errors` empty; `validate`: keys against the model for per-model keys, warnings from `UrlTemplateKey.warning` / `uniquePerEntry`), and `overridableSettings` on its node types. The template walk per level uses `NavigationResolvedSettings.levels`. Default templates validate with `allowUnknownKeys: true`; entry templates with `requireUniqueKey: true`; model templates with keys `modelId` and `language` only. The placeholder list and the preview endpoint (template + real entry) belong to plan 5: they need a model and an entry. The preview also returns the template's warnings, because a save only returns warnings for keys it changed.
+  - Plan 5: CMS registers `NavigationSettingsField`s `cms.entryUrlTemplate`, `cms.modelUrlTemplate`, `cms.models.*.entryUrlTemplate`, `cms.models.*.modelUrlTemplate` (schema: string + `validateUrlTemplate(...).errors` empty; `validate`: keys against the model for per-model keys, warnings from `UrlTemplateKey.warning` / `uniquePerEntry`), and `overridableSettings` on its node types. The template walk per level uses `NavigationResolvedSettings.levels`. Template field schemas require a literal start of `/`, `http://` or `https://`. Default templates validate with `allowUnknownKeys: true`; entry templates with `requireUniqueKey: true`; model templates with keys `modelId` and `language` only. The placeholder list and the preview endpoint (template + real entry) belong to plan 5: they need a model and an entry. The preview also returns the template's warnings, because a save only returns warnings for keys it changed.
   - Plan 7: a settings field has no admin input type in the API yet (`key`, `label` only); the admin registry decides the input per key.
 - [ ] **Step 4: Commit** — `feat(navigation-menus): export settings and URL template API`
