@@ -216,6 +216,25 @@ describe("UpdateMenuUseCase", () => {
         expect(result.value!.menu.systemStamp).toBe("stamp-1");
     });
 
+    it("carries the systemStamp into a revision created from a locked one", async () => {
+        const { container, menu } = await setup();
+        await writeSystemStamp(container, menu.menuId, "stamp-1");
+        await publishLatest(container, menu.menuId);
+        const token = await tokenOf(container, menu.menuId);
+
+        const result = await container
+            .resolve(UpdateMenuUseCase)
+            .execute({ menuId: menu.menuId, token, title: "Second" });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value!.menu.version).toBe(2);
+        expect(result.value!.menu.systemStamp).toBe("stamp-1");
+        const { latest } = await getLatestEntry(container, menu.menuId);
+        expect(latest.version).toBe(2);
+        expect(latest.values.systemStamp).toBe("stamp-1");
+        expect(result.value!.token.systemStamp).toBe("stamp-1");
+    });
+
     it("creates a new draft revision from a published one", async () => {
         const { container, menu } = await setup();
         await publishLatest(container, menu.menuId);

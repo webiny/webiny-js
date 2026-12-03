@@ -76,6 +76,16 @@ describe("ChangeMenuSlugUseCase", () => {
         expect(recorded).toHaveLength(0);
     });
 
+    it("is ok and silent for an unchanged slug on a locked group", async () => {
+        const { container, menu, recorded } = await setup(true);
+        const result = await container
+            .resolve(ChangeMenuSlugUseCase)
+            .execute({ groupId: menu.menuId, slug: "main" });
+        expect(result.isOk()).toBe(true);
+        expect(result.value!.slug).toBe("main");
+        expect(recorded).toHaveLength(0);
+    });
+
     it("fails for a taken slug", async () => {
         const { container, menu, recorded } = await setup();
         await container.resolve(CreateMenuUseCase).execute({ title: "Other", slug: "other" });

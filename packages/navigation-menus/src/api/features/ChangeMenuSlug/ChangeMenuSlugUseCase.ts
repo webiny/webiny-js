@@ -45,12 +45,12 @@ class ChangeMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuNotFoundError(groupId));
         }
 
-        if (await this.slugLock.isLocked(groupId)) {
-            return Result.fail(new NavigationMenuSlugLockedError(groupId));
-        }
-
         if (group.slug === slug) {
             return Result.ok(group);
+        }
+
+        if (await this.slugLock.isLocked(groupId)) {
+            return Result.fail(new NavigationMenuSlugLockedError(groupId));
         }
 
         const existingResult = await this.groups.findBySlug(slug);

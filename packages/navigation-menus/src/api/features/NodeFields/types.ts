@@ -16,6 +16,8 @@ export interface NodeFieldDefinition {
     minLength?: number;
     maxLength?: number;
     pattern?: string;
+    /** Flags of the RegExp the pattern came from. */
+    patternFlags?: string;
     min?: number;
     max?: number;
     options?: NodeFieldOption[];

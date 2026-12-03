@@ -252,6 +252,20 @@ describe("MenuTreeValidator", () => {
         expect(system[0].message).toMatch(/too deep/);
     });
 
+    it("accepts unknown extension and override keys on a known type", async () => {
+        const n = node({
+            extensions: { notRegistered: 1 },
+            overrides: { alsoUnknown: "x" }
+        });
+        expect(await run({ tree: [n], mode: "editor" }, c => c.register(Fields))).toEqual([]);
+    });
+
+    it("does not count nodes of an unknown type towards the list node limit", async () => {
+        const lists = Array.from({ length: 20 }, () => node({ type: "testList" }));
+        const ghosts = Array.from({ length: 5 }, () => node({ type: "ghost" }));
+        expect(await run({ tree: [...lists, ...ghosts], mode: "editor" }, withTypes)).toEqual([]);
+    });
+
     it("accepts 300 nodes at depth 5", async () => {
         const base = chain(4);
         let leaf = base;
