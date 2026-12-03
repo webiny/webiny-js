@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { z } from "zod";
 import type { Container } from "@webiny/di";
+import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
@@ -21,6 +24,39 @@ import { NavigationMenuHasCopiesError } from "~/api/domain/errors.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+
+class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "watched";
+    public readonly label = "Watched";
+    public readonly languageAware = false;
+    public readonly expands = false;
+    public readonly dataSchema = z.object({ ids: z.array(z.string()) }).strict();
+    public titleRequired() {
+        return false;
+    }
+    public allowsChildren() {
+        return true;
+    }
+    public watchIds(node: NavigationMenuNode) {
+        return (node.data as { ids: string[] }).ids;
+    }
+    public async resolve(nodes: NavigationMenuNode[]) {
+        return nodes.map(node => ({ nodeId: node.id, live: true }));
+    }
+}
+const WatchedNodeType = NavigationNodeType.createImplementation({
+    implementation: WatchedNodeTypeImpl,
+    dependencies: []
+});
+
+const watchedNode = (id: string, ids: string[]): NavigationMenuNode => ({
+    id,
+    type: "watched",
+    title: id,
+    data: { ids },
+    extensions: {},
+    children: []
+});
 
 interface Recorded {
     menuDeleted: NavigationMenuAfterDeletePayload[];
@@ -299,6 +335,34 @@ describe("DeleteMenuRevisionUseCase", () => {
         const menu = await createMenu(container);
         const result = await container.resolve(DeleteMenuRevisionUseCase).execute(menu.id);
         expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+    });
+
+    it("recomputes the editor watch ids when the latest revision is deleted", async () => {
+        const { container } = await useHandler({
+            register: c => c.register(WatchedNodeType)
+        }).handle();
+        const menu = (
+            await container.resolve(CreateMenuUseCase).execute({
+                title: "Main",
+                slug: "main",
+                tree: [watchedNode("node-aaaaaa", ["a"])]
+            })
+        ).value!.menu;
+        await publish(container, menu.menuId, menu.id);
+        const update = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId),
+            tree: [watchedNode("node-bbbbbb", ["b"])]
+        });
+        expect(update.isOk()).toBe(true);
+        const settings = container.resolve(MenuSettingsRecordRepository);
+        expect((await settings.get(menu.menuId)).value!.editorWatchIds).toEqual(["b"]);
+
+        const result = await container
+            .resolve(DeleteMenuRevisionUseCase)
+            .execute(update.value!.menu.id);
+        expect(result.isOk()).toBe(true);
+        expect((await settings.get(menu.menuId)).value!.editorWatchIds).toEqual(["a"]);
     });
 
     it("rejects a malformed revision id and an unknown revision", async () => {
