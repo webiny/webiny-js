@@ -3,6 +3,7 @@ import { OnMenuPublished } from "./OnMenuPublished.js";
 import { OnMenuUnpublished } from "./OnMenuUnpublished.js";
 import { OnMenuDeleted } from "./OnMenuDeleted.js";
 import { OnGroupSlugChanged } from "./OnGroupSlugChanged.js";
+import { OnSettingsUpdated } from "./OnSettingsUpdated.js";
 
 export const BuildTriggersFeature = createFeature({
     name: "NavigationMenus/BuildTriggers",
@@ -11,5 +12,6 @@ export const BuildTriggersFeature = createFeature({
         container.register(OnMenuUnpublished);
         container.register(OnMenuDeleted);
         container.register(OnGroupSlugChanged);
+        container.register(OnSettingsUpdated);
     }
 });
