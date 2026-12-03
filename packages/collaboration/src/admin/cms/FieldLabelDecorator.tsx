@@ -1,5 +1,9 @@
-import React, { useId, useLayoutEffect } from "react";
+import React from "react";
+import { useId } from "react";
+import { useLayoutEffect } from "react";
+import { useState } from "react";
 import { FormComponentLabel } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import { useFieldCommentSlot } from "./FieldCommentSlot.js";
 
 /**
@@ -11,28 +15,33 @@ export const FieldLabelDecorator = FormComponentLabel.createDecorator(Original =
     return function FieldLabelWithComments(props) {
         const slot = useFieldCommentSlot();
         const ownerId = useId();
-        const owns = !!slot && !!props.text && slot.claim(ownerId);
+        const [owns, setOwns] = useState(false);
+        const claim = slot?.claim;
         const setInLabel = slot?.setInLabel;
+        const hasText = !!props.text;
 
+        // Claims the control after commit rather than during render, so a render React throws away
+        // never holds the claim. The layout effect runs before paint, so the control doesn't flash
+        // in the field's corner first.
         useLayoutEffect(() => {
-            if (!setInLabel || !owns) {
+            if (!claim || !setInLabel || !hasText || !claim(ownerId)) {
                 return;
             }
+            setOwns(true);
             setInLabel(ownerId, true);
-            return () => setInLabel(ownerId, false);
-        }, [setInLabel, owns, ownerId]);
+            return () => {
+                setOwns(false);
+                setInLabel(ownerId, false);
+            };
+        }, [claim, setInLabel, hasText, ownerId]);
 
         if (!slot || !owns) {
             return <Original {...props} />;
         }
 
         return (
-            <div
-                className={
-                    "flex items-center gap-sm min-h-lg mb-xs [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:mb-0"
-                }
-            >
-                <Original {...props} />
+            <div className={"flex items-center gap-sm min-h-lg mb-xs"}>
+                <Original {...props} className={cn(props.className, "flex-1 min-w-0 mb-0")} />
                 {slot.control}
             </div>
         );
