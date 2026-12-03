@@ -1,6 +1,6 @@
 import { makeAutoObservable, observable, runInAction } from "mobx";
-import { ListScheduledActionsGateway } from "@webiny/app-scheduler/features/listScheduledActions/abstractions.js";
-import { GetScheduledActionGateway } from "@webiny/app-scheduler/features/getScheduledAction/abstractions.js";
+import { ListScheduledActionsUseCase } from "@webiny/app-scheduler/features/listScheduledActions/abstractions.js";
+import { GetScheduledActionUseCase } from "@webiny/app-scheduler/features/getScheduledAction/abstractions.js";
 import type { SchedulerEntry } from "@webiny/app-scheduler/types.js";
 import { createNamespace } from "~/utils/index.js";
 import {
@@ -21,15 +21,15 @@ class ScheduledActionsPresenterImpl implements IScheduledActionsPresenter {
     private _lastLoad: (() => Promise<void>) | null = null;
 
     constructor(
-        private listGateway: ListScheduledActionsGateway.Interface,
-        private getGateway: GetScheduledActionGateway.Interface
+        private listScheduledActions: ListScheduledActionsUseCase.Interface,
+        private getScheduledActionUseCase: GetScheduledActionUseCase.Interface
     ) {
         makeAutoObservable<
             ScheduledActionsPresenterImpl,
-            "listGateway" | "getGateway" | "_lastLoad"
+            "listScheduledActions" | "getScheduledActionUseCase" | "_lastLoad"
         >(this, {
-            listGateway: false,
-            getGateway: false,
+            listScheduledActions: false,
+            getScheduledActionUseCase: false,
             _lastLoad: false
         });
     }
@@ -60,50 +60,53 @@ class ScheduledActionsPresenterImpl implements IScheduledActionsPresenter {
     }
 
     private async fetchModel(namespace: string): Promise<void> {
-        try {
-            const actions = new Map<string, SchedulerEntry>();
-            let after: string | undefined = undefined;
+        const actions = new Map<string, SchedulerEntry>();
+        let after: string | undefined = undefined;
 
-            do {
-                const response = await this.listGateway.execute({
-                    namespace,
-                    limit: PAGE_SIZE,
-                    after,
-                    sort: ["scheduledFor_ASC"]
-                });
-                for (const item of response.items) {
-                    actions.set(item.targetId, item);
-                }
-                after = response.meta.hasMoreItems
-                    ? (response.meta.cursor ?? undefined)
-                    : undefined;
-            } while (after);
-
-            runInAction(() => {
-                this._scheduledActions.replace(actions);
+        do {
+            const result = await this.listScheduledActions.execute({
+                namespace,
+                limit: PAGE_SIZE,
+                after,
+                sort: ["scheduledFor_ASC"]
             });
-        } catch (error) {
-            console.error(error);
-        }
+            if (result.isFail()) {
+                console.error(result.error);
+                return;
+            }
+            const { items, meta } = result.value;
+            for (const item of items) {
+                actions.set(item.targetId, item);
+            }
+            after = meta.hasMoreItems ? (meta.cursor ?? undefined) : undefined;
+        } while (after);
+
+        runInAction(() => {
+            this._scheduledActions.replace(actions);
+        });
     }
 
     private async fetchEntry(namespace: string, entryId: string): Promise<void> {
-        try {
-            const action = await this.getGateway.execute({ namespace, id: entryId });
-            runInAction(() => {
-                if (action) {
-                    this._scheduledActions.set(entryId, action);
-                } else {
+        const result = await this.getScheduledActionUseCase.execute({ namespace, id: entryId });
+
+        if (result.isFail()) {
+            if (result.error.is("Scheduler/ScheduledAction/NotFound")) {
+                runInAction(() => {
                     this._scheduledActions.delete(entryId);
-                }
-            });
-        } catch (error) {
-            console.error(error);
+                });
+                return;
+            }
+            console.error(result.error);
+            return;
         }
+
+        runInAction(() => {
+            this._scheduledActions.set(entryId, result.value);
+        });
     }
 }
 
 export const ScheduledActionsPresenter = Abstraction.createImplementation({
     implementation: ScheduledActionsPresenterImpl,
-    dependencies: [ListScheduledActionsGateway, GetScheduledActionGateway]
+    dependencies: [ListScheduledActionsUseCase, GetScheduledActionUseCase]
 });

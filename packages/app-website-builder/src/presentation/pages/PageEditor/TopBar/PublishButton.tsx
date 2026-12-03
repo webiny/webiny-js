@@ -36,7 +36,7 @@ const DialogContentMessage = (props: IDialogContentMessageProps) => {
 
 export const PublishButton = () => {
     const { goToRoute } = useRouter();
-    const { showSuccessToast } = useToast();
+    const { showSuccessToast, showWarningToast } = useToast();
     const { updatePageRevisionDescription } = useUpdatePageRevisionDescription();
     const { publishPage } = usePublishPage();
     const { showDialog } = useDialogs();
@@ -56,7 +56,14 @@ export const PublishButton = () => {
             id,
             revisionDescription: revisionDescriptionRef.current
         });
-        await publishPage({ id });
+        const result = await publishPage({ id });
+        if (result.isFail()) {
+            showWarningToast({
+                title: "Could not publish the page.",
+                description: result.error.message
+            });
+            return;
+        }
 
         showSuccessToast({
             title: "Page was published successfully!"

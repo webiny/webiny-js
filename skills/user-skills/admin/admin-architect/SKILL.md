@@ -723,42 +723,109 @@ export const MyExtensionFeature = createFeature({
 
 ## Errors Your Backend Extension Returns
 
-When your API extension returns an error code core doesn't know, the gateway already passes its `code`, `message` and `data` through, so the failed `Result` carries it. To give it a type and autocomplete, declare a domain error class with that code and add it to the use case's errors interface with **module augmentation**:
+When your API extension returns an error code core doesn't know, the gateway already passes its `code`, `message` and `data` through, so the failed `Result` carries it unchanged. For example, a backend `PageBeforePublishEventHandler` that rejects a publish with:
+
+```json
+{
+  "code": "PUBLISH_VALIDATION_FAILED",
+  "message": "Publish validation failed.",
+  "data": {
+    "issues": [
+      {
+        "validatorId": "forthQuote",
+        "code": "FORTH_QUOTE_NOT_READY",
+        "title": "Forth Quote",
+        "message": "Forth Quote is not ready to publish.",
+        "details": ["Please select a Plan."],
+        "context": { "componentName": "Custom/PlanCalculator" }
+      }
+    ]
+  }
+}
+```
+
+reaches the admin as a failed `PublishPageUseCase` result with `error.code === "PUBLISH_VALIDATION_FAILED"` and `error.data.issues`. Nothing needs registering for that.
+
+### 1. Give it a type (module augmentation)
+
+To get autocomplete and typed `data`, declare a domain error class with that code and add it to the use case's errors interface:
 
 ```ts
-// src/admin/domain/FolderNamingRuleError.ts
+// src/admin/domain/PublishValidationFailedError.ts
 import { BaseError } from "webiny/admin";
 
-interface NamingIssue {
-  rule: string;
+export interface PublishIssue {
+  validatorId: string;
+  code: string;
+  title: string;
+  message: string;
   details: string[];
+  context: Record<string, unknown>;
 }
 
-export class FolderNamingRuleError extends BaseError<{ issues: NamingIssue[] }> {
-  override readonly code = "FOLDER_NAMING_RULE" as const;
+export class PublishValidationFailedError extends BaseError<{ issues: PublishIssue[] }> {
+  override readonly code = "PUBLISH_VALIDATION_FAILED" as const;
 
-  constructor(issues: NamingIssue[]) {
-    super({ message: "The folder name breaks a naming rule.", data: { issues } });
+  constructor(issues: PublishIssue[]) {
+    super({ message: "Publish validation failed.", data: { issues } });
   }
 }
 
-declare module "webiny/admin/aco" {
-  interface ICreateFolderErrors {
-    folderNamingRule: FolderNamingRuleError;
+declare module "webiny/admin/website-builder/pages" {
+  interface IPublishPageErrors {
+    publishValidation: PublishValidationFailedError;
   }
 }
 ```
 
-After that, `CreateFolderUseCase.Error` includes it, `"FOLDER_NAMING_RULE"` autocompletes in `result.error.is(…)`, and the narrowed error has typed `data.issues`:
+After that, `PublishPageUseCase.Error` includes it, `"PUBLISH_VALIDATION_FAILED"` autocompletes in `result.error.is(…)`, and the narrowed error has typed `data.issues`. Without the augmentation, `result.error.is("PUBLISH_VALIDATION_FAILED")` still works and narrows to a `GatewayError` with untyped `data`. Every exported use case exports its errors interface next to it for this (`ICreateFolderErrors` from `webiny/admin/aco`, `IPublishPageErrors` from `webiny/admin/website-builder/pages`, …).
+
+### 2. Read it from the failed `Result`
+
+When your own code calls the use case, the failed `Result` is all you need:
 
 ```ts
-const result = await createFolder.execute(params);
-if (result.isFail() && result.error.is("FOLDER_NAMING_RULE")) {
-  result.error.data.issues.forEach(issue => console.log(issue.rule, issue.details));
+const result = await publishPage.execute({ id });
+if (result.isFail()) {
+  if (result.error.is("PUBLISH_VALIDATION_FAILED")) {
+    result.error.data.issues.forEach(issue => console.log(issue.title, issue.details));
+  } else {
+    console.log(result.error.message);
+  }
 }
 ```
 
-Nothing needs registering. Without the augmentation, `result.error.is("FOLDER_NAMING_RULE")` still works and narrows to a `GatewayError` with untyped `data`. Every exported use case exports its errors interface next to it for this.
+### 3. React while Webiny's own UI publishes (decorator)
+
+Webiny's publish buttons call the same use case and show their own error toast. To also react to the error there, decorate the use case. The decorator returns the `Result` unchanged, so Webiny's UI behaves as before:
+
+```ts
+// src/admin/features/publishIssues/PublishPageWithIssues.ts
+import { PublishPageUseCase } from "webiny/admin/website-builder/pages";
+import { PublishIssuesStore } from "./abstractions.js"; // your own abstraction
+
+class PublishPageWithIssuesImpl implements PublishPageUseCase.Interface {
+  constructor(
+    private issuesStore: PublishIssuesStore.Interface,
+    private decoratee: PublishPageUseCase.Interface
+  ) {}
+
+  async execute(params: PublishPageUseCase.Params): PublishPageUseCase.Return {
+    const result = await this.decoratee.execute(params);
+    if (result.isFail() && result.error.is("PUBLISH_VALIDATION_FAILED")) {
+      this.issuesStore.show(params.id, result.error.data.issues);
+    }
+    return result;
+  }
+}
+
+export const PublishPageWithIssues = PublishPageUseCase.createDecorator({
+  decorator: PublishPageWithIssuesImpl,
+  dependencies: [PublishIssuesStore]
+});
+```
+
+Register it with `container.registerDecorator(PublishPageWithIssues)` in your feature. Bulk publishing in the Pages list calls `PublishPageUseCase` once per page, so the decorator runs for each page there too; the bulk results dialog lists each failed page with its error.
 
 ## Reading Admin BuildParams
 

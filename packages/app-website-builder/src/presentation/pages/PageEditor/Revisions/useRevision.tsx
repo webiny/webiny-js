@@ -92,20 +92,21 @@ export const useRevision = (props: UseRevisionProps) => {
             acceptLabel: "Yes, publish this revision!",
             cancelLabel: "Cancel",
             onAccept: async () => {
-                try {
-                    await publishPage({
-                        id: revision.id
-                    });
+                const result = await publishPage({
+                    id: revision.id
+                });
 
-                    showSuccessToast({
-                        title: `Revision #${revision.version} was published successfully!`
-                    });
-                } catch (ex) {
+                if (result.isFail()) {
                     showWarningToast({
                         title: "Could not publish the revision.",
-                        description: ex.message
+                        description: result.error.message
                     });
+                    return;
                 }
+
+                showSuccessToast({
+                    title: `Revision #${revision.version} was published successfully!`
+                });
             }
         });
     }, [revision.id, revision.version]);

@@ -9,6 +9,8 @@ import { FoldersContext } from "@webiny/app-aco/features/folders/abstractions.js
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/abstractions.js";
 import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Page } from "~/domain/Page/Page.js";
 import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
 import {
@@ -154,6 +156,15 @@ describe("PageListPresenter", () => {
         })
     };
 
+    const notifications = {
+        notify: vi.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
+        getNotifications: vi.fn(() => []),
+        remove: vi.fn()
+    };
+
     const rowIds = () => presenter.list.vm.rows.map(row => row.entryId);
 
     const waitForQuery = async (field: string, direction: "ASC" | "DESC") => {
@@ -176,6 +187,7 @@ describe("PageListPresenter", () => {
     };
 
     beforeEach(() => {
+        vi.clearAllMocks();
         const container = new Container();
 
         cache = new ListCache<Page>("entryId");
@@ -199,6 +211,7 @@ describe("PageListPresenter", () => {
         container.registerInstance(UnpublishPageUseCase, noopUseCase as any);
         container.registerInstance(MovePageUseCase, noopUseCase as any);
         container.registerInstance(DuplicatePageUseCase, noopUseCase as any);
+        container.registerInstance(Notifications, notifications);
 
         container.register(PageListPresenter);
 
@@ -369,6 +382,27 @@ describe("PageListPresenter", () => {
             await presenter.publishPage("page-210#0001");
 
             expect(rowIds()).toEqual(before);
+        });
+
+        it("should report a failed publish and leave the page as it was", async () => {
+            await initAndWait();
+            vi.mocked(publishGateway.execute).mockRejectedValueOnce(
+                new GatewayError({
+                    code: "PUBLISH_VALIDATION_FAILED",
+                    message: "Publish validation failed.",
+                    data: { issues: [] }
+                })
+            );
+
+            const published = await presenter.publishPage("page-260#0001");
+
+            expect(published).toBe(false);
+            expect(notifications.error).toHaveBeenCalledWith({
+                title: "Could not publish the page.",
+                description: "Publish validation failed."
+            });
+            const page = presenter.list.vm.rows.find(row => row.entryId === "page-260");
+            expect(page?.status).not.toBe("published");
         });
     });
 });

@@ -69,7 +69,14 @@ export const usePublishPageConfirmationDialog = ({
                         id: page.id,
                         revisionDescription: revisionDescriptionRef.current
                     });
-                    await publishPage({ id: page.id });
+                    const result = await publishPage({ id: page.id });
+                    if (result.isFail()) {
+                        showSnackbar(
+                            result.error.message ||
+                                `Error while publishing ${page.properties.title}`
+                        );
+                        return;
+                    }
                     showSnackbar(`${page.properties.title} was published successfully!`);
                 } catch (ex) {
                     showSnackbar(ex.message || `Error while publishing ${page.properties.title}`);

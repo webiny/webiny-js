@@ -7,6 +7,7 @@ import { FoldersContext } from "@webiny/app-aco/features/folders/abstractions.js
 import { describeFoldersForAssistant } from "@webiny/app-aco/presentation/folderTree/describeFoldersForAssistant.js";
 import { GetDescendantFoldersUseCase } from "@webiny/app-aco/features/folders/getDescendantFolders/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Page } from "~/domain/Page/Page.js";
 import { ListPagesUseCase } from "~/features/pages/listPages/abstractions.js";
 import { DeletePageUseCase } from "~/features/pages/deletePage/abstractions.js";
@@ -35,7 +36,8 @@ class PageListPresenterImpl implements Abstraction.Interface {
         private duplicatePageUseCase: DuplicatePageUseCase.Interface,
         private pageListCache: PageListCache.Interface,
         private getDescendantFoldersUseCase: GetDescendantFoldersUseCase.Interface,
-        private foldersContext: FoldersContext.Interface
+        private foldersContext: FoldersContext.Interface,
+        private notifications: Notifications.Interface
     ) {
         makeAutoObservable<
             PageListPresenterImpl,
@@ -50,6 +52,7 @@ class PageListPresenterImpl implements Abstraction.Interface {
             | "pageListCache"
             | "getDescendantFoldersUseCase"
             | "foldersContext"
+            | "notifications"
         >(this, {
             _disposeReaction: false,
             confirmation: false,
@@ -62,6 +65,7 @@ class PageListPresenterImpl implements Abstraction.Interface {
             pageListCache: false,
             getDescendantFoldersUseCase: false,
             foldersContext: false,
+            notifications: false,
             vm: computed
         });
     }
@@ -155,7 +159,14 @@ class PageListPresenterImpl implements Abstraction.Interface {
     }
 
     async publishPage(id: string): Promise<boolean> {
-        await this.publishPageUseCase.execute({ id });
+        const result = await this.publishPageUseCase.execute({ id });
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not publish the page.",
+                description: result.error.message
+            });
+            return false;
+        }
         return true;
     }
 
@@ -197,6 +208,7 @@ export const PageListPresenter = Abstraction.createImplementation({
         DuplicatePageUseCase,
         PageListCache,
         GetDescendantFoldersUseCase,
-        FoldersContext
+        FoldersContext,
+        Notifications
     ]
 });

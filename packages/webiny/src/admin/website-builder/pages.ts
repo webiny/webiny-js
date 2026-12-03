@@ -22,6 +22,15 @@ export {
     UpdatePageUseCase,
     UpdatePageGateway
 } from "@webiny/app-website-builder/features/pages/updatePage/abstractions.js";
+export { PublishPageUseCase } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
+export type { IPublishPageErrors } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
+export { PublishPageFeature } from "@webiny/app-website-builder/features/pages/publishPage/feature.js";
+export {
+    PageNotFoundError,
+    PageNotAuthorizedError,
+    PageValidationError,
+    PagePersistenceError
+} from "@webiny/app-website-builder/domain/Page/errors.js";
 export { SharedPageInfrastructureFeature } from "@webiny/app-website-builder/features/pages/shared/feature.js";
 export { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
 export type { PageGatewayDto } from "@webiny/app-website-builder/features/pages/getPage/PageGatewayDto.js";
