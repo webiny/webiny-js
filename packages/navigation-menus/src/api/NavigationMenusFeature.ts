@@ -13,6 +13,10 @@ import { PublishMenuFeature } from "./features/PublishMenu/feature.js";
 import { UnpublishMenuFeature } from "./features/UnpublishMenu/feature.js";
 import { ListMenusFeature } from "./features/ListMenus/feature.js";
 import { ListMenuRevisionsFeature } from "./features/ListMenuRevisions/feature.js";
+import { DeleteMenuFeature } from "./features/DeleteMenu/feature.js";
+import { DeleteMenuRevisionFeature } from "./features/DeleteMenuRevision/feature.js";
+import { ChangeMenuSlugFeature } from "./features/ChangeMenuSlug/feature.js";
+import { MenuGroupSlugLockFeature } from "./features/MenuGroupSlugLock/feature.js";
 import { NavigationMenuModel } from "./models/NavigationMenuModel.js";
 import { NavigationMenuGroupModel } from "./models/NavigationMenuGroupModel.js";
 import { NavigationMenuSettingsModel } from "./models/NavigationMenuSettingsModel.js";
@@ -43,5 +47,9 @@ export const NavigationMenusFeature = createFeature({
         UnpublishMenuFeature.register(container);
         ListMenusFeature.register(container);
         ListMenuRevisionsFeature.register(container);
+        DeleteMenuFeature.register(container);
+        DeleteMenuRevisionFeature.register(container);
+        MenuGroupSlugLockFeature.register(container);
+        ChangeMenuSlugFeature.register(container);
     }
 });
