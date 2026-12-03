@@ -68,4 +68,12 @@ describe("searchable-json filter", () => {
             must_not: []
         });
     });
+
+    it("should split x_not_gte into operator gte on path x_not", () => {
+        const inner = build({ values: { info: { x_not_gte: 5 } } });
+        const outer = build({ values: { info_gte: { x_not: 5 } } } as CmsEntryListWhere);
+
+        expect(JSON.stringify(inner)).toContain("values.info.x_not");
+        expect(inner).toEqual(outer);
+    });
 });

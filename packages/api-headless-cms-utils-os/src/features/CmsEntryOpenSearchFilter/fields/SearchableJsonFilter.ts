@@ -1,6 +1,8 @@
 import { CmsEntryOpenSearchFilter } from "../abstractions/CmsEntryOpenSearchFilter.js";
 import { CmsEntryOpenSearchOperatorList } from "~/features/CmsEntryOpenSearchOperatorList/index.js";
 
+type ILeafEntry = [string, any];
+
 interface ILeaf {
     path: string;
     operator: string;
@@ -12,18 +14,20 @@ const isPlainObject = (value: unknown): value is Record<string, any> => {
 };
 
 /**
- * Flattens nested objects into dotted keys, the same way the storage layer does.
+ * Flattens nested objects into [dotted path, value] pairs, the same way the storage layer does.
+ * Pairs go into an array, so user keys never become keys of a plain object.
  */
-const dotFlatten = (obj: Record<string, any>, prefix = ""): Record<string, any> => {
-    return Object.entries(obj).reduce<Record<string, any>>((acc, [key, val]) => {
+const dotFlatten = (obj: Record<string, any>, prefix = ""): ILeafEntry[] => {
+    const entries: ILeafEntry[] = [];
+    for (const [key, val] of Object.entries(obj)) {
         const path = prefix ? `${prefix}.${key}` : key;
         if (isPlainObject(val)) {
-            Object.assign(acc, dotFlatten(val, path));
+            entries.push(...dotFlatten(val, path));
         } else {
-            acc[path] = val;
+            entries.push([path, val]);
         }
-        return acc;
-    }, {});
+    }
+    return entries;
 };
 
 /**
@@ -31,8 +35,9 @@ const dotFlatten = (obj: Record<string, any>, prefix = ""): Record<string, any> 
  * The operator is the longest registered operator name the key ends with after a `_`
  * (so `_not_contains` wins over `_contains`). A key without such an ending is an equality path.
  *
- * Negated operators OpenSearch does not register (for example `not_gte`) are not split off;
- * they stay part of the path, as before.
+ * Negated operators OpenSearch does not register (for example `not_gte`) are not matched as a
+ * whole: `age_not_gte` matches `gte` and becomes a range query on path `age_not`, which matches
+ * nothing. It does not throw.
  */
 class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
     public readonly fieldType = "searchable-json";
@@ -52,9 +57,7 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
         );
 
         const leaves: ILeaf[] = [];
-        const flat = dotFlatten(value);
-        for (const key in flat) {
-            const leaf = flat[key];
+        for (const [key, leaf] of dotFlatten(value)) {
             if (leaf === undefined) {
                 continue;
             }
