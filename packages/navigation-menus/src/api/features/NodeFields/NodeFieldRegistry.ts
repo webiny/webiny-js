@@ -21,7 +21,7 @@ const createSchema = (definition: NodeFieldDefinition): z.ZodType => {
                 schema = schema.max(definition.maxLength);
             }
             if (definition.pattern !== undefined) {
-                schema = schema.regex(new RegExp(definition.pattern));
+                schema = schema.regex(new RegExp(definition.pattern, definition.patternFlags));
             }
             return schema;
         }
