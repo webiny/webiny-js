@@ -3,8 +3,10 @@ import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
 import { StylesStore, type ElementBreakpointStyles } from "./StylesStore.js";
 
-// Singleton store container
-const stylesStores = new Map<string, StylesStore>();
+// Store containers, one per editor instance. Element IDs are not unique across documents
+// (duplicated and translated pages keep the IDs of the original page), so a store created
+// for one editor must never be handed to another editor.
+const stylesStores = new WeakMap<object, Map<string, StylesStore>>();
 
 export type { ElementBreakpointStyles };
 
@@ -13,21 +15,24 @@ export function useStyles(elementId: string) {
     const { breakpoints } = useBreakpoint();
 
     const store = useMemo(() => {
-        const cacheKey = [elementId, ...breakpoints].join(";");
+        let editorStores = stylesStores.get(editor);
+        if (!editorStores) {
+            editorStores = new Map();
+            stylesStores.set(editor, editorStores);
+        }
+
+        const breakpointNames = breakpoints.map(bp => bp.name);
+        const cacheKey = [elementId, ...breakpointNames].join(";");
         // Create or get existing store for this element
-        let store = stylesStores.get(cacheKey);
+        let store = editorStores.get(cacheKey);
 
         if (!store) {
-            store = new StylesStore(
-                editor,
-                elementId,
-                breakpoints.map(bp => bp.name)
-            );
-            stylesStores.set(cacheKey, store);
+            store = new StylesStore(editor, elementId, breakpointNames);
+            editorStores.set(cacheKey, store);
         }
 
         return store;
-    }, [elementId, breakpoints.length]);
+    }, [editor, elementId, breakpoints.length]);
 
     return {
         store,
