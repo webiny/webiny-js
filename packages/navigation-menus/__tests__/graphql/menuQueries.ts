@@ -1,0 +1,270 @@
+const ERROR_FIELDS = /* GraphQL */ `
+    error {
+        code
+        message
+        data
+    }
+`;
+
+const MENU_FIELDS = /* GraphQL */ `
+    id
+    menuId
+    version
+    status
+    locked
+    title
+    language
+    tree
+    settings
+    savedOn
+    createdOn
+    savedBy {
+        id
+        displayName
+        type
+    }
+    createdBy {
+        id
+        displayName
+        type
+    }
+`;
+
+const TOKEN_FIELDS = /* GraphQL */ `
+    systemStamp
+    savedOn
+    latestRevisionId
+    publishedRevisionId
+`;
+
+export const CREATE_MENU = /* GraphQL */ `
+    mutation CreateMenu($input: NavigationMenuCreateInput!) {
+        navigationMenus {
+            createMenu(input: $input) {
+                data {
+                    ${MENU_FIELDS}
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const GET_MENU = /* GraphQL */ `
+    query GetMenu($menuId: ID!, $revision: String) {
+        navigationMenus {
+            getMenu(menuId: $menuId, revision: $revision) {
+                data {
+                    menu {
+                        ${MENU_FIELDS}
+                    }
+                    group {
+                        groupId
+                        rootMenuId
+                        slug
+                    }
+                    record {
+                        menuId
+                        groupId
+                        source
+                        syncMode
+                    }
+                    publishedRevisionId
+                    token {
+                        ${TOKEN_FIELDS}
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const GET_MENU_SYSTEM_STAMP = /* GraphQL */ `
+    query GetMenuSystemStamp($menuId: ID!) {
+        navigationMenus {
+            getMenu(menuId: $menuId) {
+                data {
+                    menu {
+                        systemStamp
+                    }
+                }
+            }
+        }
+    }
+`;
+
+export const LIST_MENUS = /* GraphQL */ `
+    query ListMenus($search: String, $language: String, $limit: Int, $after: String) {
+        navigationMenus {
+            listMenus(search: $search, language: $language, limit: $limit, after: $after) {
+                data {
+                    menuId
+                    title
+                    language
+                    status
+                    version
+                    savedOn
+                    savedBy {
+                        id
+                        displayName
+                        type
+                    }
+                    groupId
+                    slug
+                    isRoot
+                    publishedRevisionId
+                }
+                meta {
+                    cursor
+                    hasMoreItems
+                    totalCount
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const LIST_MENU_REVISIONS = /* GraphQL */ `
+    query ListMenuRevisions($menuId: ID!) {
+        navigationMenus {
+            listMenuRevisions(menuId: $menuId) {
+                data {
+                    id
+                    version
+                    status
+                    savedOn
+                    savedBy {
+                        id
+                        displayName
+                        type
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const LIST_NODE_TYPES = /* GraphQL */ `
+    query ListNodeTypes {
+        navigationMenus {
+            listNodeTypes {
+                data {
+                    type
+                    label
+                    languageAware
+                    expands
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const LIST_NODE_FIELDS = /* GraphQL */ `
+    query ListNodeFields {
+        navigationMenus {
+            listNodeFields {
+                data {
+                    fields
+                    layout
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const UPDATE_MENU = /* GraphQL */ `
+    mutation UpdateMenu($input: NavigationMenuUpdateInput!) {
+        navigationMenus {
+            updateMenu(input: $input) {
+                data {
+                    ${MENU_FIELDS}
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const PUBLISH_MENU = /* GraphQL */ `
+    mutation PublishMenu($revisionId: ID!, $token: NavigationMenuEditTokenInput!) {
+        navigationMenus {
+            publishMenu(revisionId: $revisionId, token: $token) {
+                data {
+                    ${MENU_FIELDS}
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const PUBLISH_MENU_WITH_ORIGIN = /* GraphQL */ `
+    mutation PublishMenuWithOrigin(
+        $revisionId: ID!
+        $token: NavigationMenuEditTokenInput!
+        $origin: String
+    ) {
+        navigationMenus {
+            publishMenu(revisionId: $revisionId, token: $token, origin: $origin) {
+                data {
+                    id
+                }
+            }
+        }
+    }
+`;
+
+export const UNPUBLISH_MENU = /* GraphQL */ `
+    mutation UnpublishMenu($menuId: ID!, $token: NavigationMenuEditTokenInput!) {
+        navigationMenus {
+            unpublishMenu(menuId: $menuId, token: $token) {
+                data {
+                    ${MENU_FIELDS}
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const DELETE_MENU = /* GraphQL */ `
+    mutation DeleteMenu($menuId: ID!) {
+        navigationMenus {
+            deleteMenu(menuId: $menuId) {
+                data
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const DELETE_MENU_REVISION = /* GraphQL */ `
+    mutation DeleteMenuRevision($revisionId: ID!) {
+        navigationMenus {
+            deleteMenuRevision(revisionId: $revisionId) {
+                data
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const CHANGE_MENU_SLUG = /* GraphQL */ `
+    mutation ChangeMenuSlug($groupId: ID!, $slug: String!) {
+        navigationMenus {
+            changeMenuSlug(groupId: $groupId, slug: $slug) {
+                data {
+                    groupId
+                    rootMenuId
+                    slug
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;

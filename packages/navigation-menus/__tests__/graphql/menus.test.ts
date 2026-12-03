@@ -1,0 +1,260 @@
+import { describe, it, expect } from "vitest";
+import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
+import {
+    CHANGE_MENU_SLUG,
+    CREATE_MENU,
+    DELETE_MENU,
+    DELETE_MENU_REVISION,
+    GET_MENU,
+    GET_MENU_SYSTEM_STAMP,
+    LIST_MENUS,
+    LIST_MENU_REVISIONS,
+    LIST_NODE_FIELDS,
+    LIST_NODE_TYPES,
+    PUBLISH_MENU,
+    PUBLISH_MENU_WITH_ORIGIN,
+    UNPUBLISH_MENU,
+    UPDATE_MENU
+} from "./menuQueries.js";
+
+const tree = [
+    {
+        id: "node-aaaaaa",
+        type: "group",
+        title: "Products",
+        data: {},
+        extensions: {},
+        children: [
+            {
+                id: "node-bbbbbb",
+                type: "external",
+                title: "Docs",
+                data: { url: "https://webiny.com" },
+                extensions: {},
+                children: []
+            }
+        ]
+    }
+];
+
+describe("Navigation menus GraphQL", () => {
+    const handler = useGraphQLHandler();
+
+    const run = async (query: string, variables?: Record<string, any>) => {
+        const [response] = await handler.invoke({ body: { query, variables } });
+        return response;
+    };
+
+    const createMenu = async (slug: string) => {
+        const response = await run(CREATE_MENU, {
+            input: { title: `Menu ${slug}`, slug, tree }
+        });
+        return response.data.navigationMenus.createMenu.data;
+    };
+
+    const getDetails = async (menuId: string) => {
+        const response = await run(GET_MENU, { menuId });
+        return response.data.navigationMenus.getMenu;
+    };
+
+    it("runs the full flow: create, get, update, publish, list, unpublish, delete", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main header", slug: "main-header", tree }
+        });
+        const createResult = created.data.navigationMenus.createMenu;
+        expect(createResult.error).toBeNull();
+        expect(createResult.data).toMatchObject({
+            title: "Main header",
+            version: 1,
+            status: "draft",
+            tree
+        });
+        const menuId = createResult.data.menuId;
+
+        const get = await getDetails(menuId);
+        expect(get.error).toBeNull();
+        expect(get.data.menu.menuId).toBe(menuId);
+        expect(get.data.group.slug).toBe("main-header");
+        expect(get.data.record.menuId).toBe(menuId);
+        expect(get.data.token).toMatchObject({
+            latestRevisionId: get.data.menu.id,
+            publishedRevisionId: null,
+            savedOn: expect.any(String)
+        });
+
+        const updated = await run(UPDATE_MENU, {
+            input: { menuId, title: "Renamed", token: get.data.token }
+        });
+        expect(updated.data.navigationMenus.updateMenu.error).toBeNull();
+        expect(updated.data.navigationMenus.updateMenu.data.title).toBe("Renamed");
+
+        const fresh = await getDetails(menuId);
+        const published = await run(PUBLISH_MENU, {
+            revisionId: fresh.data.menu.id,
+            token: fresh.data.token
+        });
+        expect(published.data.navigationMenus.publishMenu.error).toBeNull();
+        expect(published.data.navigationMenus.publishMenu.data.status).toBe("published");
+
+        const list = await run(LIST_MENUS);
+        const listResult = list.data.navigationMenus.listMenus;
+        expect(listResult.error).toBeNull();
+        expect(listResult.data).toHaveLength(1);
+        expect(listResult.data[0]).toMatchObject({
+            menuId,
+            status: "published",
+            slug: "main-header"
+        });
+        expect(listResult.meta.totalCount).toBe(1);
+
+        const revisions = await run(LIST_MENU_REVISIONS, { menuId });
+        expect(revisions.data.navigationMenus.listMenuRevisions.data).toHaveLength(1);
+
+        const beforeUnpublish = await getDetails(menuId);
+        const unpublished = await run(UNPUBLISH_MENU, {
+            menuId,
+            token: beforeUnpublish.data.token
+        });
+        expect(unpublished.data.navigationMenus.unpublishMenu.error).toBeNull();
+        expect(unpublished.data.navigationMenus.unpublishMenu.data.status).toBe("unpublished");
+
+        const deleted = await run(DELETE_MENU, { menuId });
+        expect(deleted.data.navigationMenus.deleteMenu).toEqual({ data: true, error: null });
+
+        const after = await run(LIST_MENUS);
+        expect(after.data.navigationMenus.listMenus.data).toHaveLength(0);
+    });
+
+    it("returns NAVIGATION_MENU_STALE with a cause for a stale token", async () => {
+        const menu = await createMenu("stale-menu");
+        const first = await getDetails(menu.menuId);
+        const stale = first.data.token;
+
+        const update = await run(UPDATE_MENU, {
+            input: { menuId: menu.menuId, title: "First", token: stale }
+        });
+        expect(update.data.navigationMenus.updateMenu.error).toBeNull();
+
+        const second = await run(UPDATE_MENU, {
+            input: { menuId: menu.menuId, title: "Second", token: stale }
+        });
+        const error = second.data.navigationMenus.updateMenu.error;
+        expect(error.code).toBe("NAVIGATION_MENU_STALE");
+        expect(error.data.cause).toEqual(expect.any(String));
+    });
+
+    it("returns tree issues with the node id for an invalid tree", async () => {
+        const response = await run(CREATE_MENU, {
+            input: {
+                title: "Broken",
+                slug: "broken",
+                tree: [
+                    {
+                        id: "node-cccccc",
+                        type: "external",
+                        title: "No url",
+                        data: {},
+                        extensions: {},
+                        children: []
+                    }
+                ]
+            }
+        });
+        const error = response.data.navigationMenus.createMenu.error;
+        expect(error.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(error.data.issues[0].nodeId).toBe("node-cccccc");
+    });
+
+    it("rejects a publishMenu mutation carrying an origin argument", async () => {
+        const menu = await createMenu("origin-menu");
+        const details = await getDetails(menu.menuId);
+        const response = await run(PUBLISH_MENU_WITH_ORIGIN, {
+            revisionId: menu.id,
+            token: details.data.token,
+            origin: "system"
+        });
+        expect(response.data).toBeUndefined();
+        expect(response.errors[0].message).toMatch(/origin/);
+    });
+
+    it("does not expose systemStamp on the menu type", async () => {
+        const menu = await createMenu("stamp-menu");
+        const response = await run(GET_MENU_SYSTEM_STAMP, { menuId: menu.menuId });
+        expect(response.data).toBeUndefined();
+        expect(response.errors[0].message).toMatch(/systemStamp/);
+    });
+
+    it("returns NAVIGATION_MENU_SLUG_TAKEN when changing to a taken slug", async () => {
+        await createMenu("slug-one");
+        const second = await createMenu("slug-two");
+        const details = await getDetails(second.menuId);
+
+        const response = await run(CHANGE_MENU_SLUG, {
+            groupId: details.data.group.groupId,
+            slug: "slug-one"
+        });
+        expect(response.data.navigationMenus.changeMenuSlug.error.code).toBe(
+            "NAVIGATION_MENU_SLUG_TAKEN"
+        );
+    });
+
+    it("changes the slug of a menu group", async () => {
+        const menu = await createMenu("slug-before");
+        const details = await getDetails(menu.menuId);
+
+        const response = await run(CHANGE_MENU_SLUG, {
+            groupId: details.data.group.groupId,
+            slug: "slug-after"
+        });
+        const result = response.data.navigationMenus.changeMenuSlug;
+        expect(result.error).toBeNull();
+        expect(result.data.slug).toBe("slug-after");
+    });
+
+    it("refuses to delete the published revision", async () => {
+        const menu = await createMenu("published-del");
+        const details = await getDetails(menu.menuId);
+        await run(PUBLISH_MENU, { revisionId: menu.id, token: details.data.token });
+
+        const response = await run(DELETE_MENU_REVISION, { revisionId: menu.id });
+        expect(response.data.navigationMenus.deleteMenuRevision.error.code).toBe(
+            "NAVIGATION_MENU_PUBLISHED_REVISION_DELETE"
+        );
+    });
+
+    it("returns NAVIGATION_MENU_NOT_AUTHORIZED from createMenu for a read-only caller", async () => {
+        const readOnly = useGraphQLHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r" }]
+        });
+        const [response] = await readOnly.invoke({
+            body: {
+                query: CREATE_MENU,
+                variables: { input: { title: "Nope", slug: "nope" } }
+            }
+        });
+        expect(response.data.navigationMenus.createMenu.error.code).toBe(
+            "NAVIGATION_MENU_NOT_AUTHORIZED"
+        );
+    });
+
+    it("lists the registered node types", async () => {
+        const response = await run(LIST_NODE_TYPES);
+        const result = response.data.navigationMenus.listNodeTypes;
+        expect(result.error).toBeNull();
+        const types = result.data.map((item: { type: string }) => item.type);
+        expect(types).toEqual(expect.arrayContaining(["group", "external"]));
+        expect(result.data[0]).toEqual({
+            type: expect.any(String),
+            label: expect.any(String),
+            languageAware: expect.any(Boolean),
+            expands: expect.any(Boolean)
+        });
+    });
+
+    it("lists no node fields when no extensions are registered", async () => {
+        const response = await run(LIST_NODE_FIELDS);
+        const result = response.data.navigationMenus.listNodeFields;
+        expect(result.error).toBeNull();
+        expect(result.data).toEqual({ fields: [], layout: [] });
+    });
+});
