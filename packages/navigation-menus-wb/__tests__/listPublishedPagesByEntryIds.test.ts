@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createDecorator } from "@webiny/feature/api";
+import { createDecorator, Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { GetPublishedEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
+import { EntryPersistenceError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
+import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/CreatePage/index.js";
 import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
@@ -12,12 +14,18 @@ import { useHandler } from "./helpers/useHandler.js";
 import { createLanguage } from "./helpers/createLanguage.js";
 
 let storageCalls = 0;
+let failStorage = false;
 
 class CountingRepositoryDecoratorImpl implements GetPublishedEntriesByIdsRepository.Interface {
     constructor(private readonly decoratee: GetPublishedEntriesByIdsRepository.Interface) {}
 
     execute: GetPublishedEntriesByIdsRepository.Interface["execute"] = (model, ids) => {
         storageCalls++;
+        if (failStorage) {
+            return Promise.resolve(
+                Result.fail(new EntryPersistenceError(new Error("Storage down")))
+            );
+        }
         return this.decoratee.execute(model, ids);
     };
 }
@@ -65,6 +73,7 @@ describe("ListPublishedPagesByEntryIdsUseCase", () => {
 
     beforeEach(async () => {
         storageCalls = 0;
+        failStorage = false;
         context = await useHandler({
             legacyPlugins: [
                 (container: Container) => container.registerDecorator(CountingDecorator)
@@ -164,6 +173,20 @@ describe("ListPublishedPagesByEntryIdsUseCase", () => {
         expect(result.isOk()).toBe(true);
         expect(result.value).toHaveLength(1);
         expect(result.value?.[0].title).toBe("Page A");
+    });
+
+    it("should return an error Result when the storage read fails", async () => {
+        const page = await createPage("Page A", "/page-a");
+        await publish(page.id);
+        failStorage = true;
+
+        const result = await context.container
+            .resolve(ListPublishedPagesByEntryIdsUseCase)
+            .execute([page.entryId]);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(WbNavigationPagesError);
+        expect(result.error?.message).toBe("Storage down");
     });
 
     it("should make no storage call for empty input", async () => {
