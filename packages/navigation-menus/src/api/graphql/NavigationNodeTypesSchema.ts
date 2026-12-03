@@ -19,6 +19,7 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                 label: String!
                 languageAware: Boolean!
                 expands: Boolean!
+                overridableSettings: [NavigationOverridableSetting!]!
             }
 
             type NavigationNodeFields {
@@ -58,7 +59,8 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                             type: nodeType.type,
                             label: nodeType.label,
                             languageAware: nodeType.languageAware,
-                            expands: nodeType.expands
+                            expands: nodeType.expands,
+                            overridableSettings: nodeType.overridableSettings ?? []
                         }))
                     );
                 };

@@ -152,6 +152,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             type NavigationMenuWriteResult {
                 menu: NavigationMenu!
                 token: NavigationMenuEditToken!
+                warnings: [NavigationSettingsWarning!]
             }
 
             type NavigationMenuWriteResultResponse {
