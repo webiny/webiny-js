@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { FormLayoutTree } from "@webiny/app-admin";
 import { CollapsibleSidePanel, CollapsibleSidePanelHeader, Icon, Input } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
+import { ReactComponent as LayersIcon } from "@webiny/icons/layers.svg";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { usePanelOpen } from "./usePanelOpen.js";
 
@@ -24,6 +25,7 @@ export const LayoutPanel = observer(() => {
             open={open}
             label={"Layout"}
             side={"left"}
+            icon={<LayersIcon />}
             width={264}
             bordered={true}
             onExpand={() => setOpen(true)}
@@ -34,11 +36,12 @@ export const LayoutPanel = observer(() => {
                     <CollapsibleSidePanelHeader
                         label={"Layout"}
                         side={"left"}
+                        icon={<LayersIcon />}
                         onCollapse={() => setOpen(false)}
                         className={"px-sm"}
                     />
                 </div>
-                <div className={"shrink-0 px-sm pb-sm"}>
+                <div className={"shrink-0 p-sm"}>
                     <Input
                         value={query}
                         onChange={value => setQuery(value as unknown as string)}

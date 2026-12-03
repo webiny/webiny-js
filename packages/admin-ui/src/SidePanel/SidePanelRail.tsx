@@ -11,6 +11,8 @@ interface SidePanelRailProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
     label: string;
     /** The side of the page the panel is docked on. Picks the icon and the border's side. */
     side?: "left" | "right";
+    /** The icon on the open button. Default: an open-panel icon for `side`. */
+    icon?: React.ReactNode;
     onExpand: () => void;
     /** The button's accessible label. Default: "Open {label}". */
     expandLabel?: string;
@@ -25,21 +27,23 @@ interface SidePanelRailProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
  * A collapsed side panel: a 45px strip with a button that opens the panel, a rule, and the panel's
  * label written down the strip. The whole strip opens the panel; the button is there for the keyboard.
  *
- * The button is centred 28px from the top, where `SidePanel` and the editors' panel headers have
- * their collapse button, so the button does not jump when the panel is toggled. The host finds it
- * with `[data-role="side-panel-rail-expand"]` to move focus to it after the panel collapses.
+ * It shares its lines with `CollapsibleSidePanelHeader`, so nothing moves up or down when the panel
+ * is toggled: the button's centre is 20px from the top, where the header has its label, and the rule
+ * is 42px from the top, where the header has its rule. The host finds the button with
+ * `[data-role="side-panel-rail-expand"]` to move focus to it after the panel collapses.
  */
 const SidePanelRailBase = ({
     label,
     side = "left",
+    icon: customIcon,
     onExpand,
     expandLabel,
     bordered = true,
     className,
     ...props
 }: SidePanelRailProps) => {
-    let icon = <LeftPanelIcon />;
-    if (side === "right") {
+    let icon = customIcon ?? <LeftPanelIcon />;
+    if (!customIcon && side === "right") {
         icon = <RightPanelIcon />;
     }
 
@@ -55,7 +59,7 @@ const SidePanelRailBase = ({
             )}
             {...props}
         >
-            <div className={"flex h-[40px] items-center"}>
+            <div className={"flex h-[24px] items-center"}>
                 <IconButton
                     variant={"ghost"}
                     size={"xs"}
@@ -65,8 +69,7 @@ const SidePanelRailBase = ({
                     data-role={"side-panel-rail-expand"}
                 />
             </div>
-            {/* The design's spacing: the rule 22px below the icon's centre, the label 13px below it. */}
-            <div className={"mt-xxs mb-sm-extra self-stretch px-sm pb-px"}>
+            <div className={"mt-sm-plus mb-sm-extra self-stretch px-sm pb-px"}>
                 <Separator />
             </div>
             <span

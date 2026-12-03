@@ -12,6 +12,8 @@ interface CollapsibleSidePanelProps extends Omit<React.HTMLAttributes<HTMLDivEle
     label: string;
     /** The side of the page the panel is docked on. Default `"left"`. */
     side?: "left" | "right";
+    /** The rail's icon while collapsed. Default: an open-panel icon for `side`. */
+    icon?: React.ReactNode;
     onExpand: () => void;
     /**
      * The open width in pixels. Left out, the panel takes the content's own width, so the content
@@ -46,6 +48,7 @@ const CollapsibleSidePanelBase = ({
     open,
     label,
     side = "left",
+    icon,
     onExpand,
     width,
     fill = false,
@@ -139,7 +142,13 @@ const CollapsibleSidePanelBase = ({
                     open ? "pointer-events-none opacity-0" : "opacity-100 delay-75"
                 )}
             >
-                <SidePanelRail label={label} side={side} bordered={!bordered} onExpand={onExpand} />
+                <SidePanelRail
+                    label={label}
+                    side={side}
+                    icon={icon}
+                    bordered={!bordered}
+                    onExpand={onExpand}
+                />
             </div>
         </div>
     );
