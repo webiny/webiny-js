@@ -6,6 +6,7 @@ import { IdentityContext } from "@webiny/app-admin/features/security/IdentityCon
 import { SelfHostedAuthGateway } from "~/admin/gateways/SelfHostedAuthGateway.js";
 import { SelfHostedAuthPresenter } from "~/admin/presentation/abstractions.js";
 import { SelfHostedAuthFeature } from "~/admin/presentation/feature.js";
+import { SelfHostedAuthUseCasesFeature } from "~/admin/features/feature.js";
 
 const EMAIL = "admin@example.com";
 
@@ -14,7 +15,8 @@ const EMAIL = "admin@example.com";
  * worth pinning are the moves between them and what the user is told on arrival.
  *
  * The gateway is stubbed rather than `fetch`: since the requests moved behind it, these cases can
- * say what the API answered without saying how it was asked.
+ * say what the API answered without saying how it was asked. Like the real one, the stub throws the
+ * API's error as a `GatewayError`.
  */
 
 interface CannedResult {
@@ -55,7 +57,11 @@ const setup = (options: { passwordResetEnabled?: boolean; results?: CannedResult
                 throw new Error(`No canned result for gateway.${name}`);
             }
 
-            return { data: canned.data ?? null, error: canned.error ?? null };
+            if (canned.error) {
+                throw new GatewayError(canned.error);
+            }
+
+            return canned.data ?? null;
         });
     };
 
@@ -73,6 +79,7 @@ const setup = (options: { passwordResetEnabled?: boolean; results?: CannedResult
 
     container.registerInstance(LogInUseCase, { execute: logIn } as never);
 
+    SelfHostedAuthUseCasesFeature.register(container);
     SelfHostedAuthFeature.register(container);
 
     const presenter = container.resolve(SelfHostedAuthPresenter);

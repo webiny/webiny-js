@@ -2,12 +2,11 @@ import {
     GetFrontendSettingsUseCase as UseCaseAbstraction,
     GetFrontendSettingsRepository
 } from "./abstractions.js";
-import type { IFrontendSettings } from "~/shared/types.js";
 
 class GetFrontendSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetFrontendSettingsRepository.Interface) {}
 
-    async execute(): Promise<IFrontendSettings> {
+    async execute(): UseCaseAbstraction.Return {
         return this.repository.execute();
     }
 }

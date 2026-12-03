@@ -151,7 +151,7 @@ class LayoutsListPresenterImpl implements PresenterAbstraction.Interface {
         const [layouts, settings, languages] = await Promise.allSettled([
             this.listLayouts.execute(),
             this.getLayoutSettings.execute(),
-            listLanguages ? listLanguages.execute() : Promise.resolve([])
+            listLanguages ? listLanguages.execute() : Promise.resolve(undefined)
         ]);
 
         if (layouts.status === "rejected") {
@@ -168,10 +168,16 @@ class LayoutsListPresenterImpl implements PresenterAbstraction.Interface {
             });
         }
 
-        if (languages.status === "rejected") {
+        const languagesError =
+            languages.status === "rejected"
+                ? languages.reason
+                : languages.value?.isFail()
+                  ? languages.value.error
+                  : undefined;
+        if (languagesError) {
             this.notifications.warning({
                 title: "Could not list languages",
-                description: getLayoutErrorMessage(languages.reason)
+                description: getLayoutErrorMessage(languagesError)
             });
         }
     }

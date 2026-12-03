@@ -43,21 +43,18 @@ export const GenerateAiSummaryAction = observer(() => {
 
     useEffect(() => {
         let active = true;
-        getSettings
-            .execute()
-            .then(settings => {
-                if (!active) {
-                    return;
-                }
-                setCtx({
-                    readers: settings.readerPersonas?.presets ?? [],
-                    writers: settings.writerPersonas?.presets ?? [],
-                    projects: settings.projects?.presets ?? []
-                });
-            })
-            .catch(() => {
-                // AI Power Ups may not be configured — just show "Default".
+        void getSettings.execute().then(result => {
+            // AI Power Ups may not be configured — on failure just show "Default".
+            if (!active || result.isFail()) {
+                return;
+            }
+            const settings = result.value;
+            setCtx({
+                readers: settings.readerPersonas?.presets ?? [],
+                writers: settings.writerPersonas?.presets ?? [],
+                projects: settings.projects?.presets ?? []
             });
+        });
         return () => {
             active = false;
         };

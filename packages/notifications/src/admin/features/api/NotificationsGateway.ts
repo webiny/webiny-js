@@ -1,20 +1,9 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { NotificationsGateway as GatewayAbstraction } from "./abstractions.js";
 import type { IListNotificationsParams, IListNotificationsResult } from "./abstractions.js";
 import type { Notification, NotificationCounts, NotificationsMeta } from "~/admin/types.js";
-
-interface GqlError {
-    code: string;
-    message: string;
-    data?: unknown;
-}
-
-const unwrap = <T>(envelope: { data: T | null; error: GqlError | null }): T => {
-    if (envelope.error) {
-        throw new Error(envelope.error.message);
-    }
-    return envelope.data as T;
-};
 
 const NOTIFICATION_FIELDS = /* GraphQL */ `
     {
@@ -48,7 +37,7 @@ const LIST_QUERY = /* GraphQL */ `
             listNotifications(where: $where, limit: $limit, after: $after) {
                 data ${NOTIFICATION_FIELDS}
                 meta { totalCount hasMoreItems cursor }
-                error { code message }
+                error { code message data }
             }
         }
     }
@@ -66,6 +55,7 @@ const COUNTS_QUERY = /* GraphQL */ `
                 error {
                     code
                     message
+                    data
                 }
             }
         }
@@ -74,7 +64,7 @@ const COUNTS_QUERY = /* GraphQL */ `
 
 const MARK_READ = /* GraphQL */ `
     mutation MarkNotificationRead($id: ID!) {
-        notifications { markNotificationRead(id: $id) { data ${NOTIFICATION_FIELDS} error { code message } } }
+        notifications { markNotificationRead(id: $id) { data ${NOTIFICATION_FIELDS} error { code message data } } }
     }
 `;
 
@@ -86,6 +76,7 @@ const MARK_ALL_READ = /* GraphQL */ `
                 error {
                     code
                     message
+                    data
                 }
             }
         }
@@ -94,89 +85,96 @@ const MARK_ALL_READ = /* GraphQL */ `
 
 const ARCHIVE = /* GraphQL */ `
     mutation ArchiveNotification($id: ID!) {
-        notifications { archiveNotification(id: $id) { data ${NOTIFICATION_FIELDS} error { code message } } }
+        notifications { archiveNotification(id: $id) { data ${NOTIFICATION_FIELDS} error { code message data } } }
     }
 `;
 
 const UNARCHIVE = /* GraphQL */ `
     mutation UnarchiveNotification($id: ID!) {
-        notifications { unarchiveNotification(id: $id) { data ${NOTIFICATION_FIELDS} error { code message } } }
+        notifications { unarchiveNotification(id: $id) { data ${NOTIFICATION_FIELDS} error { code message data } } }
     }
 `;
 
+type Envelope<T> = GraphQLResponseEnvelope<T | null>;
+
+/*
+ * Every failure, an error the API answered with or a request that never got an answer, is thrown as
+ * a `GatewayError` with the API's own code, message and data. A mutation on an id the API answers
+ * with no record returns `null`: the use case knows which NotFound error that is.
+ */
 class NotificationsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async list(params: IListNotificationsParams): Promise<IListNotificationsResult> {
-        const response = await this.client.execute<{
-            notifications: {
-                listNotifications: {
-                    data: Notification[] | null;
-                    meta: NotificationsMeta | null;
-                    error: GqlError | null;
+        const list = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                notifications: {
+                    listNotifications: Envelope<Notification[]> & {
+                        meta: NotificationsMeta | null;
+                    };
                 };
-            };
-        }>({
-            query: LIST_QUERY,
-            variables: {
-                where: { archived: params.archived, read: params.read },
-                limit: params.limit,
-                after: params.after
-            }
+            }>({
+                query: LIST_QUERY,
+                variables: {
+                    where: { archived: params.archived, read: params.read },
+                    limit: params.limit,
+                    after: params.after
+                }
+            });
+            const { data, meta, error } = response.notifications.listNotifications;
+            return { data: { items: data, meta }, error };
         });
-        const envelope = response.notifications.listNotifications;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
         return {
-            items: envelope.data || [],
-            meta: envelope.meta || { totalCount: 0, hasMoreItems: false, cursor: null }
+            items: list.items || [],
+            meta: list.meta || { totalCount: 0, hasMoreItems: false, cursor: null }
         };
     }
 
     async counts(): Promise<NotificationCounts> {
-        const response = await this.client.execute<{
-            notifications: {
-                notificationCounts: { data: NotificationCounts | null; error: GqlError | null };
-            };
-        }>({ query: COUNTS_QUERY });
-        return unwrap(response.notifications.notificationCounts);
+        const counts = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                notifications: { notificationCounts: Envelope<NotificationCounts> };
+            }>({ query: COUNTS_QUERY });
+            return response.notifications.notificationCounts;
+        });
+        return counts || { inbox: 0, archive: 0, unread: 0 };
     }
 
-    async markRead(id: string): Promise<Notification> {
-        const response = await this.client.execute<{
-            notifications: {
-                markNotificationRead: { data: Notification | null; error: GqlError | null };
-            };
-        }>({ query: MARK_READ, variables: { id } });
-        return unwrap(response.notifications.markNotificationRead);
+    async markRead(id: string): Promise<Notification | null> {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                notifications: { markNotificationRead: Envelope<Notification> };
+            }>({ query: MARK_READ, variables: { id } });
+            return response.notifications.markNotificationRead;
+        });
     }
 
     async markAllRead(): Promise<number> {
-        const response = await this.client.execute<{
-            notifications: {
-                markAllNotificationsRead: { data: number | null; error: GqlError | null };
-            };
-        }>({ query: MARK_ALL_READ });
-        return unwrap(response.notifications.markAllNotificationsRead) ?? 0;
+        const count = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                notifications: { markAllNotificationsRead: Envelope<number> };
+            }>({ query: MARK_ALL_READ });
+            return response.notifications.markAllNotificationsRead;
+        });
+        return count ?? 0;
     }
 
-    async archive(id: string): Promise<Notification> {
-        const response = await this.client.execute<{
-            notifications: {
-                archiveNotification: { data: Notification | null; error: GqlError | null };
-            };
-        }>({ query: ARCHIVE, variables: { id } });
-        return unwrap(response.notifications.archiveNotification);
+    async archive(id: string): Promise<Notification | null> {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                notifications: { archiveNotification: Envelope<Notification> };
+            }>({ query: ARCHIVE, variables: { id } });
+            return response.notifications.archiveNotification;
+        });
     }
 
-    async unarchive(id: string): Promise<Notification> {
-        const response = await this.client.execute<{
-            notifications: {
-                unarchiveNotification: { data: Notification | null; error: GqlError | null };
-            };
-        }>({ query: UNARCHIVE, variables: { id } });
-        return unwrap(response.notifications.unarchiveNotification);
+    async unarchive(id: string): Promise<Notification | null> {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                notifications: { unarchiveNotification: Envelope<Notification> };
+            }>({ query: UNARCHIVE, variables: { id } });
+            return response.notifications.unarchiveNotification;
+        });
     }
 }
 

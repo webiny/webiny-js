@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     CollabMessage,
     CollabThread,
@@ -19,35 +20,37 @@ export interface IListThreadsOptions {
 }
 
 /**
- * Multi-method data-access surface for the collaboration GraphQL API. The Gateway talks to the
- * API; the Api use case is a thin, injectable pass-through the presenter depends on.
+ * Multi-method data-access surface for the collaboration GraphQL API, shared by the collaboration
+ * use cases. Every failure is thrown as a `GatewayError`. Mutations on an id return `null` when the
+ * API answers with no record.
  */
-export interface ICollaborationApi {
+export interface ICollaborationGateway {
     listThreads(
         where: ListThreadsWhere,
         options?: IListThreadsOptions
     ): Promise<IListThreadsResult>;
     createThread(input: CreateThreadInput): Promise<CollabThread>;
-    replyToThread(threadId: string, body: string, mentions?: string[]): Promise<CollabMessage>;
-    resolveThread(id: string): Promise<CollabThread>;
-    reopenThread(id: string): Promise<CollabThread>;
-    deleteThread(id: string): Promise<boolean>;
-    updateMessage(threadId: string, messageId: string, body: string): Promise<CollabMessage>;
-    deleteMessage(threadId: string, messageId: string): Promise<boolean>;
-    /** Tenant members that can be @mentioned. Best-effort: returns [] if unavailable. */
+    replyToThread(
+        threadId: string,
+        body: string,
+        mentions?: string[]
+    ): Promise<CollabMessage | null>;
+    resolveThread(id: string): Promise<CollabThread | null>;
+    reopenThread(id: string): Promise<CollabThread | null>;
+    deleteThread(id: string): Promise<void>;
+    updateMessage(threadId: string, messageId: string, body: string): Promise<CollabMessage | null>;
+    deleteMessage(threadId: string, messageId: string): Promise<void>;
+    /** Tenant members that can be @mentioned. */
     listMentionableUsers(): Promise<CollabUser[]>;
 }
 
-export const CollaborationGateway = createAbstraction<ICollaborationApi>("Collaboration/Gateway");
+export const CollaborationGateway =
+    createAbstraction<ICollaborationGateway>("Collaboration/Gateway");
 
 export namespace CollaborationGateway {
-    export type Interface = ICollaborationApi;
-}
-
-export const CollaborationApi = createAbstraction<ICollaborationApi>("Collaboration/Api");
-
-export namespace CollaborationApi {
-    export type Interface = ICollaborationApi;
+    export type Interface = ICollaborationGateway;
     export type ListResult = IListThreadsResult;
     export type ListOptions = IListThreadsOptions;
+    // Thrown, never returned: the use cases turn it into a failed `Result`.
+    export type Error = GatewayError;
 }

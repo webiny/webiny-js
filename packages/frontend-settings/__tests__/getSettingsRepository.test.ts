@@ -30,7 +30,7 @@ describe("GetFrontendSettingsRepository (admin)", () => {
 
         const results = await Promise.all([repository.execute(), repository.execute()]);
 
-        expect(results).toEqual([settings, settings]);
+        expect(results.map(result => result.value)).toEqual([settings, settings]);
         expect(gateway.execute).toHaveBeenCalledTimes(1);
         expect(settingsCache.get(CACHE_KEY)).toEqual(settings);
     });
@@ -45,11 +45,23 @@ describe("GetFrontendSettingsRepository (admin)", () => {
             return settings;
         });
 
-        await expect(repository.execute()).rejects.toThrow("Network error");
+        const failed = await repository.execute();
+        expect(failed.isFail()).toBe(true);
+        expect(failed.error.message).toBe("Network error");
+        expect(failed.error.is("Gateway/Error")).toBe(true);
         expect(settingsCache.has(CACHE_KEY)).toBe(false);
 
         fail = false;
-        await expect(repository.execute()).resolves.toEqual(settings);
+        const loaded = await repository.execute();
+        expect(loaded.value).toEqual(settings);
         expect(gateway.execute).toHaveBeenCalledTimes(2);
+    });
+
+    it("loads the defaults when no settings are saved yet", async () => {
+        const { repository } = createRepository(async () => null);
+
+        const result = await repository.execute();
+
+        expect(result.value).toEqual({ domain: "http://localhost:3000", starterKits: [] });
     });
 });

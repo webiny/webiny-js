@@ -74,6 +74,12 @@ export { GetFrontendSettingsUseCase } from "@webiny/frontend-settings/admin/feat
 export { GetFrontendSettingsGateway } from "@webiny/frontend-settings/admin/features/getSettings/abstractions.js";
 export { UpdateFrontendSettingsUseCase } from "@webiny/frontend-settings/admin/features/updateSettings/abstractions.js";
 export { UpdateFrontendSettingsGateway } from "@webiny/frontend-settings/admin/features/updateSettings/abstractions.js";
+export type { IGetFrontendSettingsErrors } from "@webiny/frontend-settings/admin/features/getSettings/abstractions.js";
+export type { IUpdateFrontendSettingsErrors } from "@webiny/frontend-settings/admin/features/updateSettings/abstractions.js";
+export {
+    InvalidFrontendDomainError,
+    FrontendSettingsNotAuthorizedError
+} from "@webiny/frontend-settings/admin/domain/errors.js";
 export type { IFrontendSettings } from "@webiny/frontend-settings/shared/types.js";
 export type { IStarterKit } from "@webiny/frontend-settings/shared/types.js";
 export { FrontendDomain } from "@webiny/frontend-settings/shared/FrontendDomain.js";

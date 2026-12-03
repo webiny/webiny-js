@@ -1,4 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { CollaborationGateway as GatewayAbstraction } from "./abstractions.js";
 import type { IListThreadsOptions, IListThreadsResult } from "./abstractions.js";
 import type {
@@ -10,19 +13,6 @@ import type {
     ListThreadsWhere
 } from "~/admin/types.js";
 import { ERROR_FIELDS, MESSAGE_FIELDS, THREAD_FIELDS } from "./graphqlFields.js";
-
-interface GqlError {
-    code: string;
-    message: string;
-    data?: unknown;
-}
-
-const unwrap = <T>(envelope: { data: T | null; error: GqlError | null }): T => {
-    if (envelope.error) {
-        throw new Error(envelope.error.message);
-    }
-    return envelope.data as T;
-};
 
 const LIST_QUERY = /* GraphQL */ `
     query ListCollabThreads($where: ListCollabThreadsWhereInput!, $limit: Int, $after: String) {
@@ -111,16 +101,19 @@ const LIST_USERS_QUERY = /* GraphQL */ `
     }
 `;
 
+type Envelope<T> = GraphQLResponseEnvelope<T | null>;
+
 interface ListResponse {
     collaboration: {
-        listCollabThreads: {
-            data: CollabThread[] | null;
-            meta: CollabThreadsMeta | null;
-            error: GqlError | null;
-        };
+        listCollabThreads: Envelope<CollabThread[]> & { meta: CollabThreadsMeta | null };
     };
 }
 
+/*
+ * Every failure, an error the API answered with or a request that never got an answer, is thrown as
+ * a `GatewayError` with the API's own code, message and data. A mutation on an id the API answers
+ * with no record returns `null`: the use case knows which NotFound error that is.
+ */
 class CollaborationGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
@@ -128,96 +121,103 @@ class CollaborationGatewayImpl implements GatewayAbstraction.Interface {
         where: ListThreadsWhere,
         options: IListThreadsOptions = {}
     ): Promise<IListThreadsResult> {
-        const response = await this.client.execute<ListResponse>({
-            query: LIST_QUERY,
-            variables: { where, limit: options.limit, after: options.after }
+        const list = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListResponse>({
+                query: LIST_QUERY,
+                variables: { where, limit: options.limit, after: options.after }
+            });
+            const { data, meta, error } = response.collaboration.listCollabThreads;
+            return { data: { items: data, meta }, error };
         });
-        const envelope = response.collaboration.listCollabThreads;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
         return {
-            items: envelope.data || [],
-            meta: envelope.meta || { totalCount: 0, hasMoreItems: false, cursor: null }
+            items: list.items || [],
+            meta: list.meta || { totalCount: 0, hasMoreItems: false, cursor: null }
         };
     }
 
     async createThread(input: CreateThreadInput): Promise<CollabThread> {
-        const response = await this.client.execute<{
-            collaboration: {
-                createCollabThread: { data: CollabThread | null; error: GqlError | null };
-            };
-        }>({ query: CREATE_MUTATION, variables: { input } });
-        return unwrap(response.collaboration.createCollabThread);
+        const thread = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                collaboration: { createCollabThread: Envelope<CollabThread> };
+            }>({ query: CREATE_MUTATION, variables: { input } });
+            return response.collaboration.createCollabThread;
+        });
+        if (!thread) {
+            throw new GatewayError({ message: "The API returned no thread." });
+        }
+        return thread;
     }
 
     async replyToThread(
         threadId: string,
         body: string,
         mentions?: string[]
-    ): Promise<CollabMessage> {
-        const response = await this.client.execute<{
-            collaboration: {
-                replyToCollabThread: { data: CollabMessage | null; error: GqlError | null };
-            };
-        }>({ query: REPLY_MUTATION, variables: { threadId, body, mentions } });
-        return unwrap(response.collaboration.replyToCollabThread);
+    ): Promise<CollabMessage | null> {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                collaboration: { replyToCollabThread: Envelope<CollabMessage> };
+            }>({ query: REPLY_MUTATION, variables: { threadId, body, mentions } });
+            return response.collaboration.replyToCollabThread;
+        });
     }
 
-    async resolveThread(id: string): Promise<CollabThread> {
-        const response = await this.client.execute<{
-            collaboration: {
-                resolveCollabThread: { data: CollabThread | null; error: GqlError | null };
-            };
-        }>({ query: RESOLVE_MUTATION, variables: { id } });
-        return unwrap(response.collaboration.resolveCollabThread);
+    async resolveThread(id: string): Promise<CollabThread | null> {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                collaboration: { resolveCollabThread: Envelope<CollabThread> };
+            }>({ query: RESOLVE_MUTATION, variables: { id } });
+            return response.collaboration.resolveCollabThread;
+        });
     }
 
-    async reopenThread(id: string): Promise<CollabThread> {
-        const response = await this.client.execute<{
-            collaboration: {
-                reopenCollabThread: { data: CollabThread | null; error: GqlError | null };
-            };
-        }>({ query: REOPEN_MUTATION, variables: { id } });
-        return unwrap(response.collaboration.reopenCollabThread);
+    async reopenThread(id: string): Promise<CollabThread | null> {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                collaboration: { reopenCollabThread: Envelope<CollabThread> };
+            }>({ query: REOPEN_MUTATION, variables: { id } });
+            return response.collaboration.reopenCollabThread;
+        });
     }
 
-    async deleteThread(id: string): Promise<boolean> {
-        const response = await this.client.execute<{
-            collaboration: { deleteCollabThread: { data: boolean | null; error: GqlError | null } };
-        }>({ query: DELETE_MUTATION, variables: { id } });
-        return unwrap(response.collaboration.deleteCollabThread) === true;
+    async deleteThread(id: string): Promise<void> {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                collaboration: { deleteCollabThread: Envelope<boolean> };
+            }>({ query: DELETE_MUTATION, variables: { id } });
+            return response.collaboration.deleteCollabThread;
+        });
     }
 
-    async updateMessage(threadId: string, messageId: string, body: string): Promise<CollabMessage> {
-        const response = await this.client.execute<{
-            collaboration: {
-                updateCollabMessage: { data: CollabMessage | null; error: GqlError | null };
-            };
-        }>({ query: UPDATE_MESSAGE_MUTATION, variables: { threadId, messageId, body } });
-        return unwrap(response.collaboration.updateCollabMessage);
+    async updateMessage(
+        threadId: string,
+        messageId: string,
+        body: string
+    ): Promise<CollabMessage | null> {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                collaboration: { updateCollabMessage: Envelope<CollabMessage> };
+            }>({ query: UPDATE_MESSAGE_MUTATION, variables: { threadId, messageId, body } });
+            return response.collaboration.updateCollabMessage;
+        });
     }
 
-    async deleteMessage(threadId: string, messageId: string): Promise<boolean> {
-        const response = await this.client.execute<{
-            collaboration: {
-                deleteCollabMessage: { data: boolean | null; error: GqlError | null };
-            };
-        }>({ query: DELETE_MESSAGE_MUTATION, variables: { threadId, messageId } });
-        return unwrap(response.collaboration.deleteCollabMessage) === true;
+    async deleteMessage(threadId: string, messageId: string): Promise<void> {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                collaboration: { deleteCollabMessage: Envelope<boolean> };
+            }>({ query: DELETE_MESSAGE_MUTATION, variables: { threadId, messageId } });
+            return response.collaboration.deleteCollabMessage;
+        });
     }
 
     async listMentionableUsers(): Promise<CollabUser[]> {
-        try {
+        const users = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
-                adminUsers: { listUsers: { data: CollabUser[] | null; error: GqlError | null } };
+                adminUsers: { listUsers: Envelope<CollabUser[]> };
             }>({ query: LIST_USERS_QUERY });
-            const envelope = response.adminUsers.listUsers;
-            return envelope.error ? [] : envelope.data || [];
-        } catch {
-            // Best-effort: mentions degrade gracefully if the caller can't list users.
-            return [];
-        }
+            return response.adminUsers.listUsers;
+        });
+        return users || [];
     }
 }
 

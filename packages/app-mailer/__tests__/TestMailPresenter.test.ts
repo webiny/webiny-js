@@ -2,6 +2,8 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
 import { SendTestMailUseCase } from "~/features/sendTestMail/abstractions.js";
 import { TestMailGuard } from "~/presentation/testMail/abstractions.js";
@@ -11,16 +13,17 @@ import { TestMailPresenter } from "~/presentation/testMail/TestMailPresenter.js"
 import { TestMailStore } from "~/presentation/testMail/TestMailStore.js";
 
 interface Deferred {
-    promise: Promise<void>;
+    promise: SendTestMailUseCase.Return;
     resolve: () => void;
+    // The use case never rejects: a failed send resolves with a failed `Result`.
     reject: (error: Error) => void;
 }
 
 const createDeferred = (): Deferred => {
     const deferred = {} as Deferred;
-    deferred.promise = new Promise<void>((resolve, reject) => {
-        deferred.resolve = resolve;
-        deferred.reject = reject;
+    deferred.promise = new Promise(resolve => {
+        deferred.resolve = () => resolve(Result.ok());
+        deferred.reject = error => resolve(Result.fail(GatewayError.from(error)));
     });
     return deferred;
 };
@@ -93,6 +96,21 @@ describe("TestMailPresenter", () => {
 
         expect(sends).toHaveLength(0);
         expect(presenter.vm.sending).toBe(false);
+    });
+
+    it("shows the error's message when the test email was not sent", async () => {
+        const { presenter, sends } = setup();
+        presenter.init();
+
+        const test = presenter.send();
+        sends[0].reject(new Error("connect ETIMEDOUT"));
+        await test;
+
+        expect(presenter.vm.sending).toBe(false);
+        expect(presenter.vm.result).toEqual({
+            type: "danger",
+            message: "The test email was not sent. connect ETIMEDOUT"
+        });
     });
 
     it("ignores a test that finishes after the screen was left and a new test started", async () => {

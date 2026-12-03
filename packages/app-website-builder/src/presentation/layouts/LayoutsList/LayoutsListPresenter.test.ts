@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
@@ -119,13 +121,13 @@ const createContainer = ({
     notifications,
     languagesFlag = true,
     registerLanguages = languagesFlag,
-    listLanguages = vi.fn(async () => languages)
+    listLanguages = vi.fn(async () => Result.ok(languages))
 }: {
     gateway: ReturnType<typeof createGateway>;
     notifications: { success: any; warning: any; notify: any };
     languagesFlag?: boolean;
     registerLanguages?: boolean;
-    listLanguages?: () => Promise<LanguageDto[]>;
+    listLanguages?: () => Promise<Result<LanguageDto[], any>>;
 }) => {
     const container = new Container();
     container.registerInstance(LayoutsGateway, gateway as any);
@@ -143,7 +145,7 @@ const createContainer = ({
     if (registerLanguages) {
         container.registerInstance(ListLanguagesUseCase, { execute: listLanguages });
         container.registerInstance(ListLanguagesRepository, {
-            execute: async () => languages,
+            execute: async () => Result.ok(languages),
             getLanguages: () => languages
         });
     }
@@ -356,7 +358,7 @@ describe("LayoutsListPresenter with the languages flag off", () => {
     it("doesn't list languages when the flag is off, even with the languages features registered", async () => {
         const gateway = createGateway();
         const notifications = { success: vi.fn(), warning: vi.fn(), notify: vi.fn() };
-        const listLanguages = vi.fn(async () => languages);
+        const listLanguages = vi.fn(async () => Result.ok(languages));
         const container = createContainer({
             gateway,
             notifications,
@@ -371,5 +373,30 @@ describe("LayoutsListPresenter with the languages flag off", () => {
         expect(listLanguages).not.toHaveBeenCalled();
         expect(presenter.vm.hasLanguages).toBe(false);
         expect(presenter.vm.rows[0].translatableLanguages).toEqual([]);
+    });
+});
+
+describe("LayoutsListPresenter when listing languages fails", () => {
+    it("warns with the API's message and still lists the layouts", async () => {
+        const gateway = createGateway();
+        const notifications = { success: vi.fn(), warning: vi.fn(), notify: vi.fn() };
+        const listLanguages = vi.fn(async () =>
+            Result.fail(
+                new GatewayError({
+                    code: "Languages/PersistenceError",
+                    message: "Languages storage is unavailable."
+                })
+            )
+        );
+        const container = createContainer({ gateway, notifications, listLanguages });
+
+        const presenter = container.resolve(LayoutsListPresenter);
+        await presenter.init();
+
+        expect(notifications.warning).toHaveBeenCalledWith({
+            title: "Could not list languages",
+            description: "Languages storage is unavailable."
+        });
+        expect(presenter.vm.rows.map(row => row.title)).toEqual(["Blog", "Site layout"]);
     });
 });

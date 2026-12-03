@@ -1,5 +1,7 @@
 import { GetFrontendSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { IFrontendSettings } from "~/shared/types.js";
 
 const GET_SETTINGS = /* GraphQL */ `
@@ -26,26 +28,20 @@ const GET_SETTINGS = /* GraphQL */ `
 
 type GetSettingsResponse = {
     frontend: {
-        getSettings:
-            | { data: IFrontendSettings; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        getSettings: GraphQLResponseEnvelope<IFrontendSettings | null>;
     };
 };
 
 class GetFrontendSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<IFrontendSettings> {
-        const response = await this.client.execute<GetSettingsResponse>({
-            query: GET_SETTINGS
+    async execute(): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetSettingsResponse>({
+                query: GET_SETTINGS
+            });
+            return response.frontend.getSettings;
         });
-
-        const envelope = response.frontend.getSettings;
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not fetch frontend settings.");
-        }
-
-        return envelope.data || { domain: "http://localhost:3000", starterKits: [] };
     }
 }
 

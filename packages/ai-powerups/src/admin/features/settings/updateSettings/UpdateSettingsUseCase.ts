@@ -7,7 +7,7 @@ import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstr
 class UpdateSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateSettingsRepository.Interface) {}
 
-    async execute(data: IAiPowerUpsSettings): Promise<IAiPowerUpsSettings> {
+    async execute(data: IAiPowerUpsSettings): UseCaseAbstraction.Return {
         return this.repository.execute(data);
     }
 }

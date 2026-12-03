@@ -1,14 +1,13 @@
 import {
     ListLanguagesUseCase as UseCaseAbstraction,
-    ListLanguagesRepository,
-    LanguageDto
+    ListLanguagesRepository
 } from "./abstractions.js";
 
 class ListLanguagesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListLanguagesRepository.Interface) {}
 
-    async execute(): Promise<LanguageDto[]> {
-        return await this.repository.execute();
+    async execute(): UseCaseAbstraction.Return {
+        return this.repository.execute();
     }
 }
 

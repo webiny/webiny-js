@@ -1,7 +1,9 @@
 import { makeAutoObservable } from "mobx";
 import { LogInUseCase } from "@webiny/app-admin/features/security/LogIn/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
-import { SelfHostedAuthGateway } from "~/admin/gateways/SelfHostedAuthGateway.js";
+import { SignInUseCase } from "~/admin/features/signIn/abstractions.js";
+import { RequestResetCodeUseCase } from "~/admin/features/requestResetCode/abstractions.js";
+import { ResetPasswordUseCase } from "~/admin/features/resetPassword/abstractions.js";
 import { SelfHostedAuthPresenter as PresenterAbstraction } from "./abstractions.js";
 import type { AuthMessage } from "./abstractions.js";
 import type { AuthScreen } from "./abstractions.js";
@@ -49,7 +51,9 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
     constructor(
         private identity: IdentityContext.Interface,
         private logInUseCase: LogInUseCase.Interface,
-        private gateway: SelfHostedAuthGateway.Interface
+        private signInUseCase: SignInUseCase.Interface,
+        private requestResetCodeUseCase: RequestResetCodeUseCase.Interface,
+        private resetPasswordUseCase: ResetPasswordUseCase.Interface
     ) {
         makeAutoObservable(this);
     }
@@ -116,20 +120,18 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
         this.signingIn = true;
 
         try {
-            const result = await this.gateway.signIn({ email, password });
+            const result = await this.signInUseCase.execute({ email, password });
 
-            if (result.error || !result.data?.token) {
-                this.fail("Sign in failed", result.error?.message ?? "Invalid email or password.");
+            if (result.isFail()) {
+                this.fail("Sign in failed", result.error.message);
                 return;
             }
 
-            writeToken(result.data.token);
+            writeToken(result.value.token);
             const session = await this.establishSession();
             if (session.isFail()) {
                 this.fail("Sign in failed", session.error.message);
             }
-        } catch (err) {
-            this.fail("Sign in failed", toMessage(err, "Unable to sign in. Please try again."));
         } finally {
             this.signingIn = false;
         }
@@ -155,13 +157,13 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
         this.formLoading = true;
 
         try {
-            const result = await this.gateway.resetPassword({
+            const result = await this.resetPasswordUseCase.execute({
                 email: this.resetEmail,
                 code,
                 password
             });
 
-            if (result.error) {
+            if (result.isFail()) {
                 this.fail("Could not reset your password", result.error.message);
                 return;
             }
@@ -172,11 +174,6 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
                 text: "Your password has been changed. Sign in with your new password.",
                 type: "success"
             };
-        } catch (err) {
-            this.fail(
-                "Could not reset your password",
-                toMessage(err, "Unable to reset your password. Please try again.")
-            );
         } finally {
             this.formLoading = false;
         }
@@ -193,21 +190,21 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
         this.formLoading = true;
 
         try {
-            const result = await this.gateway.requestResetCode({ email: this.resetEmail });
+            const result = await this.requestResetCodeUseCase.execute({ email: this.resetEmail });
 
-            // Mail that is not configured is the installation's problem rather than the user's,
-            // and the message names the CLI command that still works, so it reads as guidance
-            // rather than a failure.
-            if (result.error?.code === "MAILER_NOT_CONFIGURED") {
-                this.message = {
-                    title: "Password reset is not available",
-                    text: result.error.message,
-                    type: "warning"
-                };
-                return;
-            }
+            if (result.isFail()) {
+                // Mail that is not configured is the installation's problem rather than the
+                // user's, and the message names the CLI command that still works, so it reads as
+                // guidance rather than a failure.
+                if (result.error.is("MAILER_NOT_CONFIGURED")) {
+                    this.message = {
+                        title: "Password reset is not available",
+                        text: result.error.message,
+                        type: "warning"
+                    };
+                    return;
+                }
 
-            if (result.error) {
                 this.fail("Could not send a code", result.error.message);
                 return;
             }
@@ -217,8 +214,6 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
                 text: `If an account exists for ${this.resetEmail}, a reset code is on its way.`,
                 type: "success"
             };
-        } catch (err) {
-            this.fail("Could not send a code", toMessage(err, "Unable to send a code right now."));
         } finally {
             this.formLoading = false;
         }
@@ -252,11 +247,13 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
     }
 }
 
-const toMessage = (err: unknown, fallback: string): string => {
-    return err instanceof Error ? err.message : fallback;
-};
-
 export const SelfHostedAuthPresenter = PresenterAbstraction.createImplementation({
     implementation: SelfHostedAuthPresenterImpl,
-    dependencies: [IdentityContext, LogInUseCase, SelfHostedAuthGateway]
+    dependencies: [
+        IdentityContext,
+        LogInUseCase,
+        SignInUseCase,
+        RequestResetCodeUseCase,
+        ResetPasswordUseCase
+    ]
 });
