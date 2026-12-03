@@ -6,15 +6,15 @@ import { WebsiteBuilderFeature } from "@webiny/api-website-builder";
 import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension.js";
 import { WbNavigationMenusFeature } from "~/api/WbNavigationMenusFeature.js";
 
-type Params = Omit<CmsTestHandlerParams, "setup"> & {
+interface UseHandlerParams extends Omit<CmsTestHandlerParams, "setup"> {
     /** Register the Languages extension. On by default. */
     languages?: boolean;
-};
+}
 
 export const useHandler = <C extends ApiCoreContext = ApiCoreContext>({
     languages = true,
     ...params
-}: Params = {}) => {
+}: UseHandlerParams = {}) => {
     const { getContext } = createCmsTestHandler({
         ...params,
         legacyPlugins: [...[params.legacyPlugins].flat(Infinity as 1).filter(Boolean)],
