@@ -7,6 +7,7 @@ import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/content
 import { DeleteEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
+import { GetLatestEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/NavigationMenuSettingsTransformer/abstractions.js";
 import { MenuSettingsRecordRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -28,6 +29,7 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
     constructor(
         private readonly getModelRepository: GetModelRepository.Interface,
         private readonly getLatestRevisionRepository: GetLatestRevisionByEntryIdRepository.Interface,
+        private readonly getLatestEntriesByIdsRepository: GetLatestEntriesByIdsRepository.Interface,
         private readonly listEntriesRepository: ListEntriesRepository.Interface,
         private readonly createEntryDataFactory: CreateEntryDataFactory.Interface,
         private readonly createEntryRepository: CreateEntryRepository.Interface,
@@ -62,6 +64,36 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
             }
 
             return Result.ok(this.transformer.fromStorage(entryResult.value));
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+
+    async getMany(
+        menuIds: string[]
+    ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>> {
+        try {
+            if (menuIds.length === 0) {
+                return Result.ok([]);
+            }
+
+            const modelResult = await this.getModelRepository.execute(
+                NAVIGATION_MENU_SETTINGS_MODEL_ID
+            );
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+
+            const entriesResult =
+                await this.getLatestEntriesByIdsRepository.execute<NavigationMenuSettingsValues>(
+                    modelResult.value,
+                    menuIds.map(menuId => settingsRecordId(menuId))
+                );
+            if (entriesResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(entriesResult.error));
+            }
+
+            return Result.ok(entriesResult.value.map(e => this.transformer.fromStorage(e)));
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }
@@ -259,6 +291,7 @@ export const MenuSettingsRecordRepository = RepositoryAbstraction.createImplemen
     dependencies: [
         GetModelRepository,
         GetLatestRevisionByEntryIdRepository,
+        GetLatestEntriesByIdsRepository,
         ListEntriesRepository,
         CreateEntryDataFactory,
         CreateEntryRepository,

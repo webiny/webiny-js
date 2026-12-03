@@ -6,9 +6,11 @@ import { PublishEntryRepository } from "@webiny/api-headless-cms/features/conten
 import { CreatePublishEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 
 export const groupNode = (id: string, children: NavigationMenuNode[] = []): NavigationMenuNode => ({
     id,
@@ -45,4 +47,30 @@ export const publishLatest = async (container: Container, menuId: string): Promi
         .resolve(PublishEntryRepository)
         .execute<NavigationMenuValues>(model, entry);
     expect(published.isOk()).toBe(true);
+};
+
+/**
+ * A language copy in the root's group. `CreateMenuUseCase` always starts a new group, so the
+ * copy is written through the repositories.
+ */
+export const createCopy = async (
+    container: Container,
+    rootMenuId: string,
+    language: string,
+    tree: NavigationMenuNode[] = []
+): Promise<NavigationMenu> => {
+    const records = container.resolve(MenuSettingsRecordRepository);
+    const rootRecord = (await records.get(rootMenuId)).value!;
+    const created = await container
+        .resolve(CreateMenuRepository)
+        .execute({ title: `Copy ${language}`, language, tree });
+    expect(created.isOk()).toBe(true);
+    const menu = created.value!;
+    const record = await records.create({
+        menuId: menu.menuId,
+        groupId: rootRecord.groupId,
+        editorWatchIds: []
+    });
+    expect(record.isOk()).toBe(true);
+    return menu;
 };
