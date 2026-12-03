@@ -17,14 +17,14 @@ class OnMenuUnpublishedImpl implements NavigationMenuAfterUnpublishEventHandler.
         if (record.isFail()) {
             this.logger.error(
                 { error: record.error, menuId: menu.menuId },
-                "Could not read the settings record of a unpublished menu."
+                "Could not read the settings record of an unpublished menu."
             );
             return;
         }
         if (!record.value) {
             this.logger.error(
                 { menuId: menu.menuId },
-                "A unpublished menu has no settings record; no build was triggered."
+                "An unpublished menu has no settings record; no build was triggered."
             );
             return;
         }

@@ -149,7 +149,35 @@ describe("menu build status", () => {
         expect(status.nodeIssues["node-bad-1"]).toEqual([{ code: "notLive" }]);
     });
 
-    it("names a node type registered after the build in codeChanges", async () => {
+    it("names a used node type that is no longer registered in codeChanges", async () => {
+        const ctx = await setup(true);
+        const created = await ctx.container.resolve(CreateMenuUseCase).execute({
+            title: "Main",
+            slug: "main",
+            tree: [
+                link("link-root"),
+                {
+                    id: "extra-root",
+                    type: "testExtra",
+                    title: "Extra",
+                    data: {},
+                    extensions: {},
+                    children: []
+                }
+            ]
+        });
+        expect(created.isOk()).toBe(true);
+        const root = created.value!.menu;
+        await publishLatest(ctx.container, root.menuId);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        await runLastTask(ctx);
+
+        const later = await setup(false);
+        const status = (await later.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(status.codeChanges).toEqual([{ part: "nodeTypes", names: ["testExtra"] }]);
+    });
+
+    it("lists no codeChanges for a node type registered after the build that the menu does not use", async () => {
         const ctx = await setup(false);
         const { root } = await createGroup(ctx);
         await ctx.rebuild.execute({ menuId: root.menuId });
@@ -157,7 +185,7 @@ describe("menu build status", () => {
 
         const later = await setup(true);
         const status = (await later.getStatus.execute({ menuId: root.menuId })).value!;
-        expect(status.codeChanges).toEqual([{ part: "nodeTypes", names: ["testExtra"] }]);
+        expect(status.codeChanges).toEqual([]);
     });
 
     it("shows an error recorded for the de copy on that language only", async () => {
