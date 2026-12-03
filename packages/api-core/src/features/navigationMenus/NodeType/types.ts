@@ -71,6 +71,8 @@ export interface NavigationNodeLanguageMapping {
 export interface INavigationNodeType {
     readonly type: string;
     readonly label: string;
+    /** Label of the providing app for the type picker, e.g. "Website Builder". */
+    readonly group?: string;
     readonly languageAware: boolean;
     readonly expands: boolean;
     readonly dataSchema: ZodType<Record<string, unknown>>;

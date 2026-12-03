@@ -4,6 +4,7 @@ import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/in
 class GroupNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "group";
     public readonly label = "Group";
+    public readonly group = "Basic";
     public readonly languageAware = true;
     public readonly expands = false;
     public readonly linkless = true;
