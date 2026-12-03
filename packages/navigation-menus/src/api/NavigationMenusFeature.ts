@@ -30,6 +30,7 @@ import { NavigationMenuGroupModel } from "./models/NavigationMenuGroupModel.js";
 import { NavigationMenuSettingsModel } from "./models/NavigationMenuSettingsModel.js";
 import { NavigationMenuTransformersFeature } from "./features/Transformers/feature.js";
 import { NavigationMenuSchema } from "./graphql/NavigationMenuSchema.js";
+import { NavigationSettingsSchema } from "./graphql/NavigationSettingsSchema.js";
 import { NavigationNodeTypesSchema } from "./graphql/NavigationNodeTypesSchema.js";
 import { GroupNodeType } from "./nodeTypes/GroupNodeType.js";
 import { ExternalNodeType } from "./nodeTypes/ExternalNodeType.js";
@@ -75,5 +76,6 @@ export const NavigationMenusFeature = createFeature({
         GetMenuEffectiveSettingsFeature.register(container);
         container.register(NavigationMenuSchema);
         container.register(NavigationNodeTypesSchema);
+        container.register(NavigationSettingsSchema);
     }
 });
