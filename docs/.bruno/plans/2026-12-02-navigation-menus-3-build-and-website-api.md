@@ -12,7 +12,7 @@
 - Node problems found by the build are stored on the build as `nodeIssues`; the admin reads them.
 - Apps trigger rebuilds through `NavigationMenuWatchTrigger` in `api-core` (optional dependency), so they never depend on `navigation-menus`.
 
-**Tech Stack:** TypeScript (ESM, `.js` import suffixes), `@webiny/feature/api`, `@webiny/api-core/exports/api/tasks.js` (`TaskDefinition`, `TaskHandler`, `TaskService`), `@webiny/background-tasks` (`GetTaskUseCase`), `@webiny/api-headless-cms` private models and entry repositories, `@webiny/api-graphql`, `@webiny/sdk`, zod 4, vitest.
+**Tech Stack:** TypeScript (ESM, `.js` import suffixes), `@webiny/feature/api`, `@webiny/api-core/exports/api/tasks.js` (`TaskDefinition`, `TaskHandler`, `TaskService`), `@webiny/background-tasks/api` (`GetTaskUseCase`), `@webiny/api-headless-cms` private models and entry repositories, `@webiny/api-graphql`, `@webiny/sdk`, zod 4, vitest.
 
 **Spec:** `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` sections 5.10 and 5.11 (and the build parts of 5.3, 5.5, 5.8). Roadmap and notes carried from plans 1 and 2: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md`. Designer brief: `docs/.bruno/specs/2026-12-03-navigation-menus-ui-implementation-brief.md` (build status per language, one "Rebuild menu" for the whole group).
 
@@ -38,7 +38,7 @@
 - Event handlers that trigger builds log failures and never throw (the event publisher awaits them after the change is stored).
 - No storage calls in loops inside a request, except the per-group trigger writes, which run through `forEachWithConcurrency` (copy `packages/api-workflows/src/domain/forEachWithConcurrency.ts` into `packages/navigation-menus/src/api/domain/`). In tasks, reads are batched up front; per-menu writes are inherent and allowed.
 - Website read: needs an identity that is not anonymous (`IdentityContext.getIdentity().isAnonymous()` is false) and `navigationMenus.menu` read permission (API keys qualify); permission check like `packages/api-website-builder/src/features/pages/GetPageByPath/GetPageByPathUseCase.ts:15-19`.
-- Tests: one file at a time, by path (`yarn test:ddb packages/navigation-menus/__tests__/<file>`; pure tests with `yarn test`). From Task 4 on, `__tests__/helpers/useHandler.ts` and `useGraphQLHandler.ts` register `NoopTaskService` and a fake `BuildTaskStatus` by default with `container.registerInstance` (precedent `packages/webhooks/__tests__/helpers/useHandler.ts:83`), and tests read them back from the container to assert. Task handlers are run directly with a hand-made controller (precedent `packages/webhooks/__tests__/SendWebhookTask.test.ts:85-97`).
+- Tests: one file at a time, by path (`yarn test:ddb packages/navigation-menus/__tests__/<file>`; pure tests with `yarn test`). From Task 4 on, `__tests__/helpers/useHandler.ts` and `useGraphQLHandler.ts` register `NoopTaskService` and a fake `BuildTaskStatus` by default with `container.registerInstance` (precedent `packages/webhooks/__tests__/helpers/useHandler.ts:77`), and tests read them back from the container to assert. Task handlers are run directly with a hand-made controller (precedent `packages/webhooks/__tests__/SendWebhookTask.test.ts:85-97`).
 - Before each commit: build changed dependency packages, then `yarn build -p @webiny/navigation-menus 2>&1 | tail -5`; `yarn format:fix > /dev/null 2>&1; yarn lint:fix 2>&1 | tail -5`. Conventional Commits.
 
 ## Review Focus
@@ -185,7 +185,7 @@ export function resolveNodeUrl(value: string | undefined, settings: NavigationRe
 - Modify: `packages/api-core/src/features/navigationMenus/NodeType/types.ts` — on `INavigationNodeType` add `readonly linkless?: boolean` (doc: "nodes of this type never have a URL, such as groups") and `fingerprint?(nodes: NavigationMenuNode[]): Promise<Record<string, string>>` (doc: "parts this type adds to the build fingerprint, such as a hash of the models its nodes use; called once per build with all nodes of this type")
 - Modify: `packages/navigation-menus/src/api/nodeTypes/GroupNodeType.ts` (`linkless = true`)
 - Create: `packages/navigation-menus/src/api/features/MenuBuilder/{abstractions.ts,MenuBuilder.ts,feature.ts}`
-- Create: `packages/navigation-menus/__tests__/helpers/buildNodeTypes.ts` (controllable test node types: `testLink` resolving from `data.url` / `data.live` / `data.title` with watch ids `testLink:<data.ref>`; `testList` expanding `data.items` (`{ key, title, url, watchIds }`) and returning `data.error` as a query error; both count their calls; `testLink` implements `fingerprint` returning `{ models: <data.model ?? "none"> }`; a `testExtra` type with no behaviour for fingerprint tests; generated items carry `type: "testLink"`)
+- Create: `packages/navigation-menus/__tests__/helpers/buildNodeTypes.ts` (controllable test node types: `testLink` resolving from `data.url` / `data.live` / `data.title` with watch ids `testLink:<data.ref>`; `testList` expanding `data.items` (`{ key, title, url, watchIds }`) and returning `data.error` as a query error; both count their calls; `testLink` implements `fingerprint` returning `{ models: <first node's data.model ?? "none"> }`; a minimal `testExtra` type (required members only) for fingerprint tests; generated items carry `type: "testLink"`)
 - Test: `packages/navigation-menus/__tests__/build/menuBuilder.test.ts`
 
 **Interfaces:**
@@ -251,7 +251,7 @@ interface IBuildTaskStatus { isActive(taskId: string): Promise<boolean>; }
 
   Hash = first 16 hex characters of SHA-256. `nodeTypes`: per registered type, a hash of `type`, `expands`, `linkless` and its `overridableSettings`; `nodeFields`: a hash of the node field definitions; `settings`: a hash of the registered settings field keys; `contributions`: results of `fingerprint(nodes)` of the types used in the menu, one call per type, keys prefixed `<type>:`. `diff` lists added, removed and changed node type names, `nodeFields` and `settings` when changed, and each changed contribution key; empty parts are left out. `BuildTaskStatus` uses `GetTaskUseCase`: an error with code `BackgroundTasks/Task/NotFoundError` (`packages/background-tasks/src/api/domain/errors.ts:19-20`, compare by code) → inactive; any other error → active; statuses pending and running → active.
 
-- [ ] **Step 1: Write the failing test** `fingerprint.test.ts`: (and `buildTaskStatus.test.ts` as described in Files) the same registrations give equal fingerprints and `diff` `[]`; one more node type gives `[{ part: "nodeTypes", names: ["testExtra"] }]`; a changed contribution value gives `[{ part: "contributions", names: ["testLink:models"] }]`.
+- [ ] **Step 1: Write the failing tests** `buildTaskStatus.test.ts` (cases in Files) and `fingerprint.test.ts`: the same registrations give equal fingerprints and `diff` `[]`; one more node type gives `[{ part: "nodeTypes", names: ["testExtra"] }]`; a changed contribution value gives `[{ part: "contributions", names: ["testLink:models"] }]`.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/fingerprint.test.ts`, then `buildTaskStatus.test.ts` — Expected: FAIL.
 - [ ] **Step 3: Implement**; register both features; `yarn > /dev/null 2>&1`, `node scripts/generateTsConfigsInPackages.js`, `yarn adio 2>&1 | tail -3`.
 - [ ] **Step 4: Run** both, then `__tests__/smoke.test.ts`, one at a time — Expected: PASS.
@@ -431,6 +431,7 @@ export interface RebuildAllOrphanBuild { menuId: string; slug: string; language?
 ### Task 10: Rebuild, stop and build status
 
 **Files:**
+- Modify: `packages/navigation-menus/src/api/NavigationMenusFeature.ts` (register this task's features and schema)
 - Create: `src/api/features/RebuildMenu/`, `StopMenuBuild/`, `GetMenuBuildStatus/` — each `{abstractions.ts,<Name>UseCase.ts,feature.ts}`
 - Create: `src/api/features/ListLatestMenus/{abstractions.ts,ListLatestMenusRepository.ts,feature.ts}` (latest revisions by menu ids, one call, CMS `GetLatestEntriesByIds` repository)
 - Create: `src/api/graphql/NavigationBuildSchema.ts` (register in `NavigationMenusFeature.ts`)
@@ -467,6 +468,7 @@ export interface MenuBuildStatus {
 ### Task 11: Website read API
 
 **Files:**
+- Modify: `packages/navigation-menus/src/api/NavigationMenusFeature.ts` (register this task's features and schema)
 - Create: `src/api/features/GetWebsiteMenu/{abstractions.ts,GetWebsiteMenuUseCase.ts,feature.ts}`
 - Create: `src/api/graphql/NavigationWebsiteSchema.ts` (register in `NavigationMenusFeature.ts`)
 - Test: `__tests__/graphql/websiteMenu.test.ts`
