@@ -1,18 +1,21 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
-import {
-    BindingsProcessor,
-    ComponentManifestToAstConverter,
-    createTextInput,
-    type Document,
-    type DocumentElementBindings
-} from "@webiny/website-builder-sdk";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
+import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
 import { useInputValue } from "./useInputValue.js";
 
 const ELEMENT_ID = "heading";
 const BREAKPOINTS = [{ name: "desktop" }, { name: "tablet" }, { name: "mobile" }];
 
-const inputsAst = ComponentManifestToAstConverter.convert([createTextInput({ name: "text" })]);
+const textInput = createTextInput({ name: "text" });
+const inputsAst = ComponentManifestToAstConverter.convert([textInput]);
 
 const state = vi.hoisted(() => ({
     document: undefined as unknown as Document,
@@ -47,16 +50,9 @@ vi.mock("./useElementFactory.js", () => ({
     useElementFactory: () => ({})
 }));
 
-vi.mock("./useBindingsForElement.js", () => ({
-    useBindingsForElement: (elementId: string) => {
-        const rawBindings = structuredClone(state.document.bindings[elementId]);
-        const processor = new BindingsProcessor(BREAKPOINTS.map(bp => bp.name));
-        return {
-            rawBindings,
-            resolvedBindings: processor.getBindings(rawBindings, state.breakpoint),
-            inheritanceMap: { inputs: {}, styles: {} }
-        };
-    }
+// The real `useBindingsForElement` runs on top of this, and resolves the bindings for the breakpoint.
+vi.mock("~/BaseEditor/hooks/useSelectFromDocument.js", () => ({
+    useSelectFromDocument: (selector: (document: Document) => unknown) => selector(state.document)
 }));
 
 vi.mock("~/editorSdk/utils/executeOnChange.js", () => ({

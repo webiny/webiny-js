@@ -1,4 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useStyles } from "./useStyles.js";
 
@@ -44,7 +47,10 @@ describe("useStyles", () => {
     it("returns the same store for the same element in the same editor", () => {
         const editor = {};
 
-        expect(renderStore(editor, "el-1")).toBe(renderStore(editor, "el-1"));
+        const firstStore = renderStore(editor, "el-1");
+        const secondStore = renderStore(editor, "el-1");
+
+        expect(secondStore).toBe(firstStore);
     });
 
     it("returns a separate store per editor for the same element ID", () => {
