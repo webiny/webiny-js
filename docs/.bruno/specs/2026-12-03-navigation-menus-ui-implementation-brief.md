@@ -181,3 +181,17 @@ Copy editor = menu editor in a copy:
 4. PR description: screens implemented, deviations from the canvas, DS gaps built, open questions.
 
 Ask before guessing on anything the canvas and this brief don't cover.
+
+## Brief update: two corrections
+
+> Received from the designer on 2026-12-03, answering the two questions sent from the code side. Kept verbatim. Overrides the parts of the brief above that it names (2b "app turned off"; 7 "Rebuild <lang>").
+
+### 1. Add node: types from turned-off apps
+Types from a turned-off app are not registered, so they don't appear in the "Add node" picker at all. Don't show them as disabled rows.
+Only list-node types are disabled with a reason, when the 20-list-node limit is reached: "this menu has 20 of 20 list nodes".
+Nodes of such a type that already exist in a menu still show as "Unknown type": they can be moved and deleted but not edited, and they are hidden on the website together with everything under them.
+
+### 2. Build: whole menu only
+A build always runs the menu and all its language copies in one run. One language can fail while the others go live; the failed one keeps its previous version.
+- Build details: keep the status of each language.
+- Actions: one "Rebuild menu" action for the whole menu. It retries the failed languages and rebuilds the live ones. There is no per-language rebuild.
