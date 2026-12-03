@@ -2,6 +2,7 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { ErrorResponse, Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { GetMyPublishingOverridesUseCase } from "~/features/config/GetMyPublishingOverrides/index.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import { GetWorkflowSettingsForEditorUseCase } from "~/features/config/GetWorkflowSettingsForEditor/index.js";
 import { SaveWorkflowSettingsForEditorUseCase } from "~/features/config/SaveWorkflowSettingsForEditor/index.js";
@@ -12,7 +13,13 @@ import { ListWorkflowStepTypesUseCase } from "~/features/config/ListWorkflowStep
 import { ListWorkflowUsersUseCase } from "~/features/config/ListWorkflowUsers/index.js";
 import { ListWorkflowTeamsUseCase } from "~/features/config/ListWorkflowTeams/index.js";
 import { ListReviewCandidateTeamsUseCase } from "~/features/review/ListReviewCandidateTeams/index.js";
-import type { WorkflowExclusion, WorkflowSettings } from "~/domain/settings/types.js";
+import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
+import { parseReviewStepConfig } from "~/domain/workflow/reviewStepConfigSchema.js";
+import type {
+    WorkflowExclusion,
+    WorkflowPublishingOverride,
+    WorkflowSettingsInput
+} from "~/domain/settings/types.js";
 
 interface GetSettingsArgs {
     includeExpired?: boolean | null;
@@ -24,8 +31,15 @@ interface ExclusionInputArgs {
     endsOn?: string | null;
 }
 
+interface PublishingOverrideInputArgs {
+    userId: string;
+    app: string;
+    targets: string[];
+}
+
 interface SettingsInputArgs {
-    exclusions: ExclusionInputArgs[];
+    exclusions?: ExclusionInputArgs[] | null;
+    publishingOverrides?: PublishingOverrideInputArgs[] | null;
 }
 
 interface UpdateSettingsArgs {
@@ -48,6 +62,23 @@ interface StepCandidateTeamsResolverArgs {
     parent: StepCandidateTeamsParent;
 }
 
+interface ListedUserTeamsParent {
+    teamIds?: string[] | null;
+}
+
+interface ListedUserTeamsResolverArgs {
+    parent: ListedUserTeamsParent;
+}
+
+interface WorkflowStepParent {
+    type?: string | null;
+    config?: unknown;
+}
+
+interface WorkflowStepCandidateTeamsResolverArgs {
+    parent: WorkflowStepParent;
+}
+
 interface ListSearchArgs {
     search?: string | null;
     ids?: string[] | null;
@@ -59,15 +90,30 @@ interface ListUsersArgs extends ListSearchArgs {
 }
 
 /** GraphQL sends `null` for omitted optional input fields; the engine types use absent keys. */
-const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettings => {
+const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettingsInput => {
     return {
-        exclusions: input.exclusions.map((exclusion): WorkflowExclusion => {
-            return {
-                userId: exclusion.userId,
-                ...(exclusion.reason ? { reason: exclusion.reason } : {}),
-                ...(exclusion.endsOn ? { endsOn: exclusion.endsOn } : {})
-            };
-        })
+        ...(input.exclusions
+            ? {
+                  exclusions: input.exclusions.map((exclusion): WorkflowExclusion => {
+                      return {
+                          userId: exclusion.userId,
+                          ...(exclusion.reason ? { reason: exclusion.reason } : {}),
+                          ...(exclusion.endsOn ? { endsOn: exclusion.endsOn } : {})
+                      };
+                  })
+              }
+            : {}),
+        ...(input.publishingOverrides
+            ? {
+                  publishingOverrides: input.publishingOverrides.map(
+                      (override): WorkflowPublishingOverride => ({
+                          userId: override.userId,
+                          app: override.app,
+                          targets: override.targets
+                      })
+                  )
+              }
+            : {})
     };
 };
 
@@ -183,6 +229,8 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         type: String!
         notifications: [WorkflowsStepNotification!]!
         config: JSON
+        "The teams of a review step by name, in the step's order; empty for every other step type."
+        candidateTeams: [WorkflowsTeam!]!
     }
 
     type WorkflowsWorkflow {
@@ -222,6 +270,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         approved
         rejected
         cancelled
+        overridden
     }
 
     enum WorkflowsStepState {
@@ -231,6 +280,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         approved
         rejected
         failed
+        overridden
     }
 
     enum WorkflowsAssignmentKind {
@@ -366,6 +416,10 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         createdBy: WorkflowsActor!
         "Who cancelled the review (R252). Null unless the review is cancelled, and for reviews cancelled before this was recorded."
         cancelledBy: WorkflowsActor
+        "Who force published the target while the review was not approved. Null unless the review is overridden."
+        overriddenBy: WorkflowsActor
+        "When the review was overridden. Null unless the review is overridden."
+        overriddenOn: DateTime
         createdOn: DateTime!
         savedOn: DateTime!
         lastChangedOn: DateTime!
@@ -400,17 +454,30 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         stepName: String!
     }
 
-    enum WorkflowsReviewListKind {
+    "Whose reviews a list shows. all: every review with reassign, else the reviews that involve the viewer."
+    enum WorkflowsReviewListScope {
         assignedToMe
         pool
         teamInReview
         myRequests
-        failedSteps
+        all
+    }
+
+    "Where the listed reviews are; applies to every scope."
+    enum WorkflowsReviewListState {
+        all
+        inReview
+        failed
+        approved
+        rejected
+        overridden
     }
 
     enum WorkflowsReviewListSort {
         lastChangedOn_ASC
         lastChangedOn_DESC
+        title_ASC
+        title_DESC
     }
 
     input WorkflowsReviewPickInput {
@@ -431,8 +498,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         endsOn: DateTime
     }
 
+    type WorkflowsPublishingOverride {
+        userId: String!
+        app: String!
+        targets: [String!]!
+    }
+
     type WorkflowsSettings {
         exclusions: [WorkflowsExclusion!]!
+        publishingOverrides: [WorkflowsPublishingOverride!]!
     }
 
     type WorkflowsSettingsResponse {
@@ -447,8 +521,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         endsOn: String
     }
 
+    input WorkflowsPublishingOverrideInput {
+        userId: String!
+        app: String!
+        targets: [String!]!
+    }
+
     input WorkflowsSettingsInput {
-        exclusions: [WorkflowsExclusionInput!]!
+        exclusions: [WorkflowsExclusionInput!]
+        publishingOverrides: [WorkflowsPublishingOverrideInput!]
     }
 
     type WorkflowsStepType {
@@ -472,6 +553,8 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         models: [String!]!
         "JSON schema of the settings the workflow author fills in when adding the step."
         settingsSchema: JSON
+        "The name of the one top-level setting that identifies what the step does; null when the definition has none."
+        keySetting: String
     }
 
     type WorkflowsAutomationDefinitionListResponse {
@@ -516,6 +599,8 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         id: ID!
         displayName: String!
         teamIds: [String!]!
+        "The user's teams by name, sorted by name (D170); a team that no longer exists is left out."
+        teams: [WorkflowsTeam!]!
     }
 
     type WorkflowsUserListResult {
@@ -547,8 +632,15 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
+    type WorkflowsPublishingOverrideListResponse {
+        data: [WorkflowsPublishingOverride!]
+        error: WorkflowsError
+    }
+
     type WorkflowsQuery {
         getSettings(includeExpired: Boolean): WorkflowsSettingsResponse!
+        "The caller's own rows of the force publish list; needs no workflows permission."
+        listMyPublishingOverrides: WorkflowsPublishingOverrideListResponse!
         listStepTypes: WorkflowsStepTypeListResponse!
         listAutomationDefinitions: WorkflowsAutomationDefinitionListResponse!
         listAiTools: WorkflowsAiToolListResponse!
@@ -649,6 +741,70 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
+        // The listed users of one response resolve in the same tick, so the loader reads their
+        // teams once per request. Sorted by name; a failed lookup never fails the list.
+        builder.addResolver({
+            path: "WorkflowsListedUser.teams",
+            dependencies: [ListReviewCandidateTeamsUseCase, Logger],
+            resolver: (
+                listTeams: ListReviewCandidateTeamsUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ parent }: ListedUserTeamsResolverArgs) => {
+                    try {
+                        const result = await listTeams.execute({ teamIds: parent.teamIds ?? [] });
+                        if (result.isFail()) {
+                            // The use case logged the failure.
+                            return [];
+                        }
+                        return [...result.value].sort((a, b) => a.name.localeCompare(b.name));
+                    } catch (error) {
+                        logger.error(
+                            { err: error },
+                            "Could not resolve the teams of a listed user."
+                        );
+                        return [];
+                    }
+                };
+            }
+        });
+
+        // A review step names its teams in its config; every other step type has none. The steps
+        // of one workflow resolve in the same tick, so the loader reads their teams once.
+        builder.addResolver({
+            path: "WorkflowsStep.candidateTeams",
+            dependencies: [ListReviewCandidateTeamsUseCase, Logger],
+            resolver: (
+                listTeams: ListReviewCandidateTeamsUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ parent }: WorkflowStepCandidateTeamsResolverArgs) => {
+                    if (parent.type !== REVIEW_STEP_TYPE) {
+                        return [];
+                    }
+                    const config = parseReviewStepConfig(parent.config);
+                    if (!config) {
+                        return [];
+                    }
+                    try {
+                        const result = await listTeams.execute({ teamIds: config.teams });
+                        if (result.isFail()) {
+                            // The use case logged the failure.
+                            return [];
+                        }
+                        const teams = new Map(result.value.map(team => [team.id, team]));
+                        return config.teams.flatMap(teamId => teams.get(teamId) ?? []);
+                    } catch (error) {
+                        logger.error(
+                            { err: error },
+                            "Could not resolve the teams of a workflow step."
+                        );
+                        return [];
+                    }
+                };
+            }
+        });
+
         builder.addResolver({
             path: "Query.workflows",
             dependencies: [],
@@ -672,6 +828,26 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     const result = await getSettings.execute({
                         includeExpired: args.includeExpired === true
                     });
+                    if (result.isFail()) {
+                        if (hasErrorSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "WorkflowsQuery.listMyPublishingOverrides",
+            dependencies: [GetMyPublishingOverridesUseCase, Logger],
+            resolver: (
+                getOverrides: GetMyPublishingOverridesUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async () => {
+                    const result = await getOverrides.execute();
                     if (result.isFail()) {
                         if (hasErrorSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);

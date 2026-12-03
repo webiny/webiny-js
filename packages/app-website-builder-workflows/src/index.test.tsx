@@ -93,6 +93,17 @@ vi.mock("@webiny/app-workflows/settings/mounting/ExclusionsSettings.js", () => {
     return { ExclusionsSettings: () => null };
 });
 
+vi.mock("@webiny/app-workflows/settings/mounting/ForcePublishSettings.js", () => {
+    return { ForcePublishSettings: () => null };
+});
+
+vi.mock(
+    "@webiny/app-workflows/review/publishingOverrides/components/ForcePublishConfirmConfig.js",
+    () => {
+        return { ForcePublishConfirmConfig: () => null };
+    }
+);
+
 vi.mock("@webiny/app-workflows/review/trash/components/ActiveReviewWarningConfig.js", () => {
     return { ActiveReviewWarningConfig: () => null };
 });
@@ -105,6 +116,7 @@ vi.mock("@webiny/app-headless-cms-workflows/Components/ContentEntryForm/index.js
     return {
         CmsEntryReviewBar: () => null,
         CmsEntryReviewBlockedActions: () => null,
+        ForcePublishNoticeDecorator: () => null,
         CmsEntryReviewFormLock: () => null,
         CmsEntryReviewNewRevision: () => null,
         CmsEntryReviewScheduleMenuItem: () => null

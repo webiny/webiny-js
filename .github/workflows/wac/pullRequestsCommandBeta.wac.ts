@@ -9,8 +9,14 @@ import {
     withCommonParams
 } from "./steps/index.js";
 import { replaceComment } from "./beta/statusSteps.js";
-import { replacePrBodySection } from "./beta/statusSteps.js";
 import { statusEnv } from "./beta/statusSteps.js";
+import { ALPHA_SECTION } from "./release/prBodySteps.js";
+import { BETA_SECTION } from "./release/prBodySteps.js";
+import { commitLink } from "./release/prBodySteps.js";
+import { installCommand } from "./release/prBodySteps.js";
+import { prBodyEnv } from "./release/prBodySteps.js";
+import { replacePrBodySection } from "./release/prBodySteps.js";
+import { versionBadge } from "./release/versionBadge.js";
 
 // The HEAD branch of the PR (e.g. "release/6.3.0") — used as checkout path and working dir.
 const PR_BRANCH = "${{ needs.prBranch.outputs.pr-branch }}";
@@ -21,13 +27,12 @@ const PR_SHA = "${{ needs.prBranch.outputs.pr-sha }}";
 const RELEASE_VERSION = "${{ needs.prBranch.outputs.release-version }}";
 const BETA_VERSION = "${{ needs.npmReleaseBeta.outputs.beta-version }}";
 
-// The commit and install lines shared by the status comment and the PR body section.
-const commitLink = "[`${SHORT_SHA}`](https://github.com/${REPO}/commit/${PR_SHA})";
-const installCommand = (version: string) =>
-    "`npx create-webiny-project@" + version + " webiny-$(echo " + version + " | tr . -)`";
+// The install lines and badges shared by the status comment and the PR body section.
 const betaInstallCommand = installCommand("${BETA_VERSION}");
 const latestInstallCommand = installCommand("${RELEASE_VERSION}");
 const releaseLink = "https://github.com/${REPO}/releases/tag/v${RELEASE_VERSION}";
+const betaBadge = versionBadge("beta", "BETA_VERSION", "orange");
+const latestBadge = versionBadge("latest", "RELEASE_VERSION", "blue", releaseLink);
 
 // Jobs that edit the run's comment and the PR body. Merged on top of createJob's baseline.
 const statusPermissions: Permissions = { "pull-requests": "write", issues: "write" };
@@ -181,8 +186,10 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
                             "",
                             "That only goes through while `${SHORT_SHA}` is still the head of `${PR_BRANCH}`. If anything is pushed after it, comment `/beta` again and approve the new run instead."
                         ]),
-                        replacePrBodySection([
+                        replacePrBodySection(BETA_SECTION, [
                             "### Latest beta",
+                            "",
+                            betaBadge,
                             "",
                             "| | |",
                             "| --- | --- |",
@@ -330,17 +337,47 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
                             `| GitHub release | ${releaseLink} |`,
                             `| Install | ${latestInstallCommand} |`
                         ]),
-                        replacePrBodySection([
-                            "### Released",
-                            "",
-                            "| | |",
-                            "| --- | --- |",
-                            "| Version | `${RELEASE_VERSION}` (`latest`) |",
-                            "| From beta | `${BETA_VERSION}` |",
-                            `| Commit | ${commitLink} |`,
-                            "| Released | ${RELEASED_AT} |",
-                            `| GitHub release | ${releaseLink} |`
-                        ])
+                        // An alpha of this version is out of date once it is released.
+                        replacePrBodySection(
+                            BETA_SECTION,
+                            [
+                                "### Released",
+                                "",
+                                `${latestBadge} ${betaBadge}`,
+                                "",
+                                "| | |",
+                                "| --- | --- |",
+                                "| Version | `${RELEASE_VERSION}` (`latest`) |",
+                                "| From beta | `${BETA_VERSION}` |",
+                                `| Commit | ${commitLink} |`,
+                                "| Released | ${RELEASED_AT} |",
+                                `| GitHub release | ${releaseLink} |`
+                            ],
+                            [ALPHA_SECTION]
+                        )
+                    ].join("\n")
+                },
+                {
+                    /*
+                     * A patch release PR (base `release/x.y.z-base`) is never merged. The changes go
+                     * back to `next` through a back merge PR made by hand, because that merge always
+                     * differs from the release PR's diff. A minor release PR targets `next` and is
+                     * merged, so it stays open.
+                     */
+                    name: "Close patch release PR",
+                    "continue-on-error": true,
+                    env: { ...prBodyEnv, RELEASE_VERSION },
+                    run: [
+                        "set -euo pipefail",
+                        'BASE_REF=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .base.ref)',
+                        'case "$BASE_REF" in',
+                        "  release/*-base)",
+                        '    gh pr close "$PR_NUMBER" --repo "$REPO" --comment "${RELEASE_VERSION} is released. Closing; the back merge to next is done in a separate PR."',
+                        "    ;;",
+                        "  *)",
+                        '    echo "Base branch $BASE_REF is not a patch release base; leaving the PR open."',
+                        "    ;;",
+                        "esac"
                     ].join("\n")
                 },
                 {

@@ -63,7 +63,7 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
         expect(presenter.vm.rows).toEqual([]);
         expect(presenter.vm.empty).toBeNull();
 
-        pending.resolve({ exclusions: [createAnaExclusion()] });
+        pending.resolve({ exclusions: [createAnaExclusion()], publishingOverrides: [] });
         await init;
 
         expect(presenter.vm.status).toBe("ready");
@@ -131,11 +131,14 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
         const first = createDeferred<WorkflowSettings>();
         getWorkflowSettings.execute.mockReturnValueOnce(first.promise);
-        getWorkflowSettings.execute.mockResolvedValueOnce({ exclusions: [createBenExclusion()] });
+        getWorkflowSettings.execute.mockResolvedValueOnce({
+            exclusions: [createBenExclusion()],
+            publishingOverrides: []
+        });
 
         const init = presenter.init(MANAGE);
         await presenter.reload();
-        first.resolve({ exclusions: [createAnaExclusion()] });
+        first.resolve({ exclusions: [createAnaExclusion()], publishingOverrides: [] });
         await init;
 
         expect(presenter.vm.status).toBe("ready");
@@ -149,7 +152,7 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
 
         const init = presenter.init(MANAGE);
         presenter.dispose();
-        pending.resolve({ exclusions: [createAnaExclusion()] });
+        pending.resolve({ exclusions: [createAnaExclusion()], publishingOverrides: [] });
         await init;
 
         expect(presenter.vm.status).toBe("loading");

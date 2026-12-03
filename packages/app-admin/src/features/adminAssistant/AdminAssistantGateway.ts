@@ -25,6 +25,18 @@ const toBody = (request: AdminAssistantRequest): Record<string, unknown> => {
     if (request.approvals?.length) {
         body["approvals"] = request.approvals;
     }
+    if (request.pageContext) {
+        body["pageContext"] = request.pageContext;
+    }
+    if (request.clientTools?.length) {
+        body["clientTools"] = request.clientTools;
+    }
+    if (request.toolResults?.length) {
+        body["toolResults"] = request.toolResults;
+    }
+    if (request.controls) {
+        body["controls"] = request.controls;
+    }
 
     return body;
 };

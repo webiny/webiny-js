@@ -121,6 +121,17 @@ export interface ReviewApprovedFact {
     actor: Actor;
 }
 
+export interface ReviewOverriddenFact {
+    type: "overridden";
+    occurredOn: string;
+    /** Who force published the target. */
+    actor: Actor;
+    /** The interrupted step: the current step when the review was overridden. */
+    stepId: string;
+    /** The interrupted step's state before the override. */
+    fromStepState: StepState;
+}
+
 export type ReviewFact =
     | ReviewRequestedFact
     | ReviewStepReachedFact
@@ -132,4 +143,5 @@ export type ReviewFact =
     | ReviewStepFailedFact
     | ReviewStepRestartedFact
     | ReviewCancelledFact
-    | ReviewApprovedFact;
+    | ReviewApprovedFact
+    | ReviewOverriddenFact;

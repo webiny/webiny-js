@@ -1,4 +1,7 @@
 // ModelBuilder
+export { ModelsProvider } from "~/features/modelBuilder/models/abstractions.js";
+export { ModelBuilderFeature } from "~/features/modelBuilder/index.js";
+
 export { ModelFactory } from "~/features/modelBuilder/abstractions.js";
 export { ModelBuilder } from "~/features/modelBuilder/models/ModelBuilder.js";
 export { DataFieldBuilder } from "~/features/modelBuilder/fields/FieldBuilder.js";
@@ -54,3 +57,11 @@ export { ListModelsUseCase } from "~/features/contentModel/ListModels/abstractio
 export { ModelToAstConverter } from "~/features/contentModel/ModelToAstConverter/index.js";
 
 export { CmsModelToJsonSchemaConverter } from "~/utils/index.js";
+
+// Model helpers
+export { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
+export { isPublishingEnabled } from "~/domain/contentModel/isPublishingEnabled.js";
+export {
+    CMS_MODEL_PUBLISHING_ENABLED_TAG,
+    CMS_MODEL_PUBLISHING_DISABLED_TAG
+} from "~/constants.js";

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { makeAutoObservable, runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { ListPresenterFeature } from "./feature.js";
+import { AssistantPageContext } from "~/features/assistantPageContext/AssistantPageContext.js";
+import { AssistantPageContext as PageContextAbstraction } from "~/features/assistantPageContext/abstractions.js";
 import {
     ListPresenter as Abstraction,
     type IDataSource,
@@ -101,6 +103,13 @@ class MockDataSource implements IDataSource<TestRow> {
         });
     }
 
+    /** A row added or removed in the browser after the fetch (an upload, a delete), as the cache does. */
+    setRowsLocally(rows: TestRow[]) {
+        runInAction(() => {
+            this._rows = rows;
+        });
+    }
+
     mockNextLoadMore(rows: TestRow[], meta: IDataSourceMeta) {
         this.loadMore.mockImplementationOnce(async () => {
             runInAction(() => {
@@ -122,6 +131,7 @@ function createMockDataSource(rows?: TestRow[], meta?: IDataSourceMeta): MockDat
 
 function createPresenter(): IListPresenter<TestRow> {
     const container = new Container();
+    container.register(AssistantPageContext).inSingletonScope();
     ListPresenterFeature.register(container);
     return container.resolve(Abstraction);
 }
@@ -586,6 +596,40 @@ describe("ListPresenter", () => {
             );
         });
 
+        it("should count rows added or removed after the fetch when every item is loaded", async () => {
+            // File Manager: right after an upload the footer said "Showing 2 out of 1 file".
+            const { presenter, dataSource } = await createInitializedPresenter(
+                createMockDataSource(createRows(1), {
+                    cursor: null,
+                    hasMoreItems: false,
+                    totalCount: 1
+                })
+            );
+
+            dataSource.setRowsLocally(createRows(2));
+            expect(presenter.vm.pagination.currentCount).toBe(2);
+            expect(presenter.vm.pagination.totalCount).toBe(2);
+
+            dataSource.setRowsLocally([]);
+            expect(presenter.vm.pagination.totalCount).toBe(0);
+        });
+
+        it("should never report fewer items in total than are shown while more pages exist", async () => {
+            const { presenter, dataSource } = await createInitializedPresenter(
+                createMockDataSource(createRows(3), {
+                    cursor: "c",
+                    hasMoreItems: true,
+                    totalCount: 3
+                })
+            );
+
+            dataSource.setRowsLocally(createRows(4));
+            expect(presenter.vm.pagination.totalCount).toBe(4);
+
+            dataSource.setRowsLocally(createRows(2));
+            expect(presenter.vm.pagination.totalCount).toBe(3);
+        });
+
         it("should not loadMore when hasMoreItems is false", async () => {
             const { presenter, dataSource } = await createInitializedPresenter();
 
@@ -1009,6 +1053,85 @@ describe("ListPresenter", () => {
             });
 
             expect(presenter.vm.appliedQuery?.search).toBeUndefined();
+        });
+    });
+
+    // -----------------------------------------------------------------------
+    // Assistant page context
+    // -----------------------------------------------------------------------
+
+    describe("assistant page context", () => {
+        const setup = async (rows: TestRow[]) => {
+            const container = new Container();
+            container.register(AssistantPageContext).inSingletonScope();
+            ListPresenterFeature.register(container);
+            const presenter: IListPresenter<TestRow> = container.resolve(Abstraction);
+            const pageContext = container.resolve(PageContextAbstraction);
+
+            presenter.init({
+                dataSource: createMockDataSource(rows, {
+                    cursor: null,
+                    hasMoreItems: true,
+                    totalCount: 120
+                }),
+                itemLabel: { singular: "file", plural: "files" },
+                assistant: {
+                    view: () => "Files in File Manager",
+                    rowTitle: row => row.name,
+                    details: () => ({ folderType: "FmFile" })
+                }
+            });
+            await vi.waitFor(() => {
+                expect(presenter.vm.pagination.loading).toBe(false);
+            });
+
+            return { presenter, pageContext };
+        };
+
+        it("describes the rows on screen, the total and the view's own details", async () => {
+            const { pageContext } = await setup(createRows(2));
+
+            expect(pageContext.get()).toEqual({
+                view: "Files in File Manager",
+                details: {
+                    items: "files",
+                    totalCount: 120,
+                    visibleRows: [
+                        { id: "file-0", title: "File 0" },
+                        { id: "file-1", title: "File 1" }
+                    ],
+                    folderType: "FmFile"
+                }
+            });
+        });
+
+        it("follows the selection and caps the rows it sends", async () => {
+            const { presenter, pageContext } = await setup(createRows(40));
+
+            presenter.actions.selection.toggle("file-3");
+
+            const details = pageContext.get()?.details;
+            expect(details?.["visibleRows"]).toHaveLength(30);
+            expect(details?.["selectedRows"]).toEqual(["file-3"]);
+        });
+
+        it("stops describing the list on dispose", async () => {
+            const { presenter, pageContext } = await setup(createRows(1));
+
+            presenter.dispose();
+
+            expect(pageContext.get()).toBeNull();
+        });
+
+        it("describes nothing without the assistant option", async () => {
+            const container = new Container();
+            container.register(AssistantPageContext).inSingletonScope();
+            ListPresenterFeature.register(container);
+            const presenter: IListPresenter<TestRow> = container.resolve(Abstraction);
+
+            presenter.init({ dataSource: createMockDataSource(createRows(1)) });
+
+            expect(container.resolve(PageContextAbstraction).get()).toBeNull();
         });
     });
 });

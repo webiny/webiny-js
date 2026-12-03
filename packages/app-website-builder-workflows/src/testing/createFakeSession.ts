@@ -15,9 +15,12 @@ export interface FakeSessionHandle {
 // A session over a fake presenter whose view model follows the given kind (R355: no use cases travel in it).
 export const createFakeSession = (
     initialKind: FakeReviewKind = "none",
-    isUnpublished: boolean = false
+    isUnpublished: boolean = false,
+    canForcePublish: boolean = false
 ): FakeSessionHandle => {
-    const state = observable.box(createFakeVm(initialKind, isUnpublished), { deep: false });
+    const state = observable.box(createFakeVm(initialKind, isUnpublished, canForcePublish), {
+        deep: false
+    });
     const base = createFakePresenter();
     const presenter: FakeTargetReviewPresenter = {
         ...base,
@@ -28,7 +31,7 @@ export const createFakeSession = (
     const session: WbPageReview.Interface = { presenter };
 
     const setKind = action((kind: FakeReviewKind): void => {
-        state.set(createFakeVm(kind, isUnpublished));
+        state.set(createFakeVm(kind, isUnpublished, canForcePublish));
     });
 
     return { session, presenter, setKind };

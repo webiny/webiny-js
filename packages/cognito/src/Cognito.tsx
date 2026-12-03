@@ -52,6 +52,8 @@ export const Cognito = defineExtension({
         return (
             <>
                 <Infra.EnvVar varName={"REACT_APP_IDP_TYPE"} value={"cognito"} />
+                {/* Cognito creates the first admin user at install, through its "Cognito" AppInstaller. */}
+                <Infra.EnvVar varName={"REACT_APP_AUTH_INSTALLER_APP_NAME"} value={"Cognito"} />
                 {props.mfa ? <Infra.EnvVar varName={"COGNITO_MFA"} value={"true"} /> : null}
 
                 {/* Api extensions */}

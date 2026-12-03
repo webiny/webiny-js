@@ -1,4 +1,3 @@
-import type React from "react";
 import { AdminAfterBuild } from "@webiny/project/extensions/index.js";
 import { AdminAfterDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminBeforeBuild } from "@webiny/project/extensions/index.js";
@@ -12,6 +11,7 @@ import { ApiBeforeDeploy } from "@webiny/project-extensions-aws/extensions/index
 import { ApiBeforeWatch } from "@webiny/project/extensions/index.js";
 import { ApiMaxBundleSize } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
+import { ApiWebFunction } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CoreAfterBuild } from "@webiny/project/extensions/index.js";
 import { CoreAfterDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CoreBeforeBuild } from "@webiny/project/extensions/index.js";
@@ -44,14 +44,19 @@ import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/
 import { CorePulumi } from "@webiny/project-extensions-aws/extensions/index.js";
 import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/index.js";
 import { OpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
+import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/index.js";
 import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { ApiUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
-import { FileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { DiskFileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { S3FileStorage } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePglite } from "@webiny/project-extensions-standalone/extensions/index.js";
+import { TenantStoragePostgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 export { useEnv };
 
@@ -59,14 +64,21 @@ export { useEnv };
  * The AWS versions pass the secrets as build params, baked into the API bundle; the standalone
  * versions pass them as env vars, which the standalone API reads when it starts.
  */
-const Encryption = createHostingSwitch<React.ComponentProps<typeof AwsEncryption>>(
+const Encryption = createHostingSwitch(
     { aws: AwsEncryption, standalone: StandaloneEncryption },
     "aws"
 );
-const Hashing = createHostingSwitch<React.ComponentProps<typeof AwsHashing>>(
-    { aws: AwsHashing, standalone: StandaloneHashing },
-    "aws"
-);
+const Hashing = createHostingSwitch({ aws: AwsHashing, standalone: StandaloneHashing }, "aws");
+
+/*
+ * Standalone file storage, one tag per storage, each with every setting it needs:
+ * `<Infra.FileStorage.Disk />` keeps files in a folder on disk, `<Infra.FileStorage.S3 />` in an
+ * S3-compatible bucket.
+ */
+const FileStorage = {
+    Disk: DiskFileStorage,
+    S3: S3FileStorage
+};
 
 // Core app resources. Exposed under Infra.Core, and top-level for backward compatibility.
 const DynamoDb = {
@@ -94,6 +106,8 @@ export const Infra = {
 
     // AWS.
     Vpc,
+    // Postgres on AWS: an Aurora cluster Webiny creates. Standalone connects with `Infra.Postgres`.
+    AuroraPostgres,
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
     OpenSearch,
@@ -115,12 +129,24 @@ export const Infra = {
     },
 
     // Standalone.
-    Sqlite,
     Postgres,
+    Sqlite,
     Pglite,
     FileStorage,
     ApiUrl,
     AdminUrl,
+
+    /*
+     * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
+     * any other database component (or none, on AWS: DynamoDB) is the default storage, root's.
+     */
+    TenantStorage: {
+        // AWS.
+        AuroraPostgres: TenantStorageAuroraPostgres,
+        // Standalone.
+        Postgres: TenantStoragePostgres,
+        Pglite: TenantStoragePglite
+    },
 
     Ci: {
         Is: CiIs,
@@ -146,7 +172,8 @@ export const Infra = {
         CustomDomains: ApiCustomDomains,
         StackOutputValue: ApiStackOutputValue,
         LambdaFunction: ApiLambdaFunction,
-        MaxBundleSize: ApiMaxBundleSize
+        MaxBundleSize: ApiMaxBundleSize,
+        WebFunction: ApiWebFunction
     },
     Core: {
         BeforeBuild: CoreBeforeBuild,

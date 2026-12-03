@@ -41,7 +41,8 @@
     "packages/**/planning/**/*",
     "packages/admin-ui/.storybook/**/*",
     "packages/admin-ui/storybook-static/**/*",
-    "packages/create-webiny-project/_templates/**/*"
+    "packages/create-webiny-project/_templates/**/*",
+    "packages/project-aws/src/features/Watch/forwarder/mqtt.cjs"
   ],
   "rules": {
     "webiny/no-inline-class-in-create-implementation": "error",
@@ -64,7 +65,14 @@
       }
     ],
     "no-unused-expressions": "off",
-    "no-unused-vars": "warn",
+    "no-unused-vars": [
+      "warn",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "ignoreRestSiblings": true
+      }
+    ],
     "no-use-before-define": "off",
     "react/display-name": "error",
     "react/jsx-key": "error",

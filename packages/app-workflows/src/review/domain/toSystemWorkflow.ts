@@ -12,6 +12,9 @@ const deriveReviewState = (stepState: StepStateValue): ReviewStateValue => {
     if (stepState === StepState.Approved) {
         return ReviewState.Approved;
     }
+    if (stepState === StepState.Overridden) {
+        return ReviewState.Overridden;
+    }
     return ReviewState.InProgress;
 };
 

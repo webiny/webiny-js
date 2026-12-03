@@ -15,6 +15,8 @@ import { AdminStackOutputValue } from "@webiny/project-extensions-aws/extensions
 import { ApiStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CoreStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiMaxBundleSize } from "@webiny/project-extensions-aws/extensions/index.js";
+import { ApiWebFunction } from "@webiny/project-extensions-aws/extensions/index.js";
+import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 
 export { AwsTags };
 export { Vpc };
@@ -44,6 +46,9 @@ export const definitions = [
     ApiStackOutputValue.def,
     CoreStackOutputValue.def,
     ApiMaxBundleSize.def,
+    ApiWebFunction.def,
+    // Read by the hooks `ProjectAws` renders, which provision and wire every declared storage.
+    TenantStorageAuroraPostgres.def,
     Encryption.def,
     Hashing.def
 ];

@@ -114,6 +114,8 @@ export interface ReviewDto {
     steps: ReviewStepDto[];
     createdBy: ReviewActorDto;
     cancelledBy: ReviewActorDto | null;
+    overriddenBy: ReviewActorDto | null;
+    overriddenOn: string | null;
     createdOn: string;
     savedOn: string;
     lastChangedOn: string;
@@ -142,6 +144,8 @@ export interface WorkflowStepDto {
     type: string;
     // The step config (JSON); only `assignment.allowManualPick` of a review step is read.
     config: unknown;
+    // The teams of a review step by name, in the step's order; empty for every other step.
+    candidateTeams?: ReviewCandidateTeamDto[] | null;
 }
 
 export interface WorkflowDto {

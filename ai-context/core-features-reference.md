@@ -18,6 +18,36 @@ This document provides the correct import paths and type definitions for commonl
 - **Interface Type:** See `packages/api-core/src/features/TenantContext/abstractions.ts`
 - **Usage:** Access current tenant information
 
+### TenantScopes
+
+- **Import:** `import { TenantScopes, TenantScope } from "@webiny/api-core/exports/api/tenancy.js"` (public: `webiny/api/tenancy`)
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantScopes/abstractions.ts`
+- **Usage:** Run work in another tenant's scope: `withTenant(tenant, cb, { storage? })`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`. Resolve that tenant's services from the `TenantScope` the callback gets. Request-level; resolve it from any container of the request.
+- **Storage routing:** each scope runs on one storage, `scope.storage`: the tenant's core `settings.storage`, else `DEFAULT_TENANT_STORAGE` (`"default"`). Root always runs on the default storage. `opts.storage` overrides it; scopes are cached per tenant and storage. An undeclared storage throws `TenantStorageNotConfiguredError` before any connection opens.
+- **Every request starts in root's scope.** Root's scope is built from the id `root` on the default storage, with no read before it. The request reads the requested tenant's record there, then builds that tenant's scope. A request to root builds one scope, to a sub-tenant two.
+- **Root is the catalog.** Tenant records (at every level), the global key-value store and every Tenant Manager entry are root's data. In a scope on another storage, the tenancy storage operations and `GlobalKeyValueStore` delegate to root's scope (`features/tenancy/RootScope/`).
+
+### TenantStorages / TenantStorageBackend
+
+- **Import:** `import { TenantStorages, TenantStorageBackend, createDefaultTenantStorageBackend } from "@webiny/api-core/exports/api/tenancy.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorages/abstractions.ts`
+- **Usage:** `TenantStorages` (root container) lists the declared storages (`id`, `label`, `type`, `retired`, `isDefault`), default first, and returns each one's backend. A `TenantStorageBackend` (one per storage id, root container) has `registerScope(container)`: it registers that storage's features (core, CMS, ACO, audit logs, websockets) into a tenant scope, on the connection the root holds for it. The default backend registers every `RequestStorage` of the root, so a composition with no extra storage works unchanged.
+- **Where they're built:** SQL storages in `api-core-sql` (`sqlTenantStorage.ts`), Postgres ones in `api-storage-pg` (`createPgTenantStorages`) and, on AWS, `api-composition-aws-pg` (`createAwsPgTenantStorages`). The API reads the declared storages from the `WEBINY_TENANT_STORAGES` env var. One connection pool per storage per process; Postgres CMS caches are keyed by connection.
+- **Rule:** never register storage-specific code in the root container. `resolveAll`, decorators and event handlers also return the root's registrations, so it would run in scopes on every storage.
+
+### TenantStorageReadiness
+
+- **Import:** `import { TenantStorageReadiness, TenantStorageNotReadyError } from "@webiny/api-core/exports/api/tenancy.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/TenantStorageReadiness/abstractions.ts`
+- **Usage:** `check()` returns `Result<void, TenantStorageNotReadyError>`: the scope's storage is reachable and its schema set up. Registered in a scope by its storage (SQL: `SqlTenantStorageReadiness`); a storage with nothing to check registers none. `InstallTenantUseCase` checks it in the new tenant's scope before any `AppInstaller` runs.
+
+### ListTenantsUseCase / TenantPath (tenant hierarchy)
+
+- **Import:** `import { ListTenantsUseCase, TenantPath } from "@webiny/api-core/exports/api/tenancy.js"`
+- **Interface Type:** See `packages/api-core/src/features/tenancy/ListTenants/abstractions.ts` and `packages/api-core/src/features/tenancy/shared/TenantPath.ts`
+- **Usage:** A tenant's `parent` is the tenant that created it, and its `path` is its ancestors and itself, root first (`root/A/A1`). Both are set once by `CreateTenantUseCase` and never change. `ListTenantsUseCase.execute()` returns every tenant; `{ parent }` its direct children; `{ parent, descendants: true }` all its descendants. `TenantPath.isDescendantOf()` answers "is Y below X" with no query. New tenant ids may not contain `/` or `#`.
+- **Storage:** DynamoDB keys the catalog by `GSI1_SK = T#{parent's path, / as #}#{createdOn}`, so descendants are one `begins_with` query and first-level tenants keep their pre-path keys. SQL has a `path` column and escapes `%`, `_` and `\` in the `LIKE` prefix. A record without `path` reads as `root` or `root/{id}` (`TenantPath.fromStored`).
+
 ### IdentityContext
 
 - **Import:** `import { IdentityContext } from "@webiny/api-core/features/IdentityContext"`
@@ -106,13 +136,13 @@ This document provides the correct import paths and type definitions for commonl
 
 - **Import:** `import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js"`
 - **Interface Type:** See `packages/api-websockets/src/features/ListConnections/abstractions.ts`
-- **Usage:** List active WebSocket connections. Namespace types: `.Interface`, `.Params`, `.ParamsWhere`, `.RegistryData`. Call `.execute({ where: { identityId } })` to filter. Returns `Result<ConnectionRegistry.Data[], WebsocketsError>`. Filters out stale connections (>3 hours).
+- **Usage:** List active WebSocket connections. Namespace types: `.Interface`, `.Params`, `.ParamsWhere`, `.RegistryData`. Call `.execute({ where: { identityId } })` to filter. Returns `Result<ConnectionRegistry.Data[], WebsocketsError>`. Returns the current tenant's connections only, whatever the filter. For another tenant, resolve it from that tenant's scope inside `TenantScopes.withTenant()`. Filters out stale connections (>3 hours).
 
 ### WebsocketsSendToIdentityUseCase
 
 - **Import:** `import { WebsocketsSendToIdentityUseCase } from "@webiny/api-websockets/exports/api.js"`
 - **Interface Type:** See `packages/api-websockets/src/features/SendToIdentity/abstractions.ts`
-- **Usage:** Send a message to all connections for a given identity. Namespace types: `.Interface`, `.Identity`, `.Data<T>`. Call `.execute({ id: userId }, { action, data })`. Make optional with `[WebsocketsSendToIdentityUseCase, { optional: true }]`.
+- **Usage:** Send a message to all of an identity's connections in the current tenant. Namespace types: `.Interface`, `.Identity`, `.Data<T>`. Call `.execute({ id: userId }, { action, data })`. Make optional with `[WebsocketsSendToIdentityUseCase, { optional: true }]`.
 
 ### WebsocketsSendToConnectionsUseCase
 
@@ -378,6 +408,12 @@ This document provides the correct import paths and type definitions for commonl
 - **Interface Type:** See `packages/api-headless-cms/src/features/contentEntry/DeleteEntry/abstractions.ts`
 - **Usage:** Delete content entry
 
+#### Singleton entry publishing
+
+- **Import:** `import { GetLatestSingletonEntryUseCase, GetPublishedSingletonEntryUseCase, UpdateSingletonEntryUseCase } from "@webiny/api-headless-cms/exports/api/cms/entry.js"` (also `webiny/api/cms/entry`)
+- **Interface Type:** See `packages/api-headless-cms/src/features/contentEntry/*SingletonEntry*/abstractions.ts`
+- **Usage:** A singleton model (tag `singleEntry`) supports draft, publish, unpublish and revisions only when tagged `$publishing:true` (`isPublishingEnabled(model)`). Untagged singletons keep one revision, `#0001`. The entry id comes from `createSingletonEntryId(model)`. GraphQL: read `get<S>` returns the published revision (empty values if none), preview `get<S>` the latest revision; both create the entry if missing. Manage has `get<S>Latest`, `get<S>Revision`, `get<S>Revisions`, `update<S>(revision, data)`, `update<S>RevisionDescription`, `create<S>From`, `publish<S>`, `unpublish<S>`, `delete<S>(revision)`; it has no `get<S>` without arguments. Singleton models without fields (`model.fields.length === 0`) have no API. SDL and resolvers: `graphql/schema/createSingularSDL.ts`, `createSingularResolvers.ts`, `resolvers/singular/`.
+
 #### ListEntriesRepository
 
 - **Import:** `import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries"`
@@ -551,47 +587,55 @@ Injectable factories that transform raw input into domain `CmsEntry` objects. Li
 
 ## Mailer Features
 
-### MailerService
+Send mail through `SendMailUseCase`. Each transport is a `MailTransportFactory` that reads its own configuration. `@webiny/api-mailer` has no transport of its own. SMTP is the `@webiny/mailer-smtp` package, exported from `webiny/extensions` as `Api.Mailer.Smtp`: the project templates render `<Api.Mailer.Smtp />` in `webiny.config.tsx`, and replacing SMTP means replacing that component. Other providers are extensions from the webiny/extensions repository, installed with `yarn webiny extension mailer/resend` (also `mailer/sendgrid`, `mailer/ses`); each renders an `Api.Extension` that registers a `MailTransportFactory` reading `WEBINY_API_*` environment variables when mail is sent. See `skills/user-skills/mailer-providers`. `MailerService` (which picks the transport) is internal to `api-mailer` and not exported from `webiny/api/mailer`.
 
-- **Import:** `import { MailerService } from "@webiny/api-mailer"`
-- **Interface Type:** See `packages/api-mailer/src/domain/MailerService/abstractions.ts`
-- **Usage:** Send email via the currently-active transport. Resolves settings through `GetSettingsRepository` (code source first, KV second) and delegates to a `MailTransportFactory`. Returns `Result<TransportSendResponse, NoTransportAvailable | NoSettingsConfigured | TransportSend>`.
+Stored transport settings are core: a transport that needs them registers a `TransportSettingsDefinition`, and `@webiny/api-mailer` reads, saves, encrypts and audits them. SMTP is one such definition.
 
 ### SendMailUseCase
 
-- **Import:** `import { SendMailUseCase } from "@webiny/api-mailer/features/SendMail"`
+- **Import:** `import { SendMailUseCase } from "webiny/api/mailer"`
 - **Interface Type:** See `packages/api-mailer/src/features/SendMail/abstractions.ts`
-- **Usage:** Validated wrapper around `MailerService.sendMail`. Accepts `TransportSendData` (`to`, `from`, `subject`, `text|html`, …), validates with zod, publishes `MailBeforeSend`/`MailAfterSend`/`MailSendError` domain events.
+- **Usage:** The way to send mail. Accepts `TransportSendData` (`to`, `from`, `subject`, `text|html`, …), validates with zod, publishes `MailBeforeSend`/`MailAfterSend`/`MailSendError` domain events. With no transport configured it fails with `NoTransportAvailableError`; handle that instead of asking first.
 
-### GetSettingsUseCase (Mailer)
+### IsMailerConfiguredUseCase
 
-- **Import:** `import { GetSettingsUseCase } from "@webiny/api-mailer/features/GetSettings"`
-- **Interface Type:** See `packages/api-mailer/src/features/GetSettings/abstractions.ts`
-- **Usage:** Read mailer transport settings. Takes a `transportName` argument; returns `{ settings: TransportSettings | null, source: "code" | "storage" | null }`. `source: "code"` means `<Infra.Mailer.*>` is driving the config; `"storage"` means settings were saved via the admin UI.
-
-### SaveSettingsUseCase (Mailer)
-
-- **Import:** `import { SaveSettingsUseCase } from "@webiny/api-mailer/features/SaveSettings"`
-- **Interface Type:** See `packages/api-mailer/src/features/SaveSettings/abstractions.ts`
-- **Usage:** Persist mailer settings to the KV store. Requires `mailer.settings` permission. Fails with `SettingsLockedByCode` when code-driven settings exist for the active transport. Password is always stripped from event payloads (`MailerSettingsBeforeSaveEvent`, `MailerSettingsAfterSaveEvent`).
-
-### CodeMailerSettings
-
-- **Import:** `import { CodeMailerSettings } from "@webiny/api-mailer/domain/CodeMailerSettings/abstractions"`
-- **Interface Type:** See `packages/api-mailer/src/domain/CodeMailerSettings/abstractions.ts`
-- **Usage:** Read code-driven mailer settings from `BuildParams`. `get(transportName)` returns the SMTP settings if `<Infra.Mailer.Smtp>` registered a `Mailer.SmtpSettings` build param; returns `null` otherwise. When non-null, code settings win over the KV store in `GetSettingsRepository`.
-
-### ActiveTransport (Mailer)
-
-- **Import:** `import { ActiveTransport } from "@webiny/api-mailer/domain/MailTransport/abstractions"`
-- **Interface Type:** See `packages/api-mailer/src/domain/MailTransport/abstractions.ts`
-- **Usage:** Centralized resolver for the currently-active transport. `name()` returns the last-registered `MailTransportFactory`'s `name` (`"Mailer/SmtpTransport"` or `"Mailer/DummyTransport"` for built-ins), or `null` when none are registered. Used by `MailerService` and `SaveSettingsUseCase` to know which transport they're dealing with.
+- **Import:** `import { IsMailerConfiguredUseCase } from "webiny/api/mailer"`
+- **Interface Type:** See `packages/api-mailer/src/features/IsMailerConfigured/abstractions.ts`
+- **Usage:** `execute(): Promise<boolean>`, whether a transport is set up. Does not connect or send. Only for a question that must be answered before anything is sent (the password reset request uses it). No permission check.
 
 ### MailTransportFactory
 
-- **Import:** `import { MailTransportFactory } from "@webiny/api-mailer/domain/MailTransport/abstractions"`
+- **Import:** `import { MailTransportFactory, MailTransport } from "webiny/api/mailer"`
 - **Interface Type:** See `packages/api-mailer/src/domain/MailTransport/abstractions.ts`
-- **Usage:** Register a custom mail transport. Implementations expose a stable `name: string` (used to route code-driven settings from `<Infra.Mailer.*>` BuildParams) and a `createTransport(settings)` factory method. Multiple factories can be registered; `ActiveTransport.name()` returns the last-registered one.
+- **Usage:** Register a custom mail transport (SES, an HTTP API). `createTransport()` takes no arguments, reads the transport's own configuration (env vars, stored settings, anything) and returns a `MailTransport`, or `null` when not configured. The last registered factory that returns a transport is used. Examples are the `mailer/resend`, `mailer/sendgrid` and `mailer/ses` extensions in the webiny/extensions repository.
+
+### TransportSettingsDefinition
+
+- **Import:** `import { TransportSettingsDefinition } from "webiny/api/mailer"`
+- **Interface Type:** See `packages/api-mailer/src/domain/TransportSettings/abstractions.ts`
+- **Usage:** Register one (multiple implementations allowed) for a transport whose settings are stored and edited in Settings > Mailer. Declares `transport` (the factory's `name`), a zod `schema` for saved input, `secrets` (encrypted at rest, never returned by the API or put in events, kept when a save leaves them out), `secretsBoundTo` (fields whose change requires the secrets again), optional `withDefaults()`, `getCodeSettings()` (settings set in code, which lock saving) and `storageKey` (default `Mailer/Settings/Transport/<transport>`). The core mailer then provides `GetSettingsUseCase`, `SaveSettingsUseCase`, the `mailer.settings` permission check, the save events, the audit log (`api-audit-logs`) and the JSON GraphQL fields `mailer.getTransportSettings` / `mailer.saveTransportSettings`. SMTP's definition: `packages/mailer-smtp/src/api/features/SmtpSettings/SmtpSettingsDefinition.ts`.
+
+### GetSettingsRepository (Mailer)
+
+- **Import:** `import { GetSettingsRepository } from "webiny/api/mailer"`
+- **Interface Type:** See `packages/api-mailer/src/features/GetSettings/abstractions.ts`
+- **Usage:** For the transport itself (its `MailTransportFactory`): `get<TSettings>(transport)` returns `{ settings, source }` with secrets decrypted and defaults applied. `source: "code"` when `getCodeSettings()` returned settings, `"storage"` when saved through the API. No permission check.
+
+### GetSettingsUseCase (Mailer)
+
+- **Import:** `import { GetSettingsUseCase } from "webiny/api/mailer"`
+- **Interface Type:** See `packages/api-mailer/src/features/GetSettings/abstractions.ts`
+- **Usage:** `execute(transport)`, for APIs: requires `mailer.settings`, returns `{ settings, source }` without the secrets. Fails with `UnknownTransportSettings` when no definition is registered for the transport.
+
+### SaveSettingsUseCase (Mailer)
+
+- **Import:** `import { SaveSettingsUseCase } from "webiny/api/mailer"`
+- **Interface Type:** See `packages/api-mailer/src/features/SaveSettings/abstractions.ts`
+- **Usage:** `execute(transport, input)`. Requires `mailer.settings`, validates with the definition's schema, fails with `SettingsLockedByCode` when the settings come from code. Fields left out keep their stored value; a left-out secret is kept unless a `secretsBoundTo` field changed. Publishes `MailerSettingsBeforeSaveEvent` / `MailerSettingsAfterSaveEvent` with `{ transport, input | settings }`, secrets left out; `api-audit-logs` records the after-save event for every transport.
+
+### Mailer settings screen (Admin)
+
+`@webiny/app-mailer` owns the Settings > Mailer route, the menu item and the test email. A transport package adds its form by decorating `MailerTransportSettings` (render `Original` too). `TransportSettingsGateway` (from `@webiny/app-mailer`) reads and saves any transport's settings by name, so the form needs no GraphQL of its own. To hold the test back while its form has unsaved changes, it registers a `TestMailGuard`. It reads and clears the test's state through `TestMailState`. All three are exported from `@webiny/app-mailer`. See `packages/mailer-smtp/src/admin/presentation/SmtpSettings/`.
 
 ---
 
@@ -673,6 +717,12 @@ Injectable factories that transform raw input into domain `CmsEntry` objects. Li
 - **Import:** `import { CmsEntryOpenSearchUtilsFeature } from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchUtilsFeature.js"`
 - **Interface Type:** See `packages/api-headless-cms-utils-os/src/features/CmsEntryOpenSearchUtilsFeature.ts`
 - **Usage:** Composite feature that registers all CMS OpenSearch utilities (field indexing, filtering, body building, sorting, querying, value search, full-text search, index management). Register once to get the full CMS OpenSearch query infrastructure.
+
+### GetLatestPageByPathUseCase (Website Builder — Pages)
+
+- **Import:** `import { GetLatestPageByPathUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js"`
+- **Interface Type:** See `packages/api-website-builder/src/features/pages/GetLatestPageByPath/abstractions.ts`
+- **Usage:** `.execute(path)` returns the latest non-deleted revision of the page at that path, whatever its status (draft, unpublished or published). Reads through `GetLatestPageByPathRepository` (`ListLatestEntriesUseCase`, so trashed pages are excluded). Fails with `PageNotFoundError` (code `WebsiteBuilder/Page/NotFound`) when no page is at the path, `PageNotAuthorizedError` without `wb.page` read permission or access to the page, or `PagePersistenceError` if storage fails. `GetPageByPathUseCase` is the published-only counterpart. GraphQL: `websiteBuilder { getLatestPageByPath(path: String!) }`, which returns the composed page and keeps the error code.
 
 ### GetGlobalComponentUseCase (Website Builder — Globals)
 

@@ -314,4 +314,19 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
             expect(flags.toDto().webhooks).toBe(false);
         });
     });
+
+    /*
+     * The Tenant Manager's storage picker is the project's own switch: off unless the config turns it
+     * on, whatever the license.
+     */
+    describe("perTenantStorage", () => {
+        it("is on only when the config turns it on, with or without a license", () => {
+            for (const present of [true, false]) {
+                expect(flagsFor({}, { present }).toDto().perTenantStorage).toBe(false);
+                const flags = flagsFor({ perTenantStorage: true }, { present });
+                expect(flags.isEnabled("perTenantStorage")).toBe(true);
+                expect(flags.toDto().perTenantStorage).toBe(true);
+            }
+        });
+    });
 });

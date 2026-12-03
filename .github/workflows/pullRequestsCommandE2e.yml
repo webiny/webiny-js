@@ -88,21 +88,53 @@ jobs:
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
   baseBranch:
     needs: checkComment
-    name: Get base branch, PR head and PR features
+    name: Get areas, base branch, PR head and PR features
     permissions:
       contents: read
       actions: write
-      pull-requests: read
+      pull-requests: write
     outputs:
+      e2e-tags: ${{ steps.areas.outputs.tags }}
       base-branch: ${{ steps.base-branch.outputs.base-branch }}
       pr-sha: ${{ steps.pr-sha.outputs.pr-sha }}
       standalone: ${{ steps.features.outputs.standalone }}
       bug-reporter: ${{ steps.features.outputs.bug-reporter }}
+      api-route: ${{ steps.features.outputs.api-route }}
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: 24
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Select E2E areas
+        id: areas
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: node .github/workflows/wac/e2e/selectE2eAreas.ts
+      - name: Write the areas into the status comment
+        if: >-
+          ${{ always() && steps.areas.outputs.comment-line != '' &&
+          needs.checkComment.outputs.comment-id != '' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
+          COMMENT_LINE: ${{ steps.areas.outputs.comment-line }}
+        run: >-
+          set -euo pipefail
+
+          comment="repos/${{ github.repository }}/issues/comments/$COMMENT_ID"
+
+          gh api "$comment" --jq .body > /tmp/comment.txt
+
+          {
+            head -n 1 /tmp/comment.txt
+            echo
+            printf "%s\n" "$COMMENT_LINE"
+            tail -n +2 /tmp/comment.txt
+          } > /tmp/comment-with-areas.txt
+
+          gh api "$comment" -X PATCH --field body=@/tmp/comment-with-areas.txt >
+          /dev/null
       - name: Get base branch
         id: base-branch
         env:
@@ -148,6 +180,13 @@ jobs:
           echo "bug-reporter: $found"
 
           echo "bug-reporter=$found" >> $GITHUB_OUTPUT
+
+          found=$(has_path
+          .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js)
+
+          echo "api-route: $found"
+
+          echo "api-route=$found" >> $GITHUB_OUTPUT
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -351,6 +390,7 @@ jobs:
       pull-requests: write
     outputs:
       admin-url: ${{ steps.admin-url.outputs.admin-url }}
+      api-url: ${{ steps.api-url.outputs.api-url }}
     environment: next
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -418,8 +458,7 @@ jobs:
           npx create-webiny-project@local-npm new-webiny-project --tag local-npm
           --no-interactive --assign-to-yarnrc
           '{"npmRegistryServer":"http://localhost:4873","unsafeHttpWhitelist":["localhost"]}'
-          --template-options '{"region":"${{ env.AWS_REGION
-          }}","storageOps":"ddb"}'
+          --template-options '{"region":"eu-central-1","storageOps":"ddb"}'
       - name: Configure the bug reporter in webiny.config.tsx
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         run: >-
@@ -427,6 +466,12 @@ jobs:
           .github/workflows/wac/utils/runNodeScripts/configureBugReporter.js
           '${{ github.workspace }}/new-webiny-project'
         if: needs.baseBranch.outputs.bug-reporter == 'true'
+      - name: Add the E2E API route to webiny.config.tsx
+        working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+        run: >-
+          node .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js
+          '${{ github.workspace }}/new-webiny-project'
+        if: needs.baseBranch.outputs.api-route == 'true'
       - name: Print CLI version
         working-directory: new-webiny-project
         run: yarn webiny --version
@@ -467,6 +512,12 @@ jobs:
         run: >-
           echo "admin-url=$(yarn webiny output admin --env dev --json
           2>/dev/null | jq -r '.appUrl // empty')" >> $GITHUB_OUTPUT
+      - name: Extract API URL
+        id: api-url
+        working-directory: new-webiny-project
+        run: >-
+          echo "api-url=$(yarn webiny output api --env dev --json 2>/dev/null |
+          jq -r '.apiUrl // empty')" >> $GITHUB_OUTPUT
       - name: Update PR comment with admin URL
         if: success()
         env:
@@ -550,8 +601,8 @@ jobs:
     runs-on: ubuntu-latest
   e2e-aws-ddb:
     needs:
-      - baseBranch
       - e2e-aws-ddb-deploy
+      - baseBranch
     name: E2E - DDB / shard ${{ matrix.shard }}
     strategy:
       fail-fast: false
@@ -615,12 +666,15 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         env:
           E2E_ADMIN_URL: ${{ needs.e2e-aws-ddb-deploy.outputs.admin-url }}
+          E2E_API_URL: ${{ needs.e2e-aws-ddb-deploy.outputs.api-url }}
           E2E_TELEMETRY_DISABLED: '1'
+          E2E_TAGS: ${{ needs.baseBranch.outputs.e2e-tags }}
         run: >-
           rm -f e2e/.e2e/summary.md
 
-          yarn e2e --exclude-tag wcp,ai,installation --shard ${{ matrix.shard
-          }}/1 --pass-with-no-tests --reporter list,junit,markdown
+          yarn e2e --exclude-tag wcp,ai,installation ${E2E_TAGS:+--tag
+          "$E2E_TAGS"} --shard ${{ matrix.shard }}/1 --pass-with-no-tests
+          --reporter list,junit,markdown
       - name: E2E - tests - write job summary
         if: always() && steps.e2e-tests.outcome != 'skipped'
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
@@ -744,6 +798,7 @@ jobs:
       pull-requests: write
     outputs:
       admin-url: ${{ steps.admin-url.outputs.admin-url }}
+      api-url: ${{ steps.api-url.outputs.api-url }}
     environment: next
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -816,8 +871,7 @@ jobs:
           npx create-webiny-project@local-npm new-webiny-project --tag local-npm
           --no-interactive --assign-to-yarnrc
           '{"npmRegistryServer":"http://localhost:4873","unsafeHttpWhitelist":["localhost"]}'
-          --template-options '{"region":"${{ env.AWS_REGION
-          }}","storageOps":"ddb-os"}'
+          --template-options '{"region":"eu-central-1","storageOps":"ddb-os"}'
       - name: Configure OpenSearch domain name and index prefix in webiny.config.tsx
         working-directory: new-webiny-project
         run: >-
@@ -834,6 +888,12 @@ jobs:
           .github/workflows/wac/utils/runNodeScripts/configureBugReporter.js
           '${{ github.workspace }}/new-webiny-project'
         if: needs.baseBranch.outputs.bug-reporter == 'true'
+      - name: Add the E2E API route to webiny.config.tsx
+        working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+        run: >-
+          node .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js
+          '${{ github.workspace }}/new-webiny-project'
+        if: needs.baseBranch.outputs.api-route == 'true'
       - name: Print CLI version
         working-directory: new-webiny-project
         run: yarn webiny --version
@@ -881,6 +941,12 @@ jobs:
         run: >-
           echo "admin-url=$(yarn webiny output admin --env dev --json
           2>/dev/null | jq -r '.appUrl // empty')" >> $GITHUB_OUTPUT
+      - name: Extract API URL
+        id: api-url
+        working-directory: new-webiny-project
+        run: >-
+          echo "api-url=$(yarn webiny output api --env dev --json 2>/dev/null |
+          jq -r '.apiUrl // empty')" >> $GITHUB_OUTPUT
       - name: Update PR comment with admin URL
         if: success()
         env:
@@ -964,8 +1030,8 @@ jobs:
     runs-on: ubuntu-latest
   e2e-aws-ddb-os:
     needs:
-      - baseBranch
       - e2e-aws-ddb-os-deploy
+      - baseBranch
     name: E2E - DDB+OS / shard ${{ matrix.shard }}
     strategy:
       fail-fast: false
@@ -1029,12 +1095,15 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         env:
           E2E_ADMIN_URL: ${{ needs.e2e-aws-ddb-os-deploy.outputs.admin-url }}
+          E2E_API_URL: ${{ needs.e2e-aws-ddb-os-deploy.outputs.api-url }}
           E2E_TELEMETRY_DISABLED: '1'
+          E2E_TAGS: ${{ needs.baseBranch.outputs.e2e-tags }}
         run: >-
           rm -f e2e/.e2e/summary.md
 
-          yarn e2e --exclude-tag wcp,ai,installation --shard ${{ matrix.shard
-          }}/1 --pass-with-no-tests --reporter list,junit,markdown
+          yarn e2e --exclude-tag wcp,ai,installation ${E2E_TAGS:+--tag
+          "$E2E_TAGS"} --shard ${{ matrix.shard }}/1 --pass-with-no-tests
+          --reporter list,junit,markdown
       - name: E2E - tests - write job summary
         if: always() && steps.e2e-tests.outcome != 'skipped'
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
@@ -1212,6 +1281,12 @@ jobs:
           .github/workflows/wac/utils/runNodeScripts/configureBugReporter.js
           '${{ github.workspace }}/new-webiny-project-standalone'
         if: needs.baseBranch.outputs.bug-reporter == 'true'
+      - name: Add the E2E API route to webiny.config.tsx
+        working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+        run: >-
+          node .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js
+          '${{ github.workspace }}/new-webiny-project-standalone'
+        if: needs.baseBranch.outputs.api-route == 'true'
       - name: Print CLI version
         working-directory: new-webiny-project-standalone
         run: yarn webiny --version
@@ -1407,12 +1482,15 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         env:
           E2E_ADMIN_URL: http://localhost:3001
+          E2E_API_URL: http://localhost:3002
           E2E_TELEMETRY_DISABLED: '1'
+          E2E_TAGS: ${{ needs.baseBranch.outputs.e2e-tags }}
         run: >-
           rm -f e2e/.e2e/summary.md
 
-          yarn e2e --exclude-tag wcp,ai,installation --shard ${{ matrix.shard
-          }}/1 --pass-with-no-tests --reporter list,junit,markdown
+          yarn e2e --exclude-tag wcp,ai,installation ${E2E_TAGS:+--tag
+          "$E2E_TAGS"} --shard ${{ matrix.shard }}/1 --pass-with-no-tests
+          --reporter list,junit,markdown
       - name: E2E - tests - write job summary
         if: always() && steps.e2e-tests.outcome != 'skipped'
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
@@ -1640,6 +1718,12 @@ jobs:
           .github/workflows/wac/utils/runNodeScripts/configureBugReporter.js
           '${{ github.workspace }}/new-webiny-project-standalone'
         if: needs.baseBranch.outputs.bug-reporter == 'true'
+      - name: Add the E2E API route to webiny.config.tsx
+        working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+        run: >-
+          node .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js
+          '${{ github.workspace }}/new-webiny-project-standalone'
+        if: needs.baseBranch.outputs.api-route == 'true'
       - name: Print CLI version
         working-directory: new-webiny-project-standalone
         run: yarn webiny --version
@@ -1849,12 +1933,15 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         env:
           E2E_ADMIN_URL: http://localhost:3001
+          E2E_API_URL: http://localhost:3002
           E2E_TELEMETRY_DISABLED: '1'
+          E2E_TAGS: ${{ needs.baseBranch.outputs.e2e-tags }}
         run: >-
           rm -f e2e/.e2e/summary.md
 
-          yarn e2e --exclude-tag wcp,ai,installation --shard ${{ matrix.shard
-          }}/1 --pass-with-no-tests --reporter list,junit,markdown
+          yarn e2e --exclude-tag wcp,ai,installation ${E2E_TAGS:+--tag
+          "$E2E_TAGS"} --shard ${{ matrix.shard }}/1 --pass-with-no-tests
+          --reporter list,junit,markdown
       - name: E2E - tests - write job summary
         if: always() && steps.e2e-tests.outcome != 'skipped'
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
@@ -2082,6 +2169,12 @@ jobs:
           .github/workflows/wac/utils/runNodeScripts/configureBugReporter.js
           '${{ github.workspace }}/new-webiny-project-standalone'
         if: needs.baseBranch.outputs.bug-reporter == 'true'
+      - name: Add the E2E API route to webiny.config.tsx
+        working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+        run: >-
+          node .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js
+          '${{ github.workspace }}/new-webiny-project-standalone'
+        if: needs.baseBranch.outputs.api-route == 'true'
       - name: Print CLI version
         working-directory: new-webiny-project-standalone
         run: yarn webiny --version
@@ -2359,12 +2452,15 @@ jobs:
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
         env:
           E2E_ADMIN_URL: http://localhost:3001
+          E2E_API_URL: http://localhost:3002
           E2E_TELEMETRY_DISABLED: '1'
+          E2E_TAGS: ${{ needs.baseBranch.outputs.e2e-tags }}
         run: >-
           rm -f e2e/.e2e/summary.md
 
-          yarn e2e --exclude-tag wcp,ai,installation --shard ${{ matrix.shard
-          }}/1 --pass-with-no-tests --reporter list,junit,markdown
+          yarn e2e --exclude-tag wcp,ai,installation ${E2E_TAGS:+--tag
+          "$E2E_TAGS"} --shard ${{ matrix.shard }}/1 --pass-with-no-tests
+          --reporter list,junit,markdown
       - name: E2E - tests - write job summary
         if: always() && steps.e2e-tests.outcome != 'skipped'
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
@@ -2585,6 +2681,12 @@ jobs:
           .github/workflows/wac/utils/runNodeScripts/configureBugReporter.js
           '${{ github.workspace }}/new-webiny-project-standalone'
         if: needs.baseBranch.outputs.bug-reporter == 'true'
+      - name: Add the E2E API route to webiny.config.tsx
+        working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+        run: >-
+          node .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js
+          '${{ github.workspace }}/new-webiny-project-standalone'
+        if: needs.baseBranch.outputs.api-route == 'true'
       - name: Print CLI version
         working-directory: new-webiny-project-standalone
         run: yarn webiny --version
@@ -2787,7 +2889,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
           E2E_ADMIN_URL: http://localhost:3001
+          E2E_API_URL: http://localhost:3002
           E2E_TELEMETRY_DISABLED: '1'
+          E2E_TAGS: ${{ needs.baseBranch.outputs.e2e-tags }}
         run: >-
           rm -f e2e/.e2e/summary.md
 
@@ -2796,8 +2900,9 @@ jobs:
             exit 0
           fi
 
-          yarn e2e --exclude-tag installation --shard ${{ matrix.shard }}/3
-          --pass-with-no-tests --reporter list,junit,markdown
+          yarn e2e --exclude-tag installation ${E2E_TAGS:+--tag "$E2E_TAGS"}
+          --shard ${{ matrix.shard }}/3 --pass-with-no-tests --reporter
+          list,junit,markdown
       - name: AI E2E - tests - write job summary
         if: always() && steps.ai-e2e-tests.outcome != 'skipped'
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
@@ -3026,6 +3131,12 @@ jobs:
           .github/workflows/wac/utils/runNodeScripts/configureBugReporter.js
           '${{ github.workspace }}/new-webiny-project-standalone'
         if: needs.baseBranch.outputs.bug-reporter == 'true'
+      - name: Add the E2E API route to webiny.config.tsx
+        working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+        run: >-
+          node .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js
+          '${{ github.workspace }}/new-webiny-project-standalone'
+        if: needs.baseBranch.outputs.api-route == 'true'
       - name: Print CLI version
         working-directory: new-webiny-project-standalone
         run: yarn webiny --version
@@ -3245,7 +3356,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
           E2E_ADMIN_URL: http://localhost:3001
+          E2E_API_URL: http://localhost:3002
           E2E_TELEMETRY_DISABLED: '1'
+          E2E_TAGS: ${{ needs.baseBranch.outputs.e2e-tags }}
         run: >-
           rm -f e2e/.e2e/summary.md
 
@@ -3254,8 +3367,9 @@ jobs:
             exit 0
           fi
 
-          yarn e2e --exclude-tag installation --shard ${{ matrix.shard }}/3
-          --pass-with-no-tests --reporter list,junit,markdown
+          yarn e2e --exclude-tag installation ${E2E_TAGS:+--tag "$E2E_TAGS"}
+          --shard ${{ matrix.shard }}/3 --pass-with-no-tests --reporter
+          list,junit,markdown
       - name: AI E2E - tests - write job summary
         if: always() && steps.ai-e2e-tests.outcome != 'skipped'
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}
@@ -3484,6 +3598,12 @@ jobs:
           .github/workflows/wac/utils/runNodeScripts/configureBugReporter.js
           '${{ github.workspace }}/new-webiny-project-standalone'
         if: needs.baseBranch.outputs.bug-reporter == 'true'
+      - name: Add the E2E API route to webiny.config.tsx
+        working-directory: ${{ needs.baseBranch.outputs.base-branch }}
+        run: >-
+          node .github/workflows/wac/utils/runNodeScripts/configureApiRoute.js
+          '${{ github.workspace }}/new-webiny-project-standalone'
+        if: needs.baseBranch.outputs.api-route == 'true'
       - name: Print CLI version
         working-directory: new-webiny-project-standalone
         run: yarn webiny --version
@@ -3770,7 +3890,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
           E2E_ADMIN_URL: http://localhost:3001
+          E2E_API_URL: http://localhost:3002
           E2E_TELEMETRY_DISABLED: '1'
+          E2E_TAGS: ${{ needs.baseBranch.outputs.e2e-tags }}
         run: >-
           rm -f e2e/.e2e/summary.md
 
@@ -3779,8 +3901,9 @@ jobs:
             exit 0
           fi
 
-          yarn e2e --exclude-tag installation --shard ${{ matrix.shard }}/3
-          --pass-with-no-tests --reporter list,junit,markdown
+          yarn e2e --exclude-tag installation ${E2E_TAGS:+--tag "$E2E_TAGS"}
+          --shard ${{ matrix.shard }}/3 --pass-with-no-tests --reporter
+          list,junit,markdown
       - name: AI E2E - tests - write job summary
         if: always() && steps.ai-e2e-tests.outcome != 'skipped'
         working-directory: ${{ needs.baseBranch.outputs.base-branch }}

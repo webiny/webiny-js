@@ -4,6 +4,7 @@ import { PersistenceError } from "~/domain/PersistenceError.js";
 
 export interface WorkflowSettingsValidationErrorData {
     userId: string;
+    app?: string;
 }
 
 export class WorkflowSettingsValidationError extends BaseError<WorkflowSettingsValidationErrorData> {

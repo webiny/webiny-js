@@ -19,10 +19,10 @@ export const TenancyProvider = (props: TenancyProviderProps) => {
         }
     }, [tenantId]);
 
-    // Handle tenant changes (redirect on change)
+    // A tenant change reloads the admin: on the page the caller asked for, or on the home page.
     useEffect(() => {
-        return service.onTenantChange(() => {
-            window.location.replace(window.location.origin);
+        return service.onTenantChange((_tenantId, options) => {
+            window.location.replace(options.redirectTo ?? window.location.origin);
         });
     }, [service]);
 

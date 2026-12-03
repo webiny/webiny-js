@@ -5,4 +5,9 @@ export const SETTINGS_FIELDS = /* GraphQL */ `
         reason
         endsOn
     }
+    publishingOverrides {
+        userId
+        app
+        targets
+    }
 `;

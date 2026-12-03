@@ -1,10 +1,5 @@
-import {
-    HttpRouteDefinition,
-    HttpRouteHandler,
-    RequestContainer
-} from "@webiny/event-handler-core";
-import type { Container } from "@webiny/di";
-import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
+import { HttpRouteDefinition, HttpRouteHandler } from "@webiny/api-kernel-core";
+import { TenantScope, TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
 import {
     AssetRequestResolver,
@@ -18,29 +13,26 @@ import type { AssetRequest } from "~/delivery/AssetDelivery/AssetRequest.js";
 const NO_CACHE = "no-cache, no-store, must-revalidate";
 
 class AssetDeliveryRouteImpl implements HttpRouteHandler.Interface {
-    constructor(private container: Container) {}
+    constructor(
+        private requestResolver: AssetRequestResolver.Interface,
+        private assetResolver: AssetResolver.Interface,
+        private tenantScopes: TenantScopes.Interface,
+        private getTenantById: GetTenantByIdUseCase.Interface
+    ) {}
 
     async handle(request: HttpRouteHandler.Request, response: HttpRouteHandler.Response) {
-        // Resolve asset-delivery collaborators lazily (request time), not as constructor deps.
-        // HttpRouter eagerly constructs every route to match paths, and AssetProcessor's
-        // PrivateFilesAssetProcessor decorator pulls in GetFileUseCase -> CMS entry repositories
-        // that depend on EntryFromStorageTransform, which is only registered while a CMS GraphQL
-        // request is in flight. Resolving here keeps route construction cheap so non-asset
-        // requests (e.g. /graphql) don't trigger that chain before it is registered.
-        const requestResolver = this.container.resolve(AssetRequestResolver);
-        const assetResolver = this.container.resolve(AssetResolver);
-        const tenantContext = this.container.resolve(TenantContext);
-        const getTenantById = this.container.resolve(GetTenantByIdUseCase);
-
-        // Reconstruct a minimal request object compatible with IAssetRequestResolver
+        // Reconstruct a minimal request object compatible with IAssetRequestResolver. Each resolver
+        // strips its own prefix from the path. `url` keeps the query string, so the redirects
+        // between `/files/` and `/private/` keep `?width` and `?original`.
+        const search = new URLSearchParams(request.query ?? {}).toString();
         const fakeRequest = {
-            url: request.path,
-            params: { "*": request.path.replace("/files/", "") },
+            url: search ? `${request.path}?${search}` : request.path,
+            params: { "*": request.path },
             query: request.query ?? {},
             headers: request.headers ?? {}
         };
 
-        const resolvedRequest = await requestResolver.resolve(fakeRequest as any);
+        const resolvedRequest = await this.requestResolver.resolve(fakeRequest as any);
         if (!resolvedRequest) {
             return response
                 .status(404)
@@ -48,7 +40,7 @@ class AssetDeliveryRouteImpl implements HttpRouteHandler.Interface {
                 .json({ error: "Unable to resolve the request!" });
         }
 
-        const resolvedAsset = await assetResolver.resolve(resolvedRequest);
+        const resolvedAsset = await this.assetResolver.resolve(resolvedRequest);
         if (!resolvedAsset) {
             return response
                 .status(404)
@@ -57,10 +49,10 @@ class AssetDeliveryRouteImpl implements HttpRouteHandler.Interface {
         }
 
         // Delivery requests carry no tenant header, so up to this point the request runs in the
-        // root tenant. Now that we know which tenant owns the asset, switch to it for the rest of
-        // the request, so processors, authorizers and output strategies (e.g. the private files
-        // check, which loads the tenant-scoped file entry) all run in the asset's tenant.
-        const tenantResult = await getTenantById.execute(resolvedAsset.getTenant());
+        // root tenant. Now that we know which tenant owns the asset, the rest of the request runs in
+        // that tenant's scope, so processors, authorizers and output strategies (e.g. the private
+        // files check, which loads the tenant-scoped file entry) are the asset tenant's.
+        const tenantResult = await this.getTenantById.execute(resolvedAsset.getTenant());
         if (tenantResult.isFail()) {
             return response
                 .status(404)
@@ -68,22 +60,22 @@ class AssetDeliveryRouteImpl implements HttpRouteHandler.Interface {
                 .json({ error: "Asset not found!" });
         }
 
-        return tenantContext.withTenant(tenantResult.value, () =>
-            this.deliver(resolvedRequest, resolvedAsset, response)
+        return this.tenantScopes.withTenant(tenantResult.value, scope =>
+            this.deliver(scope, resolvedRequest, resolvedAsset, response)
         );
     }
 
     private async deliver(
+        scope: TenantScope.Interface,
         resolvedRequest: AssetRequest,
         resolvedAsset: Asset,
         response: HttpRouteHandler.Response
     ) {
-        const assetProcessor = this.container.resolve(AssetProcessor);
-        const outputStrategy = this.container.resolve(AssetOutputStrategy);
+        resolvedAsset.setOutputStrategy(scope.resolve(AssetOutputStrategy));
 
-        resolvedAsset.setOutputStrategy(outputStrategy);
-
-        const processedAsset = await assetProcessor.process(resolvedRequest, resolvedAsset);
+        const processedAsset = await scope
+            .resolve(AssetProcessor)
+            .process(resolvedRequest, resolvedAsset);
         const assetReply = await processedAsset.output();
 
         const rawHeaders = assetReply.getHeaders().getHeaders();
@@ -106,7 +98,7 @@ class AssetDeliveryRouteImpl implements HttpRouteHandler.Interface {
 
 export const AssetDeliveryRoute = HttpRouteHandler.createImplementation({
     implementation: AssetDeliveryRouteImpl,
-    dependencies: [RequestContainer]
+    dependencies: [AssetRequestResolver, AssetResolver, TenantScopes, GetTenantByIdUseCase]
 });
 
 class AssetDeliveryRouteDefinitionImpl implements HttpRouteDefinition.Interface {

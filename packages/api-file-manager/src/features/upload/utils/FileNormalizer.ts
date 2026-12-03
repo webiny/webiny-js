@@ -2,7 +2,8 @@ import { mdbid } from "@webiny/utils";
 import type { FileData, PresignedPostPayloadData } from "~/features/upload/types.js";
 import { FileKey } from "./FileKey.js";
 import { validateFileKey } from "~/domain/file/validateFileKey.js";
-import { mimeTypes } from "./mimeTypes.js";
+import { InvalidFileKeyError } from "~/domain/file/errors.js";
+import { FileMimeType } from "~/domain/file/FileMimeType.js";
 import type { FileModifier } from "./FileUploadModifier.js";
 
 export interface FileToSign {
@@ -12,19 +13,8 @@ export interface FileToSign {
     size: number;
 }
 
-const extensionToMime = new Map<string, string>();
-for (const [mime, extensions] of Object.entries(mimeTypes)) {
-    for (const ext of extensions) {
-        if (!extensionToMime.has(ext)) {
-            extensionToMime.set(ext, mime);
-        }
-    }
-}
-
-function resolveTypeFromName(name: string): string {
-    const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-    return extensionToMime.get(ext) || "application/octet-stream";
-}
+// Security: a client id becomes a storage path segment; allow only CMS-style ids.
+const FILE_ID_PATTERN = /^([a-zA-Z0-9])([a-zA-Z0-9-]+)([a-zA-Z0-9])$/;
 
 /*
  * FileNormalizer normalizes file data, before it's signed for upload.
@@ -38,10 +28,25 @@ export class FileNormalizer {
     }
 
     async normalizeFile(payload: PresignedPostPayloadData): Promise<FileData> {
+        const keyPrefix = (payload.keyPrefix ?? "").trim();
+        const segments = keyPrefix.split("/").map(segment => segment.trim());
+        if (
+            keyPrefix.startsWith("/") ||
+            keyPrefix.includes("\\") ||
+            segments.some(segment => segment === ".." || segment === ".")
+        ) {
+            throw new InvalidFileKeyError({ key: keyPrefix, id: payload.id });
+        }
+
+        if (payload.id && !FILE_ID_PATTERN.test(payload.id)) {
+            throw new InvalidFileKeyError({ key: keyPrefix, id: payload.id });
+        }
+
         const data = {
             ...payload,
+            keyPrefix: keyPrefix || undefined,
             id: payload.id || mdbid(),
-            type: payload.type || resolveTypeFromName(payload.name)
+            type: payload.type || FileMimeType.fromName(payload.name).toString()
         };
 
         const key = new FileKey(data);

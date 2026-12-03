@@ -7,6 +7,7 @@ import type {
     UpdateCmsEntryOptionsInput
 } from "~/types/index.js";
 import type {
+    EntryAlreadyExistsError,
     EntryLockedError,
     EntryNotAuthorizedError,
     EntryNotFoundError,
@@ -17,11 +18,12 @@ import type {
 /**
  * UpdateSingletonEntry Use Case
  *
- * Updates the singleton entry for a model.
+ * Updates a revision of the singleton entry.
  */
 export interface IUpdateSingletonEntryUseCase {
     execute<T extends CmsEntryValues = CmsEntryValues>(
         model: CmsModel,
+        revision: string,
         data: UpdateCmsEntryInput<T>,
         options?: UpdateCmsEntryOptionsInput
     ): Promise<Result<CmsEntry<T>, UseCaseError>>;
@@ -30,6 +32,7 @@ export interface IUpdateSingletonEntryUseCase {
 export interface IUpdateSingletonEntryUseCaseErrors {
     notFound: EntryNotFoundError;
     notAuthorized: EntryNotAuthorizedError;
+    alreadyExists: EntryAlreadyExistsError;
     validation: EntryValidationError;
     persistence: EntryPersistenceError;
     locked: EntryLockedError;

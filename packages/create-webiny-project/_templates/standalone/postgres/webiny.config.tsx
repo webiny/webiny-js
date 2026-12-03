@@ -1,7 +1,10 @@
 import React from "react";
 import { Admin } from "webiny/extensions";
 import { Infra } from "webiny/extensions";
+import { Api } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
+import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
+import { AcoPg } from "@webiny/api-aco-pg/project";
 
 /**
  * Standalone hosting-type project extensions. No AWS, no Pulumi, no `deploy` — a single
@@ -11,9 +14,7 @@ export const Extensions = () => {
     return (
         <>
             {/* SQL database — connect to a Postgres server. Connection params come from the WEBINY_PG_*
-                env vars (see `.env`); set `ssl` when connecting to a managed Postgres that requires it.
-                Content uses the Postgres-native storage; `storage="sql"` selects the generic SQL
-                storage instead (chosen once per project: switching does not move existing data). */}
+                env vars (see `.env`); set `ssl` when connecting to a managed Postgres that requires it. */}
             <Infra.Postgres
                 host={process.env.WEBINY_PG_HOST || "localhost"}
                 port={Number(process.env.WEBINY_PG_PORT) || 5432}
@@ -22,26 +23,15 @@ export const Extensions = () => {
                 database={process.env.WEBINY_PG_DATABASE || "webiny"}
             />
 
-            {/* Local file storage (uploaded files) + upload signing secret. Storage path resolves
-                against the project root, so uploads persist across rebuilds. */}
-            <Infra.FileStorage
-                path={process.env.WEBINY_LOCAL_STORAGE_PATH || "./.webiny/storage"}
-                uploadSecret={process.env.WEBINY_UPLOAD_SECRET || "dev-only-insecure-upload-secret"}
-            />
+            {/* Content on Postgres: the CMS storage (entries in a jsonb table with a typed search
+                table), and folder-level permissions in a folder catalog. */}
+            <HeadlessCmsPg />
+            <AcoPg />
 
-            {/* Encryption and the hashing pepper are always on in a standalone API, which refuses to
-                start without WEBINY_ENCRYPTION_PASSPHRASE and WEBINY_HASHING_PEPPER. The values below
-                are dev defaults for `webiny watch` / `webiny serve`; a deployed API reads both from
-                its environment. Keep them stable: changing them makes encrypted data unreadable and
-                stops existing passwords from verifying. */}
-            <Infra.Crypto.Encryption
-                passphrase={
-                    process.env.WEBINY_ENCRYPTION_PASSPHRASE ||
-                    "dev-only-insecure-encryption-passphrase"
-                }
-            />
-            <Infra.Crypto.Hashing
-                pepper={process.env.WEBINY_HASHING_PEPPER || "dev-only-insecure-hashing-pepper"}
+            {/* Local file storage for uploaded files. The path resolves against the project root,
+                so uploads persist across rebuilds. */}
+            <Infra.FileStorage.Disk
+                path={process.env.WEBINY_LOCAL_STORAGE_PATH || "./.webiny/storage"}
             />
 
             {/* The API's public origin. AWS derives this from stack output; the server has none, so it
@@ -53,12 +43,14 @@ export const Extensions = () => {
             <Infra.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
             <Infra.AdminUrl url={process.env.WEBINY_ADMIN_URL || "http://localhost:3001"} />
 
-            {/* Auth: built-in self-hosted IdP (login screen + JWT). Back the secret with any env var. */}
-            <SelfHostedAuth
-                signingSecret={
-                    process.env.WEBINY_SELF_HOSTED_AUTH_SECRET || "dev-only-insecure-secret"
-                }
-            />
+            {/* Auth: built-in self-hosted IdP (login screen + JWT). Its JWT signing secret is
+                WEBINY_SELF_HOSTED_AUTH_SECRET, read from the environment. */}
+            <SelfHostedAuth />
+            {/* Mail: SMTP, set in Settings > Mailer. To set it in code, pass host, port, user,
+                password and from. For Resend, SendGrid or Amazon SES, run
+                `yarn webiny extension mailer/resend` (or mailer/sendgrid, mailer/ses) and remove
+                <Api.Mailer.Smtp />. */}
+            <Api.Mailer.Smtp />
         </>
     );
 };

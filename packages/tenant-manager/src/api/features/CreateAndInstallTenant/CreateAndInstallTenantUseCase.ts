@@ -1,21 +1,26 @@
 import { Result } from "@webiny/feature/api";
 import { EntryId } from "@webiny/api-headless-cms/domain/contentEntry/EntryId.js";
 import { Tenant } from "~/shared/Tenant.js";
+import { TenantInstallStorage } from "~/shared/TenantInstallStorage.js";
 import {
     TenantCreationError,
     TenantInstallationError,
+    TenantStorageNotAvailableError,
     TenantUpdateError
 } from "../../domain/errors.js";
 import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
 import { UpdateTenantUseCase } from "../UpdateTenant/abstractions.js";
 import { CreateAndInstallTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
-import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
+import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
+import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
+import { PER_TENANT_STORAGE_FLAG } from "~/shared/constants.js";
 
 class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
     constructor(
-        private identityContext: IdentityContext.Interface,
+        private tenantAccess: TenantAccess.Interface,
+        private tenantContext: Tenancy.TenantContext.Interface,
         // Tenant manager deps
         private getTenantByIdUseCase: GetTenantByIdUseCase.Interface,
         private updateTenantUseCase: UpdateTenantUseCase.Interface,
@@ -24,18 +29,17 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
         private coreCreateTenant: Tenancy.CreateTenantUseCase.Interface,
         private coreUpdateTenant: Tenancy.UpdateTenantUseCase.Interface,
         private coreDeleteTenant: Tenancy.DeleteTenantUseCase.Interface,
-        private coreInstallTenant: Tenancy.InstallTenantUseCase.Interface
+        private coreInstallTenant: Tenancy.InstallTenantUseCase.Interface,
+        private tenantStorages: Tenancy.TenantStorages.Interface,
+        private identityContext: IdentityContext.Interface,
+        private featureFlags: FeatureFlags.Interface
     ) {}
 
     async execute(tenantId: string): Promise<Result<Tenant, UseCaseAbstraction.Error>> {
         // Authorization checks
-        const permission = await this.identityContext.getPermission("tm.tenant");
-        if (!permission) {
-            return Result.fail(
-                new NotAuthorizedError({
-                    message: "Not authorized to create tenants!"
-                })
-            );
+        const access = await this.tenantAccess.canCreate();
+        if (access.isFail()) {
+            return Result.fail(access.error);
         }
 
         const entryId = EntryId.from(tenantId);
@@ -51,6 +55,12 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
 
         // If core tenant already exists with this same ID, we mark the Tenant Manager tenant installed.
         if (existingTenantResult.isOk()) {
+            // Only a tenant below the current one may be taken over.
+            const canManage = await this.tenantAccess.canManage(tenant.id);
+            if (canManage.isFail()) {
+                return Result.fail(canManage.error);
+            }
+
             // Update the core tenant, and set it to `active`
             await this.coreUpdateTenant.execute(tenant.id, {
                 name: tenant.values.name,
@@ -58,17 +68,42 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
                 status: "enabled"
             });
 
-            // Mark tenant installed, and exit early.
-            return this.markTenantInstalled(tenant);
+            // Mark tenant installed, and exit early. The tenant stays on its storage.
+            return this.markTenantInstalled(
+                tenant,
+                Tenancy.TenantStorageId.forTenant(existingTenantResult.value)
+            );
         }
 
-        // Create tenant
+        /*
+         * Every entry is in root's CMS, so the entry alone doesn't say who may install it: its
+         * parent must be the current tenant or a tenant below it.
+         */
+        const canManageEntry = await this.tenantAccess.canManageEntry(tenant);
+        if (canManageEntry.isFail()) {
+            return Result.fail(canManageEntry.error);
+        }
+
+        // The tenant that created the entry, which isn't the current one when root installs a
+        // tenant that a sub-tenant created.
+        const parent = tenant.parent ?? this.tenantContext.getTenant().id;
+
+        // The storage is checked before anything is created.
+        const storageResult = await this.storageFor(tenant, parent);
+        if (storageResult.isFail()) {
+            return Result.fail(storageResult.error);
+        }
+        const storage = storageResult.value;
+
+        // Create tenant. Its storage is in its record before any installer runs: the installers run
+        // in the new tenant's scope, which runs on the storage its record names.
         const createTenantResult = await this.coreCreateTenant.execute({
             id: entryId.id,
             name: tenant.values.name,
-            parent: "root",
-            description: tenant.values.name,
-            tags: []
+            parent,
+            description: tenant.values.description,
+            tags: [],
+            settings: storage.isDefault() ? undefined : { storage: storage.toString() }
         });
 
         if (createTenantResult.isFail()) {
@@ -77,9 +112,16 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
         const createdTenant = createTenantResult.value;
 
         // Install tenant
-        const installResult = await this.coreInstallTenant.execute({
-            tenant: createdTenant,
-            installationInput: []
+        /**
+         * The caller was authorized above. Installers set up system data (e.g. the "Full Access"
+         * role), which the caller's own permissions may not cover (they may only grant what they
+         * hold), so they run without authorization, like the system installation does.
+         */
+        const installResult = await this.identityContext.withoutAuthorization(() => {
+            return this.coreInstallTenant.execute({
+                tenant: createdTenant,
+                installationInput: []
+            });
         });
 
         if (installResult.isFail()) {
@@ -89,14 +131,52 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
             return Result.fail(new TenantInstallationError(installResult.error));
         }
 
-        return this.markTenantInstalled(tenant);
+        return this.markTenantInstalled(tenant, storage);
     }
 
-    private async markTenantInstalled(tenant: Tenant) {
-        // Update tenant entry to mark as installed
+    /**
+     * The storage a new tenant goes on (see `TenantInstallStorage`). It must be declared, and not
+     * retired.
+     */
+    private async storageFor(
+        tenant: Tenant,
+        parent: string
+    ): Promise<Result<Tenancy.TenantStorageId, TenantStorageNotAvailableError>> {
+        let creatorStorage: string | undefined;
+        if (!TenantInstallStorage.isPickedOnEntry(parent)) {
+            // An unknown parent fails the create; until then, the default storage.
+            const creator = await this.coreGetTenantById.execute(parent);
+            creatorStorage = creator.isOk()
+                ? Tenancy.TenantStorageId.forTenant(creator.value).toString()
+                : undefined;
+        }
+        const storage = TenantInstallStorage.from(
+            { ...tenant.values, parent },
+            creatorStorage
+        ).toStorageId();
+
+        const declared = this.tenantStorages.get(storage.toString());
+        if (!declared) {
+            return Result.fail(
+                new TenantStorageNotAvailableError(storage.toString(), "notConfigured")
+            );
+        }
+        if (declared.retired) {
+            return Result.fail(new TenantStorageNotAvailableError(storage.toString(), "retired"));
+        }
+        return Result.ok(storage);
+    }
+
+    private async markTenantInstalled(tenant: Tenant, storage: Tenancy.TenantStorageId) {
+        // Update tenant entry to mark as installed. With the picker on, the entry also shows the
+        // storage the tenant was installed on (a sub-tenant's tenant goes on its creator's).
+        const mirrorStorage = this.featureFlags.get().isEnabled(PER_TENANT_STORAGE_FLAG);
         const updateResult = await this.updateTenantUseCase.execute(tenant.id, {
             status: "enabled",
-            isInstalled: true
+            isInstalled: true,
+            ...(mirrorStorage && {
+                extensions: { ...tenant.values.extensions, storage: storage.toString() }
+            })
         });
 
         if (updateResult.isFail()) {
@@ -111,13 +191,17 @@ class CreateAndInstallTenantUseCase implements UseCaseAbstraction.Interface {
 export default UseCaseAbstraction.createImplementation({
     implementation: CreateAndInstallTenantUseCase,
     dependencies: [
-        IdentityContext,
+        TenantAccess,
+        Tenancy.TenantContext,
         GetTenantByIdUseCase,
         UpdateTenantUseCase,
         Tenancy.GetTenantByIdUseCase,
         Tenancy.CreateTenantUseCase,
         Tenancy.UpdateTenantUseCase,
         Tenancy.DeleteTenantUseCase,
-        Tenancy.InstallTenantUseCase
+        Tenancy.InstallTenantUseCase,
+        Tenancy.TenantStorages,
+        IdentityContext,
+        FeatureFlags
     ]
 });

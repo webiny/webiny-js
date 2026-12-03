@@ -16,7 +16,8 @@ describe("mapWorkflowSettings (R317)", () => {
         expect(mapWorkflowSettings(dto)).toEqual({
             exclusions: [
                 { userId: "user-1", reason: "On leave", endsOn: "2026-10-20T21:59:59.999Z" }
-            ]
+            ],
+            publishingOverrides: []
         });
     });
 
@@ -59,7 +60,7 @@ describe("mapWorkflowSettings (R317)", () => {
     it("maps an empty list to an empty list", () => {
         const dto: WorkflowSettingsDto = { exclusions: [] };
 
-        expect(mapWorkflowSettings(dto)).toEqual({ exclusions: [] });
+        expect(mapWorkflowSettings(dto)).toEqual({ exclusions: [], publishingOverrides: [] });
     });
 
     it("does not share the list or the entries of the DTO", () => {
@@ -71,5 +72,27 @@ describe("mapWorkflowSettings (R317)", () => {
 
         expect(result.exclusions).not.toBe(dto.exclusions);
         expect(result.exclusions[0]).not.toBe(dto.exclusions[0]);
+    });
+
+    it("maps every publishing override with its user id, app and targets", () => {
+        const dto: WorkflowSettingsDto = {
+            exclusions: [],
+            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["article", "product"] }]
+        };
+
+        const result = mapWorkflowSettings(dto);
+
+        expect(result.publishingOverrides).toEqual([
+            { userId: "user-1", app: "cms", targets: ["article", "product"] }
+        ]);
+        expect(result.publishingOverrides[0].targets).not.toBe(
+            dto.publishingOverrides?.[0].targets
+        );
+    });
+
+    it("reads an absent publishingOverrides as []", () => {
+        const dto: WorkflowSettingsDto = { exclusions: [] };
+
+        expect(mapWorkflowSettings(dto).publishingOverrides).toEqual([]);
     });
 });

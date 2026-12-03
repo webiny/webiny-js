@@ -25,4 +25,13 @@ export type ApiCoreStorageOperations = {
  */
 export type ApiCoreConfig = {
     wcpLicense?: ILicense;
+    /**
+     * Registers into a tenant scope, nested in a request container that registered
+     * `TenantNeutralRequestFeature`: the raw request values and the tenant cache are left to it, and
+     * the scope gets its own tenant registry, on its storage or through root's scope. Off, the
+     * feature registers all of it, and one container holds a whole request (tests).
+     */
+    tenantScope?: boolean;
 };
+
+export type { ApiCoreStorageOperationsBuilder } from "~/features/storageOperations/abstractions.js";

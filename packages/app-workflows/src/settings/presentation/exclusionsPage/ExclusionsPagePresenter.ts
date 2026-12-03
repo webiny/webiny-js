@@ -1,34 +1,31 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import type { PickerOption } from "~/components/picker/PickerOption.js";
-import type { WorkflowUserList } from "~/editor/domain/types.js";
-import { chunkIds } from "~/editor/presentation/editor/chunkIds.js";
-import { USER_IDS_LIMIT } from "~/editor/presentation/editor/constants.js";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
-import { SettingsErrorCode } from "~/settings/domain/SettingsErrorCode.js";
+import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ExclusionTab } from "~/settings/model/list/ExclusionTab.js";
 import type { ExclusionsEmptyVm } from "~/settings/model/list/ExclusionsEmptyVm.js";
 import { filterExclusions } from "~/settings/model/list/filterExclusions.js";
 import { getExclusionsEmptyState } from "~/settings/model/list/getExclusionsEmptyState.js";
-import { searchFilterOptions } from "~/settings/model/list/searchFilterOptions.js";
+import { searchExclusionsByName } from "~/settings/model/list/searchExclusionsByName.js";
 import { sortExclusions } from "~/settings/model/list/sortExclusions.js";
 import { GetWorkflowSettingsUseCase } from "~/settings/useCases/getWorkflowSettings/abstractions.js";
 import { ExclusionsPagePresenter as Abstraction } from "./abstractions.js";
 import type { ExclusionDialogRequest } from "./abstractions.js";
-import type { ExclusionFilterVm } from "./abstractions.js";
 import type { ExclusionRowVm } from "./abstractions.js";
 import type { ExclusionTabVm } from "./abstractions.js";
 import type { ExclusionsPageInitParams } from "./abstractions.js";
 import type { ExclusionsPageStatus } from "./abstractions.js";
+import type { ExclusionsSortDirection } from "./abstractions.js";
 import type { ApplySavedParams } from "./ExclusionsSource.js";
-import type { ExclusionUserName } from "./ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 import { buildExclusionRowVm } from "./buildExclusionRowVm.js";
-import { collectNameLookupIds } from "./collectNameLookupIds.js";
-import { mergeUserNames } from "./mergeUserNames.js";
-import { toUserNameOption } from "./toUserNameOption.js";
+import { collectNameLookupIds } from "~/settings/presentation/userNames/collectNameLookupIds.js";
+import { applyNameAnswers } from "~/settings/presentation/userNames/applyNameAnswers.js";
+import { isNotAuthorized } from "~/settings/presentation/userNames/isNotAuthorized.js";
+import { lookupUserNames } from "~/settings/presentation/userNames/lookupUserNames.js";
+import { toUnknownName } from "~/settings/presentation/userNames/toUnknownName.js";
 
 const TABS: ExclusionTabVm[] = [
     { id: "active", label: "Active" },
@@ -36,33 +33,9 @@ const TABS: ExclusionTabVm[] = [
     { id: "all", label: "All" }
 ];
 
-// A user the page has no name for yet: the row shows the raw id (R321).
-const toUnknownName = (userId: string): ExclusionUserName => {
-    return { userId, label: userId, state: "unknown" };
-};
-
-/*
- * A user of the list as an option of `Filter by user` (R332): a deleted or unresolved user carries
- * the raw id as its description, so several `Deleted user` options can be told apart.
- */
-const toFilterOption = (name: ExclusionUserName): PickerOption => {
-    let description: string | null = null;
-    if (name.state !== "found") {
-        description = name.userId;
-    }
-    return toUserNameOption(name, description);
-};
-
-const isNotAuthorized = (error: unknown): boolean => {
-    if (!(error instanceof GraphQLOperationError)) {
-        return false;
-    }
-    return error.code === SettingsErrorCode.NotAuthorized;
-};
-
 /*
  * The Reviewer exclusions page (R318, R322, R329): loads the whole list once the viewer may manage
- * it, keeps it as the last-loaded list, and builds the rows, tabs, filter and empty states. The
+ * it, keeps it as the last-loaded list, and builds the rows, tabs, search and empty states. The
  * dialogs read and write through it as their `ExclusionsSource`.
  */
 class ExclusionsPagePresenterImpl implements Abstraction.Interface {
@@ -71,11 +44,11 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
     private status: ExclusionsPageStatus = "loading";
     // The list from the last load or the last successful save (R318).
     private exclusions: WorkflowExclusion[] = [];
-    private names = new Map<string, ExclusionUserName>();
+    private names = new Map<string, SettingsUserName>();
     private namesFailed = false;
     private tab: ExclusionTab = "active";
-    private userFilter: string | null = null;
-    private filterSearch = "";
+    private search = "";
+    private sortDirection: ExclusionsSortDirection = "asc";
     private dialog: ExclusionDialogRequest | null = null;
     // Every load and dispose starts a new one; an older answer is dropped.
     private loadToken = 0;
@@ -115,7 +88,8 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
             canAdd: this.canManage && this.status === "ready",
             tab: this.tab,
             tabs: TABS,
-            filter: this.buildFilter(),
+            search: this.search,
+            sortDirection: this.sortDirection,
             rows,
             empty: this.buildEmpty(rows.length),
             namesFailed: this.namesFailed,
@@ -176,19 +150,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
             this.namesFailed = false;
             return;
         }
-        const chunks = chunkIds(ids, USER_IDS_LIMIT);
-        const calls = chunks.map(chunk => {
-            // A synchronous throw of the call becomes a rejection, which allSettled catches.
-            return Promise.resolve().then(() => {
-                return this.listWorkflowUsersUseCase.execute({
-                    search: null,
-                    ids: chunk,
-                    teamIds: null,
-                    limit: null
-                });
-            });
-        });
-        const answers = await Promise.allSettled(calls);
+        const answers = await lookupUserNames(this.listWorkflowUsersUseCase, ids);
         if (token !== this.namesToken) {
             return;
         }
@@ -199,13 +161,12 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         this.tab = tab;
     }
 
-    setUserFilter(userId: string | null): void {
-        this.userFilter = userId;
-        this.filterSearch = "";
+    setSearch(search: string): void {
+        this.search = search;
     }
 
-    searchUserFilter(search: string): void {
-        this.filterSearch = search;
+    toggleSort(): void {
+        this.sortDirection = this.sortDirection === "asc" ? "desc" : "asc";
     }
 
     openAdd(): void {
@@ -242,7 +203,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         return this.timeZone;
     }
 
-    getUserName(userId: string): ExclusionUserName {
+    getUserName(userId: string): SettingsUserName {
         const known = this.names.get(userId);
         if (known !== undefined) {
             return known;
@@ -255,14 +216,18 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         const user = params.user;
         if (user !== null) {
             const names = new Map(this.names);
-            names.set(user.id, { userId: user.id, label: user.displayName, state: "found" });
+            names.set(user.id, {
+                userId: user.id,
+                label: user.displayName,
+                state: "found",
+                teamNames: user.teams.map(team => team.name)
+            });
             this.names = names;
         }
         // After an add the new entry is active, so the Active tab shows it (Q66).
         if (params.change === "add") {
             this.tab = "active";
         }
-        this.dropStaleFilter();
         // Names only for ids the saved record brings that the page does not know yet (R318).
         void this.retryNames();
     }
@@ -277,34 +242,24 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         this.names = new Map();
         this.namesFailed = false;
         this.tab = "active";
-        this.userFilter = null;
-        this.filterSearch = "";
+        this.search = "";
         this.dialog = null;
     }
 
     private applyNameAnswers(answers: PromiseSettledResult<WorkflowUserList>[]): void {
-        let names = this.names;
-        let failed = false;
-        for (const answer of answers) {
-            if (answer.status === "fulfilled") {
-                names = mergeUserNames(names, answer.value);
-                continue;
-            }
-            if (isNotAuthorized(answer.reason)) {
-                this.status = "noAccess";
-                this.dialog = null;
-                return;
-            }
-            failed = true;
+        const applied = applyNameAnswers(this.names, answers);
+        if (applied.noAccess) {
+            this.status = "noAccess";
+            this.dialog = null;
+            return;
         }
-        this.names = names;
-        this.namesFailed = failed;
+        this.names = applied.names;
+        this.namesFailed = applied.failed;
     }
 
     private applyLoaded(settings: WorkflowSettings): void {
         this.exclusions = settings.exclusions;
         this.status = "ready";
-        this.dropStaleFilter();
     }
 
     private applyLoadFailure(error: unknown): void {
@@ -314,14 +269,6 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         }
         // A transport failure and any other server error show the same load error (Copy gap 3).
         this.status = "failed";
-    }
-
-    // A filter whose user is no longer in the list shows all users again (R322).
-    private dropStaleFilter(): void {
-        const filter = this.userFilter;
-        if (filter !== null && !this.hasEntry(filter)) {
-            this.userFilter = null;
-        }
     }
 
     private hasEntry(userId: string): boolean {
@@ -345,36 +292,17 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         if (this.status !== "ready") {
             return [];
         }
-        const filtered = filterExclusions(this.exclusions, {
-            tab: this.tab,
-            userId: this.userFilter,
-            now
-        });
-        const labels = this.buildLabels(filtered);
-        const sorted = sortExclusions(filtered, labels);
+        const tabbed = filterExclusions(this.exclusions, { tab: this.tab, now });
+        const labels = this.buildLabels(tabbed);
+        const searched = searchExclusionsByName(tabbed, labels, this.search);
+        const sorted = sortExclusions(searched, labels);
+        if (this.sortDirection === "desc") {
+            sorted.reverse();
+        }
         return sorted.map(exclusion => {
             const name = this.getUserName(exclusion.userId);
             return buildExclusionRowVm(exclusion, name, now, this.timeZone);
         });
-    }
-
-    private buildFilter(): ExclusionFilterVm {
-        if (this.status !== "ready") {
-            return { value: this.userFilter, selected: null, options: [] };
-        }
-        const labels = this.buildLabels(this.exclusions);
-        const sorted = sortExclusions(this.exclusions, labels);
-        const all = sorted.map(exclusion => {
-            const name = this.getUserName(exclusion.userId);
-            return toFilterOption(name);
-        });
-        const options = searchFilterOptions(all, this.filterSearch);
-        let selected: PickerOption | null = null;
-        const chosen = all.find(option => option.id === this.userFilter);
-        if (chosen !== undefined) {
-            selected = chosen;
-        }
-        return { value: this.userFilter, selected, options };
     }
 
     private buildEmpty(rowCount: number): ExclusionsEmptyVm | null {
@@ -384,7 +312,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         return getExclusionsEmptyState({
             total: this.exclusions.length,
             tab: this.tab,
-            userFiltered: this.userFilter !== null
+            search: this.search.trim()
         });
     }
 }

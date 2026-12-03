@@ -146,7 +146,9 @@ export namespace GlobalKeyValueStore {
 
 // KeyValueStore - Tenant-aware service
 export interface IKeyValueSetOptions
-    extends IKeyValueCollectionOptions, IKeyValueWriteConditionOptions {}
+    extends IKeyValueCollectionOptions, IKeyValueWriteConditionOptions {
+    expiresAt?: Date;
+}
 
 export interface IKeyValueStore {
     get<T = unknown>(key: string): Promise<Result<T, KeyValueStoreRepository.Error>>;

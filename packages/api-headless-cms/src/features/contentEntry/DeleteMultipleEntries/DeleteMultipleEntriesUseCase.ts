@@ -10,7 +10,8 @@ import {
     EntryAfterDeleteMultipleEvent,
     EntryDeleteMultipleErrorEvent
 } from "./events.js";
-import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import { EntryNotAuthorizedError, EntryValidationError } from "~/domain/contentEntry/errors.js";
+import { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
 import { parseIdentifier } from "@webiny/utils";
 import WebinyError from "@webiny/error";
 import { filterAsync } from "~/utils/filterAsync.js";
@@ -39,6 +40,10 @@ class DeleteMultipleEntriesUseCaseImpl implements UseCaseAbstraction.Interface {
         model: CmsModel,
         params: { entries: string[] }
     ): Promise<Result<Array<{ id: string }>, UseCaseAbstraction.Error>> {
+        if (isSingletonModel(model)) {
+            return Result.fail(new EntryValidationError("Singleton entry cannot be deleted."));
+        }
+
         const { entries: input } = params;
         const maxDeletableEntries = 50;
 
@@ -84,9 +89,11 @@ class DeleteMultipleEntriesUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const { entries } = listResult.value;
 
-        // Filter entries by access control (only delete entries user can access)
+        // Filter entries by access control (only delete entries user can delete).
+        // Delete access is checked per entry: with several permission sets (e.g. read all, delete own),
+        // read access to an entry does not mean the user can delete it.
         const accessibleEntries = await filterAsync(entries, async entry => {
-            return this.accessControl.canAccessEntry({ model, entry });
+            return this.accessControl.canAccessEntry({ model, entry, rwd: "d" });
         });
 
         const items = accessibleEntries.map(entry => entry.id);

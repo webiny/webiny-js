@@ -9,6 +9,38 @@ import { FolderCannotMoveToNewParent, FolderValidationError } from "~/domain/fol
 import { CodeFlpMerger } from "~/features/flp/shared/index.js";
 import { CodeFlpsProvider } from "~/features/flp/shared/index.js";
 import { Path } from "~/utils/Path.js";
+import { validatePermissionsInput } from "~/features/folder/shared/validatePermissionsInput.js";
+
+/**
+ * The rules set on the folder itself. Inherited and code-defined rules are added on read, and the
+ * update refuses either kind when it is submitted.
+ */
+const getOwnPermissions = (folder: Folder): FolderPermission[] => {
+    return (folder.permissions ?? []).filter(
+        permission => !permission.inheritedFrom && !permission.plugin
+    );
+};
+
+/**
+ * Compares the folder's own (not inherited, not code-defined) permissions. The admin app sends the
+ * current permissions with every update, e.g. a rename.
+ */
+const permissionsChanged = (
+    original: FolderPermission[],
+    updated: Pick<FolderPermission, "target" | "level">[]
+) => {
+    const normalize = (permissions: Pick<FolderPermission, "target" | "level">[]) => {
+        return permissions
+            .map(permission => `${permission.target}=${permission.level}`)
+            .sort()
+            .join(",");
+    };
+    return (
+        normalize(
+            original.filter(permission => !permission.inheritedFrom && !permission.plugin)
+        ) !== normalize(updated)
+    );
+};
 
 class UpdateFolderWithFolderLevelPermissionsImpl implements UpdateFolderUseCase.Interface {
     private folderLevelPermissions: FolderLevelPermissions.Interface;
@@ -26,7 +58,13 @@ class UpdateFolderWithFolderLevelPermissionsImpl implements UpdateFolderUseCase.
         this.decoretee = decoretee;
     }
 
-    async execute(id: string, params: UpdateFolderParams): UpdateFolderUseCase.Return {
+    async execute(id: string, input: UpdateFolderParams): UpdateFolderUseCase.Return {
+        /* GraphQL accepts `permissions: null`. Treat it as "no own permissions" so it goes
+           through the same owner check as an empty list, instead of skipping the check and
+           wiping the folder's permissions. */
+        const params: UpdateFolderParams =
+            input.permissions === null ? { ...input, permissions: [] } : input;
+
         const originalResult = await this.getFolder.execute(id);
 
         if (originalResult.isFail()) {
@@ -43,15 +81,34 @@ class UpdateFolderWithFolderLevelPermissionsImpl implements UpdateFolderUseCase.
             rwd: "w"
         });
 
+        // Changing who has access to the folder requires the "owner" level.
+        if (
+            Array.isArray(params.permissions) &&
+            permissionsChanged(originalPermissions, params.permissions) &&
+            !(await this.folderLevelPermissions.canManageFolderPermissions({
+                id: original.id,
+                parentId: original.parentId ?? "",
+                slug: original.slug,
+                path: original.path,
+                type: original.type,
+                permissions: originalPermissions
+            }))
+        ) {
+            return Result.fail(
+                new FolderValidationError(`Not allowed to change the folder permissions.`)
+            );
+        }
+
+        // An update without `permissions` leaves the stored rules in place, so the check and the
+        // returned folder use those, not an empty list.
+        const ownPermissions = params.permissions ?? getOwnPermissions(original);
+
         // The guard below asks whether the user keeps access once the update is saved. A new slug or
         // a new parent changes the path, and code-defined rules match on the path, so resolve them
         // against where the folder is going rather than where it is now.
         const targetFolder = await this.getTargetFolder(original, params);
 
-        const submittedPermissions = await this.withCodePermissions(
-            targetFolder,
-            params.permissions ?? []
-        );
+        const submittedPermissions = await this.withCodePermissions(targetFolder, ownPermissions);
 
         const permissions =
             await this.folderLevelPermissions.getDefaultPermissions(submittedPermissions);
@@ -72,32 +129,9 @@ class UpdateFolderWithFolderLevelPermissionsImpl implements UpdateFolderUseCase.
 
         // Validate data.
         if (Array.isArray(params.permissions)) {
-            for (const permission of params.permissions) {
-                const targetIsValid =
-                    permission.target.startsWith("admin:") || permission.target.startsWith("team:");
-                if (!targetIsValid) {
-                    return Result.fail(
-                        new FolderValidationError(
-                            `Permission target "${permission.target}" is not valid.`
-                        )
-                    );
-                }
-
-                if (permission.inheritedFrom) {
-                    return Result.fail(
-                        new FolderValidationError(
-                            `Permission "inheritedFrom" cannot be set manually.`
-                        )
-                    );
-                }
-
-                if (permission.plugin) {
-                    return Result.fail(
-                        new FolderValidationError(
-                            `Permission "plugin" cannot be set manually. Code-defined permissions are managed via an "FlpFactory".`
-                        )
-                    );
-                }
+            const validationError = validatePermissionsInput(params.permissions);
+            if (validationError) {
+                return Result.fail(validationError);
             }
         }
 
@@ -126,10 +160,7 @@ class UpdateFolderWithFolderLevelPermissionsImpl implements UpdateFolderUseCase.
 
         // Resolved again against the updated folder: a rename or a move changes the path, and with
         // it which code-defined rules apply.
-        const updatedPermissions = await this.withCodePermissions(
-            result.value,
-            params.permissions ?? []
-        );
+        const updatedPermissions = await this.withCodePermissions(result.value, ownPermissions);
 
         const updatedPermissionsWithDefaults =
             await this.folderLevelPermissions.getDefaultPermissions(updatedPermissions);

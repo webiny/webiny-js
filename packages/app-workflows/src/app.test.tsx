@@ -67,6 +67,8 @@ import { ActiveReviewWarningPresenter } from "~/review/trash/ActiveReviewWarning
 import { ExclusionsPagePresenter } from "~/settings/presentation/exclusionsPage/abstractions.js";
 import { ExclusionDialogPresenter } from "~/settings/presentation/exclusionDialog/abstractions.js";
 import { RemoveExclusionDialogPresenter } from "~/settings/presentation/removeDialog/abstractions.js";
+import { RemoveForcePublishDialogPresenter } from "~/settings/presentation/removeForcePublishDialog/abstractions.js";
+import { ForcePublishDialogPresenter } from "~/settings/presentation/forcePublishDialog/abstractions.js";
 import { WorkflowConfigRepository } from "~/config/repository/abstractions.js";
 
 const flags = vi.hoisted(() => {
@@ -104,6 +106,16 @@ vi.mock("~/settings/mounting/ExclusionsSettings.js", async () => {
     return {
         ExclusionsSettings: () => {
             return react.createElement("div", { "data-testid": "exclusions-settings" });
+        }
+    };
+});
+
+// The real component needs `useWorkflowsPermission` and `useRouter`.
+vi.mock("~/settings/mounting/ForcePublishSettings.js", async () => {
+    const react = await import("react");
+    return {
+        ForcePublishSettings: () => {
+            return react.createElement("div", { "data-testid": "force-publish-settings" });
         }
     };
 });
@@ -658,5 +670,38 @@ describe("WorkflowsAdminApp workflow editor data layer", () => {
         expect(() => container.resolve(DeleteWorkflowUseCase)).toThrow();
         expect(() => container.resolve(InspectRoutingUseCase)).toThrow();
         expect(() => container.resolve(FolderExistsUseCase)).toThrow();
+    });
+});
+
+describe("WorkflowsAdminApp force publish settings", () => {
+    beforeEach(() => {
+        flags.isEnabled.mockReset();
+    });
+
+    afterEach(() => {
+        cleanup();
+    });
+
+    it("mounts the force publish route and menu when the flag is on", () => {
+        mount(true);
+
+        expect(screen.getByTestId("force-publish-settings")).toBeDefined();
+    });
+
+    it("mounts nothing of it when the flag is off (R211)", () => {
+        mount(false);
+
+        expect(screen.queryByTestId("force-publish-settings")).toBeNull();
+    });
+
+    it("registers the force publish dialog presenters transient when the flag is on", () => {
+        const container = mount(true);
+
+        expect(container.resolve(ForcePublishDialogPresenter)).not.toBe(
+            container.resolve(ForcePublishDialogPresenter)
+        );
+        expect(container.resolve(RemoveForcePublishDialogPresenter)).not.toBe(
+            container.resolve(RemoveForcePublishDialogPresenter)
+        );
     });
 });

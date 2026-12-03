@@ -12,6 +12,8 @@ import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import type { ITeam } from "@webiny/app-admin/domain/Identity.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
+import { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
+import { createFakePublishingOverridesRepository } from "~/review/testing/FakePublishingOverridesRepository.js";
 import { StepState } from "~/review/domain/StepState.js";
 import type { StepStateValue } from "~/review/domain/StepState.js";
 import { createActor } from "~/review/testing/createActor.js";
@@ -82,6 +84,10 @@ const createSetup = (teams: ITeam[] = []) => {
     container.registerInstance(GetTargetReviewUseCase, getTargetReview);
     container.registerInstance(EventPublisher, publisher);
     container.registerInstance(ReviewActivity, activity);
+    container.registerInstance(
+        PublishingOverridesRepository,
+        createFakePublishingOverridesRepository()
+    );
     container.registerInstance(IdentityContext, createIdentityContext(teams));
     TargetReviewPresenterFeature.register(container);
     const { presenter } = TargetReviewPresenterFeature.resolve(container);
@@ -117,7 +123,7 @@ describe("TargetReviewPresenter", () => {
 
         await setup.presenter.init(createParams());
 
-        expect(setup.presenter.vm.message).toBe("Waiting in the Legal team pool");
+        expect(setup.presenter.vm.message).toBe("Waiting in the Legal team pool.");
     });
 
     it("starts in the loading status before init", () => {
@@ -439,7 +445,7 @@ describe("TargetReviewPresenter", () => {
             createReviewWithFlags(createReview({ state: ReviewState.Approved }))
         );
         await setup.presenter.init(createParams());
-        expect(setup.presenter.vm.message).toBe("Approved, ready to publish");
+        expect(setup.presenter.vm.message).toBe("Every step approved. Ready to publish.");
 
         setup.presenter.setContext({
             targetTitle: "New title",

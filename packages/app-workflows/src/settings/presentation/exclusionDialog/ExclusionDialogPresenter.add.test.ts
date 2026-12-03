@@ -93,7 +93,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         );
     });
 
-    it("disables users already in the list with the note In the list (Q64)", async () => {
+    it("disables users already in the list with the note Already excluded (Q64)", async () => {
         await openAdd(setup);
 
         expect(setup.presenter.vm.user.options).toEqual([
@@ -104,8 +104,8 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
                 warning: null,
                 muted: false,
                 disabled: true,
-                icon: "person",
-                note: "In the list"
+                icon: null,
+                note: "Already excluded"
             },
             {
                 id: "user-ivan",
@@ -114,7 +114,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
                 warning: null,
                 muted: false,
                 disabled: false,
-                icon: "person",
+                icon: null,
                 note: null
             }
         ]);
@@ -168,7 +168,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         await setup.presenter.submit();
 
         const sent = setup.updateWorkflowSettings.execute.mock.calls[0][0];
-        expect(sent.exclusions[2]).toEqual({ userId: "user-ivan", reason: null, endsOn: null });
+        expect(sent.exclusions?.[2]).toEqual({ userId: "user-ivan", reason: null, endsOn: null });
     });
 
     it("cuts a pasted reason to 500 characters after trimming (R328)", async () => {
@@ -181,7 +181,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         await setup.presenter.submit();
 
         const sent = setup.updateWorkflowSettings.execute.mock.calls[0][0];
-        expect(sent.exclusions[2].reason).toHaveLength(500);
+        expect(sent.exclusions?.[2].reason).toHaveLength(500);
     });
 
     it("asks for a user on submit without one and clears the error on a pick", async () => {
@@ -203,7 +203,8 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
                 createAnaExclusion(),
                 createBenExclusion(),
                 { userId: "user-ivan", reason: null, endsOn: null }
-            ]
+            ],
+            publishingOverrides: []
         };
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(saved);
         setup.presenter.setUser("user-ivan");

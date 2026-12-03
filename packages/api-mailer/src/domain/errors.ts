@@ -14,6 +14,24 @@ export class MailValidationError extends BaseError<{ errors: ZodError["issues"] 
     }
 }
 
+export class TestMailNotAuthorized extends BaseError {
+    override readonly code = "Mailer/SendTestMail/NotAuthorized" as const;
+
+    constructor() {
+        super({ message: "Not allowed to send a test email." });
+    }
+}
+
+export class TestMailNotConfigured extends BaseError {
+    override readonly code = "Mailer/SendTestMail/NotConfigured" as const;
+
+    constructor() {
+        super({
+            message: "No mail transport is configured, so there is nothing to test."
+        });
+    }
+}
+
 export class SettingsValidationError extends BaseError<{ errors: ZodError["issues"] }> {
     override readonly code = "Mailer/Settings/Validation" as const;
 
@@ -30,8 +48,8 @@ export class SettingsValidationError extends BaseError<{ errors: ZodError["issue
 export class SettingsNotAuthorized extends BaseError {
     override readonly code = "Mailer/Settings/NotAuthorized" as const;
 
-    constructor() {
-        super({ message: "Not allowed to update the mailer settings." });
+    constructor(message = "Not allowed to update the mailer settings.") {
+        super({ message });
     }
 }
 
@@ -54,6 +72,17 @@ export class SettingsLockedByCode extends BaseError {
     constructor() {
         super({
             message: "Mailer settings are managed by code and cannot be saved via the API."
+        });
+    }
+}
+
+export class UnknownTransportSettings extends BaseError<{ transport: string }> {
+    override readonly code = "Mailer/Settings/UnknownTransport" as const;
+
+    constructor(transport: string) {
+        super({
+            message: `Mail transport "${transport}" has no settings.`,
+            data: { transport }
         });
     }
 }

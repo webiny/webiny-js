@@ -58,7 +58,8 @@ describe("GetWorkflowSettingsUseCase (R317, R351)", () => {
             exclusions: [
                 { userId: "user-3", reason: "Old", endsOn: "2020-01-01T00:00:00.000Z" },
                 { userId: "user-2", reason: null, endsOn: null }
-            ]
+            ],
+            publishingOverrides: []
         });
     });
 
