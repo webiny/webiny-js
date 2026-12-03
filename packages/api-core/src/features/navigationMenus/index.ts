@@ -26,3 +26,15 @@ export {
     isValidSettingsFieldKey,
     matchesSettingsFieldKey
 } from "./SettingsField/settingsKeys.js";
+export { validateUrlTemplate } from "./urlTemplate/validateUrlTemplate.js";
+export { renderUrlTemplate } from "./urlTemplate/renderUrlTemplate.js";
+export type {
+    UrlTemplateKey,
+    UrlTemplateWarning,
+    UrlTemplatePlaceholder,
+    UrlTemplateValidationOptions,
+    UrlTemplateValidation,
+    UrlTemplateValue,
+    UrlTemplateRenderReason,
+    UrlTemplateRender
+} from "./urlTemplate/types.js";
