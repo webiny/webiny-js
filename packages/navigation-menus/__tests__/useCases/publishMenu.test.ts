@@ -73,7 +73,7 @@ const setup = async () => {
     }).handle();
     const menu = (
         await container.resolve(CreateMenuUseCase).execute({ title: "Main", slug: "main" })
-    ).value!;
+    ).value!.menu;
     return { container, menu, recorded };
 };
 
@@ -115,8 +115,8 @@ describe("PublishMenuUseCase", () => {
             .execute({ revisionId: menu.id, token });
 
         expect(result.isOk()).toBe(true);
-        expect(result.value!.status).toBe("published");
-        expect(result.value!.locked).toBe(true);
+        expect(result.value!.menu.status).toBe("published");
+        expect(result.value!.menu.locked).toBe(true);
 
         const details = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
             .value!;
@@ -127,6 +127,47 @@ describe("PublishMenuUseCase", () => {
         expect(recorded.published[0].origin).toBe("editor");
         expect(recorded.published[0].isRollback).toBe(false);
         expect(recorded.published[0].menu.id).toBe(menu.id);
+    });
+
+    it("publishes with the token returned by an update and returns a fresh token", async () => {
+        const { container, menu } = await setup();
+        const updated = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId),
+            title: "Changed"
+        });
+        expect(updated.isOk()).toBe(true);
+
+        const result = await container
+            .resolve(PublishMenuUseCase)
+            .execute({ revisionId: menu.id, token: updated.value!.token });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value!.token.publishedRevisionId).toBe(menu.id);
+        expect(result.value!.token).toEqual(await tokenOf(container, menu.menuId));
+    });
+
+    it("keeps the newer latest revision in the token when an older one is published", async () => {
+        const { container, menu } = await setup();
+        const publish = container.resolve(PublishMenuUseCase);
+        await publish.execute({
+            revisionId: menu.id,
+            token: await tokenOf(container, menu.menuId)
+        });
+        const second = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId),
+            title: "Second"
+        });
+        await publish.execute({ revisionId: second.value!.menu.id, token: second.value!.token });
+
+        const rollback = await publish.execute({
+            revisionId: menu.id,
+            token: await tokenOf(container, menu.menuId)
+        });
+        expect(rollback.isOk()).toBe(true);
+        expect(rollback.value!.token.latestRevisionId).toBe(revisionIdOf(menu.menuId, 2));
+        expect(rollback.value!.token.publishedRevisionId).toBe(menu.id);
     });
 
     it("fails with a stale token and writes nothing", async () => {
@@ -167,7 +208,7 @@ describe("PublishMenuUseCase", () => {
         });
         expect(second.isOk()).toBe(true);
         const revision2 = revisionIdOf(menu.menuId, 2);
-        expect(second.value!.id).toBe(revision2);
+        expect(second.value!.menu.id).toBe(revision2);
 
         const publishTwo = await publish.execute({
             revisionId: revision2,
@@ -211,7 +252,7 @@ describe("PublishMenuUseCase", () => {
             token: await tokenOf(container, menu.menuId)
         });
         expect(again.isOk()).toBe(true);
-        expect(again.value!.status).toBe("published");
+        expect(again.value!.menu.status).toBe("published");
         expect(recorded.published).toHaveLength(0);
     });
 
@@ -268,7 +309,7 @@ describe("PublishMenuUseCase", () => {
             token: await tokenOf(container, menu.menuId)
         });
         expect(result.isOk()).toBe(true);
-        expect(result.value!.status).toBe("published");
+        expect(result.value!.menu.status).toBe("published");
     });
 
     it("rejects a structurally invalid tree for the editor origin", async () => {
@@ -297,7 +338,7 @@ describe("PublishMenuUseCase", () => {
             .execute({ revisionId: menu.id, token: staleToken, origin: "system" });
 
         expect(result.isOk()).toBe(true);
-        expect(result.value!.status).toBe("published");
+        expect(result.value!.menu.status).toBe("published");
         expect(recorded.published).toHaveLength(1);
         expect(recorded.published[0].origin).toBe("system");
     });
@@ -317,12 +358,77 @@ describe("UnpublishMenuUseCase", () => {
         });
 
         expect(result.isOk()).toBe(true);
-        expect(result.value!.status).toBe("unpublished");
+        expect(result.value!.menu.status).toBe("unpublished");
         const details = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
             .value!;
         expect(details.publishedRevisionId).toBeNull();
         expect(recorded.unpublished).toHaveLength(1);
         expect(recorded.unpublished[0].menu.id).toBe(menu.id);
+    });
+
+    it("returns a token with no published revision after unpublishing", async () => {
+        const { container, menu } = await setup();
+        await container.resolve(PublishMenuUseCase).execute({
+            revisionId: menu.id,
+            token: await tokenOf(container, menu.menuId)
+        });
+
+        const result = await container.resolve(UnpublishMenuUseCase).execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId)
+        });
+        expect(result.value!.token.publishedRevisionId).toBeNull();
+        expect(result.value!.token).toEqual(await tokenOf(container, menu.menuId));
+    });
+
+    it("unpublishes a published revision that is not the latest", async () => {
+        const { container, menu } = await setup();
+        await container.resolve(PublishMenuUseCase).execute({
+            revisionId: menu.id,
+            token: await tokenOf(container, menu.menuId)
+        });
+        await container.resolve(UpdateMenuUseCase).execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId),
+            title: "Second"
+        });
+
+        const result = await container.resolve(UnpublishMenuUseCase).execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId)
+        });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value!.menu.id).toBe(menu.id);
+        expect(result.value!.menu.version).toBe(1);
+        expect(result.value!.menu.status).toBe("unpublished");
+        const details = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
+            .value!;
+        expect(details.publishedRevisionId).toBeNull();
+        expect(details.menu.id).toBe(revisionIdOf(menu.menuId, 2));
+    });
+
+    it("reports a stale token before the not published check", async () => {
+        const { container, menu } = await setup();
+        await container.resolve(PublishMenuUseCase).execute({
+            revisionId: menu.id,
+            token: await tokenOf(container, menu.menuId)
+        });
+        const firstToken = await tokenOf(container, menu.menuId);
+        const unpublish = container.resolve(UnpublishMenuUseCase);
+        expect((await unpublish.execute({ menuId: menu.menuId, token: firstToken })).isOk()).toBe(
+            true
+        );
+
+        const stale = await unpublish.execute({ menuId: menu.menuId, token: firstToken });
+        expect(stale.error!.code).toBe("NAVIGATION_MENU_STALE");
+
+        const fresh = await unpublish.execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId)
+        });
+        expect(fresh.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect((fresh.error as any).data.issues[0].message).toBe("Menu is not published.");
     });
 
     it("fails when the menu is not published", async () => {

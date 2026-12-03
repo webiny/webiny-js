@@ -11,7 +11,7 @@ import {
     NavigationMenuNotAuthorizedError,
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -25,7 +25,7 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
     async execute(
         input: UseCaseAbstraction.Input
-    ): Promise<Result<NavigationMenu, UseCaseAbstraction.Error>> {
+    ): Promise<Result<NavigationMenuWriteResult, UseCaseAbstraction.Error>> {
         if (!(await this.permissions.canPublish("menu"))) {
             return Result.fail(new NavigationMenuNotAuthorizedError());
         }
@@ -55,7 +55,7 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         if (publishedRevisionId === revisionId) {
-            return Result.ok(revision);
+            return Result.ok({ menu: revision, token: current });
         }
 
         if (origin === "editor") {
@@ -77,7 +77,12 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             new NavigationMenuAfterPublishEvent({ menu, origin, isRollback })
         );
 
-        return Result.ok(menu);
+        const afterResult = await this.getMenu.execute({ menuId });
+        if (afterResult.isFail()) {
+            return Result.fail(afterResult.error);
+        }
+
+        return Result.ok({ menu, token: afterResult.value.token });
     }
 }
 

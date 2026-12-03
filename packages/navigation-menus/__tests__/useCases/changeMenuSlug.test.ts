@@ -48,7 +48,7 @@ const setup = async (locked = false) => {
     }).handle();
     const menu = (
         await container.resolve(CreateMenuUseCase).execute({ title: "Main", slug: "main" })
-    ).value!;
+    ).value!.menu;
     return { container, menu, recorded };
 };
 

@@ -13,7 +13,7 @@ import {
     NavigationMenuNotAuthorizedError,
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
-import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -26,7 +26,7 @@ class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
     async execute(
         input: UseCaseAbstraction.Input
-    ): Promise<Result<NavigationMenu, UseCaseAbstraction.Error>> {
+    ): Promise<Result<NavigationMenuWriteResult, UseCaseAbstraction.Error>> {
         if (!(await this.permissions.canUnpublish("menu"))) {
             return Result.fail(new NavigationMenuNotAuthorizedError());
         }
@@ -43,13 +43,13 @@ class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const { token: current, publishedRevisionId } = currentResult.value;
 
-        if (!publishedRevisionId) {
-            return Result.fail(new NavigationMenuValidationError("Menu is not published."));
-        }
-
         const guardResult = this.guard.check(current, token);
         if (guardResult.isFail()) {
             return Result.fail(guardResult.error);
+        }
+
+        if (!publishedRevisionId) {
+            return Result.fail(new NavigationMenuValidationError("Menu is not published."));
         }
 
         const menuResult = await this.repository.execute({ revisionId: publishedRevisionId });
@@ -60,7 +60,12 @@ class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         await this.eventPublisher.publish(new NavigationMenuAfterUnpublishEvent({ menu }));
 
-        return Result.ok(menu);
+        const afterResult = await this.getMenu.execute({ menuId });
+        if (afterResult.isFail()) {
+            return Result.fail(afterResult.error);
+        }
+
+        return Result.ok({ menu, token: afterResult.value.token });
     }
 }
 

@@ -8,6 +8,12 @@ export interface MenuEditToken {
     publishedRevisionId: string | null;
 }
 
+/** What a write mutation returns: the menu plus a token describing the state right after the write. */
+export interface NavigationMenuWriteResult {
+    menu: NavigationMenu;
+    token: MenuEditToken;
+}
+
 export function createMenuEditToken(
     latest: NavigationMenu,
     publishedRevisionId: string | null
