@@ -1,9 +1,9 @@
 import { createFeature } from "@webiny/feature/api";
-import { UnlockedMenuGroupSlugLock } from "./UnlockedMenuGroupSlugLock.js";
+import { EverBuiltMenuGroupSlugLock } from "./EverBuiltMenuGroupSlugLock.js";
 
 export const MenuGroupSlugLockFeature = createFeature({
     name: "NavigationMenus/MenuGroupSlugLock",
     register(container) {
-        container.register(UnlockedMenuGroupSlugLock);
+        container.register(EverBuiltMenuGroupSlugLock);
     }
 });
