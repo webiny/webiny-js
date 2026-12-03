@@ -1,6 +1,7 @@
 export const NAVIGATION_MENU_MODEL_ID = "navMenu";
 export const NAVIGATION_MENU_GROUP_MODEL_ID = "navMenuGroup";
 export const NAVIGATION_MENU_SETTINGS_MODEL_ID = "navMenuSettings";
+export const NAVIGATION_SETTINGS_MODEL_ID = "navSettings";
 /** Error code of the storage layer for an entry that does not exist. */
 export const ENTRY_NOT_FOUND_CODE = "Cms/Entry/NotFound";
 export const MAX_NODE_DEPTH = 10;
