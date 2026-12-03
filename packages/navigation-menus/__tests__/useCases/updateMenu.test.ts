@@ -1,20 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
 import type { Container } from "@webiny/di";
-import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
-import { PublishEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
-import {
-    CreatePublishEntryDataFactory,
-    UpdateEntryDataFactory
-} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
-import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
-import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { getLatestEntry, groupNode, publishLatest, tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
@@ -44,49 +37,12 @@ const WatchedNodeType = NavigationNodeType.createImplementation({
     dependencies: []
 });
 
-const groupNode = (id: string, children: NavigationMenuNode[] = []): NavigationMenuNode => ({
-    id,
-    type: "group",
-    title: id,
-    data: {},
-    extensions: {},
-    children
-});
-
-const tokenOf = async (container: Container, menuId: string): Promise<MenuEditToken> => {
-    return (await container.resolve(GetMenuUseCase).execute({ menuId })).value!.token;
-};
-
 const setup = async (register?: (container: Container) => void) => {
     const { container } = await useHandler({ register }).handle();
     const menu = (
         await container.resolve(CreateMenuUseCase).execute({ title: "Main", slug: "main" })
     ).value!.menu;
     return { container, menu };
-};
-
-const getLatestEntry = async (container: Container, menuId: string) => {
-    const model = (await container.resolve(GetModelRepository).execute(NAVIGATION_MENU_MODEL_ID))
-        .value!;
-    const latest = (
-        await container
-            .resolve(GetLatestRevisionByEntryIdRepository)
-            .execute<NavigationMenuValues>(model, { id: menuId })
-    ).value!;
-    return { model, latest };
-};
-
-const publishLatest = async (container: Container, menuId: string): Promise<void> => {
-    const { model, latest } = await getLatestEntry(container, menuId);
-    const { entry } = (
-        await container
-            .resolve(CreatePublishEntryDataFactory)
-            .create<NavigationMenuValues>(model, latest)
-    ).value!;
-    const published = await container
-        .resolve(PublishEntryRepository)
-        .execute<NavigationMenuValues>(model, entry);
-    expect(published.isOk()).toBe(true);
 };
 
 const writeSystemStamp = async (

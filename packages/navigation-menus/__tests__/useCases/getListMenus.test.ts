@@ -2,15 +2,12 @@ import { describe, it, expect } from "vitest";
 import type { Container } from "@webiny/di";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
-import { PublishEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { CreateEntryRevisionFromRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
-import {
-    CreateEntryRevisionFromDataFactory,
-    CreatePublishEntryDataFactory
-} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { CreateEntryRevisionFromDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { publishLatest } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
@@ -25,25 +22,6 @@ const setup = async () => {
     const footer = (await create.execute({ title: "Footer", slug: "footer" })).value!.menu;
     const mobile = (await create.execute({ title: "Mobile", slug: "mobile" })).value!.menu;
     return { container, main, footer, mobile };
-};
-
-const publishLatest = async (container: Container, menuId: string): Promise<void> => {
-    const model = (await container.resolve(GetModelRepository).execute(NAVIGATION_MENU_MODEL_ID))
-        .value!;
-    const latest = (
-        await container
-            .resolve(GetLatestRevisionByEntryIdRepository)
-            .execute<NavigationMenuValues>(model, { id: menuId })
-    ).value!;
-    const { entry } = (
-        await container
-            .resolve(CreatePublishEntryDataFactory)
-            .create<NavigationMenuValues>(model, latest)
-    ).value!;
-    const published = await container
-        .resolve(PublishEntryRepository)
-        .execute<NavigationMenuValues>(model, entry);
-    expect(published.isOk()).toBe(true);
 };
 
 const createDraftRevision = async (container: Container, menuId: string): Promise<void> => {
