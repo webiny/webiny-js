@@ -49,8 +49,8 @@
     "knex": "^3.3.0",
     "rimraf": "^6.1.4",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1",
-    "ws": "^8.23.0"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.1"
   },
   "publishConfig": {
     "access": "public"
