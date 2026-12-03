@@ -97,7 +97,7 @@ const ADMIN_BUILD_DIR = `${STANDALONE_BUILD_DIR}/admin/build`;
 // there is no deployed URL to hand to a separate test job. The BUILD can move: the WCP variants
 // build once and hand the build folders to several test jobs (see createWcpStandaloneJobs).
 //
-// Consequences: no `awsAuth`, no Pulumi backend, no `environment: next` secrets, and it runs on a
+// Consequences: no `awsAuth`, no Pulumi backend, and it runs on a
 // GitHub-hosted runner. That makes it far cheaper than the DDB / DDB+OS jobs.
 interface StandaloneProjectParams {
     // Where the webiny-js checkout lives: the PR's base branch expression for `/e2e`, a literal
