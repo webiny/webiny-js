@@ -18,3 +18,7 @@ export const REBUILD_ALL_GROUP_KEY = "all-menus";
 export const OWNER_STALE_AFTER_MS = 5 * 60 * 1000;
 export const NAVIGATION_MENUS_BUILD_TASK = "navigationMenusBuildGroup";
 export const NAVIGATION_MENUS_REBUILD_ALL_TASK = "navigationMenusRebuildAll";
+/** A touched menu older than this is dropped from the group request when it is next updated. */
+export const TOUCHED_MENU_TTL_MS = 60 * 60 * 1000;
+/** Attempts to store a trigger's touched and deleted menus when racing writes drop them. */
+export const REQUEST_PATCH_ATTEMPTS = 3;

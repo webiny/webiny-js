@@ -7,6 +7,7 @@ import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
+import { buildKeyRecordId } from "~/api/domain/recordIds.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type {
     RebuildAllOrphanBuild,
@@ -255,6 +256,7 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                     .filter(build => !existing.has(build.groupId))
                     .map(build => ({
                         menuId: build.menuId,
+                        groupId: build.groupId,
                         slug: build.slug,
                         language: build.language
                     }));
@@ -285,16 +287,32 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
 
+        // A new group may have saved its build under an orphan's key since the sweep: only
+        // builds that still belong to the gone group are removed.
+        const currentResult = await this.builds.getMany(
+            state.orphanBuilds.map(build => ({ slug: build.slug, language: build.language }))
+        );
+        if (currentResult.isFail()) {
+            return { status: "failed", error: currentResult.error };
+        }
+        const orphanGroupByKey = new Map<string, string>();
+        for (const orphan of state.orphanBuilds) {
+            orphanGroupByKey.set(buildKeyRecordId(orphan), orphan.groupId);
+        }
+        const stillOrphaned = currentResult.value.filter(
+            build => orphanGroupByKey.get(buildKeyRecordId(build)) === build.groupId
+        );
+
         // A sync state goes before the builds of its menu.
         const deletedStatesResult = await this.syncStates.deleteMany(
-            unique(state.orphanBuilds.map(build => build.menuId))
+            unique(stillOrphaned.map(build => build.menuId))
         );
         if (deletedStatesResult.isFail()) {
             return { status: "failed", error: deletedStatesResult.error };
         }
 
         const deletedBuildsResult = await this.builds.deleteMany(
-            state.orphanBuilds.map(build => ({ slug: build.slug, language: build.language }))
+            stillOrphaned.map(build => ({ slug: build.slug, language: build.language }))
         );
         if (deletedBuildsResult.isFail()) {
             return { status: "failed", error: deletedBuildsResult.error };
