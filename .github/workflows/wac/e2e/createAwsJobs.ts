@@ -180,7 +180,11 @@ export const createAwsJobs = (
             "admin-url": "${{ steps.admin-url.outputs.admin-url }}",
             "api-url": "${{ steps.api-url.outputs.api-url }}"
         },
-        environment: "next",
+        // The job only needs the `next` environment's AWS and Pulumi secrets. Without
+        // `deployment: false`, every run also creates a GitHub deployment, and those show up as
+        // "deployed to next" entries in the timeline of every PR the job runs for. The cast is
+        // there because github-actions-wac's `Environment` type predates the field.
+        environment: { name: "next", deployment: false } as NormalJob["environment"],
         env,
         awsAuth: true,
         checkout: { path: workingDirectory },
