@@ -195,15 +195,28 @@ const toErrorMessage = (result: GraphqlResult<DeleteData>): string | null => {
 /**
  * Deletes the model, then its group. Delete the model's entries and its workflow first. Returns the
  * first error message, or null when both are gone.
+ *
+ * On DDB+OS the API checks for entries through the search index, which shows a deletion with a
+ * delay. So a model whose entries were just deleted can still be refused for a few seconds, and the
+ * delete is tried again until `timeoutMs` passes.
  */
 export const deleteTestModel = async (
     session: ApiSession,
-    model: TestModel
+    model: TestModel,
+    timeoutMs = 15_000
 ): Promise<string | null> => {
-    const modelResult = await callGraphql<DeleteData>(session, "cms/manage", DELETE_MODEL, {
-        modelId: model.modelId
-    });
-    const modelError = toErrorMessage(modelResult);
+    const deadline = Date.now() + timeoutMs;
+    let modelError: string | null;
+    while (true) {
+        const modelResult = await callGraphql<DeleteData>(session, "cms/manage", DELETE_MODEL, {
+            modelId: model.modelId
+        });
+        modelError = toErrorMessage(modelResult);
+        if (!modelError || !/existing entries/i.test(modelError) || Date.now() > deadline) {
+            break;
+        }
+        await new Promise(resolve => setTimeout(resolve, 1_000));
+    }
     if (modelError) {
         return modelError;
     }
