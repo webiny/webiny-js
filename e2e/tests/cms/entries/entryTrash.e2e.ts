@@ -133,7 +133,13 @@ describe(
 
             await expect(screen.getByText(`${keptTitle} was restored successfully!`)).toBeVisible();
             await expect(trashRow(screen, keptTitle)).toBeHidden();
-            expect(await isEntryInTrash(session!, model!, kept!)).toBe(false);
+            // The trash is listed from the search index, which shows a change with a delay.
+            await expect
+                .poll(async () => isEntryInTrash(session!, model!, kept!), {
+                    timeout: 15_000,
+                    message: `${keptTitle} was still in the trash`
+                })
+                .toBe(false);
             expect((await readEntryRecord(session!, model!, kept!.entryId))?.status).toBe("draft");
         });
 
@@ -155,7 +161,12 @@ describe(
                 screen.getByText(`${droppedTitle} was deleted successfully!`)
             ).toBeVisible();
             await expect(trashRow(screen, droppedTitle)).toBeHidden();
-            expect(await isEntryInTrash(session!, model!, dropped!)).toBe(false);
+            await expect
+                .poll(async () => isEntryInTrash(session!, model!, dropped!), {
+                    timeout: 15_000,
+                    message: `${droppedTitle} was still in the trash`
+                })
+                .toBe(false);
             expect(await readEntryRecord(session!, model!, dropped!.entryId)).toBeNull();
         });
     }
