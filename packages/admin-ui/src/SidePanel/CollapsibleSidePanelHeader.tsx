@@ -26,8 +26,10 @@ interface CollapsibleSidePanelHeaderProps extends Omit<
  * The label, collapse button and rule at the top of a `CollapsibleSidePanel`. Put it 8px below the
  * top of the panel, as the rail's button is: then the label's centre is 20px from the top and the
  * rule 42px, the lines the collapsed panel's `SidePanelRail` uses, and nothing moves up or down when
- * the panel is toggled. The whole row collapses the panel, as the whole rail opens it; the button
- * is there for the keyboard.
+ * the panel is toggled. The header keeps 8px under its rule, so content can follow it directly.
+ *
+ * The whole row collapses the panel, as the whole rail opens it; the button is there for the
+ * keyboard.
  */
 const CollapsibleSidePanelHeaderBase = ({
     label,
@@ -54,7 +56,7 @@ const CollapsibleSidePanelHeaderBase = ({
                     {labelIcon ? (
                         <span
                             className={
-                                "flex size-[16px] shrink-0 items-center justify-center fill-neutral-strong [&_svg]:size-[16px]"
+                                "flex size-[16px] shrink-0 items-center justify-center fill-neutral-xstrong [&_svg]:size-[16px]"
                             }
                         >
                             {labelIcon}
@@ -77,7 +79,7 @@ const CollapsibleSidePanelHeaderBase = ({
                     data-role={"collapsible-side-panel-collapse"}
                 />
             </div>
-            <div className={"mt-sm-plus pb-px"}>
+            <div className={"mt-sm-plus mb-sm pb-px"}>
                 <Separator />
             </div>
         </div>

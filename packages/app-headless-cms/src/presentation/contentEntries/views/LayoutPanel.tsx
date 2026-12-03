@@ -41,7 +41,7 @@ export const LayoutPanel = observer(() => {
                         className={"px-sm"}
                     />
                 </div>
-                <div className={"shrink-0 p-sm"}>
+                <div className={"shrink-0 px-sm pb-sm"}>
                     <Input
                         value={query}
                         onChange={value => setQuery(value as unknown as string)}
