@@ -4,7 +4,7 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { AssignmentRepository } from "~/domain/assignment/abstractions/AssignmentRepository.js";
 import { toAssignmentRecordValues } from "~/domain/assignment/toAssignmentRecordValues.js";
 import type { AssignmentRecordValues } from "~/domain/assignment/types.js";
-import { forEachWithConcurrency } from "~/domain/forEachWithConcurrency.js";
+import { forEachWithConcurrency } from "@webiny/utils";
 import { Review } from "~/domain/review/Review.js";
 import type { ReviewFact } from "~/domain/review/facts.js";
 import type { ReviewData } from "~/domain/review/types.js";

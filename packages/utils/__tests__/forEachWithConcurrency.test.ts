@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forEachWithConcurrency } from "~/domain/forEachWithConcurrency.js";
+import { forEachWithConcurrency } from "~/forEachWithConcurrency.js";
 
 /** Runs the items, each held until the next macrotask, and records how many ran at once. */
 const runHeld = async (items: number[], limit: number) => {
