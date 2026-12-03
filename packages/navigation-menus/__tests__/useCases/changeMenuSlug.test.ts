@@ -115,12 +115,9 @@ describe("ChangeMenuSlugUseCase", () => {
     });
 
     it("fails without edit permission", async () => {
-        const { container: restricted } = await (async () => {
-            const { container } = await useHandler({
-                permissions: [{ name: "navigationMenus.menu", rwd: "rd", pw: "pu" }]
-            }).handle();
-            return { container };
-        })();
+        const { container: restricted } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "rd", pw: "pu" }]
+        }).handle();
         const result = await restricted
             .resolve(ChangeMenuSlugUseCase)
             .execute({ groupId: "any", slug: "primary" });
