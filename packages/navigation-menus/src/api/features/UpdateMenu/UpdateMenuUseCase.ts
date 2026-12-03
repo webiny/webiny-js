@@ -6,6 +6,7 @@ import { UpdateMenuInputSchema } from "./schema.js";
 import { NavigationMenuAfterUpdateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
+import { MenuSettingsValidator } from "~/api/features/MenuSettingsValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
@@ -24,6 +25,7 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly getMenu: GetMenuRepository.Interface,
         private readonly guard: StaleMenuGuard.Interface,
         private readonly validator: MenuTreeValidator.Interface,
+        private readonly settingsValidator: MenuSettingsValidator.Interface,
         private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: UpdateMenuRepository.Interface,
@@ -41,10 +43,10 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         if (!parsed.success) {
             return Result.fail(new NavigationMenuValidationError(parsed.error));
         }
-        const { menuId, token, settings } = parsed.data;
+        const { menuId, token } = parsed.data;
         const title = parsed.data.title ?? undefined;
-        const tree = (parsed.data.tree ?? undefined) as NavigationMenuNode[] | undefined;
-        if (title === undefined && tree === undefined && settings === undefined) {
+        const inputTree = (parsed.data.tree ?? undefined) as NavigationMenuNode[] | undefined;
+        if (title === undefined && inputTree === undefined && parsed.data.settings === undefined) {
             return Result.fail(new NavigationMenuValidationError("Nothing to update."));
         }
 
@@ -59,9 +61,9 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(guardResult.error);
         }
 
-        if (tree) {
+        if (inputTree) {
             const issues = await this.validator.execute({
-                tree,
+                tree: inputTree,
                 previousTree: original.tree,
                 mode: "editor"
             });
@@ -69,6 +71,17 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
                 return Result.fail(new NavigationMenuValidationError(issues));
             }
         }
+
+        const checked = await this.settingsValidator.execute({
+            settings: parsed.data.settings,
+            previousSettings: original.settings,
+            tree: inputTree,
+            previousTree: original.tree
+        });
+        if (checked.issues.length > 0) {
+            return Result.fail(new NavigationMenuValidationError(checked.issues));
+        }
+        const { settings, tree } = checked;
 
         const menuResult = await this.repository.execute({ menuId, title, tree, settings });
         if (menuResult.isFail()) {
@@ -86,7 +99,11 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         await this.eventPublisher.publish(new NavigationMenuAfterUpdateEvent({ menu, original }));
 
-        return Result.ok({ menu, token: createMenuEditToken(menu, publishedRevisionId) });
+        return Result.ok({
+            menu,
+            token: createMenuEditToken(menu, publishedRevisionId),
+            warnings: checked.warnings
+        });
     }
 }
 
@@ -97,6 +114,7 @@ export const UpdateMenuUseCase = UseCaseAbstraction.createImplementation({
         GetMenuRepository,
         StaleMenuGuard,
         MenuTreeValidator,
+        MenuSettingsValidator,
         NodeTypeRegistry,
         MenuSettingsRecordRepository,
         UpdateMenuRepository,
