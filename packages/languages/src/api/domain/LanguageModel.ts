@@ -14,7 +14,7 @@ class LanguageModelFactory implements ModelFactory.Interface {
             .icon("fas/language")
             .singularApiName("Language")
             .pluralApiName("Languages")
-            .tags(["$publishing:false", "$hidden:true"]);
+            .tags(["$publishing:false", "$hidden:true", "$collaboration:false"]);
 
         model
             .fields(fields => ({
