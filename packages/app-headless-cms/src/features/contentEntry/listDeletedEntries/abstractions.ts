@@ -1,5 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsContentEntry, CmsMetaResponse, CmsModel } from "~/types.js";
+import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
 
 export interface IListDeletedEntriesParams {
     model: CmsModel;
@@ -15,6 +18,8 @@ export interface IListDeletedEntriesResult {
     meta: CmsMetaResponse;
 }
 
+// Gateway
+
 export interface IListDeletedEntriesGateway {
     execute(params: IListDeletedEntriesParams): Promise<IListDeletedEntriesResult>;
 }
@@ -25,10 +30,26 @@ export const ListDeletedEntriesGateway = createAbstraction<IListDeletedEntriesGa
 
 export namespace ListDeletedEntriesGateway {
     export type Interface = IListDeletedEntriesGateway;
+    export type Params = IListDeletedEntriesParams;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<IListDeletedEntriesResult>;
 }
 
+// Repository
+
+export interface IListDeletedEntriesRepositoryErrors {
+    notAuthorized: EntryNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type RepositoryError =
+    IListDeletedEntriesRepositoryErrors[keyof IListDeletedEntriesRepositoryErrors];
+
 export interface IListDeletedEntriesRepository {
-    execute(params: IListDeletedEntriesParams): Promise<IListDeletedEntriesResult>;
+    execute(
+        params: IListDeletedEntriesParams
+    ): Promise<Result<IListDeletedEntriesResult, RepositoryError>>;
 }
 
 export const ListDeletedEntriesRepository = createAbstraction<IListDeletedEntriesRepository>(
@@ -37,10 +58,24 @@ export const ListDeletedEntriesRepository = createAbstraction<IListDeletedEntrie
 
 export namespace ListDeletedEntriesRepository {
     export type Interface = IListDeletedEntriesRepository;
+    export type Params = IListDeletedEntriesParams;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<IListDeletedEntriesResult, RepositoryError>>;
 }
 
+// UseCase
+
+export interface IListDeletedEntriesErrors {
+    notAuthorized: EntryNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = IListDeletedEntriesErrors[keyof IListDeletedEntriesErrors];
+
 export interface IListDeletedEntriesUseCase {
-    execute(params: IListDeletedEntriesParams): Promise<IListDeletedEntriesResult>;
+    execute(
+        params: IListDeletedEntriesParams
+    ): Promise<Result<IListDeletedEntriesResult, UseCaseError>>;
 }
 
 export const ListDeletedEntriesUseCase = createAbstraction<IListDeletedEntriesUseCase>(
@@ -49,4 +84,7 @@ export const ListDeletedEntriesUseCase = createAbstraction<IListDeletedEntriesUs
 
 export namespace ListDeletedEntriesUseCase {
     export type Interface = IListDeletedEntriesUseCase;
+    export type Params = IListDeletedEntriesParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<IListDeletedEntriesResult, UseCaseError>>;
 }

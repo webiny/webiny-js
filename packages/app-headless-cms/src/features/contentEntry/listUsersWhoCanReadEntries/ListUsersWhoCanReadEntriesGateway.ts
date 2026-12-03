@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
 import { ListUsersWhoCanReadEntriesGateway as GatewayAbstraction } from "./abstractions.js";
@@ -29,19 +30,17 @@ const LIST_USERS_WHO_CAN_READ_ENTRIES = /* GraphQL */ `
 class ListUsersWhoCanReadEntriesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(modelId: string): Promise<CmsEntriesReader[]> {
-        const response = await this.client.execute<ListUsersWhoCanReadEntriesResponse>({
-            query: LIST_USERS_WHO_CAN_READ_ENTRIES,
-            variables: { modelId }
+    async execute(modelId: string): GatewayAbstraction.Return {
+        const readers = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListUsersWhoCanReadEntriesResponse>({
+                query: LIST_USERS_WHO_CAN_READ_ENTRIES,
+                variables: { modelId }
+            });
+
+            return response.readers;
         });
 
-        const { data, error } = response.readers;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not list the users who can read entries");
-        }
-
-        return data;
+        return readers || [];
     }
 }
 

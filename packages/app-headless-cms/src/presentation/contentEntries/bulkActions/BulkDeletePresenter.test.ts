@@ -6,6 +6,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { EntryActionCancelledError } from "~/domain/contentEntry/errors.js";
 import type { CmsContentEntry } from "~/types.js";
 import type { CmsModel } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
@@ -24,18 +27,21 @@ function entry(entryId: string): CmsContentEntry {
     } as CmsContentEntry;
 }
 
-function setup(outcomes: Record<string, Error | boolean> = {}) {
+type Outcome = GatewayError | EntryActionCancelledError;
+
+function setup(outcomes: Record<string, Outcome> = {}, bulkFailure?: GatewayError) {
     const container = new Container();
     const deleteEntry = {
         execute: vi.fn(async (params: { id: string }) => {
-            const outcome = outcomes[params.id] ?? true;
-            if (outcome instanceof Error) {
-                throw outcome;
-            }
-            return outcome;
+            const outcome = outcomes[params.id];
+            return outcome ? Result.fail(outcome) : Result.ok();
         })
     };
-    const bulkAction = { execute: vi.fn(async () => ({ id: "task-1" })) };
+    const bulkAction = {
+        execute: vi.fn(async () =>
+            bulkFailure ? Result.fail(bulkFailure) : Result.ok({ id: "task-1" })
+        )
+    };
 
     container.registerInstance(CmsModelContext, { getModel: () => MODEL, setModel: vi.fn() });
     container.registerInstance(DeleteEntryUseCase, deleteEntry);
@@ -55,8 +61,8 @@ describe("BulkDeletePresenter", () => {
         expect(presenter.vm.results.map(result => result.status)).toEqual(["success", "success"]);
     });
 
-    it("reports an entry whose trash returned false as a failure and continues with the rest", async () => {
-        const { deleteEntry, presenter } = setup({ e1: false });
+    it("reports an entry whose trash was cancelled as a failure and continues with the rest", async () => {
+        const { deleteEntry, presenter } = setup({ e1: new EntryActionCancelledError() });
 
         await presenter.execute([entry("e1"), entry("e2"), entry("e3")], false);
 
@@ -70,11 +76,32 @@ describe("BulkDeletePresenter", () => {
         expect(byTitle["Title e3"].status).toBe("success");
     });
 
-    it("leaves non-workflow error behaviour unchanged: a thrown error still rejects execute", async () => {
-        const failure = new Error("Network down");
-        const { presenter } = setup({ e1: failure });
+    it("reports an entry whose trash failed with its id and error, and continues with the rest", async () => {
+        const failure = new GatewayError({
+            code: "Cms/Entry/NotAuthorized",
+            message: "No access."
+        });
+        const { deleteEntry, presenter } = setup({ e1: failure });
 
-        const error = await presenter.execute([entry("e1")], false).catch(e => e);
+        await presenter.execute([entry("e1"), entry("e2")], false);
+
+        expect(deleteEntry.execute).toHaveBeenCalledTimes(2);
+        const [first, second] = presenter.vm.results;
+        expect(first).toMatchObject({
+            status: "failure",
+            id: "e1#0001",
+            title: "Title e1",
+            message: "No access.",
+            error: failure
+        });
+        expect(second.status).toBe("success");
+    });
+
+    it("rejects with the error when the background bulk action fails", async () => {
+        const failure = new GatewayError({ message: "Task failed." });
+        const { presenter } = setup({}, failure);
+
+        const error = await presenter.execute([entry("e1")], true).catch(e => e);
 
         expect(error).toBe(failure);
     });

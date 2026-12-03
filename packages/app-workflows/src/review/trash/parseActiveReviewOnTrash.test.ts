@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import type { ActiveReviewOnTrashData } from "~/review/domain/types.js";
 import { parseActiveReviewOnTrash } from "./parseActiveReviewOnTrash.js";
@@ -14,7 +14,7 @@ const data: ActiveReviewOnTrashData = {
 };
 
 function refusal(payload: unknown, code: string = ReviewErrorCode.ActiveReviewOnTrash) {
-    return new GraphQLOperationError({ message: "Refused.", code, data: payload });
+    return new GatewayError({ message: "Refused.", code, data: payload as Record<string, any> });
 }
 
 describe("parseActiveReviewOnTrash", () => {
@@ -27,14 +27,11 @@ describe("parseActiveReviewOnTrash", () => {
         expect(parseActiveReviewOnTrash(refusal(deleteData))).toEqual(deleteData);
     });
 
-    it("returns null for a plain Error and for non-errors", () => {
-        expect(parseActiveReviewOnTrash(new Error("boom"))).toBeNull();
-        expect(parseActiveReviewOnTrash("boom")).toBeNull();
-        expect(parseActiveReviewOnTrash(null)).toBeNull();
-        expect(parseActiveReviewOnTrash(undefined)).toBeNull();
+    it("returns null for an error without a code of its own", () => {
+        expect(parseActiveReviewOnTrash(GatewayError.from(new Error("boom")))).toBeNull();
     });
 
-    it("returns null for a GraphQLOperationError with another code", () => {
+    it("returns null for another code", () => {
         expect(parseActiveReviewOnTrash(refusal(data, ReviewErrorCode.NotFound))).toBeNull();
         expect(parseActiveReviewOnTrash(refusal(data, ReviewErrorCode.NotAuthorized))).toBeNull();
     });

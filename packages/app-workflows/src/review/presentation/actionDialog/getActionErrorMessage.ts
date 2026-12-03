@@ -1,6 +1,6 @@
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
 import type { ReviewActionErrorKind } from "./classifyReviewActionError.js";
+import { readReviewError } from "./readReviewError.js";
 import { GENERIC_ERROR } from "./reviewErrorMessages.js";
 import { NOT_FOUND_ERROR } from "./reviewErrorMessages.js";
 
@@ -20,8 +20,9 @@ export const getActionErrorMessage = (
     if (kind === "notFound") {
         return NOT_FOUND_ERROR;
     }
-    if (error instanceof GraphQLOperationError && error.message !== "") {
-        return error.message;
+    const reviewError = readReviewError(error);
+    if (reviewError && reviewError.message !== "") {
+        return reviewError.message;
     }
     return transportMessage;
 };

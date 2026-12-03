@@ -3,7 +3,8 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { DeleteEntryRevisionUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntryRevision/abstractions.js";
@@ -23,7 +24,7 @@ const SINGLETON_MODEL = {
 } as unknown as CmsModel;
 
 function createRefusal() {
-    return new GraphQLOperationError({
+    return new GatewayError({
         message: "This content has a review in progress.",
         code: ReviewErrorCode.ActiveReviewOnTrash,
         data: {
@@ -81,11 +82,11 @@ function setup(decision: "confirm" | "dismiss" = "confirm") {
 describe("DeleteEntryRevisionUseCaseReviewDecorator", () => {
     it("passes through to the decoratee when the delete succeeds", async () => {
         const { confirm, decoratee, useCase } = setup();
-        decoratee.execute.mockResolvedValue(true);
+        decoratee.execute.mockResolvedValue(Result.ok());
 
         const result = await useCase.execute({ model: MODEL, revisionId: "entry-1#0002" });
 
-        expect(result).toBe(true);
+        expect(result.isOk()).toBe(true);
         expect(decoratee.execute).toHaveBeenCalledWith({
             model: MODEL,
             revisionId: "entry-1#0002"
@@ -95,11 +96,13 @@ describe("DeleteEntryRevisionUseCaseReviewDecorator", () => {
 
     it("on the server refusal cancels only that revision's reviews, then repeats the delete", async () => {
         const { decoratee, useCases, useCase } = setup();
-        decoratee.execute.mockRejectedValueOnce(createRefusal()).mockResolvedValueOnce(true);
+        decoratee.execute
+            .mockResolvedValueOnce(Result.fail(createRefusal()))
+            .mockResolvedValueOnce(Result.ok());
 
         const result = await useCase.execute({ model: MODEL, revisionId: "entry-1#0002" });
 
-        expect(result).toBe(true);
+        expect(result.isOk()).toBe(true);
         expect(useCases.cancelReviewsForDelete.execute).toHaveBeenCalledTimes(1);
         expect(useCases.cancelReviewsForDelete.execute).toHaveBeenCalledWith({
             namespace: "cms.article",
@@ -110,37 +113,36 @@ describe("DeleteEntryRevisionUseCaseReviewDecorator", () => {
         expect(decoratee.execute).toHaveBeenCalledTimes(2);
     });
 
-    it("resolves false when the warning is dismissed", async () => {
+    it("fails with Cms/Entry/ActionCancelled when the warning is dismissed", async () => {
         const { decoratee, useCases, useCase } = setup("dismiss");
-        decoratee.execute.mockRejectedValue(createRefusal());
+        decoratee.execute.mockResolvedValue(Result.fail(createRefusal()));
 
         const result = await useCase.execute({ model: MODEL, revisionId: "entry-1#0002" });
 
-        expect(result).toBe(false);
+        expect(result.isFail() && result.error.is("Cms/Entry/ActionCancelled")).toBe(true);
         expect(useCases.cancelReviewsForDelete.execute).not.toHaveBeenCalled();
     });
 
-    it("rethrows any other error unchanged", async () => {
+    it("returns any other failure unchanged", async () => {
         const { decoratee, useCase } = setup();
-        const failure = new Error("Network down");
-        decoratee.execute.mockRejectedValue(failure);
+        const failure = new GatewayError({ message: "Network down" });
+        decoratee.execute.mockResolvedValue(Result.fail(failure));
 
-        const error = await useCase
-            .execute({ model: MODEL, revisionId: "entry-1#0002" })
-            .catch(e => e);
+        const result = await useCase.execute({ model: MODEL, revisionId: "entry-1#0002" });
 
-        expect(error).toBe(failure);
+        expect(result.isFail() && result.error).toBe(failure);
     });
 
     it("calls the decoratee directly for a singleton model, without the guard", async () => {
         const { confirm, decoratee, useCases, useCase } = setup();
-        decoratee.execute.mockRejectedValue(createRefusal());
+        decoratee.execute.mockResolvedValue(Result.fail(createRefusal()));
 
-        const error = await useCase
-            .execute({ model: SINGLETON_MODEL, revisionId: "entry-1#0002" })
-            .catch(e => e);
+        const result = await useCase.execute({
+            model: SINGLETON_MODEL,
+            revisionId: "entry-1#0002"
+        });
 
-        expect(error).toBeInstanceOf(GraphQLOperationError);
+        expect(result.isFail() && result.error).toBeInstanceOf(GatewayError);
         expect(decoratee.execute).toHaveBeenCalledTimes(1);
         expect(useCases.cancelReviewsForDelete.execute).not.toHaveBeenCalled();
         expect(confirm).not.toHaveBeenCalled();

@@ -22,6 +22,11 @@ import { PermanentlyDeleteEntryUseCase } from "~/features/contentEntry/permanent
 import { BulkActionUseCase } from "~/features/contentEntry/bulkAction/abstractions.js";
 import { CmsTrashBinItemMapper, type ICmsTrashBinItemMapper } from "./abstractions.js";
 
+/*
+ * These adapters implement app-admin's trash bin gateways, whose contract is still to throw on
+ * failure. They call the CMS use cases and throw a failed `Result`'s error.
+ */
+
 class CmsTrashBinListGatewayAdapterImpl implements ITrashBinListGateway {
     constructor(
         private listDeletedEntriesUseCase: ListDeletedEntriesUseCase.Interface,
@@ -41,12 +46,18 @@ class CmsTrashBinListGatewayAdapterImpl implements ITrashBinListGateway {
             search: params.search
         });
 
+        if (result.isFail()) {
+            throw result.error;
+        }
+
+        const { data, meta } = result.value;
+
         return {
-            data: result.data.map(entry => this.itemMapper.toItem(entry)),
+            data: data.map(entry => this.itemMapper.toItem(entry)),
             meta: {
-                cursor: result.meta.cursor,
-                hasMoreItems: result.meta.hasMoreItems,
-                totalCount: result.meta.totalCount
+                cursor: meta.cursor,
+                hasMoreItems: meta.hasMoreItems,
+                totalCount: meta.totalCount
             }
         };
     }
@@ -65,7 +76,15 @@ class CmsTrashBinDeleteGatewayAdapterImpl implements ITrashBinDeleteGateway {
 
     async execute(id: string): Promise<boolean> {
         const model = this.modelAccessor.getModel();
-        return this.permanentlyDeleteUseCase.execute({ model, id });
+        const result = await this.permanentlyDeleteUseCase.execute({ model, id });
+        if (result.isFail()) {
+            // A dismissed confirmation (workflows' review warning) stops the delete quietly.
+            if (result.error.is("Cms/Entry/ActionCancelled")) {
+                return false;
+            }
+            throw result.error;
+        }
+        return true;
     }
 }
 
@@ -83,8 +102,11 @@ class CmsTrashBinRestoreGatewayAdapterImpl implements ITrashBinRestoreGateway {
 
     async execute(id: string): Promise<TrashBinItem> {
         const model = this.modelAccessor.getModel();
-        const entry = await this.restoreFromTrashUseCase.execute({ model, id });
-        return this.itemMapper.toItem(entry);
+        const result = await this.restoreFromTrashUseCase.execute({ model, id });
+        if (result.isFail()) {
+            throw result.error;
+        }
+        return this.itemMapper.toItem(result.value);
     }
 }
 
@@ -102,12 +124,18 @@ class CmsTrashBinBulkActionGatewayAdapterImpl implements ITrashBinBulkActionGate
     async execute(params: ITrashBinBulkActionParams): Promise<ITrashBinBulkActionResult> {
         const model = this.modelAccessor.getModel();
 
-        return this.bulkActionUseCase.execute({
+        const result = await this.bulkActionUseCase.execute({
             model,
             action: params.action,
             where: params.where,
             search: params.search
         });
+
+        if (result.isFail()) {
+            throw result.error;
+        }
+
+        return result.value;
     }
 }
 

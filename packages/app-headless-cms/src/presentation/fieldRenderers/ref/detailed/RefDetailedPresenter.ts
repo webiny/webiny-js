@@ -106,48 +106,51 @@ class RefDetailedPresenterImpl implements Abstraction.Interface {
 
         this.loading = true;
 
-        try {
-            const result = await this.getContentEntriesUseCase.execute({
-                entries: chunk.map(v => ({ id: v.id, modelId: v.modelId }))
-            });
+        const result = await this.getContentEntriesUseCase.execute({
+            entries: chunk.map(v => ({ id: v.id, modelId: v.modelId }))
+        });
 
-            runInAction(() => {
-                this.currentPage = page;
-
-                const entryMap = new Map<string, CmsReferenceEntry>();
-                for (const entry of result.latest) {
-                    entryMap.set(entry.entryId, entry);
-                }
-
-                for (const entry of result.published) {
-                    const existing = entryMap.get(entry.entryId);
-                    if (existing) {
-                        existing.published = {
-                            id: entry.id,
-                            entryId: entry.entryId,
-                            title: entry.title
-                        };
-                    }
-                }
-
-                const resolved = chunk
-                    .map(v => {
-                        const entryId = v.id.split("#")[0];
-                        return entryMap.get(entryId);
-                    })
-                    .filter((e): e is CmsReferenceEntry => e != null);
-
-                if (page === 0) {
-                    this.entries = resolved;
-                } else {
-                    this.entries = [...this.entries, ...resolved];
-                }
-            });
-        } finally {
+        if (result.isFail()) {
             runInAction(() => {
                 this.loading = false;
             });
+            throw result.error;
         }
+
+        const value = result.value;
+        runInAction(() => {
+            this.loading = false;
+            this.currentPage = page;
+
+            const entryMap = new Map<string, CmsReferenceEntry>();
+            for (const entry of value.latest) {
+                entryMap.set(entry.entryId, entry);
+            }
+
+            for (const entry of value.published) {
+                const existing = entryMap.get(entry.entryId);
+                if (existing) {
+                    existing.published = {
+                        id: entry.id,
+                        entryId: entry.entryId,
+                        title: entry.title
+                    };
+                }
+            }
+
+            const resolved = chunk
+                .map(v => {
+                    const entryId = v.id.split("#")[0];
+                    return entryMap.get(entryId);
+                })
+                .filter((e): e is CmsReferenceEntry => e != null);
+
+            if (page === 0) {
+                this.entries = resolved;
+            } else {
+                this.entries = [...this.entries, ...resolved];
+            }
+        });
     }
 }
 

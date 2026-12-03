@@ -1,5 +1,5 @@
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
+import { readReviewError } from "./readReviewError.js";
 
 export type ReviewActionErrorKind =
     | "conflict"
@@ -22,23 +22,24 @@ const CONFLICT_CODES: string[] = [
 
 // R220: how a failed review action maps to dialog behaviour, by error code. Pure.
 export const classifyReviewActionError = (error: unknown): ReviewActionErrorKind => {
-    if (!(error instanceof GraphQLOperationError) || error.code === null) {
+    const reviewError = readReviewError(error);
+    if (!reviewError) {
         return "generic";
     }
-    if (CONFLICT_CODES.includes(error.code)) {
+    if (CONFLICT_CODES.includes(reviewError.code)) {
         return "conflict";
     }
-    if (error.code === ReviewErrorCode.Validation) {
+    if (reviewError.is(ReviewErrorCode.Validation)) {
         return "validation";
     }
-    if (error.code === ReviewErrorCode.NotAuthorized) {
+    if (reviewError.is(ReviewErrorCode.NotAuthorized)) {
         return "notAuthorized";
     }
-    if (error.code === ReviewErrorCode.NotFound) {
+    if (reviewError.is(ReviewErrorCode.NotFound)) {
         return "notFound";
     }
     // R266: the review was saved, only the content sync failed.
-    if (error.code === ReviewErrorCode.TargetSync) {
+    if (reviewError.is(ReviewErrorCode.TargetSync)) {
         return "targetSync";
     }
     return "generic";

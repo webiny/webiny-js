@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import type { BaseError } from "@webiny/feature/admin";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { ActiveReviewOnTrashData } from "~/review/domain/types.js";
@@ -6,11 +8,13 @@ import { ActiveReviewGuard as Abstraction } from "./abstractions.js";
 import type { ActiveReviewBulkParams } from "./abstractions.js";
 import type { ActiveReviewConfirmBlockingParams } from "./abstractions.js";
 import type { ActiveReviewGuardParams } from "./abstractions.js";
+import type { ActiveReviewGuardResultParams } from "./abstractions.js";
 import type { ActiveReviewWarningDialogParams } from "./abstractions.js";
 import { ACTIVE_REVIEW_WARNING_DIALOG } from "../constants.js";
 import { distinctReviewTargets } from "../distinctReviewTargets.js";
 import { mergeBlockingReviews } from "../mergeBlockingReviews.js";
 import { parseActiveReviewOnTrash } from "../parseActiveReviewOnTrash.js";
+import { readReviewError } from "~/review/presentation/actionDialog/readReviewError.js";
 import { REVIEW_TOAST_DURATION } from "~/review/toasts/constants.js";
 import { REVIEW_TOAST_POSITION } from "~/review/toasts/constants.js";
 import { CancelReviewsForDeleteUseCase } from "~/review/useCases/cancelReviewsForDelete/abstractions.js";
@@ -34,40 +38,90 @@ class ActiveReviewGuardImpl implements Abstraction.Interface {
         try {
             return await action();
         } catch (error) {
-            const data = parseActiveReviewOnTrash(error);
+            const reviewError = readReviewError(error);
+            const data = reviewError ? parseActiveReviewOnTrash(reviewError) : null;
             if (!data) {
                 throw error;
             }
 
-            if (this.collector.collects(data)) {
-                // An active bulk run owns this target: record it for `runBulk` and report "not done".
-                this.collector.add(data);
-                return false;
-            }
-
-            const dialogParams: ActiveReviewWarningDialogParams = {
-                reviews: data.reviews,
-                action: data.action
-            };
-            const targets = distinctReviewTargets(data.reviews);
-
-            return this.confirmation.confirm<void, ActiveReviewWarningDialogParams, TResult>(
-                ACTIVE_REVIEW_WARNING_DIALOG,
-                dialogParams,
-                async () => {
-                    for (const target of targets) {
-                        await this.cancelReviewsForDeleteUseCase.execute({
-                            namespace: target.model,
-                            targetId: target.targetId,
-                            targetRevisionId: revisionId,
-                            action: data.action
-                        });
-                    }
-
-                    return action();
-                }
-            );
+            return this.resolveRefusal({ data, revisionId, repeat: action });
         }
+    }
+
+    async runResult<TValue, TError extends BaseError<any>, TCancelled extends BaseError<any>>(
+        params: ActiveReviewGuardResultParams<TValue, TError, TCancelled>
+    ): Promise<Result<TValue, TError | TCancelled>> {
+        const { action, revisionId, cancelled } = params;
+
+        const result = await action();
+        if (result.isOk()) {
+            return result;
+        }
+
+        const data = parseActiveReviewOnTrash(result.error);
+        if (!data) {
+            return result;
+        }
+
+        const outcome = await this.resolveRefusal({
+            data,
+            revisionId,
+            repeat: async () => {
+                const repeated = await action();
+                if (repeated.isFail()) {
+                    // The warning shows what its `execute` throws and stays open (see the class note).
+                    throw repeated.error;
+                }
+                return repeated;
+            }
+        });
+
+        if (outcome === false) {
+            return Result.fail(cancelled());
+        }
+
+        return outcome;
+    }
+
+    /*
+     * The refused action: recorded for an active bulk run that owns the target (`false`), or
+     * warned about; on confirm each distinct target is cancelled and the action repeated once.
+     */
+    private async resolveRefusal<TResult>(params: {
+        data: ActiveReviewOnTrashData;
+        revisionId: string | null;
+        repeat: () => Promise<TResult>;
+    }): Promise<TResult | false> {
+        const { data, revisionId, repeat } = params;
+
+        if (this.collector.collects(data)) {
+            // An active bulk run owns this target: record it for `runBulk` and report "not done".
+            this.collector.add(data);
+            return false;
+        }
+
+        const dialogParams: ActiveReviewWarningDialogParams = {
+            reviews: data.reviews,
+            action: data.action
+        };
+        const targets = distinctReviewTargets(data.reviews);
+
+        return this.confirmation.confirm<void, ActiveReviewWarningDialogParams, TResult>(
+            ACTIVE_REVIEW_WARNING_DIALOG,
+            dialogParams,
+            async () => {
+                for (const target of targets) {
+                    await this.cancelReviewsForDeleteUseCase.execute({
+                        namespace: target.model,
+                        targetId: target.targetId,
+                        targetRevisionId: revisionId,
+                        action: data.action
+                    });
+                }
+
+                return repeat();
+            }
+        );
     }
 
     async runBulk<TItem>(params: ActiveReviewBulkParams<TItem>): Promise<void> {

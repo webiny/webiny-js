@@ -141,12 +141,25 @@ describe("singleton editor gateways", () => {
             expect(client.execute.mock.calls[0][0].query).toContain("extraSelectionField");
         });
 
-        it("should throw when the response has an error", async () => {
+        it("should throw a GatewayError with the API's code when the response has an error", async () => {
             client.execute.mockResolvedValue({ content: { data: null, error: ERROR } });
             const gateway = container.resolve(GetEntryGateway);
 
-            await expect(gateway.execute({ model: singletonModel, id: ENTRY.id })).rejects.toThrow(
-                "Boom"
+            const error = await gateway
+                .execute({ model: singletonModel, id: ENTRY.id })
+                .catch(e => e);
+
+            expect(error).toBeInstanceOf(GatewayError);
+            expect(error.message).toBe("Boom");
+            expect(error.code).toBe("BOOM");
+        });
+
+        it("should return null when the API answers with no entry and no error", async () => {
+            client.execute.mockResolvedValue({ content: { data: null, error: null } });
+            const gateway = container.resolve(GetEntryGateway);
+
+            await expect(gateway.execute({ model: singletonModel, id: ENTRY.id })).resolves.toBe(
+                null
             );
         });
 

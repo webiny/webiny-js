@@ -5,6 +5,8 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Operation } from "@webiny/app-aco/components/AdvancedSearch/domain/index.js";
 import type { FilterDTO } from "@webiny/app-aco/components/AdvancedSearch/domain/index.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListUsersWhoCanReadEntriesUseCase } from "~/features/contentEntry/listUsersWhoCanReadEntries/abstractions.js";
 import { ContentEntriesPresenter } from "~/presentation/contentEntries/list/abstractions.js";
 import { CmsAdvancedSearchPresenter as Abstraction } from "./abstractions.js";
@@ -31,7 +33,12 @@ const createFilter = (operation: Operation, value: string): FilterDTO => {
 };
 
 const createPresenter = () => {
-    const listReaders = vi.fn(async (_modelId: string) => READERS);
+    const listReaders = vi.fn(
+        async (
+            _modelId: string
+        ): Promise<Result<ListUsersWhoCanReadEntriesUseCase.Reader[], GatewayError>> =>
+            Result.ok(READERS)
+    );
     const set = vi.fn();
     const clear = vi.fn();
     const contentEntries = {
@@ -65,7 +72,7 @@ describe("CmsAdvancedSearchPresenter", () => {
         contentEntries.vm.model = { modelId: "student", fields: [] };
         expect(presenter.vm.authors).toEqual([]);
 
-        listReaders.mockResolvedValueOnce([{ id: "user-2", displayName: "Beth Smith" }]);
+        listReaders.mockResolvedValueOnce(Result.ok([{ id: "user-2", displayName: "Beth Smith" }]));
         await presenter.loadAuthors();
 
         expect(listReaders).toHaveBeenLastCalledWith("student");
@@ -86,7 +93,9 @@ describe("CmsAdvancedSearchPresenter", () => {
 
     it("asks again on every load, so a failed request is retried", async () => {
         const { presenter, listReaders } = createPresenter();
-        listReaders.mockRejectedValueOnce(new Error("Network error"));
+        listReaders.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network error" }))
+        );
 
         await presenter.loadAuthors();
         expect(presenter.vm.authors).toEqual([]);
@@ -98,15 +107,16 @@ describe("CmsAdvancedSearchPresenter", () => {
 
     it("keeps the result of the newest load when an older one fails later", async () => {
         const { presenter, listReaders } = createPresenter();
-        let failOlderLoad: (error: Error) => void = () => {};
-        const olderLoad = new Promise<typeof READERS>((_, reject) => {
-            failOlderLoad = reject;
+        type Load = Result<typeof READERS, GatewayError>;
+        let failOlderLoad: (result: Load) => void = () => {};
+        const olderLoad = new Promise<Load>(resolve => {
+            failOlderLoad = resolve;
         });
         listReaders.mockReturnValueOnce(olderLoad);
 
         const older = presenter.loadAuthors();
         await presenter.loadAuthors();
-        failOlderLoad(new Error("Network error"));
+        failOlderLoad(Result.fail(new GatewayError({ message: "Network error" })));
         await older;
 
         expect(presenter.vm.authors).toHaveLength(3);
@@ -116,7 +126,9 @@ describe("CmsAdvancedSearchPresenter", () => {
         const { presenter, listReaders } = createPresenter();
         await presenter.loadAuthors();
 
-        listReaders.mockRejectedValueOnce(new Error("Network error"));
+        listReaders.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network error" }))
+        );
         await presenter.loadAuthors();
 
         expect(presenter.vm.authors).toEqual(READERS);
@@ -127,7 +139,7 @@ describe("CmsAdvancedSearchPresenter", () => {
         await presenter.loadAuthors();
 
         contentEntries.vm.model = { modelId: "student", fields: [] };
-        listReaders.mockResolvedValueOnce([{ id: "user-2", displayName: "Beth Smith" }]);
+        listReaders.mockResolvedValueOnce(Result.ok([{ id: "user-2", displayName: "Beth Smith" }]));
         await presenter.loadAuthors();
 
         contentEntries.vm.model = { modelId: "class", fields: [] };
@@ -136,17 +148,18 @@ describe("CmsAdvancedSearchPresenter", () => {
 
     it("never offers a late answer for one model on another", async () => {
         const { presenter, contentEntries, listReaders } = createPresenter();
-        let answerClassLoad: (readers: typeof READERS) => void = () => {};
-        const classLoad = new Promise<typeof READERS>(resolve => {
+        type Load = Result<typeof READERS, GatewayError>;
+        let answerClassLoad: (result: Load) => void = () => {};
+        const classLoad = new Promise<Load>(resolve => {
             answerClassLoad = resolve;
         });
         listReaders.mockReturnValueOnce(classLoad);
         const older = presenter.loadAuthors();
 
         contentEntries.vm.model = { modelId: "student", fields: [] };
-        listReaders.mockResolvedValueOnce([{ id: "user-2", displayName: "Beth Smith" }]);
+        listReaders.mockResolvedValueOnce(Result.ok([{ id: "user-2", displayName: "Beth Smith" }]));
         await presenter.loadAuthors();
-        answerClassLoad(READERS);
+        answerClassLoad(Result.ok(READERS));
         await older;
 
         expect(presenter.vm.authors).toEqual([{ id: "user-2", displayName: "Beth Smith" }]);

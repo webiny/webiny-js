@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { GetModelUseCase } from "~/features/model/getModel/abstractions.js";
 import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
 import { LivePreviewPresenter as Abstraction } from "./abstractions.js";
@@ -9,9 +11,9 @@ const setup = () => {
     const getModel = vi.fn(async ({ modelId }: { modelId: string }) => ({ modelId, fields: [] }));
     const getEntry = vi.fn(async ({ id }: { id: string }) => {
         if (id === "missing#0001") {
-            throw new Error("Entry not found.");
+            return Result.fail(new EntryNotFoundError(id));
         }
-        return { id, values: { slug: "baker" } };
+        return Result.ok({ id, values: { slug: "baker" } });
     });
 
     const container = new Container();

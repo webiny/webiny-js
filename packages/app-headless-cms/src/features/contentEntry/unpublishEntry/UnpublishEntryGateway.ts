@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry, CmsErrorResponse, CmsModel } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
@@ -32,19 +33,15 @@ class UnpublishEntryGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, revisionId }: IUnpublishEntryParams) {
-        const response = await this.client.execute<UnpublishEntryResponse>({
-            query: createMutation(model, this.fields),
-            variables: { revision: revisionId }
+    async execute({ model, revisionId }: IUnpublishEntryParams): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UnpublishEntryResponse>({
+                query: createMutation(model, this.fields),
+                variables: { revision: revisionId }
+            });
+
+            return response.content;
         });
-
-        const { data, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not unpublish entry");
-        }
-
-        return data;
     }
 }
 

@@ -85,12 +85,16 @@ export const GenerateAiSummaryAction = observer(() => {
                     : { id_in: selectedItems.map(item => item.id) };
                 const where = { ...scope, values: { aiSummarizedRun_not: runId } };
 
-                await bulkAction.execute({
+                const result = await bulkAction.execute({
                     model,
                     action: "GenerateAiSummary",
                     where,
                     data: { ...(choice ?? {}), runId }
                 });
+                // The dialog shows a thrown error, so a task that didn't start stays visible.
+                if (result.isFail()) {
+                    throw result.error;
+                }
 
                 presenter.list.actions.selection.deselectAll();
 

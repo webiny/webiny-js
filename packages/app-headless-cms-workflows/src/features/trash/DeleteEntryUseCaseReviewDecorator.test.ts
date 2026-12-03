@@ -3,7 +3,8 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
@@ -18,7 +19,7 @@ import { DeleteEntryUseCaseReviewDecorator } from "./DeleteEntryUseCaseReviewDec
 const MODEL = { modelId: "article", singularApiName: "Article" } as CmsModel;
 
 function createRefusal(action: "trash" | "delete" = "trash") {
-    return new GraphQLOperationError({
+    return new GatewayError({
         message: "This content has a review in progress.",
         code: ReviewErrorCode.ActiveReviewOnTrash,
         data: {
@@ -40,13 +41,23 @@ function createRefusal(action: "trash" | "delete" = "trash") {
     });
 }
 
+/*
+ * Like `ConfirmationImpl`, a failed `execute` keeps the warning open with its error; the warning
+ * is then dismissed (`false`).
+ */
 function setup(decision: "confirm" | "dismiss" = "confirm") {
+    const dialogErrors: unknown[] = [];
     const confirm = vi.fn(
         async (_name: string, _params: unknown, execute?: (data: unknown) => Promise<unknown>) => {
             if (decision === "dismiss") {
                 return false;
             }
-            return execute ? execute(undefined) : undefined;
+            try {
+                return execute ? await execute(undefined) : undefined;
+            } catch (error) {
+                dialogErrors.push(error);
+                return false;
+            }
         }
     );
     const decoratee = { execute: vi.fn() };
@@ -65,17 +76,23 @@ function setup(decision: "confirm" | "dismiss" = "confirm") {
     container.registerInstance(DeleteEntryUseCase, decoratee);
     container.registerDecorator(DeleteEntryUseCaseReviewDecorator);
 
-    return { confirm, decoratee, useCases, useCase: container.resolve(DeleteEntryUseCase) };
+    return {
+        confirm,
+        dialogErrors,
+        decoratee,
+        useCases,
+        useCase: container.resolve(DeleteEntryUseCase)
+    };
 }
 
 describe("DeleteEntryUseCaseReviewDecorator", () => {
     it("passes through to the decoratee when the trash succeeds", async () => {
         const { confirm, decoratee, useCases, useCase } = setup();
-        decoratee.execute.mockResolvedValue(true);
+        decoratee.execute.mockResolvedValue(Result.ok());
 
         const result = await useCase.execute({ model: MODEL, id: "entry-1" });
 
-        expect(result).toBe(true);
+        expect(result.isOk()).toBe(true);
         expect(decoratee.execute).toHaveBeenCalledTimes(1);
         expect(decoratee.execute).toHaveBeenCalledWith({ model: MODEL, id: "entry-1" });
         expect(confirm).not.toHaveBeenCalled();
@@ -84,11 +101,13 @@ describe("DeleteEntryUseCaseReviewDecorator", () => {
 
     it("on the server refusal warns, cancels the whole entry once and repeats the trash", async () => {
         const { confirm, decoratee, useCases, useCase } = setup();
-        decoratee.execute.mockRejectedValueOnce(createRefusal("trash")).mockResolvedValueOnce(true);
+        decoratee.execute
+            .mockResolvedValueOnce(Result.fail(createRefusal("trash")))
+            .mockResolvedValueOnce(Result.ok());
 
         const result = await useCase.execute({ model: MODEL, id: "entry-1" });
 
-        expect(result).toBe(true);
+        expect(result.isOk()).toBe(true);
         expect(confirm).toHaveBeenCalledTimes(1);
         expect(useCases.cancelReviewsForDelete.execute).toHaveBeenCalledTimes(1);
         expect(useCases.cancelReviewsForDelete.execute).toHaveBeenCalledWith({
@@ -100,36 +119,39 @@ describe("DeleteEntryUseCaseReviewDecorator", () => {
         expect(decoratee.execute).toHaveBeenCalledTimes(2);
     });
 
-    it("resolves false when the warning is dismissed, with nothing cancelled or repeated", async () => {
+    it("fails with Cms/Entry/ActionCancelled when the warning is dismissed, with nothing cancelled or repeated", async () => {
         const { decoratee, useCases, useCase } = setup("dismiss");
-        decoratee.execute.mockRejectedValue(createRefusal());
+        decoratee.execute.mockResolvedValue(Result.fail(createRefusal()));
 
         const result = await useCase.execute({ model: MODEL, id: "entry-1" });
 
-        expect(result).toBe(false);
+        expect(result.isFail() && result.error.is("Cms/Entry/ActionCancelled")).toBe(true);
         expect(useCases.cancelReviewsForDelete.execute).not.toHaveBeenCalled();
         expect(decoratee.execute).toHaveBeenCalledTimes(1);
     });
 
-    it("rethrows any other error unchanged", async () => {
+    it("returns any other failure unchanged", async () => {
         const { confirm, decoratee, useCase } = setup();
-        const failure = new Error("Network down");
-        decoratee.execute.mockRejectedValue(failure);
+        const failure = new GatewayError({ message: "Network down" });
+        decoratee.execute.mockResolvedValue(Result.fail(failure));
 
-        const error = await useCase.execute({ model: MODEL, id: "entry-1" }).catch(e => e);
+        const result = await useCase.execute({ model: MODEL, id: "entry-1" });
 
-        expect(error).toBe(failure);
+        expect(result.isFail() && result.error).toBe(failure);
         expect(confirm).not.toHaveBeenCalled();
     });
 
-    it("propagates a second refusal after the repeat", async () => {
-        const { confirm, decoratee, useCase } = setup();
+    it("shows a second refusal in the open warning, and fails as cancelled once it is dismissed", async () => {
+        const { confirm, dialogErrors, decoratee, useCase } = setup();
         const second = createRefusal();
-        decoratee.execute.mockRejectedValueOnce(createRefusal()).mockRejectedValueOnce(second);
+        decoratee.execute
+            .mockResolvedValueOnce(Result.fail(createRefusal()))
+            .mockResolvedValueOnce(Result.fail(second));
 
-        const error = await useCase.execute({ model: MODEL, id: "entry-1" }).catch(e => e);
+        const result = await useCase.execute({ model: MODEL, id: "entry-1" });
 
-        expect(error).toBe(second);
+        expect(dialogErrors).toEqual([second]);
+        expect(result.isFail() && result.error.is("Cms/Entry/ActionCancelled")).toBe(true);
         expect(confirm).toHaveBeenCalledTimes(1);
     });
 });

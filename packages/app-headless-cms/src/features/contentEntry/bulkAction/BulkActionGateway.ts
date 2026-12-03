@@ -1,4 +1,5 @@
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse, CmsModel } from "~/types.js";
 import {
@@ -33,22 +34,24 @@ function createMutation(model: CmsModel) {
 class BulkActionGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute({ model, action, where, search, data }: IBulkActionParams) {
-        const mutation = createMutation(model);
+    async execute({
+        model,
+        action,
+        where,
+        search,
+        data
+    }: IBulkActionParams): GatewayAbstraction.Return {
+        const result = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<BulkActionResponse>({
+                query: createMutation(model),
+                variables: { action, where, search, data }
+            });
 
-        const response = await this.client.execute<BulkActionResponse>({
-            query: mutation,
-            variables: { action, where, search, data }
+            return response.content;
         });
 
-        const { data: result, error } = response.content;
-
         if (!result) {
-            throw new GraphQLOperationError({
-                message: error?.message || "Bulk action failed",
-                code: error?.code,
-                data: error?.data
-            });
+            throw new GatewayError({ message: "Bulk action failed." });
         }
 
         return result;

@@ -1,11 +1,12 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
+import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
+import { EntryAfterDeleteEvent } from "~/features/contentEntry/events/EntryAfterDeleteEvent.js";
 import {
     DeleteEntryRepository as RepositoryAbstraction,
     DeleteEntryGateway
 } from "./abstractions.js";
-import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
-import type { IDeleteEntryParams } from "./abstractions.js";
-import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
-import { EntryAfterDeleteEvent } from "~/features/contentEntry/events/EntryAfterDeleteEvent.js";
 
 class DeleteEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -14,8 +15,12 @@ class DeleteEntryRepositoryImpl implements RepositoryAbstraction.Interface {
         private eventPublisher: EventPublisher.Interface
     ) {}
 
-    async execute(params: IDeleteEntryParams) {
-        const result = await this.gateway.execute(params);
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
 
         const cache = this.cacheProvider.get(params.model.modelId);
         cache.removeItems(item => item.id === params.id || item.entryId === params.id);
@@ -25,7 +30,7 @@ class DeleteEntryRepositoryImpl implements RepositoryAbstraction.Interface {
             new EntryAfterDeleteEvent({ model: params.model, id: params.id, entryId })
         );
 
-        return result;
+        return Result.ok();
     }
 }
 

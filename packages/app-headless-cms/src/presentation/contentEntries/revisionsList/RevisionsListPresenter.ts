@@ -103,22 +103,18 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         this.loading = true;
         this.entryId = entryId;
 
-        try {
-            const revisions = await this.listRevisionsUseCase.execute({
-                model: this.model,
-                entryId
-            });
+        const result = await this.listRevisionsUseCase.execute({
+            model: this.model,
+            entryId
+        });
 
-            runInAction(() => {
-                this.revisions = revisions;
-            });
-        } catch {
-            // Silently fail — revisions are supplementary
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
-        }
+        runInAction(() => {
+            // A failure is silent: revisions are supplementary.
+            if (result.isOk()) {
+                this.revisions = result.value;
+            }
+            this.loading = false;
+        });
     }
 
     show(): void {
@@ -133,16 +129,18 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         this.loading = true;
 
         try {
-            const entry = await this.createRevisionFromUseCase.execute({
+            const result = await this.createRevisionFromUseCase.execute({
                 model: this.model,
                 revisionId
             });
 
+            if (result.isFail()) {
+                return null;
+            }
+
             await this.refreshRevisions(revisionId);
 
-            return entry;
-        } catch {
-            return null;
+            return result.value;
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -166,23 +164,29 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
 
         try {
             if (result?.revisionDescription) {
-                await this.updateRevisionDescriptionUseCase.execute({
+                const descriptionResult = await this.updateRevisionDescriptionUseCase.execute({
                     model: this.model,
                     id: revisionId,
                     revisionDescription: result.revisionDescription
                 });
+
+                if (descriptionResult.isFail()) {
+                    return false;
+                }
             }
 
-            await this.publishEntryUseCase.execute({
+            const publishResult = await this.publishEntryUseCase.execute({
                 model: this.model,
                 revisionId
             });
 
+            if (publishResult.isFail()) {
+                return false;
+            }
+
             await this.refreshRevisions(revisionId);
 
             return true;
-        } catch {
-            return false;
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -204,16 +208,18 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         });
 
         try {
-            await this.unpublishEntryUseCase.execute({
+            const result = await this.unpublishEntryUseCase.execute({
                 model: this.model,
                 revisionId
             });
 
+            if (result.isFail()) {
+                return { unpublished: false, error: result.error.message };
+            }
+
             await this.refreshRevisions(revisionId);
 
             return { unpublished: true, error: null };
-        } catch (error) {
-            return { unpublished: false, error: error.message };
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -236,17 +242,19 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         });
 
         try {
-            await this.updateRevisionDescriptionUseCase.execute({
+            const updateResult = await this.updateRevisionDescriptionUseCase.execute({
                 model: this.model,
                 id: revisionId,
                 revisionDescription: result.revisionDescription
             });
 
+            if (updateResult.isFail()) {
+                return false;
+            }
+
             await this.refreshRevisions(revisionId);
 
             return true;
-        } catch {
-            return false;
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -267,21 +275,19 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         });
 
         try {
-            const deleted = await this.deleteEntryRevisionUseCase.execute({
+            const result = await this.deleteEntryRevisionUseCase.execute({
                 model: this.model,
                 revisionId
             });
 
-            // False when a decorator's warning was dismissed: nothing was deleted.
-            if (deleted === false) {
+            // Also a failure when a decorator's warning was dismissed: nothing was deleted.
+            if (result.isFail()) {
                 return false;
             }
 
             await this.refreshRevisions(revisionId);
 
             return true;
-        } catch {
-            return false;
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -292,18 +298,19 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
     private async refreshRevisions(revisionId: string): Promise<void> {
         const entryId = this.entryId ?? revisionId.split("#")[0];
 
-        try {
-            const revisions = await this.listRevisionsUseCase.execute({
-                model: this.model,
-                entryId
-            });
+        const result = await this.listRevisionsUseCase.execute({
+            model: this.model,
+            entryId
+        });
 
-            runInAction(() => {
-                this.revisions = revisions;
-            });
-        } catch {
-            // Silently fail — revisions are supplementary.
+        // A failure is silent: revisions are supplementary.
+        if (result.isFail()) {
+            return;
         }
+
+        runInAction(() => {
+            this.revisions = result.value;
+        });
     }
 
     dispose(): void {

@@ -1,4 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
 import type { CmsReferenceEntry } from "../refTypes.js";
 
 // Gateway
@@ -22,6 +25,10 @@ export const GetContentEntriesGateway = createAbstraction<IGetContentEntriesGate
 
 export namespace GetContentEntriesGateway {
     export type Interface = IGetContentEntriesGateway;
+    export type Params = IGetContentEntriesGatewayParams;
+    // Thrown, never returned: the use case turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<IGetContentEntriesGatewayResult>;
 }
 
 // UseCase
@@ -35,8 +42,17 @@ export interface IGetContentEntriesUseCaseResult {
     published: CmsReferenceEntry[];
 }
 
+export interface IGetContentEntriesErrors {
+    notAuthorized: EntryNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = IGetContentEntriesErrors[keyof IGetContentEntriesErrors];
+
 export interface IGetContentEntriesUseCase {
-    execute(params: IGetContentEntriesUseCaseParams): Promise<IGetContentEntriesUseCaseResult>;
+    execute(
+        params: IGetContentEntriesUseCaseParams
+    ): Promise<Result<IGetContentEntriesUseCaseResult, UseCaseError>>;
 }
 
 export const GetContentEntriesUseCase = createAbstraction<IGetContentEntriesUseCase>(
@@ -45,4 +61,7 @@ export const GetContentEntriesUseCase = createAbstraction<IGetContentEntriesUseC
 
 export namespace GetContentEntriesUseCase {
     export type Interface = IGetContentEntriesUseCase;
+    export type Params = IGetContentEntriesUseCaseParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<IGetContentEntriesUseCaseResult, UseCaseError>>;
 }

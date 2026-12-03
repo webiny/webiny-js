@@ -3,8 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import type { Result } from "@webiny/app-admin/components/BulkActions/Worker.js";
+import { GatewayError, GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import type { Result as WorkerResult } from "@webiny/app-admin/components/BulkActions/Worker.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
@@ -37,7 +38,7 @@ function entry(entryId: string): CmsContentEntry {
 }
 
 function createRefusal(entryId: string) {
-    return new GraphQLOperationError({
+    return new GatewayError({
         message: "This content has a review in progress.",
         code: ReviewErrorCode.ActiveReviewOnTrash,
         data: {
@@ -157,10 +158,10 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
         const deleteEntry = {
             execute: vi.fn(async (params: DeleteParams) => {
                 if (blocked.has(params.id)) {
-                    throw createRefusal(params.id);
+                    return Result.fail(createRefusal(params.id));
                 }
                 deleted.push(params.id);
-                return true;
+                return Result.ok();
             })
         };
         const useCases = createTrashUseCaseFakes();
@@ -179,14 +180,14 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
 
         // Stands in for the base presenter: a per-item series that calls the decorated use case.
         const decoratee = {
-            vm: { processing: false, results: [] as Result[] },
+            vm: { processing: false, results: [] as WorkerResult[] },
             execute: vi.fn(async (items: CmsContentEntry[], _allSelected: boolean) => {
                 const useCase = container.resolve(DeleteEntryUseCase);
                 decoratee.vm.results = [];
                 for (const item of items) {
-                    // Like the base presenter: a false result is "not deleted", reported as failed.
+                    // Like the base presenter: a failed result is "not deleted", reported as failed.
                     const result = await useCase.execute({ model: MODEL, id: item.entryId });
-                    if (result === false) {
+                    if (result.isFail()) {
                         failed.push(item.entryId);
                         decoratee.vm.results.push({ title: item.entryId, status: "failure" });
                     } else {

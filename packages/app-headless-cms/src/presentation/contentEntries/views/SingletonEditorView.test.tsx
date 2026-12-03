@@ -15,6 +15,8 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import type { CmsModel } from "~/types.js";
@@ -328,15 +330,17 @@ const setup = (options: SetupOptions) => {
     const getEntryExecute: Mock = vi.fn(async ({ id }: { id: string }) => {
         const revision = revisions[id];
         if (!revision) {
-            throw new Error(NOT_FOUND);
+            return Result.fail(
+                new GatewayError({ code: "Cms/Entry/NotFound", message: NOT_FOUND })
+            );
         }
-        return revision;
+        return Result.ok(revision);
     });
     const updateExecute: Mock = vi.fn(async ({ revisionId }: { revisionId: string }) => {
-        return revisions[revisionId];
+        return Result.ok(revisions[revisionId]);
     });
     const createRevisionFromExecute: Mock = vi.fn(async () => {
-        return createRevision("settings#0002", false, "draft");
+        return Result.ok(createRevision("settings#0002", false, "draft"));
     });
     const revisionsInit: Mock = vi.fn(async () => undefined);
     const revisionsDispose: Mock = vi.fn();

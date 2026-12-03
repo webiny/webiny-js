@@ -2,6 +2,7 @@ import { makeAutoObservable, computed, runInAction } from "mobx";
 import { GetModelUseCase } from "~/features/model/getModel/abstractions.js";
 import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
 import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
+import type { CmsModel } from "~/types.js";
 import {
     LivePreviewPresenter as Abstraction,
     type ILivePreviewPresenter,
@@ -60,17 +61,30 @@ class LivePreviewPresenterImpl implements ILivePreviewPresenter {
     }
 
     private async loadRef(ref: CmsReferenceValue): Promise<void> {
+        let model: CmsModel;
         try {
-            const model = await this.getModelUseCase.execute({ modelId: ref.modelId });
-            const entry = await this.getEntryUseCase.execute({ model, id: ref.id });
-            runInAction(() => {
-                this.refValues = { ...this.refValues, [ref.id]: entry.values ?? {} };
-            });
+            model = await this.getModelUseCase.execute({ modelId: ref.modelId });
         } catch {
-            runInAction(() => {
-                this.refValues = { ...this.refValues, [ref.id]: null };
-            });
+            this.markRefFailed(ref);
+            return;
         }
+
+        const result = await this.getEntryUseCase.execute({ model, id: ref.id });
+        if (result.isFail()) {
+            this.markRefFailed(ref);
+            return;
+        }
+
+        const entry = result.value;
+        runInAction(() => {
+            this.refValues = { ...this.refValues, [ref.id]: entry.values ?? {} };
+        });
+    }
+
+    private markRefFailed(ref: CmsReferenceValue): void {
+        runInAction(() => {
+            this.refValues = { ...this.refValues, [ref.id]: null };
+        });
     }
 }
 
