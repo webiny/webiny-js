@@ -3,6 +3,7 @@ import { NavigationMenuPermissionsFeature } from "./features/NavigationMenuPermi
 import { NodeTypeRegistryFeature } from "./features/NodeTypeRegistry/feature.js";
 import { SettingsFieldRegistryFeature } from "./features/SettingsFieldRegistry/feature.js";
 import { SettingsCascadeFeature } from "./features/SettingsCascade/feature.js";
+import { MenuBuilderFeature } from "./features/MenuBuilder/feature.js";
 import { SettingsValidatorFeature } from "./features/SettingsValidator/feature.js";
 import { MenuSettingsValidatorFeature } from "./features/MenuSettingsValidator/feature.js";
 import { NodeFieldsFeature } from "./features/NodeFields/feature.js";
@@ -67,6 +68,7 @@ export const NavigationMenusFeature = createFeature({
         SettingsValidatorFeature.register(container);
         MenuSettingsValidatorFeature.register(container);
         SettingsCascadeFeature.register(container);
+        MenuBuilderFeature.register(container);
         NodeFieldsFeature.register(container);
         MenuTreeValidatorFeature.register(container);
         MenuGroupsFeature.register(container);
