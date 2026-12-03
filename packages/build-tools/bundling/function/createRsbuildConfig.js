@@ -129,6 +129,13 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
                     new rspack.IgnorePlugin({
                         resourceRegExp: /^bufferutil$/,
                         contextRegExp: /[\\/]ws[\\/]/
+                    }),
+                    // Leave out `@redis/client`'s optional `@node-rs/xxhash`. Only its `digest()`
+                    // helper imports it, inside a try/catch, and nothing calls that. The package isn't
+                    // installed, so without this every api build prints "Can't resolve".
+                    new rspack.IgnorePlugin({
+                        resourceRegExp: /^@node-rs\/xxhash$/,
+                        contextRegExp: /[\\/]@redis[\\/]client[\\/]/
                     })
                 ]
             }
