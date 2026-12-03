@@ -1,0 +1,332 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
+import {
+    TestLinkNodeType,
+    TestListNodeType,
+    TestExtraNodeType,
+    buildNodeTypeCalls,
+    resetBuildNodeTypeCalls
+} from "~tests/helpers/buildNodeTypes.js";
+import type { TestListItem } from "~tests/helpers/buildNodeTypes.js";
+import { MenuBuilder } from "~/api/features/MenuBuilder/abstractions.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
+
+const identity = { id: "id-12345678", displayName: "John Doe", type: "admin" };
+
+const settings: NavigationSettings = {
+    global: { baseUrl: "https://a.com" },
+    languages: {}
+};
+
+const menuOf = (tree: NavigationMenuNode[]): NavigationMenu => ({
+    id: "menu-1#0001",
+    menuId: "menu-1",
+    version: 1,
+    status: "published",
+    locked: true,
+    title: "Main",
+    tree,
+    settings: {},
+    systemStamp: null,
+    savedOn: "2026-12-03T00:00:00.000Z",
+    createdOn: "2026-12-03T00:00:00.000Z",
+    savedBy: identity,
+    createdBy: identity
+});
+
+const node = (
+    id: string,
+    type: string,
+    data: Record<string, unknown>,
+    children: NavigationMenuNode[] = [],
+    extra: Partial<NavigationMenuNode> = {}
+): NavigationMenuNode => ({ id, type, data, extensions: {}, children, ...extra });
+
+const link = (id: string, url: string, children: NavigationMenuNode[] = []) =>
+    node(id, "testLink", { url, ref: id }, children, { title: id });
+
+const group = (id: string, children: NavigationMenuNode[] = []) =>
+    node(id, "group", {}, children, { title: id });
+
+const item = (key: string, url: string, watchIds: string[] = []): TestListItem => ({
+    key,
+    title: key,
+    url,
+    watchIds
+});
+
+const getBuilder = async () => {
+    const { container } = await useHandler({
+        register: c => {
+            c.register(TestTemplateSettingsField);
+            c.register(TestLinkNodeType);
+            c.register(TestListNodeType);
+            c.register(TestExtraNodeType);
+        }
+    }).handle();
+    return container.resolve(MenuBuilder) as MenuBuilder.Interface;
+};
+
+const build = async (tree: NavigationMenuNode[]) => {
+    const builder = await getBuilder();
+    return builder.execute({ menu: menuOf(tree), settings });
+};
+
+describe("MenuBuilder", () => {
+    beforeEach(() => {
+        resetBuildNodeTypeCalls();
+    });
+
+    it("builds a live link with base URL and path", async () => {
+        const result = await build([link("link-1", "/a")]);
+        expect(result.nodes).toHaveLength(1);
+        expect(result.nodes[0]).toMatchObject({
+            id: "link-1",
+            type: "testLink",
+            title: "link-1",
+            url: "https://a.com/a",
+            path: "/a",
+            generated: false,
+            extensions: {},
+            children: []
+        });
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("uses the resolution's title when the node has none, else an empty title", async () => {
+        const result = await build([
+            node("link-1", "testLink", { url: "/a", title: "Resolved" }, [], { title: "  " }),
+            node("link-2", "testLink", { url: "/b" })
+        ]);
+        expect(result.nodes.map(n => n.title)).toEqual(["Resolved", ""]);
+    });
+
+    it("removes a hidden node with its children", async () => {
+        const result = await build([
+            link("link-1", "/a"),
+            node("link-2", "testLink", { url: "/b" }, [link("link-3", "/c")], { hidden: true })
+        ]);
+        expect(result.nodes.map(n => n.id)).toEqual(["link-1"]);
+        expect(result.nodeIssues).toEqual({});
+        expect(buildNodeTypeCalls.resolve.testLink).toEqual([["link-1"]]);
+    });
+
+    it("removes an excludedFromSync node with its children", async () => {
+        const result = await build([
+            node("link-2", "testLink", { url: "/b" }, [link("link-3", "/c")], {
+                excludedFromSync: true
+            })
+        ]);
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("removes a not-live node with its subtree and reports notLive", async () => {
+        const result = await build([
+            node("link-1", "testLink", { url: "/a", live: false }, [link("link-2", "/b")])
+        ]);
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({ "link-1": [{ code: "notLive" }] });
+    });
+
+    it("removes an unknown type node with its subtree and reports unknownType", async () => {
+        const result = await build([node("odd-1", "missingType", {}, [link("link-2", "/b")])]);
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({ "odd-1": [{ code: "unknownType" }] });
+        expect(buildNodeTypeCalls.resolve.testLink).toBeUndefined();
+    });
+
+    it("removes a link whose URL cannot be built and reports urlNotBuilt", async () => {
+        const result = await build([link("link-1", "javascript:x")]);
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({ "link-1": [{ code: "urlNotBuilt" }] });
+    });
+
+    it("keeps a link without URL as a label when it has live children", async () => {
+        const result = await build([link("link-1", "javascript:x", [link("link-2", "/b")])]);
+        expect(result.nodes).toHaveLength(1);
+        expect(result.nodes[0]).toMatchObject({ id: "link-1", url: null, path: null });
+        expect(result.nodes[0].children.map(n => n.id)).toEqual(["link-2"]);
+        expect(result.nodeIssues).toEqual({ "link-1": [{ code: "urlNotBuilt" }] });
+    });
+
+    it("keeps a group with a live link without an issue", async () => {
+        const result = await build([group("group-1", [link("link-1", "/a")])]);
+        expect(result.nodes[0]).toMatchObject({
+            id: "group-1",
+            type: "group",
+            url: null,
+            path: null
+        });
+        expect(result.nodes[0].children.map(n => n.id)).toEqual(["link-1"]);
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("removes a group with only a hidden child", async () => {
+        const result = await build([
+            group("group-1", [
+                node("link-1", "testLink", { url: "/a" }, [], { hidden: true })
+            ])
+        ]);
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("removes a group whose only child is an empty group", async () => {
+        const result = await build([
+            group("group-1", [
+                group("group-2", [node("link-1", "testLink", { url: "/a" }, [], { hidden: true })])
+            ])
+        ]);
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("puts generated nodes under a list node in children placement", async () => {
+        const result = await build([
+            node(
+                "list-1",
+                "testList",
+                { items: [item("x", "/x"), item("y", "/y")] },
+                [],
+                { title: "List", openIn: "blank", expandPlacement: "children" }
+            )
+        ]);
+        expect(result.nodes).toHaveLength(1);
+        const list = result.nodes[0];
+        expect(list).toMatchObject({
+            id: "list-1",
+            type: "testList",
+            title: "List",
+            url: null,
+            path: null,
+            generated: false
+        });
+        expect(list.children).toEqual([
+            {
+                id: "list-1:x",
+                type: "testLink",
+                title: "x",
+                url: "https://a.com/x",
+                path: "/x",
+                openIn: "blank",
+                generated: true,
+                extensions: {},
+                children: []
+            },
+            {
+                id: "list-1:y",
+                type: "testLink",
+                title: "y",
+                url: "https://a.com/y",
+                path: "/y",
+                openIn: "blank",
+                generated: true,
+                extensions: {},
+                children: []
+            }
+        ]);
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("puts generated nodes in place of an inline list node", async () => {
+        const result = await build([
+            link("link-1", "/a"),
+            node("list-1", "testList", { items: [item("x", "/x"), item("y", "/y")] }, [], {
+                title: "List",
+                expandPlacement: "inline"
+            }),
+            link("link-2", "/b")
+        ]);
+        expect(result.nodes.map(n => n.id)).toEqual(["link-1", "list-1:x", "list-1:y", "link-2"]);
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("leaves out a generated node with a bad URL and counts it", async () => {
+        const result = await build([
+            node(
+                "list-1",
+                "testList",
+                { items: [item("x", "/x"), item("bad", "javascript:x")] },
+                [],
+                { title: "List", expandPlacement: "children" }
+            )
+        ]);
+        expect(result.nodes[0].children.map(n => n.id)).toEqual(["list-1:x"]);
+        expect(result.nodeIssues).toEqual({
+            "list-1": [{ code: "generatedUrlNotBuilt", count: 1 }]
+        });
+    });
+
+    it("removes a list node in children placement with zero items without an issue", async () => {
+        const result = await build([
+            node("list-1", "testList", { items: [] }, [], {
+                title: "List",
+                expandPlacement: "children"
+            })
+        ]);
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("reports a query error as queryInvalid and generates nothing", async () => {
+        const result = await build([
+            node(
+                "list-1",
+                "testList",
+                {
+                    items: [item("x", "/x")],
+                    error: { code: "fieldRemoved", field: "region", message: "Field removed." }
+                },
+                [],
+                { title: "List", expandPlacement: "children" }
+            )
+        ]);
+        expect(result.nodes).toEqual([]);
+        expect(result.nodeIssues).toEqual({
+            "list-1": [{ code: "queryInvalid", reason: "fieldRemoved", field: "region" }]
+        });
+    });
+
+    it("calls resolve once per type with all its nodes and expand once", async () => {
+        await build([
+            link("link-1", "/a", [link("link-2", "/b")]),
+            node("list-1", "testList", { items: [] }, [], { title: "L1" }),
+            group("group-1", [
+                link("link-3", "/c"),
+                node("list-2", "testList", { items: [] }, [], { title: "L2" })
+            ])
+        ]);
+        expect(buildNodeTypeCalls.resolve.testLink).toEqual([["link-1", "link-2", "link-3"]]);
+        expect(buildNodeTypeCalls.resolve.testList).toEqual([["list-1", "list-2"]]);
+        expect(buildNodeTypeCalls.expand.testList).toEqual([["list-1", "list-2"]]);
+    });
+
+    it("applies a node override to that node's URL only", async () => {
+        const result = await build([
+            node("link-1", "testLink", { url: "/a" }, [], { overrides: { prefix: "/en" } }),
+            link("link-2", "/b")
+        ]);
+        expect(result.nodes.map(n => n.url)).toEqual(["https://a.com/en/a", "https://a.com/b"]);
+    });
+
+    it("returns the union of the generated nodes' watch ids", async () => {
+        const result = await build([
+            node(
+                "list-1",
+                "testList",
+                { items: [item("x", "/x", ["w1", "w2"]), item("y", "/y", ["w2", "w3"])] },
+                [],
+                { title: "L1" }
+            ),
+            node("list-2", "testList", { items: [item("z", "/z", ["w4"])] }, [], {
+                title: "L2",
+                expandPlacement: "inline"
+            })
+        ]);
+        expect([...result.generatedWatchIds].sort()).toEqual(["w1", "w2", "w3", "w4"]);
+    });
+});
