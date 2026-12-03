@@ -376,4 +376,19 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
             expect(flags.toDto().oauth).toBe(false);
         });
     });
+
+    /*
+     * Navigation menus are opt-in: off unless the project sets `navigationMenus: true`, with or
+     * without a license.
+     */
+    describe("navigationMenus", () => {
+        it("is on only when the config turns it on, with or without a license", () => {
+            for (const present of [true, false]) {
+                expect(flagsFor({}, { present }).toDto().navigationMenus).toBe(false);
+                const flags = flagsFor({ navigationMenus: true }, { present });
+                expect(flags.isEnabled("navigationMenus")).toBe(true);
+                expect(flags.toDto().navigationMenus).toBe(true);
+            }
+        });
+    });
 });

@@ -56,13 +56,8 @@ function CanUseOAuth({ children }: { children: React.ReactNode }) {
     return flags.isExplicitlyDisabled("oauth") ? null : <>{children}</>;
 }
 
-/**
- * Navigation menus are on unless the project sets `navigationMenus: false`, so this can't go through
- * `CanUse`: `isEnabled` reads an unset flag as off.
- */
 function CanUseNavigationMenus({ children }: { children: React.ReactNode }) {
-    const flags = useProjectFeatureFlags();
-    return flags.isExplicitlyDisabled("navigationMenus") ? null : <>{children}</>;
+    return <CanUse name="navigationMenus">{children}</CanUse>;
 }
 
 export const FeatureFlag = {
