@@ -324,7 +324,8 @@ describe("Navigation menus GraphQL", () => {
             type: expect.any(String),
             label: expect.any(String),
             languageAware: expect.any(Boolean),
-            expands: expect.any(Boolean)
+            expands: expect.any(Boolean),
+            overridableSettings: expect.any(Array)
         });
     });
 

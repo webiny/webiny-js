@@ -37,6 +37,15 @@ const TOKEN_FIELDS = /* GraphQL */ `
     publishedRevisionId
 `;
 
+export const WARNING_FIELDS = /* GraphQL */ `
+    level
+    language
+    nodeId
+    key
+    code
+    message
+`;
+
 export const CREATE_MENU = /* GraphQL */ `
     mutation CreateMenu($input: NavigationMenuCreateInput!) {
         navigationMenus {
@@ -161,6 +170,10 @@ export const LIST_NODE_TYPES = /* GraphQL */ `
                     label
                     languageAware
                     expands
+                    overridableSettings {
+                        overrideKey
+                        settingKey
+                    }
                 }
                 ${ERROR_FIELDS}
             }
@@ -192,6 +205,9 @@ export const UPDATE_MENU = /* GraphQL */ `
                     }
                     token {
                         ${TOKEN_FIELDS}
+                    }
+                    warnings {
+                        ${WARNING_FIELDS}
                     }
                 }
                 ${ERROR_FIELDS}
@@ -284,6 +300,80 @@ export const CHANGE_MENU_SLUG = /* GraphQL */ `
                     groupId
                     rootMenuId
                     slug
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const GET_SETTINGS = /* GraphQL */ `
+    query GetSettings {
+        navigationMenus {
+            getSettings {
+                data {
+                    settings {
+                        global
+                        languages
+                    }
+                    hash
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const UPDATE_SETTINGS = /* GraphQL */ `
+    mutation UpdateSettings($input: NavigationSettingsUpdateInput!) {
+        navigationMenus {
+            updateSettings(input: $input) {
+                data {
+                    settings {
+                        global
+                        languages
+                    }
+                    hash
+                    warnings {
+                        ${WARNING_FIELDS}
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const LIST_SETTINGS_FIELDS = /* GraphQL */ `
+    query ListSettingsFields {
+        navigationMenus {
+            listSettingsFields {
+                data {
+                    key
+                    label
+                    group
+                    description
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const GET_MENU_EFFECTIVE_SETTINGS = /* GraphQL */ `
+    query GetMenuEffectiveSettings($menuId: ID!, $revision: String) {
+        navigationMenus {
+            getMenuEffectiveSettings(menuId: $menuId, revision: $revision) {
+                data {
+                    values {
+                        key
+                        value
+                        source
+                    }
+                    levels {
+                        level
+                        values
+                    }
                 }
                 ${ERROR_FIELDS}
             }
