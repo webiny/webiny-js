@@ -18,12 +18,14 @@ export const useDeleteDialog = (): UseDeleteDialogResponse => {
     const { showSnackbar } = useSnackbar();
 
     const onAccept = useCallback(async (folder: FolderDto) => {
-        try {
-            await deleteFolder(folder.id);
-            showSnackbar(`The folder "${folder.title}" was deleted successfully.`);
-        } catch (error) {
-            showSnackbar(error.message);
+        const result = await deleteFolder(folder.id);
+
+        if (result.isFail()) {
+            showSnackbar(result.error.message);
+            return;
         }
+
+        showSnackbar(`The folder "${folder.title}" was deleted successfully.`);
     }, []);
 
     const showDialog = ({ folder }: ShowDialogParams) => {

@@ -1,8 +1,9 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { FolderModelProvider } from "~/features/folders/abstractions.js";
-import {
-    GetFolderExtensionsFieldsUseCase as UseCaseAbstraction,
-    FolderExtensionsFieldFilter
-} from "./abstractions.js";
+import { GetFolderExtensionsFieldsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { FolderExtensionsFieldFilter } from "./abstractions.js";
 
 class GetFolderExtensionsFieldsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -10,8 +11,15 @@ class GetFolderExtensionsFieldsUseCaseImpl implements UseCaseAbstraction.Interfa
         private filters: FolderExtensionsFieldFilter.Interface[]
     ) {}
 
-    async execute() {
-        const model = await this.modelProvider.getModel();
+    async execute(): UseCaseAbstraction.Return {
+        let model: CmsModel;
+        try {
+            model = await this.modelProvider.getModel();
+        } catch (error) {
+            const gatewayError = GatewayError.from(error);
+            return Result.fail(gatewayError);
+        }
+
         const extensionsField = model.fields.find(f => f.fieldId === "extensions");
         const allFields = extensionsField?.settings?.fields || [];
 
@@ -28,7 +36,7 @@ class GetFolderExtensionsFieldsUseCaseImpl implements UseCaseAbstraction.Interfa
         // Return fields in original order that match any filter
         const fields = fieldsWithTags.filter(field => matchingFieldIds.has(field.fieldId));
 
-        return fields;
+        return Result.ok(fields);
     }
 }
 

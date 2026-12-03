@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import { ListFoldersByParentIdsRepository as RepositoryAbstraction } from "../abstractions.js";
 import { LoadedFoldersCache } from "~/features/folders/abstractions.js";
 
@@ -9,11 +10,13 @@ class ListFoldersByParentIdsRepositoryWithLoadedCacheImpl
         private decoratee: RepositoryAbstraction.Interface
     ) {}
 
-    async execute(parentIds: string[]) {
+    async execute(parentIds: string[]): RepositoryAbstraction.Return {
         if (this.loadedCache.count() === 0) {
-            await this.decoratee.execute(parentIds);
-            this.loadedCache.addItems(parentIds);
-            return;
+            const result = await this.decoratee.execute(parentIds);
+            if (result.isOk()) {
+                this.loadedCache.addItems(parentIds);
+            }
+            return result;
         }
 
         // Find folder IDs that are not in the cache
@@ -23,12 +26,14 @@ class ListFoldersByParentIdsRepositoryWithLoadedCacheImpl
 
         if (missingParentIds.length === 0) {
             // Nothing new to load.
-            return;
+            return Result.ok();
         }
 
-        this.loadedCache.addItems(missingParentIds);
-
-        await this.decoratee.execute(missingParentIds);
+        const result = await this.decoratee.execute(missingParentIds);
+        if (result.isOk()) {
+            this.loadedCache.addItems(missingParentIds);
+        }
+        return result;
     }
 }
 

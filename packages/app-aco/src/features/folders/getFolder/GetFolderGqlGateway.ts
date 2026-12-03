@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { FolderModelProvider } from "~/features/folders/abstractions.js";
 import { GetFolderGateway as GatewayAbstraction } from "./abstractions.js";
@@ -43,25 +44,17 @@ class GetFolderGqlGatewayImpl implements GatewayAbstraction.Interface {
         private folderModelProvider: FolderModelProvider.Interface
     ) {}
 
-    async execute(id: string) {
-        const fields = await this.folderModelProvider.getGraphQLSelection();
+    async execute(id: string): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const fields = await this.folderModelProvider.getGraphQLSelection();
 
-        const response = await this.client.execute<GetFolderResponse, GetFolderQueryVariables>({
-            query: GET_FOLDER(fields),
-            variables: { id }
+            const response = await this.client.execute<GetFolderResponse, GetFolderQueryVariables>({
+                query: GET_FOLDER(fields),
+                variables: { id }
+            });
+
+            return response.aco.getFolder;
         });
-
-        if (!response) {
-            throw new Error("Network error while fetch folder.");
-        }
-
-        const { data, error } = response.aco.getFolder;
-
-        if (!data) {
-            throw new Error(error?.message || `Could not fetch folder with id: ${id}`);
-        }
-
-        return data;
     }
 }
 

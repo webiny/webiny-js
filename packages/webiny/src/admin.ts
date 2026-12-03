@@ -5,7 +5,13 @@ export {
 } from "@webiny/app/features/apiStreamClient/index.js";
 export { ApiRequestHeaders } from "@webiny/app/features/apiRequestHeaders/index.js";
 export { useFeature } from "@webiny/app/shared/di/useFeature.js";
-export { NetworkErrorEventHandler } from "@webiny/app/errors/index.js";
+export { NetworkErrorEventHandler, GatewayError } from "@webiny/app/errors/index.js";
+export type { GatewayErrorData, GatewayErrorInput } from "@webiny/app/errors/index.js";
+export { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+export type {
+    GraphQLResponseEnvelope,
+    GraphQLResponseEnvelopeError
+} from "@webiny/app/features/graphqlClient/index.js";
 export { createProviderPlugin } from "@webiny/app/core/createProviderPlugin.js";
 export { createProvider } from "@webiny/app/core/createProvider.js";
 export { Provider } from "@webiny/app/core/Provider.js";
@@ -13,7 +19,6 @@ export { Plugin } from "@webiny/app/core/Plugin.js";
 export { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.js";
 export { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 export { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
-export { Result } from "@webiny/sdk";
 export { DevToolsSection } from "@webiny/app-admin/components/index.js";
 export { createReactiveComponent } from "@webiny/app-admin";
 export { RegisterFeature } from "@webiny/app-admin/components/RegisterFeature.js";
@@ -55,7 +60,13 @@ export type {
     IListPresenterConfig,
     IListViewModel
 } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
-export { createFeature, createAbstraction, BaseError } from "@webiny/feature/admin/index.js";
+export {
+    createFeature,
+    createAbstraction,
+    BaseError,
+    Result,
+    ResultAsync
+} from "@webiny/feature/admin/index.js";
 export { usePreviewDomain } from "@webiny/frontend-settings/admin/usePreviewDomain.js";
 export { PreviewDomainMenu } from "@webiny/frontend-settings/admin/presentation/PreviewDomainMenu.js";
 export { FrontendPermissions } from "@webiny/frontend-settings/admin/features/permissions/abstractions.js";

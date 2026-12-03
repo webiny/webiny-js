@@ -66,22 +66,26 @@ export const List = ({
         setOpenFolderIds(updatedOpenIds);
 
         const fetchableIds = folderIds.filter(id => id !== ROOT_FOLDER && id !== "0");
-        await listFoldersByParentIds(fetchableIds);
+        const result = await listFoldersByParentIds(fetchableIds);
+        if (result.isFail()) {
+            showSnackbar(result.error.message);
+        }
     };
 
     const handleDrop: TreeProps["onDrop"] = async (_, { dragSourceId, dropTargetId }) => {
-        try {
-            const item = folders.find(folder => folder.id === dragSourceId);
-            if (!item) {
-                throw new Error("Folder not found!");
-            }
+        const item = folders.find(folder => folder.id === dragSourceId);
+        if (!item) {
+            showSnackbar("Folder not found!");
+            return;
+        }
 
-            await updateFolder({
-                ...item,
-                parentId: dropTargetId !== ROOT_FOLDER ? (dropTargetId as string) : null
-            });
-        } catch (error) {
-            showSnackbar(error.message);
+        const result = await updateFolder({
+            ...item,
+            parentId: dropTargetId !== ROOT_FOLDER ? (dropTargetId as string) : null
+        });
+
+        if (result.isFail()) {
+            showSnackbar(result.error.message);
         }
     };
 

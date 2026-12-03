@@ -14,6 +14,8 @@ description: >
 
 Admin extensions are React components that register headless features (business logic with no UI) and presentation features (MobX presenters, React hooks, components). Headless features live in `admin/features/` and follow **UseCase → Repository → Gateway** layering. Presentation features live in `admin/presentation/` and add a **Presenter** (MobX view model) layer on top. Both use `createFeature` and `createAbstraction` from `webiny/admin`.
 
+**Use cases and repositories return `Result`, exactly like the API side.** `execute` returns `Promise<Result<T, E>>`, and `E` is a union of errors that extend `BaseError` with a `code`. The gateway is the bottom layer: it **throws `GatewayError`**, and the repository turns that into a failed `Result`. Nobody above the repository uses `try/catch`; they check `result.isFail()`.
+
 **All features — both headless and presentation — MUST provide a `resolve` function** in `createFeature`. This is how the `useFeature` hook accesses resolved instances from the DI container. Without `resolve`, the feature cannot be consumed from React.
 
 ## Working Context
@@ -90,22 +92,49 @@ Headless features contain business logic with no UI — use cases, repositories,
 
 ### Abstractions
 
+Each use case and repository declares an **errors interface** (`IXxxErrors`), its `Error` union is `IXxxErrors[keyof IXxxErrors]`, and `execute` returns `Result`. The use case's errors interface is a superset of its repository's. Every errors interface includes `gateway: GatewayError`, because the API can answer with any code. The gateway returns plain values and throws `GatewayError`.
+
 ```ts
 // src/admin/features/EnableThing/abstractions.ts
 import { createAbstraction } from "webiny/admin";
+import type { Result, GatewayError } from "webiny/admin";
+import type { Thing } from "~/admin/domain/Thing.js";
+import type { ThingNotFoundError, ThingValidationError } from "~/admin/domain/errors.js";
+
+// Use case
+
+export interface IEnableThingErrors {
+  notFound: ThingNotFoundError;
+  validation: ThingValidationError;
+  gateway: GatewayError;
+}
+
+type UseCaseError = IEnableThingErrors[keyof IEnableThingErrors];
 
 export interface IEnableThingUseCase {
-  execute(id: string): Promise<void>;
+  execute(id: string): Promise<Result<Thing, UseCaseError>>;
 }
 
 export const EnableThingUseCase = createAbstraction<IEnableThingUseCase>("EnableThingUseCase");
 
 export namespace EnableThingUseCase {
   export type Interface = IEnableThingUseCase;
+  export type Error = UseCaseError;
+  export type Return = Promise<Result<Thing, UseCaseError>>;
 }
 
+// Repository
+
+export interface IEnableThingRepositoryErrors {
+  notFound: ThingNotFoundError;
+  validation: ThingValidationError;
+  gateway: GatewayError;
+}
+
+type RepositoryError = IEnableThingRepositoryErrors[keyof IEnableThingRepositoryErrors];
+
 export interface IEnableThingRepository {
-  execute(id: string): Promise<void>;
+  execute(id: string): Promise<Result<Thing, RepositoryError>>;
 }
 
 export const EnableThingRepository =
@@ -113,18 +142,142 @@ export const EnableThingRepository =
 
 export namespace EnableThingRepository {
   export type Interface = IEnableThingRepository;
+  export type Error = RepositoryError;
+  export type Return = Promise<Result<Thing, RepositoryError>>;
 }
 
+// Gateway
+
 export interface IEnableThingGateway {
-  enableThing(id: string): Promise<boolean>;
+  // `null` when the API answers with no record and no error.
+  execute(id: string): Promise<ThingDto | null>;
 }
 
 export const EnableThingGateway = createAbstraction<IEnableThingGateway>("EnableThingGateway");
 
 export namespace EnableThingGateway {
   export type Interface = IEnableThingGateway;
+  // Thrown, never returned: the repository turns it into a failed `Result`.
+  export type Error = GatewayError;
+  export type Return = Promise<ThingDto | null>;
 }
 ```
+
+**Synchronous getters stay plain values.** A repository method that only reads MobX state that is already in memory (`getConfig(): Config | undefined`, `getItems()`) cannot fail and is read while rendering, so it returns the value. Here `undefined` means "not loaded yet". Every async (I/O) method returns `Result`.
+
+### Errors
+
+Declare one class per error in the feature's domain, extending `BaseError`, **with the same `code` (and `data` shape) the API uses**. API codes are namespaced by domain (`Aco/Folder/NotFound`), so the admin reuses them instead of inventing its own.
+
+```ts
+// src/admin/domain/errors.ts
+import { BaseError } from "webiny/admin";
+
+export class ThingNotFoundError extends BaseError<{ thing: { id: string } }> {
+  override readonly code = "MyExt/Thing/NotFound" as const;
+
+  constructor(id: string) {
+    super({ message: "Thing not found!", data: { thing: { id } } });
+  }
+}
+
+export class ThingValidationError extends BaseError {
+  override readonly code = "MyExt/Thing/ValidationError" as const;
+
+  constructor(message: string) {
+    super({ message });
+  }
+}
+```
+
+- **An error the API returns arrives as a `GatewayError`** carrying the API's `code`, `message` and `data`, unchanged. The class describes its type and gives autocomplete; the code is what identifies it.
+- **An error the admin raises itself** (a client-side check, a record the API didn't return) is a real instance of the class. When it means the same thing as an API error, it _is_ that class.
+- **Read an error with `error.is(code)`, never `instanceof`.** `is` autocompletes every code in the union, accepts any other string, and narrows `data`. At runtime it only compares `error.code`, so it matches both an API error and one the admin raised.
+
+```ts
+const result = await enableThing.execute(id);
+
+if (result.isFail()) {
+  const error = result.error; // ThingNotFoundError | ThingValidationError | GatewayError
+
+  if (error.is("MyExt/Thing/NotFound")) {
+    // Narrowed to ThingNotFoundError: `data` is typed.
+    showSnackbar(`Thing ${error.data.thing.id} no longer exists.`);
+  } else if (error.is("SOME_PLUGIN_CODE")) {
+    // A code nobody declared: accepted, narrowed to GatewayError with that code, `data` untyped.
+    console.log(error.data);
+  } else {
+    showSnackbar(error.message);
+  }
+  return;
+}
+
+const thing = result.value;
+```
+
+`error.code === "MyExt/Thing/NotFound"` also compiles and autocompletes, and is fine when you only need `code` or `message`. It can't narrow `data`, because `GatewayError` (any code) is always in the union.
+
+**A missing record is a failure, never a value.** There is no `Result.ok(null)`: a lookup that finds nothing fails with the domain's NotFound error.
+
+### Use Case and Repository Implementation
+
+```ts
+// src/admin/features/EnableThing/EnableThingUseCase.ts
+import { EnableThingUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { EnableThingRepository } from "./abstractions.js";
+
+class EnableThingUseCaseImpl implements UseCaseAbstraction.Interface {
+  constructor(private repository: EnableThingRepository.Interface) {}
+
+  async execute(id: string): UseCaseAbstraction.Return {
+    const result = await this.repository.execute(id);
+    if (result.isFail()) {
+      return result;
+    }
+
+    // ... more steps, each returning `Result.fail(...)` on failure
+    return result;
+  }
+}
+
+export const EnableThingUseCase = UseCaseAbstraction.createImplementation({
+  implementation: EnableThingUseCaseImpl,
+  dependencies: [EnableThingRepository]
+});
+```
+
+The repository is where the gateway's error becomes a failed `Result`. It returns the `GatewayError` **unchanged** (it never renames a code or drops `data`), turns "no record" into the NotFound error, and updates its cache only on success:
+
+```ts
+// src/admin/features/EnableThing/EnableThingRepository.ts
+import { Result, GatewayError } from "webiny/admin";
+import { ThingNotFoundError } from "~/admin/domain/errors.js";
+import { EnableThingRepository as RepositoryAbstraction } from "./abstractions.js";
+import { EnableThingGateway } from "./abstractions.js";
+
+class EnableThingRepositoryImpl implements RepositoryAbstraction.Interface {
+  constructor(private gateway: EnableThingGateway.Interface) {}
+
+  async execute(id: string): RepositoryAbstraction.Return {
+    let dto: ThingDto | null;
+    try {
+      dto = await this.gateway.execute(id);
+    } catch (error) {
+      // `from` returns a GatewayError as it is, and wraps anything else a gateway threw.
+      const gatewayError = GatewayError.from(error);
+      return Result.fail(gatewayError);
+    }
+
+    if (!dto) {
+      return Result.fail(new ThingNotFoundError(id));
+    }
+
+    return Result.ok(Thing.create(dto));
+  }
+}
+```
+
+A **use case that calls a gateway directly** (no repository) does the repository's job itself: the same `try/catch` around the gateway call, `Result.fail(GatewayError.from(error))`, and NotFound for a missing record.
 
 ### Feature Registration
 
@@ -163,10 +316,13 @@ import { EnableThingFeature } from "~/features/EnableThing/feature.js";
 
 // In a presentation hook or component:
 const { useCase } = useFeature(EnableThingFeature);
-await useCase.execute(id);
+const result = await useCase.execute(id);
+if (result.isFail()) {
+  showSnackbar(result.error.message);
+}
 ```
 
-Presentation hooks wrap `useFeature` to provide a clean, typed API to React components:
+Presentation hooks wrap `useFeature` to provide a clean, typed API to React components. **A hook that only passes a use case through returns its `Result`** (here `enableThing` returns `Promise<Result<Thing, EnableThingUseCase.Error>>`). A hook that does work with the outcome (shows a snackbar, sets state, returns a fallback) keeps its own signature and branches on `result.isFail()`:
 
 ```tsx
 // src/admin/presentation/EnableThing/useEnableThing.ts
@@ -282,7 +438,15 @@ class CurrentThingPresenterImpl implements CurrentThingPresenter.Interface {
   async init() {
     this.vm.loading = true;
     const result = await this.getThingUseCase.execute();
-    // ... update vm
+
+    runInAction(() => {
+      this.vm.loading = false;
+      if (result.isFail()) {
+        this.vm.error = result.error;
+        return;
+      }
+      this.vm.entity = result.value;
+    });
   }
 }
 
@@ -358,12 +522,13 @@ export const WcpService = ServiceAbstraction.createImplementation({
 - Use `makeAutoObservable(this)` in the constructor
 - Wrap async state mutations in `runInAction`
 
-## Repository Implementation
+## Repository with Observable State
 
-Repositories own domain data and cache. They use MobX for reactivity:
+Repositories own domain data and cache. They use MobX for reactivity. The async load returns `Result`; the synchronous getter reads memory and stays a plain value:
 
 ```ts
 import { makeAutoObservable, runInAction } from "mobx";
+import { Result, GatewayError } from "webiny/admin";
 import {
   NextjsConfigRepository as RepositoryAbstraction,
   NextjsConfigGateway,
@@ -377,19 +542,28 @@ class NextjsConfigRepositoryImpl implements RepositoryAbstraction.Interface {
     makeAutoObservable(this);
   }
 
+  // `undefined` until `loadConfig()` succeeds.
   getConfig(): NextjsConfig | undefined {
     return this.config;
   }
 
-  async loadConfig(): Promise<void> {
+  async loadConfig(): Promise<Result<void, RepositoryAbstraction.Error>> {
     if (this.config) {
-      return; // Already loaded — cache hit
+      return Result.ok(); // Already loaded — cache hit
     }
 
-    const config = await this.gateway.getConfig();
+    let config: NextjsConfig;
+    try {
+      config = await this.gateway.getConfig();
+    } catch (error) {
+      const gatewayError = GatewayError.from(error);
+      return Result.fail(gatewayError);
+    }
+
     runInAction(() => {
       this.config = config;
     });
+    return Result.ok();
   }
 }
 
@@ -401,11 +575,13 @@ export const NextjsConfigRepository = RepositoryAbstraction.createImplementation
 
 ## Gateway Implementation (GraphQL)
 
-Gateways handle external I/O. Use `MainGraphQLClient` for GraphQL calls:
+Gateways handle external I/O. **A gateway throws `GatewayError` and nothing else**, carrying the source's own `code`, `message` and `data`. A gateway can talk to anything (the API, an upload, local storage), so `GatewayError` says nothing about the transport; a failure with no code of its own gets `"Gateway/Error"`. A gateway doesn't read or map codes.
+
+For GraphQL, wrap the call in `unwrapGraphQLResponse`. It returns the operation's `data`, or throws a `GatewayError` for anything that went wrong:
 
 ```ts
 import { NextjsConfigGateway as GatewayAbstraction } from "./abstractions.js";
-import { MainGraphQLClient } from "webiny/admin";
+import { MainGraphQLClient, unwrapGraphQLResponse } from "webiny/admin";
 
 const GET_NEXTJS_CONFIG = /* GraphQL */ `
   query GetNextjsConfig {
@@ -433,17 +609,14 @@ type GetNextjsConfigResponse = {
 class NextjsGraphQLGateway implements GatewayAbstraction.Interface {
   constructor(private client: MainGraphQLClient.Interface) {}
 
-  async getConfig(): Promise<string> {
-    const response = await this.client.execute<GetNextjsConfigResponse>({
-      query: GET_NEXTJS_CONFIG
+  async getConfig(): GatewayAbstraction.Return {
+    return unwrapGraphQLResponse(async () => {
+      const response = await this.client.execute<GetNextjsConfigResponse>({
+        query: GET_NEXTJS_CONFIG
+      });
+
+      return response.websiteBuilder.getNextjsConfig; // { data, error }
     });
-
-    const envelope = response.websiteBuilder.getNextjsConfig;
-    if (envelope.error) {
-      throw new Error(envelope.error.message);
-    }
-
-    return envelope.data;
   }
 }
 
@@ -453,12 +626,46 @@ export const NextjsConfigGateway = GatewayAbstraction.createImplementation({
 });
 ```
 
+What `unwrapGraphQLResponse` does:
+
+| What happens                                                     | What it throws or returns                                                                                       |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| The callback throws a `GatewayError`                             | rethrows it unchanged                                                                                           |
+| The callback throws `{ code, message }` (status not 200)         | `GatewayError` with that `code` and `message`                                                                   |
+| The callback throws an `Error` whose `cause` is GraphQL `errors` | `GatewayError` with the first error's message, its `extensions.code` (or `"Gateway/Error"`), `data: { errors }` |
+| The callback throws anything else                                | `GatewayError` with `"Gateway/Error"` and the original message                                                  |
+| The envelope has an `error`                                      | `GatewayError` with exactly the envelope's `code`, `message` and `data`                                         |
+| The envelope has `data` (including `null`)                       | returns it; the repository turns `null` into the NotFound error                                                 |
+
+Using it is optional. Without it, a gateway does the same by hand — the contract is only that it throws `GatewayError`:
+
+```ts
+import { GatewayError } from "webiny/admin";
+
+async getConfig(): GatewayAbstraction.Return {
+  let response: GetNextjsConfigResponse;
+  try {
+    response = await this.client.execute<GetNextjsConfigResponse>({ query: GET_NEXTJS_CONFIG });
+  } catch (error) {
+    throw GatewayError.from(error);
+  }
+
+  const envelope = response.websiteBuilder.getNextjsConfig;
+  if (envelope.error) {
+    throw new GatewayError(envelope.error); // the API's code, message and data, unchanged
+  }
+
+  return envelope.data;
+}
+```
+
 **Key points:**
 
 - Define the GraphQL query as a string constant with `/* GraphQL */` comment for syntax highlighting
-- Type the response shape explicitly
-- Handle the `data`/`error` envelope pattern
+- Type the response shape explicitly, including `data: X | null` when the API can answer with no record
+- Select `error { code message data }`, so the API's whole error reaches the caller
 - Inject `MainGraphQLClient` from `webiny/admin` — it's preconfigured for the main GQL endpoint
+- Never `throw new Error(envelope.error.message)`: that drops the `code` and `data`
 
 ## Composite Features (Aggregating Child Features)
 
@@ -488,11 +695,14 @@ class ListFoldersUseCaseWithLoading implements UseCaseAbstraction.Interface {
     private decoratee: UseCaseAbstraction.Interface // decoratee is LAST
   ) {}
 
-  async execute() {
-    await this.loadingRepository.runCallBack(this.decoratee.execute(), LoadingActionsEnum.list);
+  async execute(): UseCaseAbstraction.Return {
+    const execution = this.decoratee.execute();
+    return this.loadingRepository.runCallBack(execution, LoadingActionsEnum.list);
   }
 }
 ```
+
+A use-case or repository decorator implements the same `Return` type and passes the `Result` through (or returns its own `Result.fail(...)`). A gateway decorator keeps throwing `GatewayError`.
 
 Register with `container.registerDecorator()`:
 
@@ -510,6 +720,45 @@ export const MyExtensionFeature = createFeature({
 - Implements the same interface as the decorated abstraction
 - Constructor: extra dependencies first, `decoratee` **last**
 - The `dependencies` array does NOT include the decoratee
+
+## Errors Your Backend Extension Returns
+
+When your API extension returns an error code core doesn't know, the gateway already passes its `code`, `message` and `data` through, so the failed `Result` carries it. To give it a type and autocomplete, declare a domain error class with that code and add it to the use case's errors interface with **module augmentation**:
+
+```ts
+// src/admin/domain/FolderNamingRuleError.ts
+import { BaseError } from "webiny/admin";
+
+interface NamingIssue {
+  rule: string;
+  details: string[];
+}
+
+export class FolderNamingRuleError extends BaseError<{ issues: NamingIssue[] }> {
+  override readonly code = "FOLDER_NAMING_RULE" as const;
+
+  constructor(issues: NamingIssue[]) {
+    super({ message: "The folder name breaks a naming rule.", data: { issues } });
+  }
+}
+
+declare module "webiny/admin/aco" {
+  interface ICreateFolderErrors {
+    folderNamingRule: FolderNamingRuleError;
+  }
+}
+```
+
+After that, `CreateFolderUseCase.Error` includes it, `"FOLDER_NAMING_RULE"` autocompletes in `result.error.is(…)`, and the narrowed error has typed `data.issues`:
+
+```ts
+const result = await createFolder.execute(params);
+if (result.isFail() && result.error.is("FOLDER_NAMING_RULE")) {
+  result.error.data.issues.forEach(issue => console.log(issue.rule, issue.details));
+}
+```
+
+Nothing needs registering. Without the augmentation, `result.error.is("FOLDER_NAMING_RULE")` still works and narrows to a `GatewayError` with untyped `data`. Every exported use case exports its errors interface next to it for this.
 
 ## Reading Admin BuildParams
 
@@ -609,6 +858,15 @@ Creates a typed DI token for admin-side abstractions.
 | ------- | -------------------------------------------------- |
 | Returns | `Abstraction<T>`                                   |
 
+### `Result`, `BaseError`, `GatewayError`, `unwrapGraphQLResponse`
+
+| Import                                                 | Purpose                                                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `import { Result } from "webiny/admin"`                | What use cases and repositories return: `Result.ok(value)`, `Result.fail(error)`, `isOk()`, `isFail()`, `value`, `error` |
+| `import { BaseError } from "webiny/admin"`             | Base class of every error; `error.is(code)` narrows by code                                                              |
+| `import { GatewayError } from "webiny/admin"`          | The only error a gateway throws; `GatewayError.from(error)` normalizes anything a gateway threw                          |
+| `import { unwrapGraphQLResponse } from "webiny/admin"` | Optional helper for GraphQL gateways: returns the envelope's `data` or throws `GatewayError`                             |
+
 ### `createFeature(def)`
 
 Creates a feature definition for the admin runtime.
@@ -683,6 +941,7 @@ export const MyComponent = createReactiveComponent(({ presenter }: Props) => { .
 6. **`useFeature` is the bridge** — presentation hooks call `useFeature(SomeFeature)` to get resolved exports, then wrap them for React consumption.
 7. **Import extensions** — always use `.js` extensions in import paths (ESM).
 8. **Value objects, not helpers** — a domain value with rules is a value object class (`admin/domain/`, or `shared/` when the API uses it too); its rules live only there.
+9. **`Result`, not exceptions** — use cases and repositories return `Promise<Result<T, E>>`; gateways throw `GatewayError` only; no `try/catch` around a use case; read errors with `error.is(code)`; a missing record fails with a NotFound error, never `Result.ok(null)`.
 
 ## Related Skills
 
