@@ -8,10 +8,10 @@ The spec is split into seven plans. Each plan ends with working, tested software
 | # | Plan | Delivers | Spec sections | Depends on |
 |---|------|----------|---------------|------------|
 | 1 | Foundation: package, menus, nodes | `@webiny/navigation-menus` package (feature flag, permissions, events), `NavigationMenu` + `NavigationMenuGroup` + `NavigationMenuSettings` models, menu CRUD / publish / unpublish / delete with revisions, node tree shape and validation, node type registry with `group` and `external`, node fields code API, stale-form guard, manage GraphQL | 5.1–5.6 (core parts) | — |
-| 2 | Settings and URLs | `NavigationSettings` singleton, settings field registry, cascade (node → menu → language → global), `baseUrl`, `trailingSlash`, URL rule, URL template engine with placeholders, date modifier, validation, warnings, preview | 5.8 | 1 |
+| 2 | Settings and URLs | `NavigationSettings` singleton, settings field registry, cascade (node → menu → language → global), `baseUrl`, `trailingSlash`, URL rule, URL template engine with date modifier, validation, warnings | 5.8 | 1 |
 | 3 | Build pipeline and website API | Group request / owner records, trigger, build task (resolve, expand, URL rule, hidden / live / URL-less rules), `NavigationMenuBuild`, Stop, staleness, per-menu build errors, "Rebuild all" dispatcher with cleanup sweep, fingerprint, read GraphQL, SDK method | 5.10, 5.11 | 1, 2 |
 | 4 | Website Builder node types | Node type abstraction in `api-core` exercised by a second package; `wbPage`, `wbPageList`; `ListPublishedPagesByEntryIds`, `ListPublishedPages`, `ListPageTranslations`; page events → watch ids | 5.5, 5.7 (WB) | 3 |
-| 5 | CMS node types | `cmsEntry`, `cmsModel`, `cmsEntryList`; `describe` / `validate` for queries; CMS settings fields (URL templates per model); entry and model events → watch ids; fingerprint contribution | 5.5, 5.7 (CMS) | 2, 3 |
+| 5 | CMS node types | `cmsEntry`, `cmsModel`, `cmsEntryList`; `describe` / `validate` for queries; CMS settings fields (URL templates per model); template placeholder list and preview endpoint; entry and model events → watch ids; fingerprint contribution | 5.5, 5.7 (CMS) | 2, 3 |
 | 6 | Language copies and lifecycle | Clone with preflight, sync, re-map, sync modes, stamps and pending publish, forced sync, tombstones and restore, mark as translated, "what changed" diff, Detach, "Duplicate as new menu", slug lock, blocked root delete | 5.3 (sync state), 5.9 | 3, 4 |
 | 7 | Admin UI | Menu list, menu editor (tree, node form, list node form), settings and menu settings, language copies, flags, build status, dialogs | 5.12, UI brief | 1–6 APIs; final designs |
 
@@ -22,6 +22,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 ## Status
 
 - Plan 1 (Foundation): implemented and reviewed on 2026-12-03, commits `daa969f3ff`..`c086a0c743` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** run `createMenu`, `getListMenus` and `publishMenu` tests with `yarn test:os` where OpenSearch is available.
+- Plan 2 (Settings and URLs): implemented on 2026-12-03, commits `d87e57b8fa`..`efc691d67e` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. The placeholder list and the preview endpoint moved to plan 5: they need a model and an entry.
 
 ## Notes carried from plan 1 into later plans
 
@@ -36,3 +37,9 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
   - Plan 7 (designer answer, 2026-12-03): types of a turned-off app do not appear in the type picker; only list-node types are disabled, with the reason, at the 20-list-node limit.
   - Plans 3 and 7 (designer answer, 2026-12-03): one "Rebuild menu" action for the whole group, no per-language rebuild; the build reports status per language (a failed language keeps its previous build).
 - Anytime: `NavigationMenuPersistenceError.from` copies the original (CMS) message into the public error; `language` and `systemStamp` are full-text searchable in the menu list; deletes take no edit token.
+
+## Notes carried from plan 2 into later plans
+
+- Plan 3: the build reads `NavigationSettings` once per build through `GetNavigationSettingsRepository`. It calls `SettingsCascade.forMenu` once per menu and `forNode(menuResolved, node)` per node. A resolved value must pass `isSafeMenuUrl` before `buildMenuUrl`. Otherwise `javascript:x` becomes the harmless-looking path `/javascript:x` instead of "URL could not be built". The result must pass `isSafeMenuUrl` again. When `buildMenuUrl` returns `undefined`, the node has no URL. Use `value("baseUrl")` and `value("trailingSlash")`. Subscribe to `NavigationSettingsAfterUpdate` for "rebuild all".
+- Plan 5: CMS registers these `NavigationSettingsField`s: `cms.entryUrlTemplate`, `cms.modelUrlTemplate`, `cms.models.*.entryUrlTemplate` and `cms.models.*.modelUrlTemplate`. The schema is a string where `validateUrlTemplate(...).errors` is empty. `validate` checks the keys against the model for per-model keys, and returns warnings from `UrlTemplateKey.warning` and `uniquePerEntry`. CMS also sets `overridableSettings` on its node types. The template walk per level uses `NavigationResolvedSettings.levels`. Template field schemas require a literal start of `/`, `http://` or `https://`. Default templates validate with `allowUnknownKeys: true`, entry templates with `requireUniqueKey: true`, and model templates with the keys `modelId` and `language` only. The placeholder list and the preview endpoint (template plus a real entry) belong to this plan. The preview also returns the template's warnings, because a save only returns warnings for the keys it changed.
+- Plan 7: a settings field has no admin input type in the API (`key`, `label`, `group`, `description`). The admin registry decides the input per key. Settings page sections come from `group`. Warning fix actions key off `code`.

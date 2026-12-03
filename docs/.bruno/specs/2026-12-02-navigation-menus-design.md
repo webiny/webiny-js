@@ -118,9 +118,10 @@ Publish is **pending** for a copy when the latest revision's `systemStamp` equal
 - `builtAt`
 
 `NavigationSettings` — singleton private model (`.singleEntry()`, `$publishing:false`), one per tenant, like webhook settings:
-- `global` (text, `.compress()`) — full settings object (5.8)
-- `languages` (text, `.compress()`) — map language code → partial settings
-- both validated by zod built from the registered settings fields
+- `global` (text, `.compress()`) — flat map of leaf keys to values (5.8)
+- `languages` (text, `.compress()`) — map language code → flat map of leaf keys, partial
+- maps are partial at every level and validated per changed key by the registered settings fields; a key the editor did not change is kept as stored
+- every read returns a `hash` of the stored settings; an update must send the `hash` it loaded and is rejected as stale when the stored settings changed since
 
 Affected menus for an event are found by querying `editorWatchIds` and `systemWatchIds` (two queries), then mapping each `menuId` to its group through `NavigationMenuSettings`.
 
@@ -170,7 +171,7 @@ The core ships `group` and `external`. Apps register more through a node type ab
 A node type provides — API:
 - `type` id and zod schema for its `data` payload
 - `titleRequired(node)` — whether the editor must type a title for this node; may depend on the node (a `wbPageList` needs one only in `children` placement) (else the resolved title is the fallback)
-- `settings` *(optional)* — settings fields it contributes (5.8), each marked overridable per node or not
+- `overridableSettings` *(optional)* — the keys of settings fields (5.8) that a node of this type may override. The fields themselves are their own abstraction (`NavigationSettingsField`), so node types that share settings do not register the same key twice
 - `resolve(nodes, context)` → per node `{ title, url, live }`, one batched call through the app's own use cases. `url` is a path or an absolute URL (5.8 URL rule). `context` carries the effective settings per node and the menu language.
 - `expand(nodes, context)` *(optional)* → per node a list of generated nodes `{ key, type, title, url, watchIds }` (one level; generated nodes never expand). `type` is declared by the node type (CMS: `cmsEntry`, pages: `wbPage`). Generated nodes inherit the list node's `openIn`. Each node's own limit applies (5.7). Every list node is its own query, so a menu may hold at most a code-level maximum of list nodes (e.g. 20) and the build runs them with bounded concurrency. Like max depth, the maximum is an editor guardrail: it is not enforced on task writes (a sync may push a copy over it), and the build runs whatever is there. The query (`where`, `sort`, `limit`) is the node type's own business: it lives in the node's `data`, in the owning app's native format; the core never interprets it.
 - `describe(input)` *(optional)* → JSON description for the admin of what a query may contain, computed on the backend because it depends on runtime data (CMS, for a model: filterable fields, operators per field, sortable fields, maximum limit). The node type's admin form builds its filter UI from it.
@@ -300,7 +301,7 @@ node override  →  menu settings  →  language settings  →  global settings
 
 **`baseUrl` unset**: `url` equals `path` (relative) and the admin shows a warning. A fresh tenant without a `NavigationSettings` entry behaves as all-empty.
 
-**URL rule** (all node types): a resolved value with a scheme (`https:`, `http:`, `mailto:`, `tel:`) or a leading `//` is used as is. Anything else is a path joined onto the effective `baseUrl` with exactly one `/`. `baseUrl` may include a path prefix (`https://www.siemens.com/de`), so `siemens.de` and `siemens.com/de` are both just settings.
+**URL rule** (all node types): a resolved value with a scheme (`https:`, `http:`, `mailto:`, `tel:`), a leading `//`, or starting with `#` or `?` is used as entered. Any other value is a path and must start with `/`; it is joined onto the effective `baseUrl` with exactly one `/`. `baseUrl` may include a path prefix (`https://www.siemens.com/de`), so `siemens.de` and `siemens.com/de` are both just settings.
 
 **Trailing slash** (`trailingSlash`: `leave` (default) | `add` | `remove`): applied last to every URL built from a path (page paths, template results), at the global, language and menu levels of the cascade; not overridable per node. Never applied to absolute values used as entered (external links), to the part after `?` or `#`, or to paths ending in a file name (`/files/report.pdf`). There is no per-model switch: with `leave`, the URL template itself decides (`/blog/{entry.values.slug}/`).
 
@@ -311,7 +312,7 @@ node override  →  menu settings  →  language settings  →  global settings
 - Model templates may only use `modelId` and `language`.
 - Validation on save: syntax and modifiers always; keys against the model's fields where the model is known (per-model templates, node overrides). Default templates are checked per model at build.
 - Warnings: template validation also returns warnings, decided by the backend and only displayed by the admin: `lastPublishedOn` (the URL changes on every republish); the model's title field (the URL changes when the entry is renamed); no placeholder unique per entry (every entry gets the same URL). Warnings do not block saving.
-- Endpoints for the admin: list a model's placeholders; render a preview URL for a template and a real entry (a chosen one, or the latest published one), returning the URL or the reason it cannot be built. Placeholders through references (`category.slug`) are not supported in this iteration.
+- Endpoints for the admin, delivered with the CMS node types: list a model's placeholders; render a preview URL for a template and a real entry (a chosen one, or the latest published one), returning the URL or the reason it cannot be built. Placeholders through references (`category.slug`) are not supported in this iteration.
 - Build: values URL-encoded. An empty value, or a field that no longer exists, gives the node no URL and flags it in the admin ("URL could not be built"); the node then follows the live-vs-URL rule (5.5): kept as a label if it has live children, otherwise dropped.
 - Example: `/news/{entry.firstPublishedOn:date:YYYY}/{entry.firstPublishedOn:date:MM}/{entry.values.slug}`.
 
