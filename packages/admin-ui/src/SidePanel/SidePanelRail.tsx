@@ -65,8 +65,8 @@ const SidePanelRailBase = ({
                     data-role={"side-panel-rail-expand"}
                 />
             </div>
-            {/* As far below the icon as the icon is below the top of the rail. */}
-            <div className={"mt-sm mb-md self-stretch px-sm"}>
+            {/* The design's spacing: the rule 22px below the icon's centre, the label 13px below it. */}
+            <div className={"mt-xxs mb-sm-extra self-stretch px-sm pb-px"}>
                 <Separator />
             </div>
             <span
