@@ -172,6 +172,14 @@ export const createAwsJobs = (
         );
     }
 
+    // The job only needs the `next` environment's AWS and Pulumi secrets. Without
+    // `deployment: false`, every run also creates a GitHub deployment, and those show up as
+    // "deployed to next" entries in the timeline of every PR the job runs for. The environment's
+    // branch policy still applies, but a custom deployment protection rule (a GitHub App) added
+    // to `next` later would make these jobs fail, as GitHub rejects the two together. The cast is
+    // there because github-actions-wac's `Environment` type predates the field.
+    const deployEnvironment = { name: "next", deployment: false } as NormalJob["environment"];
+
     const deployJob: NormalJob = createJob({
         needs: deployJobNeeds,
         name: `E2E - ${dbDisplayName} - Deploy`,
@@ -180,11 +188,7 @@ export const createAwsJobs = (
             "admin-url": "${{ steps.admin-url.outputs.admin-url }}",
             "api-url": "${{ steps.api-url.outputs.api-url }}"
         },
-        // The job only needs the `next` environment's AWS and Pulumi secrets. Without
-        // `deployment: false`, every run also creates a GitHub deployment, and those show up as
-        // "deployed to next" entries in the timeline of every PR the job runs for. The cast is
-        // there because github-actions-wac's `Environment` type predates the field.
-        environment: { name: "next", deployment: false } as NormalJob["environment"],
+        environment: deployEnvironment,
         env,
         awsAuth: true,
         checkout: { path: workingDirectory },
