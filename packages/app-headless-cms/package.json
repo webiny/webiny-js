@@ -70,12 +70,6 @@
   },
   "adio": {
     "ignore": {
-      "src": [
-        "!!raw-loader!."
-      ],
-      "dependencies": [
-        "raw-loader"
-      ],
       "peerDependencies": [
         "react-dom"
       ]
