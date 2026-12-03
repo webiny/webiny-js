@@ -10,9 +10,14 @@ import type { TestEntry } from "../../../support/entry.ts";
 import { createRunId } from "../../../support/createRunId.ts";
 import { recordPageErrorsFromNowOn, takePageErrors } from "../../../support/pageErrors.ts";
 import { CMS_ENTRIES_MODEL } from "../support/cmsModel.ts";
-import { deleteEntryFolder, findEntryFolder } from "../support/entryFolder.ts";
+import { deleteEntryFolder } from "../support/entryFolder.ts";
+import { findEntryFolder } from "../support/entryFolder.ts";
+import { folderHasEntries } from "../support/entryFolder.ts";
 import type { EntryFolder } from "../support/entryFolder.ts";
-import { entryRow, openEntryList, openEntryRowMenu, pickMenuItem } from "../support/entryList.ts";
+import { entryRow } from "../support/entryList.ts";
+import { openEntryList } from "../support/entryList.ts";
+import { pickEntryRowMenuItem } from "../support/entryList.ts";
+import { pickMenuItemFrom } from "../support/entryList.ts";
 import { readEntryRecord } from "../support/entryRecord.ts";
 
 /** The folder every entry starts in. */
@@ -20,8 +25,7 @@ const ROOT_FOLDER_ID = "root";
 
 /** Moves the entry titled `title` to the folder labelled `target` through its row menu. */
 const moveEntryTo = async (screen: Screen, title: string, target: string) => {
-    await openEntryRowMenu(screen, title);
-    await pickMenuItem(screen, "Move");
+    await pickEntryRowMenuItem(screen, title, "Move");
     const dialog = screen.getByRole("dialog", "Move entry to a new location");
     await dialog.getByText(target, { exact: true }).tap();
     await dialog.getByRole("button", "Move entry").tap();
@@ -138,13 +142,24 @@ describe(
         });
 
         test("the empty folder is deleted", async ({ app, screen }) => {
+            // The API refuses to delete a folder it still lists entries in, and it reads that
+            // list from the search index, which shows the move back to Home with a delay.
+            await expect
+                .poll(async () => folderHasEntries(session!, model!, folder!), {
+                    timeout: 15_000,
+                    message: `${folderTitle} still listed the entry`
+                })
+                .toBe(false);
+
             // The list reopens the folder it showed last, so Home is picked in the sidebar.
             await openEntryList(app, screen, model!);
             await screen.getByTestId("leftPanel").getByText("Home", { exact: true }).tap();
             await expect(screen.getByRole("heading", "Home")).toBeVisible();
 
-            await entryRow(screen, folderTitle).getByTestId("table.row.folder.menu-action").tap();
-            await pickMenuItem(screen, "Delete");
+            const folderMenu = entryRow(screen, folderTitle).getByTestId(
+                "table.row.folder.menu-action"
+            );
+            await pickMenuItemFrom(screen, folderMenu, "Delete");
             await screen
                 .getByRole("dialog", "Delete folder")
                 .getByRole("button", "Delete folder")
