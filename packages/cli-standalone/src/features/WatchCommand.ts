@@ -278,12 +278,13 @@ export class StandaloneWatchCommand implements CliCommandFactory.Interface<IStan
                     /*
                      * A server that fails to start stays down under Node's `--watch` without its
                      * process exiting, so it never reaches the exit handler below. The runner reports
-                     * the failure on stderr: stop holding output back as soon as it does, or the
-                     * error stays in the buffer until the startup timeout.
+                     * the failure on stderr: show this server's output as soon as it does, or the
+                     * error stays in the buffer until a startup timeout. Only this server's: the
+                     * other apps' startup chatter stays held back.
                      */
                     serverProcess.pipeStderr(stderr => {
                         const stderrPrefixer = createWatchServerPrefixer(prefix, {
-                            onFailed: () => startup.abandon()
+                            onFailed: () => startup.fail(name)
                         });
                         stderr.pipe(stderrPrefixer).pipe(gate.sink(name, "stderr"));
                     });
@@ -291,14 +292,14 @@ export class StandaloneWatchCommand implements CliCommandFactory.Interface<IStan
 
                 startup.begin();
 
-                // A watch process settling at all during startup means something went wrong, so give up
-                // holding output back and replay it: the reason belongs on screen, not in a buffer.
+                // A watch process settling at all during startup means something went wrong, so show
+                // what that process printed: the reason belongs on screen, not in a buffer.
                 try {
                     await Promise.all([
                         ...allProcesses.map(({ process }) =>
-                            process.run().finally(() => startup.abandon())
+                            process.run().finally(() => startup.fail(process.pkg.name))
                         ),
-                        ...serverProcesses.map(p => p.run().finally(() => startup.abandon()))
+                        ...serverProcesses.map(p => p.run().finally(() => startup.fail(p.name)))
                     ]);
                 } finally {
                     startup.dispose();
