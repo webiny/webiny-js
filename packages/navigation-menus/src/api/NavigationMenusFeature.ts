@@ -4,6 +4,7 @@ import { NodeTypeRegistryFeature } from "./features/NodeTypeRegistry/feature.js"
 import { SettingsFieldRegistryFeature } from "./features/SettingsFieldRegistry/feature.js";
 import { SettingsCascadeFeature } from "./features/SettingsCascade/feature.js";
 import { SettingsValidatorFeature } from "./features/SettingsValidator/feature.js";
+import { MenuSettingsValidatorFeature } from "./features/MenuSettingsValidator/feature.js";
 import { NodeFieldsFeature } from "./features/NodeFields/feature.js";
 import { MenuTreeValidatorFeature } from "./features/MenuTreeValidator/feature.js";
 import { MenuGroupsFeature } from "./features/MenuGroups/feature.js";
@@ -50,6 +51,7 @@ export const NavigationMenusFeature = createFeature({
         container.register(TrailingSlashSettingsField);
         SettingsFieldRegistryFeature.register(container);
         SettingsValidatorFeature.register(container);
+        MenuSettingsValidatorFeature.register(container);
         SettingsCascadeFeature.register(container);
         NodeFieldsFeature.register(container);
         MenuTreeValidatorFeature.register(container);
