@@ -5,6 +5,11 @@ import type {
     NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
 
+export interface IMenuGroupPage {
+    items: NavigationMenuGroup[];
+    cursor?: string;
+}
+
 type IMenuGroupRepositoryError = NavigationMenuPersistenceError | NavigationMenuNotFoundError;
 
 export interface IMenuGroupRepository {
@@ -17,6 +22,14 @@ export interface IMenuGroupRepository {
     listByGroupIds(
         groupIds: string[]
     ): Promise<Result<NavigationMenuGroup[], NavigationMenuPersistenceError>>;
+    /** One batched get by ids; groups that do not exist are skipped. */
+    getMany(
+        groupIds: string[]
+    ): Promise<Result<NavigationMenuGroup[], NavigationMenuPersistenceError>>;
+    listPage(
+        after: string | undefined,
+        limit: number
+    ): Promise<Result<IMenuGroupPage, NavigationMenuPersistenceError>>;
     create(
         group: NavigationMenuGroup
     ): Promise<Result<NavigationMenuGroup, NavigationMenuPersistenceError>>;
@@ -34,4 +47,5 @@ export const MenuGroupRepository = createAbstraction<IMenuGroupRepository>(
 export namespace MenuGroupRepository {
     export type Interface = IMenuGroupRepository;
     export type Error = IMenuGroupRepositoryError;
+    export type Page = IMenuGroupPage;
 }
