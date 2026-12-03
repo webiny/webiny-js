@@ -13817,6 +13817,7 @@ __metadata:
     "@webiny/project-extensions": "npm:0.0.0"
     "@webiny/utils": "npm:0.0.0"
     "@webiny/wcp": "npm:0.0.0"
+    fast-json-stable-stringify: "npm:^2.1.0"
     graphql: "npm:^16.15.0"
     react: "npm:19.3.1"
     typescript: "npm:^7.0.2"
