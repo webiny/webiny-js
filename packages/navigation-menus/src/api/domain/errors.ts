@@ -134,3 +134,11 @@ export class NavigationMenuSlugLockedError extends BaseError {
         super({ message: `The slug of navigation menu group "${groupId}" cannot be changed.` });
     }
 }
+
+export class NavigationSettingsStaleError extends BaseError {
+    override readonly code = "NAVIGATION_SETTINGS_STALE" as const;
+
+    constructor() {
+        super({ message: "The navigation settings were changed by someone else. Reload." });
+    }
+}

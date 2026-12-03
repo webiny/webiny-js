@@ -20,6 +20,9 @@ import { DeleteMenuFeature } from "./features/DeleteMenu/feature.js";
 import { DeleteMenuRevisionFeature } from "./features/DeleteMenuRevision/feature.js";
 import { ChangeMenuSlugFeature } from "./features/ChangeMenuSlug/feature.js";
 import { MenuGroupSlugLockFeature } from "./features/MenuGroupSlugLock/feature.js";
+import { GetNavigationSettingsFeature } from "./features/GetNavigationSettings/feature.js";
+import { UpdateNavigationSettingsFeature } from "./features/UpdateNavigationSettings/feature.js";
+import { NavigationSettingsModel } from "./models/NavigationSettingsModel.js";
 import { NavigationMenuModel } from "./models/NavigationMenuModel.js";
 import { NavigationMenuGroupModel } from "./models/NavigationMenuGroupModel.js";
 import { NavigationMenuSettingsModel } from "./models/NavigationMenuSettingsModel.js";
@@ -38,6 +41,7 @@ export const NavigationMenusFeature = createFeature({
         container.register(NavigationMenuModel);
         container.register(NavigationMenuGroupModel);
         container.register(NavigationMenuSettingsModel);
+        container.register(NavigationSettingsModel);
         NavigationMenuTransformersFeature.register(container);
         container.register(GroupNodeType);
         container.register(ExternalNodeType);
@@ -63,6 +67,8 @@ export const NavigationMenusFeature = createFeature({
         DeleteMenuRevisionFeature.register(container);
         MenuGroupSlugLockFeature.register(container);
         ChangeMenuSlugFeature.register(container);
+        GetNavigationSettingsFeature.register(container);
+        UpdateNavigationSettingsFeature.register(container);
         container.register(NavigationMenuSchema);
         container.register(NavigationNodeTypesSchema);
     }
