@@ -12,6 +12,9 @@ import { changedNodeIds } from "~/api/domain/tree.js";
 
 const MAX_TITLE_LENGTH = 200;
 
+/** Structural cap in every mode, so a very deep payload cannot overflow the stack. */
+const MAX_STRUCTURAL_DEPTH = 100;
+
 const recordSchema = z.record(z.string(), z.unknown());
 
 const nodeShapeSchema = z.object({
@@ -57,7 +60,7 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
         let listNodeCount = 0;
         let listLimitReported = false;
 
-        const walk = (nodes: unknown[], depth: number, basePath: string, tooDeep: boolean) => {
+        const walk = (nodes: unknown[], depth: number, basePath: string) => {
             nodes.forEach((raw, index) => {
                 const shape = nodeShapeSchema.safeParse(raw);
                 if (!shape.success) {
@@ -74,6 +77,17 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                 }
                 const node = raw as NavigationMenuNode;
                 const path = `nodes.${node.id}`;
+
+                if (depth > MAX_STRUCTURAL_DEPTH) {
+                    shapeFailed = true;
+                    issues.push({
+                        path,
+                        nodeId: node.id,
+                        code: "invalidShape",
+                        message: "Menu is nested too deep."
+                    });
+                    return;
+                }
 
                 if (!NODE_ID_PATTERN.test(node.id)) {
                     issues.push({
@@ -93,9 +107,9 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                 }
                 seenIds.add(node.id);
 
-                let nodeTooDeep = tooDeep;
-                if (mode === "editor" && !tooDeep && depth > MAX_NODE_DEPTH) {
-                    nodeTooDeep = true;
+                let descend = true;
+                if (mode === "editor" && depth > MAX_NODE_DEPTH) {
+                    descend = false;
                     issues.push({
                         path,
                         nodeId: node.id,
@@ -106,11 +120,14 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
 
                 const nodeType = this.nodeTypes.get(node.type);
                 if (nodeType) {
-                    this.validateKnownNode(node, nodeType, mode, issues);
+                    const dataValid = this.validateKnownNode(node, nodeType, mode, issues);
                     if (mode === "editor") {
-                        const list = typedNodes.get(node.type) ?? [];
-                        list.push(node);
-                        typedNodes.set(node.type, list);
+                        // `type.validate` only receives nodes whose data passed `dataSchema`.
+                        if (dataValid) {
+                            const list = typedNodes.get(node.type) ?? [];
+                            list.push(node);
+                            typedNodes.set(node.type, list);
+                        }
                         if (nodeType.expands) {
                             listNodeCount++;
                             if (listNodeCount > MAX_LIST_NODES && !listLimitReported) {
@@ -126,11 +143,13 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                     }
                 }
 
-                walk(node.children, depth + 1, `${path}.children`, nodeTooDeep);
+                if (descend) {
+                    walk(node.children, depth + 1, `${path}.children`);
+                }
             });
         };
 
-        walk(tree, 1, "nodes", false);
+        walk(tree, 1, "nodes");
 
         if (mode !== "editor" || shapeFailed) {
             return issues;
@@ -165,7 +184,7 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
         nodeType: INavigationNodeType,
         mode: ValidatorAbstraction.Input["mode"],
         issues: NavigationMenuValidationIssue[]
-    ): void {
+    ): boolean {
         const path = `nodes.${node.id}`;
 
         const data = nodeType.dataSchema.safeParse(node.data);
@@ -227,6 +246,8 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                 message: issue.message
             });
         }
+
+        return data.success;
     }
 }
 
