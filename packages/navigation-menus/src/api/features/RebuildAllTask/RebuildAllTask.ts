@@ -28,6 +28,8 @@ interface IPassState {
 }
 
 interface IPassParams {
+    groupKey: string;
+    ownerToken: string;
     pageSize: number;
     state: IPassState;
     controller: IRunParams["controller"];
@@ -43,12 +45,17 @@ interface IPassContinue {
     status: "continue";
 }
 
+/** The owner token is no longer ours: stop without writing. */
+interface IPassReleased {
+    status: "released";
+}
+
 interface IPassFailed {
     status: "failed";
     error: NavigationMenuPersistenceError;
 }
 
-type IPassOutcome = IPassFinished | IPassContinue | IPassFailed;
+type IPassOutcome = IPassFinished | IPassContinue | IPassReleased | IPassFailed;
 
 const now = (): string => new Date().toISOString();
 
@@ -78,23 +85,24 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
             orphanBuilds: [...(input.orphanBuilds ?? [])]
         };
 
-        for (;;) {
-            // The progress goes out in full: a continue input is merged into the stored one.
-            const progress = (): RebuildAllTaskInput => ({
-                groupKey,
-                ownerToken,
-                requestId,
-                pageSize,
-                phase: state.phase,
-                cursor: state.cursor,
-                orphanBuilds: state.orphanBuilds
-            });
+        // The progress goes out in full: a continue input is merged into the stored one.
+        const progress = (released: boolean): RebuildAllTaskInput => ({
+            groupKey,
+            ownerToken,
+            requestId,
+            pageSize,
+            phase: state.phase,
+            cursor: state.cursor,
+            orphanBuilds: state.orphanBuilds,
+            released
+        });
 
+        while (input.released !== true) {
             // 1. Owner and request. The heartbeat update checks the token in the same read.
             const requestResult = await this.requests.get(groupKey);
             if (requestResult.isFail()) {
                 // A read or write failed: the next iteration retries with the same progress.
-                return controller.response.continue(progress());
+                return controller.response.continue(progress(false));
             }
             const request = requestResult.value;
 
@@ -104,41 +112,42 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (ownerResult.isFail()) {
-                return controller.response.continue(progress());
+                return controller.response.continue(progress(false));
             }
             if (!ownerResult.value) {
                 return controller.response.done();
             }
 
-            if (request?.requestId !== requestId) {
-                requestId = request?.requestId;
+            if (request && request.requestId !== requestId) {
+                requestId = request.requestId;
                 state.phase = "groups";
                 state.cursor = "";
                 state.orphanBuilds = [];
             }
 
-            const pass = await this.runPass({ pageSize, state, controller });
-            if (pass.status === "failed") {
-                return controller.response.continue(progress());
+            const pass = await this.runPass({ groupKey, ownerToken, pageSize, state, controller });
+            if (pass.status === "failed" || pass.status === "continue") {
+                return controller.response.continue(progress(false));
             }
-            if (pass.status === "continue") {
-                return controller.response.continue(progress());
+            if (pass.status === "released") {
+                return controller.response.done();
             }
 
             // 7. Finish, unless the request changed during the pass.
             const latestResult = await this.requests.get(groupKey);
             if (latestResult.isFail()) {
-                return controller.response.continue(progress());
+                return controller.response.continue(progress(false));
             }
-            if (latestResult.value?.requestId !== requestId) {
-                if (controller.runtime.isCloseToTimeout()) {
-                    // The next iteration sees the changed request and starts a new pass.
-                    return controller.response.continue(progress());
-                }
-                requestId = latestResult.value?.requestId;
+            const latest = latestResult.value;
+            if (latest && latest.requestId !== requestId) {
+                requestId = latest.requestId;
                 state.phase = "groups";
                 state.cursor = "";
                 state.orphanBuilds = [];
+                if (controller.runtime.isCloseToTimeout()) {
+                    // The next iteration starts a new pass.
+                    return controller.response.continue(progress(false));
+                }
                 continue;
             }
 
@@ -148,40 +157,42 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (releasedResult.isFail()) {
-                return controller.response.continue(progress());
+                return controller.response.continue(progress(false));
             }
             if (!releasedResult.value) {
                 return controller.response.done();
             }
-
-            // A request stored between the last check and the release found a live owner and
-            // started no task: start one for it.
-            const afterResult = await this.requests.get(groupKey);
-            if (afterResult.isFail()) {
-                return controller.response.continue(progress());
-            }
-            if (afterResult.value?.requestId !== requestId) {
-                const ownerAfterResult = await this.owners.get(groupKey);
-                if (ownerAfterResult.isFail()) {
-                    return controller.response.continue(progress());
-                }
-                if (!ownerAfterResult.value?.ownerToken) {
-                    const triggered = await this.triggerGroupBuild.execute({
-                        groupKeys: [groupKey]
-                    });
-                    if (triggered.isFail()) {
-                        return controller.response.continue(progress());
-                    }
-                }
-            }
-
-            return controller.response.done();
+            break;
         }
+
+        // A request stored between the last check and the release found a live owner and
+        // started no task: start one for it. A failure here continues with `released: true`,
+        // so the next iteration repeats only this check.
+        const afterResult = await this.requests.get(groupKey);
+        if (afterResult.isFail()) {
+            return controller.response.continue(progress(true));
+        }
+        if (afterResult.value && afterResult.value.requestId !== requestId) {
+            const ownerAfterResult = await this.owners.get(groupKey);
+            if (ownerAfterResult.isFail()) {
+                return controller.response.continue(progress(true));
+            }
+            if (!ownerAfterResult.value?.ownerToken) {
+                const triggered = await this.triggerGroupBuild.execute({
+                    groupKeys: [groupKey]
+                });
+                if (triggered.isFail()) {
+                    return controller.response.continue(progress(true));
+                }
+            }
+        }
+
+        return controller.response.done();
     }
 
     /** Runs the phases from the saved progress on, checking close-to-timeout after each page. */
     private async runPass(params: IPassParams): Promise<IPassOutcome> {
-        const { pageSize, state, controller } = params;
+        const { groupKey, ownerToken, pageSize, state, controller } = params;
 
         if (state.phase === "groups") {
             for (;;) {
@@ -201,6 +212,18 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 state.cursor = page.cursor ?? "";
                 if (!page.cursor) {
                     state.phase = "sweep";
+                }
+
+                const heartbeat = await this.owners.update(
+                    groupKey,
+                    { heartbeatAt: now() },
+                    ownerToken
+                );
+                if (heartbeat.isFail()) {
+                    return { status: "failed", error: heartbeat.error };
+                }
+                if (!heartbeat.value) {
+                    return { status: "released" };
                 }
                 if (controller.runtime.isCloseToTimeout()) {
                     return { status: "continue" };
@@ -241,6 +264,18 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 if (!page.cursor) {
                     state.phase = "delete";
                 }
+
+                const heartbeat = await this.owners.update(
+                    groupKey,
+                    { heartbeatAt: now() },
+                    ownerToken
+                );
+                if (heartbeat.isFail()) {
+                    return { status: "failed", error: heartbeat.error };
+                }
+                if (!heartbeat.value) {
+                    return { status: "released" };
+                }
                 if (controller.runtime.isCloseToTimeout()) {
                     return { status: "continue" };
                 }
@@ -266,6 +301,14 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         }
 
         state.orphanBuilds = [];
+
+        const heartbeat = await this.owners.update(groupKey, { heartbeatAt: now() }, ownerToken);
+        if (heartbeat.isFail()) {
+            return { status: "failed", error: heartbeat.error };
+        }
+        if (!heartbeat.value) {
+            return { status: "released" };
+        }
         return { status: "finished" };
     }
 }
