@@ -5,6 +5,8 @@ export interface BuildGroupTaskInput {
     requestId?: string;
     /** Menus already built in this pass. */
     doneMenuIds?: string[];
+    /** The owner was released; the iteration only repeats the post-release check. */
+    released?: boolean;
 }
 
 export interface BuildGroupTaskOutput {}

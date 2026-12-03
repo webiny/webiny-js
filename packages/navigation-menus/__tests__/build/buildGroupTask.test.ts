@@ -36,6 +36,7 @@ import type {
     NavigationMenuBuildKey
 } from "~/api/domain/NavigationMenuBuild.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 
 interface TestHooks {
     onResolve: (() => Promise<void>) | null;
@@ -130,6 +131,44 @@ const FailingMenuBuildRepository = MenuBuildRepository.createDecorator({
     dependencies: []
 });
 
+interface ReleaseHooks {
+    /** Runs once right after the next owner update that clears the owner token. */
+    afterRelease: (() => Promise<void>) | null;
+}
+
+const releaseHooks: ReleaseHooks = { afterRelease: null };
+
+class HookedGroupOwnerRepositoryImpl implements GroupOwnerRepository.Interface {
+    constructor(private readonly decoratee: GroupOwnerRepository.Interface) {}
+
+    get(groupKey: string) {
+        return this.decoratee.get(groupKey);
+    }
+
+    getMany(groupKeys: string[]) {
+        return this.decoratee.getMany(groupKeys);
+    }
+
+    async update(
+        groupKey: string,
+        patch: NavigationMenuGroupOwnerPatch,
+        expectedOwnerToken?: string
+    ) {
+        const result = await this.decoratee.update(groupKey, patch, expectedOwnerToken);
+        const hook = releaseHooks.afterRelease;
+        if (hook && patch.ownerToken === null) {
+            releaseHooks.afterRelease = null;
+            await hook();
+        }
+        return result;
+    }
+}
+
+const HookedGroupOwnerRepository = GroupOwnerRepository.createDecorator({
+    decorator: HookedGroupOwnerRepositoryImpl,
+    dependencies: []
+});
+
 const link = (id: string): NavigationMenuNode => ({
     id,
     type: "testLink",
@@ -155,6 +194,7 @@ const setup = async () => {
             c.register(TestLinkNodeType);
             c.register(TestHookNodeType);
             c.registerDecorator(FailingMenuBuildRepository);
+            c.registerDecorator(HookedGroupOwnerRepository);
         }
     }).handle();
     return {
@@ -230,6 +270,7 @@ describe("BuildGroupTask", () => {
     beforeEach(() => {
         hooks.onResolve = null;
         failures.listByGroup = false;
+        releaseHooks.afterRelease = null;
         resetBuildNodeTypeCalls();
     });
 
@@ -584,7 +625,8 @@ describe("BuildGroupTask", () => {
             groupKey: groupId,
             ownerToken: input.ownerToken,
             requestId: await requestIdOf(ctx, groupId),
-            doneMenuIds: []
+            doneMenuIds: [],
+            released: false
         });
         expect((await ctx.builds.listByGroup(groupId)).value).toHaveLength(2);
         const owner = await ownerOf(ctx, groupId);
@@ -621,5 +663,44 @@ describe("BuildGroupTask", () => {
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
         expect((await ctx.syncStates.getMany([copy.menuId])).value).toEqual([]);
         expect((await ctx.builds.get({ slug: "main" })).value!.groupId).toBe("group-foreign");
+    });
+
+    it("repeats only the post-release check when the retrigger fails after the release", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [link("link-root")]);
+        await publishLatest(ctx.container, root.menuId);
+        const input = await startBuild(ctx, { groupKeys: [root.menuId] });
+        const triggeredBefore = ctx.tasks.triggered.length;
+
+        releaseHooks.afterRelease = async () => {
+            const changed = await ctx.requests.update(root.menuId, {
+                requestId: "request-at-release"
+            });
+            expect(changed.isOk()).toBe(true);
+            ctx.tasks.nextFailure = new Error("Task service failed.");
+        };
+        const responses = await runBuildTask(ctx.container, {
+            input,
+            beforeIteration: async () => {
+                resetBuildNodeTypeCalls();
+            }
+        });
+
+        expect(responses.map(r => r.status)).toEqual([
+            TaskResultStatus.CONTINUE,
+            TaskResultStatus.DONE
+        ]);
+        const first = responses[0];
+        if (first.status !== TaskResultStatus.CONTINUE) {
+            throw new Error("Expected a continue response.");
+        }
+        expect(first.input.released).toBe(true);
+        // The second iteration only re-ran the post-release check: no menu was built again.
+        expect(resolvedTestLinks()).toEqual([]);
+        expect(ctx.tasks.triggered).toHaveLength(triggeredBefore + 1);
+        const retriggered = ctx.tasks.triggered[ctx.tasks.triggered.length - 1];
+        const owner = await ownerOf(ctx, root.menuId);
+        expect(retriggered.input).toEqual({ groupKey: root.menuId, ownerToken: owner.ownerToken });
+        expect(owner.ownerToken).toBeTruthy();
     });
 });
