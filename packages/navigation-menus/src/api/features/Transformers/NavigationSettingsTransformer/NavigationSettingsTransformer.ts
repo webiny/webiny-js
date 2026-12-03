@@ -29,13 +29,12 @@ class NavigationSettingsTransformerImpl implements TransformerAbstraction.Interf
     public fromStorage(entry: CmsEntry<NavigationSettingsStorageValues>): NavigationSettings {
         const global = parseObject(entry.values.global);
         const rawLanguages = parseObject(entry.values.languages);
-        const languages: Record<string, NavigationSettingsValues> = {};
-        for (const code of Object.keys(rawLanguages)) {
-            const values = rawLanguages[code];
-            if (isObject(values)) {
-                languages[code] = values;
-            }
-        }
+        // `Object.fromEntries` defines own keys, so a "__proto__" key stays a plain key.
+        const languages: Record<string, NavigationSettingsValues> = Object.fromEntries(
+            Object.entries(rawLanguages).filter(
+                (entry): entry is [string, NavigationSettingsValues] => isObject(entry[1])
+            )
+        );
         return { global, languages };
     }
 

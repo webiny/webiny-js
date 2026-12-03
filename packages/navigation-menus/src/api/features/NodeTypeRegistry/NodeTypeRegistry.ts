@@ -1,4 +1,7 @@
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import {
+    isValidSettingsKey,
+    NavigationNodeType
+} from "@webiny/api-core/features/navigationMenus/index.js";
 import { NodeTypeRegistry as RegistryAbstraction } from "./abstractions.js";
 
 class NodeTypeRegistryImpl implements RegistryAbstraction.Interface {
@@ -8,6 +11,27 @@ class NodeTypeRegistryImpl implements RegistryAbstraction.Interface {
         for (const nodeType of nodeTypes) {
             if (this.types.has(nodeType.type)) {
                 throw new Error(`Duplicate navigation node type "${nodeType.type}".`);
+            }
+            const overrideKeys = new Set<string>();
+            const settingKeys = new Set<string>();
+            for (const setting of nodeType.overridableSettings ?? []) {
+                if (overrideKeys.has(setting.overrideKey)) {
+                    throw new Error(
+                        `Navigation node type "${nodeType.type}" lists override key "${setting.overrideKey}" twice.`
+                    );
+                }
+                if (settingKeys.has(setting.settingKey)) {
+                    throw new Error(
+                        `Navigation node type "${nodeType.type}" lists setting key "${setting.settingKey}" twice.`
+                    );
+                }
+                if (!isValidSettingsKey(setting.settingKey)) {
+                    throw new Error(
+                        `Navigation node type "${nodeType.type}" has an invalid setting key "${setting.settingKey}".`
+                    );
+                }
+                overrideKeys.add(setting.overrideKey);
+                settingKeys.add(setting.settingKey);
             }
             this.types.set(nodeType.type, nodeType);
         }
