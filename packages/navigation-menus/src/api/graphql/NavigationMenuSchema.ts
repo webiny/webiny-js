@@ -1,0 +1,404 @@
+import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
+import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
+import { Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { ListResponse } from "@webiny/api-graphql";
+import { ListErrorResponse } from "@webiny/api-graphql";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import type { GetMenuInput } from "~/api/features/GetMenu/abstractions.js";
+import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
+import type { ListMenusInput } from "~/api/features/ListMenus/abstractions.js";
+import { ListMenuRevisionsUseCase } from "~/api/features/ListMenuRevisions/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions.js";
+import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
+import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
+import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
+import { ChangeMenuSlugUseCase } from "~/api/features/ChangeMenuSlug/abstractions.js";
+import type { ChangeMenuSlugInput } from "~/api/features/ChangeMenuSlug/abstractions.js";
+import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+
+interface IMenuIdArgs {
+    menuId: string;
+}
+
+interface IRevisionIdArgs {
+    revisionId: string;
+}
+
+interface ICreateMenuArgs {
+    input: CreateMenuUseCase.Input;
+}
+
+interface IUpdateMenuInput {
+    menuId: string;
+    token: MenuEditToken;
+    title?: string;
+    tree?: UpdateMenuUseCase.Input["tree"];
+    settings?: Record<string, unknown>;
+}
+
+interface IUpdateMenuArgs {
+    input: IUpdateMenuInput;
+}
+
+interface IPublishMenuArgs {
+    revisionId: string;
+    token: MenuEditToken;
+}
+
+interface IUnpublishMenuArgs {
+    menuId: string;
+    token: MenuEditToken;
+}
+
+class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
+    public getSchemaKey = staticSchemaKey("navigationMenus/NavigationMenuSchema");
+
+    async execute(
+        builder: GraphQLSchemaFactory.SchemaBuilder
+    ): Promise<GraphQLSchemaFactory.SchemaBuilder> {
+        builder.addTypeDefs(/* GraphQL */ `
+            type NavigationMenuError {
+                code: String
+                message: String
+                data: JSON
+                stack: String
+            }
+
+            type NavigationMenuListMeta {
+                cursor: String
+                hasMoreItems: Boolean!
+                totalCount: Int!
+            }
+
+            type NavigationMenuIdentity {
+                id: ID
+                displayName: String
+                type: String
+            }
+
+            type NavigationMenu {
+                id: ID!
+                menuId: ID!
+                version: Int!
+                status: String!
+                locked: Boolean!
+                title: String!
+                language: String
+                tree: JSON!
+                settings: JSON!
+                savedOn: String!
+                createdOn: String!
+                savedBy: NavigationMenuIdentity
+                createdBy: NavigationMenuIdentity
+            }
+
+            type NavigationMenuGroup {
+                groupId: ID!
+                rootMenuId: ID!
+                slug: String!
+            }
+
+            type NavigationMenuRecord {
+                menuId: ID!
+                groupId: ID!
+                source: ID
+                syncMode: String
+            }
+
+            type NavigationMenuEditToken {
+                systemStamp: String
+                savedOn: String!
+                latestRevisionId: ID!
+                publishedRevisionId: ID
+            }
+
+            input NavigationMenuEditTokenInput {
+                systemStamp: String
+                savedOn: String!
+                latestRevisionId: ID!
+                publishedRevisionId: ID
+            }
+
+            type NavigationMenuDetails {
+                menu: NavigationMenu!
+                group: NavigationMenuGroup!
+                record: NavigationMenuRecord!
+                publishedRevisionId: ID
+                token: NavigationMenuEditToken!
+            }
+
+            type NavigationMenuListItem {
+                menuId: ID!
+                title: String!
+                language: String
+                status: String!
+                version: Int!
+                savedOn: String!
+                savedBy: NavigationMenuIdentity
+                groupId: ID!
+                slug: String!
+                isRoot: Boolean!
+                publishedRevisionId: ID
+            }
+
+            type NavigationMenuRevisionItem {
+                id: ID!
+                version: Int!
+                status: String!
+                savedOn: String!
+                savedBy: NavigationMenuIdentity
+            }
+
+            type NavigationMenuResponse {
+                data: NavigationMenu
+                error: NavigationMenuError
+            }
+
+            type NavigationMenuDetailsResponse {
+                data: NavigationMenuDetails
+                error: NavigationMenuError
+            }
+
+            type NavigationMenuGroupResponse {
+                data: NavigationMenuGroup
+                error: NavigationMenuError
+            }
+
+            type NavigationMenuListResponse {
+                data: [NavigationMenuListItem!]
+                meta: NavigationMenuListMeta
+                error: NavigationMenuError
+            }
+
+            type NavigationMenuRevisionListResponse {
+                data: [NavigationMenuRevisionItem!]
+                error: NavigationMenuError
+            }
+
+            type NavigationMenuBooleanResponse {
+                data: Boolean
+                error: NavigationMenuError
+            }
+
+            input NavigationMenuCreateInput {
+                title: String!
+                slug: String!
+                language: String
+                tree: JSON
+            }
+
+            input NavigationMenuUpdateInput {
+                menuId: ID!
+                token: NavigationMenuEditTokenInput!
+                title: String
+                tree: JSON
+                settings: JSON
+            }
+
+            type NavigationMenusQuery {
+                getMenu(menuId: ID!, revision: String): NavigationMenuDetailsResponse!
+                listMenus(
+                    search: String
+                    language: String
+                    limit: Int
+                    after: String
+                ): NavigationMenuListResponse!
+                listMenuRevisions(menuId: ID!): NavigationMenuRevisionListResponse!
+            }
+
+            type NavigationMenusMutation {
+                createMenu(input: NavigationMenuCreateInput!): NavigationMenuResponse!
+                updateMenu(input: NavigationMenuUpdateInput!): NavigationMenuResponse!
+                publishMenu(
+                    revisionId: ID!
+                    token: NavigationMenuEditTokenInput!
+                ): NavigationMenuResponse!
+                unpublishMenu(
+                    menuId: ID!
+                    token: NavigationMenuEditTokenInput!
+                ): NavigationMenuResponse!
+                deleteMenu(menuId: ID!): NavigationMenuBooleanResponse!
+                deleteMenuRevision(revisionId: ID!): NavigationMenuBooleanResponse!
+                changeMenuSlug(groupId: ID!, slug: String!): NavigationMenuGroupResponse!
+            }
+
+            extend type Query {
+                navigationMenus: NavigationMenusQuery!
+            }
+
+            extend type Mutation {
+                navigationMenus: NavigationMenusMutation!
+            }
+        `);
+
+        builder.addResolver({
+            path: "Query.navigationMenus",
+            dependencies: [],
+            resolver: () => () => ({})
+        });
+
+        builder.addResolver({
+            path: "Mutation.navigationMenus",
+            dependencies: [],
+            resolver: () => () => ({})
+        });
+
+        builder.addResolver<GetMenuInput>({
+            path: "NavigationMenusQuery.getMenu",
+            dependencies: [GetMenuUseCase],
+            resolver: (getMenu: GetMenuUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await getMenu.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<ListMenusInput>({
+            path: "NavigationMenusQuery.listMenus",
+            dependencies: [ListMenusUseCase],
+            resolver: (listMenus: ListMenusUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await listMenus.execute(args);
+                    if (result.isFail()) {
+                        return new ListErrorResponse(result.error);
+                    }
+                    return new ListResponse(result.value.items, result.value.meta);
+                };
+            }
+        });
+
+        builder.addResolver<IMenuIdArgs>({
+            path: "NavigationMenusQuery.listMenuRevisions",
+            dependencies: [ListMenuRevisionsUseCase],
+            resolver: (listMenuRevisions: ListMenuRevisionsUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await listMenuRevisions.execute(args.menuId);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<ICreateMenuArgs>({
+            path: "NavigationMenusMutation.createMenu",
+            dependencies: [CreateMenuUseCase],
+            resolver: (createMenu: CreateMenuUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await createMenu.execute(args.input);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IUpdateMenuArgs>({
+            path: "NavigationMenusMutation.updateMenu",
+            dependencies: [UpdateMenuUseCase],
+            resolver: (updateMenu: UpdateMenuUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await updateMenu.execute(args.input);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        /**
+         * Security: the schema has no `origin` argument. The origin is always "editor", because the
+         * use case skips the stale-form guard and tree validation for the "system" origin.
+         */
+        builder.addResolver<IPublishMenuArgs>({
+            path: "NavigationMenusMutation.publishMenu",
+            dependencies: [PublishMenuUseCase],
+            resolver: (publishMenu: PublishMenuUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await publishMenu.execute({
+                        revisionId: args.revisionId,
+                        token: args.token,
+                        origin: "editor"
+                    });
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IUnpublishMenuArgs>({
+            path: "NavigationMenusMutation.unpublishMenu",
+            dependencies: [UnpublishMenuUseCase],
+            resolver: (unpublishMenu: UnpublishMenuUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await unpublishMenu.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IMenuIdArgs>({
+            path: "NavigationMenusMutation.deleteMenu",
+            dependencies: [DeleteMenuUseCase],
+            resolver: (deleteMenu: DeleteMenuUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await deleteMenu.execute(args.menuId);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(true);
+                };
+            }
+        });
+
+        builder.addResolver<IRevisionIdArgs>({
+            path: "NavigationMenusMutation.deleteMenuRevision",
+            dependencies: [DeleteMenuRevisionUseCase],
+            resolver: (deleteMenuRevision: DeleteMenuRevisionUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await deleteMenuRevision.execute(args.revisionId);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(true);
+                };
+            }
+        });
+
+        builder.addResolver<ChangeMenuSlugInput>({
+            path: "NavigationMenusMutation.changeMenuSlug",
+            dependencies: [ChangeMenuSlugUseCase],
+            resolver: (changeMenuSlug: ChangeMenuSlugUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await changeMenuSlug.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        return builder;
+    }
+}
+
+export const NavigationMenuSchema = GraphQLSchemaFactory.createImplementation({
+    implementation: NavigationMenuSchema_,
+    dependencies: []
+});
