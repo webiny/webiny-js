@@ -14,7 +14,7 @@ import {
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
-import { NAVIGATION_MENU_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_SETTINGS_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { settingsRecordId } from "~/api/domain/recordIds.js";
 import type {
     NavigationMenuSettingsRecord,
@@ -22,7 +22,6 @@ import type {
     NavigationMenuSettingsValues
 } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
-const ENTRY_NOT_FOUND_CODE = "Cms/Entry/NotFound";
 const MAX_RECORDS_PER_GROUP = 1000;
 
 class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interface {

@@ -10,11 +10,9 @@ import {
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
-import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
-
-const ENTRY_NOT_FOUND_CODE = "Cms/Entry/NotFound";
 
 class GetMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

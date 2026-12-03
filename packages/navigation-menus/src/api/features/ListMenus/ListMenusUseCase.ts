@@ -18,7 +18,9 @@ class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly groups: MenuGroupRepository.Interface
     ) {}
 
-    async execute(input: UseCaseAbstraction.Input = {}) {
+    async execute(
+        input: UseCaseAbstraction.Input = {}
+    ): Promise<Result<UseCaseAbstraction.Output, UseCaseAbstraction.Error>> {
         if (!(await this.permissions.canRead("menu"))) {
             return Result.fail(new NavigationMenuNotAuthorizedError());
         }

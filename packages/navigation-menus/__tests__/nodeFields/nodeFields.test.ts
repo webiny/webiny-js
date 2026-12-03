@@ -87,6 +87,28 @@ describe("NodeFieldRegistry", () => {
         expect(registry.validate({ icon: "home", unknownKey: { a: 1 } })).toEqual([]);
     });
 
+    it("keeps the flags of a pattern regex", () => {
+        const builder = new NodeFieldBuilder();
+        builder.add("code", f => f.type("text").validation(v => v.pattern(/^[a-z]+$/i)));
+        const definition = builder.getDefinitions().find(d => d.fieldId === "code")!;
+        expect(definition.patternFlags).toBe("i");
+    });
+
+    it("validates with the flags of a pattern regex", async () => {
+        class FlagFieldsImpl implements NavigationMenuNodeExtension.Interface {
+            public execute(fields: NavigationMenuNodeExtension.Fields) {
+                fields.add("code", f => f.type("text").validation(v => v.pattern(/^[a-z]+$/i)));
+            }
+        }
+        const FlagFields = NavigationMenuNodeExtension.createImplementation({
+            implementation: FlagFieldsImpl,
+            dependencies: []
+        });
+        const registry = await resolveRegistry(c => c.register(FlagFields));
+        expect(registry.validate({ code: "ABC" })).toEqual([]);
+        expect(registry.validate({ code: "ab1" })[0].fieldId).toBe("code");
+    });
+
     it("throws on a duplicate fieldId across extensions", async () => {
         await expect(
             resolveRegistry(registerTest, c => c.register(DuplicateFields))

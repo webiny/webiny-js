@@ -328,6 +328,18 @@ describe("Navigation menus GraphQL", () => {
         });
     });
 
+    it("returns NAVIGATION_MENU_NOT_AUTHORIZED from the node type and field queries without read permission", async () => {
+        const denied = useGraphQLHandler({ permissions: [] });
+        const [types] = await denied.invoke({ body: { query: LIST_NODE_TYPES } });
+        expect(types.data.navigationMenus.listNodeTypes.error.code).toBe(
+            "NAVIGATION_MENU_NOT_AUTHORIZED"
+        );
+        const [fields] = await denied.invoke({ body: { query: LIST_NODE_FIELDS } });
+        expect(fields.data.navigationMenus.listNodeFields.error.code).toBe(
+            "NAVIGATION_MENU_NOT_AUTHORIZED"
+        );
+    });
+
     it("lists no node fields when no extensions are registered", async () => {
         const response = await run(LIST_NODE_FIELDS);
         const result = response.data.navigationMenus.listNodeFields;

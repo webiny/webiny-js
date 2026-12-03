@@ -55,6 +55,7 @@ export const ListMenusUseCase = createAbstraction<IListMenusUseCase>(
 export namespace ListMenusUseCase {
     export type Interface = IListMenusUseCase;
     export type Input = ListMenusInput;
+    export type Output = ListMenusOutput;
     export type Error = IListMenusError;
 }
 
