@@ -41,8 +41,12 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         if (!parsed.success) {
             return Result.fail(new NavigationMenuValidationError(parsed.error));
         }
-        const { menuId, token, title, settings } = parsed.data;
-        const tree = parsed.data.tree as NavigationMenuNode[] | undefined;
+        const { menuId, token, settings } = parsed.data;
+        const title = parsed.data.title ?? undefined;
+        const tree = (parsed.data.tree ?? undefined) as NavigationMenuNode[] | undefined;
+        if (title === undefined && tree === undefined && settings === undefined) {
+            return Result.fail(new NavigationMenuValidationError("Nothing to update."));
+        }
 
         const currentResult = await this.getMenu.execute({ menuId });
         if (currentResult.isFail()) {

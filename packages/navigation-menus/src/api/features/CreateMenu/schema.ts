@@ -13,6 +13,6 @@ export const MenuSlugSchema = z
 export const CreateMenuInputSchema = z.object({
     title: z.string().trim().min(1, "Title is required.").max(200),
     slug: MenuSlugSchema,
-    language: z.string().max(35).optional(),
-    tree: z.array(z.any()).optional()
+    language: z.string().max(35).nullish(),
+    tree: z.array(z.any()).nullish()
 });

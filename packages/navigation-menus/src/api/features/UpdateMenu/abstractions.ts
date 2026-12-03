@@ -16,7 +16,8 @@ export interface UpdateMenuInput {
     token: MenuEditToken;
     title?: string;
     tree?: NavigationMenuNode[];
-    settings?: Record<string, unknown>;
+    /** `null` clears the menu settings. */
+    settings?: Record<string, unknown> | null;
 }
 
 type IUpdateMenuError =
@@ -44,7 +45,7 @@ export interface UpdateMenuRepositoryInput {
     menuId: string;
     title?: string;
     tree?: NavigationMenuNode[];
-    settings?: Record<string, unknown>;
+    settings?: Record<string, unknown> | null;
 }
 
 type IUpdateMenuRepositoryError = NavigationMenuNotFoundError | NavigationMenuPersistenceError;

@@ -11,8 +11,9 @@ export const UpdateMenuInputSchema = z
     .object({
         menuId: z.string().min(1),
         token: MenuEditTokenSchema,
-        title: z.string().trim().min(1, "Title is required.").max(200).optional(),
-        tree: z.array(z.any()).optional(),
-        settings: z.record(z.string(), z.unknown()).optional()
+        title: z.string().trim().min(1, "Title is required.").max(200).nullish(),
+        tree: z.array(z.any()).nullish(),
+        // `null` clears the menu settings.
+        settings: z.record(z.string(), z.unknown()).nullish()
     })
     .strict();

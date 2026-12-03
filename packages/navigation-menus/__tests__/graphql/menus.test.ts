@@ -129,6 +129,79 @@ describe("Navigation menus GraphQL", () => {
         expect(after.data.navigationMenus.listMenus.data).toHaveLength(0);
     });
 
+    it("accepts explicit nulls in listMenus", async () => {
+        await createMenu("null-list");
+        const response = await run(LIST_MENUS, {
+            search: null,
+            language: null,
+            limit: null,
+            after: null
+        });
+        const result = response.data.navigationMenus.listMenus;
+        expect(result.error).toBeNull();
+        expect(result.data).toHaveLength(1);
+    });
+
+    it("filters listMenus by search", async () => {
+        await run(CREATE_MENU, { input: { title: "Footer links", slug: "footer-links" } });
+        await run(CREATE_MENU, { input: { title: "Header links", slug: "header-links" } });
+
+        const response = await run(LIST_MENUS, { search: "Foot" });
+        const result = response.data.navigationMenus.listMenus;
+        expect(result.error).toBeNull();
+        expect(result.data.map((item: { title: string }) => item.title)).toEqual(["Footer links"]);
+    });
+
+    it("limits listMenus and reports more items", async () => {
+        await createMenu("limit-one");
+        await createMenu("limit-two");
+
+        const response = await run(LIST_MENUS, { limit: 1 });
+        const result = response.data.navigationMenus.listMenus;
+        expect(result.error).toBeNull();
+        expect(result.data).toHaveLength(1);
+        expect(result.meta.hasMoreItems).toBe(true);
+    });
+
+    it("gets the latest revision for a null revision and the published one by name", async () => {
+        const menu = await createMenu("revision-menu");
+        const details = await getDetails(menu.menuId);
+
+        const latest = await run(GET_MENU, { menuId: menu.menuId, revision: null });
+        expect(latest.data.navigationMenus.getMenu.error).toBeNull();
+        expect(latest.data.navigationMenus.getMenu.data.menu.id).toBe(menu.id);
+
+        await run(PUBLISH_MENU, { revisionId: menu.id, token: details.data.token });
+        const published = await run(GET_MENU, { menuId: menu.menuId, revision: "published" });
+        expect(published.data.navigationMenus.getMenu.error).toBeNull();
+        expect(published.data.navigationMenus.getMenu.data.menu.id).toBe(menu.id);
+        expect(published.data.navigationMenus.getMenu.data.menu.status).toBe("published");
+    });
+
+    it("accepts a null title on updateMenu", async () => {
+        const menu = await createMenu("null-title");
+        const details = await getDetails(menu.menuId);
+
+        const response = await run(UPDATE_MENU, {
+            input: { menuId: menu.menuId, token: details.data.token, title: null, tree }
+        });
+        const result = response.data.navigationMenus.updateMenu;
+        expect(result.error).toBeNull();
+        expect(result.data.menu.title).toBe("Menu null-title");
+    });
+
+    it("rejects an updateMenu that carries nothing to update", async () => {
+        const menu = await createMenu("nothing");
+        const details = await getDetails(menu.menuId);
+
+        const response = await run(UPDATE_MENU, {
+            input: { menuId: menu.menuId, token: details.data.token }
+        });
+        const error = response.data.navigationMenus.updateMenu.error;
+        expect(error.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(error.message).toMatch(/Nothing to update/);
+    });
+
     it("returns NAVIGATION_MENU_STALE with a cause for a stale token", async () => {
         const menu = await createMenu("stale-menu");
         const first = await getDetails(menu.menuId);
