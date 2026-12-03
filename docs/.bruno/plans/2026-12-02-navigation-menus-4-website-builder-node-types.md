@@ -4,7 +4,7 @@
 
 **Goal:** Editors can put Website Builder pages into menus, one by one (`wbPage`) or by rule (`wbPageList`), and menus rebuild when those pages change.
 
-**Architecture:** Both node types live in `@webiny/api-website-builder` and implement the `NavigationNodeType` abstraction from `@webiny/api-core`; Website Builder never depends on `@webiny/navigation-menus`. Page reads for menus are new internal use cases that read **published** pages without authorization (menus are public output). Page events call `NavigationMenuWatchTrigger`, resolved as an optional dependency, so projects without navigation menus are unaffected. Node types gain a `group` (the providing app) for the admin type picker, and navigation menus exposes a node type's `describe` through GraphQL.
+**Architecture:** Both node types live in a new bridge package `@webiny/navigation-menus-wb` (`packages/navigation-menus-wb`), the same idea as `api-website-builder-scheduler`: the bridge depends on `@webiny/api-website-builder` and on the `NavigationNodeType` contract in `@webiny/api-core`. `@webiny/api-website-builder` gets no navigation menus code, and `@webiny/navigation-menus` does not know the bridge exists (not even as a dev dependency). The bridge registers itself: like `@webiny/navigation-menus` it ships a project extension component (`<NavigationMenusWb />`, wrapped in `FeatureFlag.CanUseNavigationMenus`, with an `Api.Extension`), mounted in `project-template-base/src/DefaultExtensions.tsx` next to `<NavigationMenus />`. Page reads for menus are bridge use cases that read **published** pages without authorization (menus are public output). Page events call `NavigationMenuWatchTrigger` as a required dependency (the bridge only loads when navigation menus loads). Node types gain a `group` (the providing app) for the admin type picker, and navigation menus exposes a node type's `describe` through GraphQL. Plan 5 does the same for the CMS in `@webiny/navigation-menus-cms`.
 
 **Decisions made here (review 1, `docs/.bruno/plans/2026-12-02-navigation-menus-4-review-1.md`):**
 - Page lists sort only by first publish date (`publishedOn_ASC|DESC` → `firstPublishedOn`, default `publishedOn_DESC`): CMS storage cannot sort by a searchable-JSON key such as title or path. Alphabetical page lists need CMS storage work (later).
@@ -12,14 +12,17 @@
 - A menu with a language lists only pages with that language; a menu without a language applies no language filter. A page without a language is never anyone's translation.
 - The folder filter key is `folderId` (exact folder, no subfolders) for page lists and for plan 5's CMS lists. Whether the admin shows a folder picker is a designer question.
 
+**Decision (user, 2026-12-03, after Tasks 0–2 were built):** navigation menus code never goes into `api-website-builder` or `api-headless-cms`; it goes into bridge packages `@webiny/navigation-menus-wb` and `@webiny/navigation-menus-cms`. Features register themselves; `@webiny/navigation-menus` does not know about the bridges. Tasks 3–9 were rewritten for this; Tasks 0–2 are unaffected.
+
 **Tech Stack:** TypeScript (ESM, `.js` suffixes), `@webiny/feature/api`, `@webiny/api-core` navigation menus contract, `@webiny/api-headless-cms` entry use cases and where/sort mappers, `@webiny/languages` (`ListLanguagesUseCase`), zod 4, vitest.
 
 **Spec:** `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` section 5.7 (Website Builder) and 5.5. Roadmap notes from plans 1–3: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md`.
 
 ## Global Constraints
 
-- Plan 1–3 conventions apply (one abstraction / implementation / feature per file, named interfaces only, `Result` inline, no wrappers around single use case calls, no storage calls in loops, minimal barrels, `Object.hasOwn` for user keys). In `api-website-builder`, follow its layout: domain types in `src/domain/…`, features as `src/features/navigationMenus/<Feature>/{abstractions.ts,<Name>UseCase.ts,<Name>Repository.ts,feature.ts}`, handlers named `On…Handler.ts`, all registered from a `WbNavigationMenusFeature` that `src/WebsiteBuilderFeature.ts` registers.
-- Website Builder imports only `@webiny/api-core/features/navigationMenus/index.js` for navigation menus, never `@webiny/navigation-menus`.
+- Plan 1–3 conventions apply (one abstraction / implementation / feature per file, named interfaces only, `Result` inline, no wrappers around single use case calls, no storage calls in loops, minimal barrels, `Object.hasOwn` for user keys). In `navigation-menus-wb`, follow the `navigation-menus` package layout: `src/index.ts` exports the extension component, `src/api/Extension.ts` exports the API feature as `Extension`; domain types in `src/api/domain/…`, features as `src/api/features/<Feature>/{abstractions.ts,<Name>UseCase.ts,<Name>Repository.ts,feature.ts}`, node types in `src/api/nodeTypes/`, handlers named `On…Handler.ts` in `src/api/handlers/`, all registered from `WbNavigationMenusFeature` (`src/api/WbNavigationMenusFeature.ts`). `packages/api-website-builder` is not modified by this plan.
+- The bridge imports navigation menus only through `@webiny/api-core/features/navigationMenus/index.js` at runtime; `@webiny/navigation-menus` is a dev dependency of the bridge, for tests only. `@webiny/navigation-menus` never imports or lists the bridge.
+- Website Builder code is reached only through its public exports (`@webiny/api-website-builder/...` paths the scheduler bridge already uses, e.g. `src/exports/api/website-builder/page.ts`). If something the bridge needs is not exported, the task adds the smallest export to `api-website-builder` and says so in the report (the only allowed change there).
 - Page facts: the page model comes from `PageModelProvider` (abstraction `api-website-builder/src/domain/page/abstractions.ts:72`); `title`, `path`, `language`, `sourcePage` live under `properties` (searchable JSON); folder is `location.folderId`; trash is the entry's deleted state. The translation root of a page is `properties.sourcePage ?? entryId` (`TranslatePage/TranslatePageUseCase.ts:55`).
 - Page reads for menus run inside `identityContext.withoutAuthorization(...)` (precedent `features/folders/EnsureWbPageFolderIsEmptyOnDelete/EnsureWbPageFolderIsEmptyOnDelete.ts:27`) and return only published, not deleted pages. Every list passes an explicit `limit` (CMS default is 50).
 - Storage failures in page reads are returned as errors and node types **throw** on them, so the build keeps the menu's previous build and records a build error (`navigation-menus/src/api/features/BuildGroupTask/BuildGroupTask.ts:445-447`). A node type never turns a storage failure into `live: false` or a query error.
@@ -33,7 +36,7 @@
   - `limit`: integer 1–100, default 10 (`WB_PAGE_LIST_DEFAULT_LIMIT = 10`, `WB_PAGE_LIST_MAX_LIMIT = 100`).
   - Mapping to the CMS where: `path` / `title` → `properties` key equality; `path_startsWith` → `properties.path` `startsWith` (case-insensitive prefix on every storage); `title_contains` → `properties.title` `contains`; `folderId` → exact folder, written as `wbyAco_location: { folderId }` at every nesting level (the CMS renames only a top-level `location`, `api-headless-cms/src/features/contentEntry/ListEntries/ListEntriesRepository.ts:40-43`; precedent `api-aco/src/features/folder/EnsureHcmsFolderIsEmptyOnDelete/ModelFolderBeforeDeleteHandler.ts:34`); the menu language → `properties.language` (omitted when the menu has none); each `properties` key is its own condition under `AND`. `publishedOn` → the entry's `firstPublishedOn` (stable across republishes; `lastPublishedOn` would reorder lists on every republish).
 - `describe` output: `{ fields: [{ id, label, valueType, operators, sortable }], maxLimit: 100 }` with `path` (text, `["eq","startsWith"]`, not sortable), `title` (text, `["eq","contains"]`, not sortable), `folderId` (text, `["eq"]`, not sortable), `publishedOn` (date, `[]`, sortable).
-- Tests: one file at a time, by path (`yarn test:ddb <path>`). Website Builder tests add fakes and counting decorators through `useHandler({ legacyPlugins: [container => …] })` (plain arrow functions run last, `api-headless-cms-testing/src/createCmsTestHandler.ts:138,152-156`). Type gate: `yarn check:test:types -p <package> --report cli` (0 errors) for every changed package, then `yarn build -p <package>`. Before each commit: `yarn format:fix > /dev/null 2>&1; yarn lint:fix 2>&1 | tail -5`. Conventional Commits.
+- Tests: one file at a time, by path (`yarn test:ddb <path>`). Bridge tests add fakes and counting decorators through `useHandler({ legacyPlugins: [container => …] })` (plain arrow functions run last, `api-headless-cms-testing/src/createCmsTestHandler.ts:138,152-156`). Type gate: `yarn check:test:types -p <package> --report cli` (0 errors) for every changed package, then `yarn build -p <package>`. Before each commit: `yarn format:fix > /dev/null 2>&1; yarn lint:fix 2>&1 | tail -5`. Conventional Commits.
 
 ## Review Focus
 
@@ -41,7 +44,7 @@
 2. **A translation chain**: `mapToLanguage` for a node that points at a translation (not the root) still finds the `de` version through the root (Task 6).
 3. **Path prefix on every storage**: `path_startsWith: "/blog/"` matches `/blog/a`, not `/blogger`; pinned by a test and run on DynamoDB, OpenSearch and SQL where possible (Task 5).
 4. **A list query with a forbidden key** (`wbyDeleted`, `published`, `entryId`, `location`) nested anywhere in `AND` / `OR` fails the data schema (Task 7).
-5. **Projects without navigation menus**: page events still succeed when no watch trigger is registered (Task 8).
+5. **Bridge isolation**: `@webiny/api-website-builder` and `@webiny/navigation-menus` gain no reference to `@webiny/navigation-menus-wb` (code, `package.json`, tsconfig references); the bridge loads only through its own extension behind `FeatureFlag.CanUseNavigationMenus` (Tasks 3, 9).
 
 ---
 
@@ -94,10 +97,12 @@ OpenSearch reads the operator from the outer key and uses the inner key literall
 ### Task 3: Published pages by entry ids
 
 **Files:**
-- Create: `packages/api-website-builder/src/domain/navigationMenus/NavigationPage.ts`, `src/domain/navigationMenus/errors.ts` (`WbNavigationPagesError`, follow WB's error pattern)
-- Create: `src/features/navigationMenus/ListPublishedPagesByEntryIds/{abstractions.ts,ListPublishedPagesByEntryIdsUseCase.ts,ListPublishedPagesByEntryIdsRepository.ts,feature.ts}`
-- Create: `src/features/navigationMenus/feature.ts` (`WbNavigationMenusFeature`); Modify: `src/WebsiteBuilderFeature.ts`
-- Test: `packages/api-website-builder/__tests__/navigationMenus/listPublishedPagesByEntryIds.test.ts`
+- Create: `packages/navigation-menus-wb/src/api/domain/NavigationPage.ts`, `src/api/domain/errors.ts` (`WbNavigationPagesError`, follow WB's error pattern)
+- Create: `src/api/features/ListPublishedPagesByEntryIds/{abstractions.ts,ListPublishedPagesByEntryIdsUseCase.ts,ListPublishedPagesByEntryIdsRepository.ts,feature.ts}`
+- Create the bridge package `packages/navigation-menus-wb` (`@webiny/navigation-menus-wb`), copying the scaffolding of `packages/navigation-menus`: `package.json` (dependencies `@webiny/api-core`, `@webiny/api-headless-cms`, `@webiny/api-website-builder`, `@webiny/feature`, `@webiny/project`, `@webiny/project-extensions`, `react`, plus what the code imports; devDependencies as `navigation-menus` has them plus `@webiny/navigation-menus`), `tsconfig.json`, `tsconfig.build.json`, `webiny.config.ts`, `vitest.config.ts` (same CMS + api-core storage presets), `ci.config.json` (same `storageOps`), `src/index.ts` (exports `NavigationMenusWb`), `src/NavigationMenusWb.tsx` (`<FeatureFlag.CanUseNavigationMenus><Api.Extension src={import.meta.dirname + "/api/Extension.js"} /></FeatureFlag.CanUseNavigationMenus>`), `src/api/Extension.ts` (`export { WbNavigationMenusFeature as Extension }`), `src/api/WbNavigationMenusFeature.ts`, and a test `useHandler` in `__tests__/helpers/` that registers Website Builder and languages (precedents `packages/api-website-builder-scheduler/__tests__/__mocks/context/useHandler.ts`, `api-website-builder/__tests__/utils/useHandler.ts`) and the bridge feature
+- Modify: `packages/project-template-base/src/DefaultExtensions.tsx` (mount `<NavigationMenusWb />` after `<NavigationMenus />`) and its `package.json`
+- After package.json changes: `yarn > /dev/null 2>&1`, `node scripts/generateTsConfigsInPackages.js`, `yarn adio 2>&1 | tail -5`, `yarn webiny sync-dependencies 2>&1 | tail -5`
+- Test: `packages/navigation-menus-wb/__tests__/listPublishedPagesByEntryIds.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -113,34 +118,34 @@ ListPublishedPagesByEntryIdsUseCase.execute(entryIds: string[]): Promise<Result<
   Internal (no permission check). The repository makes one CMS `GetPublishedEntriesByIds` call (`@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js`) inside `withoutAuthorization`; deleted entries are dropped; empty input → `[]` without a call.
 
 - [ ] **Step 1: Write the failing test** (create, publish, trash and draft pages through WB use cases): the published page comes back with `title`, `path`, `language`, `rootEntryId` (own id for a root, the root's id for a translation made with the translate use case); a draft-only page and a trashed page are absent; an identity without page permissions still gets results; `[]` input makes no storage call (counting decorator).
-- [ ] **Step 2: Run** `yarn test:ddb packages/api-website-builder/__tests__/navigationMenus/listPublishedPagesByEntryIds.test.ts` — FAIL.
+- [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus-wb/__tests__/listPublishedPagesByEntryIds.test.ts` — FAIL.
 - [ ] **Step 3: Implement**; register.
-- [ ] **Step 4: Run** — PASS; type gate `api-website-builder`.
-- [ ] **Step 5: Commit** — `feat(website-builder): published pages for navigation menus`
+- [ ] **Step 4: Run** — PASS; type gate and build `navigation-menus-wb` and `project-template-base`.
+- [ ] **Step 5: Commit** — `feat(navigation-menus-wb): bridge package and published pages for navigation menus`
 
 ---
 
 ### Task 4: `wbPage` node type
 
 **Files:**
-- Create: `packages/api-website-builder/src/features/navigationMenus/nodeTypes/WbPageNodeType.ts`; register
-- Test: `packages/api-website-builder/__tests__/navigationMenus/wbPageNodeType.test.ts`
+- Create: `packages/navigation-menus-wb/src/api/nodeTypes/WbPageNodeType.ts`; register
+- Test: `packages/navigation-menus-wb/__tests__/wbPageNodeType.test.ts`
 
 **Interfaces:**
 - Produces: `type = "wbPage"`, `label = "Website page"`, `group = "Website Builder"`, `languageAware = true`, `expands = false`, `dataSchema = z.object({ entryId: z.string().min(1), rootEntryId: z.string().min(1) }).strict()`, `titleRequired() → false`, `allowsChildren() → true`, `watchIds(node) → ["wbPage:<entryId>", "wbPage:<rootEntryId>"]` deduplicated, `resolve(nodes)`: one `ListPublishedPagesByEntryIds` call for all nodes; found → `{ nodeId, title, url: page.path, live: true }` (no `url` when the page has no path: kept as a label or dropped by the builder, spec 5.5); missing → `{ nodeId, live: false }`; a failed call → throw. `mapToLanguage` is added in Task 6.
 
 - [ ] **Step 1: Write the failing test** (resolve the node type with `container.resolveAll(NavigationNodeType)` from the WB test container): resolve returns title and path for a published page; a trashed and an unpublished page are not live; one storage call for three nodes; a storage failure (decorator) makes `resolve` reject; `watchIds` of a root page has one entry.
 - [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS; type gate.
-- [ ] **Step 5: Commit** — `feat(website-builder): wbPage navigation node type`
+- [ ] **Step 5: Commit** — `feat(navigation-menus-wb): wbPage navigation node type`
 
 ---
 
 ### Task 5: Published page list query and the path prefix check
 
 **Files:**
-- Create: `packages/api-website-builder/src/domain/navigationMenus/pageListQuerySchema.ts` (zod schema of the query format, `limit` default 10, `sort` default `["publishedOn_DESC"]`), `src/domain/navigationMenus/mapPageListWhere.ts` (`mapPageListWhere(where, language?)` → CMS where), `src/domain/navigationMenus/mapPageListSort.ts`
-- Create: `src/features/navigationMenus/ListPublishedPages/{abstractions.ts,ListPublishedPagesUseCase.ts,ListPublishedPagesRepository.ts,feature.ts}`
-- Test: `packages/api-website-builder/__tests__/navigationMenus/listPublishedPages.test.ts`, `__tests__/navigationMenus/pageListQuery.test.ts`
+- Create: `packages/navigation-menus-wb/src/api/domain/pageListQuerySchema.ts` (zod schema of the query format, `limit` default 10, `sort` default `["publishedOn_DESC"]`), `src/api/domain/mapPageListWhere.ts` (`mapPageListWhere(where, language?)` → CMS where), `src/api/domain/mapPageListSort.ts`
+- Create: `src/api/features/ListPublishedPages/{abstractions.ts,ListPublishedPagesUseCase.ts,ListPublishedPagesRepository.ts,feature.ts}`
+- Test: `packages/navigation-menus-wb/__tests__/listPublishedPages.test.ts`, `__tests__/pageListQuery.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -155,75 +160,75 @@ ListPublishedPagesUseCase.execute(input): Promise<Result<NavigationPage[], WbNav
 
 - [ ] **Step 1: Write the failing tests.** `pageListQuery.test.ts` (pure): `{ path_startsWith: "/blog", title_contains: "x" }` with language `de` maps to separate `AND` conditions, one `properties` key each; `folderId` maps to `wbyAco_location: { folderId }` at the top level and inside `OR`; `OR` nests; depth 4, unknown keys, `AND: []`, `OR: []`, `{}` inside `AND` and a top-level `where: {}` fail the schema; `limit` 101 fails; `limit` and `sort` defaults apply. `listPublishedPages.test.ts` (DDB): published pages `/blog`, `/blog/a`, `/blogger` and a draft `/blog/b` → `path_startsWith: "/blog/"` returns `/blog/a`; `path_startsWith: "/blog"` returns the three published ones (record this as the prefix rule); `de` language filter; a page without a language is excluded from a `de` list and included when no language is given; `folderId` exact, also inside `OR`; default sort newest first; `limit: 2`.
 - [ ] **Step 2: Run** both — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS. Then try `yarn test:os` and `yarn test:sql` (if the package has it) for `listPublishedPages.test.ts`, once each; record the outcome (passes, or the first error line).
-- [ ] **Step 5: Commit** — `feat(website-builder): published page list query for navigation menus`
+- [ ] **Step 5: Commit** — `feat(navigation-menus-wb): published page list query for navigation menus`
 
 ---
 
 ### Task 6: Page translations and `wbPage.mapToLanguage`
 
 **Files:**
-- Create: `packages/api-website-builder/src/features/navigationMenus/ListPageTranslations/{abstractions.ts,ListPageTranslationsUseCase.ts,ListPageTranslationsRepository.ts,feature.ts}`
+- Create: `packages/navigation-menus-wb/src/api/features/ListPageTranslations/{abstractions.ts,ListPageTranslationsUseCase.ts,ListPageTranslationsRepository.ts,feature.ts}`
 - Modify: `nodeTypes/WbPageNodeType.ts` (`mapToLanguage`)
-- Test: `packages/api-website-builder/__tests__/navigationMenus/listPageTranslations.test.ts`
+- Test: `packages/navigation-menus-wb/__tests__/listPageTranslations.test.ts`
 
 **Interfaces:**
 - Produces: `ListPageTranslationsUseCase.execute({ rootEntryIds: string[], language: string }) → Result<Record<string, NavigationPage>, WbNavigationPagesError>` (root id → the published page in that language). Reads: published translations with `properties.sourcePage` in the roots and `properties.language` = language (one list call sorted `firstPublishedOn_DESC`, `limit` = 100 × roots, capped at 1000; above the cap the oldest translations are not seen, accepted and logged; "most recently published" means the latest `lastPublishedOn` among those read), and the roots themselves through `ListPublishedPagesByEntryIds` filtered in memory by `language` (a root counts as its own language's version; a root without a language counts for none). Several translations for one root → the most recently published wins. `mapToLanguage(nodes, language)` → per node `{ nodeId, data: { entryId: page.entryId, rootEntryId } }` or `data: null`; a failed read → throw.
 
 - [ ] **Step 1: Write the failing test**: a root `en` (set `language: "en"`) with published `de` and draft `fr` translations → `de` found, `fr` not; the root found for `en`; two published `de` translations → the later published wins; `mapToLanguage` on a node pointing at the `de` translation with language `en` returns the root; a language-less root is not returned for any language; two storage calls in total for many roots.
 - [ ] **Step 2: Run** — FAIL. **Step 3: Implement** (verify the `sourcePage` "in" filter through the mappers; if it fails, add what the mapper needs and say so). **Step 4: Run** — PASS; rerun `wbPageNodeType.test.ts`. Try `yarn test:os` / `yarn test:sql` once for this file and record the outcome.
-- [ ] **Step 5: Commit** — `feat(website-builder): page translations for navigation menus`
+- [ ] **Step 5: Commit** — `feat(navigation-menus-wb): page translations for navigation menus`
 
 ---
 
 ### Task 7: `wbPageList` node type
 
 **Files:**
-- Create: `packages/api-website-builder/src/features/navigationMenus/nodeTypes/WbPageListNodeType.ts`; register
-- Test: `packages/api-website-builder/__tests__/navigationMenus/wbPageListNodeType.test.ts`
+- Create: `packages/navigation-menus-wb/src/api/nodeTypes/WbPageListNodeType.ts`; register
+- Test: `packages/navigation-menus-wb/__tests__/wbPageListNodeType.test.ts`
 
 **Interfaces:**
-- Consumes: Task 5; `forEachWithConcurrency` from `@webiny/utils`; `ListLanguagesUseCase` from `@webiny/languages/exports/api/languages.js`; `PagePath` (`src/domain/page/PagePath.ts`).
+- Consumes: Task 5; `forEachWithConcurrency` from `@webiny/utils`; `ListLanguagesUseCase` from `@webiny/languages/exports/api/languages.js`; `PagePath` (`packages/api-website-builder/src/domain/page/PagePath.ts`, imported through a public export; add one if missing, Global Constraints).
 - Produces: `type = "wbPageList"`, `label = "Page list"`, `group = "Website Builder"`, `languageAware = true` (its `mapToLanguage` rewrites path filters per language, spec 5.5), `expands = true`, `dataSchema` = Task 5's schema, `titleRequired(node) → node.expandPlacement !== "inline"`, `allowsChildren() → false`, `watchIds() → ["wbPages:any"]`, no `validate` (the data schema is the whole check), `describe()` (Global Constraints output), `resolve(nodes) → nodes.map(n => ({ nodeId: n.id, live: true }))`, `expand(nodes, context)`: each node's `data` parsed through the schema (defaults applied), one `ListPublishedPages` call per node with `forEachWithConcurrency` (limit 5) and `language: context.language` → generated nodes `{ key: entryId, type: "wbPage", title, url: path, watchIds: [] }` (`wbPages:any` covers every page event); stored data that no longer parses → `{ nodeId, nodes: [], error: { code: "operatorNotAllowed", field: "where", message } }`; a failed read → throw. `mapToLanguage(nodes, language)`: `path` and `path_startsWith` values (anywhere in `where`, including `AND` / `OR`) are rewritten with `PagePath.create(v).setLanguageCode(language, codes)`, then making sure the result ends with `/` when the input did (`setLanguageCode` drops it when it replaces a code, `PagePath.ts:25-32`, and keeps it when it prepends one, `:35`); the bare root `"/"` becomes `"/<code>"` without a slash (the translated home page is `/de`, `TranslatePageUseCase.ts:61-65`). `PagePath` itself is not changed. `codes` are only enabled languages (`ListLanguagesRepository.ts:25-29`), so a path starting with a disabled language's code gets a second code prepended (accepted). `codes` are the tenant's language codes from one `ListLanguagesUseCase` call per `mapToLanguage`, made inside `withoutAuthorization` (`languages/src/api/features/ListLanguages/ListLanguagesRepository.ts:23` reads through the access-controlled `listLatestEntries`). A failed language read → throw. A `language` not in `codes`, or a rewritten value over 200 characters → that value is left unchanged. Every other value unchanged.
 
 - [ ] **Step 1: Write the failing test**: expand returns published `/blog/*` pages in the menu's language, newest first, capped by `limit` (default 10 when the stored data has no `limit`); inline vs children title rule; `resolve` is live; `describe` returns the four fields and `maxLimit: 100`; `dataSchema` rejects `{ where: { wbyDeleted: false } }`, `{ where: { OR: [{ location: { folderId: "x" } }] } }`, depth 4, `limit: 0`; two list nodes → two queries; a read failure makes `expand` reject; `mapToLanguage` to `de` (create `en` and `de` language entries first, precedent `api-website-builder/__tests__/translatePage.test.ts:16-41`) turns `path_startsWith: "/en/blog/"` into `"/de/blog/"`, `"/blog/"` into `"/de/blog/"` and `"/"` into `"/de"`; with `en` disabled, `"/en/blog/"` becomes `"/de/en/blog/"` (accepted rule, pinned); a language that does not exist leaves the data unchanged; a language read failure makes it reject.
 - [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS; type gate.
-- [ ] **Step 5: Commit** — `feat(website-builder): wbPageList navigation node type`
+- [ ] **Step 5: Commit** — `feat(navigation-menus-wb): wbPageList navigation node type`
 
 ---
 
 ### Task 8: Page events trigger menu rebuilds
 
 **Files:**
-- Create: `packages/api-website-builder/src/features/navigationMenus/handlers/{OnPagePublishedHandler,OnPageUnpublishedHandler,OnPageDeletedHandler,OnPageTrashedHandler,OnPageRestoredHandler,OnPageMovedHandler,OnPageRevisionDeletedHandler}.ts`; register
-- Test: `packages/api-website-builder/__tests__/navigationMenus/pageEvents.test.ts`
+- Create: `packages/navigation-menus-wb/src/api/handlers/{OnPagePublishedHandler,OnPageUnpublishedHandler,OnPageDeletedHandler,OnPageTrashedHandler,OnPageRestoredHandler,OnPageMovedHandler,OnPageRevisionDeletedHandler}.ts`; register
+- Test: `packages/navigation-menus-wb/__tests__/pageEvents.test.ts`
 
 **Interfaces:**
-- Consumes: `NavigationMenuWatchTrigger` as `[NavigationMenuWatchTrigger, { optional: true }]` (precedent `packages/api-core/src/features/encryption/EncryptionService.ts:71`); page event handler abstractions from `src/exports/api/website-builder/page.ts` (payload `event.payload.page`).
-- Each handler: no trigger registered → return; else `execute([...new Set(["wbPage:<entryId>", "wbPage:<rootEntryId>", "wbPages:any"])])`; `execute` never rejects. The revision-delete handler triggers only when the deleted revision was published (`page.status === "published"`).
+- Consumes: `NavigationMenuWatchTrigger` as a required dependency (the bridge loads only with navigation menus); page event handler abstractions from `src/exports/api/website-builder/page.ts` (payload `event.payload.page`).
+- Each handler: `execute([...new Set(["wbPage:<entryId>", "wbPage:<rootEntryId>", "wbPages:any"])])`; `execute` never rejects. The revision-delete handler triggers only when the deleted revision was published (`page.status === "published"`).
 
-- [ ] **Step 1: Write the failing test** (a recording fake trigger registered through `legacyPlugins`): publish, unpublish, delete, trash, restore and move each call the trigger with the expected ids; on a page with published revision 1 and draft revision 2: deleting revision 2 does not trigger, deleting the published revision triggers; with no trigger registered, publishing a page still succeeds.
+- [ ] **Step 1: Write the failing test** (a recording fake trigger registered through `legacyPlugins`): publish, unpublish, delete, trash, restore and move each call the trigger with the expected ids; on a page with published revision 1 and draft revision 2: deleting revision 2 does not trigger, deleting the published revision triggers.
 - [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS; type gate.
-- [ ] **Step 5: Commit** — `feat(website-builder): rebuild navigation menus on page changes`
+- [ ] **Step 5: Commit** — `feat(navigation-menus-wb): rebuild navigation menus on page changes`
 
 ---
 
 ### Task 9: End-to-end build with pages
 
 **Files:**
-- Modify: `packages/navigation-menus/package.json` (devDependencies `@webiny/api-website-builder` and `@webiny/languages`), then `yarn > /dev/null 2>&1`, `node scripts/generateTsConfigsInPackages.js`, `yarn webiny sync-dependencies`
-- Test: `packages/navigation-menus/__tests__/build/websiteBuilderNodes.test.ts`
+- Modify: `packages/navigation-menus-wb/package.json` only if the test needs another dev dependency (e.g. `@webiny/languages`), then `yarn > /dev/null 2>&1`, `node scripts/generateTsConfigsInPackages.js`, `yarn webiny sync-dependencies`. `packages/navigation-menus` is not modified.
+- Test: `packages/navigation-menus-wb/__tests__/build/websiteBuilderNodes.test.ts`
 
-- [ ] **Step 1: Write the failing test** using the navigation menus `useHandler` `register` hook with `container => { LanguagesExtension.register(container); WebsiteBuilderFeature.register(container); }` (Website Builder precedent `packages/api-website-builder-scheduler/__tests__/__mocks/context/useHandler.ts:14-24`; languages precedent `api-website-builder/__tests__/utils/useHandler.ts:57`, needed because `wbPageList` depends on `ListLanguagesUseCase`; do not register `BackgroundTasksFeature`, it would replace `NoopTaskService`): create and publish pages `/about` and `/blog/a`, a menu with a `wbPage` node for `/about` and a `wbPageList` node (`path_startsWith: "/blog/"`, children placement), publish the menu, run the build task (`runBuildTask`) → the website read returns `/about` and a label with one generated child `/blog/a`; trash `/about` → the recorded `NoopTaskService.triggered` shows the menu's group was triggered by the real watch trigger; run the task → `/about` is gone.
+- [ ] **Step 1: Write the failing test** with a bridge test handler that registers the navigation menus API feature (`@webiny/navigation-menus/api`), languages, Website Builder and the bridge, plus the navigation menus test pieces it needs (`NoopTaskService`, `runBuildTask`; navigation-menus test helpers in `packages/navigation-menus/__tests__/helpers/` are not exported, so copy only the smallest pieces into the bridge's `__tests__/helpers/` and say so in the report) (Website Builder precedent `packages/api-website-builder-scheduler/__tests__/__mocks/context/useHandler.ts:14-24`; languages precedent `api-website-builder/__tests__/utils/useHandler.ts:57`, needed because `wbPageList` depends on `ListLanguagesUseCase`; do not register `BackgroundTasksFeature`, it would replace `NoopTaskService`): create and publish pages `/about` and `/blog/a`, a menu with a `wbPage` node for `/about` and a `wbPageList` node (`path_startsWith: "/blog/"`, children placement), publish the menu, run the build task (`runBuildTask`) → the website read returns `/about` and a label with one generated child `/blog/a`; trash `/about` → the recorded `NoopTaskService.triggered` shows the menu's group was triggered by the real watch trigger; run the task → `/about` is gone.
 - [ ] **Step 2: Run** — FAIL. **Step 3:** Wire it up (if Website Builder needs harness pieces the navigation menus handler lacks, add the smallest ones; if that turns into large harness changes, stop and report NEEDS_CONTEXT). **Step 4: Run** — PASS; type gates.
-- [ ] **Step 5: Commit** — `test(navigation-menus): end-to-end build with Website Builder pages`
+- [ ] **Step 5: Commit** — `test(navigation-menus-wb): end-to-end build with Website Builder pages`
 
 ---
 
 ### Task 10: Checks, roadmap, spec
 
 **Files:**
-- Modify: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md` (plan 4 status; notes: the `wbPageList` query format and `describe` shape are the contract plan 7's admin builds from; `describeNodeType` gates only on menu read, so plan 5's `describe({ modelId })` must check model access itself; the path prefix rule found in Task 5; OpenSearch/SQL outcomes of Tasks 0, 5 and 6; plan 5 uses the same `folderId` key, group and `describe` shape; title/path sort needs CMS storage work; folder picker question for the designer), `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` (5.7 WB: query format, sort rule, language rules, path rewrite in `mapToLanguage`, `describe` output, group; 5.5: `group`, `describeNodeType`)
+- Modify: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md` (plan 4 status; notes: bridge packages decision (plan 5 goes to `@webiny/navigation-menus-cms`, same layout and self-registration); the `wbPageList` query format and `describe` shape are the contract plan 7's admin builds from; `describeNodeType` gates only on menu read, so plan 5's `describe({ modelId })` must check model access itself; the path prefix rule found in Task 5; OpenSearch/SQL outcomes of Tasks 0, 5 and 6; plan 5 uses the same `folderId` key, group and `describe` shape; title/path sort needs CMS storage work; folder picker question for the designer), `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` (5.7 WB: query format, sort rule, language rules, path rewrite in `mapToLanguage`, `describe` output, group; 5.5: `group`, `describeNodeType`)
 
-- [ ] **Step 1:** `yarn adio 2>&1 | tail -5`, `yarn check-ts-configs 2>&1 | tail -5`, builds of `utils`, `api-workflows`, `api-core`, `api-headless-cms-utils-os`, `api-headless-cms-ddb-es`, `api-headless-cms`, `api-website-builder`, `navigation-menus`, type gates for all eight.
+- [ ] **Step 1:** `yarn adio 2>&1 | tail -5`, `yarn check-ts-configs 2>&1 | tail -5`, builds of `utils`, `api-workflows`, `api-core`, `api-headless-cms-utils-os`, `api-headless-cms-ddb-es`, `api-headless-cms`, `navigation-menus`, `navigation-menus-wb`, `project-template-base`, type gates for each that supports them; `git diff a1d84a665c -- packages/api-website-builder packages/navigation-menus/package.json` shows no navigation menus code (Review Focus 5).
 - [ ] **Step 2:** Update the roadmap and spec.
 - [ ] **Step 3: Commit** — `docs: navigation menus plan 4 outcome`
