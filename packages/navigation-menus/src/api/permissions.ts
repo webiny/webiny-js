@@ -9,6 +9,12 @@ export const NAVIGATION_MENU_PERMISSIONS_SCHEMA = createPermissionSchema({
             permission: "navigationMenus.menu",
             scopes: ["full"],
             actions: [{ name: "rwd" }, { name: "pw" }]
+        },
+        {
+            id: "settings",
+            permission: "navigationMenus.settings",
+            scopes: ["full"],
+            actions: [{ name: "rwd" }]
         }
     ]
 });
