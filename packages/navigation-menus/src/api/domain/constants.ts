@@ -8,3 +8,13 @@ export const MAX_NODE_DEPTH = 10;
 export const MAX_LIST_NODES = 20;
 export const NODE_ID_PATTERN = /^[A-Za-z0-9_-]{6,40}$/;
 export const SLUG_PATTERN = "^[a-z0-9]+(?:-[a-z0-9]+)*$";
+export const NAVIGATION_MENU_BUILD_MODEL_ID = "navMenuBuild";
+export const NAVIGATION_MENU_GROUP_REQUEST_MODEL_ID = "navMenuGroupRequest";
+export const NAVIGATION_MENU_GROUP_OWNER_MODEL_ID = "navMenuGroupOwner";
+export const NAVIGATION_MENU_SYNC_STATE_MODEL_ID = "navMenuSyncState";
+/** Reserved group key for "rebuild all". Generated group ids never equal it. */
+export const REBUILD_ALL_GROUP_KEY = "all-menus";
+/** A group owner whose heartbeat is older than this is considered gone. */
+export const OWNER_STALE_AFTER_MS = 5 * 60 * 1000;
+export const NAVIGATION_MENUS_BUILD_TASK = "navigationMenusBuildGroup";
+export const NAVIGATION_MENUS_REBUILD_ALL_TASK = "navigationMenusRebuildAll";
