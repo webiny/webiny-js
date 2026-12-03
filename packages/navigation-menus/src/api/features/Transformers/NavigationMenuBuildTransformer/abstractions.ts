@@ -7,7 +7,6 @@ import type {
 
 export interface INavigationMenuBuildTransformer {
     fromStorage(entry: CmsEntry<NavigationMenuBuildValues>): NavigationMenuBuild;
-    /** Keys that are absent or undefined are not updated; null clears the stored value. */
     toStorage(record: NavigationMenuBuild): Partial<NavigationMenuBuildValues>;
 }
 

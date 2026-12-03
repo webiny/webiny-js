@@ -7,7 +7,6 @@ import type {
 
 export interface INavigationMenuSyncStateTransformer {
     fromStorage(entry: CmsEntry<NavigationMenuSyncStateValues>): NavigationMenuSyncState;
-    /** Keys that are absent or undefined are not updated; null clears the stored value. */
     toStorage(record: NavigationMenuSyncState): Partial<NavigationMenuSyncStateValues>;
 }
 
