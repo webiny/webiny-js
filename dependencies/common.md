@@ -454,10 +454,6 @@ Status: ok
 
 Status: ok
 
-## @swc/plugin-emotion
-
-Status: ok
-
 ## tailwind-merge
 
 Status: ok

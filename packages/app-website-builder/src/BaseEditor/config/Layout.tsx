@@ -1,26 +1,20 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { makeDecoratable } from "@webiny/react-composition";
 import { EditorConfig } from "./EditorConfig.js";
-import styled from "@emotion/styled";
 import { useReservedUISpace } from "~/BaseEditor/hooks/useReservedUISpace.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 
-// The editor takes the whole window: the body does not scroll while it is open (see below).
-const EditorLayoutContainer = styled.div`
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-`;
-
 export const Layout = makeDecoratable("EditorLayout", () => {
     const editor = useDocumentEditor();
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [outsideHeight, setOutsideHeight] = useState(0);
 
-    useReservedUISpace(dimensions => {
+    useReservedUISpace((dimensions, outside) => {
         editor.updateEditor(state => {
             state.uiReservedSpace = dimensions;
         });
-    });
+        setOutsideHeight(outside.height);
+    }, containerRef);
 
     useEffect(() => {
         const currentOverflow = document.body.style.overflow;
@@ -30,8 +24,19 @@ export const Layout = makeDecoratable("EditorLayout", () => {
         };
     }, []);
 
+    /*
+     * The editor takes the whole window: the body does not scroll while it is open (see above).
+     * An app's own bars above the editor, marked with `data-affects-preview="height"`, are left out:
+     * `--wb-editor-reserved-height` is their height, so the editor fits below them.
+     */
     return (
-        <EditorLayoutContainer>
+        <div
+            ref={containerRef}
+            className={
+                "flex h-[calc(100vh-var(--wb-editor-reserved-height,0px))] flex-col overflow-hidden"
+            }
+            style={{ ["--wb-editor-reserved-height" as string]: `${outsideHeight}px` }}
+        >
             <EditorConfig.Ui.TopBar />
             {/*
              * The rest of the window, so a panel's long content scrolls inside it rather than
@@ -51,6 +56,6 @@ export const Layout = makeDecoratable("EditorLayout", () => {
                 <EditorConfig.Ui.Panels />
             </div>
             <EditorConfig.Ui.Elements group={"overlays"} />
-        </EditorLayoutContainer>
+        </div>
     );
 });

@@ -39,6 +39,23 @@ describe("api-composition-standalone-sql — secrets at startup", () => {
         );
     });
 
+    it("refuses to start without the signing secret when the config has <SelfHostedAuth />", async () => {
+        await expect(
+            createServer(() => [], { WEBINY_SELF_HOSTED_AUTH_SECRET: "" })
+        ).rejects.toThrow("WEBINY_SELF_HOSTED_AUTH_SECRET is not set.");
+    });
+
+    it("starts without the signing secret when the config has no <SelfHostedAuth />", async () => {
+        const env = { WEBINY_SELF_HOSTED_AUTH_SECRET: "" };
+        const server = await createServer(() => [], env, { withoutSelfHostedAuth: true });
+        try {
+            const response = await server.graphql("{ __typename }");
+            expect(response.statusCode).toBe(200);
+        } finally {
+            await server.close();
+        }
+    });
+
     it("starts when env supplies every secret", async () => {
         const server = await createServer();
         try {

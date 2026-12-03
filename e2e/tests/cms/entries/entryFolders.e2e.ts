@@ -92,8 +92,16 @@ describe(
             await expect(
                 screen.getByTestId("leftPanel").getByText(folderTitle, { exact: true })
             ).toBeVisible();
-            folder = await findEntryFolder(session, model, folderTitle);
-            expect(folder).not.toBeNull();
+            // Folders are listed from the search index, which shows a new one with a delay.
+            await expect
+                .poll(
+                    async () => {
+                        folder = await findEntryFolder(session!, model!, folderTitle);
+                        return folder;
+                    },
+                    { timeout: 15_000, message: `${folderTitle} was not listed by the API` }
+                )
+                .not.toBeNull();
         });
 
         test("an entry is moved into the folder", async ({ app, screen }) => {
@@ -147,7 +155,12 @@ describe(
             ).toBeVisible();
             await expect(entryRow(screen, folderTitle)).toBeHidden();
             await expect(entryRow(screen, title)).toBeVisible();
-            expect(await findEntryFolder(session!, model!, folderTitle)).toBeNull();
+            await expect
+                .poll(async () => findEntryFolder(session!, model!, folderTitle), {
+                    timeout: 15_000,
+                    message: `${folderTitle} was still listed by the API`
+                })
+                .toBeNull();
         });
     }
 );

@@ -7,6 +7,7 @@ import { createSqliteStorage } from "@webiny/api-storage-sqlite";
 import { createSqlApiHandler } from "~/createWebinyApiHandler.js";
 import type { CreateSqlApiHandlerConfig } from "~/createWebinyApiHandler.js";
 import { diskFileStorage } from "./diskFileStorage.js";
+import { selfHostedAuth } from "./selfHostedAuth.js";
 
 declare global {
     /**
@@ -32,6 +33,8 @@ export interface CreateServerOptions {
      * heartbeat, the recoveries) with `vi.advanceTimersByTimeAsync`. The test restores real timers.
      */
     keepFakeTimers?: boolean;
+    /** Leave `<SelfHostedAuth />` out of the build, as a project on Okta or Auth0 does. */
+    withoutSelfHostedAuth?: boolean;
 }
 
 export const createServer = async (
@@ -64,7 +67,10 @@ export const createServer = async (
     }
 
     const server = await createSqlApiHandler({
-        extensions: () => [...diskFileStorage, ...extensions()],
+        extensions: () => {
+            const auth = options.withoutSelfHostedAuth ? [] : selfHostedAuth;
+            return [...diskFileStorage, ...auth, ...extensions()];
+        },
         storage: createSqliteStorage({ knex: globalThis.__testKnex })
     }).finally(() => {
         if (!options.keepFakeTimers) {
