@@ -42,9 +42,6 @@ export function buildMenuUrl(value: string, options: MenuUrlOptions): string | u
             // A bare relative root "/" keeps its slash.
             if (result.endsWith("/") && result !== "/") {
                 result = result.replace(/\/+$/, "");
-                if (!result) {
-                    result = "/";
-                }
             }
         }
     }
