@@ -81,6 +81,7 @@ export interface INavigationNodeType {
         language: string
     ): Promise<Array<Record<string, unknown> | null>>;
     describe?(input: Record<string, unknown>): Promise<Record<string, unknown>>;
+    /** Receives only nodes whose data passed `dataSchema`. */
     validate?(nodes: NavigationMenuNode[]): Promise<NavigationNodeDataIssue[]>;
     convertFrom?(node: NavigationMenuNode): Record<string, unknown> | null;
 }
