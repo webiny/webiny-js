@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useContainer } from "@webiny/app";
 import { FormFieldWrapper } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import type { IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { useCommentMarkersContext } from "./CommentMarkersContext.js";
 import { CommentFieldMarker } from "./CommentFieldMarker.js";
+import { FieldCommentSlotProvider, type FieldCommentSlot } from "./FieldCommentSlot.js";
 
 const collabFieldStyle: React.CSSProperties = { position: "relative" };
 
@@ -24,6 +25,27 @@ export const FieldMarkerDecorator = FormFieldWrapper.createDecorator(Original =>
     return createReactiveComponent(function FieldMarkerWrapper(props: WrapperProps) {
         const { contentId, container, itemLocators } = useCommentMarkersContext();
         const currentContainer = useContainer();
+        const labelOwner = useRef<string | null>(null);
+        const [inLabel, setInLabel] = useState(false);
+        // Stable across renders, so the label row's layout effect doesn't re-run on every render.
+        const slotApi = useMemo<Omit<FieldCommentSlot, "control">>(
+            () => ({
+                claim: ownerId => {
+                    if (labelOwner.current === null || labelOwner.current === ownerId) {
+                        labelOwner.current = ownerId;
+                        return true;
+                    }
+                    return false;
+                },
+                setInLabel: (ownerId, value) => {
+                    if (!value && labelOwner.current === ownerId) {
+                        labelOwner.current = null;
+                    }
+                    setInLabel(value);
+                }
+            }),
+            []
+        );
 
         // Active only inside the entry form that owns the comments panel — not in a nested
         // referenced-entry drawer (rendered in a child container) or any unrelated form.
@@ -37,12 +59,20 @@ export const FieldMarkerDecorator = FormFieldWrapper.createDecorator(Original =>
         // element); every other field anchors on its plain `qualifiedName`. The map is keyed by the
         // exact rendered `IFieldVM`, so a list item's leaf matches this render's instance.
         const locator = itemLocators.get(props.field)?.locator ?? props.field.qualifiedName;
+        const control = <CommentFieldMarker field={props.field} locator={locator} />;
+
+        // The field's label row renders the control (see `FieldLabelDecorator`). A field with no
+        // label row (an object's accordion, a field without a label) keeps it in the top-right
+        // corner of the field instead.
+        const slot: FieldCommentSlot = { ...slotApi, control };
 
         return (
-            <div className="wby-collab-field" style={collabFieldStyle}>
-                <Original {...props} />
-                <CommentFieldMarker field={props.field} locator={locator} />
-            </div>
+            <FieldCommentSlotProvider value={slot}>
+                <div className="wby-collab-field" style={collabFieldStyle}>
+                    <Original {...props} />
+                    {inLabel ? null : <div className="wby-collab-marker-corner">{control}</div>}
+                </div>
+            </FieldCommentSlotProvider>
         );
     });
 });
