@@ -25,6 +25,10 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 2 (Settings and URLs): implemented on 2026-12-03, commits `d87e57b8fa`..`efc691d67e` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. The placeholder list and the preview endpoint moved to plan 5: they need a model and an entry.
 - Plan 3 (Build and website API): implemented on 2026-12-03, commits `0cf121b760`..`bd7cde21e6` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** the OpenSearch and SQL runs of the watch-id queries (`<field>_in`) were not done; Task 8's OpenSearch attempt failed in setup, likely because no local backend was running.
 
+## Note: Website Builder page model and filtering (2026-12-03)
+
+Website Builder stores a page's `title`, `path`, `language` and `sourcePage` inside `properties`, a searchable-JSON field (`packages/api-website-builder/src/domain/page/page.model.ts`). CMS operators on keys inside searchable JSON (`startsWith`, `contains`, `in`) are read differently per storage: OpenSearch takes the operator from the outer key (`api-headless-cms-utils-os/.../CmsEntryOpenSearchExecFiltering.ts:97`), DynamoDB and SQL from the inner key (`api-headless-cms-storage/src/handlers/searchableJsonFilterCreateHandler.ts:30-40`), and the CMS's own tests for them are skipped (`api-headless-cms/__tests__/contentAPI/fields/searchableJson.read.test.ts`). Searchable-JSON keys also cannot be sorted on any storage. Giving pages real model fields for these four values would fix both, but it is a Website Builder model change outside navigation menus. Decision (user, 2026-12-03): keep the page model as it is; plan 4 works within it.
+
 ## Notes carried from plan 3 into later plans
 
 - Rebuild all keeps an orphan menu's sync state when another group has since saved a build under the same key. That sync state is dead data: it can match watch ids, but a deleted menu has no settings record, so nothing is triggered. Clean it up when sync states get their patch `update` (plan 6).
