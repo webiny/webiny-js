@@ -3,7 +3,16 @@ import { z } from "zod";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type {
+    NavigationMenuNode,
+    NavigationResolvedSettings
+} from "@webiny/api-core/features/navigationMenus/index.js";
+
+const emptySettings: NavigationResolvedSettings = {
+    levels: [],
+    value: () => undefined,
+    source: () => undefined
+};
 
 class TestNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "test";
@@ -78,9 +87,9 @@ describe("NodeTypeRegistry", () => {
     it("resolves an unsafe stored external url without a url", async () => {
         const registry = await getRegistry();
         const node = { ...createNode("external"), data: { url: "javascript:alert(1)" } };
-        expect(await registry.get("external")!.resolve([node], { settings: () => ({}) })).toEqual([
-            { nodeId: node.id, live: true }
-        ]);
+        expect(
+            await registry.get("external")!.resolve([node], { settings: () => emptySettings })
+        ).toEqual([{ nodeId: node.id, live: true }]);
     });
 
     it("resolves group and external nodes", async () => {
@@ -88,13 +97,13 @@ describe("NodeTypeRegistry", () => {
         const group = registry.get("group")!;
         const node = createNode("group");
         expect(group.titleRequired(node)).toBe(true);
-        expect(await group.resolve([node], { settings: () => ({}) })).toEqual([
+        expect(await group.resolve([node], { settings: () => emptySettings })).toEqual([
             { nodeId: node.id, live: true }
         ]);
 
         const external = registry.get("external")!;
         const link = { ...createNode("external"), data: { url: "https://webiny.com" } };
-        expect(await external.resolve([link], { settings: () => ({}) })).toEqual([
+        expect(await external.resolve([link], { settings: () => emptySettings })).toEqual([
             { nodeId: link.id, live: true, url: "https://webiny.com" }
         ]);
     });
