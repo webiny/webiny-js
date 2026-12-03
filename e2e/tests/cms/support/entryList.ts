@@ -22,22 +22,22 @@ const MENU_OPEN_ATTEMPTS = 3;
 
 /** An item of the open options menu, by the label it starts with. */
 const menuItem = (screen: Screen, label: string): Locator => {
-    return screen.getByRole("menuitem", new RegExp(`^${label}\\b`));
+    const name = new RegExp(`^${label}\\b`);
+    return screen.getByRole("menuitem", name);
 };
 
 /**
- * Opens the options menu of the entry's row and picks the item labelled `label`. Under load the
+ * Opens the options menu that `trigger` opens and picks the item labelled `label`. Under load a
  * list can render again just after it loaded, and a menu opened in that moment closes again a few
  * milliseconds later. Waiting for the menu to show is not enough, because it shows before it
  * closes. So the menu is opened and the item tapped as one step, and both are tried again, up to
  * `MENU_OPEN_ATTEMPTS` times, while the item is gone.
  */
-export const pickEntryRowMenuItem = async (screen: Screen, title: string, label: string) => {
-    const button = entryRow(screen, title).getByTestId("table.row.pb.entry.menu-action");
+export const pickMenuItemFrom = async (screen: Screen, trigger: Locator, label: string) => {
     const item = menuItem(screen, label);
     for (let attempt = 1; ; attempt++) {
         if (!(await item.isVisible())) {
-            await button.tap();
+            await trigger.tap();
         }
         try {
             await item.tap({ timeout: 3_000 });
@@ -48,6 +48,12 @@ export const pickEntryRowMenuItem = async (screen: Screen, title: string, label:
             }
         }
     }
+};
+
+/** Opens the options menu of the entry's row and picks the item labelled `label`. */
+export const pickEntryRowMenuItem = async (screen: Screen, title: string, label: string) => {
+    const button = entryRow(screen, title).getByTestId("table.row.pb.entry.menu-action");
+    await pickMenuItemFrom(screen, button, label);
 };
 
 /**

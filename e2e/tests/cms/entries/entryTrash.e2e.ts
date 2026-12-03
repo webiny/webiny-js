@@ -10,12 +10,10 @@ import type { TestEntry } from "../../../support/entry.ts";
 import { createRunId } from "../../../support/createRunId.ts";
 import { recordPageErrorsFromNowOn, takePageErrors } from "../../../support/pageErrors.ts";
 import { CMS_ENTRIES_MODEL } from "../support/cmsModel.ts";
-import {
-    entryRow,
-    openEntryList,
-    pickEntryRowMenuItem,
-    pickMenuItem
-} from "../support/entryList.ts";
+import { entryRow } from "../support/entryList.ts";
+import { openEntryList } from "../support/entryList.ts";
+import { pickEntryRowMenuItem } from "../support/entryList.ts";
+import { pickMenuItemFrom } from "../support/entryList.ts";
 import { readEntryRecord } from "../support/entryRecord.ts";
 import { isEntryInTrash, moveEntryToTrash } from "../support/trashBin.ts";
 
@@ -36,9 +34,9 @@ const trashRow = (screen: Screen, title: string) => {
     });
 };
 
-/** Opens the options menu of the trash row titled `title`. */
-const openTrashRowMenu = async (screen: Screen, title: string) => {
-    await trashRow(screen, title).getByTestId("table.row.trash.entry.menu-action").tap();
+/** The options button of the trash row titled `title`. */
+const trashRowMenu = (screen: Screen, title: string) => {
+    return trashRow(screen, title).getByTestId("table.row.trash.entry.menu-action");
 };
 
 /*
@@ -131,8 +129,8 @@ describe(
             await openEntryList(app, screen, model!);
             await openTrash(screen, model!);
 
-            await openTrashRowMenu(screen, keptTitle);
-            await pickMenuItem(screen, "Restore");
+            const keptMenu = trashRowMenu(screen, keptTitle);
+            await pickMenuItemFrom(screen, keptMenu, "Restore");
             await screen.getByRole("dialog", "Restore item").getByRole("button").last().tap();
 
             await expect(screen.getByText(`${keptTitle} was restored successfully!`)).toBeVisible();
@@ -157,8 +155,8 @@ describe(
             await openEntryList(app, screen, model!);
             await openTrash(screen, model!);
 
-            await openTrashRowMenu(screen, droppedTitle);
-            await pickMenuItem(screen, "Delete");
+            const droppedMenu = trashRowMenu(screen, droppedTitle);
+            await pickMenuItemFrom(screen, droppedMenu, "Delete");
             await screen.getByRole("dialog", "Delete item").getByRole("button").last().tap();
 
             await expect(
