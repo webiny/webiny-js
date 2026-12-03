@@ -262,28 +262,30 @@ export class StandaloneWatchCommand implements CliCommandFactory.Interface<IStan
                 for (const serverProcess of serverProcesses) {
                     const name = serverProcess.name;
                     const prefix = chalk.hex(colorForString(name))(name);
-                    // A server that fails to start stays down under Node's `--watch` without its
-                    // process exiting, so it never reaches the exit handler below. Stop holding output
-                    // back as soon as it reports the failure, or its error stays in the buffer until
-                    // the startup timeout.
-                    const onFailed = () => startup.abandon();
                     const signals = summary
                         ? {
                               onUrl: (url: string) => summary.reportUrl(name, url),
-                              onReady: () => summary.reportReady(name),
-                              onFailed
+                              onReady: () => summary.reportReady(name)
                           }
-                        : { onFailed };
+                        : {};
 
                     serverProcess.pipeStdout(stdout => {
                         stdout
                             .pipe(createWatchServerPrefixer(prefix, signals))
                             .pipe(gate.sink(name, "stdout"));
                     });
+
+                    /*
+                     * A server that fails to start stays down under Node's `--watch` without its
+                     * process exiting, so it never reaches the exit handler below. The runner reports
+                     * the failure on stderr: stop holding output back as soon as it does, or the
+                     * error stays in the buffer until the startup timeout.
+                     */
                     serverProcess.pipeStderr(stderr => {
-                        stderr
-                            .pipe(createWatchServerPrefixer(prefix, { onFailed }))
-                            .pipe(gate.sink(name, "stderr"));
+                        const stderrPrefixer = createWatchServerPrefixer(prefix, {
+                            onFailed: () => startup.abandon()
+                        });
+                        stderr.pipe(stderrPrefixer).pipe(gate.sink(name, "stderr"));
                     });
                 }
 
