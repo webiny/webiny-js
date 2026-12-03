@@ -5,6 +5,7 @@ import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.j
 import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
 import type {
     NavigationMenuNode,
+    NavigationOverridableSetting,
     NavigationResolvedSettings
 } from "@webiny/api-core/features/navigationMenus/index.js";
 
@@ -15,7 +16,7 @@ const emptySettings: NavigationResolvedSettings = {
 };
 
 class TestNodeTypeImpl implements NavigationNodeType.Interface {
-    public readonly type = "test";
+    public readonly type: string = "test";
     public readonly label = "Test";
     public readonly languageAware = false;
     public readonly expands = false;
@@ -36,6 +37,53 @@ class TestNodeTypeImpl implements NavigationNodeType.Interface {
 
 const TestNodeType = NavigationNodeType.createImplementation({
     implementation: TestNodeTypeImpl,
+    dependencies: []
+});
+
+class DuplicateOverrideKeyNodeTypeImpl
+    extends TestNodeTypeImpl
+    implements NavigationNodeType.Interface
+{
+    public override readonly type = "dupOverride";
+    public readonly overridableSettings: NavigationOverridableSetting[] = [
+        { overrideKey: "template", settingKey: "test.a" },
+        { overrideKey: "template", settingKey: "test.b" }
+    ];
+}
+
+const DuplicateOverrideKeyNodeType = NavigationNodeType.createImplementation({
+    implementation: DuplicateOverrideKeyNodeTypeImpl,
+    dependencies: []
+});
+
+class DuplicateSettingKeyNodeTypeImpl
+    extends TestNodeTypeImpl
+    implements NavigationNodeType.Interface
+{
+    public override readonly type = "dupSetting";
+    public readonly overridableSettings: NavigationOverridableSetting[] = [
+        { overrideKey: "a", settingKey: "test.template" },
+        { overrideKey: "b", settingKey: "test.template" }
+    ];
+}
+
+const DuplicateSettingKeyNodeType = NavigationNodeType.createImplementation({
+    implementation: DuplicateSettingKeyNodeTypeImpl,
+    dependencies: []
+});
+
+class InvalidSettingKeyNodeTypeImpl
+    extends TestNodeTypeImpl
+    implements NavigationNodeType.Interface
+{
+    public override readonly type = "badSetting";
+    public readonly overridableSettings: NavigationOverridableSetting[] = [
+        { overrideKey: "a", settingKey: "bad key" }
+    ];
+}
+
+const InvalidSettingKeyNodeType = NavigationNodeType.createImplementation({
+    implementation: InvalidSettingKeyNodeTypeImpl,
     dependencies: []
 });
 
@@ -120,5 +168,29 @@ describe("NodeTypeRegistry", () => {
                 container.register(TestNodeType);
             })
         ).rejects.toThrow(/test/);
+    });
+
+    it("throws on a duplicate override key within one type", async () => {
+        await expect(
+            getRegistry(container => container.register(DuplicateOverrideKeyNodeType))
+        ).rejects.toThrow(
+            'Navigation node type "dupOverride" lists override key "template" twice.'
+        );
+    });
+
+    it("throws on a duplicate setting key within one type", async () => {
+        await expect(
+            getRegistry(container => container.register(DuplicateSettingKeyNodeType))
+        ).rejects.toThrow(
+            'Navigation node type "dupSetting" lists setting key "test.template" twice.'
+        );
+    });
+
+    it("throws on an invalid setting key", async () => {
+        await expect(
+            getRegistry(container => container.register(InvalidSettingKeyNodeType))
+        ).rejects.toThrow(
+            'Navigation node type "badSetting" has an invalid setting key "bad key".'
+        );
     });
 });

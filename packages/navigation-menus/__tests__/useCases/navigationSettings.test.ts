@@ -11,6 +11,9 @@ import {
     NavigationSettingsAfterUpdateEventHandler,
     UpdateNavigationSettingsUseCase
 } from "~/api/features/UpdateNavigationSettings/abstractions.js";
+import type { NavigationSettingsAfterUpdatePayload } from "~/api/features/UpdateNavigationSettings/abstractions.js";
+import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
+import type { NavigationSettingsValues } from "~/api/domain/settings.js";
 
 const setup = async (params?: Parameters<typeof useHandler>[0]) => {
     const { container } = await useHandler(params).handle();
@@ -19,6 +22,18 @@ const setup = async (params?: Parameters<typeof useHandler>[0]) => {
         get: container.resolve(GetNavigationSettingsUseCase),
         update: container.resolve(UpdateNavigationSettingsUseCase)
     };
+};
+
+interface ValidationErrorData {
+    issues: NavigationMenuValidationIssue[];
+}
+
+interface ValidationErrorLike {
+    data: ValidationErrorData;
+}
+
+const issuesOf = (error: unknown): NavigationMenuValidationIssue[] => {
+    return (error as ValidationErrorLike).data.issues;
 };
 
 const hashOf = async (get: GetNavigationSettingsUseCase.Interface): Promise<string> => {
@@ -132,11 +147,11 @@ describe("NavigationSettings", () => {
         expect((await get.execute()).value).toEqual(before);
     });
 
-    it("publishes the after update event", async () => {
-        const received: unknown[] = [];
+    it("publishes the after update event with the original settings", async () => {
+        const received: NavigationSettingsAfterUpdatePayload[] = [];
         class Handler implements NavigationSettingsAfterUpdateEventHandler.Interface {
             async handle(event: NavigationSettingsAfterUpdateEventHandler.Event) {
-                received.push(event.payload.settings);
+                received.push(event.payload);
             }
         }
         const HandlerImpl = NavigationSettingsAfterUpdateEventHandler.createImplementation({
@@ -147,12 +162,139 @@ describe("NavigationSettings", () => {
             register: container => container.register(HandlerImpl)
         });
 
-        const result = await update.execute({
+        const first = await update.execute({
             hash: await hashOf(get),
             global: { baseUrl: "https://a.com" }
         });
-        expect(result.isOk()).toBe(true);
-        expect(received).toEqual([result.value!.settings]);
+        expect(first.isOk()).toBe(true);
+        const second = await update.execute({
+            hash: first.value!.hash,
+            global: { baseUrl: "https://b.com" }
+        });
+        expect(second.isOk()).toBe(true);
+
+        expect(received).toEqual([
+            {
+                settings: first.value!.settings,
+                original: { global: {}, languages: {} }
+            },
+            {
+                settings: second.value!.settings,
+                original: first.value!.settings
+            }
+        ]);
+    });
+
+    it("skips the write and the event on a no-op update", async () => {
+        const received: NavigationSettingsAfterUpdatePayload[] = [];
+        class Handler implements NavigationSettingsAfterUpdateEventHandler.Interface {
+            async handle(event: NavigationSettingsAfterUpdateEventHandler.Event) {
+                received.push(event.payload);
+            }
+        }
+        const HandlerImpl = NavigationSettingsAfterUpdateEventHandler.createImplementation({
+            implementation: Handler,
+            dependencies: []
+        });
+        const { container, get, update } = await setup({
+            register: container => container.register(HandlerImpl)
+        });
+
+        const emptyHash = await hashOf(get);
+        const nothing = await update.execute({ hash: emptyHash, global: {} });
+        expect(nothing.isOk()).toBe(true);
+        expect(nothing.value).toEqual({
+            settings: { global: {}, languages: {} },
+            hash: emptyHash,
+            warnings: []
+        });
+        expect(received).toEqual([]);
+        const model = (
+            await container.resolve(GetModelRepository).execute(NAVIGATION_SETTINGS_MODEL_ID)
+        ).value!;
+        const entry = await container
+            .resolve(GetLatestRevisionByEntryIdRepository)
+            .execute(model, { id: `${createCacheKey(model.modelId)}#0001` });
+        expect(entry.isFail()).toBe(true);
+
+        const written = await update.execute({
+            hash: emptyHash,
+            global: { baseUrl: "https://a.com" },
+            languages: { de: { trailingSlash: "add" } }
+        });
+        expect(written.isOk()).toBe(true);
+        expect(received).toHaveLength(1);
+
+        const omitted = await update.execute({ hash: written.value!.hash });
+        expect(omitted.isOk()).toBe(true);
+        expect(omitted.value!.hash).toBe(written.value!.hash);
+        expect(omitted.value!.warnings).toEqual([]);
+
+        const identical = await update.execute({
+            hash: written.value!.hash,
+            global: { baseUrl: "https://a.com" },
+            languages: { de: { trailingSlash: "add" } }
+        });
+        expect(identical.isOk()).toBe(true);
+        expect(identical.value!.settings).toEqual(written.value!.settings);
+        expect(identical.value!.hash).toBe(written.value!.hash);
+        expect(received).toHaveLength(1);
+        expect(await hashOf(get)).toBe(written.value!.hash);
+    });
+
+    it("rejects more than 100 languages in total", async () => {
+        const { get, update } = await setup();
+        const firstBatch: Record<string, NavigationSettingsValues> = {};
+        for (let index = 0; index < 60; index++) {
+            firstBatch[`a${index}`] = { trailingSlash: "add" };
+        }
+        const first = await update.execute({ hash: await hashOf(get), languages: firstBatch });
+        expect(first.isOk()).toBe(true);
+
+        const secondBatch: Record<string, NavigationSettingsValues> = {};
+        for (let index = 0; index < 41; index++) {
+            secondBatch[`b${index}`] = { trailingSlash: "add" };
+        }
+        const second = await update.execute({ hash: first.value!.hash, languages: secondBatch });
+        expect(second.isFail()).toBe(true);
+        expect(second.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(issuesOf(second.error)).toEqual([
+            {
+                path: "languages",
+                code: "tooManyLanguages",
+                message: "At most 100 languages can have settings."
+            }
+        ]);
+        expect(await hashOf(get)).toBe(first.value!.hash);
+    });
+
+    it("rejects more than 500 settings in one map", async () => {
+        const { get, update } = await setup();
+        const values: NavigationSettingsValues = {};
+        for (let index = 0; index < 501; index++) {
+            values[`k${index}`] = index;
+        }
+        const hash = await hashOf(get);
+
+        const global = await update.execute({ hash, global: values });
+        expect(global.isFail()).toBe(true);
+        expect(issuesOf(global.error)).toEqual([
+            {
+                path: "global",
+                code: "tooManySettings",
+                message: "At most 500 settings per level."
+            }
+        ]);
+
+        const language = await update.execute({ hash, languages: { de: values } });
+        expect(language.isFail()).toBe(true);
+        expect(issuesOf(language.error)).toEqual([
+            {
+                path: "languages.de",
+                code: "tooManySettings",
+                message: "At most 500 settings per level."
+            }
+        ]);
     });
 
     it("checks permissions", async () => {
