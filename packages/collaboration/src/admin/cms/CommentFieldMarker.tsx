@@ -5,7 +5,6 @@ import { ReactComponent as AddCommentIcon } from "@webiny/icons/add_comment.svg"
 import { ReactComponent as ChatBubbleIcon } from "@webiny/icons/chat_bubble_outline.svg";
 import type { IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { useCommentsPresenter } from "~/admin/presentation/comments/useComments.js";
-import "~/admin/presentation/comments/styles.js";
 
 interface CommentFieldMarkerProps {
     field: IFieldVM;
@@ -49,7 +48,6 @@ export const CommentFieldMarker = createReactiveComponent(
                             text={count}
                             aria-label={`${count} comment${count === 1 ? "" : "s"} on ${fieldLabel}`}
                             aria-pressed={pressed}
-                            containerClassName="wby-collab-marker"
                             onClick={() =>
                                 pressed ? presenter.closePanel() : presenter.openForField(locator)
                             }
@@ -69,7 +67,9 @@ export const CommentFieldMarker = createReactiveComponent(
                         icon={<AddCommentIcon />}
                         text={"Comment"}
                         aria-label={`Add a comment to ${fieldLabel}`}
-                        containerClassName="wby-collab-marker wby-collab-marker--add"
+                        containerClassName={
+                            "opacity-0 pointer-events-none transition-opacity duration-120 group-hover/collab-field:opacity-100 group-hover/collab-field:pointer-events-auto group-focus-within/collab-field:opacity-100 group-focus-within/collab-field:pointer-events-auto"
+                        }
                         onClick={() => presenter.openPanel(locator)}
                     />
                 }

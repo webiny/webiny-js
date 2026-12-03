@@ -94,15 +94,6 @@ const CSS = `
 .wby-collab-mention-item__main { display:flex; flex-direction:column; min-width:0; }
 .wby-collab-mention-item__name { font-size:13px; font-weight:600; color:var(--color-neutral-900); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .wby-collab-mention-item__email { font-size:11px; color:var(--color-neutral-500); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-
-/* In-form per-field comment control. It sits at the right end of the field's label row (see
-   FieldLabelDecorator); a field with no label row keeps it in the field's top-right corner. */
-.wby-collab-field { position:relative; }
-.wby-collab-label-row { display:flex; align-items:center; gap:var(--spacing-sm); min-height:var(--spacing-lg); margin-bottom:var(--margin-xs); }
-.wby-collab-label-row > div:first-child { flex:1; min-width:0; margin-bottom:0; }
-.wby-collab-marker-corner { position:absolute; top:0; right:0; z-index:3; }
-.wby-collab-marker--add { opacity:0; pointer-events:none; transition:opacity .12s ease; }
-.wby-collab-field:hover .wby-collab-marker--add, .wby-collab-field:focus-within .wby-collab-marker--add { opacity:1; pointer-events:auto; }
 `;
 
 let injected = false;
