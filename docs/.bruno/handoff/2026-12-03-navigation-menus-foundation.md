@@ -11,7 +11,7 @@
 
 ### What plan 1 delivered
 
-- New package `packages/navigation-menus` (`@webiny/navigation-menus`), laid out like `packages/webhooks`; feature flag `navigationMenus` (opt-in); mounted in `project-template-base`; exported through `webiny/api/navigation-menus`.
+- New package `packages/navigation-menus` (`@webiny/navigation-menus`), laid out like `packages/webhooks`; feature flag `navigationMenus` (on by default, opt-out like `webhooks`); mounted in `project-template-base`; exported through `webiny/api/navigation-menus`.
 - Node type contract and `isSafeMenuUrl` in `packages/api-core/src/features/navigationMenus/`; core node types `group` and `external`; node type registry.
 - Node fields code API (`NavigationMenuNodeExtension`, `fields.add("icon", f => f.type("text")…)`) with its own definitions and validation.
 - Menu tree validation (modes `editor`, `publish`, `system`; depth 10; 20 list nodes; unknown parts preserved).
@@ -28,7 +28,7 @@
 - Edit token (`systemStamp`, `savedOn`, `latestRevisionId`, `publishedRevisionId`); every write returns `{ menu, token }`.
 - Safe-URL rule for every menu URL (http, https, mailto, tel, `//host`, or relative starting with `/`, `#`, `?`).
 - GraphQL never exposes `origin: "system"` on publish.
-- Feature flag opt-in until plan 7 (reverses the spec's first wording; user has not confirmed yet).
+- Feature flag on by default (opt-out). User decided 2026-12-03: nothing is opt-in; the branch is not merged until plans 1–7 are complete.
 - Menu identifier (slug) lives on the group record, shared by language copies, locked once built (lock arrives in plan 3).
 - A root menu cannot be deleted while it has copies.
 
@@ -43,7 +43,7 @@
 
 ## What might come next
 
-1. User: confirm the opt-in feature flag; run the three OpenSearch test files.
+1. User: run the three OpenSearch test files.
 2. Write plan 2 (Settings and URLs) against the real code, review it with Fable 5.2, implement it the same way (plan → review → fix → subagent-driven implementation with per-task reviews).
 3. Then plans 3 to 6; plan 7 (admin UI) waits for the designer's second pass. Design canvas: https://claude.ai/artifact/5babmPJRT9PMHdyXvRt82L (needs the `?sk=` share key).
 4. Read "Notes carried from plan 1 into later plans" in the roadmap before writing each plan.

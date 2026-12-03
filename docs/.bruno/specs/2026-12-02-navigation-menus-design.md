@@ -59,7 +59,7 @@ Also considered for URLs: per-node editor patterns vs. code-defined routes vs. s
 
 - Name: `@webiny/navigation-menus`, directory `packages/navigation-menus`.
 - Admin label: "Navigation" (final wording up to design).
-- Gated by the project feature flag `navigationMenus` (`FeatureFlag.CanUseNavigationMenus`). **Opt-in** while the feature is being built (decided after plan 1: a half-built API must not appear in every project); switch to on-by-default like `webhooks` when plan 7 ships.
+- Gated by the project feature flag `navigationMenus` (`FeatureFlag.CanUseNavigationMenus`). On by default like `webhooks`; a project turns it off with `navigationMenus: false`. No opt-in phase: the branch is not merged until the whole feature (plans 1–7) is complete.
 - Own permissions schema via `createPermissionSchema` (prefix `navigationMenus`; entities `menu` with read, write, delete, publish, and `settings` with read, write).
 - Own domain events (`NavigationMenuAfterCreate`, `...AfterUpdate`, `...AfterDelete`, `...AfterPublish`, `...AfterUnpublish`, `...AfterBuild`, `NavigationSettingsAfterUpdate`).
 - Own GraphQL schema (manage + read).
