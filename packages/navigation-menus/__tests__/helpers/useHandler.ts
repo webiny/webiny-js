@@ -35,6 +35,10 @@ const defaultPermissions: SecurityPermission[] = [
     { name: "*" }
 ];
 
+export interface UseHandlerContext {
+    container: Container;
+}
+
 export const useHandler = (params?: UseHandlerParams) => {
     const apiCoreStorage = getStorageOps<ApiCoreStorageOperationsBuilder>("apiCore");
     const cmsStorage = getStorageOps("cms");
@@ -42,7 +46,7 @@ export const useHandler = (params?: UseHandlerParams) => {
     const resolvedIdentity = params?.identity ?? defaultIdentity;
     const resolvedPermissions = (params?.permissions ?? defaultPermissions) as SecurityPermission[];
 
-    let capturedCtx: any = null;
+    let capturedCtx: UseHandlerContext | null = null;
 
     const handler = createTestHttpHandler({
         root: container => {
@@ -72,7 +76,7 @@ export const useHandler = (params?: UseHandlerParams) => {
     });
 
     return {
-        handle: async () => {
+        handle: async (): Promise<UseHandlerContext> => {
             await handler({
                 method: "POST",
                 path: "/graphql",
@@ -83,6 +87,9 @@ export const useHandler = (params?: UseHandlerParams) => {
                 },
                 body: { query: "{ __typename }" }
             });
+            if (!capturedCtx) {
+                throw new Error("The test handler did not build a container.");
+            }
             return capturedCtx;
         }
     };
