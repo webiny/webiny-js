@@ -240,6 +240,18 @@ describe("MenuTreeValidator", () => {
         expect(await run({ tree, mode: "publish" })).toEqual([]);
     });
 
+    it("stops descending at the first maxDepth issue and caps the structural depth", async () => {
+        const deep = [chain(150)];
+        const editor = await run({ tree: deep, mode: "editor" });
+        expect(editor.filter(i => i.code === "maxDepth")).toHaveLength(1);
+        expect(editor.filter(i => i.code === "invalidShape")).toHaveLength(0);
+
+        const system = await run({ tree: deep, mode: "system" });
+        expect(system).toHaveLength(1);
+        expect(system[0].code).toBe("invalidShape");
+        expect(system[0].message).toMatch(/too deep/);
+    });
+
     it("accepts 300 nodes at depth 5", async () => {
         const base = chain(4);
         let leaf = base;
@@ -277,6 +289,28 @@ describe("MenuTreeValidator", () => {
         calls.length = 0;
         expect(await run({ tree, previousTree, mode: "system" }, withTypes)).toEqual([]);
         expect(calls).toEqual([]);
+    });
+
+    it("calls type validate once with both nodes when two changed nodes are valid", async () => {
+        const a = node({ type: "testChecked", data: { v: 1 } });
+        const b = node({ type: "testChecked", data: { v: 2 } });
+        calls.length = 0;
+        await run({ tree: [a, b], previousTree: [], mode: "editor" }, withTypes);
+        expect(calls).toEqual([[a.id, b.id]]);
+    });
+
+    it("does not pass nodes that failed the data schema to type validate", async () => {
+        const valid = node({ type: "testChecked", data: { v: 1 } });
+        const invalid = node({ type: "testChecked", data: { v: "not a number" } });
+        calls.length = 0;
+        const issues = await run(
+            { tree: [valid, invalid], previousTree: [], mode: "editor" },
+            withTypes
+        );
+        expect(calls).toEqual([[valid.id]]);
+        expect(issues.filter(i => i.nodeId === invalid.id).map(i => i.path)).toEqual([
+            `nodes.${invalid.id}.data.v`
+        ]);
     });
 
     it("does not call type validate when nothing changed", async () => {
