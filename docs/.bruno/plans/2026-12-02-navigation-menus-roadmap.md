@@ -18,3 +18,15 @@ The spec is split into seven plans. Each plan ends with working, tested software
 Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. Plan 7 waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
 
 Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
+
+## Status
+
+- Plan 1 (Foundation): implemented and reviewed on 2026-12-03, commits `daa969f3ff`..`c086a0c743` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** run `createMenu`, `getListMenus` and `publishMenu` tests with `yarn test:os` where OpenSearch is available.
+
+## Notes carried from plan 1 into later plans
+
+- Plan 2 (start): move the duplicated test helpers (`publishLatest`, `getLatestEntry`, `tokenOf`, `groupNode`) into `packages/navigation-menus/__tests__/helpers`. Override keys on nodes get validated here (today unknown override keys are preserved untouched).
+- Plan 3: the build must apply `isSafeMenuUrl` to every resolved and generated URL and trim URLs on output. A system publish needs either an internal use case without a permission check or a task identity that has `canPublish` (`PublishMenuUseCase` checks permission before it looks at `origin`). The slug lock is swapped by replacing the registration in `MenuGroupSlugLock/feature.ts`. The after-delete event fires after the settings record is gone, so a failed handler has no retry anchor: the "Rebuild all" sweep must cover it; the payload has no slug. Verify the `editorWatchIds` "contains" query on DDB, OpenSearch and SQL.
+- Plan 5: a node type's `validate` receives only nodes whose data passed `dataSchema`.
+- Plan 6: sync needs its own write path (`UpdateMenuRepository` never writes `systemStamp`; validator mode `"system"` and `NavigationMenuStorageInput.systemStamp` are ready). Decide which sync fields the server preserves from the previous tree on editor saves (today the client can set `sourceNodeId`, `excludedFromSync`, `needsTranslation`, …). On OpenSearch, list queries are eventually consistent: do not rely on `listByGroup` alone to block a root delete, and a double-submitted create can produce a duplicate slug (the build-side "slug conflict" check is the safety net).
+- Anytime: `NavigationMenuPersistenceError.from` copies the original (CMS) message into the public error; `language` and `systemStamp` are full-text searchable in the menu list; deletes take no edit token.
