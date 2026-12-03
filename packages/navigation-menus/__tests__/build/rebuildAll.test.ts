@@ -215,6 +215,39 @@ describe("rebuild all menus", () => {
         expect(states.map(s => s.menuId)).toEqual([groupId]);
     });
 
+    it("keeps a build saved by another group under an orphan's key before the delete phase", async () => {
+        const ctx = await setup();
+        const [newGroupId] = await createGroups(ctx, ["fresh"]);
+        expect(
+            (await ctx.builds.save(buildOf("ghost-menu", "ghost-group", "ghost"))).isOk()
+        ).toBe(true);
+        expect(
+            (await ctx.syncStates.save({ menuId: newGroupId, systemWatchIds: ["x"] })).isOk()
+        ).toBe(true);
+        const input = await startRebuildAll(ctx);
+
+        // Close to timeout after the sweep page (the second check): the orphan is collected.
+        let checks = 0;
+        const responses = await runRebuildAllTask(ctx.container, {
+            input,
+            isCloseToTimeout: () => ++checks === 2,
+            beforeIteration: async () => {
+                const saved = await ctx.builds.save(buildOf(newGroupId, newGroupId, "ghost"));
+                expect(saved.isOk()).toBe(true);
+            }
+        });
+        expect(responses[0].status).toBe(TaskResultStatus.CONTINUE);
+        expect(
+            (responses[0] as { input: RebuildAllTaskInput }).input.orphanBuilds
+        ).toHaveLength(1);
+        expect(responses[responses.length - 1].status).toBe(TaskResultStatus.DONE);
+
+        const kept = (await ctx.builds.get({ slug: "ghost" })).value;
+        expect(kept?.groupId).toBe(newGroupId);
+        const states = (await ctx.syncStates.getMany([newGroupId])).value!;
+        expect(states.map(s => s.menuId)).toEqual([newGroupId]);
+    });
+
     it("resumes at its cursor after a close to timeout and still triggers every group", async () => {
         const ctx = await setup();
         const groupIds = await createGroups(ctx, ["one", "two", "three"]);
