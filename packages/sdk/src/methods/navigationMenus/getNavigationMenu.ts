@@ -18,13 +18,19 @@ export interface GetNavigationMenuParams {
 }
 
 const nest = (flat: NavigationMenuFlatNode[]): NavigationMenuNode[] => {
+    // A repeated id is ignored: the first node with an id wins.
     const byId = new Map<string, NavigationMenuNode>();
-    for (const { parentId: _parentId, ...rest } of flat) {
+    const parentIds = new Map<string, string | null>();
+    for (const { parentId, ...rest } of flat) {
+        if (byId.has(rest.id)) {
+            continue;
+        }
         byId.set(rest.id, { ...rest, children: [] });
+        parentIds.set(rest.id, parentId);
     }
     const roots: NavigationMenuNode[] = [];
-    for (const { id, parentId } of flat) {
-        const node = byId.get(id)!;
+    for (const [id, node] of byId) {
+        const parentId = parentIds.get(id) ?? null;
         const parent = parentId === null ? undefined : byId.get(parentId);
         (parent ? parent.children : roots).push(node);
     }
