@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { isPublishingEnabled } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry, CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NavigationMenuTransformersFeature } from "~/api/features/Transformers/feature.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
@@ -21,7 +21,10 @@ import { Container } from "@webiny/di";
 
 const identity = { id: "id-1", displayName: "John", type: "admin" };
 
-const createEntry = <T>(values: T, overrides: Partial<CmsEntry<T>> = {}): CmsEntry<T> =>
+const createEntry = <T extends CmsEntryValues>(
+    values: T,
+    overrides: Partial<CmsEntry<T>> = {}
+): CmsEntry<T> =>
     ({
         id: "abc123#0002",
         entryId: "abc123",
