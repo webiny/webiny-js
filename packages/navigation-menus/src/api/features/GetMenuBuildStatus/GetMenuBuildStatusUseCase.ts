@@ -11,7 +11,7 @@ import { GroupRequestRepository } from "~/api/features/GroupRequests/abstraction
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
 import { buildKeyRecordId } from "~/api/domain/recordIds.js";
-import { OWNER_STALE_AFTER_MS } from "~/api/domain/constants.js";
+import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
 import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
 
 class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -73,15 +73,7 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
             buildsResult.value.map(build => [buildKeyRecordId(build), build])
         );
 
-        let building = false;
-        if (owner && owner.ownerToken && owner.heartbeatAt) {
-            const age = Date.now() - new Date(owner.heartbeatAt).getTime();
-            if (age < OWNER_STALE_AFTER_MS) {
-                building = owner.buildTaskId
-                    ? await this.buildTaskStatus.isActive(owner.buildTaskId)
-                    : true;
-            }
-        }
+        const building = await isOwnerAlive(owner, this.buildTaskStatus, new Date());
         const outdated = !building && !!request && request.requestId !== owner?.handledRequestId;
 
         const languages: MenuBuildLanguageStatus[] = latestResult.value.map(item => {
