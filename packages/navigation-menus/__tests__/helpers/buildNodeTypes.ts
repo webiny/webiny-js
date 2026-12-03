@@ -1,0 +1,176 @@
+import { z } from "zod";
+import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import type {
+    NavigationGeneratedNode,
+    NavigationMenuNode,
+    NavigationNodeExpansion,
+    NavigationNodeQueryError,
+    NavigationNodeTypeContext,
+    NavigationOverridableSetting
+} from "@webiny/api-core/features/navigationMenus/index.js";
+
+export interface BuildNodeTypeCalls {
+    resolve: Record<string, string[][]>;
+    expand: Record<string, string[][]>;
+    fingerprint: Record<string, string[][]>;
+}
+
+/** Node ids of every call, per type. Reset with `resetBuildNodeTypeCalls()`. */
+export const buildNodeTypeCalls: BuildNodeTypeCalls = {
+    resolve: {},
+    expand: {},
+    fingerprint: {}
+};
+
+export const resetBuildNodeTypeCalls = (): void => {
+    buildNodeTypeCalls.resolve = {};
+    buildNodeTypeCalls.expand = {};
+    buildNodeTypeCalls.fingerprint = {};
+};
+
+const record = (
+    calls: Record<string, string[][]>,
+    type: string,
+    nodes: NavigationMenuNode[]
+): void => {
+    calls[type] = [...(calls[type] ?? []), nodes.map(node => node.id)];
+};
+
+/**
+ * Resolves from `data.url`, `data.live` (default true) and `data.title`. A node-level
+ * `prefix` override (setting `test.template`) is put in front of the URL.
+ */
+class TestLinkNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "testLink";
+    public readonly label = "Test link";
+    public readonly languageAware = false;
+    public readonly expands = false;
+    public readonly dataSchema = z.record(z.string(), z.unknown());
+    public readonly overridableSettings: NavigationOverridableSetting[] = [
+        { overrideKey: "prefix", settingKey: "test.template" }
+    ];
+
+    public titleRequired() {
+        return false;
+    }
+
+    public allowsChildren() {
+        return true;
+    }
+
+    public watchIds(node: NavigationMenuNode) {
+        return [`testLink:${String(node.data.ref)}`];
+    }
+
+    public async resolve(nodes: NavigationMenuNode[], context: NavigationNodeTypeContext) {
+        record(buildNodeTypeCalls.resolve, this.type, nodes);
+        return nodes.map(node => {
+            const url = node.data.url as string | undefined;
+            const prefix = context.settings(node.id).value("test.template");
+            return {
+                nodeId: node.id,
+                live: node.data.live !== false,
+                title: node.data.title as string | undefined,
+                url: typeof prefix === "string" && url !== undefined ? `${prefix}${url}` : url
+            };
+        });
+    }
+
+    public async fingerprint(nodes: NavigationMenuNode[]) {
+        record(buildNodeTypeCalls.fingerprint, this.type, nodes);
+        return { models: (nodes[0]?.data.model as string | undefined) ?? "none" };
+    }
+}
+
+export const TestLinkNodeType = NavigationNodeType.createImplementation({
+    implementation: TestLinkNodeTypeImpl,
+    dependencies: []
+});
+
+export interface TestListItem {
+    key: string;
+    title: string;
+    url?: string;
+    watchIds: string[];
+}
+
+/** Expands `data.items`; returns `data.error` as a query error. */
+class TestListNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "testList";
+    public readonly label = "Test list";
+    public readonly languageAware = false;
+    public readonly expands = true;
+    public readonly dataSchema = z.record(z.string(), z.unknown());
+
+    public titleRequired() {
+        return true;
+    }
+
+    public allowsChildren() {
+        return false;
+    }
+
+    public watchIds() {
+        return [];
+    }
+
+    public async resolve(nodes: NavigationMenuNode[]) {
+        record(buildNodeTypeCalls.resolve, this.type, nodes);
+        return nodes.map(node => ({ nodeId: node.id, live: node.data.live !== false }));
+    }
+
+    public async expand(nodes: NavigationMenuNode[]): Promise<NavigationNodeExpansion[]> {
+        record(buildNodeTypeCalls.expand, this.type, nodes);
+        return nodes.map(node => {
+            const error = node.data.error as NavigationNodeQueryError | undefined;
+            if (error) {
+                return { nodeId: node.id, nodes: [], error };
+            }
+            const items = (node.data.items as TestListItem[] | undefined) ?? [];
+            const generated: NavigationGeneratedNode[] = items.map(item => ({
+                key: item.key,
+                type: "testLink",
+                title: item.title,
+                url: item.url,
+                watchIds: item.watchIds
+            }));
+            return { nodeId: node.id, nodes: generated };
+        });
+    }
+}
+
+export const TestListNodeType = NavigationNodeType.createImplementation({
+    implementation: TestListNodeTypeImpl,
+    dependencies: []
+});
+
+/** Required members only. */
+class TestExtraNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "testExtra";
+    public readonly label = "Test extra";
+    public readonly languageAware = false;
+    public readonly expands = false;
+    public readonly dataSchema = z.record(z.string(), z.unknown());
+
+    public titleRequired() {
+        return false;
+    }
+
+    public allowsChildren() {
+        return false;
+    }
+
+    public watchIds() {
+        return [];
+    }
+
+    public async resolve(nodes: NavigationMenuNode[]) {
+        record(buildNodeTypeCalls.resolve, this.type, nodes);
+        return nodes.map(node => ({ nodeId: node.id, live: true }));
+    }
+}
+
+export const TestExtraNodeType = NavigationNodeType.createImplementation({
+    implementation: TestExtraNodeTypeImpl,
+    dependencies: []
+});
