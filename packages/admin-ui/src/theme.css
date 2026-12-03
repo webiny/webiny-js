@@ -394,6 +394,26 @@
   border-radius: calc(infinity * 1px);
 }
 
+/*
+ * A popover that doesn't fit the screen scrolls (see `PopoverContent`). The same always-visible
+ * scrollbar shows that there is more below; the overlay scrollbar on macOS stays hidden until
+ * the user scrolls.
+ */
+[data-slot="popover-content"]::-webkit-scrollbar {
+  width: 10px;
+}
+
+[data-slot="popover-content"]::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+[data-slot="popover-content"]::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--color-neutral-strong) 70%, transparent);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: calc(infinity * 1px);
+}
+
 @layer base {
   a {
     @apply text-accent-primary hover:underline focus-visible:outline-none focus-visible:ring-lg focus-visible:ring-primary-dimmed rounded-xs;
