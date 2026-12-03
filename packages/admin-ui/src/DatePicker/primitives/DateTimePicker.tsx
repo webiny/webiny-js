@@ -120,7 +120,7 @@ const DateTimePicker = ({
                     variant={variant}
                     invalid={invalid}
                 />
-                <PopoverPrimitive.Content align="start" fitViewport>
+                <PopoverPrimitive.Content align="start">
                     <div className="flex flex-col gap-sm">
                         <Calendar
                             mode="single"

@@ -65,7 +65,7 @@ const MultipleYearsPicker = ({
                     variant={variant}
                     invalid={invalid}
                 />
-                <PopoverPrimitive.Content align="start" fitViewport>
+                <PopoverPrimitive.Content align="start">
                     <YearGrid
                         selectedYears={value}
                         onSelectYear={handleYearSelect}

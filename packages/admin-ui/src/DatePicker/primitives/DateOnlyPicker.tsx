@@ -51,7 +51,7 @@ const DateOnlyPicker = ({
                     variant={variant}
                     invalid={invalid}
                 />
-                <PopoverPrimitive.Content align="start" fitViewport>
+                <PopoverPrimitive.Content align="start">
                     <div className={presets?.length ? "flex" : undefined}>
                         <Calendar
                             mode="single"
