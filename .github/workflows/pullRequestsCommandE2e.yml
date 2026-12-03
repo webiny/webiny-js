@@ -1288,7 +1288,7 @@ jobs:
         working-directory: new-webiny-project-standalone
         env:
           WEBINY_HOSTING_TYPE: standalone
-          WEBINY_API_URL: http://localhost:3002
+          WEBINY_ADMIN_API_URL: http://localhost:3002
           BUG_REPORT_GITHUB_TOKEN: ${{ secrets.BUG_REPORT_GITHUB_TOKEN }}
           BUG_REPORT_REPOSITORY: ${{ vars.BUG_REPORT_REPOSITORY }}
         run: yarn webiny build api && yarn webiny build admin
@@ -1725,7 +1725,7 @@ jobs:
         working-directory: new-webiny-project-standalone
         env:
           WEBINY_HOSTING_TYPE: standalone
-          WEBINY_API_URL: http://localhost:3002
+          WEBINY_ADMIN_API_URL: http://localhost:3002
           BUG_REPORT_GITHUB_TOKEN: ${{ secrets.BUG_REPORT_GITHUB_TOKEN }}
           BUG_REPORT_REPOSITORY: ${{ vars.BUG_REPORT_REPOSITORY }}
         run: yarn webiny build api && yarn webiny build admin
@@ -2176,7 +2176,7 @@ jobs:
         working-directory: new-webiny-project-standalone
         env:
           WEBINY_HOSTING_TYPE: standalone
-          WEBINY_API_URL: http://localhost:3002
+          WEBINY_ADMIN_API_URL: http://localhost:3002
           BUG_REPORT_GITHUB_TOKEN: ${{ secrets.BUG_REPORT_GITHUB_TOKEN }}
           BUG_REPORT_REPOSITORY: ${{ vars.BUG_REPORT_REPOSITORY }}
         run: yarn webiny build api && yarn webiny build admin
@@ -2688,7 +2688,7 @@ jobs:
         working-directory: new-webiny-project-standalone
         env:
           WEBINY_HOSTING_TYPE: standalone
-          WEBINY_API_URL: http://localhost:3002
+          WEBINY_ADMIN_API_URL: http://localhost:3002
           BUG_REPORT_GITHUB_TOKEN: ${{ secrets.BUG_REPORT_GITHUB_TOKEN }}
           BUG_REPORT_REPOSITORY: ${{ vars.BUG_REPORT_REPOSITORY }}
           WEBINY_PROJECT_ID: ${{ secrets.E2E_WEBINY_PROJECT_ID }}
@@ -3138,7 +3138,7 @@ jobs:
         working-directory: new-webiny-project-standalone
         env:
           WEBINY_HOSTING_TYPE: standalone
-          WEBINY_API_URL: http://localhost:3002
+          WEBINY_ADMIN_API_URL: http://localhost:3002
           BUG_REPORT_GITHUB_TOKEN: ${{ secrets.BUG_REPORT_GITHUB_TOKEN }}
           BUG_REPORT_REPOSITORY: ${{ vars.BUG_REPORT_REPOSITORY }}
           WEBINY_PROJECT_ID: ${{ secrets.E2E_WEBINY_PROJECT_ID }}
@@ -3605,7 +3605,7 @@ jobs:
         working-directory: new-webiny-project-standalone
         env:
           WEBINY_HOSTING_TYPE: standalone
-          WEBINY_API_URL: http://localhost:3002
+          WEBINY_ADMIN_API_URL: http://localhost:3002
           BUG_REPORT_GITHUB_TOKEN: ${{ secrets.BUG_REPORT_GITHUB_TOKEN }}
           BUG_REPORT_REPOSITORY: ${{ vars.BUG_REPORT_REPOSITORY }}
           WEBINY_PROJECT_ID: ${{ secrets.E2E_WEBINY_PROJECT_ID }}

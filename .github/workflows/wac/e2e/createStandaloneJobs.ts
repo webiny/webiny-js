@@ -225,18 +225,25 @@ const createBuildStandaloneProjectSteps = (
         run: "yarn webiny --version"
     },
     {
-        // The Admin bundle bakes its API origin at build time, so WEBINY_API_URL has to
-        // be set here and match where the API is actually started below.
+        /*
+         * The Admin bundle bakes its API URL at build time, so it has to be set here and
+         * match where the API is actually started below.
+         */
         name: "Build API and Admin",
         "working-directory": DIR_STANDALONE_PROJECT,
-        // Only what the build actually bakes in: the hosting type, and the API origin,
-        // which the Admin bundle embeds. Database configuration is NOT needed here -
-        // `<Infra.Sqlite>` / `<Infra.Postgres>` in webiny.config.tsx already bake their
-        // own values, and the standalone handler we run below ignores those anyway (see
-        // the runtime env on "Start API").
+        /*
+         * Only what the build actually bakes in: the hosting type, and the Admin's API URL.
+         * Without WEBINY_ADMIN_API_URL the Admin calls `/api` on its own origin, which only
+         * works behind the proxy of `webiny serve` or `webiny watch`. Here the Admin is a
+         * static server on its own port, so it needs the API's full URL. The API's own
+         * WEBINY_API_URL is not baked into anything; the API reads it when it starts (see
+         * the runtime env on "Start API"). Database configuration is NOT needed here either -
+         * `<Infra.Sqlite>` / `<Infra.Postgres>` in webiny.config.tsx already bake their own
+         * values, and the standalone handler we run below ignores those anyway.
+         */
         env: {
             WEBINY_HOSTING_TYPE: "standalone",
-            WEBINY_API_URL: STANDALONE_API_URL,
+            WEBINY_ADMIN_API_URL: STANDALONE_API_URL,
             /*
              * `<Project.BugReporter>` reads these while the API bundle is built, so they
              * belong on this step rather than at runtime on "Start API".
