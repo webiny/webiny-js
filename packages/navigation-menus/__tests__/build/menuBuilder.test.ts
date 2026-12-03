@@ -261,6 +261,41 @@ describe("MenuBuilder", () => {
         });
     });
 
+    it("keeps the first generated node of a repeated key and skips an empty key", async () => {
+        const result = await build([
+            node(
+                "list-1",
+                "testList",
+                {
+                    items: [
+                        item("x", "/x"),
+                        item("x", "/other"),
+                        item("", "/empty"),
+                        item("y", "/y")
+                    ]
+                },
+                [],
+                { title: "List", expandPlacement: "children" }
+            )
+        ]);
+        expect(result.nodes[0].children.map(n => [n.id, n.url])).toEqual([
+            ["list-1:x", "https://a.com/x"],
+            ["list-1:y", "https://a.com/y"]
+        ]);
+        expect(result.nodeIssues).toEqual({});
+    });
+
+    it("gives a generated node without a title an empty title", async () => {
+        const untitled = { ...item("x", "/x"), title: null } as unknown as TestListItem;
+        const result = await build([
+            node("list-1", "testList", { items: [untitled] }, [], {
+                title: "List",
+                expandPlacement: "children"
+            })
+        ]);
+        expect(result.nodes[0].children.map(n => n.title)).toEqual([""]);
+    });
+
     it("removes a list node in children placement with zero items without an issue", async () => {
         const result = await build([
             node("list-1", "testList", { items: [] }, [], {
