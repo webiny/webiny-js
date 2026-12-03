@@ -49,7 +49,7 @@ describe("Navigation menus GraphQL", () => {
         const response = await run(CREATE_MENU, {
             input: { title: `Menu ${slug}`, slug, tree }
         });
-        return response.data.navigationMenus.createMenu.data;
+        return response.data.navigationMenus.createMenu.data.menu;
     };
 
     const getDetails = async (menuId: string) => {
@@ -63,13 +63,17 @@ describe("Navigation menus GraphQL", () => {
         });
         const createResult = created.data.navigationMenus.createMenu;
         expect(createResult.error).toBeNull();
-        expect(createResult.data).toMatchObject({
+        expect(createResult.data.menu).toMatchObject({
             title: "Main header",
             version: 1,
             status: "draft",
             tree
         });
-        const menuId = createResult.data.menuId;
+        expect(createResult.data.token).toMatchObject({
+            latestRevisionId: createResult.data.menu.id,
+            publishedRevisionId: null
+        });
+        const menuId = createResult.data.menu.menuId;
 
         const get = await getDetails(menuId);
         expect(get.error).toBeNull();
@@ -86,15 +90,17 @@ describe("Navigation menus GraphQL", () => {
             input: { menuId, title: "Renamed", token: get.data.token }
         });
         expect(updated.data.navigationMenus.updateMenu.error).toBeNull();
-        expect(updated.data.navigationMenus.updateMenu.data.title).toBe("Renamed");
+        const updateData = updated.data.navigationMenus.updateMenu.data;
+        expect(updateData.menu.title).toBe("Renamed");
 
-        const fresh = await getDetails(menuId);
         const published = await run(PUBLISH_MENU, {
-            revisionId: fresh.data.menu.id,
-            token: fresh.data.token
+            revisionId: updateData.menu.id,
+            token: updateData.token
         });
+        const publishData = published.data.navigationMenus.publishMenu.data;
         expect(published.data.navigationMenus.publishMenu.error).toBeNull();
-        expect(published.data.navigationMenus.publishMenu.data.status).toBe("published");
+        expect(publishData.menu.status).toBe("published");
+        expect(publishData.token.publishedRevisionId).toBe(updateData.menu.id);
 
         const list = await run(LIST_MENUS);
         const listResult = list.data.navigationMenus.listMenus;
@@ -110,13 +116,11 @@ describe("Navigation menus GraphQL", () => {
         const revisions = await run(LIST_MENU_REVISIONS, { menuId });
         expect(revisions.data.navigationMenus.listMenuRevisions.data).toHaveLength(1);
 
-        const beforeUnpublish = await getDetails(menuId);
-        const unpublished = await run(UNPUBLISH_MENU, {
-            menuId,
-            token: beforeUnpublish.data.token
-        });
+        const unpublished = await run(UNPUBLISH_MENU, { menuId, token: publishData.token });
+        const unpublishData = unpublished.data.navigationMenus.unpublishMenu.data;
         expect(unpublished.data.navigationMenus.unpublishMenu.error).toBeNull();
-        expect(unpublished.data.navigationMenus.unpublishMenu.data.status).toBe("unpublished");
+        expect(unpublishData.menu.status).toBe("unpublished");
+        expect(unpublishData.token.publishedRevisionId).toBeNull();
 
         const deleted = await run(DELETE_MENU, { menuId });
         expect(deleted.data.navigationMenus.deleteMenu).toEqual({ data: true, error: null });

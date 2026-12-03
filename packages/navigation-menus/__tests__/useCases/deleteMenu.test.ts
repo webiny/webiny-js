@@ -68,7 +68,8 @@ const tokenOf = async (container: Container, menuId: string): Promise<MenuEditTo
 };
 
 const createMenu = async (container: Container, slug = "main") => {
-    return (await container.resolve(CreateMenuUseCase).execute({ title: "Main", slug })).value!;
+    return (await container.resolve(CreateMenuUseCase).execute({ title: "Main", slug })).value!
+        .menu;
 };
 
 const publish = async (container: Container, menuId: string, revisionId: string) => {
@@ -84,7 +85,7 @@ const createRevision2 = async (container: Container, menuId: string) => {
         .resolve(UpdateMenuUseCase)
         .execute({ menuId, token, title: "Second" });
     expect(result.isOk()).toBe(true);
-    return result.value!;
+    return result.value!.menu;
 };
 
 describe("DeleteMenuUseCase", () => {

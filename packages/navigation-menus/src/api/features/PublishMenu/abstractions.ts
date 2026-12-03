@@ -1,7 +1,7 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
-import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+import type { MenuEditToken, NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 import type {
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
@@ -29,7 +29,7 @@ type IPublishMenuError =
     | NavigationMenuPersistenceError;
 
 export interface IPublishMenuUseCase {
-    execute(input: PublishMenuInput): Promise<Result<NavigationMenu, IPublishMenuError>>;
+    execute(input: PublishMenuInput): Promise<Result<NavigationMenuWriteResult, IPublishMenuError>>;
 }
 
 export const PublishMenuUseCase = createAbstraction<IPublishMenuUseCase>(

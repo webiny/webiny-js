@@ -61,7 +61,7 @@ describe("CreateMenuUseCase", () => {
 
         const result = await create.execute(input);
         expect(result.isOk()).toBe(true);
-        const menu = result.value!;
+        const menu = result.value!.menu;
         expect(menu.status).toBe("draft");
         expect(menu.version).toBe(1);
         expect(menu.tree).toEqual(tree);
@@ -98,7 +98,7 @@ describe("CreateMenuUseCase", () => {
 
     it("finds a group by slug, updates its slug and deletes it", async () => {
         const { container } = await useHandler().handle();
-        const menu = (await container.resolve(CreateMenuUseCase).execute(input)).value!;
+        const menu = (await container.resolve(CreateMenuUseCase).execute(input)).value!.menu;
         const groups = container.resolve(MenuGroupRepository);
 
         const found = await groups.findBySlug("main-header");
@@ -117,7 +117,7 @@ describe("CreateMenuUseCase", () => {
 
     it("lists, updates and deletes settings records", async () => {
         const { container } = await useHandler().handle();
-        const menu = (await container.resolve(CreateMenuUseCase).execute(input)).value!;
+        const menu = (await container.resolve(CreateMenuUseCase).execute(input)).value!.menu;
         const settings = container.resolve(MenuSettingsRecordRepository);
 
         const listed = await settings.listByGroup(menu.menuId);
@@ -206,7 +206,7 @@ describe("CreateMenuUseCase", () => {
             register: c => c.register(TestHandler)
         }).handle();
 
-        const menu = (await container.resolve(CreateMenuUseCase).execute(input)).value!;
+        const menu = (await container.resolve(CreateMenuUseCase).execute(input)).value!.menu;
         expect(received).toHaveLength(1);
         expect(received[0].menuId).toBe(menu.menuId);
     });
