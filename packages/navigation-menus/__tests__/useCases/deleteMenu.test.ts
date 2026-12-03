@@ -4,6 +4,7 @@ import type { Container } from "@webiny/di";
 import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
@@ -23,7 +24,6 @@ import { DeleteMenuRepository } from "~/api/features/DeleteMenu/abstractions.js"
 import { NavigationMenuHasCopiesError } from "~/api/domain/errors.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 
 class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "watched";
@@ -97,10 +97,6 @@ const setup = async (permissions?: Parameters<typeof useHandler>[0]) => {
         }
     }).handle();
     return { container: container as Container, recorded };
-};
-
-const tokenOf = async (container: Container, menuId: string): Promise<MenuEditToken> => {
-    return (await container.resolve(GetMenuUseCase).execute({ menuId })).value!.token;
 };
 
 const createMenu = async (container: Container, slug = "main") => {

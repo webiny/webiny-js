@@ -7,8 +7,8 @@ import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
-import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { groupNode, tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
@@ -23,19 +23,6 @@ import {
 } from "~/api/features/UnpublishMenu/abstractions.js";
 import type { NavigationMenuAfterUnpublishPayload } from "~/api/features/UnpublishMenu/abstractions.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
-
-const groupNode = (id: string, children: NavigationMenuNode[] = []): NavigationMenuNode => ({
-    id,
-    type: "group",
-    title: id,
-    data: {},
-    extensions: {},
-    children
-});
-
-const tokenOf = async (container: Container, menuId: string): Promise<MenuEditToken> => {
-    return (await container.resolve(GetMenuUseCase).execute({ menuId })).value!.token;
-};
 
 interface Recorded {
     published: NavigationMenuAfterPublishPayload[];
