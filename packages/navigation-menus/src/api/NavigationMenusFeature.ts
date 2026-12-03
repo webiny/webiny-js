@@ -1,6 +1,8 @@
 import { createFeature } from "@webiny/feature/api";
 import { NavigationMenuPermissionsFeature } from "./features/NavigationMenuPermissions/feature.js";
 import { NodeTypeRegistryFeature } from "./features/NodeTypeRegistry/feature.js";
+import { SettingsFieldRegistryFeature } from "./features/SettingsFieldRegistry/feature.js";
+import { SettingsValidatorFeature } from "./features/SettingsValidator/feature.js";
 import { NodeFieldsFeature } from "./features/NodeFields/feature.js";
 import { MenuTreeValidatorFeature } from "./features/MenuTreeValidator/feature.js";
 import { MenuGroupsFeature } from "./features/MenuGroups/feature.js";
@@ -25,6 +27,8 @@ import { NavigationMenuSchema } from "./graphql/NavigationMenuSchema.js";
 import { NavigationNodeTypesSchema } from "./graphql/NavigationNodeTypesSchema.js";
 import { GroupNodeType } from "./nodeTypes/GroupNodeType.js";
 import { ExternalNodeType } from "./nodeTypes/ExternalNodeType.js";
+import { BaseUrlSettingsField } from "./settingsFields/BaseUrlSettingsField.js";
+import { TrailingSlashSettingsField } from "./settingsFields/TrailingSlashSettingsField.js";
 
 export const NavigationMenusFeature = createFeature({
     name: "NavigationMenus",
@@ -37,6 +41,10 @@ export const NavigationMenusFeature = createFeature({
         container.register(GroupNodeType);
         container.register(ExternalNodeType);
         NodeTypeRegistryFeature.register(container);
+        container.register(BaseUrlSettingsField);
+        container.register(TrailingSlashSettingsField);
+        SettingsFieldRegistryFeature.register(container);
+        SettingsValidatorFeature.register(container);
         NodeFieldsFeature.register(container);
         MenuTreeValidatorFeature.register(container);
         MenuGroupsFeature.register(container);
