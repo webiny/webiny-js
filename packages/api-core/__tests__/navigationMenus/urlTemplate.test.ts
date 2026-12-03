@@ -115,6 +115,17 @@ describe("renderUrlTemplate", () => {
         }
     );
 
+    it.each(["a\uD800", "..", "."])("reports invalid text value %s", slug => {
+        expect(renderUrlTemplate("/n/{slug}", { slug })).toEqual({
+            reason: "invalidValue",
+            key: "slug"
+        });
+    });
+
+    it("renders a dotted text value", () => {
+        expect(renderUrlTemplate("/n/{slug}", { slug: "a.b" })).toEqual({ url: "/n/a.b" });
+    });
+
     it("reports an invalid template", () => {
         expect(renderUrlTemplate("/n/{slug", { slug: "a" })).toEqual({
             reason: "invalidTemplate"
