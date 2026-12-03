@@ -29,7 +29,11 @@ export interface UrlTemplateValidation {
 
 export type UrlTemplateValue = string | number | Date | null | undefined;
 
-export type UrlTemplateRenderReason = "invalidTemplate" | "missingValue" | "invalidDate";
+export type UrlTemplateRenderReason =
+    | "invalidTemplate"
+    | "missingValue"
+    | "invalidDate"
+    | "invalidValue";
 
 export interface UrlTemplateRender {
     url?: string;
