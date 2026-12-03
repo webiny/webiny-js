@@ -94,12 +94,14 @@ describe(
             ).toBeVisible();
             // Folders are listed from the search index, which shows a new one with a delay.
             await expect
-                .poll(async () => findEntryFolder(session!, model!, folderTitle), {
-                    timeout: 15_000,
-                    message: `${folderTitle} was not listed by the API`
-                })
+                .poll(
+                    async () => {
+                        folder = await findEntryFolder(session!, model!, folderTitle);
+                        return folder;
+                    },
+                    { timeout: 15_000, message: `${folderTitle} was not listed by the API` }
+                )
                 .not.toBeNull();
-            folder = await findEntryFolder(session, model, folderTitle);
         });
 
         test("an entry is moved into the folder", async ({ app, screen }) => {
