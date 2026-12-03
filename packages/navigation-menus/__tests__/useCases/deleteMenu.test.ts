@@ -197,6 +197,38 @@ describe("DeleteMenuUseCase", () => {
         );
     });
 
+    it("deletes a half-created menu whose settings record is missing", async () => {
+        const { container, recorded } = await setup();
+        const menu = await createMenu(container);
+        await container.resolve(MenuSettingsRecordRepository).delete(menu.menuId);
+
+        const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
+        expect(result.isOk()).toBe(true);
+
+        const get = await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId });
+        expect(get.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect((await container.resolve(MenuGroupRepository).get(menu.menuId)).value).toBeNull();
+        expect(recorded.menuDeleted).toEqual([
+            { menuId: menu.menuId, groupId: menu.menuId, wasRoot: true }
+        ]);
+        const reused = await container
+            .resolve(CreateMenuUseCase)
+            .execute({ title: "Again", slug: "main" });
+        expect(reused.isOk()).toBe(true);
+    });
+
+    it("deletes a half-created menu whose group and settings record are both missing", async () => {
+        const { container } = await setup();
+        const menu = await createMenu(container);
+        await container.resolve(MenuSettingsRecordRepository).delete(menu.menuId);
+        await container.resolve(MenuGroupRepository).delete(menu.menuId);
+
+        const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
+        expect(result.isOk()).toBe(true);
+        const get = await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId });
+        expect(get.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+    });
+
     it("fails with not found when nothing exists any more", async () => {
         const { container } = await setup();
         const menu = await createMenu(container);
