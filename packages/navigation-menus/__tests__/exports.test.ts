@@ -18,7 +18,8 @@ describe("navigation-menus public exports", () => {
                 "NavigationSettingsField",
                 "NavigationSettingsAfterUpdateEventHandler",
                 "validateUrlTemplate",
-                "renderUrlTemplate"
+                "renderUrlTemplate",
+                "NavigationMenuWatchTrigger"
             ].sort()
         );
     });
