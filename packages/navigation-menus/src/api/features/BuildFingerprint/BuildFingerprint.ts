@@ -40,8 +40,17 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
     ) {}
 
     public async compute(menu: NavigationMenu): Promise<NavigationBuildFingerprint> {
+        const used = new Map<string, NavigationMenuNode[]>();
+        collectNodesByType(menu.tree, used);
+
+        // Only the types the menu uses: a type added elsewhere does not change this menu. A used
+        // type that is no longer registered is left out, so a diff lists it as removed.
         const nodeTypes: Record<string, string> = {};
-        for (const nodeType of this.nodeTypes.list()) {
+        for (const type of used.keys()) {
+            const nodeType = this.nodeTypes.get(type);
+            if (!nodeType) {
+                continue;
+            }
             nodeTypes[nodeType.type] = hash({
                 type: nodeType.type,
                 expands: nodeType.expands,
@@ -50,8 +59,6 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             });
         }
 
-        const used = new Map<string, NavigationMenuNode[]>();
-        collectNodesByType(menu.tree, used);
         const contributions: Record<string, string> = {};
         for (const [type, nodes] of used) {
             const nodeType = this.nodeTypes.get(type);
@@ -66,8 +73,16 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
 
         return {
             nodeTypes,
-            nodeFields: hash(this.nodeFields.list()),
-            settings: hash(this.settingsFields.list().map(field => field.key)),
+            // Sorted, so the registration order of extensions does not change the hash.
+            nodeFields: hash(
+                [...this.nodeFields.list()].sort((a, b) => a.fieldId.localeCompare(b.fieldId))
+            ),
+            settings: hash(
+                this.settingsFields
+                    .list()
+                    .map(field => field.key)
+                    .sort()
+            ),
             contributions
         };
     }
