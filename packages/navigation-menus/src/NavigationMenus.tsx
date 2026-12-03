@@ -3,8 +3,8 @@ import { Api } from "@webiny/project-extensions";
 import { FeatureFlag } from "@webiny/project";
 
 /**
- * Project-level navigation menus extension. Opt-in: unless the project's feature flags set
- * `navigationMenus: true`, the extension is not rendered, so the navigation menus code never makes
+ * Project-level navigation menus extension. On by default: when the project's feature flags set
+ * `navigationMenus: false`, the extension is not rendered, so the navigation menus code never makes
  * it into the API build.
  */
 export const NavigationMenus = () => {

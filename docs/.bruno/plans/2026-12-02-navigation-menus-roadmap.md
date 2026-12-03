@@ -15,7 +15,7 @@ The spec is split into seven plans. Each plan ends with working, tested software
 | 6 | Language copies and lifecycle | Clone with preflight, sync, re-map, sync modes, stamps and pending publish, forced sync, tombstones and restore, mark as translated, "what changed" diff, Detach, "Duplicate as new menu", slug lock, blocked root delete | 5.3 (sync state), 5.9 | 3, 4 |
 | 7 | Admin UI | Menu list, menu editor (tree, node form, list node form), settings and menu settings, language copies, flags, build status, dialogs | 5.12, UI brief | 1–6 APIs; final designs |
 
-Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. Plan 7 waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
+Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. The branch is merged only when all seven plans are done, so the `navigationMenus` feature flag is on by default (opt-out, like `webhooks`) from plan 1 on. Plan 7 waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
 
 Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 
