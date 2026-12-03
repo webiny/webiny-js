@@ -7,7 +7,7 @@
 **Architecture:** Requests never write builds: they only ask for a build through a group trigger. The trigger updates a request record, checks an owner record, and starts a background task when nobody owns the group. The task builds every published menu of the group (node types `resolve` and `expand`, settings cascade, URL rule) and writes one `NavigationMenuBuild` per (slug, language) pair. The website reads that record with one get. Language copies, sync, adopt and re-map are plan 6: this plan builds every published menu of a group as it is, root and copies alike.
 
 **Decisions made here (reviewed):**
-- The build record id is derived from (slug, language), not from the menu id: the website read and the slug-conflict check are one get, never a list query over trees. `menuId` and `groupId` are fields. Both slug and language are fixed once a group is built (slug lock, language fixed at creation); plan 6's Detach deletes the old group's build itself.
+- The build record id is derived from (slug, language), not from the menu id: the website read and the slug-conflict check are one get, never a list query over trees. `menuId` and `groupId` are fields. Both slug and language are fixed once a group is built (slug lock, language fixed at creation). Each pass deletes the group's builds whose key no longer matches one of its published menus, so a renamed slug or a detached copy leaves no stale build.
 - The website query returns a flat node list with `parentId`; the SDK nests it (GraphQL cannot select a tree of unknown depth).
 - Node problems found by the build are stored on the build as `nodeIssues`; the admin reads them.
 - Apps trigger rebuilds through `NavigationMenuWatchTrigger` in `api-core` (optional dependency), so they never depend on `navigation-menus`.
@@ -19,13 +19,14 @@
 ## Global Constraints
 
 - All plan 1 and plan 2 Global Constraints still apply (webhooks layout, one abstraction / implementation / feature per file, named interfaces only, `Result` inline, minimal barrels, CMS repository layer with `CmsWhereMapper` / `CmsSortMapper`, private `$hidden` models with `lifecycleEvents: false`, public API never mentions CMS, `Object.hasOwn` for user keys).
-- Record ids (never share an entry id across models): build `b-<buildKeyHash>` where `buildKeyHash` is the first 32 hex characters of SHA-256 of `slug + "\n" + (language ?? "")`; group request `r-<groupKey>`; group owner `o-<groupKey>`; sync state `y-<menuId>`. `groupKey` is a group id, or the reserved key `__all__` for "rebuild all". If the CMS refuses `__all__` inside an entry id, use `all-menus` and record the ruling (generated group ids never equal it).
+- Record ids (never share an entry id across models): build `b-<buildKeyHash>` where `buildKeyHash` is the first 32 hex characters of SHA-256 of `slug + "\n" + (language ?? "")`; group request `r-<groupKey>`; group owner `o-<groupKey>`; sync state `y-<menuId>`. `groupKey` is a group id, or the reserved key `all-menus` for "rebuild all". Entry ids must match `/^([a-zA-Z0-9])([a-zA-Z0-9-]+)([a-zA-Z0-9])$/` (`packages/api-headless-cms/src/features/contentEntry/entryDataFactories/CreateEntryDataFactory/CreateEntryDataFactory.ts:93`), so `all-menus` is not possible; generated group ids never equal `all-menus`.
 - New models (all private, `lifecycleEvents: false`, tags `["$publishing:false", "$hidden:true"]`):
   - `navMenuBuild` — `menuId`, `groupId`, `slug`, `language` (text), `fingerprint` (text, `.compress()`, JSON), `resolvedTree` (text, `.compress()`, JSON), `nodeIssues` (text, `.compress()`, JSON), `builtAt` (datetime).
   - `navMenuGroupRequest` — `groupKey`, `requestId` (text), `deletedMenuIds` (text, JSON map menu id → ISO time), `touchedMenuIds` (text, JSON map menu id → ISO time; menus a trigger named, so the task builds them even when a list query lags).
   - `navMenuGroupOwner` — `groupKey`, `ownerToken`, `buildTaskId` (text), `heartbeatAt` (datetime), `everBuilt` (boolean), `slugConflict` (boolean), `handledRequestId` (text), `deletionsHandledAt` (text, JSON map menu id → ISO time), `buildErrors` (text, JSON map menu id → `{ message, at }`).
   - `navMenuSyncState` — `menuId` (text), `systemWatchIds` (text, `.list()`). Plan 6 adds its sync fields; a sync state is deleted only when its menu is deleted.
-- Owner and request records are changed with `update(groupKey, patch)` (only the given fields change; `undefined` = not updated, `null` = clear), never by writing back a whole record read earlier.
+- Owner and request records are changed with `update(groupKey, patch)` (only the given fields change; `undefined` = not updated, `null` = clear), never by writing back a whole record read earlier. Owner `update` takes an optional `expectedOwnerToken`: the repository applies the patch only when the stored token equals it, in the same read. Accepted in writing: `update` is still a whole-entry read-merge-write in storage, so two writers racing on one owner record (Stop against a task patch) can lose one patch; the next trigger or pass repairs it.
+- Re-reads that must see another process's write need a fresh read after this process's last write (the DDB data loader caches reads in a container until its own writes clear them); order reads accordingly.
 - List queries on watch ids use `<field>_in: ids` (exact membership on DDB, OpenSearch and SQL), never `_contains`. OpenSearch throws on an empty `_in` array: skip the query when `ids` is empty.
 - Owner is alive when `ownerToken` is set, `heartbeatAt` is less than `OWNER_STALE_AFTER_MS = 5 * 60 * 1000` ago, and `buildTaskId` is empty or `BuildTaskStatus.isActive(buildTaskId)` is true. `BuildTaskStatus` (Task 4) wraps `GetTaskUseCase`: not found → inactive; pending or running → active; a persistence error → active (never start a second task on a read error).
 - Task definitions: `NAVIGATION_MENUS_BUILD_TASK = "navigationMenusBuildGroup"` and `NAVIGATION_MENUS_REBUILD_ALL_TASK = "navigationMenusRebuildAll"`; `isPrivate: true`, `databaseLogs: false`, `selfCleanup: "always"`, `maxIterations: 50`; files start with `import "@webiny/background-tasks/api/types.js"`. Tasks return `continue` with their progress when `controller.runtime.isCloseToTimeout()` is true (exact name from `packages/background-tasks/src/api/features/TaskController/TaskController.ts`). Stop works only through the owner re-read, not `isAborted()`. A task's input on `continue` is merged into the stored input, so progress fields are always written in full.
@@ -36,8 +37,8 @@
 - Requests never write builds, sync states, or the owner's `everBuilt`, `buildErrors`, `deletionsHandledAt` or `handledRequestId`; only the build task does.
 - Event handlers that trigger builds log failures and never throw (the event publisher awaits them after the change is stored).
 - No storage calls in loops inside a request, except the per-group trigger writes, which run through `forEachWithConcurrency` (copy `packages/api-workflows/src/domain/forEachWithConcurrency.ts` into `packages/navigation-menus/src/api/domain/`). In tasks, reads are batched up front; per-menu writes are inherent and allowed.
-- Website read: needs an identity that is not anonymous and `navigationMenus.menu` read permission (API keys qualify), like `packages/api-website-builder/src/features/pages/GetPageByPath/GetPageByPathUseCase.ts`.
-- Tests: one file at a time, by path (`yarn test:ddb packages/navigation-menus/__tests__/<file>`; pure tests with `yarn test`). From Task 4 on, `__tests__/helpers/useHandler.ts` and `useGraphQLHandler.ts` register `NoopTaskService` and a fake `BuildTaskStatus` by default with `container.registerInstance` (precedent `packages/webhooks/__tests__/helpers/useHandler.ts:83`), and tests read them back from the container to assert. Task handlers are run directly with a hand-made controller (precedent `packages/webhooks/__tests__/SendWebhookTask.test.ts:62-72`).
+- Website read: needs an identity that is not anonymous (`IdentityContext.getIdentity().isAnonymous()` is false) and `navigationMenus.menu` read permission (API keys qualify); permission check like `packages/api-website-builder/src/features/pages/GetPageByPath/GetPageByPathUseCase.ts:15-19`.
+- Tests: one file at a time, by path (`yarn test:ddb packages/navigation-menus/__tests__/<file>`; pure tests with `yarn test`). From Task 4 on, `__tests__/helpers/useHandler.ts` and `useGraphQLHandler.ts` register `NoopTaskService` and a fake `BuildTaskStatus` by default with `container.registerInstance` (precedent `packages/webhooks/__tests__/helpers/useHandler.ts:83`), and tests read them back from the container to assert. Task handlers are run directly with a hand-made controller (precedent `packages/webhooks/__tests__/SendWebhookTask.test.ts:85-97`).
 - Before each commit: build changed dependency packages, then `yarn build -p @webiny/navigation-menus 2>&1 | tail -5`; `yarn format:fix > /dev/null 2>&1; yarn lint:fix 2>&1 | tail -5`. Conventional Commits.
 
 ## Review Focus
@@ -53,7 +54,7 @@
 ### Task 1: Build, coordination and sync state records
 
 **Files:**
-- Modify: `packages/navigation-menus/src/api/domain/recordIds.ts` (add `buildRecordId(slug, language?)`, `groupRequestRecordId`, `groupOwnerRecordId`, `syncStateRecordId`), `src/api/domain/constants.ts` (model ids `navMenuBuild`, `navMenuGroupRequest`, `navMenuGroupOwner`, `navMenuSyncState`; `REBUILD_ALL_GROUP_KEY = "__all__"`; `OWNER_STALE_AFTER_MS`; both task ids)
+- Modify: `packages/navigation-menus/src/api/domain/recordIds.ts` (add `buildRecordId(slug, language?)`, `groupRequestRecordId`, `groupOwnerRecordId`, `syncStateRecordId`), `src/api/domain/constants.ts` (model ids `navMenuBuild`, `navMenuGroupRequest`, `navMenuGroupOwner`, `navMenuSyncState`; `REBUILD_ALL_GROUP_KEY = "all-menus"`; `OWNER_STALE_AFTER_MS`; both task ids)
 - Create: `src/api/domain/NavigationMenuBuild.ts`, `NavigationMenuGroupRequest.ts`, `NavigationMenuGroupOwner.ts`, `NavigationMenuSyncState.ts`, `src/api/domain/resolvedMenu.ts`
 - Create: `src/api/models/{NavigationMenuBuildModel,NavigationMenuGroupRequestModel,NavigationMenuGroupOwnerModel,NavigationMenuSyncStateModel}.ts`
 - Create: one transformer per model under `src/api/features/Transformers/` (register in `Transformers/feature.ts`)
@@ -123,13 +124,14 @@ MenuBuildRepository:
     listPage(after: string | undefined, limit: number) → { items: NavigationMenuBuild[]; cursor?: string }
     save(build) /* create or replace */; deleteMany(keys: NavigationMenuBuildKey[])
 GroupRequestRepository: get(groupKey) → NavigationMenuGroupRequest | null; update(groupKey, patch) /* creates when missing */
-GroupOwnerRepository: get(groupKey) → NavigationMenuGroupOwner | null; getMany(groupKeys); update(groupKey, patch) /* creates when missing */
-SyncStateRepository: listByMenuIds(menuIds); listByWatchIds(watchIds); save(state); deleteMany(menuIds)
+GroupOwnerRepository: get(groupKey) → NavigationMenuGroupOwner | null; getMany(groupKeys);
+    update(groupKey, patch, expectedOwnerToken?) → NavigationMenuGroupOwner | null   /* creates when missing; null = token did not match, nothing written */
+SyncStateRepository: getMany(menuIds) /* batched get by ids */; listByWatchIds(watchIds); save(state); deleteMany(menuIds)
 ```
 
-  `update` re-reads the stored record and applies the patch (read-merge-write in the repository, one call for the caller). Missing records read as `null` only for `ENTRY_NOT_FOUND_CODE`; other errors are persistence errors. `getMany`, `deleteMany`, `listBy...` run one storage call each.
+  `update` re-reads the stored record and applies the patch (read-merge-write in the repository, one call for the caller). Missing records read as `null` only for `ENTRY_NOT_FOUND_CODE`; other errors are persistence errors. `getMany` is a batched get by ids (CMS `GetLatestEntriesByIds`, which reads the primary store on every storage), never a list query. `deleteMany` is one call. `listBy...` page through all results with the precedent's page size of 1000 (`MenuSettingsRecordRepository.ts:25`).
 
-- [ ] **Step 1: Write the failing test** `buildRecords.test.ts`: save and get each record type round-trips every field (JSON maps and `resolvedTree` included); `get({ slug: "main" })` returns the language-less build and not the `de` one; `get({ slug: "main", language: "de" })` returns the `de` one; `getMany` returns the existing ones of three keys; owner `update` with `{ buildErrors: { m1: null } }` removes only `m1` and leaves `everBuilt` as stored; request `update` merges `deletedMenuIds`; `listByWatchIds(["wbPage:1"])` returns only states whose `systemWatchIds` contains exactly `wbPage:1` (a state with `wbPage:10` is not returned); `listByWatchIds([])` returns `[]` without a query; `deleteMany` removes only the named records; an owner for key `__all__` saves.
+- [ ] **Step 1: Write the failing test** `buildRecords.test.ts`: save and get each record type round-trips every field (JSON maps and `resolvedTree` included); `get({ slug: "main" })` returns the language-less build and not the `de` one; `get({ slug: "main", language: "de" })` returns the `de` one; `getMany` returns the existing ones of three keys; owner `update` with `{ buildErrors: { m1: null } }` removes only `m1` and leaves `everBuilt` as stored; owner `update` with a wrong `expectedOwnerToken` returns `null` and writes nothing; request `update` merges `deletedMenuIds`; `listByWatchIds(["wbPage:1"])` returns only states whose `systemWatchIds` contains exactly `wbPage:1` (a state with `wbPage:10` is not returned); `listByWatchIds([])` returns `[]` without a query; `deleteMany` removes only the named records; an owner for key `all-menus` saves; `getMany` of sync states returns only existing ones.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/records/buildRecords.test.ts` — Expected: FAIL.
 - [ ] **Step 3: Implement** models, transformers, repositories, ids; register in `NavigationMenusFeature`.
 - [ ] **Step 4: Run** — Expected: PASS.
@@ -152,7 +154,7 @@ export interface ResolvedNodeUrl { url: string; path: string | null; }
 export function resolveNodeUrl(value: string | undefined, settings: NavigationResolvedSettings): ResolvedNodeUrl | undefined;
 ```
 
-  `undefined` means "URL could not be built". Steps: `value` missing → `undefined`; trimmed value fails `isSafeMenuUrl` → `undefined`; `buildMenuUrl(value, { baseUrl: settings.value("baseUrl"), trailingSlash: settings.value("trailingSlash") })` → `undefined` → `undefined`; result fails `isSafeMenuUrl` → `undefined`. `path`: `null` when the value was used as entered (`isAbsoluteMenuValue`), otherwise the built URL without the `baseUrl` prefix (equal to `url` when no `baseUrl`).
+  `undefined` means "URL could not be built". Steps: `value` missing → `undefined`; trimmed value fails `isSafeMenuUrl` → `undefined`; `buildMenuUrl(value, { baseUrl: settings.value("baseUrl"), trailingSlash: settings.value("trailingSlash") })` → `undefined` → `undefined`; result fails `isSafeMenuUrl` → `undefined`. `path`: `null` when the value was used as entered (`isAbsoluteMenuValue`), otherwise the built URL without the `baseUrl` prefix, where the prefix is `baseUrl` with its trailing slashes removed (as `urls.ts:29` joins it); an empty remainder is `"/"`. Without `baseUrl`, `path` equals `url`.
 
 - [ ] **Step 1: Write the failing test** with these rows (settings built with a stub `NavigationResolvedSettings`):
 
@@ -164,6 +166,7 @@ export function resolveNodeUrl(value: string | undefined, settings: NavigationRe
 | `#top` | `https://a.com` | — | `{ url: "#top", path: null }` |
 | `javascript:alert(1)` | `https://a.com` | — | `undefined` |
 | `about` | `https://a.com` | — | `undefined` |
+| `/` | `https://a.com/` | `remove` | `{ url: "https://a.com", path: "/" }` |
 | `  ` | — | — | `undefined` |
 | `undefined` | — | — | `undefined` |
 
@@ -209,7 +212,8 @@ interface IMenuBuilder { execute(input: MenuBuilderInput): Promise<MenuBuilderOu
   - `testList` in `children` placement with 2 items → label node with 2 children ids `<listId>:<key>`, `generated: true`, `openIn` copied; no `urlNotBuilt` on the list node.
   - `testList` `inline` with 2 items between two links → 4 siblings in order; the list node itself absent.
   - `testList` item with a bad URL → left out; list node issue `{ code: "generatedUrlNotBuilt", count: 1 }`.
-  - `testList` returning `error` `{ code: "fieldRemoved", field: "region" }` → no generated nodes; issue `{ code: "queryInvalid", reason: "fieldRemoved", field: "region" }`.
+  - `testList` in `children` placement with zero items → removed, no issue.
+  - `testList` returning `error` `{ code: "fieldRemoved", field: "region", message: "Field removed." }` → no generated nodes; issue `{ code: "queryInvalid", reason: "fieldRemoved", field: "region" }`.
   - `resolve` called once per type with all that type's nodes.
   - a node override (the `testOverride` type and `test.template` field from `__tests__/helpers/settings.ts` are fine, or a link type with an overridable `baseUrl`-like test setting) changes that node's URL only.
   - `generatedWatchIds` equals the union of the items' watch ids.
@@ -228,7 +232,7 @@ interface IMenuBuilder { execute(input: MenuBuilderInput): Promise<MenuBuilderOu
 - Create: `__tests__/helpers/FakeBuildTaskStatus.ts` (map task id → active; default inactive), `__tests__/helpers/NoopTaskService.ts` (copy of `packages/webhooks/__tests__/helpers/NoopTaskService.ts`, plus an `aborted: string[]` list that `abort` fills)
 - Modify: `__tests__/helpers/useHandler.ts`, `__tests__/helpers/useGraphQLHandler.ts` (register both fakes by default with `registerInstance`, before `register`)
 - Modify: `packages/navigation-menus/package.json` (depend on `@webiny/background-tasks` like `packages/webhooks/package.json`)
-- Test: `__tests__/build/fingerprint.test.ts`
+- Test: `__tests__/build/fingerprint.test.ts`, `__tests__/build/buildTaskStatus.test.ts` (real implementation against a fake `GetTaskUseCase`: not found → false, running → true, persistence error → true)
 
 **Interfaces:**
 - Produces:
@@ -242,7 +246,7 @@ interface IBuildFingerprint {
 interface IBuildTaskStatus { isActive(taskId: string): Promise<boolean>; }
 ```
 
-  Hash = first 16 hex characters of SHA-256. `nodeTypes`: per registered type, a hash of `type`, `expands`, `linkless` and its `overridableSettings`; `nodeFields`: a hash of the node field definitions; `settings`: a hash of the registered settings field keys; `contributions`: results of `fingerprint(nodes)` of the types used in the menu, one call per type, keys prefixed `<type>:`. `diff` lists added, removed and changed node type names, `nodeFields` and `settings` when changed, and each changed contribution key; empty parts are left out.
+  Hash = first 16 hex characters of SHA-256. `nodeTypes`: per registered type, a hash of `type`, `expands`, `linkless` and its `overridableSettings`; `nodeFields`: a hash of the node field definitions; `settings`: a hash of the registered settings field keys; `contributions`: results of `fingerprint(nodes)` of the types used in the menu, one call per type, keys prefixed `<type>:`. `diff` lists added, removed and changed node type names, `nodeFields` and `settings` when changed, and each changed contribution key; empty parts are left out. `BuildTaskStatus` uses `GetTaskUseCase`: an error with code `BackgroundTasks/Task/NotFoundError` (`packages/background-tasks/src/api/domain/errors.ts:19-20`, compare by code) → inactive; any other error → active; statuses pending and running → active.
 
 - [ ] **Step 1: Write the failing test** `fingerprint.test.ts`: the same registrations give equal fingerprints and `diff` `[]`; one more node type gives `[{ part: "nodeTypes", names: ["testExtra"] }]`; a changed contribution value gives `[{ part: "contributions", names: ["testLink:models"] }]`.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/fingerprint.test.ts` — Expected: FAIL.
@@ -272,9 +276,9 @@ export interface TriggerGroupBuildInput {
 interface ITriggerGroupBuild { execute(input: TriggerGroupBuildInput): Promise<Result<void, NavigationMenuPersistenceError>>; }
 ```
 
-  Internal, no permission check (callers check). Read all owners with one `getMany`. Then per group key, with `forEachWithConcurrency` (limit 10): request `update` with a fresh `requestId` (and the given maps); owner alive → done; else owner `update` with a fresh `ownerToken`, `heartbeatAt = now`, `buildTaskId: null`; trigger the task (`__all__` → rebuild-all task, else build task; input `{ groupKey, ownerToken }`); trigger failed → owner `update` `{ ownerToken: null }`; else re-read the owner and `update` `buildTaskId` only when the token is still ours. Accepted cost: a change watched by hundreds of groups runs these writes in the editor's request (concurrency 10).
+  Internal, no permission check (callers check). Order (spec 5.11): first, per group key with `forEachWithConcurrency` (limit 10), request `update` with a fresh `requestId` (and the given maps); then read all owners with one `getMany`; then, per group key whose owner is not alive, with `forEachWithConcurrency`: owner `update` with a fresh `ownerToken`, `heartbeatAt = now`, `buildTaskId: null`; trigger the task (`all-menus` → rebuild-all task, else build task; input `{ groupKey, ownerToken }`); trigger failed → owner `update` `{ ownerToken: null }` with `expectedOwnerToken`; else owner `update` `{ buildTaskId }` with `expectedOwnerToken`. All keys are processed even when one fails; the result is the first failure, wrapped with `NavigationMenuPersistenceError.from`. Accepted cost: a change watched by hundreds of groups runs these writes in the editor's request (concurrency 10).
 
-- [ ] **Step 1: Write the failing test** (default fakes from the container): first trigger starts one task with `{ groupKey, ownerToken }` and stores its id; a second trigger while the task is active only changes `requestId`; when the task is inactive it starts a new task; an owner with `heartbeatAt` 6 minutes old and an active task is taken over; a trigger failure (`nextFailure`) leaves no `ownerToken`; `__all__` starts the rebuild-all task; two group keys start two tasks; `touchedMenuIds` are merged into the request.
+- [ ] **Step 1: Write the failing test** (default fakes from the container): first trigger starts one task with `{ groupKey, ownerToken }` and stores its id; a second trigger while the task is active only changes `requestId`; when the task is inactive it starts a new task; an owner with `heartbeatAt` 6 minutes old and an active task is taken over; a trigger failure (`nextFailure`) leaves no `ownerToken`, the other key still starts its task, and the result fails; `all-menus` starts the rebuild-all task; two group keys start two tasks; `touchedMenuIds` are merged into the request.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/triggerGroupBuild.test.ts` — Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** — Expected: PASS.
@@ -287,7 +291,7 @@ interface ITriggerGroupBuild { execute(input: TriggerGroupBuildInput): Promise<R
 **Files:**
 - Create: `src/api/features/BuildGroupTask/{types.ts,BuildGroupTask.ts,feature.ts}` (definition + handler, precedent `packages/webhooks/src/api/features/SendWebhookTask/`)
 - Create: `src/api/features/ListPublishedMenus/{abstractions.ts,ListPublishedMenusRepository.ts,feature.ts}` (published revisions by menu ids, one call, CMS `GetPublishedEntriesByIds` repository)
-- Create: `__tests__/helpers/runBuildTask.ts` (resolves the handler, runs it with a hand-made controller whose `isCloseToTimeout` the test controls, and feeds `continue` output back as the next input until `done`; returns the responses)
+- Create: `__tests__/helpers/runBuildTask.ts` (resolves the handler, runs it with a hand-made controller whose `isCloseToTimeout` the test controls, and merges `continue` output into the previous input like `DatabaseResponse.ts:76-80` until `done`; returns the responses)
 - Test: `__tests__/build/buildGroupTask.test.ts`
 
 **Interfaces:**
@@ -302,14 +306,16 @@ export interface BuildGroupTaskInput {
 }
 ```
 
+  The input on `continue` is merged into the stored input (`packages/background-tasks/src/api/response/DatabaseResponse.ts:76-80`), so `groupKey` and `ownerToken` stay; write `requestId` and `doneMenuIds` in full every time.
+
   Run, following spec 5.11 "Task" without the sync steps:
   1. Read owner and request; token not ours → `done` without writing. Owner `update` `heartbeatAt`. If `input.requestId` differs from the stored `requestId`, start a new pass: `requestId` = stored, `doneMenuIds` = `[]`.
-  2. Read in one call each: settings, the group record, the group's settings records, settings records of `touchedMenuIds` (OpenSearch list lag), published revisions of all those menus, existing builds of the group, sync states.
+  2. Read in one call each: settings, the group record, the group's settings records (`listByGroup`), settings records of `touchedMenuIds` by batched get (`MenuSettingsRecordRepository.getMany`, added in this task; a touched record counts only when its `groupId` equals `groupKey`), published revisions of all those menus, existing builds of the group, sync states by `getMany`.
   3. No group record (the root was deleted): menu ids = builds of the group + `deletedMenuIds`; delete their sync states first, then their builds; record `deletionsHandledAt`; go to 7.
-  4. Not yet `everBuilt`: `getMany` the keys (group slug, each published menu's language). A build of another group → owner `update` `{ slugConflict: true }`, write no build, go to 7. Else `slugConflict: false`.
-  5. Per published menu not in `doneMenuIds`: re-read owner (not ours → `done`); `MenuBuilder` + `BuildFingerprint.compute`; save the build (`slug` from the group record, `language` from the menu); save the sync state with `systemWatchIds` = union of `collectWatchIds(published tree)` and `generatedWatchIds`; owner `update` `{ buildErrors: { [menuId]: null }, everBuilt: true, heartbeatAt }`. A rejected builder or a failed write → owner `update` `{ buildErrors: { [menuId]: { message, at } } }`, continue. Add the menu to `doneMenuIds`. Close to timeout → `continue` with `{ requestId, doneMenuIds }`.
-  6. Cleanup: a group build whose menu is not published, or whose menu has no settings record → delete the build and set that menu's sync state `systemWatchIds` to `[]` (keep the sync state). A build whose menu's record points to another group is left alone. Every `deletedMenuIds` entry not in `deletionsHandledAt` → delete its sync state, then its build; record it.
-  7. Re-read the request: `requestId` changed → back to 1 with a new pass. Else owner `update` (ownership-checked) `{ ownerToken: null, buildTaskId: null, handledRequestId: requestId }`. Re-read the request: changed and owner empty → `TriggerGroupBuild` for this group. Return `done`.
+  4. Every pass: `getMany` the keys (group slug, each published menu's language). Any of them held by a build of another group → owner `update` `{ slugConflict: true }`, write no build, go to 7. Else `slugConflict: false`. A build is never saved over a build of another group.
+  5. Per published menu not in `doneMenuIds`: `MenuBuilder` + `BuildFingerprint.compute`; re-read the owner before writing (not ours → `done`); save the build (`slug` from the group record, `language` from the menu); save the sync state with `systemWatchIds` = union of `collectWatchIds(published tree)` and `generatedWatchIds`; owner `update` `{ buildErrors: { [menuId]: null }, everBuilt: true, heartbeatAt }` with `expectedOwnerToken`. A rejected builder or a failed write → owner `update` `{ buildErrors: { [menuId]: { message, at } }, heartbeatAt }` with `expectedOwnerToken`, continue. Add the menu to `doneMenuIds`. Close to timeout → `continue` with `{ requestId, doneMenuIds }`.
+  6. Cleanup: every build of this group (`listByGroup`) whose key is not one of this pass's (group slug, published menu language) keys is deleted; when its menu still exists, that menu's sync state stays with `systemWatchIds` `[]`. Every `deletedMenuIds` entry not in `deletionsHandledAt` → delete its sync state, then its builds; record it.
+  7. Re-read the request: `requestId` changed → back to 1 with a new pass. Else owner `update` `{ ownerToken: null, buildTaskId: null, handledRequestId: requestId }` with `expectedOwnerToken`. Re-read the request: changed and owner empty → `TriggerGroupBuild` for this group. Return `done`.
 
 - [ ] **Step 1: Write the failing test** `buildGroupTask.test.ts`:
   - a published root and a published `de` copy (same group) → two builds with the group slug and their languages, `everBuilt` true, `handledRequestId` equals the request's `requestId`.
@@ -321,7 +327,9 @@ export interface BuildGroupTaskInput {
   - another group's build already holds (`main`, no language) → `slugConflict` true, no build.
   - a wrong `ownerToken` → nothing written.
   - close to timeout after the first menu → `continue` with `doneMenuIds` of one; the next iteration builds only the second; a `requestId` changed between the two iterations → the second iteration builds both menus again.
-  - a `requestId` changed during the run (from a test node type's `resolve`) → the task runs a second pass; owner cleared at the end.
+  - a `requestId` changed during the run (from a test node type's `resolve`, with the fake task status set to active so no takeover happens) → the task runs a second pass; owner cleared at the end.
+  - after a slug change before the first build completed, the old-slug builds are deleted by the next pass.
+  - a published menu touched in the request whose record has another `groupId` is not built by this group.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/buildGroupTask.test.ts` — Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** — Expected: PASS.
@@ -340,7 +348,7 @@ export interface BuildGroupTaskInput {
 **Interfaces:**
 - Consumes: `TriggerGroupBuild`, `MenuSettingsRecordRepository.get`, `GroupOwnerRepository.get`, the four event handler abstractions, `Logger`.
 
-  Published (only `origin` other than `"system"`) and unpublished: read the menu's settings record for its `groupId`; trigger it with `touchedMenuIds: [menuId]`. Deleted: trigger `groupId` with `deletedMenuIds: { [menuId]: now }`. Slug changed: trigger `groupId`. Every handler logs a failure and returns. The lock reports `owner?.everBuilt === true`.
+  Published (only `origin` other than `"system"`) and unpublished: read the menu's settings record for its `groupId`; trigger it with `touchedMenuIds: [menuId]`. Deleted: trigger `groupId` with `deletedMenuIds: { [menuId]: now }`. Slug changed: trigger `groupId`. Every handler logs a failure and returns; a published or unpublished menu without a settings record is logged and skipped. The lock reports `owner?.everBuilt === true`; an owner read failure counts as locked.
 
 - [ ] **Step 1: Write the failing test**: publish, unpublish, delete and slug change each start exactly one task for the right group (read `NoopTaskService` from the container); a `"system"`-origin publish starts none (publish the event directly if the use case input does not allow that origin); delete records the menu id in `deletedMenuIds`; a handler whose trigger fails does not fail the publish; changing a slug after a build fails with `NavigationMenuSlugLockedError`, before a build it succeeds; creating a menu with the slug of another group's leftover build fails with `NavigationMenuSlugTakenError`.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/lifecycleTriggers.test.ts` — Expected: FAIL.
@@ -353,7 +361,7 @@ export interface BuildGroupTaskInput {
 ### Task 8: Watch trigger for node type events
 
 **Files:**
-- Create: `packages/api-core/src/features/navigationMenus/WatchTrigger/{abstractions.ts,types.ts}`; Modify: `packages/api-core/src/features/navigationMenus/index.ts`
+- Create: `packages/api-core/src/features/navigationMenus/WatchTrigger/abstractions.ts` (interface and abstraction in one file, like `NodeType/abstractions.ts`); Modify: `packages/api-core/src/features/navigationMenus/index.ts`
 - Create: `packages/navigation-menus/src/api/features/WatchTrigger/{NavigationMenuWatchTrigger.ts,feature.ts}`
 - Modify: `src/api/features/MenuSettingsRecords/` (add `listByWatchIds(watchIds)` with `editorWatchIds_in`)
 - Test: `__tests__/build/watchTrigger.test.ts`
@@ -366,7 +374,7 @@ export interface INavigationMenuWatchTrigger { execute(watchIds: string[]): Prom
 export const NavigationMenuWatchTrigger = createAbstraction<INavigationMenuWatchTrigger>("NavigationMenus/WatchTrigger");
 ```
 
-  Implementation: empty list → return; `MenuSettingsRecordRepository.listByWatchIds` and `SyncStateRepository.listByWatchIds` in parallel; sync-state menu ids not already known map to groups through one `listByMenuIds`; trigger the distinct group ids. The abstraction's doc says: apps resolve it as an optional dependency, because projects without navigation menus register no implementation.
+  Implementation: empty list → return; `MenuSettingsRecordRepository.listByWatchIds` and `SyncStateRepository.listByWatchIds` in parallel; sync-state menu ids not already known map to groups through one `MenuSettingsRecordRepository.getMany`; trigger the distinct group ids. The abstraction's doc says: apps resolve it as an optional dependency, because projects without navigation menus register no implementation.
 
 - [ ] **Step 1: Write the failing test**: a menu whose latest tree watches `testLink:1` and another whose sync state holds `testItem:9` → `execute(["testLink:1", "testItem:9"])` triggers both groups once; `execute(["testLink:10"])` triggers none; `execute([])` makes no storage call.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/watchTrigger.test.ts` — Expected: FAIL.
@@ -382,24 +390,26 @@ export const NavigationMenuWatchTrigger = createAbstraction<INavigationMenuWatch
 - Create: `src/api/features/RebuildAllTask/{types.ts,RebuildAllTask.ts,feature.ts}`
 - Create: `src/api/features/BuildTriggers/OnSettingsUpdated.ts` (register in `BuildTriggers/feature.ts`)
 - Create: `src/api/features/RebuildAllMenus/{abstractions.ts,RebuildAllMenusUseCase.ts,feature.ts}`
-- Modify: `src/api/features/MenuGroups/` (add `listPage(after: string | undefined, limit: number)`)
+- Modify: `src/api/features/MenuGroups/` (add `listPage(after: string | undefined, limit: number)` and `getMany(groupIds)`, a batched get by ids)
 - Test: `__tests__/build/rebuildAll.test.ts`
 
 **Interfaces:**
-- Produces: `RebuildAllMenusUseCase.execute(): Promise<Result<void, NavigationMenuNotAuthorizedError | NavigationMenuPersistenceError>>` (`canEdit("settings")`, triggers `__all__`); task `NAVIGATION_MENUS_REBUILD_ALL_TASK` with
+- Produces: `RebuildAllMenusUseCase.execute(): Promise<Result<void, NavigationMenuNotAuthorizedError | NavigationMenuPersistenceError>>` (`canEdit("settings")`, triggers `all-menus`); task `NAVIGATION_MENUS_REBUILD_ALL_TASK` with
 
 ```ts
 export interface RebuildAllTaskInput {
-    groupKey: string; ownerToken: string;    // groupKey is always "__all__"
+    groupKey: string; ownerToken: string;    // groupKey is always "all-menus"
     requestId?: string;
-    phase?: "groups" | "sweep";
+    phase?: "groups" | "sweep" | "delete";
     cursor?: string;
+    orphanMenuIds?: string[];   // menus of builds whose group is gone
+    pageSize?: number;          // default 50; tests pass 1
 }
 ```
 
-  Settings updated → trigger `__all__`. Task: owner and pass handling as Task 6 steps 1 and 7; phase `groups`: page through group records (page size 50), `TriggerGroupBuild` with each page's group ids; phase `sweep`: page through builds, `listByGroupIds` once per page, and for builds whose group record is gone delete their sync states, then the builds; `continue` with `{ requestId, phase, cursor }` when close to timeout.
+  Settings updated → trigger `all-menus`. Task: owner and pass handling as Task 6 steps 1 and 7; phase `groups`: page through group records (page size 50), `TriggerGroupBuild` with each page's group ids; phase `sweep`: page through builds, `MenuGroupRepository.getMany` once per page, and collect the menu ids of builds whose group record is gone into `orphanMenuIds` (no deletes while paging: list cursors are offsets); phase `delete`: delete those menus' sync states, then their builds. Check close-to-timeout after each page and `continue` with `{ requestId, phase, cursor, orphanMenuIds }`.
 
-- [ ] **Step 1: Write the failing test**: saving settings starts the rebuild-all task; running it with 3 groups triggers 3 group tasks; a build whose group record is gone is deleted with its sync state, other builds stay; a run interrupted by close-to-timeout resumes at its cursor; `RebuildAllMenusUseCase` without settings edit permission fails with `NavigationMenuNotAuthorizedError`.
+- [ ] **Step 1: Write the failing test**: saving settings starts the rebuild-all task; running it with 3 groups triggers 3 group tasks; a build whose group record is gone is deleted with its sync state, other builds stay; with `pageSize: 1` and close-to-timeout after the first page, the run resumes at its cursor and still triggers all 3; `RebuildAllMenusUseCase` without settings edit permission fails with `NavigationMenuNotAuthorizedError`.
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/build/rebuildAll.test.ts` — Expected: FAIL.
 - [ ] **Step 3: Implement**; rerun `__tests__/useCases/navigationSettings.test.ts`.
 - [ ] **Step 4: Run** both — Expected: PASS.
@@ -435,7 +445,7 @@ export interface MenuBuildStatus {
 
   GraphQL (manage, under `NavigationMenusQuery` / `NavigationMenusMutation`, same response conventions): `getMenuBuildStatus(menuId: ID!)`, `rebuildMenu(menuId: ID!)`, `stopMenuBuild(menuId: ID!)`, `rebuildAllMenus`. Types mirror the interfaces; `nodeIssues: JSON!`.
 
-- [ ] **Step 1: Write the failing tests**: a never-built menu → `building` false, `outdated` false before any trigger and true after a trigger whose task never ran, languages with their language and no `builtAt`; after a build run: `builtAt` per language, `nodeIssues` from the build, `codeChanges` `[]`, `outdated` false; registering an extra node type afterwards → `codeChanges` names it; an error recorded for the `de` copy shows on that language only; `stopMenuBuild` while building clears the owner and records the abort in `NoopTaskService.aborted`; `rebuildMenu` triggers the group; each operation through GraphQL once, plus `NAVIGATION_MENU_NOT_AUTHORIZED` without menu read.
+- [ ] **Step 1: Write the failing tests**: a never-built menu → `building` false, `outdated` false before any trigger and true after a trigger whose task never ran, languages with their language and no `builtAt`; after a build run: `builtAt` per language, `nodeIssues` from the build, `codeChanges` `[]`, `outdated` false; registering an extra node type afterwards → `codeChanges` names it; an error recorded for the `de` copy shows on that language only; `stopMenuBuild` while building (fake task status active) clears the owner and records the abort in `NoopTaskService.aborted`; `rebuildMenu` triggers the group; each operation through GraphQL once, plus `NAVIGATION_MENU_NOT_AUTHORIZED` without menu read.
 - [ ] **Step 2: Run** both files, one at a time — Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** — Expected: PASS.
@@ -484,9 +494,9 @@ extend type NavigationMenusQuery { getNavigationMenu(slug: String!, language: St
 - Test: `packages/sdk/__tests__/navigationMenus.test.ts` (fake `fetch`, precedent `packages/sdk/__tests__/websiteBuilder.test.ts`)
 
 **Interfaces:**
-- Produces: `sdk.navigationMenus.get({ slug, language?, extensionFields? })` → `Result<NavigationMenu, ApiError>`. SDK types mirror spec 5.10 (`NavigationMenu { slug; language?; nodes: NavigationMenuNode[] }`, `NavigationMenuNode` with `children` and optional `extensions`). One query; `extensions { <fields> }` is selected only when `extensionFields` is non-empty (precedent: `fields` in `getPageByPath`); the flat list is nested by `parentId`, keeping order.
+- Produces: `sdk.navigationMenus.get({ slug, language?, extensionFields? })` → `Result<NavigationMenu, HttpError | ApiError | NetworkError | ValidationError>` (like `packages/sdk/src/WebhooksSdk.ts:43`); `extensionFields` entries must match `/^[_A-Za-z][_0-9A-Za-z]*$/` (zod), else `ValidationError`. SDK types mirror spec 5.10 (`NavigationMenu { slug; language?; nodes: NavigationMenuNode[] }`, `NavigationMenuNode` with `children` and optional `extensions`). One query; `extensions { <fields> }` is selected only when `extensionFields` is non-empty (precedent: `fields` in `getPageByPath`); the flat list is nested by `parentId`, keeping order.
 
-- [ ] **Step 1: Write the failing test**: the fake fetch returns 4 nodes (two roots, a child, a grandchild) → 2 roots with nested children in order; the sent variables are `{ slug, language }`; `extensionFields: ["icon"]` puts `extensions { icon }` in the query and none without it; an error response → `ApiError` with its code.
+- [ ] **Step 1: Write the failing test**: the fake fetch returns 4 nodes (two roots, a child, a grandchild) → 2 roots with nested children in order; the sent variables are `{ slug, language }`; `extensionFields: ["icon"]` puts `extensions { icon }` in the query and none without it; an error response → `ApiError` with its code; `extensionFields: ["bad name"]` → `ValidationError` without a request.
 - [ ] **Step 2: Run** `yarn test packages/sdk/__tests__/navigationMenus.test.ts` — Expected: FAIL.
 - [ ] **Step 3: Implement**; `yarn build -p @webiny/sdk 2>&1 | tail -5`.
 - [ ] **Step 4: Run** — Expected: PASS.
@@ -505,5 +515,5 @@ extend type NavigationMenusQuery { getNavigationMenu(slug: String!, language: St
 
 - [ ] **Step 1: Extend** `exports.test.ts`, run it with `yarn test:ddb` (FAIL), add the exports (PASS).
 - [ ] **Step 2: Run** `yarn adio 2>&1 | tail -5`, `yarn check-ts-configs 2>&1 | tail -5`, builds of `@webiny/api-core`, `@webiny/navigation-menus`, `@webiny/sdk`, and `yarn check:test:types -p navigation-menus,sdk --report cli 2>&1 | tail -5` (0 errors in both).
-- [ ] **Step 3: Update the roadmap and the spec.** Notes: plans 4 and 5: node types call `NavigationMenuWatchTrigger` from their own event handlers (optional dependency), set `linkless` where nodes never link, and implement `fingerprint` where they depend on runtime data (CMS models). Plan 6: sync writes publish with `origin: "system"` (no trigger); the build task gains the sync steps of spec 5.11 step 3; the request and owner records gain `syncRequestedAt`, `syncSuggestedAt`, `syncHandledAt` through `update` patches; Detach, clone and mode switches call `TriggerGroupBuild`; Detach must delete the old group's build itself, because the build id is keyed by slug and language. Plan 7: build status (`building`, `outdated`, per-language `builtAt` and `error`), `nodeIssues`, `codeChanges` and `slugConflict` drive the admin. OpenSearch and SQL runs of the watch-id queries if Task 8 could not do them.
+- [ ] **Step 3: Update the roadmap and the spec.** Notes: plans 4 and 5: node types call `NavigationMenuWatchTrigger` from their own event handlers (optional dependency), set `linkless` where nodes never link, and implement `fingerprint` where they depend on runtime data (CMS models). Plan 6: sync writes publish with `origin: "system"` (no trigger); the build task gains the sync steps of spec 5.11 step 3; the request and owner records gain `syncRequestedAt`, `syncSuggestedAt`, `syncHandledAt` through `update` patches; Detach, clone and mode switches call `TriggerGroupBuild` (Detach for both groups: the old group's pass deletes the detached copy's build under the old slug). Plan 7: build status (`building`, `outdated`, per-language `builtAt` and `error`), `nodeIssues`, `codeChanges` and `slugConflict` drive the admin. OpenSearch and SQL runs of the watch-id queries if Task 8 could not do them.
 - [ ] **Step 4: Commit** — `feat(navigation-menus): export build API` and `docs: navigation menus plan 3 outcome`
