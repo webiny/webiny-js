@@ -42,6 +42,19 @@ const QueryFields = NavigationMenuNodeExtension.createImplementation({
     dependencies: []
 });
 
+/** The same field ids as `QueryFields`, with other types. */
+class ChangedTypeFieldsImpl implements NavigationMenuNodeExtension.Interface {
+    public execute(fields: NavigationMenuNodeExtension.Fields) {
+        fields.add("icon", f => f.type("number").label("Icon"));
+        fields.add("weight", f => f.type("text").label("Weight"));
+        fields.add("featured", f => f.type("text").label("Featured"));
+    }
+}
+const ChangedTypeFields = NavigationMenuNodeExtension.createImplementation({
+    implementation: ChangedTypeFieldsImpl,
+    dependencies: []
+});
+
 const link = (
     id: string,
     children: NavigationMenuNode[] = [],
@@ -247,6 +260,24 @@ describe("Website menu GraphQL", () => {
             weight: null,
             featured: null
         });
+    });
+
+    it("returns null for a stored extension value whose type no longer matches its field", async () => {
+        const { container } = await buildHandler(c => c.register(ChangedTypeFields));
+        await buildMenu(container, "site-types", [
+            link("node-a", [], { icon: 5, weight: "heavy", featured: "yes" })
+        ]);
+
+        const response = await query(
+            GET_NAVIGATION_MENU_EXTENSIONS,
+            { slug: "site-types" },
+            { register: c => c.register(QueryFields) }
+        );
+        const result = response.data.navigationMenus.getNavigationMenu;
+        expect(result.error).toBeNull();
+        expect(result.data.nodes).toEqual([
+            { id: "node-a", extensions: { icon: null, weight: null, featured: null } }
+        ]);
     });
 
     it("rejects an anonymous identity", async () => {
