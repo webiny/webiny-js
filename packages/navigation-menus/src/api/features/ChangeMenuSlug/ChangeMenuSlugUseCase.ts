@@ -6,6 +6,7 @@ import { NavigationMenuGroupAfterSlugChangeEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuGroupSlugLock } from "~/api/features/MenuGroupSlugLock/abstractions.js";
+import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import {
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
@@ -20,6 +21,7 @@ class ChangeMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly groups: MenuGroupRepository.Interface,
         private readonly slugLock: MenuGroupSlugLock.Interface,
+        private readonly builds: MenuBuildRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
     ) {}
 
@@ -62,6 +64,14 @@ class ChangeMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuSlugTakenError(slug));
         }
 
+        const builtResult = await this.builds.listBySlug(slug);
+        if (builtResult.isFail()) {
+            return Result.fail(builtResult.error);
+        }
+        if (builtResult.value.some(build => build.groupId !== groupId)) {
+            return Result.fail(new NavigationMenuSlugTakenError(slug));
+        }
+
         const updateResult = await this.groups.updateSlug(groupId, slug);
         if (updateResult.isFail()) {
             return Result.fail(updateResult.error);
@@ -85,6 +95,7 @@ export const ChangeMenuSlugUseCase = UseCaseAbstraction.createImplementation({
         NavigationMenuPermissions,
         MenuGroupRepository,
         MenuGroupSlugLock,
+        MenuBuildRepository,
         EventPublisher
     ]
 });
