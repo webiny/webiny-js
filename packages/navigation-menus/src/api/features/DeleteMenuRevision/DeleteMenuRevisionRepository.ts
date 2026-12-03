@@ -2,24 +2,49 @@ import { Result } from "@webiny/feature/api";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetRevisionsByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionsByEntryId/index.js";
 import { DeleteEntryRevisionRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
+import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { DeleteMenuRevisionRepository as RepositoryAbstraction } from "./abstractions.js";
 import {
     NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuPublishedRevisionDeleteError,
-    NavigationMenuValidationError
+    NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class DeleteMenuRevisionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private readonly getModelRepository: GetModelRepository.Interface,
         private readonly getRevisionsRepository: GetRevisionsByEntryIdRepository.Interface,
-        private readonly deleteRevisionRepository: DeleteEntryRevisionRepository.Interface
+        private readonly deleteRevisionRepository: DeleteEntryRevisionRepository.Interface,
+        private readonly transformer: NavigationMenuTransformer.Interface
     ) {}
 
-    async execute(
+    async listRevisions(
+        menuId: string
+    ): Promise<Result<NavigationMenu[], RepositoryAbstraction.Error>> {
+        try {
+            const modelResult = await this.getModelRepository.execute(NAVIGATION_MENU_MODEL_ID);
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+
+            const revisionsResult = await this.getRevisionsRepository.execute<NavigationMenuValues>(
+                modelResult.value,
+                menuId
+            );
+            if (revisionsResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(revisionsResult.error));
+            }
+
+            return Result.ok(
+                revisionsResult.value.map(entry => this.transformer.fromStorage(entry))
+            );
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+
+    async delete(
         input: RepositoryAbstraction.Input
     ): Promise<Result<void, RepositoryAbstraction.Error>> {
         try {
@@ -36,30 +61,21 @@ class DeleteMenuRevisionRepositoryImpl implements RepositoryAbstraction.Interfac
             if (revisionsResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(revisionsResult.error));
             }
-            const revisions = revisionsResult.value;
 
-            const entry = revisions.find(item => item.id === input.revisionId);
+            const entry = revisionsResult.value.find(item => item.id === input.revisionId);
             if (!entry) {
                 return Result.fail(new NavigationMenuNotFoundError(input.revisionId));
             }
-            if (entry.status === "published") {
-                return Result.fail(
-                    new NavigationMenuPublishedRevisionDeleteError(input.revisionId)
-                );
-            }
-            if (revisions.length === 1) {
-                return Result.fail(new NavigationMenuValidationError("Delete the menu instead."));
-            }
 
-            // The CMS repository does not pick the new latest revision. Same rule as the CMS
-            // use case: only when the deleted revision is the latest one, the highest remaining
-            // version takes over; otherwise `null`.
-            const highestVersion = Math.max(...revisions.map(item => item.version));
+            // The CMS repository does not pick the new latest revision, the caller does.
             let latestEntry = null;
-            if (entry.version === highestVersion) {
-                const remaining = revisions.filter(item => item.id !== entry.id);
-                const highestRemaining = Math.max(...remaining.map(item => item.version));
-                latestEntry = remaining.find(item => item.version === highestRemaining) ?? null;
+            if (input.latestRevisionId) {
+                latestEntry = revisionsResult.value.find(
+                    item => item.id === input.latestRevisionId
+                );
+                if (!latestEntry) {
+                    return Result.fail(new NavigationMenuNotFoundError(input.latestRevisionId));
+                }
             }
 
             const deleteResult = await this.deleteRevisionRepository.execute({
@@ -82,6 +98,7 @@ export const DeleteMenuRevisionRepository = RepositoryAbstraction.createImplemen
     dependencies: [
         GetModelRepository,
         GetRevisionsByEntryIdRepository,
-        DeleteEntryRevisionRepository
+        DeleteEntryRevisionRepository,
+        NavigationMenuTransformer
     ]
 });
