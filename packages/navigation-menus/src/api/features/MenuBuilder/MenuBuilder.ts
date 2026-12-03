@@ -164,7 +164,13 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         }
         const result: ResolvedNavigationNode[] = [];
         let notBuilt = 0;
+        const seenKeys = new Set<string>();
         for (const generated of expansion.nodes) {
+            // Node ids must be unique: an empty or repeated key is skipped, the first one wins.
+            if (!generated.key || seenKeys.has(generated.key)) {
+                continue;
+            }
+            seenKeys.add(generated.key);
             for (const watchId of generated.watchIds) {
                 state.generatedWatchIds.add(watchId);
             }
@@ -176,7 +182,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             const built: ResolvedNavigationNode = {
                 id: `${node.id}:${generated.key}`,
                 type: generated.type,
-                title: generated.title,
+                title: String(generated.title ?? ""),
                 url: url.url,
                 path: url.path,
                 generated: true,

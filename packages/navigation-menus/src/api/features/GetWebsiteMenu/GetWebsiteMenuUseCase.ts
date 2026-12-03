@@ -9,6 +9,19 @@ import {
     NavigationMenuNotFoundError
 } from "~/api/domain/errors.js";
 import type { ResolvedNavigationMenu, ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
+import type { NodeFieldType } from "~/api/features/NodeFields/types.js";
+
+/** Whether a stored value fits the field's current type; a field's type can change after a build. */
+const fitsFieldType = (type: NodeFieldType, value: unknown): boolean => {
+    switch (type) {
+        case "number":
+            return typeof value === "number" && Number.isFinite(value);
+        case "boolean":
+            return typeof value === "boolean";
+        default:
+            return typeof value === "string";
+    }
+};
 
 class GetWebsiteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -40,13 +53,14 @@ class GetWebsiteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuNotFoundError(input.slug));
         }
 
-        const fieldIds = this.nodeFields.list().map(field => field.fieldId);
+        const fields = this.nodeFields.list();
         const mapNode = (node: ResolvedNavigationNode): ResolvedNavigationNode => {
             const extensions: Record<string, unknown> = {};
-            for (const fieldId of fieldIds) {
-                extensions[fieldId] = Object.hasOwn(node.extensions, fieldId)
-                    ? node.extensions[fieldId]
+            for (const field of fields) {
+                const value = Object.hasOwn(node.extensions, field.fieldId)
+                    ? node.extensions[field.fieldId]
                     : null;
+                extensions[field.fieldId] = fitsFieldType(field.type, value) ? value : null;
             }
             return { ...node, extensions, children: node.children.map(mapNode) };
         };
