@@ -152,13 +152,18 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 savedBy: NavigationMenuIdentity
             }
 
-            type NavigationMenuResponse {
-                data: NavigationMenu
+            type NavigationMenuDetailsResponse {
+                data: NavigationMenuDetails
                 error: NavigationMenuError
             }
 
-            type NavigationMenuDetailsResponse {
-                data: NavigationMenuDetails
+            type NavigationMenuWriteResult {
+                menu: NavigationMenu!
+                token: NavigationMenuEditToken!
+            }
+
+            type NavigationMenuWriteResultResponse {
+                data: NavigationMenuWriteResult
                 error: NavigationMenuError
             }
 
@@ -210,16 +215,16 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             }
 
             type NavigationMenusMutation {
-                createMenu(input: NavigationMenuCreateInput!): NavigationMenuResponse!
-                updateMenu(input: NavigationMenuUpdateInput!): NavigationMenuResponse!
+                createMenu(input: NavigationMenuCreateInput!): NavigationMenuWriteResultResponse!
+                updateMenu(input: NavigationMenuUpdateInput!): NavigationMenuWriteResultResponse!
                 publishMenu(
                     revisionId: ID!
                     token: NavigationMenuEditTokenInput!
-                ): NavigationMenuResponse!
+                ): NavigationMenuWriteResultResponse!
                 unpublishMenu(
                     menuId: ID!
                     token: NavigationMenuEditTokenInput!
-                ): NavigationMenuResponse!
+                ): NavigationMenuWriteResultResponse!
                 deleteMenu(menuId: ID!): NavigationMenuBooleanResponse!
                 deleteMenuRevision(revisionId: ID!): NavigationMenuBooleanResponse!
                 changeMenuSlug(groupId: ID!, slug: String!): NavigationMenuGroupResponse!
