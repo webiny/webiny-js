@@ -1,4 +1,5 @@
 import { Result } from "@webiny/feature/api";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
@@ -9,6 +10,7 @@ import { ListEntriesRepository } from "@webiny/api-headless-cms/features/content
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { GetLatestEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
+import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
 import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/NavigationMenuSettingsTransformer/abstractions.js";
 import { MenuSettingsRecordRepository as RepositoryAbstraction } from "./abstractions.js";
 import {
@@ -24,6 +26,7 @@ import type {
 } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 const MAX_RECORDS_PER_GROUP = 1000;
+const PAGE_SIZE = 1000;
 
 class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -37,6 +40,7 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
         private readonly updateEntryRepository: UpdateEntryRepository.Interface,
         private readonly deleteEntryRepository: DeleteEntryRepository.Interface,
         private readonly whereMapper: CmsWhereMapper.Interface,
+        private readonly sortMapper: CmsSortMapper.Interface,
         private readonly transformer: NavigationMenuSettingsTransformer.Interface
     ) {}
 
@@ -173,6 +177,62 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
         }
     }
 
+    async listByWatchIds(
+        watchIds: string[]
+    ): Promise<Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError>> {
+        try {
+            // OpenSearch throws on an empty `_in` array.
+            if (watchIds.length === 0) {
+                return Result.ok([]);
+            }
+
+            const modelResult = await this.getModelRepository.execute(
+                NAVIGATION_MENU_SETTINGS_MODEL_ID
+            );
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+
+            const records: NavigationMenuSettingsRecord[] = [];
+            let after: string | null | undefined = undefined;
+            do {
+                const listResult: Awaited<ReturnType<ListEntriesRepository.Interface["execute"]>> =
+                    await this.listEntriesRepository.execute<NavigationMenuSettingsValues>(
+                        modelResult.value,
+                        {
+                            where: {
+                                ...this.whereMapper.map({
+                                    fields: modelResult.value.fields,
+                                    input: { editorWatchIds_in: watchIds }
+                                }),
+                                latest: true
+                            },
+                            sort: this.sortMapper.map({
+                                fields: modelResult.value.fields,
+                                input: ["menuId_ASC"]
+                            }),
+                            limit: PAGE_SIZE,
+                            after
+                        }
+                    );
+                if (listResult.isFail()) {
+                    return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
+                }
+                const { entries, meta } = listResult.value;
+                records.push(
+                    ...entries.map(e =>
+                        this.transformer.fromStorage(e as CmsEntry<NavigationMenuSettingsValues>)
+                    )
+                );
+                after = meta.hasMoreItems ? meta.cursor : null;
+            } while (after);
+
+            return Result.ok(records);
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+
     async create(
         record: NavigationMenuSettingsRecord
     ): Promise<Result<NavigationMenuSettingsRecord, NavigationMenuPersistenceError>> {
@@ -299,6 +359,7 @@ export const MenuSettingsRecordRepository = RepositoryAbstraction.createImplemen
         UpdateEntryRepository,
         DeleteEntryRepository,
         CmsWhereMapper,
+        CmsSortMapper,
         NavigationMenuSettingsTransformer
     ]
 });
