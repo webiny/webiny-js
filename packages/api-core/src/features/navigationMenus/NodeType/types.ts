@@ -75,6 +75,8 @@ export interface INavigationNodeType {
     readonly expands: boolean;
     readonly dataSchema: ZodType<Record<string, unknown>>;
     readonly overridableSettings?: NavigationOverridableSetting[];
+    /** Nodes of this type never have a URL, such as groups. */
+    readonly linkless?: boolean;
     titleRequired(node: NavigationMenuNode): boolean;
     allowsChildren(node: NavigationMenuNode): boolean;
     watchIds(node: NavigationMenuNode): string[];
@@ -94,4 +96,9 @@ export interface INavigationNodeType {
     /** Receives only nodes whose data passed `dataSchema`. */
     validate?(nodes: NavigationMenuNode[]): Promise<NavigationNodeDataIssue[]>;
     convertFrom?(node: NavigationMenuNode): Record<string, unknown> | null;
+    /**
+     * Parts this type adds to the build fingerprint, such as a hash of the models its nodes use;
+     * called once per build with all nodes of this type.
+     */
+    fingerprint?(nodes: NavigationMenuNode[]): Promise<Record<string, string>>;
 }

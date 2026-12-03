@@ -6,6 +6,7 @@ class GroupNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly label = "Group";
     public readonly languageAware = true;
     public readonly expands = false;
+    public readonly linkless = true;
     public readonly dataSchema = z.object({}).strict();
 
     public titleRequired(): boolean {
