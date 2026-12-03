@@ -1,0 +1,509 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { z } from "zod";
+import type { Container } from "@webiny/di";
+import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
+import {
+    TestLinkNodeType,
+    buildNodeTypeCalls,
+    resetBuildNodeTypeCalls
+} from "~tests/helpers/buildNodeTypes.js";
+import { createCopy, publishLatest, tokenOf } from "~tests/helpers/menus.js";
+import { runBuildTask } from "~tests/helpers/runBuildTask.js";
+import type { RunBuildTaskOptions } from "~tests/helpers/runBuildTask.js";
+import { NoopTaskService } from "~tests/helpers/NoopTaskService.js";
+import { FakeBuildTaskStatus } from "~tests/helpers/FakeBuildTaskStatus.js";
+import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
+import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
+import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
+import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
+import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+
+interface TestHooks {
+    onResolve: (() => Promise<void>) | null;
+}
+
+/** Called by every `testHook` resolve; throwing from it rejects the build. */
+const hooks: TestHooks = { onResolve: null };
+
+class TestHookNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "testHook";
+    public readonly label = "Test hook";
+    public readonly languageAware = false;
+    public readonly expands = false;
+    public readonly dataSchema = z.record(z.string(), z.unknown());
+
+    public titleRequired() {
+        return false;
+    }
+
+    public allowsChildren() {
+        return false;
+    }
+
+    public watchIds(node: NavigationMenuNode) {
+        return [`testHook:${node.id}`];
+    }
+
+    public async resolve(nodes: NavigationMenuNode[]) {
+        buildNodeTypeCalls.resolve[this.type] = [
+            ...(buildNodeTypeCalls.resolve[this.type] ?? []),
+            nodes.map(node => node.id)
+        ];
+        await hooks.onResolve?.();
+        return nodes.map(node => ({
+            nodeId: node.id,
+            live: true,
+            url: node.data.url as string | undefined
+        }));
+    }
+}
+
+const TestHookNodeType = NavigationNodeType.createImplementation({
+    implementation: TestHookNodeTypeImpl,
+    dependencies: []
+});
+
+const link = (id: string): NavigationMenuNode => ({
+    id,
+    type: "testLink",
+    title: id,
+    data: { url: `/${id}`, ref: id },
+    extensions: {},
+    children: []
+});
+
+const hookNode = (id: string): NavigationMenuNode => ({
+    id,
+    type: "testHook",
+    title: id,
+    data: { url: `/${id}` },
+    extensions: {},
+    children: []
+});
+
+const setup = async () => {
+    const { container } = await useHandler({
+        register: c => {
+            c.register(TestTemplateSettingsField);
+            c.register(TestLinkNodeType);
+            c.register(TestHookNodeType);
+        }
+    }).handle();
+    return {
+        container,
+        trigger: container.resolve(TriggerGroupBuild),
+        requests: container.resolve(GroupRequestRepository),
+        owners: container.resolve(GroupOwnerRepository),
+        builds: container.resolve(MenuBuildRepository),
+        syncStates: container.resolve(SyncStateRepository),
+        groups: container.resolve(MenuGroupRepository),
+        tasks: container.resolve(TaskService) as unknown as NoopTaskService,
+        status: container.resolve(BuildTaskStatus) as unknown as FakeBuildTaskStatus
+    };
+};
+
+type Context = Awaited<ReturnType<typeof setup>>;
+
+const createRoot = async (
+    container: Container,
+    tree: NavigationMenuNode[],
+    slug = "main"
+): Promise<NavigationMenu> => {
+    const created = await container
+        .resolve(CreateMenuUseCase)
+        .execute({ title: "Main", slug, tree });
+    expect(created.isOk()).toBe(true);
+    return created.value!.menu;
+};
+
+/** A published root with a `link-root` node and a published `de` copy with a `link-de` node. */
+const createGroup = async (ctx: Context) => {
+    const root = await createRoot(ctx.container, [link("link-root")]);
+    await publishLatest(ctx.container, root.menuId);
+    const copy = await createCopy(ctx.container, root.menuId, "de", [link("link-de")]);
+    await publishLatest(ctx.container, copy.menuId);
+    return { root, copy, groupId: root.menuId };
+};
+
+const startBuild = async (
+    ctx: Context,
+    input: TriggerGroupBuild.Input
+): Promise<BuildGroupTaskInput> => {
+    const triggered = await ctx.trigger.execute(input);
+    expect(triggered.isOk()).toBe(true);
+    return ctx.tasks.triggered[ctx.tasks.triggered.length - 1].input as BuildGroupTaskInput;
+};
+
+const build = async (
+    ctx: Context,
+    input: TriggerGroupBuild.Input,
+    options: Omit<RunBuildTaskOptions, "input"> = {}
+) => {
+    return runBuildTask(ctx.container, { input: await startBuild(ctx, input), ...options });
+};
+
+const ownerOf = async (ctx: Context, groupKey: string) => (await ctx.owners.get(groupKey)).value!;
+
+const requestIdOf = async (ctx: Context, groupKey: string) =>
+    (await ctx.requests.get(groupKey)).value!.requestId;
+
+const resolvedTestLinks = (): string[] => (buildNodeTypeCalls.resolve.testLink ?? []).flat();
+
+/** Close to timeout on the first check only. */
+const closeOnFirstCheck = () => {
+    let checks = 0;
+    return () => {
+        checks++;
+        return checks === 1;
+    };
+};
+
+describe("BuildGroupTask", () => {
+    beforeEach(() => {
+        hooks.onResolve = null;
+        resetBuildNodeTypeCalls();
+    });
+
+    it("builds the published root and copy with the group slug and their languages", async () => {
+        const ctx = await setup();
+        const { root, copy, groupId } = await createGroup(ctx);
+
+        const responses = await build(ctx, { groupKeys: [groupId] });
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+
+        const builds = (await ctx.builds.listByGroup(groupId)).value!;
+        expect(builds.map(b => [b.menuId, b.slug, b.language ?? null]).sort()).toEqual(
+            [
+                [root.menuId, "main", null],
+                [copy.menuId, "main", "de"]
+            ].sort()
+        );
+        const rootBuild = (await ctx.builds.get({ slug: "main" })).value!;
+        expect(rootBuild.resolvedTree.map(n => n.id)).toEqual(["link-root"]);
+
+        const owner = await ownerOf(ctx, groupId);
+        expect(owner.everBuilt).toBe(true);
+        expect(owner.slugConflict).toBe(false);
+        expect(owner.ownerToken).toBeUndefined();
+        expect(owner.buildTaskId).toBeUndefined();
+        expect(owner.handledRequestId).toBe(await requestIdOf(ctx, groupId));
+        expect(owner.buildErrors).toEqual({});
+    });
+
+    it("skips a draft-only menu", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [link("link-root")]);
+        await publishLatest(ctx.container, root.menuId);
+        const draft = await createCopy(ctx.container, root.menuId, "de", [link("link-de")]);
+
+        await build(ctx, { groupKeys: [root.menuId] });
+
+        const builds = (await ctx.builds.listByGroup(root.menuId)).value!;
+        expect(builds.map(b => b.menuId)).toEqual([root.menuId]);
+        expect((await ctx.syncStates.getMany([draft.menuId])).value).toEqual([]);
+    });
+
+    it("deletes the build of an unpublished menu and keeps its sync state with no watch ids", async () => {
+        const ctx = await setup();
+        const { copy, groupId } = await createGroup(ctx);
+        await build(ctx, { groupKeys: [groupId] });
+        const before = (await ctx.syncStates.getMany([copy.menuId])).value!;
+        expect(before[0].systemWatchIds).toEqual(["testLink:link-de"]);
+
+        const unpublished = await ctx.container.resolve(UnpublishMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(ctx.container, copy.menuId)
+        });
+        expect(unpublished.isOk()).toBe(true);
+        await build(ctx, { groupKeys: [groupId] });
+
+        expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
+        expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
+        const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
+        expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [] }]);
+    });
+
+    it("stores the published tree's watch ids even after a newer draft removed the node", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [link("link-aaaa"), link("link-bbbb")]);
+        await publishLatest(ctx.container, root.menuId);
+        const updated = await ctx.container.resolve(UpdateMenuUseCase).execute({
+            menuId: root.menuId,
+            token: await tokenOf(ctx.container, root.menuId),
+            tree: [link("link-bbbb")]
+        });
+        expect(updated.isOk()).toBe(true);
+
+        await build(ctx, { groupKeys: [root.menuId] });
+
+        const states = (await ctx.syncStates.getMany([root.menuId])).value!;
+        expect(states[0].systemWatchIds.sort()).toEqual(["testLink:link-aaaa", "testLink:link-bbbb"]);
+    });
+
+    it("keeps the previous build of a menu whose node type throws and records the error", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [hookNode("hook-root")]);
+        await publishLatest(ctx.container, root.menuId);
+        const copy = await createCopy(ctx.container, root.menuId, "de", [link("link-de")]);
+        await publishLatest(ctx.container, copy.menuId);
+        const groupId = root.menuId;
+
+        await build(ctx, { groupKeys: [groupId] });
+        const previous = (await ctx.builds.get({ slug: "main" })).value!;
+
+        hooks.onResolve = async () => {
+            throw new Error("Node type failed.");
+        };
+        resetBuildNodeTypeCalls();
+        const responses = await build(ctx, { groupKeys: [groupId] });
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+
+        expect((await ctx.builds.get({ slug: "main" })).value).toEqual(previous);
+        expect(resolvedTestLinks()).toEqual(["link-de"]);
+        const failed = await ownerOf(ctx, groupId);
+        expect(failed.buildErrors[root.menuId]).toMatchObject({ message: "Node type failed." });
+        expect(failed.buildErrors[root.menuId].at).toBeTruthy();
+        expect(failed.buildErrors[copy.menuId]).toBeUndefined();
+
+        hooks.onResolve = null;
+        await build(ctx, { groupKeys: [groupId] });
+        expect((await ownerOf(ctx, groupId)).buildErrors).toEqual({});
+        expect((await ctx.builds.get({ slug: "main" })).value!.builtAt).not.toBe(
+            previous.builtAt
+        );
+    });
+
+    it("removes the sync state and build of a deleted menu and records the deletion", async () => {
+        const ctx = await setup();
+        const { copy, groupId } = await createGroup(ctx);
+        await build(ctx, { groupKeys: [groupId] });
+        expect((await ctx.syncStates.getMany([copy.menuId])).value).toHaveLength(1);
+
+        const deleted = await ctx.container.resolve(DeleteMenuUseCase).execute(copy.menuId);
+        expect(deleted.isOk()).toBe(true);
+        const deletedAt = new Date().toISOString();
+        await build(ctx, { groupKeys: [groupId], deletedMenuIds: { [copy.menuId]: deletedAt } });
+
+        expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
+        expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
+        expect((await ctx.syncStates.getMany([copy.menuId])).value).toEqual([]);
+        const owner = await ownerOf(ctx, groupId);
+        expect(Object.keys(owner.deletionsHandledAt)).toEqual([copy.menuId]);
+    });
+
+    it("removes every build and sync state of a group whose root was deleted", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [link("link-root")]);
+        await publishLatest(ctx.container, root.menuId);
+        await build(ctx, { groupKeys: [root.menuId] });
+        expect((await ctx.builds.listByGroup(root.menuId)).value).toHaveLength(1);
+
+        const deleted = await ctx.container.resolve(DeleteMenuUseCase).execute(root.menuId);
+        expect(deleted.isOk()).toBe(true);
+        resetBuildNodeTypeCalls();
+        const responses = await build(ctx, {
+            groupKeys: [root.menuId],
+            deletedMenuIds: { [root.menuId]: new Date().toISOString() }
+        });
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+
+        expect((await ctx.builds.listByGroup(root.menuId)).value).toEqual([]);
+        expect((await ctx.builds.get({ slug: "main" })).value).toBeNull();
+        expect((await ctx.syncStates.getMany([root.menuId])).value).toEqual([]);
+        expect(resolvedTestLinks()).toEqual([]);
+        const owner = await ownerOf(ctx, root.menuId);
+        expect(Object.keys(owner.deletionsHandledAt)).toEqual([root.menuId]);
+        expect(owner.ownerToken).toBeUndefined();
+    });
+
+    it("writes no build when another group's build holds the key", async () => {
+        const ctx = await setup();
+        const foreign = {
+            menuId: "menu-foreign",
+            groupId: "group-foreign",
+            slug: "main",
+            fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
+            resolvedTree: [],
+            nodeIssues: {},
+            builtAt: "2026-01-01T00:00:00.000Z"
+        };
+        expect((await ctx.builds.save(foreign)).isOk()).toBe(true);
+        const root = await createRoot(ctx.container, [link("link-root")]);
+        await publishLatest(ctx.container, root.menuId);
+
+        await build(ctx, { groupKeys: [root.menuId] });
+
+        const owner = await ownerOf(ctx, root.menuId);
+        expect(owner.slugConflict).toBe(true);
+        expect(owner.everBuilt).toBe(false);
+        expect((await ctx.builds.listByGroup(root.menuId)).value).toEqual([]);
+        expect((await ctx.builds.get({ slug: "main" })).value!.groupId).toBe("group-foreign");
+        expect((await ctx.syncStates.getMany([root.menuId])).value).toEqual([]);
+    });
+
+    it("writes nothing with a wrong owner token", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [link("link-root")]);
+        await publishLatest(ctx.container, root.menuId);
+        const input = await startBuild(ctx, { groupKeys: [root.menuId] });
+        const before = await ownerOf(ctx, root.menuId);
+
+        const responses = await runBuildTask(ctx.container, {
+            input: { ...input, ownerToken: "wrong-token" }
+        });
+
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+        expect(await ownerOf(ctx, root.menuId)).toEqual(before);
+        expect((await ctx.builds.listByGroup(root.menuId)).value).toEqual([]);
+        expect((await ctx.syncStates.getMany([root.menuId])).value).toEqual([]);
+        expect(resolvedTestLinks()).toEqual([]);
+    });
+
+    it("continues with its progress when close to timeout and builds only the rest", async () => {
+        const ctx = await setup();
+        const { groupId } = await createGroup(ctx);
+
+        const responses = await build(
+            ctx,
+            { groupKeys: [groupId] },
+            {
+                isCloseToTimeout: closeOnFirstCheck(),
+                beforeIteration: async () => {
+                    expect(resolvedTestLinks()).toHaveLength(1);
+                    resetBuildNodeTypeCalls();
+                }
+            }
+        );
+
+        expect(responses.map(r => r.status)).toEqual([
+            TaskResultStatus.CONTINUE,
+            TaskResultStatus.DONE
+        ]);
+        const first = responses[0];
+        if (first.status !== TaskResultStatus.CONTINUE) {
+            throw new Error("Expected a continue response.");
+        }
+        expect(first.input.requestId).toBe(await requestIdOf(ctx, groupId));
+        expect(first.input.doneMenuIds).toHaveLength(1);
+        expect(resolvedTestLinks()).toHaveLength(1);
+        expect((await ctx.builds.listByGroup(groupId)).value).toHaveLength(2);
+    });
+
+    it("builds every menu again when the request changed between iterations", async () => {
+        const ctx = await setup();
+        const { groupId } = await createGroup(ctx);
+        ctx.status.active.set("task-1", true);
+
+        const responses = await build(
+            ctx,
+            { groupKeys: [groupId] },
+            {
+                isCloseToTimeout: closeOnFirstCheck(),
+                beforeIteration: async () => {
+                    resetBuildNodeTypeCalls();
+                    expect((await ctx.trigger.execute({ groupKeys: [groupId] })).isOk()).toBe(
+                        true
+                    );
+                }
+            }
+        );
+
+        expect(responses.map(r => r.status)).toEqual([
+            TaskResultStatus.CONTINUE,
+            TaskResultStatus.DONE
+        ]);
+        expect(resolvedTestLinks().sort()).toEqual(["link-de", "link-root"]);
+        expect(ctx.tasks.triggered).toHaveLength(1);
+        const owner = await ownerOf(ctx, groupId);
+        expect(owner.handledRequestId).toBe(await requestIdOf(ctx, groupId));
+        expect(owner.ownerToken).toBeUndefined();
+    });
+
+    it("runs a second pass when the request changed during the run", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [hookNode("hook-root")]);
+        await publishLatest(ctx.container, root.menuId);
+        ctx.status.active.set("task-1", true);
+        let changed = false;
+        hooks.onResolve = async () => {
+            if (changed) {
+                return;
+            }
+            changed = true;
+            expect((await ctx.trigger.execute({ groupKeys: [root.menuId] })).isOk()).toBe(true);
+        };
+
+        const input = await startBuild(ctx, { groupKeys: [root.menuId] });
+        const firstRequestId = await requestIdOf(ctx, root.menuId);
+        const responses = await runBuildTask(ctx.container, { input });
+
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+        expect(buildNodeTypeCalls.resolve.testHook).toEqual([["hook-root"], ["hook-root"]]);
+        expect(ctx.tasks.triggered).toHaveLength(1);
+        const owner = await ownerOf(ctx, root.menuId);
+        const lastRequestId = await requestIdOf(ctx, root.menuId);
+        expect(lastRequestId).not.toBe(firstRequestId);
+        expect(owner.handledRequestId).toBe(lastRequestId);
+        expect(owner.ownerToken).toBeUndefined();
+        expect(owner.buildTaskId).toBeUndefined();
+    });
+
+    it("deletes the old-slug builds after a slug change during the first build", async () => {
+        const ctx = await setup();
+        const { groupId } = await createGroup(ctx);
+        ctx.status.active.set("task-1", true);
+
+        await build(
+            ctx,
+            { groupKeys: [groupId] },
+            {
+                isCloseToTimeout: closeOnFirstCheck(),
+                beforeIteration: async () => {
+                    expect((await ctx.builds.listByGroup(groupId)).value).toHaveLength(1);
+                    expect((await ctx.groups.updateSlug(groupId, "other")).isOk()).toBe(true);
+                    expect((await ctx.trigger.execute({ groupKeys: [groupId] })).isOk()).toBe(
+                        true
+                    );
+                }
+            }
+        );
+
+        const builds = (await ctx.builds.listByGroup(groupId)).value!;
+        expect(builds.map(b => [b.slug, b.language ?? null]).sort()).toEqual(
+            [
+                ["other", null],
+                ["other", "de"]
+            ].sort()
+        );
+        expect((await ctx.builds.get({ slug: "main" })).value).toBeNull();
+        expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
+    });
+
+    it("does not build a touched menu of another group", async () => {
+        const ctx = await setup();
+        const root = await createRoot(ctx.container, [link("link-root")]);
+        await publishLatest(ctx.container, root.menuId);
+        const other = await createRoot(ctx.container, [link("link-other")], "other");
+        await publishLatest(ctx.container, other.menuId);
+
+        await build(ctx, { groupKeys: [root.menuId], touchedMenuIds: [other.menuId] });
+
+        const builds = (await ctx.builds.listByGroup(root.menuId)).value!;
+        expect(builds.map(b => b.menuId)).toEqual([root.menuId]);
+        expect((await ctx.builds.get({ slug: "other" })).value).toBeNull();
+        expect(resolvedTestLinks()).toEqual(["link-root"]);
+    });
+});
