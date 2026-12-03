@@ -9,6 +9,7 @@ import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions
 import { MenuSettingsValidator } from "~/api/features/MenuSettingsValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import {
     NavigationMenuNotAuthorizedError,
@@ -27,6 +28,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly groups: MenuGroupRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly builds: MenuBuildRepository.Interface,
         private readonly repository: CreateMenuRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
     ) {}
@@ -67,6 +69,14 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(existing.error);
         }
         if (existing.value) {
+            return Result.fail(new NavigationMenuSlugTakenError(slug));
+        }
+
+        const builtResult = await this.builds.listBySlug(slug);
+        if (builtResult.isFail()) {
+            return Result.fail(builtResult.error);
+        }
+        if (builtResult.value.length > 0) {
             return Result.fail(new NavigationMenuSlugTakenError(slug));
         }
 
@@ -117,6 +127,7 @@ export const CreateMenuUseCase = UseCaseAbstraction.createImplementation({
         NodeTypeRegistry,
         MenuGroupRepository,
         MenuSettingsRecordRepository,
+        MenuBuildRepository,
         CreateMenuRepository,
         EventPublisher
     ]
