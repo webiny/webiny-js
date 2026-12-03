@@ -38,6 +38,7 @@ export const GetMenuUseCase = createAbstraction<IGetMenuUseCase>("NavigationMenu
 export namespace GetMenuUseCase {
     export type Interface = IGetMenuUseCase;
     export type Input = GetMenuInput;
+    export type Output = NavigationMenuDetails;
     export type Error = IGetMenuError;
 }
 

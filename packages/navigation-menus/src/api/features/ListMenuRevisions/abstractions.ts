@@ -29,6 +29,7 @@ export const ListMenuRevisionsUseCase = createAbstraction<IListMenuRevisionsUseC
 
 export namespace ListMenuRevisionsUseCase {
     export type Interface = IListMenuRevisionsUseCase;
+    export type Output = NavigationMenuRevisionItem[];
     export type Error = IListMenuRevisionsError;
 }
 

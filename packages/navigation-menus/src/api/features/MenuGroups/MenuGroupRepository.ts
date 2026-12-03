@@ -14,14 +14,12 @@ import {
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
-import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_GROUP_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { groupRecordId } from "~/api/domain/recordIds.js";
 import type {
     NavigationMenuGroup,
     NavigationMenuGroupValues
 } from "~/api/domain/NavigationMenuGroup.js";
-
-const ENTRY_NOT_FOUND_CODE = "Cms/Entry/NotFound";
 
 class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
