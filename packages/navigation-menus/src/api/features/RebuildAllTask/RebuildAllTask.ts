@@ -1,0 +1,301 @@
+import "@webiny/background-tasks/api/types.js";
+import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
+import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type {
+    RebuildAllOrphanBuild,
+    RebuildAllPhase,
+    RebuildAllTaskInput,
+    RebuildAllTaskOutput
+} from "./types.js";
+
+type IRunParams = TaskHandler.RunParams<RebuildAllTaskInput, RebuildAllTaskOutput>;
+
+const DEFAULT_PAGE_SIZE = 50;
+
+/** The progress of one pass; mutated while the pass runs. */
+interface IPassState {
+    phase: RebuildAllPhase;
+    /** An empty string starts at the first page. */
+    cursor: string;
+    orphanBuilds: RebuildAllOrphanBuild[];
+}
+
+interface IPassParams {
+    pageSize: number;
+    state: IPassState;
+    controller: IRunParams["controller"];
+}
+
+/** Every phase is done; the task goes on with step 7. */
+interface IPassFinished {
+    status: "finished";
+}
+
+/** Close to timeout: the task continues with the pass's progress. */
+interface IPassContinue {
+    status: "continue";
+}
+
+interface IPassFailed {
+    status: "failed";
+    error: NavigationMenuPersistenceError;
+}
+
+type IPassOutcome = IPassFinished | IPassContinue | IPassFailed;
+
+const now = (): string => new Date().toISOString();
+
+const unique = (values: string[]): string[] => Array.from(new Set(values));
+
+class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
+    RebuildAllTaskInput,
+    RebuildAllTaskOutput
+> {
+    public constructor(
+        private readonly owners: GroupOwnerRepository.Interface,
+        private readonly requests: GroupRequestRepository.Interface,
+        private readonly groups: MenuGroupRepository.Interface,
+        private readonly builds: MenuBuildRepository.Interface,
+        private readonly syncStates: SyncStateRepository.Interface,
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface
+    ) {}
+
+    public async run(params: IRunParams) {
+        const { input, controller } = params;
+        const { groupKey, ownerToken } = input;
+        const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
+        let requestId = input.requestId;
+        const state: IPassState = {
+            phase: input.phase ?? "groups",
+            cursor: input.cursor ?? "",
+            orphanBuilds: [...(input.orphanBuilds ?? [])]
+        };
+
+        for (;;) {
+            // The progress goes out in full: a continue input is merged into the stored one.
+            const progress = (): RebuildAllTaskInput => ({
+                groupKey,
+                ownerToken,
+                requestId,
+                pageSize,
+                phase: state.phase,
+                cursor: state.cursor,
+                orphanBuilds: state.orphanBuilds
+            });
+
+            // 1. Owner and request. The heartbeat update checks the token in the same read.
+            const requestResult = await this.requests.get(groupKey);
+            if (requestResult.isFail()) {
+                // A read or write failed: the next iteration retries with the same progress.
+                return controller.response.continue(progress());
+            }
+            const request = requestResult.value;
+
+            const ownerResult = await this.owners.update(
+                groupKey,
+                { heartbeatAt: now() },
+                ownerToken
+            );
+            if (ownerResult.isFail()) {
+                return controller.response.continue(progress());
+            }
+            if (!ownerResult.value) {
+                return controller.response.done();
+            }
+
+            if (request?.requestId !== requestId) {
+                requestId = request?.requestId;
+                state.phase = "groups";
+                state.cursor = "";
+                state.orphanBuilds = [];
+            }
+
+            const pass = await this.runPass({ pageSize, state, controller });
+            if (pass.status === "failed") {
+                return controller.response.continue(progress());
+            }
+            if (pass.status === "continue") {
+                return controller.response.continue(progress());
+            }
+
+            // 7. Finish, unless the request changed during the pass.
+            const latestResult = await this.requests.get(groupKey);
+            if (latestResult.isFail()) {
+                return controller.response.continue(progress());
+            }
+            if (latestResult.value?.requestId !== requestId) {
+                if (controller.runtime.isCloseToTimeout()) {
+                    // The next iteration sees the changed request and starts a new pass.
+                    return controller.response.continue(progress());
+                }
+                requestId = latestResult.value?.requestId;
+                state.phase = "groups";
+                state.cursor = "";
+                state.orphanBuilds = [];
+                continue;
+            }
+
+            const releasedResult = await this.owners.update(
+                groupKey,
+                { ownerToken: null, buildTaskId: null, handledRequestId: requestId ?? null },
+                ownerToken
+            );
+            if (releasedResult.isFail()) {
+                return controller.response.continue(progress());
+            }
+            if (!releasedResult.value) {
+                return controller.response.done();
+            }
+
+            // A request stored between the last check and the release found a live owner and
+            // started no task: start one for it.
+            const afterResult = await this.requests.get(groupKey);
+            if (afterResult.isFail()) {
+                return controller.response.continue(progress());
+            }
+            if (afterResult.value?.requestId !== requestId) {
+                const ownerAfterResult = await this.owners.get(groupKey);
+                if (ownerAfterResult.isFail()) {
+                    return controller.response.continue(progress());
+                }
+                if (!ownerAfterResult.value?.ownerToken) {
+                    const triggered = await this.triggerGroupBuild.execute({
+                        groupKeys: [groupKey]
+                    });
+                    if (triggered.isFail()) {
+                        return controller.response.continue(progress());
+                    }
+                }
+            }
+
+            return controller.response.done();
+        }
+    }
+
+    /** Runs the phases from the saved progress on, checking close-to-timeout after each page. */
+    private async runPass(params: IPassParams): Promise<IPassOutcome> {
+        const { pageSize, state, controller } = params;
+
+        if (state.phase === "groups") {
+            for (;;) {
+                const pageResult = await this.groups.listPage(state.cursor || undefined, pageSize);
+                if (pageResult.isFail()) {
+                    return { status: "failed", error: pageResult.error };
+                }
+                const page = pageResult.value;
+
+                const triggered = await this.triggerGroupBuild.execute({
+                    groupKeys: page.items.map(group => group.groupId)
+                });
+                if (triggered.isFail()) {
+                    return { status: "failed", error: triggered.error };
+                }
+
+                state.cursor = page.cursor ?? "";
+                if (!page.cursor) {
+                    state.phase = "sweep";
+                }
+                if (controller.runtime.isCloseToTimeout()) {
+                    return { status: "continue" };
+                }
+                if (!page.cursor) {
+                    break;
+                }
+            }
+        }
+
+        if (state.phase === "sweep") {
+            for (;;) {
+                const pageResult = await this.builds.listPage(state.cursor || undefined, pageSize);
+                if (pageResult.isFail()) {
+                    return { status: "failed", error: pageResult.error };
+                }
+                const page = pageResult.value;
+
+                const groupsResult = await this.groups.getMany(
+                    unique(page.items.map(build => build.groupId))
+                );
+                if (groupsResult.isFail()) {
+                    return { status: "failed", error: groupsResult.error };
+                }
+                const existing = new Set(groupsResult.value.map(group => group.groupId));
+
+                // No deletes while paging: list cursors are offsets.
+                const orphans = page.items
+                    .filter(build => !existing.has(build.groupId))
+                    .map(build => ({
+                        menuId: build.menuId,
+                        slug: build.slug,
+                        language: build.language
+                    }));
+                state.orphanBuilds = [...state.orphanBuilds, ...orphans];
+
+                state.cursor = page.cursor ?? "";
+                if (!page.cursor) {
+                    state.phase = "delete";
+                }
+                if (controller.runtime.isCloseToTimeout()) {
+                    return { status: "continue" };
+                }
+                if (!page.cursor) {
+                    break;
+                }
+            }
+        }
+
+        // A sync state goes before the builds of its menu.
+        const deletedStatesResult = await this.syncStates.deleteMany(
+            unique(state.orphanBuilds.map(build => build.menuId))
+        );
+        if (deletedStatesResult.isFail()) {
+            return { status: "failed", error: deletedStatesResult.error };
+        }
+
+        const deletedBuildsResult = await this.builds.deleteMany(
+            state.orphanBuilds.map(build => ({ slug: build.slug, language: build.language }))
+        );
+        if (deletedBuildsResult.isFail()) {
+            return { status: "failed", error: deletedBuildsResult.error };
+        }
+
+        state.orphanBuilds = [];
+        return { status: "finished" };
+    }
+}
+
+const RebuildAllTaskHandler = TaskHandler.createImplementation({
+    implementation: RebuildAllTaskHandlerImpl,
+    dependencies: [
+        GroupOwnerRepository,
+        GroupRequestRepository,
+        MenuGroupRepository,
+        MenuBuildRepository,
+        SyncStateRepository,
+        TriggerGroupBuild
+    ]
+});
+
+class RebuildAllTaskDefinition implements TaskDefinition.Interface {
+    public readonly id = NAVIGATION_MENUS_REBUILD_ALL_TASK;
+    public readonly title = "Rebuild All Navigation Menus";
+    public readonly maxIterations = 50;
+    public readonly isPrivate = true;
+    public readonly databaseLogs = false;
+    public readonly description =
+        "Trigger a build of every navigation menu group and remove builds of groups that no longer exist.";
+    public readonly selfCleanup = "always";
+
+    handler = RebuildAllTaskHandler;
+}
+
+export const RebuildAllTask = TaskDefinition.createImplementation({
+    implementation: RebuildAllTaskDefinition,
+    dependencies: []
+});
