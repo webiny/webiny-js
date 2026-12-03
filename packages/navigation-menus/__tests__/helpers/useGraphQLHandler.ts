@@ -7,6 +7,7 @@ import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.j
 import { getStorageOps } from "@webiny/api-core/testing/environment.js";
 import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
 import { processLegacyPlugins } from "./bridgeLegacyPlugins";
+import type { Container } from "@webiny/di";
 import { Extension } from "~/api/Extension.js";
 import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
 import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
@@ -21,6 +22,7 @@ export interface UseGraphQLHandlerParams {
     permissions?: SecurityPermission[];
     identity?: IdentityData;
     plugins?: any[];
+    register?: (container: Container) => void;
 }
 
 interface InvokeParams {
@@ -68,6 +70,7 @@ export const useGraphQLHandler = (params?: UseGraphQLHandlerParams) => {
             processLegacyPlugins(container, cmsStorage.plugins);
             HeadlessCmsFeature.register(container, { type: "manage" });
 
+            params?.register?.(container);
             Extension.register(container);
             processLegacyPlugins(container, params?.plugins ?? []);
 
