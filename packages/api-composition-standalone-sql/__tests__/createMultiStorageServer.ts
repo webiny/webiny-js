@@ -185,7 +185,7 @@ export const createMultiStorageServer = async (options: CreateMultiStorageServer
 
     const extensions = [
         ...diskFileStorage,
-        selfHostedAuth,
+        ...selfHostedAuth,
         headlessCmsPg,
         acoPg,
         ...(options.extensions ?? [])

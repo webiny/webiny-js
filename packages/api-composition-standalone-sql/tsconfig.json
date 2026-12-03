@@ -8,8 +8,6 @@
     { "path": "../api-core-sql" },
     { "path": "../api-mailer" },
     { "path": "../handler" },
-    { "path": "../self-hosted-auth" },
-    { "path": "../self-hosted-auth-sql" },
     { "path": "../api-aco" },
     { "path": "../api-aco-pg" },
     { "path": "../api-audit-logs" },
@@ -22,6 +20,8 @@
     { "path": "../api-storage-pg" },
     { "path": "../api-storage-sqlite" },
     { "path": "../api-websockets" },
+    { "path": "../self-hosted-auth" },
+    { "path": "../self-hosted-auth-sql" },
     { "path": "../tenant-manager" }
   ],
   "compilerOptions": {
@@ -43,10 +43,6 @@
       "@webiny/api-mailer": ["../api-mailer/src"],
       "@webiny/handler/*": ["../handler/src/*"],
       "@webiny/handler": ["../handler/src"],
-      "@webiny/self-hosted-auth/*": ["../self-hosted-auth/src/*"],
-      "@webiny/self-hosted-auth": ["../self-hosted-auth/src"],
-      "@webiny/self-hosted-auth-sql/*": ["../self-hosted-auth-sql/src/*"],
-      "@webiny/self-hosted-auth-sql": ["../self-hosted-auth-sql/src"],
       "@webiny/api-aco/*": ["../api-aco/src/*"],
       "@webiny/api-aco": ["../api-aco/src"],
       "@webiny/api-aco-pg/*": ["../api-aco-pg/src/*"],
@@ -71,6 +67,10 @@
       "@webiny/api-storage-sqlite": ["../api-storage-sqlite/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
       "@webiny/api-websockets": ["../api-websockets/src"],
+      "@webiny/self-hosted-auth/*": ["../self-hosted-auth/src/*"],
+      "@webiny/self-hosted-auth": ["../self-hosted-auth/src"],
+      "@webiny/self-hosted-auth-sql/*": ["../self-hosted-auth-sql/src/*"],
+      "@webiny/self-hosted-auth-sql": ["../self-hosted-auth-sql/src"],
       "@webiny/tenant-manager/*": ["../tenant-manager/src/*"],
       "@webiny/tenant-manager": ["../tenant-manager/src"]
     }

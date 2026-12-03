@@ -3,6 +3,7 @@ import { Admin } from "webiny/extensions";
 import { Infra } from "webiny/extensions";
 import { Api } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
+import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
 import { AcoPg } from "@webiny/api-aco-pg/project";
 
@@ -39,9 +40,11 @@ export const Extensions = () => {
             <Infra.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
             <Infra.AdminUrl url={process.env.WEBINY_ADMIN_URL || "http://localhost:3001"} />
 
-            {/* Auth: built-in self-hosted IdP (login screen + JWT). Its JWT signing secret is
-                WEBINY_SELF_HOSTED_AUTH_SECRET, read from the environment. */}
+            {/* Auth: built-in self-hosted IdP (login screen + JWT), with its logins stored in the
+                SQL database. Its JWT signing secret is WEBINY_SELF_HOSTED_AUTH_SECRET, read from the
+                environment. */}
             <SelfHostedAuth />
+            <SelfHostedAuthSql />
             {/* Mail: SMTP, set in Settings > Mailer. To set it in code, pass host, port, user,
                 password and from. For Resend, SendGrid or Amazon SES, run
                 `yarn webiny extension mailer/resend` (or mailer/sendgrid, mailer/ses) and remove

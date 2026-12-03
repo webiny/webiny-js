@@ -1,4 +1,4 @@
-import { SIGNING_SECRET_ENV_VAR } from "@webiny/self-hosted-auth";
+import { SIGNING_SECRET_ENV_VAR } from "~/shared/envVars.js";
 
 type Env = Record<string, string | undefined>;
 
@@ -14,7 +14,7 @@ export function readSigningSecret(env: Env): string {
     const secret = env[SIGNING_SECRET_ENV_VAR];
     if (!secret?.trim()) {
         throw new Error(
-            `The standalone API is missing required configuration: ${SIGNING_SECRET_ENV_VAR} is not set.`
+            `Self-hosted auth is missing required configuration: ${SIGNING_SECRET_ENV_VAR} is not set.`
         );
     }
 

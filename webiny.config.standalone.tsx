@@ -2,6 +2,7 @@ import React from "react";
 import { Admin } from "webiny/extensions";
 import { Infra } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
+import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
 import { AcoPg } from "@webiny/api-aco-pg/project";
 
@@ -88,9 +89,11 @@ export const StandaloneExtensions = () => {
                 url={process.env.WEBINY_ADMIN_WS_API_URL || "ws://localhost:3002"}
             />
 
-            {/* Auth: built-in self-hosted IdP (login screen + JWT). Its JWT signing secret is
-                WEBINY_SELF_HOSTED_AUTH_SECRET, read from the environment. */}
+            {/* Auth: built-in self-hosted IdP (login screen + JWT), with its logins stored in the
+                SQL database. Its JWT signing secret is WEBINY_SELF_HOSTED_AUTH_SECRET, read from the
+                environment. */}
             <SelfHostedAuth />
+            <SelfHostedAuthSql />
         </>
     );
 };

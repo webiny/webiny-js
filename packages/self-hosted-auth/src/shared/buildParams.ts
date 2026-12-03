@@ -1,20 +1,4 @@
 /**
- * Build param written by every `<SelfHostedAuth />`. The standalone API registers self-hosted auth,
- * and requires `WEBINY_SELF_HOSTED_AUTH_SECRET`, only when the build has it. A project that signs in
- * through another identity provider (Okta, Auth0) leaves `<SelfHostedAuth />` out and needs no
- * signing secret.
- */
-export const SELF_HOSTED_AUTH_BUILD_PARAM = "SelfHostedAuth";
-
-/**
- * Reads the flag. Only `true` (boolean, or the string a build param may serialize to) counts, so a
- * build without `<SelfHostedAuth />` has no self-hosted auth.
- */
-export const isSelfHostedAuthInBuild = (value: boolean | string | null | undefined): boolean => {
-    return value === true || value === "true";
-};
-
-/**
  * Build param written by `<SelfHostedAuth cliPasswordReset={...} />` and read by the API when
  * deciding whether to expose the CLI reset mutation. Named here rather than spelled out on both
  * sides, so the config and the API cannot disagree about it.

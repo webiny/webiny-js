@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./index.js",
+    "./project": "./project.js",
     "./*": "./*"
   },
   "description": "SQL (Knex) credential storage for @webiny/self-hosted-auth.",
@@ -14,8 +15,11 @@
     "@webiny/api-core-sql": "0.0.0",
     "@webiny/error": "0.0.0",
     "@webiny/feature": "0.0.0",
+    "@webiny/project": "0.0.0",
     "@webiny/self-hosted-auth": "0.0.0",
-    "knex": "^3.3.0"
+    "knex": "^3.3.0",
+    "react": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@webiny/build-tools": "0.0.0",

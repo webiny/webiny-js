@@ -35,12 +35,14 @@ export class SetupStandaloneWebinyProject {
         // Standalone hosting-type dependencies. The `webiny` CLI (server bin) sets
         // WEBINY_HOSTING_TYPE=standalone; `@webiny/project-standalone` registers the standalone hosting type
         // and resolves `@webiny/project-standalone-template` (the workspace base config) at build time;
-        // `@webiny/self-hosted-auth` is the built-in JWT identity provider (replaces Cognito).
+        // `@webiny/self-hosted-auth` is the built-in JWT identity provider (replaces Cognito), and
+        // `@webiny/self-hosted-auth-sql` keeps its logins in the SQL storage.
         addProjectDependencies(projectRootFolderPath, {
             "@webiny/cli-standalone": "latest",
             "@webiny/project-standalone": "latest",
             "@webiny/project-standalone-template": "latest",
-            "@webiny/self-hosted-auth": "latest"
+            "@webiny/self-hosted-auth": "latest",
+            "@webiny/self-hosted-auth-sql": "latest"
         });
 
         // On Postgres, the CMS storage and the folder catalog are modules `webiny.config.tsx` adds

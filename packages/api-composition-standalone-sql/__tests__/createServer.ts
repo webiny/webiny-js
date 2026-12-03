@@ -68,7 +68,7 @@ export const createServer = async (
 
     const server = await createSqlApiHandler({
         extensions: () => {
-            const auth = options.withoutSelfHostedAuth ? [] : [selfHostedAuth];
+            const auth = options.withoutSelfHostedAuth ? [] : selfHostedAuth;
             return [...diskFileStorage, ...auth, ...extensions()];
         },
         storage: createSqliteStorage({ knex: globalThis.__testKnex })
