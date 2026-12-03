@@ -1,7 +1,5 @@
 # Navigation Menus 4 — Website Builder Node Types Implementation Plan
 
-> **Status:** blocked on one decision (review 2 blocker: operators on `properties.*` keys behave differently on OpenSearch than on DynamoDB/SQL). Do not execute until it is resolved.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Editors can put Website Builder pages into menus, one by one (`wbPage`) or by rule (`wbPageList`), and menus rebuild when those pages change.
@@ -25,6 +23,7 @@
 - Page facts: the page model comes from `PageModelProvider` (abstraction `api-website-builder/src/domain/page/abstractions.ts:72`); `title`, `path`, `language`, `sourcePage` live under `properties` (searchable JSON); folder is `location.folderId`; trash is the entry's deleted state. The translation root of a page is `properties.sourcePage ?? entryId` (`TranslatePage/TranslatePageUseCase.ts:55`).
 - Page reads for menus run inside `identityContext.withoutAuthorization(...)` (precedent `features/folders/EnsureWbPageFolderIsEmptyOnDelete/EnsureWbPageFolderIsEmptyOnDelete.ts:27`) and return only published, not deleted pages. Every list passes an explicit `limit` (CMS default is 50).
 - Storage failures in page reads are returned as errors and node types **throw** on them, so the build keeps the menu's previous build and records a build error (`navigation-menus/src/api/features/BuildGroupTask/BuildGroupTask.ts:445-447`). A node type never turns a storage failure into `live: false` or a query error.
+- Operators on keys inside searchable JSON use the inner-key form `values: { properties: { path_startsWith: "/blog/" } }`, the form DynamoDB and SQL already read (`api-headless-cms-storage/src/handlers/searchableJsonFilterCreateHandler.ts:29-40`) and `listPages` callers use. Task 0 makes OpenSearch read it too (user decision, 2026-12-03); the roadmap note on the Website Builder page model explains why pages keep searchable JSON.
 - Conditions on `properties.*` keys are written one key per condition, combined with `AND` (precedent `features/layouts/GetLayoutUsage/CountLayoutPagesRepository.ts:17-21`). Every list `where` and `sort` goes through `CmsWhereMapper` / `CmsSortMapper`.
 - Node type ids `wbPage` and `wbPageList`; `group: "Website Builder"`; core `group` and `external` get `group: "Basic"`.
 - Watch ids: `wbPage:<entryId>`, `wbPage:<rootEntryId>`, `wbPages:any`.
@@ -43,6 +42,21 @@
 3. **Path prefix on every storage**: `path_startsWith: "/blog/"` matches `/blog/a`, not `/blogger`; pinned by a test and run on DynamoDB, OpenSearch and SQL where possible (Task 5).
 4. **A list query with a forbidden key** (`wbyDeleted`, `published`, `entryId`, `location`) nested anywhere in `AND` / `OR` fails the data schema (Task 7).
 5. **Projects without navigation menus**: page events still succeed when no watch trigger is registered (Task 8).
+
+---
+
+### Task 0: Operators on searchable-JSON keys in OpenSearch
+
+OpenSearch reads the operator from the outer key and uses the inner key literally as the path (`api-headless-cms-utils-os/src/features/CmsEntryOpenSearchExecFiltering/CmsEntryOpenSearchExecFiltering.ts:96`, `.../CmsEntryOpenSearchValueSearch/fields/SearchableJsonSearch.ts:53-65`), so `properties: { title_contains: "x" }` matches nothing there while it works on DynamoDB and SQL.
+
+**Files:**
+- Modify: the OpenSearch filtering for searchable-JSON fields in `packages/api-headless-cms-utils-os/src/features/` (`CmsEntryOpenSearchExecFiltering` and/or `CmsEntryOpenSearchValueSearch/fields/SearchableJsonSearch.ts`): for a searchable-JSON field, each nested key is parsed like DynamoDB does (`extractWhereParams` semantics: `<path>_<operator>` with `not_` negation), giving path `<storageId>.<nested path>` and that operator; a nested key without an operator suffix stays equality. The outer-key form (`properties_contains: { title }`) keeps working as today.
+- Test: `packages/api-headless-cms/__tests__/contentAPI/fields/searchableJson.read.test.ts` — add cases on a searchable-JSON key for `contains`, `startsWith`, `in` and `not_contains` (inner-key form, e.g. `info: { street_startsWith: "Main" }` on the test model), and un-skip the existing skipped cases (`not_equal`, `gte`, `lte`, nested `info.address.street` equal / not_equal / contains / not_contains) that now pass on DynamoDB; any case that still fails stays skipped with a comment saying which storage and why.
+
+- [ ] **Step 1:** Add the tests; run `yarn test:ddb packages/api-headless-cms/__tests__/contentAPI/fields/searchableJson.read.test.ts 2>&1 | tail -30` and record which pass on DynamoDB.
+- [ ] **Step 2:** Implement the OpenSearch change with a unit test of the query it builds in `packages/api-headless-cms-utils-os/__tests__/` (find the existing filtering tests there and follow them): `values: { info: { street_startsWith: "Main" } }` produces the same query as the outer-key form `info_startsWith: { street: "Main" }`.
+- [ ] **Step 3:** Run the unit test (`yarn test <path>`); try `yarn test:os` on the CMS test file once and record the outcome (passes, or the first error line if no OpenSearch is reachable).
+- [ ] **Step 4:** Type gates and builds for `api-headless-cms-utils-os` and `api-headless-cms`; commit — `fix(api-headless-cms): operators on searchable JSON keys in OpenSearch`
 
 ---
 
@@ -204,8 +218,8 @@ ListPublishedPagesUseCase.execute(input): Promise<Result<NavigationPage[], WbNav
 ### Task 10: Checks, roadmap, spec
 
 **Files:**
-- Modify: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md` (plan 4 status; notes: the `wbPageList` query format and `describe` shape are the contract plan 7's admin builds from; `describeNodeType` gates only on menu read, so plan 5's `describe({ modelId })` must check model access itself; the path prefix rule found in Task 5; OpenSearch/SQL outcomes of Tasks 5 and 6; plan 5 uses the same `folderId` key, group and `describe` shape; title/path sort needs CMS storage work; folder picker question for the designer), `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` (5.7 WB: query format, sort rule, language rules, path rewrite in `mapToLanguage`, `describe` output, group; 5.5: `group`, `describeNodeType`)
+- Modify: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md` (plan 4 status; notes: the `wbPageList` query format and `describe` shape are the contract plan 7's admin builds from; `describeNodeType` gates only on menu read, so plan 5's `describe({ modelId })` must check model access itself; the path prefix rule found in Task 5; OpenSearch/SQL outcomes of Tasks 0, 5 and 6; plan 5 uses the same `folderId` key, group and `describe` shape; title/path sort needs CMS storage work; folder picker question for the designer), `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` (5.7 WB: query format, sort rule, language rules, path rewrite in `mapToLanguage`, `describe` output, group; 5.5: `group`, `describeNodeType`)
 
-- [ ] **Step 1:** `yarn adio 2>&1 | tail -5`, `yarn check-ts-configs 2>&1 | tail -5`, builds of `utils`, `api-core`, `api-website-builder`, `navigation-menus`, type gates for all four.
+- [ ] **Step 1:** `yarn adio 2>&1 | tail -5`, `yarn check-ts-configs 2>&1 | tail -5`, builds of `utils`, `api-core`, `api-headless-cms-utils-os`, `api-headless-cms`, `api-website-builder`, `navigation-menus`, type gates for all six.
 - [ ] **Step 2:** Update the roadmap and spec.
 - [ ] **Step 3: Commit** — `docs: navigation menus plan 4 outcome`
