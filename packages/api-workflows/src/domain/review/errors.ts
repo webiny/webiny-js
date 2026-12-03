@@ -14,7 +14,8 @@ export type ReviewTransitionName =
     | "cancel"
     | "reassign"
     | "fail"
-    | "restart";
+    | "restart"
+    | "override";
 
 export interface ReviewNotFoundErrorData {
     id: string;

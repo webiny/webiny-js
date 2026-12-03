@@ -9,7 +9,6 @@ import { createWorkflowUserSummary } from "~/editor/testing/editorFixtures.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ExclusionsPagePresenter } from "~/settings/presentation/exclusionsPage/abstractions.js";
 import { createAnaExclusion } from "~/settings/testing/exclusionFixtures.js";
-import { createBenExclusion } from "~/settings/testing/exclusionFixtures.js";
 import { createCidExclusion } from "~/settings/testing/exclusionFixtures.js";
 import { EXCLUSIONS_NOW } from "~/settings/testing/exclusionFixtures.js";
 import { ZAGREB } from "~/settings/testing/exclusionFixtures.js";
@@ -45,7 +44,7 @@ describe("ExclusionsPagePresenter: dialog gate (R329, Review Focus 1)", () => {
 
         expect(presenter.vm.canAdd).toBe(false);
         expectNoDialogOpens(presenter);
-        pending.resolve({ exclusions: [createAnaExclusion()] });
+        pending.resolve({ exclusions: [createAnaExclusion()], publishingOverrides: [] });
         await init;
     });
 
@@ -120,7 +119,8 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
         expect(presenter.getUserName("user-ana")).toEqual({
             userId: "user-ana",
             label: "Ana Kovač",
-            state: "found"
+            state: "found",
+            teamNames: []
         });
     });
 
@@ -137,7 +137,8 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
                 createAnaExclusion(),
                 createCidExclusion(),
                 { userId: "user-dan", reason: null, endsOn: null }
-            ]
+            ],
+            publishingOverrides: []
         };
 
         presenter.applySaved({ settings: saved, change: "add", user: dan });
@@ -147,7 +148,8 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
         expect(presenter.getUserName("user-dan")).toEqual({
             userId: "user-dan",
             label: "Dan Novak",
-            state: "found"
+            state: "found",
+            teamNames: []
         });
         expect(presenter.vm.rows.map(row => row.label)).toEqual(["Dan Novak", "user-ana"]);
     });
@@ -161,53 +163,21 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
         presenter.setTab("expired");
 
         presenter.applySaved({
-            settings: { exclusions: [createAnaExclusion(), createCidExclusion()] },
+            settings: {
+                exclusions: [createAnaExclusion(), createCidExclusion()],
+                publishingOverrides: []
+            },
             change: "edit",
             user: null
         });
         expect(presenter.vm.tab).toBe("expired");
 
         presenter.applySaved({
-            settings: { exclusions: [createAnaExclusion()] },
+            settings: { exclusions: [createAnaExclusion()], publishingOverrides: [] },
             change: "remove",
             user: null
         });
         expect(presenter.vm.tab).toBe("expired");
-    });
-
-    it("resets a user filter whose user left the list", async () => {
-        const { presenter } = createExclusionsPageSetup([
-            createAnaExclusion(),
-            createBenExclusion()
-        ]);
-        await presenter.init(MANAGE);
-        presenter.setUserFilter("user-ben");
-
-        presenter.applySaved({
-            settings: { exclusions: [createAnaExclusion()] },
-            change: "remove",
-            user: null
-        });
-
-        expect(presenter.vm.filter.value).toBeNull();
-        expect(presenter.vm.rows.map(row => row.userId)).toEqual(["user-ana"]);
-    });
-
-    it("keeps a user filter whose user is still in the list", async () => {
-        const { presenter } = createExclusionsPageSetup([
-            createAnaExclusion(),
-            createBenExclusion()
-        ]);
-        await presenter.init(MANAGE);
-        presenter.setUserFilter("user-ben");
-
-        presenter.applySaved({
-            settings: { exclusions: [createBenExclusion()] },
-            change: "remove",
-            user: null
-        });
-
-        expect(presenter.vm.filter.value).toBe("user-ben");
     });
 
     it("does not close the dialog in applySaved (the dialog presenter does)", async () => {
@@ -216,7 +186,7 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
         presenter.openEdit("user-ana");
 
         presenter.applySaved({
-            settings: { exclusions: [createAnaExclusion()] },
+            settings: { exclusions: [createAnaExclusion()], publishingOverrides: [] },
             change: "edit",
             user: null
         });

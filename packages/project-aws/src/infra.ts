@@ -31,8 +31,8 @@ import {
 } from "./pulumi/extensions/index.js";
 
 import { OpenSearch } from "./extensions/OpenSearch.js";
-import { Postgres } from "./extensions/Postgres.js";
-import { RdsProxy } from "./extensions/RdsProxy.js";
+import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CoreStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
@@ -73,9 +73,14 @@ export const Infra = {
     // Kept top-level for backward compatibility (prefer Infra.Crypto.Encryption going forward).
     Encryption,
     Vpc,
-    Postgres,
-    // Alias of Infra.Core.RdsProxy (prefer Infra.Core.RdsProxy going forward).
-    RdsProxy,
+    AuroraPostgres,
+    /*
+     * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
+     * any other database component (or none: DynamoDB) is the default storage, root's.
+     */
+    TenantStorage: {
+        AuroraPostgres: TenantStorageAuroraPostgres
+    },
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
     OpenSearch,
@@ -133,7 +138,6 @@ export const Infra = {
         StackOutputValue: CoreStackOutputValue,
         DynamoDb,
         OpenSearch,
-        RdsProxy,
         S3Bucket
     }
 };

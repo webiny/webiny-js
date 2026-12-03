@@ -24,7 +24,8 @@ const tableNamePrefix = process.env.SQL_TABLE_PREFIX || process.env.WEBINY_SQL_T
 setStorageOps("cms", () => {
     const plugins = [
         registerSQLCore({
-            knex
+            knex,
+            dialect: "postgres"
         }),
         createRegisterExtensionPlugin(context => {
             // What the Postgres SQL storage registers for the modules on it: the table prefix.

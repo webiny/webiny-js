@@ -4,9 +4,8 @@ import type { HostingType } from "@webiny/project/extensions/hosting/index.js";
 type HostingVersions = Record<HostingType, React.ComponentType<any>>;
 
 /*
- * The props of every hosting type's version, as a union: `Infra.Postgres` takes the standalone
- * connection props (`host`, `password`, …) in a standalone project and the AWS capacity props in
- * an AWS one, and each set type-checks on its own.
+ * The props of every hosting type's version, as a union, so each hosting type's set of props
+ * type-checks on its own.
  */
 type HostingSwitchProps<TVersions extends HostingVersions> =
     TVersions[HostingType] extends infer TVersion
@@ -17,9 +16,10 @@ type HostingSwitchProps<TVersions extends HostingVersions> =
 
 /**
  * A namespace member for an extension that has a different version per hosting type, such as
- * `Infra.Crypto.Encryption`: the AWS version passes the secrets as build params, the standalone
- * version as env vars. Renders the version for `WEBINY_HOSTING_TYPE`, or the `fallback` hosting
- * type's version when the variable isn't set.
+ * `Infra.Crypto.Encryption`: the AWS version passes the secrets as build params, while the
+ * standalone version takes no secrets at all (the API reads them from env vars). Renders the
+ * version for `WEBINY_HOSTING_TYPE`, or the `fallback` hosting type's version when the variable
+ * isn't set.
  */
 export const createHostingSwitch = <TVersions extends HostingVersions>(
     versions: TVersions,

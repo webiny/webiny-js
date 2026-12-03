@@ -17,8 +17,8 @@ export interface ICoreOutput {
     fileManagerBucketId: string;
     fileManagerBucketArn: string;
     /*
-     * The core's DynamoDB tables. Absent with `<Infra.Postgres />`: the core creates none. The types
-     * stay non-optional so existing `CorePulumi` / `ApiPulumi` code keeps compiling.
+     * The core's DynamoDB tables. Absent with `<Infra.AuroraPostgres />`: the core creates none.
+     * The types stay non-optional so existing `CorePulumi` / `ApiPulumi` code keeps compiling.
      */
     primaryDynamodbTableArn: string;
     primaryDynamodbTableName: string;
@@ -40,8 +40,8 @@ export interface ICoreOutput {
     opensearchDynamodbTableArn: string | undefined;
     opensearchDynamodbTableName: string | undefined;
     /*
-     * Set with `<Infra.Postgres />`. The password is in the `pgSecretArn` secret, never here.
-     * `pgProxyHost` is set with `<Infra.RdsProxy enabled />` too.
+     * Set with `<Infra.AuroraPostgres />`. The password is in the `pgSecretArn` secret, never here.
+     * `pgProxyHost` is set with `<Infra.AuroraPostgres rdsProxy />` only.
      */
     pgWriterHost: string | undefined;
     pgReaderHost: string | undefined;
@@ -51,11 +51,16 @@ export interface ICoreOutput {
     pgUser: string | undefined;
     pgSecretArn: string | undefined;
     /*
-     * Set with `<Infra.Postgres />`: the core's service manifests (`core`, and any a `CorePulumi`
-     * extension adds). The core deploys before the api's schema-setup function exists, so the api
-     * deploy stores them in the database.
+     * Set with `<Infra.AuroraPostgres />`: the core's service manifests (`core`, and any a
+     * `CorePulumi` extension adds). The core deploys before the api's schema-setup function exists,
+     * so the api deploy stores them in the database.
      */
     serviceManifests: ServiceManifest[] | undefined;
+    /*
+     * Every `<Infra.TenantStorage.AuroraPostgres>`, with its cluster's connection outputs. An empty
+     * list without declarations; absent on a core deployed before tenant storages existed.
+     */
+    storages: TenantStorageOutput[] | undefined;
 }
 
 const POSTGRES_OUTPUTS = [
@@ -69,6 +74,17 @@ const POSTGRES_OUTPUTS = [
 ] as const;
 
 export type PostgresOutputs = Pick<ICoreOutput, (typeof POSTGRES_OUTPUTS)[number]>;
+
+/**
+ * One storage in the core stack's `storages` output (`AddTenantStorages`): what the deploy guard
+ * compares (`EnsureStoragesNotRemoved`) and what the api app connects with. No password: the API reads
+ * it from the storage's secret.
+ */
+export interface TenantStorageOutput extends PostgresOutputs {
+    id: string;
+    label: string;
+    retired: boolean;
+}
 
 /* The Postgres connection outputs of the core stack, for the API app. No password among them. */
 export const pickPostgresOutputs = (output: Record<string, unknown>): PostgresOutputs => {
@@ -115,7 +131,9 @@ export const CoreOutput = createAppModule({
                 opensearchDynamodbTableName: output["opensearchDynamodbTableName"],
                 // These outputs are optional, since Postgres is not always enabled.
                 ...pickPostgresOutputs(output),
-                serviceManifests: output["serviceManifests"]
+                serviceManifests: output["serviceManifests"],
+                // Every `<Infra.TenantStorage.AuroraPostgres>`; none on an older core.
+                storages: output["storages"] ?? []
             } as ICoreOutput;
         });
     }

@@ -3,6 +3,7 @@ import { reaction } from "mobx";
 import { runInAction } from "mobx";
 import { getIntrospectionQuery } from "graphql";
 import { prettifyGraphQL } from "./prettifyGraphQL.js";
+import { getOperationNames } from "./graphqlOperations.js";
 import { PlaygroundClient } from "../../features/playgroundClient/abstractions/PlaygroundClient.js";
 import { PlaygroundRepository } from "../../features/repository/abstractions.js";
 import { PlaygroundTabRegistry } from "../../features/tabRegistry/abstractions.js";
@@ -75,7 +76,8 @@ class PlaygroundPresenterImpl implements PlaygroundPresenter.Interface {
             activeTab: activeTab,
             endpoints: this.endpoints,
             schema: this.getActiveSchema(),
-            schemaStatus: this.getSchemaStatus()
+            schemaStatus: this.getSchemaStatus(),
+            operationNames: activeTab ? getOperationNames(activeTab.query) : []
         };
     }
 
@@ -251,7 +253,7 @@ class PlaygroundPresenterImpl implements PlaygroundPresenter.Interface {
         }, 1000);
     }
 
-    public executeQuery(): void {
+    public executeQuery(operationName?: string): void {
         const tab = this.getActiveTab();
         if (!tab) {
             return;
@@ -273,6 +275,9 @@ class PlaygroundPresenterImpl implements PlaygroundPresenter.Interface {
             variables: this.parseJson<Record<string, any>>(tab.variables),
             headers: this.parseJson<Record<string, string>>(tab.headers)
         };
+        if (operationName) {
+            request.operationName = operationName;
+        }
 
         const capturedQuery = tab.query;
         const capturedVariables = tab.variables;

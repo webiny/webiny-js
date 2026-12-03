@@ -29,6 +29,12 @@ export interface CreatePgConnectionOptions {
      * milliseconds; 0 turns retries off. Default: `WEBINY_PG_RETRY_MS`, else 15,000.
      */
     retryMs?: number;
+    /**
+     * Where the `WEBINY_PG_*` settings are read from. Default: `process.env`, the default storage's.
+     * An extra storage passes its own settings, under the same names, or `{}` to take only the
+     * explicit options: the default storage's settings must never fill in for it.
+     */
+    env?: Record<string, string | undefined>;
 }
 
 /**
@@ -37,10 +43,10 @@ export interface CreatePgConnectionOptions {
  * env vars `<Infra.Postgres>` sets, with explicit options taking precedence. A connection string
  * (`WEBINY_PG_CONNECTION_STRING` or `options.connection.connectionString`) is enough on its own:
  * node-postgres reads host, port, user, password and database from it. On AWS Lambda, use
- * `createLambdaPgConnection` (`@webiny/api-event-handler-aws-pg`) instead.
+ * `createLambdaPgConnection` (`@webiny/api-composition-aws-pg`) instead.
  */
 export function createPgConnection(options: CreatePgConnectionOptions = {}): Knex {
-    const env = readPgConnectionEnv();
+    const env = readPgConnectionEnv(options.env);
     const explicitConnection = options.connection || {};
     // The connection parts the caller set: the options, then `options.connection`.
     const explicit = {

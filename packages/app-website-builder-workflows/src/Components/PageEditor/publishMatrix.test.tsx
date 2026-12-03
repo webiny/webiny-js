@@ -1,5 +1,6 @@
 import React from "react";
 import { act } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -13,6 +14,10 @@ import { Container } from "@webiny/di";
 import { InternalPageEditorConfig } from "@webiny/app-website-builder/presentation/pages/PageEditor/PageEditorConfig.js";
 import { PageEditorConfig } from "@webiny/app-website-builder/presentation/pages/PageEditor/PageEditorConfig.js";
 import type { WbStatus } from "@webiny/app-website-builder/constants.js";
+import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
+import { FORCE_PUBLISH_DIALOG } from "@webiny/app-workflows/review/publishingOverrides/constants.js";
+import { FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
 import { WbPageReview } from "~/features/editorReview/abstractions.js";
 import { WbEditorHarness } from "~/testing/WbEditorHarness.js";
 import { createFakeSession } from "~/testing/createFakeSession.js";
@@ -21,6 +26,29 @@ import type { FakeReviewKind } from "~/testing/createFakeVm.js";
 import { PageBasePublishDecorator } from "./PageBasePublishDecorator.js";
 import { PageEditorLayout } from "./PageEditorLayout.js";
 import { PageReviewPublishAction } from "./PageReviewPublishAction.js";
+
+const force = vi.hoisted(() => {
+    return {
+        publishPage: vi.fn(async (_params: { id: string }) => undefined),
+        goToRoute: vi.fn(),
+        showSuccessToast: vi.fn(),
+        order: [] as string[]
+    };
+});
+
+vi.mock("@webiny/app-website-builder/features/pages/index.js", () => {
+    return { usePublishPage: () => ({ publishPage: force.publishPage }) };
+});
+
+vi.mock("@webiny/app-admin", async importOriginal => {
+    const original = await importOriginal<Record<string, unknown>>();
+    return { ...original, useRouter: () => ({ goToRoute: force.goToRoute }) };
+});
+
+vi.mock("@webiny/admin-ui", async importOriginal => {
+    const original = await importOriginal<Record<string, unknown>>();
+    return { ...original, useToast: () => ({ showSuccessToast: force.showSuccessToast }) };
+});
 
 vi.mock("@webiny/icons/publish.svg", () => {
     return { ReactComponent: () => null };
@@ -131,10 +159,36 @@ const MATRIX: PublishCase[] = [
     { kind: "rejected", page: "unpublished", base: false, enabled: false, disabled: true }
 ];
 
-const mountPublish = (pageStatus: WbStatus, kind: FakeReviewKind) => {
-    const handle = createFakeSession(kind, pageStatus === "unpublished");
+type ConfirmAnswer = "accept" | "cancel";
+
+interface ConfirmCall {
+    name: string;
+    params: Record<string, unknown>;
+}
+
+const mountPublish = (
+    pageStatus: WbStatus,
+    kind: FakeReviewKind,
+    canForcePublish: boolean = false,
+    answer: ConfirmAnswer = "accept"
+) => {
+    const handle = createFakeSession(kind, pageStatus === "unpublished", canForcePublish);
     const container = new Container();
     container.registerInstance(WbPageReview, handle.session);
+    const confirmCalls: ConfirmCall[] = [];
+    container.registerInstance(Confirmation, {
+        confirm: async (
+            name: string,
+            params?: Record<string, unknown>,
+            execute?: () => Promise<unknown>
+        ) => {
+            confirmCalls.push({ name, params: params ?? {} });
+            if (answer === "cancel" || !execute) {
+                return false;
+            }
+            return execute();
+        }
+    } as Confirmation.Interface);
     const editor = createPageEditor(pageStatus);
 
     render(
@@ -157,7 +211,7 @@ const mountPublish = (pageStatus: WbStatus, kind: FakeReviewKind) => {
         </WbEditorHarness>
     );
 
-    return { ...handle, editor };
+    return { ...handle, editor, confirmCalls };
 };
 
 const getDisabledButtons = (): HTMLElement[] => {
@@ -169,6 +223,9 @@ describe("Publish by review status and page status", () => {
         cleanup();
         permission.allowed = true;
         permission.requests = [];
+        force.publishPage.mockClear();
+        force.goToRoute.mockClear();
+        force.showSuccessToast.mockClear();
     });
 
     it.each(MATRIX)(
@@ -242,5 +299,75 @@ describe("Publish by review status and page status", () => {
         expect(permission.requests).toContainEqual({ entity: "page", action: "publish" });
         expect(screen.queryAllByTestId("enabled-publish")).toHaveLength(0);
         expect(getDisabledButtons()).toHaveLength(0);
+    });
+
+    describe("force publish", () => {
+        const clickPublish = async () => {
+            const button = await screen.findByRole("button", { name: /^Publish$/ });
+            await act(async () => {
+                fireEvent.click(button);
+            });
+        };
+
+        it.each([
+            ["inProgress", FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT],
+            ["none", FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT]
+        ] as [FakeReviewKind, string][])(
+            "a listed user's Publish confirms first (%s)",
+            async (kind, text) => {
+                const { confirmCalls } = mountPublish("draft", kind, true);
+                await screen.findByTestId("sentinel");
+
+                expect(screen.queryAllByTestId("enabled-publish")).toHaveLength(0);
+                expect(force.publishPage).not.toHaveBeenCalled();
+
+                await clickPublish();
+
+                expect(confirmCalls).toEqual([{ name: FORCE_PUBLISH_DIALOG, params: { text } }]);
+                expect(force.publishPage).toHaveBeenCalledWith({ id: "page-1#0001" });
+            }
+        );
+
+        it("after the forced publish shows the toast and goes to the page list", async () => {
+            mountPublish("draft", "inProgress", true);
+            await screen.findByTestId("sentinel");
+
+            await clickPublish();
+
+            expect(force.showSuccessToast).toHaveBeenCalledWith({
+                title: "Page was published successfully!"
+            });
+            expect(force.goToRoute).toHaveBeenCalledWith(expect.anything(), {
+                folderId: "root"
+            });
+        });
+
+        it("on cancel does not publish, toast or navigate", async () => {
+            const { confirmCalls } = mountPublish("draft", "inProgress", true, "cancel");
+            await screen.findByTestId("sentinel");
+
+            await clickPublish();
+
+            expect(confirmCalls).toHaveLength(1);
+            expect(force.publishPage).not.toHaveBeenCalled();
+            expect(force.showSuccessToast).not.toHaveBeenCalled();
+            expect(force.goToRoute).not.toHaveBeenCalled();
+        });
+
+        it.each(["approved", "overridden", "noWorkflow"] as FakeReviewKind[])(
+            "no confirmation for %s: the usual Publish renders",
+            async kind => {
+                const { confirmCalls } = mountPublish("draft", kind, true);
+                await screen.findByTestId("sentinel");
+
+                await waitFor(() => {
+                    const shown =
+                        screen.queryAllByTestId("enabled-publish").length +
+                        screen.queryAllByTestId("base-publish").length;
+                    expect(shown).toBe(1);
+                });
+                expect(confirmCalls).toHaveLength(0);
+            }
+        );
     });
 });

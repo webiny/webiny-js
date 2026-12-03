@@ -50,6 +50,7 @@ export const FeatureFlags = defineExtension({
                             .optional(),
                         lexicalGeneration: z.boolean().optional(),
                         adminAssistant: z.boolean().optional(),
+                        remoteComponents: z.boolean().optional(),
                         cms: z
                             .object({
                                 entryGeneration: z.boolean().optional(),
@@ -70,7 +71,8 @@ export const FeatureFlags = defineExtension({
                     })
                 ])
                 .optional(),
-            webhooks: z.boolean().optional()
+            webhooks: z.boolean().optional(),
+            perTenantStorage: z.boolean().optional()
         })
     }),
     render: ({ features = {} }) => {

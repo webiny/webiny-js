@@ -54,7 +54,9 @@ class CreateModelUseCaseImpl implements UseCaseAbstraction.Interface {
         const validationResult = await createModelCreateValidation().safeParseAsync(input);
         if (!validationResult.success) {
             const zodError = createZodError(validationResult.error);
-            return Result.fail(new ModelValidationError(zodError.message));
+            return Result.fail(
+                new ModelValidationError({ message: zodError.message, data: zodError.data })
+            );
         }
 
         // Extract defaultFields flag and remove it from data
@@ -115,9 +117,13 @@ class CreateModelUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         // Publish after event
-        await this.eventPublisher.publish(new ModelAfterCreateEvent({ model }));
+        await this.eventPublisher.publish(
+            new ModelAfterCreateEvent({
+                model: result.value
+            })
+        );
 
-        return Result.ok(model);
+        return Result.ok(result.value);
     }
 }
 

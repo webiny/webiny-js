@@ -4,7 +4,7 @@ import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import { removeExclusion } from "~/settings/model/list/removeExclusion.js";
 import type { ExclusionsSource } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
-import { getExclusionSaveError } from "~/settings/presentation/getExclusionSaveError.js";
+import { getSettingsSaveError } from "~/settings/presentation/userNames/getSettingsSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { RemoveExclusionDialogPresenter as Abstraction } from "./abstractions.js";
 import type { RemoveExclusionDialogInitParams } from "./abstractions.js";
@@ -127,7 +127,7 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
     private applyFailure(error: unknown): void {
         // The dialog stays open and the row stays in the list (QBZ-74).
         this.removing = false;
-        this.alert = getExclusionSaveError(error);
+        this.alert = getSettingsSaveError(error);
     }
 
     private endRemoving(): void {

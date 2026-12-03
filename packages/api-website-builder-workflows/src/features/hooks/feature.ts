@@ -10,6 +10,9 @@ import { BlockPageUpdateWhileInReview } from "./BlockPageUpdateWhileInReview.js"
 import { BlockPageFolderChangeWhileInReview } from "./BlockPageFolderChangeWhileInReview.js";
 import { NullReviewStateOnPageRevisionCreate } from "./NullReviewStateOnPageRevisionCreate.js";
 import { NullReviewStateOnGraduatedVariantDecorator } from "./NullReviewStateOnGraduatedVariantDecorator.js";
+import { OpenForcePublishScopeOnPagePublishDecorator } from "./OpenForcePublishScopeOnPagePublishDecorator.js";
+import { OverrideReviewOnForcedPagePublish } from "./OverrideReviewOnForcedPagePublish.js";
+import { RequireApprovedReviewOnPageSchedulePublishDecorator } from "~/features/scheduler/RequireApprovedReviewOnPageSchedulePublishDecorator.js";
 
 /**
  * `wb.page` adapter rules on the Website Builder page events (R52). The page model publishes no
@@ -20,6 +23,10 @@ export const WbHooksFeature = createFeature({
     name: "WebsiteBuilderWorkflows/Hooks",
     register(container) {
         container.register(RequireApprovedReviewOnPagePublish);
+        // Force publish: the marker scope spans the page publish, and after it the review of a
+        // force published page is marked overridden. The schedule decorator gets no override.
+        container.registerDecorator(OpenForcePublishScopeOnPagePublishDecorator);
+        container.register(OverrideReviewOnForcedPagePublish);
         container.register(BlockPageMoveWhileInReview);
         // The save block (R54), its folder-change twin (D84) and the new-revision reset (D59).
         container.register(BlockPageUpdateWhileInReview);
@@ -34,5 +41,8 @@ export const WbHooksFeature = createFeature({
         // The page revision delete (R235): the same block and cleanup for one revision.
         container.register(BlockPageRevisionDeleteWhileInReview);
         container.register(DeleteReviewsOnPageRevisionDelete);
+        // Scheduling a page publish needs what publishing needs (the rule is registered by the
+        // CMS workflows); without the scheduler nothing is decorated.
+        container.registerDecorator(RequireApprovedReviewOnPageSchedulePublishDecorator);
     }
 });

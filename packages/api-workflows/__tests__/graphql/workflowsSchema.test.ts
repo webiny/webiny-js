@@ -54,6 +54,11 @@ const SETTINGS_FIELDS = /* GraphQL */ `
             reason
             endsOn
         }
+        publishingOverrides {
+            userId
+            app
+            targets
+        }
     }
     ${ERROR_FIELDS}
 `;
@@ -137,6 +142,7 @@ const LIST_AUTOMATION_DEFINITIONS = /* GraphQL */ `
                     name
                     models
                     settingsSchema
+                    keySetting
                 }
                 ${ERROR_FIELDS}
             }
@@ -192,8 +198,15 @@ interface ExclusionRow {
     endsOn: string | null;
 }
 
+interface PublishingOverrideRow {
+    userId: string;
+    app: string;
+    targets: string[];
+}
+
 interface SettingsRow {
     exclusions: ExclusionRow[];
+    publishingOverrides: PublishingOverrideRow[];
 }
 
 interface SettingsEnvelope {
@@ -224,6 +237,7 @@ interface AutomationDefinitionRow {
     name: string;
     models: string[];
     settingsSchema: JsonSchemaRow | null;
+    keySetting: string | null;
 }
 
 interface AutomationDefinitionsEnvelope {
@@ -411,7 +425,7 @@ describe("workflows GraphQL root", () => {
 
         const [initial] = await api.getSettings();
         expect(initial.data.workflows.getSettings).toEqual({
-            data: { exclusions: [] },
+            data: { exclusions: [], publishingOverrides: [] },
             error: null
         });
 
@@ -428,14 +442,16 @@ describe("workflows GraphQL root", () => {
                 exclusions: [
                     { userId: "user-a", reason: "On leave", endsOn: FUTURE },
                     { userId: "user-b", reason: null, endsOn: PAST }
-                ]
+                ],
+                publishingOverrides: []
             },
             error: null
         });
 
         const [active] = await api.getSettings();
         expect(active.data.workflows.getSettings.data).toEqual({
-            exclusions: [{ userId: "user-a", reason: "On leave", endsOn: FUTURE }]
+            exclusions: [{ userId: "user-a", reason: "On leave", endsOn: FUTURE }],
+            publishingOverrides: []
         });
 
         const [all] = await api.getSettings({ includeExpired: true });
@@ -443,6 +459,37 @@ describe("workflows GraphQL root", () => {
             "user-a",
             "user-b"
         ]);
+    });
+
+    it("saves one list and keeps the other, expired exclusions included", async () => {
+        const api = await createApi({ permissions: EDITOR });
+        const publishingOverrides = [{ userId: "user-a", app: "cms", targets: ["article"] }];
+        await api.updateSettings({
+            data: {
+                exclusions: [
+                    { userId: "user-a", endsOn: FUTURE },
+                    { userId: "user-b", endsOn: PAST }
+                ]
+            }
+        });
+
+        const [afterOverrides] = await api.updateSettings({ data: { publishingOverrides } });
+        expect(afterOverrides.data.workflows.updateSettings.error).toBeNull();
+        const [all] = await api.getSettings({ includeExpired: true });
+        expect(all.data.workflows.getSettings.data?.exclusions.map(row => row.userId)).toEqual([
+            "user-a",
+            "user-b"
+        ]);
+        expect(all.data.workflows.getSettings.data?.publishingOverrides).toEqual(
+            publishingOverrides
+        );
+
+        await api.updateSettings({ data: { exclusions: [] } });
+        const [rest] = await api.getSettings({ includeExpired: true });
+        expect(rest.data.workflows.getSettings.data).toEqual({
+            exclusions: [],
+            publishingOverrides
+        });
     });
 
     it("refuses the settings to a user without editor, with code and data", async () => {
@@ -462,7 +509,10 @@ describe("workflows GraphQL root", () => {
 
         const editor = await createApi({ permissions: EDITOR });
         const [stored] = await editor.getSettings({ includeExpired: true });
-        expect(stored.data.workflows.getSettings.data).toEqual({ exclusions: [] });
+        expect(stored.data.workflows.getSettings.data).toEqual({
+            exclusions: [],
+            publishingOverrides: []
+        });
     });
 
     it("returns the settings validation error with code and data", async () => {
@@ -601,7 +651,8 @@ describe("workflows GraphQL root", () => {
         expect(data?.[0]).toMatchObject({
             id: TEST_AUTOMATION_ID,
             name: "Test automation",
-            models: ["cms.*"]
+            models: ["cms.*"],
+            keySetting: null
         });
         expect(data?.[0].settingsSchema).toMatchObject({ type: "object" });
         expect(Object.keys(data?.[0].settingsSchema?.properties ?? {})).toEqual([
@@ -918,6 +969,7 @@ describe("workflows GraphQL root", () => {
         expect(memberNames(types, "Mutation")).toContain("workflows");
         expect(memberNames(types, "WorkflowsQuery")).toEqual([
             "getSettings",
+            "listMyPublishingOverrides",
             "listStepTypes",
             "listAutomationDefinitions",
             "listAiTools",
@@ -929,7 +981,8 @@ describe("workflows GraphQL root", () => {
             "id",
             "name",
             "models",
-            "settingsSchema"
+            "settingsSchema",
+            "keySetting"
         ]);
         expect(memberNames(types, "WorkflowsAutomationDefinitionListResponse")).toEqual([
             "data",
@@ -954,7 +1007,12 @@ describe("workflows GraphQL root", () => {
             "error"
         ]);
         expect(memberNames(types, "WorkflowsUser")).toEqual(["id", "displayName"]);
-        expect(memberNames(types, "WorkflowsListedUser")).toEqual(["id", "displayName", "teamIds"]);
+        expect(memberNames(types, "WorkflowsListedUser")).toEqual([
+            "id",
+            "displayName",
+            "teamIds",
+            "teams"
+        ]);
         expect(memberNames(types, "WorkflowsTeam")).toEqual(["id", "name"]);
         expect(memberNames(types, "WorkflowsUserListResult")).toEqual(["users", "missingIds"]);
         expect(memberNames(types, "WorkflowsUserListResponse")).toEqual(["data", "error"]);
@@ -1036,7 +1094,7 @@ describe("workflows GraphQL root", () => {
             "notifications",
             "config"
         ];
-        expect(memberNames(types, "WorkflowsStep")).toEqual(stepFields);
+        expect(memberNames(types, "WorkflowsStep")).toEqual([...stepFields, "candidateTeams"]);
         expect(memberNames(types, "WorkflowsStepInput")).toEqual(stepFields);
         expect(memberNames(types, "WorkflowsReview")).toEqual([
             "id",
@@ -1057,6 +1115,8 @@ describe("workflows GraphQL root", () => {
             "steps",
             "createdBy",
             "cancelledBy",
+            "overriddenBy",
+            "overriddenOn",
             "createdOn",
             "savedOn",
             "lastChangedOn"
@@ -1133,16 +1193,27 @@ describe("workflows GraphQL root", () => {
             "stepCount",
             "stepName"
         ]);
-        expect(memberNames(types, "WorkflowsReviewListKind")).toEqual([
+        expect(types.some(item => item.name === "WorkflowsReviewListKind")).toBe(false);
+        expect(memberNames(types, "WorkflowsReviewListScope")).toEqual([
             "assignedToMe",
             "pool",
             "teamInReview",
             "myRequests",
-            "failedSteps"
+            "all"
+        ]);
+        expect(memberNames(types, "WorkflowsReviewListState")).toEqual([
+            "all",
+            "inReview",
+            "failed",
+            "approved",
+            "rejected",
+            "overridden"
         ]);
         expect(memberNames(types, "WorkflowsReviewListSort")).toEqual([
             "lastChangedOn_ASC",
-            "lastChangedOn_DESC"
+            "lastChangedOn_DESC",
+            "title_ASC",
+            "title_DESC"
         ]);
         // The review list filter is each app's own; the CMS one has a model id (R94).
         expect(types.some(item => item.name === "WorkflowsReviewListWhere")).toBe(false);
@@ -1152,7 +1223,8 @@ describe("workflows GraphQL root", () => {
             "inProgress",
             "approved",
             "rejected",
-            "cancelled"
+            "cancelled",
+            "overridden"
         ]);
         expect(memberNames(types, "WorkflowsStepState")).toEqual([
             "pending",
@@ -1160,7 +1232,8 @@ describe("workflows GraphQL root", () => {
             "inReview",
             "approved",
             "rejected",
-            "failed"
+            "failed",
+            "overridden"
         ]);
     });
 });

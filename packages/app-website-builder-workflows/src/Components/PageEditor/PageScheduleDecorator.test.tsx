@@ -14,19 +14,24 @@ import { WbEditorHarness } from "~/testing/WbEditorHarness.js";
 import { createFakeSession } from "~/testing/createFakeSession.js";
 import { createPageEditor } from "~/testing/createPageEditor.js";
 import type { FakeReviewKind } from "~/testing/createFakeVm.js";
+import type { WbStatus } from "@webiny/app-website-builder/constants.js";
 import { PageScheduleDecorator } from "./PageScheduleDecorator.js";
 
 const { Ui } = PageEditorConfig;
 
-const mountSchedule = (kind: FakeReviewKind) => {
-    const handle = createFakeSession(kind);
+const mountSchedule = (
+    kind: FakeReviewKind,
+    pageStatus: WbStatus = "draft",
+    canForcePublish: boolean = false
+) => {
+    const handle = createFakeSession(kind, false, canForcePublish);
     const container = new Container();
     container.registerInstance(WbPageReview, handle.session);
 
     render(
         <WbEditorHarness
             container={container}
-            editor={createPageEditor("draft")}
+            editor={createPageEditor(pageStatus)}
             groups={["dropdownActions"]}
         >
             <PageScheduleDecorator />
@@ -70,5 +75,32 @@ describe("PageScheduleDecorator", () => {
         await screen.findByTestId("other-action");
 
         expect(screen.queryAllByTestId("schedule")).toHaveLength(shown ? 1 : 0);
+    });
+
+    it.each(["none", "inProgress", "rejected", "loading"] as FakeReviewKind[])(
+        "%s review: keeps Schedule (unpublish) of a published page",
+        async kind => {
+            mountSchedule(kind, "published");
+            await screen.findByTestId("other-action");
+
+            expect(screen.queryAllByTestId("schedule")).toHaveLength(1);
+        }
+    );
+
+    it.each(["none", "inProgress", "rejected"] as FakeReviewKind[])(
+        "%s review: hides Schedule for a force-publishable page (allowsPublishing true, allowsScheduling false)",
+        async kind => {
+            mountSchedule(kind, "draft", true);
+            await screen.findByTestId("other-action");
+
+            expect(screen.queryAllByTestId("schedule")).toHaveLength(0);
+        }
+    );
+
+    it("approved review: keeps Schedule for a listed user", async () => {
+        mountSchedule("approved", "draft", true);
+        await screen.findByTestId("other-action");
+
+        expect(screen.queryAllByTestId("schedule")).toHaveLength(1);
     });
 });

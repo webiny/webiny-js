@@ -97,6 +97,12 @@ export interface ReviewCancelParams {
     reason?: string | null;
 }
 
+export interface ReviewOverrideParams {
+    /** Who force published the target; recorded as `overriddenBy` and on the fact. */
+    actor: Actor;
+    now: string;
+}
+
 export interface ReviewReassignToCheckParams extends ReviewStepParams {
     /** The chosen user; the current owner is refused (R126). */
     userId: string;
@@ -285,6 +291,8 @@ export class Review {
             steps,
             createdBy: { ...params.requester },
             cancelledBy: null,
+            overriddenBy: null,
+            overriddenOn: null,
             createdOn: params.now,
             savedOn: params.now,
             lastChangedOn: params.now
@@ -615,6 +623,39 @@ export class Review {
         return Result.ok();
     }
 
+    public checkOverride(): Result<void, ReviewInvalidStateError> {
+        return Review.toCheck(this.guardOverride());
+    }
+
+    /**
+     * Marks the review force published (spec 4): the target was published while the review was in
+     * progress or rejected. Modelled like a rejection: the interrupted step (the current step)
+     * becomes `overridden` and stays current, so the review stays active and keeps its owner and
+     * candidate teams. A rejected step becomes `overridden` too; its rejection stays in the facts.
+     */
+    public override(params: ReviewOverrideParams): Result<void, ReviewInvalidStateError> {
+        const guard = this.guardOverride();
+        if (guard.isFail()) {
+            return Result.fail(guard.error);
+        }
+        const step = guard.value;
+        const fromStepState = step.state;
+
+        step.state = "overridden";
+        step.finishedOn ??= params.now;
+        this.data.state = "overridden";
+        this.data.overriddenBy = { ...params.actor };
+        this.data.overriddenOn = params.now;
+        this.facts.push({
+            type: "overridden",
+            occurredOn: params.now,
+            actor: { ...params.actor },
+            stepId: step.id,
+            fromStepState
+        });
+        return Result.ok();
+    }
+
     /**
      * Reassign is possible on an `awaiting` or human-owned `inReview` step (D33). Who may reassign
      * (`reassign`) is checked by the app wrapper with `canReassignByPermission` (D132, R41).
@@ -869,6 +910,16 @@ export class Review {
         return Result.ok(step);
     }
 
+    /** The interrupted step of a review that can still be overridden: in progress or rejected. */
+    private guardOverride(): Result<ReviewStep, ReviewInvalidStateError> {
+        const step = this.resolveCurrentStep();
+        const overridable = this.data.state === "inProgress" || this.data.state === "rejected";
+        if (!overridable || !step) {
+            return Result.fail(this.createInvalidStateError("override", step));
+        }
+        return Result.ok(step);
+    }
+
     private guardReassign(params: ReviewStepParams): Result<ReviewStep, ReviewReassignError> {
         const awaiting = this.getRequestedStepIn("reassign", "awaiting", params.stepId);
         if (awaiting.isOk()) {
@@ -1054,6 +1105,9 @@ export class Review {
         }
         if (current.state === "approved") {
             return "approved";
+        }
+        if (current.state === "overridden") {
+            return "overridden";
         }
         return "inProgress";
     }

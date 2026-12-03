@@ -1,14 +1,7 @@
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 import type { WorkflowUserSummary } from "~/editor/domain/types.js";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
-
-// A user of the list as the page names it (R321): found by `listUsers`, deleted, or not known yet.
-export interface ExclusionUserName {
-    userId: string;
-    // The display name, `Deleted user`, or the raw id while unknown.
-    label: string;
-    state: "found" | "deleted" | "unknown";
-}
 
 // What a dialog hands back after a successful save (R318).
 export interface ApplySavedParams {
@@ -27,7 +20,7 @@ export interface ApplySavedParams {
 export interface ExclusionsSource {
     getExclusions(): WorkflowExclusion[];
     getTimeZone(): string;
-    getUserName(userId: string): ExclusionUserName;
+    getUserName(userId: string): SettingsUserName;
     applySaved(params: ApplySavedParams): void;
     // Replaces the open dialog with the Remove dialog of that user (`Remove entry`, R324).
     openRemove(userId: string): void;

@@ -4,6 +4,7 @@ import type { EditorEnvelope } from "~/editor/gateway/dto.js";
 import type { WorkflowsOperationResponse } from "~/editor/gateway/dto.js";
 import { toOperationError } from "~/gateway/toOperationError.js";
 import type { WorkflowSettingsDto } from "./dto.js";
+import type { WorkflowSettingsInputDto } from "./dto.js";
 import type { GetSettingsParams } from "~/settings/domain/GetSettingsParams.js";
 import { WorkflowSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 import { SETTINGS_FIELDS } from "./settingsFields.js";
@@ -62,7 +63,7 @@ class WorkflowSettingsGatewayImpl implements GatewayAbstraction.Interface {
         return envelope.data;
     }
 
-    async updateSettings(data: WorkflowSettingsDto): Promise<WorkflowSettingsDto> {
+    async updateSettings(data: WorkflowSettingsInputDto): Promise<WorkflowSettingsDto> {
         const response = await this.client.execute<
             WorkflowsOperationResponse<"updateSettings", EditorEnvelope<WorkflowSettingsDto>>
         >({

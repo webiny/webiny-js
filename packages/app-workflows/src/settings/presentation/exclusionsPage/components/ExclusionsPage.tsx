@@ -6,14 +6,23 @@ import { useWorkflowsPermission } from "~/presentation/permissions/useWorkflowsP
 import { resolveViewerTimeZone } from "~/settings/model/time/resolveViewerTimeZone.js";
 import { ExclusionDialogHost } from "~/settings/presentation/exclusionDialog/components/ExclusionDialogHost.js";
 import { RemoveExclusionDialogHost } from "~/settings/presentation/removeDialog/components/RemoveExclusionDialogHost.js";
+import { SettingsLoadError } from "~/settings/presentation/components/SettingsLoadError.js";
+import { SettingsLoading } from "~/settings/presentation/components/SettingsLoading.js";
+import { SettingsNamesBanner } from "~/settings/presentation/components/SettingsNamesBanner.js";
+import { SettingsNoAccess } from "~/settings/presentation/components/SettingsNoAccess.js";
+import { SettingsPageHeader } from "~/settings/presentation/components/SettingsPageHeader.js";
 import { ExclusionsPagePresenterFeature } from "../feature.js";
+import {
+    EXCLUSIONS_LOAD_ERROR_TEXT,
+    EXCLUSIONS_LOAD_ERROR_TITLE,
+    EXCLUSIONS_NAMES_FAILED,
+    EXCLUSIONS_NO_ACCESS_TEXT,
+    EXCLUSIONS_NO_ACCESS_TITLE,
+    EXCLUSIONS_PAGE_SUB,
+    EXCLUSIONS_PAGE_TITLE,
+    EXCLUSIONS_TRY_AGAIN
+} from "../exclusionsCopy.js";
 import { ExclusionsEmpty } from "./ExclusionsEmpty.js";
-import { ExclusionsHeader } from "./ExclusionsHeader.js";
-import { ExclusionsLoadError } from "./ExclusionsLoadError.js";
-import { ExclusionsLoading } from "./ExclusionsLoading.js";
-import { ExclusionsNamesBanner } from "./ExclusionsNamesBanner.js";
-import { ExclusionsNoAccess } from "./ExclusionsNoAccess.js";
-import { ExclusionsRulesCard } from "./ExclusionsRulesCard.js";
 import { ExclusionsTable } from "./ExclusionsTable.js";
 import { ExclusionsToolbar } from "./ExclusionsToolbar.js";
 
@@ -39,35 +48,73 @@ export const ExclusionsPage = createReactiveComponent(function ExclusionsPage() 
 
     let body: React.ReactNode = null;
     if (vm.status === "loading") {
-        body = <ExclusionsLoading />;
+        body = <SettingsLoading testId="exclusions-loading" rowTestId="exclusions-loading-row" />;
     } else if (vm.status === "failed") {
-        body = <ExclusionsLoadError onRetry={() => presenter.reload()} />;
+        body = (
+            <SettingsLoadError
+                testId="exclusions-load-error"
+                title={EXCLUSIONS_LOAD_ERROR_TITLE}
+                text={EXCLUSIONS_LOAD_ERROR_TEXT}
+                tryAgain={EXCLUSIONS_TRY_AGAIN}
+                onRetry={() => presenter.reload()}
+            />
+        );
     } else if (vm.status === "noAccess") {
-        body = <ExclusionsNoAccess />;
+        body = (
+            <SettingsNoAccess
+                testId="exclusions-no-access"
+                title={EXCLUSIONS_NO_ACCESS_TITLE}
+                text={EXCLUSIONS_NO_ACCESS_TEXT}
+            />
+        );
     } else {
         let namesBanner: React.ReactNode = null;
         if (vm.namesFailed) {
-            namesBanner = <ExclusionsNamesBanner onRetry={() => presenter.retryNames()} />;
+            namesBanner = (
+                <div className="px-lg pb-md">
+                    <SettingsNamesBanner
+                        testId="exclusions-names-banner"
+                        text={EXCLUSIONS_NAMES_FAILED}
+                        tryAgain={EXCLUSIONS_TRY_AGAIN}
+                        onRetry={() => presenter.retryNames()}
+                    />
+                </div>
+            );
         }
 
-        let list: React.ReactNode = <ExclusionsTable rows={vm.rows} presenter={presenter} />;
+        // The table runs edge to edge under the filters band, like the Content Reviews list; the
+        // empty state keeps the page's padding.
+        let list: React.ReactNode = <ExclusionsTable presenter={presenter} />;
         if (vm.empty !== null) {
-            list = <ExclusionsEmpty empty={vm.empty} onAdd={() => presenter.openAdd()} />;
+            list = (
+                <div className="px-lg pt-md pb-lg">
+                    <ExclusionsEmpty
+                        empty={vm.empty}
+                        onClearSearch={() => presenter.setSearch("")}
+                    />
+                </div>
+            );
         }
 
         body = (
             <>
                 {namesBanner}
-                <ExclusionsRulesCard />
                 <ExclusionsToolbar
                     tab={vm.tab}
                     tabs={vm.tabs}
-                    filter={vm.filter}
+                    search={vm.search}
+                    canAdd={vm.canAdd}
                     presenter={presenter}
                 />
                 {list}
             </>
         );
+    }
+
+    // The ready body is laid out edge to edge like the Content Reviews list; the other states
+    // keep the page's side and bottom padding.
+    if (vm.status !== "ready") {
+        body = <div className="px-lg pb-lg">{body}</div>;
     }
 
     const request = vm.dialog;
@@ -92,8 +139,8 @@ export const ExclusionsPage = createReactiveComponent(function ExclusionsPage() 
     }
 
     return (
-        <div data-testid="exclusions-page" className="flex flex-col gap-md p-lg">
-            <ExclusionsHeader canAdd={vm.canAdd} onAdd={() => presenter.openAdd()} />
+        <div data-testid="exclusions-page" className="flex flex-col">
+            <SettingsPageHeader title={EXCLUSIONS_PAGE_TITLE} sub={EXCLUSIONS_PAGE_SUB} />
             {body}
             {dialog}
         </div>

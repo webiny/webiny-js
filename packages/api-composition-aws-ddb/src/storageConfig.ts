@@ -1,0 +1,77 @@
+import type {
+    AwsTenantStorages,
+    CreateWebinyApiHandlerConfig as BaseConfig
+} from "@webiny/api-composition-aws";
+import { getDocumentClient, type DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { DynamoDBClientFeature } from "@webiny/db-dynamodb";
+import { DynamoDBCoreFeature } from "@webiny/db-dynamodb";
+import { RequestStorage } from "@webiny/api-core";
+import {
+    TenantStorageBackend,
+    createDefaultTenantStorageBackend
+} from "@webiny/api-core/exports/api/tenancy.js";
+import { ApiCoreDdbFeature } from "@webiny/api-core-ddb";
+import { HeadlessCmsDdbStorageFeature } from "@webiny/api-headless-cms-ddb";
+import { HeadlessCmsDdbTablesFeature } from "@webiny/api-headless-cms-ddb";
+import { AuditLogsDdbFeature } from "@webiny/api-audit-logs-ddb";
+import { AcoDdbFeature } from "@webiny/api-aco-ddb";
+import { WebsocketsDdbFeature } from "@webiny/api-websockets-aws/ddb/index.js";
+
+export interface CreateAwsDdbApiHandlerConfig extends Pick<BaseConfig, "extensions"> {
+    /**
+     * DynamoDB document client. Defaults to the standard AWS client (`getDocumentClient()`).
+     * Injectable so integration tests can point the handler at a local (dynalite) DynamoDB.
+     */
+    documentClient?: DynamoDBDocument;
+    /**
+     * Extra storages tenants can be placed on, next to DynamoDB, which stays the default storage
+     * (root's): `createAwsPgTenantStorages()` from `@webiny/api-composition-aws-pg`, for the
+     * storages the deploy declares. Only the tenants whose `settings.storage` names one run on it.
+     */
+    tenantStorages?: AwsTenantStorages;
+}
+
+/**
+ * The storage half of the composition (core + CMS + audit-logs + ACO + websockets storage
+ * operations), shared by the buffered, streaming and web function entry points so they cannot drift.
+ *
+ * The root gets what the process shares: the client, and the CMS table and entities built on it.
+ * Every storage feature registers in each tenant scope on the default storage (`RequestStorage`), so
+ * a scope on another storage gets none of DynamoDB's.
+ */
+export function storageConfig(
+    config: CreateAwsDdbApiHandlerConfig
+): Pick<BaseConfig, "extensions" | "registerRootStorage"> {
+    return {
+        extensions: config.extensions,
+        registerRootStorage: async container => {
+            // Built here, in `root`, rather than at factory time: one bundle exports both the buffered
+            // and the streaming handler, so an eager client would be created twice per cold start.
+            // `root` runs once, lazily.
+            const documentClient = config.documentClient ?? getDocumentClient();
+
+            DynamoDBClientFeature.register(container, documentClient);
+            HeadlessCmsDdbTablesFeature.register(container);
+
+            container.registerInstance(RequestStorage, {
+                register(scope) {
+                    DynamoDBCoreFeature.register(scope, { documentClient });
+                    ApiCoreDdbFeature.register(scope, { documentClient });
+                    HeadlessCmsDdbStorageFeature.register(scope);
+                    AuditLogsDdbFeature.register(scope, {});
+                    AcoDdbFeature.register(scope);
+                    WebsocketsDdbFeature.register(scope);
+                }
+            });
+
+            // The default storage's family, for the storages a tenant can be placed on.
+            container.registerInstance(
+                TenantStorageBackend,
+                createDefaultTenantStorageBackend({ type: "dynamodb", label: "DynamoDB" })
+            );
+
+            // After the default storage: an extra storage's backend never replaces its parts.
+            await config.tenantStorages?.register(container);
+        }
+    };
+}

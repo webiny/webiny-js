@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, vi } from "vitest";
+import React from "react";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import type { PulumiAppModuleDefinition } from "@webiny/pulumi";
@@ -9,7 +10,9 @@ import {
     getPostgresLambdaEnv,
     getPostgresLambdaEnvFromCore,
     getPostgresWebFunctionEnv,
-    getSchemaSetupServiceManifests
+    getSchemaSetupServiceManifests,
+    getTenantStoragesLambdaEnv,
+    getTenantStoragesLambdaEnvFromCore
 } from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
 import { ApiGraphqlWeb } from "~/pulumi/apps/api/ApiGraphqlWeb.js";
@@ -19,9 +22,15 @@ import { ApiGraphqlStream } from "~/pulumi/apps/api/ApiGraphqlStream.js";
 import { ApiFileManager } from "~/pulumi/apps/api/ApiFileManager.js";
 import { ApiBackgroundTask } from "~/pulumi/apps/api/ApiBackgroundTask.js";
 import { createApiServiceManifests } from "~/pulumi/apps/api/apiServiceManifests.js";
-import { CoreOutput, type PostgresOutputs } from "~/pulumi/apps/common/CoreOutput.js";
+import {
+    CoreOutput,
+    type PostgresOutputs,
+    type TenantStorageOutput
+} from "~/pulumi/apps/common/CoreOutput.js";
 import { VpcConfig } from "~/pulumi/apps/common/VpcConfig.js";
 import { sealEnvVariables } from "~/pulumi/utils/lambdaEnvVariables.js";
+import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsConfig.js";
 
 /* Resolves a Pulumi output (or a plain value) outside of a deployment. */
 const resolve = <T>(value: pulumi.Input<T>): Promise<T> => {
@@ -96,7 +105,7 @@ const createFakeOutput = (name: string, config: Record<string, any>) => {
 /*
  * A stand-in for the api Pulumi app that records what it is asked to create.
  */
-const createFakeApi = (postgres: PostgresOutputs) => {
+const createFakeApi = (postgres: PostgresOutputs, storages: TenantStorageOutput[] = []) => {
     const resources: RecordedResource[] = [];
     const modules = new Map<unknown, unknown>();
 
@@ -105,7 +114,9 @@ const createFakeApi = (postgres: PostgresOutputs) => {
         eventBusName: "event-bus",
         eventBusArn: "event-bus-arn",
         fileManagerBucketId: "fm-bucket",
-        // As the core deploy puts it in its output with `<Infra.Postgres />`.
+        // Every `<Infra.TenantStorage.AuroraPostgres>`, as `AddTenantStorages` puts it in the output.
+        storages,
+        // As the core deploy puts it in its output with `<Infra.AuroraPostgres />`.
         serviceManifests: [
             { name: "core", manifest: { eventBus: { arn: "event-bus-arn", name: "event-bus" } } }
         ]
@@ -413,7 +424,144 @@ describe("the schema setup on deploy", () => {
     });
 });
 
-/* A project config with `<Infra.Postgres {...params} />`, or without it for `undefined`. */
+/* Two `<Infra.TenantStorage.AuroraPostgres>` clusters, as the core stack's `storages` output has them. */
+const STORAGES: TenantStorageOutput[] = [
+    {
+        id: "pg-eu",
+        label: "Postgres EU",
+        retired: false,
+        pgWriterHost: "storage-pg-eu.cluster-abc.eu-central-1.rds.amazonaws.com",
+        pgReaderHost: "storage-pg-eu.cluster-ro-abc.eu-central-1.rds.amazonaws.com",
+        pgProxyHost: "storage-pg-eu-proxy.proxy-abc.eu-central-1.rds.amazonaws.com",
+        pgPort: 5432,
+        pgDatabase: "webiny",
+        pgUser: "webiny",
+        pgSecretArn: "arn:aws:secretsmanager:eu-central-1:123456789012:secret:storage-pg-eu-pg-db"
+    },
+    {
+        id: "pg-old",
+        label: "Postgres old",
+        retired: true,
+        pgWriterHost: "storage-pg-old.cluster-abc.eu-central-1.rds.amazonaws.com",
+        pgReaderHost: "storage-pg-old.cluster-ro-abc.eu-central-1.rds.amazonaws.com",
+        pgProxyHost: undefined,
+        pgPort: 5432,
+        pgDatabase: "webiny",
+        pgUser: "webiny",
+        pgSecretArn: "arn:aws:secretsmanager:eu-central-1:123456789012:secret:storage-pg-old-pg-db"
+    }
+];
+
+describe("the API with <Infra.TenantStorage.AuroraPostgres>", () => {
+    beforeAll(() => {
+        sealEnvVariables();
+        process.env.AWS_REGION = process.env.AWS_REGION || "eu-central-1";
+    });
+
+    /* The api app's modules on a DynamoDB default storage, as `createApiPulumiApp` adds them. */
+    const addDynamoDbApiModules = (fake: ReturnType<typeof createFakeApi>) => {
+        const graphqlEnv = {
+            DB_TABLE: "table",
+            ...getTenantStoragesLambdaEnvFromCore(fake.core as never)
+        };
+        fake.app.addModule(ApiGraphql as never, { env: graphqlEnv });
+        fake.app.addModule(ApiGraphqlStream as never, { env: graphqlEnv });
+        fake.app.addModule(ApiFileManager as never, { env: {} });
+        fake.app.addModule(ApiBackgroundTask as never);
+        return fake.app.addModule(ApiSchemaSetup as never, {
+            tenantStorages: fake.core.apply(core => core.storages),
+            serviceManifests: [],
+            trigger: "deploy-1"
+        }) as ApiSchemaSetup;
+    };
+
+    it("gives the API each storage's connection, retired ones included, and no password", () => {
+        const value = JSON.parse(getTenantStoragesLambdaEnv(STORAGES));
+
+        expect(value).toEqual([
+            {
+                id: "pg-eu",
+                label: "Postgres EU",
+                retired: false,
+                type: "postgres",
+                connection: {
+                    // Through its RDS Proxy; the schema setup goes to the writer.
+                    WEBINY_PG_HOST: STORAGES[0].pgProxyHost,
+                    WEBINY_PG_WRITER_HOST: STORAGES[0].pgWriterHost,
+                    WEBINY_PG_PORT: "5432",
+                    WEBINY_PG_DATABASE: "webiny",
+                    WEBINY_PG_USER: "webiny",
+                    WEBINY_PG_SECRET_ARN: STORAGES[0].pgSecretArn,
+                    WEBINY_PG_SSL: "true"
+                }
+            },
+            {
+                id: "pg-old",
+                label: "Postgres old",
+                retired: true,
+                type: "postgres",
+                connection: expect.objectContaining({
+                    WEBINY_PG_HOST: STORAGES[1].pgWriterHost,
+                    WEBINY_PG_SECRET_ARN: STORAGES[1].pgSecretArn
+                })
+            }
+        ]);
+        expect(JSON.stringify(value)).not.toMatch(/PASSWORD|CONNECTION_STRING/);
+    });
+
+    it("gives every API function the storages and the RDS certificates, on a DynamoDB default", async () => {
+        const fake = createFakeApi(NO_POSTGRES, STORAGES);
+        addDynamoDbApiModules(fake);
+
+        expect(fake.functions()).toHaveLength(5);
+        for (const fn of fake.functions()) {
+            const env = (await resolve(fn.config.environment.variables)) as Record<string, string>;
+            expect(env.WEBINY_TENANT_STORAGES, fn.name).toBe(getTenantStoragesLambdaEnv(STORAGES));
+            expect(env.NODE_EXTRA_CA_CERTS, fn.name).toBe("/var/runtime/ca-cert.pem");
+            // The default storage is DynamoDB: no Postgres of its own.
+            expect(env.WEBINY_PG_HOST, fn.name).toBeUndefined();
+        }
+    });
+
+    it("lets the API role read every storage's secret, and the default cluster's", async () => {
+        const fake = createFakeApi(NO_POSTGRES, STORAGES);
+        addDynamoDbApiModules(fake);
+        const policy = fake.one(aws.iam.RolePolicy, "api-lambda-pg-secret");
+        expect(JSON.parse(await resolve(policy.config.policy as pulumi.Output<string>))).toEqual(
+            createPostgresSecretPolicy([STORAGES[0].pgSecretArn!, STORAGES[1].pgSecretArn!])
+        );
+
+        const withDefault = createFakeApi(WRITER_ONLY, STORAGES);
+        withDefault.app.addModule(ApiGraphql as never, { env: {} });
+        withDefault.app.addModule(ApiSchemaSetup as never, {
+            postgres: withDefault.core,
+            tenantStorages: withDefault.core.apply(core => core.storages),
+            serviceManifests: []
+        });
+        const both = withDefault.one(aws.iam.RolePolicy, "api-lambda-pg-secret");
+        expect(JSON.parse(await resolve(both.config.policy as pulumi.Output<string>))).toEqual(
+            createPostgresSecretPolicy([
+                WRITER_ONLY.pgSecretArn!,
+                STORAGES[0].pgSecretArn!,
+                STORAGES[1].pgSecretArn!
+            ])
+        );
+    });
+
+    it("invokes the schema setup on every deploy with no manifests: DynamoDB keeps them", async () => {
+        const fake = createFakeApi(NO_POSTGRES, STORAGES);
+        const schemaSetup = addDynamoDbApiModules(fake);
+
+        const invocation = fake.one(aws.lambda.Invocation, "schema-setup");
+        expect(invocation.config.functionName).toBe(schemaSetup.functions.schemaSetup.output.name);
+        expect(invocation.config.triggers).toEqual({ deploy: "deploy-1" });
+        expect(JSON.parse(await resolve(invocation.config.input as pulumi.Output<string>))).toEqual(
+            { WebinySqlSchemaSetup: { serviceManifests: [] } }
+        );
+    });
+});
+
+/* A project config with the Aurora cluster with these params, or without it for `undefined`. */
 const createProjectConfig = (postgresParams: Record<string, unknown> | undefined) => {
     return {
         extensionsByType: () => (postgresParams ? [{ params: postgresParams }] : [])
@@ -422,7 +570,7 @@ const createProjectConfig = (postgresParams: Record<string, unknown> | undefined
 
 /*
  * The api app's functions with the web function on, as `createApiPulumiApp` adds them for the given
- * project config: the Postgres env and the schema setup only with `<Infra.Postgres />`.
+ * project config: the Postgres env and the schema setup only with `<Infra.AuroraPostgres />`.
  */
 const addApiModulesWithWebFunction = (
     fake: ReturnType<typeof createFakeApi>,
@@ -499,23 +647,34 @@ describe("the web function's NODE_OPTIONS", () => {
 });
 
 describe("the web function's Postgres pool size", () => {
+    let restoreHostingType: () => void;
+
     beforeAll(() => {
         sealEnvVariables();
         process.env.AWS_REGION = process.env.AWS_REGION || "eu-central-1";
+        restoreHostingType = useHostingType("aws");
     });
 
-    it("is 8 by default with <Infra.Postgres />", async () => {
+    afterAll(() => {
+        restoreHostingType();
+    });
+
+    /* The project config of a `webiny.config.tsx` with `<Infra.AuroraPostgres />`. */
+    const withAuroraPostgres = async () =>
+        toProjectConfig(await renderAwsConfig(React.createElement(AuroraPostgres)));
+
+    it("is 16 by default with <Infra.AuroraPostgres />, the requests one environment serves", async () => {
         const fake = createFakeApi(WITH_PROXY);
-        addApiModulesWithWebFunction(fake, createProjectConfig({}));
+        addApiModulesWithWebFunction(fake, await withAuroraPostgres());
 
         const envs = await getFunctionEnvs(fake);
-        expect(envs["graphql-web"].WEBINY_PG_POOL_MAX).toBe("8");
+        expect(envs["graphql-web"].WEBINY_PG_POOL_MAX).toBe("16");
         // Still the database the graphql Lambda connects to.
         const { NODE_EXTRA_CA_CERTS: _, ...database } = getPostgresLambdaEnv(WITH_PROXY);
         expect(envs["graphql-web"]).toMatchObject(database);
     });
 
-    it("is the project's `poolSize` when it sets one", async () => {
+    it("is the cluster's `poolSize` when it has one", async () => {
         const fake = createFakeApi(WITH_PROXY);
         addApiModulesWithWebFunction(fake, createProjectConfig({ poolSize: 20 }));
 
@@ -525,7 +684,7 @@ describe("the web function's Postgres pool size", () => {
 
     it("leaves the plain Lambda functions at their default pool of 1", async () => {
         const fake = createFakeApi(WITH_PROXY);
-        addApiModulesWithWebFunction(fake, createProjectConfig({ poolSize: 20 }));
+        addApiModulesWithWebFunction(fake, await withAuroraPostgres());
 
         const envs = await getFunctionEnvs(fake);
         expect(Object.keys(envs).sort()).toEqual(
@@ -540,7 +699,7 @@ describe("the web function's Postgres pool size", () => {
         }
     });
 
-    it("is not set on any function without <Infra.Postgres />", async () => {
+    it("is not set on any function without <Infra.AuroraPostgres />", async () => {
         const fake = createFakeApi(NO_POSTGRES);
         addApiModulesWithWebFunction(fake, createProjectConfig(undefined));
 
@@ -581,7 +740,7 @@ describe("the RDS certificates the API functions verify the database with", () =
         }
     });
 
-    it("are not set on any function without <Infra.Postgres />", async () => {
+    it("are not set on any function without <Infra.AuroraPostgres />", async () => {
         const fake = createFakeApi(NO_POSTGRES);
         addApiModulesWithWebFunction(fake, createProjectConfig(undefined));
 

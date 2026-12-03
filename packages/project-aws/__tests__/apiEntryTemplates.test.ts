@@ -24,6 +24,12 @@ const storageExtensions = fs.readdirSync(extensionsRoot).filter(name => {
     return fs.existsSync(path.join(extensionsRoot, name, "api", "graphql", "src", "index.ts"));
 });
 
+/**
+ * With `<Infra.TenantStorage.AuroraPostgres>`, `ApplyTenantStoragesApiEntry` copies the entries of
+ * the default storage's family with the storages added: one folder per family.
+ */
+const tenantStorageFamilies = fs.readdirSync(path.join(extensionsRoot, "TenantStorages"));
+
 describe("api entry templates", () => {
     it("finds the base entries and the storage extensions", () => {
         expect(baseEntries).toEqual(["index.ts", "web.ts"]);
@@ -35,4 +41,27 @@ describe("api entry templates", () => {
         const missing = baseEntries.filter(entry => !fs.existsSync(path.join(src, entry)));
         expect(missing).toEqual([]);
     });
+
+    it("has an entry with tenant storages for every default storage family", () => {
+        expect(tenantStorageFamilies.sort()).toEqual(["ddb", "ddb-os", "pg"]);
+    });
+
+    it.each(tenantStorageFamilies)(
+        "the %s entry with tenant storages replaces every entry the base template has, each with the storages",
+        family => {
+            const src = path.join(
+                extensionsRoot,
+                "TenantStorages",
+                family,
+                "api",
+                "graphql",
+                "src"
+            );
+            for (const entry of baseEntries) {
+                const file = path.join(src, entry);
+                expect(fs.existsSync(file), entry).toBe(true);
+                expect(fs.readFileSync(file, "utf8")).toContain("createAwsPgTenantStorages()");
+            }
+        }
+    );
 });
