@@ -20,6 +20,7 @@ describe("searchable-json field - read - author", () => {
         name: "John Doe",
         info: {
             age: 30,
+            nickname: "Johnny",
             hobbies: ["reading", "gaming"],
             address: {
                 street: "123 Main St",
@@ -108,7 +109,7 @@ describe("searchable-json field - read - author", () => {
         expect(searchUnknownResult.data.content.data).toHaveLength(0);
     });
 
-    it.skip("should find entry because subfield does not exist - negate", async () => {
+    it("should find entry because subfield does not exist - negate", async () => {
         const [searchUnknownNotResult] = await reader.listAuthors({
             where: {
                 values: {
@@ -236,7 +237,7 @@ describe("searchable-json field - read - author", () => {
         expect(searchAgeFailResult.data.content.data).toHaveLength(0);
     });
 
-    it.skip("should use info.age to search for an entry - not_equal", async () => {
+    it("should use info.age to search for an entry - not_equal", async () => {
         const [searchAgeFailResult] = await reader.listAuthors({
             where: {
                 values: {
@@ -262,7 +263,7 @@ describe("searchable-json field - read - author", () => {
         expect(searchAgeResult.data.content.data[0].values.name).toBe("John Doe");
     });
 
-    it.skip("should use info.age to search for an entry - gte", async () => {
+    it("should use info.age to search for an entry - gte", async () => {
         const [searchAgeResult] = await reader.listAuthors({
             where: {
                 values: {
@@ -287,7 +288,7 @@ describe("searchable-json field - read - author", () => {
         expect(searchAgeFailResult.data.content.data).toHaveLength(0);
     });
 
-    it.skip("should use info.age to search for an entry - lte", async () => {
+    it("should use info.age to search for an entry - lte", async () => {
         const [searchAgeResult] = await reader.listAuthors({
             where: {
                 values: {
@@ -341,7 +342,7 @@ describe("searchable-json field - read - author", () => {
     /**
      * Info.Address.Street
      */
-    it.skip("should use info.address.street to search for an entry - equal", async () => {
+    it("should use info.address.street to search for an entry - equal", async () => {
         const [searchStreetResult] = await reader.listAuthors({
             where: {
                 values: {
@@ -370,7 +371,7 @@ describe("searchable-json field - read - author", () => {
         expect(searchStreetFailResult.data.content.data).toHaveLength(0);
     });
 
-    it.skip("should use info.address.street to search for an entry - not_equal", async () => {
+    it("should use info.address.street to search for an entry - not_equal", async () => {
         const [searchStreetFailResult] = await reader.listAuthors({
             where: {
                 values: {
@@ -399,7 +400,7 @@ describe("searchable-json field - read - author", () => {
         expect(searchStreetResult.data.content.data[0].values.name).toBe("John Doe");
     });
 
-    it.skip("should use info.address.street to search for an entry - contains", async () => {
+    it("should use info.address.street to search for an entry - contains", async () => {
         const [searchStreetResult] = await reader.listAuthors({
             where: {
                 values: {
@@ -428,7 +429,7 @@ describe("searchable-json field - read - author", () => {
         expect(searchStreetFailResult.data.content.data).toHaveLength(0);
     });
 
-    it.skip("should use info.address.street to search for an entry - not_contains", async () => {
+    it("should use info.address.street to search for an entry - not_contains", async () => {
         const [searchStreetFailResult] = await reader.listAuthors({
             where: {
                 values: {
@@ -455,5 +456,44 @@ describe("searchable-json field - read - author", () => {
         });
         expect(searchStreetResult.data.content.data).toHaveLength(1);
         expect(searchStreetResult.data.content.data[0].values.name).toBe("John Doe");
+    });
+
+    /**
+     * Operators on inner keys
+     */
+    const listByInfo = async (info: Record<string, any>) => {
+        const [result] = await reader.listAuthors({ where: { values: { info } } });
+        expect(result.errors).toBeUndefined();
+        return result.data.content.data;
+    };
+
+    it("should use info.nickname to search for an entry - contains", async () => {
+        expect(await listByInfo({ nickname_contains: "ohn" })).toHaveLength(1);
+        expect(await listByInfo({ nickname_contains: "zzz" })).toHaveLength(0);
+    });
+
+    it("should use info.nickname to search for an entry - startsWith", async () => {
+        expect(await listByInfo({ nickname_startsWith: "John" })).toHaveLength(1);
+        expect(await listByInfo({ nickname_startsWith: "ohn" })).toHaveLength(0);
+    });
+
+    it("should use info.nickname to search for an entry - not_contains", async () => {
+        expect(await listByInfo({ nickname_not_contains: "x" })).toHaveLength(1);
+        expect(await listByInfo({ nickname_not_contains: "ohn" })).toHaveLength(0);
+    });
+
+    it("should use info.address.street to search for an entry - startsWith", async () => {
+        expect(await listByInfo({ address: { street_startsWith: "123" } })).toHaveLength(1);
+        expect(await listByInfo({ address: { street_startsWith: "456" } })).toHaveLength(0);
+    });
+
+    it("should use info.address.city to search for an entry - contains", async () => {
+        expect(await listByInfo({ address: { city_contains: "Any" } })).toHaveLength(1);
+        expect(await listByInfo({ address: { city_contains: "Nowhere" } })).toHaveLength(0);
+    });
+
+    it("should use info.age to search for an entry - in", async () => {
+        expect(await listByInfo({ age_in: [30] })).toHaveLength(1);
+        expect(await listByInfo({ age_in: [31] })).toHaveLength(0);
     });
 });
