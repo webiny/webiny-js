@@ -12,9 +12,11 @@ export {
     isSafeMenuUrl,
     NavigationSettingsField,
     validateUrlTemplate,
-    renderUrlTemplate
+    renderUrlTemplate,
+    NavigationMenuWatchTrigger
 } from "@webiny/api-core/features/navigationMenus/index.js";
 export type {
+    INavigationMenuWatchTrigger,
     INavigationNodeType,
     NavigationMenuNode,
     NavigationNodeTypeContext,
@@ -51,3 +53,4 @@ export type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 export type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 export type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
 export type { NavigationSettingsAfterUpdatePayload } from "~/api/features/UpdateNavigationSettings/abstractions.js";
+export type { ResolvedNavigationMenu, ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
