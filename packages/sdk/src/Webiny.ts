@@ -4,6 +4,7 @@ import { TenantManagerSdk } from "./TenantManagerSdk.js";
 import { FileManagerSdk } from "./FileManagerSdk.js";
 import { LanguagesSdk } from "./LanguagesSdk.js";
 import { TasksSdk } from "./TasksSdk.js";
+import { NavigationMenusSdk } from "./NavigationMenusSdk.js";
 import { WebhooksSdk } from "./WebhooksSdk.js";
 import { WebsiteBuilderSdk } from "./WebsiteBuilderSdk.js";
 
@@ -13,6 +14,7 @@ export class Webiny {
     public readonly fileManager: FileManagerSdk;
     public readonly languages: LanguagesSdk;
     public readonly tasks: TasksSdk;
+    public readonly navigationMenus: NavigationMenusSdk;
     public readonly webhooks: WebhooksSdk;
     public readonly websiteBuilder: WebsiteBuilderSdk;
 
@@ -34,6 +36,10 @@ export class Webiny {
             tenant: config.tenant || "root"
         });
         this.tasks = new TasksSdk({
+            ...config,
+            tenant: config.tenant || "root"
+        });
+        this.navigationMenus = new NavigationMenusSdk({
             ...config,
             tenant: config.tenant || "root"
         });
