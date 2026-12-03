@@ -14,7 +14,11 @@ describe("navigation-menus public exports", () => {
                 "NavigationMenuAfterUnpublishEventHandler",
                 "NavigationMenuAfterDeleteEventHandler",
                 "NavigationMenuRevisionAfterDeleteEventHandler",
-                "NavigationMenuGroupAfterSlugChangeEventHandler"
+                "NavigationMenuGroupAfterSlugChangeEventHandler",
+                "NavigationSettingsField",
+                "NavigationSettingsAfterUpdateEventHandler",
+                "validateUrlTemplate",
+                "renderUrlTemplate"
             ].sort()
         );
     });
