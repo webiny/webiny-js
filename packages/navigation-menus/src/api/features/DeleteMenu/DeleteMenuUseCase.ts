@@ -5,10 +5,10 @@ import { NavigationMenuAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import {
     NavigationMenuHasCopiesError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
+    NavigationMenuNotAuthorizedError
 } from "~/api/domain/errors.js";
 
 class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -16,6 +16,7 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly groups: MenuGroupRepository.Interface,
+        private readonly getMenu: GetMenuRepository.Interface,
         private readonly repository: DeleteMenuRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
     ) {}
@@ -30,14 +31,23 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(recordResult.error);
         }
         const record = recordResult.value;
-        if (!record) {
-            return Result.fail(new NavigationMenuNotFoundError(menuId));
+
+        let groupId = menuId;
+        let wasRoot = true;
+
+        if (record) {
+            groupId = record.groupId;
+            wasRoot = groupId === menuId;
+        } else {
+            // A half-created menu has its entry but no settings record: delete it as a root
+            // without copies. Without the entry the menu does not exist.
+            const entryResult = await this.getMenu.execute({ menuId });
+            if (entryResult.isFail()) {
+                return Result.fail(entryResult.error);
+            }
         }
 
-        const { groupId } = record;
-        const wasRoot = groupId === menuId;
-
-        if (wasRoot) {
+        if (record && wasRoot) {
             const groupRecordsResult = await this.settingsRecords.listByGroup(groupId);
             if (groupRecordsResult.isFail()) {
                 return Result.fail(groupRecordsResult.error);
@@ -64,9 +74,11 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             }
         }
 
-        const deleteRecordResult = await this.settingsRecords.delete(menuId);
-        if (deleteRecordResult.isFail()) {
-            return Result.fail(deleteRecordResult.error);
+        if (record) {
+            const deleteRecordResult = await this.settingsRecords.delete(menuId);
+            if (deleteRecordResult.isFail()) {
+                return Result.fail(deleteRecordResult.error);
+            }
         }
 
         await this.eventPublisher.publish(
@@ -83,6 +95,7 @@ export const DeleteMenuUseCase = UseCaseAbstraction.createImplementation({
         NavigationMenuPermissions,
         MenuSettingsRecordRepository,
         MenuGroupRepository,
+        GetMenuRepository,
         DeleteMenuRepository,
         EventPublisher
     ]
