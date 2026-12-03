@@ -14,6 +14,10 @@ import { AuthTriggerHandler } from "@webiny/api-core-testing";
 import { RootTenantInitializer } from "@webiny/api-core-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { Container } from "@webiny/di";
+import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
+import { NoopTaskService } from "./NoopTaskService.js";
+import { FakeBuildTaskStatus } from "./FakeBuildTaskStatus.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NullLogger } from "@webiny/api-core/features/logger/index.js";
@@ -65,6 +69,9 @@ export const useHandler = (params?: UseHandlerParams) => {
             ApiCoreFeature.register(container, { wcpLicense });
             processLegacyPlugins(container, cmsStorage.plugins);
             HeadlessCmsFeature.register(container, { type: "manage" });
+
+            container.registerInstance(TaskService, new NoopTaskService());
+            container.registerInstance(BuildTaskStatus, new FakeBuildTaskStatus());
 
             params?.register?.(container);
             Extension.register(container);
