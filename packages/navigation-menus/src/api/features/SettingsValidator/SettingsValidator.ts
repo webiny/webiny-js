@@ -78,12 +78,25 @@ class SettingsValidatorImpl implements ValidatorAbstraction.Interface {
             }
         }
 
-        const results = await Promise.all(
-            Array.from(groups.values()).map(group => group.field.validate!(group.inputs))
+        // `async` turns a synchronous throw from `validate` into a rejection too.
+        const results = await Promise.allSettled(
+            Array.from(groups.values()).map(async group => group.field.validate!(group.inputs))
         );
 
         Array.from(groups.values()).forEach((group, groupIndex) => {
-            for (const result of results[groupIndex]) {
+            const settled = results[groupIndex];
+            if (settled.status === "rejected") {
+                group.inputs.forEach((input, index) => {
+                    issues.push({
+                        ref: group.refs[index],
+                        key: input.key,
+                        code: "invalidSetting",
+                        message: "This value could not be validated."
+                    });
+                });
+                return;
+            }
+            for (const result of settled.value) {
                 const input = group.inputs[result.index];
                 if (!input) {
                     continue;

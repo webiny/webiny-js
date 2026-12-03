@@ -19,7 +19,10 @@ export interface NavigationSettingsFieldIssue {
     /** Index into the inputs array. */
     index: number;
     severity: "error" | "warning";
-    /** Stable id the admin can act on. */
+    /**
+     * Stable id the admin can act on. Only warnings reach the admin with this code:
+     * errors are reported as `invalidSetting` with the field's `message`.
+     */
     code: string;
     message: string;
 }
