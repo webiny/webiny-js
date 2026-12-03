@@ -30,6 +30,8 @@ interface IBufferedLine {
     source: string;
     target: Target;
     line: string;
+    /** The source had printed something that looked like a problem by this line. */
+    afterProblem: boolean;
 }
 
 /**
@@ -40,8 +42,9 @@ interface IBufferedLine {
  * What gets dropped is startup chatter from a source that never printed anything resembling a problem.
  * A source that did is replayed from that line on — the rest of the source, not just the matching line,
  * so multi-line compiler diagnostics stay intact and in order. Anything that goes wrong before the apps
- * are up (a process exiting, the wait timing out, too much output to hold) opens the gate and replays
- * everything.
+ * are up and that can't be pinned on one source (the wait timing out, too much output to hold) opens
+ * the gate and replays everything. A failure that can be pinned on one source (a server reporting a
+ * failed start, a watcher exiting) replays only that source and lets it through live from then on.
  *
  * So the guarantee is only as good as `PROBLEM` above. It errs towards replaying: worth widening if
  * something turns up that a developer needed to see and didn't.
@@ -49,8 +52,11 @@ interface IBufferedLine {
 export class WatchOutputGate {
     private readonly buffered: IBufferedLine[] = [];
 
-    /** Source -> index into `buffered` of the first line that looked like a problem. */
-    private readonly problemSources = new Map<string, number>();
+    /** Sources that printed a line that looked like a problem. */
+    private readonly problemSources = new Set<string>();
+
+    /** Sources let through live while the rest are still held back. */
+    private readonly liveSources = new Set<string>();
     private opened: boolean;
 
     /**
@@ -89,23 +95,39 @@ export class WatchOutputGate {
 
         this.opened = true;
 
-        const replay = this.buffered.filter(({ source }, index) => {
-            if (options.replayAll) {
-                return true;
-            }
-
-            const from = this.problemSources.get(source);
-            return from !== undefined && index >= from;
-        });
+        const replay = this.buffered.filter(line => options.replayAll || line.afterProblem);
 
         this.buffered.length = 0;
+        this.replay(replay);
+    }
 
-        if (replay.length === 0) {
+    /**
+     * Let one source through while the rest stay held back: replay everything it printed so far, then
+     * write it live. For a failure that belongs to one source, so its output isn't buried in what the
+     * other apps printed while starting.
+     */
+    openSource(source: string) {
+        if (this.opened || this.liveSources.has(source)) {
+            return;
+        }
+
+        this.liveSources.add(source);
+
+        const replay = this.buffered.filter(line => line.source === source);
+        const kept = this.buffered.filter(line => line.source !== source);
+
+        this.buffered.length = 0;
+        this.buffered.push(...kept);
+        this.replay(replay);
+    }
+
+    private replay(lines: IBufferedLine[]) {
+        if (lines.length === 0) {
             return;
         }
 
         this.ui.warning("Reported while starting up:");
-        for (const { target, line } of replay) {
+        for (const { target, line } of lines) {
             this.stream(target).write(`${line}\n`);
         }
         // Keeps the replayed block from running straight into whatever the caller prints next.
@@ -113,7 +135,7 @@ export class WatchOutputGate {
     }
 
     private accept(source: string, target: Target, text: string) {
-        if (this.opened) {
+        if (this.opened || this.liveSources.has(source)) {
             this.stream(target).write(text);
             return;
         }
@@ -126,10 +148,15 @@ export class WatchOutputGate {
             }
 
             if (!this.problemSources.has(source) && looksLikeProblem(stripAnsi(line))) {
-                this.problemSources.set(source, this.buffered.length);
+                this.problemSources.add(source);
             }
 
-            this.buffered.push({ source, target, line });
+            this.buffered.push({
+                source,
+                target,
+                line,
+                afterProblem: this.problemSources.has(source)
+            });
         }
 
         if (this.buffered.length > MAX_BUFFERED_LINES) {
