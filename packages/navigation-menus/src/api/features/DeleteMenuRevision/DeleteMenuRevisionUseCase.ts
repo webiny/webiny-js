@@ -7,6 +7,9 @@ import {
 } from "./abstractions.js";
 import { NavigationMenuRevisionAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { collectWatchIds } from "~/api/domain/watchIds.js";
 import {
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
@@ -17,6 +20,8 @@ import {
 class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
+        private readonly nodeTypes: NodeTypeRegistry.Interface,
+        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: DeleteMenuRevisionRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
     ) {}
@@ -72,6 +77,18 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(deleteResult.error);
         }
 
+        // The settings record describes the latest revision, so it follows the one taking over.
+        if (latestRevisionId) {
+            const newLatest = revisions.find(item => item.id === latestRevisionId)!;
+            const editorWatchIds = collectWatchIds(newLatest.tree, type =>
+                this.nodeTypes.get(type)
+            );
+            const settingsResult = await this.settingsRecords.update(menuId, { editorWatchIds });
+            if (settingsResult.isFail()) {
+                return Result.fail(settingsResult.error);
+            }
+        }
+
         await this.eventPublisher.publish(
             new NavigationMenuRevisionAfterDeleteEvent({ menuId, revisionId })
         );
@@ -82,5 +99,11 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const DeleteMenuRevisionUseCase = UseCaseAbstraction.createImplementation({
     implementation: DeleteMenuRevisionUseCaseImpl,
-    dependencies: [NavigationMenuPermissions, DeleteMenuRevisionRepository, EventPublisher]
+    dependencies: [
+        NavigationMenuPermissions,
+        NodeTypeRegistry,
+        MenuSettingsRecordRepository,
+        DeleteMenuRevisionRepository,
+        EventPublisher
+    ]
 });
