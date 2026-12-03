@@ -24,7 +24,7 @@
 - Permissions: new entity `settings` on prefix `navigationMenus` (`id: "settings"`, `permission: "navigationMenus.settings"`, `scopes: ["full"]`, actions `[{ name: "rwd" }]`); reading global settings needs `canRead("settings")`, saving needs `canEdit("settings")`. Effective settings of a menu need only menu read.
 - New model id `navSettings`, name "Navigation Settings", `.singleEntry()`, tags `["$publishing:false", "$hidden:true"]`, fields `global` and `languages` (text, `.compress()`, JSON). Its entry id comes from the singleton precedent in `packages/webhooks/src/api/features/GetWebhookSettings/GetWebhookSettingsRepository.ts` (`createCacheKey(model.modelId)`), which never collides with menu ids.
 - Reading settings never writes. A tenant without a `navSettings` entry reads as `{ global: {}, languages: {} }`.
-- `NavigationSettings` has no stale-form guard (accepted): two admins saving at the same moment can lose one save, also across languages, because all languages live in one field. Settings change rarely; revisit if the admin shows real conflicts.
+- `NavigationSettings` stale-form guard (user decision 2026-12-03): every read returns `hash`, a SHA-256 hex of the stable JSON (`fast-json-stable-stringify`) of the whole stored `{ global, languages }`. Every update sends the `hash` it loaded; the request recomputes the hash of what is stored now and rejects the update with `NavigationSettingsStaleError` (code `NAVIGATION_SETTINGS_STALE`, "settings were changed by someone else, reload") when they differ. A tenant without an entry hashes `{ global: {}, languages: {} }`. Best effort (check-then-write), like the menu guard. The update returns the new hash, so the client keeps saving without a refetch.
 - Language codes in settings: `z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$/)`. Look up `languages[code]` with own-property checks only (`Object.hasOwn`), never through the prototype.
 - Field `schema`s are synchronous zod schemas (no async refinements): the cascade uses `safeParse`. Storage keeps the value as sent (after `null` removal); the cascade uses the parsed value.
 - Settings field `validate` is batched: the core calls each field's `validate` at most once per save, with every changed key of that field from every map of the save.
@@ -384,6 +384,7 @@ export function renderUrlTemplate(template: string, values: Record<string, UrlTe
 
 **Files:**
 - Create: `packages/navigation-menus/src/api/models/NavigationSettingsModel.ts`
+- Modify: `packages/navigation-menus/package.json` (add `fast-json-stable-stringify`, the version `packages/website-builder-sdk/package.json` uses), `src/api/domain/errors.ts` (`NavigationSettingsStaleError`)
 - Create: `src/api/features/Transformers/NavigationSettingsTransformer/{abstractions.ts,NavigationSettingsTransformer.ts}` (register in `Transformers/feature.ts`)
 - Create: `src/api/features/GetNavigationSettings/{abstractions.ts,GetNavigationSettingsRepository.ts,GetNavigationSettingsUseCase.ts,feature.ts}`
 - Create: `src/api/features/UpdateNavigationSettings/{abstractions.ts,schema.ts,UpdateNavigationSettingsRepository.ts,UpdateNavigationSettingsUseCase.ts,events.ts,feature.ts}`
@@ -399,25 +400,36 @@ export interface NavigationSettings {
     global: NavigationSettingsValues;
     languages: Record<string, NavigationSettingsValues>;
 }
+export interface NavigationSettingsState {
+    settings: NavigationSettings;
+    hash: string;                       // hashNavigationSettings(settings)
+}
+export function hashNavigationSettings(settings: NavigationSettings): string;   // domain/NavigationSettings.ts
+export class NavigationSettingsStaleError extends BaseError   // domain/errors.ts, code "NAVIGATION_SETTINGS_STALE"
 export interface UpdateNavigationSettingsInput {
+    hash: string;                                                  // the hash the client loaded
     global?: NavigationSettingsValues | null;                      // replaces the whole global map; null clears it
     languages?: Record<string, NavigationSettingsValues | null>;  // per language: replaces its map; null removes the language
 }
 export interface UpdateNavigationSettingsResult {
     settings: NavigationSettings;
+    hash: string;                       // hash after the write
     warnings: NavigationSettingsWarning[];
 }
-GetNavigationSettingsUseCase.execute(): Promise<Result<NavigationSettings, NavigationMenuNotAuthorizedError | NavigationMenuPersistenceError>>
+GetNavigationSettingsUseCase.execute(): Promise<Result<NavigationSettingsState, NavigationMenuNotAuthorizedError | NavigationMenuPersistenceError>>
 GetNavigationSettingsRepository.execute(): Promise<Result<NavigationSettings, NavigationMenuPersistenceError>>   // no permission check; used by the cascade callers
-UpdateNavigationSettingsUseCase.execute(input): Promise<Result<UpdateNavigationSettingsResult, NavigationMenuNotAuthorizedError | NavigationMenuValidationError | NavigationMenuPersistenceError>>
+UpdateNavigationSettingsUseCase.execute(input): Promise<Result<UpdateNavigationSettingsResult, NavigationMenuNotAuthorizedError | NavigationMenuValidationError | NavigationSettingsStaleError | NavigationMenuPersistenceError>>
 NavigationSettingsAfterUpdateEventHandler  // payload: NavigationSettingsAfterUpdatePayload { settings: NavigationSettings }
 ```
 
-  Input schema: language code pattern from Global Constraints; at most 100 languages in one input; maps pass through `dropNullSettings`. Update flow: permission `canEdit("settings")` → parse → read current via the repository → run `SettingsValidator` once with every given map (`ref` `global` or `languages.<code>`; `level: "global"` or `"language"` with `language`; `previous` = the stored map) → any issue fails with `NavigationMenuValidationError` (paths `global.<key>` and `languages.<code>.<key>`) → merge (languages not named stay) → write (create the singleton entry when missing, else update) → publish the event → return. Get: `canRead("settings")`, no write when missing.
+  Input schema: language code pattern from Global Constraints; at most 100 languages in one input; maps pass through `dropNullSettings`. Update flow: permission `canEdit("settings")` → parse → read current via the repository → `hashNavigationSettings(current) !== input.hash` fails with `NavigationSettingsStaleError` → run `SettingsValidator` once with every given map (`ref` `global` or `languages.<code>`; `level: "global"` or `"language"` with `language`; `previous` = the stored map) → any issue fails with `NavigationMenuValidationError` (paths `global.<key>` and `languages.<code>.<key>`) → merge (languages not named stay) → write (create the singleton entry when missing, else update) → publish the event → return. Get: `canRead("settings")`, no write when missing.
 
 - [ ] **Step 1: Write the failing test** `navigationSettings.test.ts`:
-  - fresh tenant: get → `{ global: {}, languages: {} }`; after it, a direct read of the model shows no entry (the read did not write).
-  - update `{ global: { baseUrl: "https://a.com" }, languages: { de: { baseUrl: "https://a.de" }, fr: { trailingSlash: "add" } } }` → get returns the same.
+  - fresh tenant: get → `settings` `{ global: {}, languages: {} }` and `hash` equal to `hashNavigationSettings({ global: {}, languages: {} })`; after it, a direct read of the model shows no entry (the read did not write).
+  - `hashNavigationSettings` gives the same hash for `{ global: { a: 1, b: 2 }, languages: {} }` and `{ languages: {}, global: { b: 2, a: 1 } }`, and a different one when any value changes.
+  - stale: two clients load the same `hash`; client A updates `languages.de`, then client B updates `languages.fr` with the old hash → `NavigationSettingsStaleError`; stored settings keep A's change only. B reloads, updates with the new hash → succeeds and both languages are stored.
+  - each update returns the `hash` the next get returns.
+  - (every update below sends the hash from the previous get or update) update `{ global: { baseUrl: "https://a.com" }, languages: { de: { baseUrl: "https://a.de" }, fr: { trailingSlash: "add" } } }` → get returns the same.
   - then update `{ languages: { de: null } }` → `languages` is `{ fr: { trailingSlash: "add" } }` and `global` unchanged.
   - then update `{ global: null }` → `global` is `{}`.
   - invalid: `{ global: { baseUrl: "ftp://a" } }` → `NavigationMenuValidationError` with issue path `global.baseUrl`; nothing stored changed.
@@ -519,18 +531,19 @@ GetMenuEffectiveSettingsUseCase.execute(input): Promise<Result<MenuEffectiveSett
 
 ```graphql
 type NavigationSettings { global: JSON! languages: JSON! }
+type NavigationSettingsState { settings: NavigationSettings! hash: String! }
 type NavigationSettingsWarning { level: String! language: String nodeId: ID key: String! message: String! }
-type NavigationSettingsUpdateResult { settings: NavigationSettings! warnings: [NavigationSettingsWarning!]! }
+type NavigationSettingsUpdateResult { settings: NavigationSettings! hash: String! warnings: [NavigationSettingsWarning!]! }
 type NavigationSettingsField { key: String! label: String! }
 type NavigationEffectiveSetting { key: String! value: JSON source: String! }
 type NavigationSettingsLevelValues { level: String! values: JSON! }
 type NavigationMenuEffectiveSettings { values: [NavigationEffectiveSetting!]! levels: [NavigationSettingsLevelValues!]! }
 type NavigationOverridableSetting { overrideKey: String! settingKey: String! }
-input NavigationSettingsUpdateInput { global: JSON languages: JSON }
+input NavigationSettingsUpdateInput { hash: String! global: JSON languages: JSON }
 # NavigationMenuWriteResult gains: warnings: [NavigationSettingsWarning!]
 # NavigationNodeTypeInfo gains: overridableSettings: [NavigationOverridableSetting!]!
 extend type NavigationMenusQuery {
-    getSettings: NavigationSettingsResponse!
+    getSettings: NavigationSettingsStateResponse!
     listSettingsFields: NavigationSettingsFieldListResponse!
     getMenuEffectiveSettings(menuId: ID!, revision: String): NavigationMenuEffectiveSettingsResponse!
 }
@@ -541,7 +554,7 @@ extend type NavigationMenusMutation {
 
   `listSettingsFields` needs menu read or settings read (an editor's menu settings form needs the field list). The `listNodeTypes` resolver maps fields by hand (`NavigationNodeTypesSchema.ts:57-62`): add `overridableSettings: type.overridableSettings ?? []`.
 
-- [ ] **Step 1: Write the failing test** `settings.test.ts` (through `useGraphQLHandler`): `updateSettings` then `getSettings` round trip; `listSettingsFields` contains `baseUrl` and `trailingSlash`; `getMenuEffectiveSettings` for a menu returns the `source` values of Task 9; `updateSettings` with an invalid `baseUrl` returns `error.code` `NAVIGATION_MENU_VALIDATION_ERROR`; `updateMenu` with a warned override returns `warnings` (reuse the Task 8 test node type through the handler's `register`).
+- [ ] **Step 1: Write the failing test** `settings.test.ts` (through `useGraphQLHandler`): `getSettings` then `updateSettings` with its `hash` then `getSettings` round trip; `updateSettings` with a stale hash returns `error.code` `NAVIGATION_SETTINGS_STALE`; `listSettingsFields` contains `baseUrl` and `trailingSlash`; `getMenuEffectiveSettings` for a menu returns the `source` values of Task 9; `updateSettings` with an invalid `baseUrl` returns `error.code` `NAVIGATION_MENU_VALIDATION_ERROR`; `updateMenu` with a warned override returns `warnings` (reuse the Task 8 test node type through the handler's `register`).
 - [ ] **Step 2: Run** `yarn test:ddb packages/navigation-menus/__tests__/graphql/settings.test.ts` — Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** it and `__tests__/graphql/menus.test.ts` — Expected: PASS.
