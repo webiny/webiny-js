@@ -27,6 +27,9 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 
 ## Notes carried from plan 3 into later plans
 
+- Rebuild all keeps an orphan menu's sync state when another group has since saved a build under the same key. That sync state is dead data: it can match watch ids, but a deleted menu has no settings record, so nothing is triggered. Clean it up when sync states get their patch `update` (plan 6).
+- A build left under an old slug after a rename is found only through the group's build list, so OpenSearch list lag can keep it for one more pass.
+
 - Plans 4 and 5: node types call `NavigationMenuWatchTrigger` (`api-core`, optional dependency) from their own event handlers, set `linkless` where nodes never link, and implement `fingerprint` where they depend on runtime data (CMS models).
 - Plan 6: sync writes publish with `origin: "system"`, which does not trigger a build. The build task gains the sync steps of spec 5.11 step 3. The request and owner records gain `syncRequestedAt`, `syncSuggestedAt` and `syncHandledAt` through `update` patches. Detach, clone and mode switches call `TriggerGroupBuild`. Detach triggers both groups: the old group's pass deletes the detached copy's build under the old slug.
 - Plan 6: enforce one language per group. Two published menus with the same language in one group share a build key today, and the later one wins.
