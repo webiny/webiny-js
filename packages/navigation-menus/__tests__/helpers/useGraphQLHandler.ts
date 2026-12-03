@@ -8,6 +8,10 @@ import { getStorageOps } from "@webiny/api-core/testing/environment.js";
 import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
 import { processLegacyPlugins } from "./bridgeLegacyPlugins";
 import type { Container } from "@webiny/di";
+import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
+import { NoopTaskService } from "./NoopTaskService.js";
+import { FakeBuildTaskStatus } from "./FakeBuildTaskStatus.js";
 import { Extension } from "~/api/Extension.js";
 import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
 import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
@@ -69,6 +73,9 @@ export const useGraphQLHandler = (params?: UseGraphQLHandlerParams) => {
             ApiCoreFeature.register(container, { wcpLicense });
             processLegacyPlugins(container, cmsStorage.plugins);
             HeadlessCmsFeature.register(container, { type: "manage" });
+
+            container.registerInstance(TaskService, new NoopTaskService());
+            container.registerInstance(BuildTaskStatus, new FakeBuildTaskStatus());
 
             params?.register?.(container);
             Extension.register(container);
