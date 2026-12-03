@@ -134,7 +134,13 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             // 1. Owner and request. The heartbeat update checks the token in the same read.
             const requestResult = await this.requests.get(groupKey);
             if (requestResult.isFail()) {
-                return controller.response.error(requestResult.error);
+                // A read or write failed: the next iteration retries with the same progress.
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds
+                });
             }
             const request = requestResult.value;
 
@@ -144,7 +150,13 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (ownerResult.isFail()) {
-                return controller.response.error(ownerResult.error);
+                // A read or write failed: the next iteration retries with the same progress.
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds
+                });
             }
             if (!ownerResult.value) {
                 return controller.response.done();
@@ -164,7 +176,13 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 controller
             });
             if (pass.status === "failed") {
-                return controller.response.error(pass.error);
+                // A read or write failed: the next iteration retries with the same progress.
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds
+                });
             }
             if (pass.status === "released") {
                 return controller.response.done();
@@ -181,7 +199,13 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             // 7. Finish, unless the request changed during the pass.
             const latestResult = await this.requests.get(groupKey);
             if (latestResult.isFail()) {
-                return controller.response.error(latestResult.error);
+                // A read or write failed: the next iteration retries with the same progress.
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds
+                });
             }
             if (latestResult.value?.requestId !== requestId) {
                 if (controller.runtime.isCloseToTimeout()) {
@@ -202,7 +226,13 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (releasedResult.isFail()) {
-                return controller.response.error(releasedResult.error);
+                // A read or write failed: the next iteration retries with the same progress.
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds
+                });
             }
             if (!releasedResult.value) {
                 return controller.response.done();
@@ -212,19 +242,37 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             // started no task: start one for it.
             const afterResult = await this.requests.get(groupKey);
             if (afterResult.isFail()) {
-                return controller.response.error(afterResult.error);
+                // A read or write failed: the next iteration retries with the same progress.
+                return controller.response.continue({
+                    groupKey,
+                    ownerToken,
+                    requestId,
+                    doneMenuIds
+                });
             }
             if (afterResult.value?.requestId !== requestId) {
                 const ownerAfterResult = await this.owners.get(groupKey);
                 if (ownerAfterResult.isFail()) {
-                    return controller.response.error(ownerAfterResult.error);
+                    // A read or write failed: the next iteration retries with the same progress.
+                    return controller.response.continue({
+                        groupKey,
+                        ownerToken,
+                        requestId,
+                        doneMenuIds
+                    });
                 }
                 if (!ownerAfterResult.value?.ownerToken) {
                     const triggered = await this.triggerGroupBuild.execute({
                         groupKeys: [groupKey]
                     });
                     if (triggered.isFail()) {
-                        return controller.response.error(triggered.error);
+                        // A read or write failed: the next iteration retries with the same progress.
+                        return controller.response.continue({
+                            groupKey,
+                            ownerToken,
+                            requestId,
+                            doneMenuIds
+                        });
                     }
                 }
             }
@@ -326,7 +374,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
         if (conflict) {
-            return { status: "finished" };
+            // Deleted menus must not stay live while the conflict lasts.
+            return this.removeDeletedMenus({ ...params, groupBuilds });
         }
 
         // 5. Build every published menu not built in this pass yet.
@@ -481,6 +530,44 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             if (!handledResult.value) {
                 return { status: "released" };
             }
+        }
+
+        return { status: "finished" };
+    }
+
+    /** Sync states, then builds, of deleted menus not handled yet; records them as handled. */
+    private async removeDeletedMenus(params: IRemoveGroupParams): Promise<IPassOutcome> {
+        const { groupKey, ownerToken, request, owner, groupBuilds } = params;
+
+        const pending = pendingDeletions(request, owner);
+        if (Object.keys(pending).length === 0) {
+            return { status: "finished" };
+        }
+
+        const deletedStatesResult = await this.syncStates.deleteMany(Object.keys(pending));
+        if (deletedStatesResult.isFail()) {
+            return { status: "failed", error: deletedStatesResult.error };
+        }
+
+        const deletedBuildsResult = await this.builds.deleteMany(
+            groupBuilds
+                .filter(build => Object.hasOwn(pending, build.menuId))
+                .map(build => ({ slug: build.slug, language: build.language }))
+        );
+        if (deletedBuildsResult.isFail()) {
+            return { status: "failed", error: deletedBuildsResult.error };
+        }
+
+        const handledResult = await this.owners.update(
+            groupKey,
+            { deletionsHandledAt: pending, heartbeatAt: now() },
+            ownerToken
+        );
+        if (handledResult.isFail()) {
+            return { status: "failed", error: handledResult.error };
+        }
+        if (!handledResult.value) {
+            return { status: "released" };
         }
 
         return { status: "finished" };
