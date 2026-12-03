@@ -1,0 +1,16 @@
+import { createAbstraction, type Result } from "@webiny/feature/api";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+
+export interface IListLatestMenusRepository {
+    /** Latest revisions of the given menus in one call; menus that do not exist are skipped. */
+    execute(menuIds: string[]): Promise<Result<NavigationMenu[], NavigationMenuPersistenceError>>;
+}
+
+export const ListLatestMenusRepository = createAbstraction<IListLatestMenusRepository>(
+    "NavigationMenus/ListLatestMenusRepository"
+);
+
+export namespace ListLatestMenusRepository {
+    export type Interface = IListLatestMenusRepository;
+}
