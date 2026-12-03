@@ -10,7 +10,7 @@ import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/Navigati
 class ListLatestMenusRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private readonly getModelRepository: GetModelRepository.Interface,
-        private readonly getPublishedEntriesByIdsRepository: GetLatestEntriesByIdsRepository.Interface,
+        private readonly getLatestEntriesByIdsRepository: GetLatestEntriesByIdsRepository.Interface,
         private readonly transformer: NavigationMenuTransformer.Interface
     ) {}
 
@@ -28,7 +28,7 @@ class ListLatestMenusRepositoryImpl implements RepositoryAbstraction.Interface {
             }
 
             const entriesResult =
-                await this.getPublishedEntriesByIdsRepository.execute<NavigationMenuValues>(
+                await this.getLatestEntriesByIdsRepository.execute<NavigationMenuValues>(
                     modelResult.value,
                     menuIds
                 );

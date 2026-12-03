@@ -5,6 +5,7 @@ import { TriggerGroupBuild as TriggerGroupBuildAbstraction } from "./abstraction
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
+import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
 import { forEachWithConcurrency } from "~/api/domain/forEachWithConcurrency.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenuGroupRequestPatch } from "~/api/domain/NavigationMenuGroupRequest.js";
@@ -12,7 +13,6 @@ import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupO
 import {
     NAVIGATION_MENUS_BUILD_TASK,
     NAVIGATION_MENUS_REBUILD_ALL_TASK,
-    OWNER_STALE_AFTER_MS,
     REBUILD_ALL_GROUP_KEY
 } from "~/api/domain/constants.js";
 
@@ -67,7 +67,7 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
 
         await forEachWithConcurrency(input.groupKeys, CONCURRENCY, async groupKey => {
             const owner = ownersByKey.get(groupKey);
-            if (owner && (await this.isAlive(owner))) {
+            if (await isOwnerAlive(owner, this.buildTaskStatus, new Date())) {
                 return;
             }
 
@@ -116,20 +116,6 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
             return Result.fail(failure);
         }
         return Result.ok();
-    }
-
-    private async isAlive(owner: NavigationMenuGroupOwner): Promise<boolean> {
-        if (!owner.ownerToken || !owner.heartbeatAt) {
-            return false;
-        }
-        const age = Date.now() - new Date(owner.heartbeatAt).getTime();
-        if (!(age < OWNER_STALE_AFTER_MS)) {
-            return false;
-        }
-        if (!owner.buildTaskId) {
-            return true;
-        }
-        return this.buildTaskStatus.isActive(owner.buildTaskId);
     }
 }
 
