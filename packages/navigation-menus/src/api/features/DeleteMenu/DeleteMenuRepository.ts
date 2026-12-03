@@ -3,10 +3,7 @@ import { GetModelRepository } from "@webiny/api-headless-cms/features/contentMod
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { DeleteEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { DeleteMenuRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
@@ -32,8 +29,9 @@ class DeleteMenuRepositoryImpl implements RepositoryAbstraction.Interface {
                     { id: menuId }
                 );
             if (entryResult.isFail()) {
+                // Already deleted: deleting is idempotent so a half-done menu delete can be retried.
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
-                    return Result.fail(new NavigationMenuNotFoundError(menuId));
+                    return Result.ok();
                 }
                 return Result.fail(NavigationMenuPersistenceError.from(entryResult.error));
             }
