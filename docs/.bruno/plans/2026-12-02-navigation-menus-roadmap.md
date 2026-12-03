@@ -33,7 +33,12 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 6: the sync state holds only `systemWatchIds` until then; plan 6 adds its fields.
 - Plan 7: build status (`building`, `outdated`, per-language `builtAt` and `error`), `nodeIssues`, `codeChanges` and `slugConflict` drive the admin. A group stuck in `slugConflict` is resolved by the editor changing the slug, which triggers a build.
 - Build task behaviour for reference: it retries storage failures by returning `continue` (bounded by `maxIterations` 50) and uses the `released` flag after the owner is released. `isOwnerAlive` is the single liveness rule.
-- Open: run the watch-id queries on OpenSearch and SQL.
+- Open: run the watch-id queries on OpenSearch and SQL, and verify `_in` on list fields there. A `yarn test:os packages/navigation-menus/__tests__/build/watchTrigger.test.ts` attempt (2026-12-03) got past setup, but every menu create failed with `NAVIGATION_MENU_PERSISTENCE_ERROR: Connection Error` (no OpenSearch reachable locally).
+- Plan 6: the sync state needs a patch `update` before plan 6 adds fields: `BuildGroupTask` writes it whole today.
+- Later: `o-` and `r-` records of a deleted group are never removed; "Rebuild all" could sweep them.
+- Later: "Rebuild all" may start up to 50 group tasks per page; check this on large installs.
+- Tests: `FakeBuildTaskStatus` defaults to inactive, while a real just-triggered task is active.
+- Later: a task that continues after a storage failure retries at once, with no backoff.
 
 ## Notes carried from plan 1 into later plans
 
