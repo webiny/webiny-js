@@ -1,5 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
 import { ListNavigationModelsFeature } from "./features/ListNavigationModels/feature.js";
+import { GetPreviewCmsEntryFeature } from "./features/GetPreviewCmsEntry/feature.js";
 import { ListPublishedCmsEntriesByIdsFeature } from "./features/ListPublishedCmsEntriesByIds/feature.js";
 import { EntryUrlTemplateSettingsField } from "./settingsFields/EntryUrlTemplateSettingsField.js";
 import { ModelUrlTemplateSettingsField } from "./settingsFields/ModelUrlTemplateSettingsField.js";
@@ -11,6 +12,7 @@ export const CmsNavigationMenusFeature = createFeature({
     register(container) {
         ListNavigationModelsFeature.register(container);
         ListPublishedCmsEntriesByIdsFeature.register(container);
+        GetPreviewCmsEntryFeature.register(container);
         container.register(EntryUrlTemplateSettingsField);
         container.register(ModelUrlTemplateSettingsField);
         container.register(ModelEntryUrlTemplateSettingsField);

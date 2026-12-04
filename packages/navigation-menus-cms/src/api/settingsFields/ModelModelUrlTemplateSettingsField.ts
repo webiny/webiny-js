@@ -1,8 +1,16 @@
-import { NavigationSettingsField } from "@webiny/api-core/features/navigationMenus/index.js";
+import {
+    NavigationSettingsField,
+    validateUrlTemplate
+} from "@webiny/api-core/features/navigationMenus/index.js";
+import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 import { CMS_MODEL_URL_TEMPLATE_KEYS } from "~/api/domain/cmsUrlTemplateKeys.js";
+import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { readContextString } from "~/api/domain/readContextString.js";
+import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
+import { unwrapTemplateModel } from "~/api/domain/unwrapTemplateModel.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 
 const MODEL_ID_SEGMENT = 2;
@@ -14,8 +22,41 @@ class ModelModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
     public readonly schema = cmsUrlTemplateSchema;
 
     public constructor(
-        private readonly listNavigationModels: ListNavigationModelsUseCase.Interface
+        private readonly listNavigationModels: ListNavigationModelsUseCase.Interface,
+        private readonly getModel: GetModelUseCase.Interface
     ) {}
+
+    public async placeholders({
+        key
+    }: NavigationSettingsField.PlaceholdersInput): Promise<NavigationSettingsField.Placeholder[]> {
+        const modelId = key.split(".")[MODEL_ID_SEGMENT];
+        unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+        return CMS_MODEL_URL_TEMPLATE_KEYS;
+    }
+
+    public async preview({
+        key,
+        value,
+        context
+    }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
+        const modelId = key.split(".")[MODEL_ID_SEGMENT];
+        const model = unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+
+        const validation = validateUrlTemplate(value, { keys: CMS_MODEL_URL_TEMPLATE_KEYS });
+        if (validation.errors.length > 0) {
+            return {
+                reason: "invalidTemplate",
+                errors: validation.errors,
+                warnings: validation.warnings
+            };
+        }
+
+        return renderCmsUrlTemplatePreview(
+            value,
+            cmsModelUrlTemplateValues(model.modelId, readContextString(context, "language")),
+            validation.warnings
+        );
+    }
 
     public async validate(
         inputs: NavigationSettingsField.ValidateInput[]
@@ -48,5 +89,5 @@ class ModelModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
 
 export const ModelModelUrlTemplateSettingsField = NavigationSettingsField.createImplementation({
     implementation: ModelModelUrlTemplateSettingsFieldImpl,
-    dependencies: [ListNavigationModelsUseCase]
+    dependencies: [ListNavigationModelsUseCase, GetModelUseCase]
 });
