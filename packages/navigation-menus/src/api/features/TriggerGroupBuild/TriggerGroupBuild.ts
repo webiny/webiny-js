@@ -28,7 +28,16 @@ interface IBuildTaskInput {
     ownerToken: string;
 }
 
-/** Whether every touched and deleted menu of the patch is in the stored request. */
+/** Whether every stored time of the map is at least the patch time for the same menu id. */
+const holdsTimes = (
+    stored: Record<string, string> | undefined,
+    wanted: Record<string, string> | undefined
+): boolean =>
+    Object.entries(wanted ?? {}).every(
+        ([menuId, at]) => !!stored && Object.hasOwn(stored, menuId) && stored[menuId] >= at
+    );
+
+/** Whether every menu of the patch is in the stored request (sync times: stored is not older). */
 const holdsPatch = (
     request: NavigationMenuGroupRequest | null,
     patch: NavigationMenuGroupRequestPatch
@@ -37,7 +46,9 @@ const holdsPatch = (
     const deleted = Object.keys(patch.deletedMenuIds ?? {});
     return (
         touched.every(menuId => !!request && Object.hasOwn(request.touchedMenuIds, menuId)) &&
-        deleted.every(menuId => !!request && Object.hasOwn(request.deletedMenuIds, menuId))
+        deleted.every(menuId => !!request && Object.hasOwn(request.deletedMenuIds, menuId)) &&
+        holdsTimes(request?.syncRequestedAt, patch.syncRequestedAt) &&
+        holdsTimes(request?.syncSuggestedAt, patch.syncSuggestedAt)
     );
 };
 
@@ -65,7 +76,22 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
             patch.deletedMenuIds = input.deletedMenuIds;
         }
 
-        const namesMenus = !!patch.touchedMenuIds || !!patch.deletedMenuIds;
+        if (input.syncRequestedMenuIds && input.syncRequestedMenuIds.length > 0) {
+            patch.syncRequestedAt = Object.fromEntries(
+                input.syncRequestedMenuIds.map(id => [id, now])
+            );
+        }
+        if (input.syncSuggestedMenuIds && input.syncSuggestedMenuIds.length > 0) {
+            patch.syncSuggestedAt = Object.fromEntries(
+                input.syncSuggestedMenuIds.map(id => [id, now])
+            );
+        }
+
+        const namesMenus =
+            !!patch.touchedMenuIds ||
+            !!patch.deletedMenuIds ||
+            !!patch.syncRequestedAt ||
+            !!patch.syncSuggestedAt;
 
         // The request is stored first, so a task that starts later always sees it. The update is
         // a read-merge-write: a racing trigger can drop this patch's menus, so they are read

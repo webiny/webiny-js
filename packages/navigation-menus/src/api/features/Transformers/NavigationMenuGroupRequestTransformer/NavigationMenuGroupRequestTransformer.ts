@@ -18,6 +18,12 @@ class NavigationMenuGroupRequestTransformerImpl implements TransformerAbstractio
                 : {},
             touchedMenuIds: entry.values.touchedMenuIds
                 ? JSON.parse(entry.values.touchedMenuIds)
+                : {},
+            syncRequestedAt: entry.values.syncRequestedAt
+                ? JSON.parse(entry.values.syncRequestedAt)
+                : {},
+            syncSuggestedAt: entry.values.syncSuggestedAt
+                ? JSON.parse(entry.values.syncSuggestedAt)
                 : {}
         };
     }
@@ -39,6 +45,12 @@ class NavigationMenuGroupRequestTransformerImpl implements TransformerAbstractio
         }
         if (record.touchedMenuIds !== undefined) {
             values.touchedMenuIds = JSON.stringify(record.touchedMenuIds);
+        }
+        if (record.syncRequestedAt !== undefined) {
+            values.syncRequestedAt = JSON.stringify(record.syncRequestedAt);
+        }
+        if (record.syncSuggestedAt !== undefined) {
+            values.syncSuggestedAt = JSON.stringify(record.syncSuggestedAt);
         }
 
         return values;
