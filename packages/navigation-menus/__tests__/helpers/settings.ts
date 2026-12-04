@@ -140,6 +140,7 @@ class TestPreviewSettingsFieldImpl implements NavigationSettingsField.Interface 
     public readonly group = "Test";
     public readonly schema = z
         .string()
+        .trim()
         .startsWith("/", "Must start with a slash.")
         .refine(value => !value.startsWith("//"), "Must not start with two slashes.");
 
