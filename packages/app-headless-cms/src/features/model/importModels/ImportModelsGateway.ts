@@ -1,28 +1,34 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import {
     IMPORT_STRUCTURE,
     type ImportStructureResponse,
-    type ImportStructureResponseData,
     type ImportStructureVariables
 } from "~/presentation/importContentModels/graphql.js";
-import { ImportModelsGateway as GatewayAbstraction } from "./abstractions.js";
+import {
+    ImportModelsGateway as GatewayAbstraction,
+    type ImportModelsData
+} from "./abstractions.js";
 
 class ImportModelsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(data: ImportStructureVariables["data"]): Promise<ImportStructureResponseData> {
-        const response = await this.client.execute<
-            ImportStructureResponse,
-            ImportStructureVariables
-        >({
-            query: IMPORT_STRUCTURE,
-            variables: { data }
+    async execute(data: ImportModelsData): GatewayAbstraction.Return {
+        const result = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<
+                ImportStructureResponse,
+                ImportStructureVariables
+            >({
+                query: IMPORT_STRUCTURE,
+                variables: { data }
+            });
+
+            return response.importStructure;
         });
 
-        const { data: result, error } = response.importStructure;
-
         if (!result) {
-            throw new Error(error?.message || "Could not import structure");
+            throw new GatewayError({ message: "Could not import structure." });
         }
 
         return result;

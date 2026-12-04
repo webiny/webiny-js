@@ -8,12 +8,16 @@ import { ListPresenter as ListPresenterImpl } from "~/presentation/listPresenter
 import { AssistantPageContext } from "~/features/assistantPageContext/abstractions.js";
 import { AssistantPageContext as AssistantPageContextImpl } from "~/features/assistantPageContext/AssistantPageContext.js";
 import type { IDataSource } from "~/presentation/listPresenter/abstractions.js";
-import { TrashBinBulkActionGateway } from "./abstractions.js";
-import { TrashBinDeleteGateway } from "./abstractions.js";
-import { TrashBinListGateway } from "./abstractions.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import {
+    TrashBinBulkActionGateway,
+    TrashBinDeleteGateway,
+    TrashBinListGateway,
+    TrashBinRestoreGateway,
+    type TrashBinItem
+} from "~/features/trashBin/abstractions.js";
+import { TrashBinUseCasesFeature } from "~/features/trashBin/feature.js";
 import { TrashBinPresenter as Abstraction } from "./abstractions.js";
-import { TrashBinRestoreGateway } from "./abstractions.js";
-import type { TrashBinItem } from "./abstractions.js";
 import { TrashBinPresenter } from "./TrashBinPresenter.js";
 
 function item(id: string): TrashBinItem {
@@ -27,14 +31,44 @@ function item(id: string): TrashBinItem {
     } as unknown as TrashBinItem;
 }
 
-async function setup(deleteResult: boolean) {
+interface SetupParams {
+    deleteResult?: boolean;
+    deleteError?: unknown;
+    restoreError?: unknown;
+    bulkError?: unknown;
+}
+
+async function setup({ deleteResult = true, deleteError, restoreError, bulkError }: SetupParams) {
     const container = new Container();
     const listPresenter = {
         init: vi.fn((_config: { dataSource: IDataSource<TrashBinItem> }) => undefined),
-        vm: {},
-        actions: {}
+        vm: { selection: { selectedIds: new Set<string>() } },
+        actions: { selection: { deselectAll: vi.fn() }, refresh: vi.fn() }
     };
-    const deleteGateway = { execute: vi.fn(async (_id: string) => deleteResult) };
+    const deleteGateway = {
+        execute: vi.fn(async (_id: string) => {
+            if (deleteError) {
+                throw deleteError;
+            }
+            return deleteResult;
+        })
+    };
+    const restoreGateway = {
+        execute: vi.fn(async (id: string) => {
+            if (restoreError) {
+                throw restoreError;
+            }
+            return item(id);
+        })
+    };
+    const bulkActionGateway = {
+        execute: vi.fn(async () => {
+            if (bulkError) {
+                throw bulkError;
+            }
+            return { id: "task-1" };
+        })
+    };
 
     container.registerInstance(ListPresenter, listPresenter as unknown as ListPresenter.Interface);
     container.registerInstance(TrashBinListGateway, {
@@ -44,8 +78,9 @@ async function setup(deleteResult: boolean) {
         }))
     });
     container.registerInstance(TrashBinDeleteGateway, deleteGateway);
-    container.registerInstance(TrashBinRestoreGateway, { execute: vi.fn() });
-    container.registerInstance(TrashBinBulkActionGateway, { execute: vi.fn() });
+    container.registerInstance(TrashBinRestoreGateway, restoreGateway);
+    container.registerInstance(TrashBinBulkActionGateway, bulkActionGateway);
+    TrashBinUseCasesFeature.register(container);
     container.register(TrashBinPresenter).inSingletonScope();
 
     const presenter = container.resolve(Abstraction);
@@ -53,12 +88,12 @@ async function setup(deleteResult: boolean) {
     const dataSource = listPresenter.init.mock.calls[0][0].dataSource;
     await dataSource.query({});
 
-    return { presenter, deleteGateway, dataSource };
+    return { presenter, deleteGateway, bulkActionGateway, dataSource };
 }
 
 describe("TrashBinPresenter.deleteItem", () => {
     it("removes the row and returns true when the gateway deleted the item", async () => {
-        const { presenter, deleteGateway, dataSource } = await setup(true);
+        const { presenter, deleteGateway, dataSource } = await setup({ deleteResult: true });
 
         const result = await presenter.actions.deleteItem("a");
 
@@ -68,12 +103,80 @@ describe("TrashBinPresenter.deleteItem", () => {
     });
 
     it("keeps the row and returns false when the gateway returned false", async () => {
-        const { presenter, dataSource } = await setup(false);
+        const { presenter, dataSource } = await setup({ deleteResult: false });
 
         const result = await presenter.actions.deleteItem("a");
 
         expect(result).toBe(false);
         expect(dataSource.rows.map(row => row.id)).toEqual(["a", "b"]);
+    });
+
+    it("rejects with the gateway's error and keeps the row when the delete fails", async () => {
+        const { presenter, dataSource } = await setup({
+            deleteError: new GatewayError({
+                code: "Cms/Entry/NotAuthorized",
+                message: "Not authorized!",
+                data: { reason: "rwd" }
+            })
+        });
+
+        const error = await presenter.actions.deleteItem("a").catch(ex => ex);
+
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.is("Cms/Entry/NotAuthorized")).toBe(true);
+        expect(error.data).toEqual({ reason: "rwd" });
+        expect(dataSource.rows.map(row => row.id)).toEqual(["a", "b"]);
+    });
+
+    it("turns a plain error thrown by an app's gateway into a GatewayError", async () => {
+        const { presenter } = await setup({ deleteError: new Error("Network down") });
+
+        const error = await presenter.actions.deleteItem("a").catch(ex => ex);
+
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe("Gateway/Error");
+        expect(error.message).toBe("Network down");
+    });
+});
+
+describe("TrashBinPresenter.restoreItem", () => {
+    it("removes the restored row", async () => {
+        const { presenter, dataSource } = await setup({});
+
+        await presenter.actions.restoreItem("a");
+
+        expect(dataSource.rows.map(row => row.id)).toEqual(["b"]);
+    });
+
+    it("rejects with the gateway's error and keeps the row when the restore fails", async () => {
+        const { presenter, dataSource } = await setup({
+            restoreError: new GatewayError({ code: "Cms/Entry/NotFound", message: "Gone." })
+        });
+
+        const error = await presenter.actions.restoreItem("a").catch(ex => ex);
+
+        expect(error.is("Cms/Entry/NotFound")).toBe(true);
+        expect(error.message).toBe("Gone.");
+        expect(dataSource.rows.map(row => row.id)).toEqual(["a", "b"]);
+    });
+});
+
+describe("TrashBinPresenter bulk actions", () => {
+    it("rejects with the gateway's error when a bulk delete fails", async () => {
+        const { presenter, bulkActionGateway } = await setup({
+            bulkError: new GatewayError({ code: "Gateway/Error", message: "Could not start." })
+        });
+
+        const error = await presenter.actions
+            .bulkDelete({ where: { id_in: ["a"] } })
+            .catch(ex => ex);
+
+        expect(bulkActionGateway.execute).toHaveBeenCalledWith({
+            action: "Delete",
+            where: { id_in: ["a"] },
+            search: undefined
+        });
+        expect(error.message).toBe("Could not start.");
     });
 });
 
@@ -91,6 +194,7 @@ describe("TrashBinPresenter assistant page context", () => {
         container.registerInstance(TrashBinDeleteGateway, { execute: vi.fn() });
         container.registerInstance(TrashBinRestoreGateway, { execute: vi.fn() });
         container.registerInstance(TrashBinBulkActionGateway, { execute: vi.fn() });
+        TrashBinUseCasesFeature.register(container);
         container.register(TrashBinPresenter).inSingletonScope();
 
         return {

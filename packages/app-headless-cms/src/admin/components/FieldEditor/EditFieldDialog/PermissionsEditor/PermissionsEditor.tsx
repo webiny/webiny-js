@@ -21,7 +21,13 @@ export const PermissionsEditor = () => {
     const [targetsList, setTargetsList] = useState<FolderLevelPermissionsTarget[]>([]);
 
     useEffect(() => {
-        useCase.execute().then(setTargetsList).catch(console.error);
+        useCase.execute().then(result => {
+            if (result.isFail()) {
+                console.error(result.error);
+                return;
+            }
+            setTargetsList(result.value);
+        });
     }, []);
 
     const addPermission = (value: string[]) => {

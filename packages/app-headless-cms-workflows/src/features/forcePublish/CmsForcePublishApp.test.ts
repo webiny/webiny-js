@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
@@ -31,7 +32,7 @@ const createSetup = (warm: boolean) => {
             if (!cache.hasItems()) {
                 cache.setItems(MODELS);
             }
-            return cache.getItems();
+            return Result.ok(cache.getItems());
         })
     };
     const listWorkflowModels = {

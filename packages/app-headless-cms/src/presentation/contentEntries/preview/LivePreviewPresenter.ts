@@ -2,7 +2,6 @@ import { makeAutoObservable, computed, runInAction } from "mobx";
 import { GetModelUseCase } from "~/features/model/getModel/abstractions.js";
 import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
 import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
-import type { CmsModel } from "~/types.js";
 import {
     LivePreviewPresenter as Abstraction,
     type ILivePreviewPresenter,
@@ -61,15 +60,16 @@ class LivePreviewPresenterImpl implements ILivePreviewPresenter {
     }
 
     private async loadRef(ref: CmsReferenceValue): Promise<void> {
-        let model: CmsModel;
-        try {
-            model = await this.getModelUseCase.execute({ modelId: ref.modelId });
-        } catch {
+        const modelResult = await this.getModelUseCase.execute({ modelId: ref.modelId });
+        if (modelResult.isFail()) {
             this.markRefFailed(ref);
             return;
         }
 
-        const result = await this.getEntryUseCase.execute({ model, id: ref.id });
+        const result = await this.getEntryUseCase.execute({
+            model: modelResult.value,
+            id: ref.id
+        });
         if (result.isFail()) {
             this.markRefFailed(ref);
             return;

@@ -1,8 +1,8 @@
 import type {
     ITrashBinRestoreGateway,
     TrashBinItem
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import { TrashBinRestoreGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+} from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { TrashBinRestoreGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { TRASH_PAGE_FIELDS, toTrashBinItem, type TrashPageDto } from "./shared.js";
 

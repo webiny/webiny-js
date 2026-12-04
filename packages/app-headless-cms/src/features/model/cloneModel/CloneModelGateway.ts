@@ -1,3 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsModel, CmsErrorResponse } from "~/types.js";
 import type { CloneModelParams } from "./abstractions.js";
@@ -53,19 +55,21 @@ const CREATE_CONTENT_MODEL_FROM = /* GraphQL */ `
 class CloneModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(params: CloneModelParams) {
-        const response = await this.client.execute<CloneModelResponse, CloneModelVariables>({
-            query: CREATE_CONTENT_MODEL_FROM,
-            variables: { modelId: params.modelId, data: params.data }
+    async execute(params: CloneModelParams): GatewayAbstraction.Return {
+        const model = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<CloneModelResponse, CloneModelVariables>({
+                query: CREATE_CONTENT_MODEL_FROM,
+                variables: { modelId: params.modelId, data: params.data }
+            });
+
+            return response.createContentModelFrom;
         });
 
-        const { data: result, error } = response.createContentModelFrom;
-
-        if (!result) {
-            throw new Error(error?.message || "Could not clone content model");
+        if (!model) {
+            throw new GatewayError({ message: "Could not clone content model." });
         }
 
-        return result;
+        return model;
     }
 }
 

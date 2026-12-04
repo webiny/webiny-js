@@ -49,9 +49,14 @@ class RefDetailedPresenterImpl implements Abstraction.Interface {
     async init(config: IRefDetailedPresenterInitConfig): Promise<void> {
         this.multiSelect = config.multiSelect;
 
-        const allModels = await this.listModelsUseCase.execute();
+        // Renderers don't await `init`; if the models can't be listed, none are offered.
+        const result = await this.listModelsUseCase.execute();
+        if (result.isFail()) {
+            return;
+        }
+
         runInAction(() => {
-            this.models = allModels.filter(m => config.modelIds.includes(m.modelId));
+            this.models = result.value.filter(m => config.modelIds.includes(m.modelId));
         });
     }
 

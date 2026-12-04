@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import { TrashBinDeleteGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import { TrashBinDeleteGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { WbTrashBinDeleteGateway } from "./WbTrashBinDeleteGateway.js";
 
 const blockedData = {

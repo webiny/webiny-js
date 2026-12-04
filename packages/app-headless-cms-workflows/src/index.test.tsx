@@ -5,6 +5,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
@@ -126,7 +127,7 @@ describe("CmsWorkflows composition", () => {
         container.registerInstance(ReviewNotificationService, { handle: vi.fn() });
         container.registerInstance(ReviewActivity, { subscribe: vi.fn(), notify: vi.fn() });
         container.registerInstance(ListModelsUseCase, {
-            execute: async () => []
+            execute: async () => Result.ok([])
         } as unknown as ListModelsUseCase.Interface);
         // The admin registers the signed-in identity; the model list waits for one.
         container.registerInstance(IdentityContext, createWorkflowsIdentityContext());

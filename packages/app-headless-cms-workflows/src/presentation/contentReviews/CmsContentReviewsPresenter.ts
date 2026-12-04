@@ -105,12 +105,12 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
     }
 
     private async load(userId: string): Promise<void> {
-        try {
-            const models = await this.listModels.execute();
-            this.applyModels(userId, models);
-        } catch (error) {
-            this.applyFailure(userId, error);
+        const result = await this.listModels.execute();
+        if (result.isFail()) {
+            this.applyFailure(userId, result.error);
+            return;
         }
+        this.applyModels(userId, result.value);
     }
 
     private applyModels(userId: string, models: ListedModel[]): void {

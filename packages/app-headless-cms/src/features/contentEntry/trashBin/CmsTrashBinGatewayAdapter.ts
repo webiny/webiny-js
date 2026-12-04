@@ -8,13 +8,14 @@ import type {
     ITrashBinBulkActionParams,
     ITrashBinBulkActionResult,
     TrashBinItem
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+} from "@webiny/app-admin/features/trashBin/abstractions.js";
 import {
     TrashBinListGateway,
     TrashBinDeleteGateway,
     TrashBinRestoreGateway,
     TrashBinBulkActionGateway
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+} from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { ListDeletedEntriesUseCase } from "~/features/contentEntry/listDeletedEntries/abstractions.js";
 import { RestoreFromTrashUseCase } from "~/features/contentEntry/restoreFromTrash/abstractions.js";
@@ -23,8 +24,9 @@ import { BulkActionUseCase } from "~/features/contentEntry/bulkAction/abstractio
 import { CmsTrashBinItemMapper, type ICmsTrashBinItemMapper } from "./abstractions.js";
 
 /*
- * These adapters implement app-admin's trash bin gateways, whose contract is still to throw on
- * failure. They call the CMS use cases and throw a failed `Result`'s error.
+ * These adapters implement app-admin's trash bin gateways for content entries. A gateway throws
+ * `GatewayError`, so a failed CMS `Result`'s error is thrown as one, keeping its code, message
+ * and data.
  */
 
 class CmsTrashBinListGatewayAdapterImpl implements ITrashBinListGateway {
@@ -47,7 +49,7 @@ class CmsTrashBinListGatewayAdapterImpl implements ITrashBinListGateway {
         });
 
         if (result.isFail()) {
-            throw result.error;
+            throw GatewayError.from(result.error);
         }
 
         const { data, meta } = result.value;
@@ -82,7 +84,7 @@ class CmsTrashBinDeleteGatewayAdapterImpl implements ITrashBinDeleteGateway {
             if (result.error.is("Cms/Entry/ActionCancelled")) {
                 return false;
             }
-            throw result.error;
+            throw GatewayError.from(result.error);
         }
         return true;
     }
@@ -104,7 +106,7 @@ class CmsTrashBinRestoreGatewayAdapterImpl implements ITrashBinRestoreGateway {
         const model = this.modelAccessor.getModel();
         const result = await this.restoreFromTrashUseCase.execute({ model, id });
         if (result.isFail()) {
-            throw result.error;
+            throw GatewayError.from(result.error);
         }
         return this.itemMapper.toItem(result.value);
     }
@@ -132,7 +134,7 @@ class CmsTrashBinBulkActionGatewayAdapterImpl implements ITrashBinBulkActionGate
         });
 
         if (result.isFail()) {
-            throw result.error;
+            throw GatewayError.from(result.error);
         }
 
         return result.value;

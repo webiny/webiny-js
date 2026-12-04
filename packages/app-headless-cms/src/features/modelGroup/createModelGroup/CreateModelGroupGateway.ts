@@ -1,3 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import gql from "graphql-tag";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -49,19 +51,21 @@ const CREATE_CONTENT_MODEL_GROUP = gql`
 class CreateModelGroupGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(data: CreateModelGroupParams) {
-        const response = await this.client.execute<
-            CreateModelGroupResponse,
-            CreateModelGroupVariables
-        >({
-            query: CREATE_CONTENT_MODEL_GROUP,
-            variables: { data }
+    async execute(data: CreateModelGroupParams): GatewayAbstraction.Return {
+        const result = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<
+                CreateModelGroupResponse,
+                CreateModelGroupVariables
+            >({
+                query: CREATE_CONTENT_MODEL_GROUP,
+                variables: { data }
+            });
+
+            return response.contentModelGroup;
         });
 
-        const { data: result, error } = response.contentModelGroup;
-
         if (!result) {
-            throw new Error(error?.message || "Could not create model group");
+            throw new GatewayError({ message: "Could not create model group." });
         }
 
         return result;

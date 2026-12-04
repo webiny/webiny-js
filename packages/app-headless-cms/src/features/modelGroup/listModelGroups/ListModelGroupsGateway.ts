@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
 import type { ModelGroupDto } from "./abstractions.js";
@@ -44,18 +45,16 @@ const LIST_CONTENT_MODEL_GROUPS = /* GraphQL */ `
 class ListModelGroupsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute() {
-        const response = await this.client.execute<ListModelGroupsResponse>({
-            query: LIST_CONTENT_MODEL_GROUPS
+    async execute(): GatewayAbstraction.Return {
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListModelGroupsResponse>({
+                query: LIST_CONTENT_MODEL_GROUPS
+            });
+
+            return response.listContentModelGroups;
         });
 
-        const { data, error } = response.listContentModelGroups;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not fetch model groups");
-        }
-
-        return data;
+        return data ?? [];
     }
 }
 

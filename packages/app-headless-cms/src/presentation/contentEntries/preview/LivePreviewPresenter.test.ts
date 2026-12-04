@@ -2,13 +2,19 @@ import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
+import { ModelNotFoundError } from "~/domain/contentModel/errors.js";
 import { GetModelUseCase } from "~/features/model/getModel/abstractions.js";
 import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
 import { LivePreviewPresenter as Abstraction } from "./abstractions.js";
 import { LivePreviewPresenter } from "./LivePreviewPresenter.js";
 
 const setup = () => {
-    const getModel = vi.fn(async ({ modelId }: { modelId: string }) => ({ modelId, fields: [] }));
+    const getModel = vi.fn(async ({ modelId }: { modelId: string }) => {
+        if (modelId === "removed") {
+            return Result.fail(new ModelNotFoundError(modelId));
+        }
+        return Result.ok({ modelId, fields: [] });
+    });
     const getEntry = vi.fn(async ({ id }: { id: string }) => {
         if (id === "missing#0001") {
             return Result.fail(new EntryNotFoundError(id));
@@ -58,5 +64,17 @@ describe("LivePreviewPresenter", () => {
 
         presenter.loadRefValues([ref]);
         expect(getEntry).toHaveBeenCalledTimes(1);
+    });
+
+    it("should mark a ref whose model can't be loaded without reading the entry", async () => {
+        const { presenter, getEntry } = setup();
+        const ref = { id: "loc1#0001", modelId: "removed" };
+
+        presenter.loadRefValues([ref]);
+
+        await vi.waitFor(() => {
+            expect(presenter.vm.refValues[ref.id]).toBeNull();
+        });
+        expect(getEntry).not.toHaveBeenCalled();
     });
 });
