@@ -14,7 +14,10 @@ import { runBuildTask, NoopTaskService } from "~/testing/index.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { UpdateMenuRepository, UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
@@ -94,17 +97,45 @@ describe("Sync now and restore from source", () => {
 
     it("syncs a copy whose root has not changed when sync is requested", async () => {
         const ctx = await setup();
-        await removeHome(ctx);
-        const tombstoned = await latestTree(ctx, ctx.copy.menuId);
-        expect(tombstoned.map(node => node.id)).toEqual(["node-aaaaaa", "node-bbbbbb"]);
-        expect(tombstoned[1].excludedFromSync).toBe(true);
+        const trigger = ctx.container.resolve(TriggerGroupBuild);
+        await trigger.execute({ groupKeys: [ctx.root.menuId] });
+        await runLastTask(ctx);
+
+        const before = (
+            await ctx.container.resolve(GetMenuUseCase).execute({ menuId: ctx.copy.menuId })
+        ).value!.menu;
+        const missing = before.tree.filter(node => node.id !== "node-bbbbbb");
+        const written = await ctx.container
+            .resolve(UpdateMenuRepository)
+            .execute({ menuId: ctx.copy.menuId, tree: missing });
+        expect(written.isOk()).toBe(true);
+        const lacking = written.value!;
+
+        await trigger.execute({ groupKeys: [ctx.root.menuId] });
+        await runLastTask(ctx);
+        const untouched = await latestTree(ctx, ctx.copy.menuId);
+        expect(untouched.map(node => node.id)).toEqual(["node-aaaaaa"]);
+        const afterBuild = (
+            await ctx.container.resolve(GetMenuUseCase).execute({ menuId: ctx.copy.menuId })
+        ).value!.menu;
+        expect(afterBuild.id).toBe(lacking.id);
+        expect(afterBuild.savedOn).toBe(lacking.savedOn);
 
         const synced = await ctx.container.resolve(SyncMenuCopyUseCase).execute(ctx.copy.menuId);
         expect(synced.isOk()).toBe(true);
         await runLastTask(ctx);
 
-        const tree = await latestTree(ctx, ctx.copy.menuId);
-        expect(tree.find(node => node.id === "node-bbbbbb")?.excludedFromSync).toBe(true);
+        const after = (
+            await ctx.container.resolve(GetMenuUseCase).execute({ menuId: ctx.copy.menuId })
+        ).value!.menu;
+        expect(after.tree.map(node => node.id)).toEqual(["node-aaaaaa", "node-bbbbbb"]);
+        expect(after.savedOn).not.toBe(lacking.savedOn);
+        const requestedAt = (
+            await ctx.container.resolve(GroupRequestRepository).get(ctx.root.menuId)
+        ).value!.syncRequestedAt[ctx.copy.menuId];
+        const owner = (await ctx.container.resolve(GroupOwnerRepository).get(ctx.root.menuId))
+            .value!;
+        expect(owner.syncHandledAt[ctx.copy.menuId]).toBe(requestedAt);
     });
 
     it("returns the trigger failure of a sync request", async () => {
@@ -148,7 +179,7 @@ describe("Sync now and restore from source", () => {
         expect(tree[1].sourceNodeId).toBe("node-bbbbbb");
     });
 
-    it("stores the watch ids of the restored tree and logs a trigger failure", async () => {
+    it("stores the watch ids of the restored tree and succeeds despite a trigger failure", async () => {
         const ctx = await setup();
         await removeHome(ctx);
         ctx.tasks.nextFailure = new Error("No task.");
