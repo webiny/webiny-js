@@ -9,6 +9,7 @@ import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/content
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { cmsModelNodeDataSchema } from "~/api/domain/CmsModelNodeData.js";
 import type { CmsModelNodeData } from "~/api/domain/CmsModelNodeData.js";
+import { cmsModelFingerprint } from "~/api/domain/cmsModelFingerprint.js";
 import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
@@ -90,6 +91,24 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
             }
             return { nodeId: node.id, title, url: rendered.url, live: true };
         });
+    }
+
+    public async fingerprint(nodes: NavigationNodeType.Node[]): Promise<Record<string, string>> {
+        const modelIds: string[] = [];
+        for (const node of nodes) {
+            const parsed = cmsModelNodeDataSchema.safeParse(node.data);
+            if (parsed.success) {
+                modelIds.push(parsed.data.modelId);
+            }
+        }
+        if (modelIds.length === 0) {
+            return {};
+        }
+        const modelsResult = await this.listNavigationModels.execute();
+        if (modelsResult.isFail()) {
+            throw modelsResult.error;
+        }
+        return cmsModelFingerprint(modelsResult.value, modelIds);
     }
 
     public async mapToLanguage(
