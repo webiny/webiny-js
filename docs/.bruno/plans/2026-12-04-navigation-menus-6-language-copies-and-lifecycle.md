@@ -10,7 +10,7 @@
 
 **Spec:** `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` sections 5.3 (records, deletes, Detach, Duplicate), 5.5 (`languageAware`, `mapToLanguage`), 5.6 (node sync fields, task-only repairs), 5.9 (clone, sync, modes), 5.11 (step 3, write order, triggers). Roadmap and carried notes: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md`. Designer brief: `docs/.bruno/specs/2026-12-03-navigation-menus-ui-implementation-brief.md` (sections "Copies and sync", 5, 6, 8–10). Template: plan 5 (`2026-12-04-navigation-menus-5-cms-node-types.md`).
 
-## Decisions needed
+## Decisions (accepted by the user, 2026-12-04: all five recommendations below)
 
 Each item is written into the tasks with the recommendation; a different answer changes only the named tasks.
 
