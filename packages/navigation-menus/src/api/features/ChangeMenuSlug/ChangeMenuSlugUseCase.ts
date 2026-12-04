@@ -8,6 +8,7 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuGroupSlugLock } from "~/api/features/MenuGroupSlugLock/abstractions.js";
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import {
+    NavigationMenuDuplicatingError,
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
     NavigationMenuSlugLockedError,
@@ -49,6 +50,10 @@ class ChangeMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
 
         if (group.slug === slug) {
             return Result.ok(group);
+        }
+
+        if (group.duplicating) {
+            return Result.fail(new NavigationMenuDuplicatingError(groupId));
         }
 
         if (await this.slugLock.isLocked(groupId)) {

@@ -166,6 +166,16 @@ export class NavigationMenuSlugLockedError extends BaseError {
     }
 }
 
+export class NavigationMenuDuplicatingError extends BaseError {
+    override readonly code = "NAVIGATION_MENU_DUPLICATING" as const;
+
+    constructor(groupId: string) {
+        super({
+            message: `Navigation menu group "${groupId}" is being duplicated, its slug cannot be changed.`
+        });
+    }
+}
+
 export class NavigationSettingsStaleError extends BaseError {
     override readonly code = "NAVIGATION_SETTINGS_STALE" as const;
 

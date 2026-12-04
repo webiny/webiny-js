@@ -20,6 +20,8 @@ import { NAVIGATION_MENU_GROUP_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/doma
 import { groupRecordId } from "~/api/domain/recordIds.js";
 import type {
     NavigationMenuGroup,
+    NavigationMenuGroupCreateInput,
+    NavigationMenuGroupPatch,
     NavigationMenuGroupValues
 } from "~/api/domain/NavigationMenuGroup.js";
 
@@ -210,7 +212,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     }
 
     async create(
-        group: NavigationMenuGroup
+        group: NavigationMenuGroupCreateInput
     ): Promise<Result<NavigationMenuGroup, NavigationMenuPersistenceError>> {
         try {
             const modelResult = await this.getModelRepository.execute(
@@ -266,6 +268,51 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
             const dataResult = await this.updateEntryDataFactory.create<NavigationMenuGroupValues>(
                 modelResult.value,
                 { values: this.transformer.toStorage({ slug }) },
+                entryResult.value
+            );
+            if (dataResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(dataResult.error));
+            }
+
+            const { entry } = dataResult.value;
+            const updateResult = await this.updateEntryRepository.execute(modelResult.value, entry);
+            if (updateResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(updateResult.error));
+            }
+
+            return Result.ok(this.transformer.fromStorage(entry));
+        } catch (error) {
+            return Result.fail(NavigationMenuPersistenceError.from(error));
+        }
+    }
+
+    async update(
+        groupId: string,
+        patch: NavigationMenuGroupPatch
+    ): Promise<Result<NavigationMenuGroup, RepositoryAbstraction.Error>> {
+        try {
+            const modelResult = await this.getModelRepository.execute(
+                NAVIGATION_MENU_GROUP_MODEL_ID
+            );
+            if (modelResult.isFail()) {
+                return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
+            }
+
+            const entryResult =
+                await this.getLatestRevisionRepository.execute<NavigationMenuGroupValues>(
+                    modelResult.value,
+                    { id: groupRecordId(groupId) }
+                );
+            if (entryResult.isFail()) {
+                if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
+                    return Result.fail(new NavigationMenuNotFoundError(groupId));
+                }
+                return Result.fail(NavigationMenuPersistenceError.from(entryResult.error));
+            }
+
+            const dataResult = await this.updateEntryDataFactory.create<NavigationMenuGroupValues>(
+                modelResult.value,
+                { values: this.transformer.toStorage(patch) },
                 entryResult.value
             );
             if (dataResult.isFail()) {

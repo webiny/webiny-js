@@ -2,6 +2,7 @@ import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import type {
+    NavigationMenuDuplicatingError,
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError,
@@ -20,6 +21,7 @@ type IChangeMenuSlugError =
     | NavigationMenuValidationError
     | NavigationMenuNotFoundError
     | NavigationMenuSlugLockedError
+    | NavigationMenuDuplicatingError
     | NavigationMenuSlugTakenError
     | NavigationMenuPersistenceError;
 

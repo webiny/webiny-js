@@ -13,7 +13,10 @@ import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
-import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type {
+    NavigationMenuGroupCreateInput,
+    NavigationMenuGroupPatch
+} from "~/api/domain/NavigationMenuGroup.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import {
     NAVIGATION_MENUS_BUILD_TASK,
@@ -56,12 +59,16 @@ class HookedMenuGroupRepositoryImpl implements MenuGroupRepository.Interface {
         return this.decoratee.listPage(after, limit);
     }
 
-    create(group: NavigationMenuGroup) {
+    create(group: NavigationMenuGroupCreateInput) {
         return this.decoratee.create(group);
     }
 
     updateSlug(groupId: string, slug: string) {
         return this.decoratee.updateSlug(groupId, slug);
+    }
+
+    update(groupId: string, patch: NavigationMenuGroupPatch) {
+        return this.decoratee.update(groupId, patch);
     }
 
     delete(groupId: string) {

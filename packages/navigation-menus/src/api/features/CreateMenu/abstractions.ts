@@ -39,9 +39,12 @@ export namespace CreateMenuUseCase {
 }
 
 export interface CreateMenuRepositoryInput {
+    /** Must match the CMS entry id pattern; generated when absent. */
+    id?: string;
     title: string;
     language?: string;
     tree: NavigationMenuNode[];
+    settings?: Record<string, unknown>;
 }
 
 export interface ICreateMenuRepository {
