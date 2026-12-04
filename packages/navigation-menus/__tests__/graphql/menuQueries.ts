@@ -132,6 +132,22 @@ export const GET_MENU_COPIES = /* GraphQL */ `
     }
 `;
 
+export const GET_MENU_SOURCE_CHANGES = /* GraphQL */ `
+    query GetMenuSourceChanges($menuId: ID!) {
+        navigationMenus {
+            getMenuSourceChanges(menuId: $menuId) {
+                data {
+                    kind
+                    sourceNodeId
+                    nodeId
+                    title
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
 export const GET_MENU = /* GraphQL */ `
     query GetMenu($menuId: ID!, $revision: String) {
         navigationMenus {
