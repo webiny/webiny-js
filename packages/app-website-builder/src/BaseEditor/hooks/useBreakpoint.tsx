@@ -8,6 +8,17 @@ export const useBreakpoint = () => {
     const { theme } = useWebsiteBuilderTheme();
     const breakpoints = theme?.breakpoints ?? [];
 
+    /*
+     * Hooks that depend on breakpoints must recompute when the names change, not only the count
+     * (a theme can rename its breakpoints and keep the same number of them). The array keeps its
+     * identity until the names change, so it is safe to use as a hook dependency.
+     */
+    const breakpointNamesKey = JSON.stringify(breakpoints.map(bp => bp.name));
+    const breakpointNames = useMemo<string[]>(
+        () => JSON.parse(breakpointNamesKey),
+        [breakpointNamesKey]
+    );
+
     const editor = useDocumentEditor();
     const activeBreakpoint = useSelectFromEditor<string>(state => {
         return state.breakpoint ?? breakpoints[0]?.name ?? "desktop";
@@ -25,7 +36,7 @@ export const useBreakpoint = () => {
                 maxWidth: 4000
             }
         );
-    }, [activeBreakpoint, breakpoints.length]);
+    }, [activeBreakpoint, breakpointNames]);
 
     const setBreakpoint = useCallback(
         (mode: string) => {
@@ -40,6 +51,7 @@ export const useBreakpoint = () => {
         isBaseBreakpoint: breakpoint.name === BASE_BREAKPOINT,
         breakpoint,
         breakpoints,
+        breakpointNames,
         setBreakpoint
     };
 };

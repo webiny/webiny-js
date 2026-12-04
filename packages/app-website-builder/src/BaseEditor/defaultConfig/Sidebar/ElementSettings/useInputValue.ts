@@ -83,19 +83,17 @@ const withTimeout = <T extends (...args: any[]) => unknown>(cb: T): T => {
 };
 
 export const useInputValue = (elementId: string, node: InputAstNode) => {
-    const { breakpoint, breakpoints } = useBreakpoint();
+    const { breakpoint, breakpointNames } = useBreakpoint();
     const editor = useDocumentEditor();
     const inputsAst = useElementInputsAst(elementId);
     const elementFactory = useElementFactory();
-
-    const breakpointNames = useMemo(() => breakpoints.map(bp => bp.name), []);
 
     // These bindings already include per-breakpoint overrides.
     const { rawBindings, resolvedBindings, inheritanceMap } = useBindingsForElement(elementId);
 
     const stylesProcessor = useMemo(() => {
         return new StylesBindingsProcessor(elementId ?? "", breakpointNames, rawBindings);
-    }, [elementId, rawBindings]);
+    }, [elementId, rawBindings, breakpointNames]);
 
     const inputsProcessor = useMemo(() => {
         return new InputsBindingsProcessor(
@@ -105,7 +103,7 @@ export const useInputValue = (elementId: string, node: InputAstNode) => {
             rawBindings,
             elementFactory
         );
-    }, [elementId, rawBindings]);
+    }, [elementId, rawBindings, breakpointNames]);
 
     // This value is the final calculated breakpoint value.
     // Leaf inputs resolve directly from the flat bindings. Container inputs (object / object-list)
@@ -134,7 +132,7 @@ export const useInputValue = (elementId: string, node: InputAstNode) => {
         const valueId = value?.id ?? generateAlphaNumericLowerCaseId();
 
         return new InputMetadata(valueId, elementMetadata);
-    }, [elementId, breakpoint.name, rawBindings]);
+    }, [elementId, breakpoint.name, rawBindings, breakpointNames]);
 
     const [localState, setLocalValue] = useState<ValueBinding>();
 
@@ -224,7 +222,7 @@ export const useInputValue = (elementId: string, node: InputAstNode) => {
             // Clear local value
             setLocalValue(undefined);
         }),
-        [elementId, resolvedBindings, breakpoint]
+        [elementId, resolvedBindings, breakpoint, breakpointNames]
     );
 
     /**
