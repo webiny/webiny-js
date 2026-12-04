@@ -11,6 +11,8 @@ import {
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { MoveEntryToBinUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { UnpublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/index.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
+import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { CmsEntryValues } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
@@ -25,6 +27,7 @@ import { useHandler } from "./helpers/useHandler.js";
 let entryReads = 0;
 let modelReads = 0;
 let failEntries = false;
+let failModels = false;
 const readModelIds: string[] = [];
 
 class CountingGetPublishedEntriesByIds implements GetPublishedEntriesByIdsUseCase.Interface {
@@ -48,6 +51,25 @@ class CountingListModels implements ListModelsUseCase.Interface {
         return this.decoratee.execute(params);
     };
 }
+
+class FailingListNavigationModels implements ListNavigationModelsUseCase.Interface {
+    constructor(private readonly decoratee: ListNavigationModelsUseCase.Interface) {}
+
+    execute: ListNavigationModelsUseCase.Interface["execute"] = () => {
+        if (failModels) {
+            return Promise.resolve(
+                Result.fail(new CmsNavigationEntriesError(new Error("Models down")))
+            );
+        }
+        return this.decoratee.execute();
+    };
+}
+
+const FailingModelsDecorator = createDecorator({
+    abstraction: ListNavigationModelsUseCase,
+    decorator: FailingListNavigationModels,
+    dependencies: []
+});
 
 const EntriesDecorator = createDecorator({
     abstraction: GetPublishedEntriesByIdsUseCase,
@@ -119,12 +141,14 @@ describe("cmsEntry node type", () => {
         entryReads = 0;
         modelReads = 0;
         failEntries = false;
+        failModels = false;
         readModelIds.length = 0;
         context = await useHandler({
             legacyPlugins: [
                 (container: Container) => {
                     container.registerDecorator(EntriesDecorator);
                     container.registerDecorator(ModelsDecorator);
+                    container.registerDecorator(FailingModelsDecorator);
                 }
             ]
         }).handler();
@@ -349,15 +373,46 @@ describe("cmsEntry node type", () => {
         const entry = await publishArticle("Hello", "hello");
         failEntries = true;
 
-        await expect(resolve([createNode("n", "article", entry.entryId)])).rejects.toThrow();
+        await expect(resolve([createNode("n", "article", entry.entryId)])).rejects.toThrow(
+            "Storage down"
+        );
+    });
+
+    it("should reject when the models read fails", async () => {
+        failModels = true;
+
+        await expect(resolve([createNode("n", "article", "a")])).rejects.toThrow("Models down");
+    });
+
+    it("should give no url for a stored template that fails the save-time schema", async () => {
+        const entry = await publishArticle("Hello", "hello");
+
+        const result = await resolve(
+            [createNode("n", "article", entry.entryId)],
+            [{ level: "node", values: { "cms.entryUrlTemplate": "//host/{entry.id}" } }]
+        );
+
+        expect(result).toEqual([{ nodeId: "n", title: "Hello", live: true }]);
     });
 
     describe("validate", () => {
+        const limitedIdentity = { id: "limited", type: "admin", displayName: "Limited" };
+
+        const getLimitedContext = (permissions: SecurityPermission[]) => {
+            return useHandler({
+                identity: limitedIdentity,
+                permissions,
+                legacyPlugins: [
+                    (container: Container) => container.registerDecorator(EntriesDecorator)
+                ]
+            }).handler();
+        };
+
         const validateAs = async (
             permissions: SecurityPermission[],
             nodes: NavigationNodeType.Node[]
         ) => {
-            const limitedContext = await useHandler({ permissions }).handler();
+            const limitedContext = await getLimitedContext(permissions);
             const nodeType = limitedContext.container
                 .resolveAll(NavigationNodeType)
                 .find(item => item.type === "cmsEntry");
@@ -380,8 +435,10 @@ describe("cmsEntry node type", () => {
                 createNode("b", "product", "y")
             ]);
 
+            // Node "b" passes the model check; its entry does not exist.
             expect(issues).toEqual([
-                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." }
+                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." },
+                { nodeId: "b", path: "data.entryId", message: "This entry cannot be used." }
             ]);
         });
 
@@ -391,6 +448,74 @@ describe("cmsEntry node type", () => {
             expect(issues).toEqual([
                 { nodeId: "a", path: "data.modelId", message: "This model cannot be used." }
             ]);
+        });
+
+        it("should report a node when the caller has no model permission", async () => {
+            const issues = await validateAs([], [createNode("a", "product", "y")]);
+
+            expect(issues).toEqual([
+                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." }
+            ]);
+        });
+
+        describe("entry access", () => {
+            const ownEntries: SecurityPermission[] = [
+                ...allModels,
+                { name: "cms.contentEntry", rwd: "rw", own: true, pw: "p" }
+            ];
+
+            it("should only allow entries the caller can read", async () => {
+                const others = await publishArticle("Others", "others");
+                const limitedContext = await getLimitedContext(ownEntries);
+                const own = await createEntry(limitedContext.container, {
+                    model: models.article,
+                    values: { title: "Own", slug: "own" },
+                    publish: true
+                });
+                const nodeType = limitedContext.container
+                    .resolveAll(NavigationNodeType)
+                    .find(item => item.type === "cmsEntry");
+                entryReads = 0;
+
+                const issues = await nodeType?.validate?.([
+                    createNode("a", "article", others.entryId),
+                    createNode("b", "article", own.entryId)
+                ]);
+
+                expect(issues).toEqual([
+                    { nodeId: "a", path: "data.entryId", message: "This entry cannot be used." }
+                ]);
+                expect(entryReads).toBe(1);
+            });
+
+            it("should report entries of a caller without entry permission", async () => {
+                const entry = await publishArticle("Hello", "hello");
+
+                const issues = await validateAs(allModels, [
+                    createNode("a", "article", entry.entryId)
+                ]);
+
+                expect(issues).toEqual([
+                    { nodeId: "a", path: "data.entryId", message: "This entry cannot be used." }
+                ]);
+            });
+
+            it("should report an entry of another model", async () => {
+                const product = await createEntry(context.container, {
+                    model: models.product,
+                    values: { name: "Shoe", slug: "shoe" },
+                    publish: true
+                });
+
+                const issues = await validateAs(
+                    [...allModels, { name: "cms.contentEntry", rwd: "r" }],
+                    [createNode("a", "article", product.entryId)]
+                );
+
+                expect(issues).toEqual([
+                    { nodeId: "a", path: "data.entryId", message: "This entry cannot be used." }
+                ]);
+            });
         });
     });
 });
