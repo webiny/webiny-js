@@ -3,11 +3,10 @@ import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/featur
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
 import { toNavigationCmsEntry } from "~/api/domain/toNavigationCmsEntry.js";
+import { CMS_ENTRY_NOT_AUTHORIZED } from "~/api/domain/cmsErrorCodes.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { GetPreviewCmsEntryRepository as RepositoryAbstraction } from "./abstractions.js";
 import type { GetPreviewCmsEntryParams } from "./abstractions.js";
-
-const ENTRY_NOT_AUTHORIZED_CODE = "Cms/Entry/NotAuthorized";
 
 class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -28,7 +27,7 @@ class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interfac
             if (entryId) {
                 const result = await this.getPublishedEntriesByIds.execute(model, [entryId]);
                 if (result.isFail()) {
-                    return result.error.code === ENTRY_NOT_AUTHORIZED_CODE
+                    return result.error.code === CMS_ENTRY_NOT_AUTHORIZED
                         ? Result.fail(result.error)
                         : Result.fail(new CmsNavigationEntriesError(result.error));
                 }
@@ -42,7 +41,7 @@ class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interfac
                 limit: 1
             });
             if (result.isFail()) {
-                return result.error.code === ENTRY_NOT_AUTHORIZED_CODE
+                return result.error.code === CMS_ENTRY_NOT_AUTHORIZED
                     ? Result.fail(result.error)
                     : Result.fail(new CmsNavigationEntriesError(result.error));
             }

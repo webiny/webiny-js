@@ -5,13 +5,15 @@ import {
     type NavigationNodeLanguageMapping
 } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
+import { CMS_MODEL_NOT_AUTHORIZED } from "~/api/domain/cmsErrorCodes.js";
 import { cmsModelNodeDataSchema } from "~/api/domain/CmsModelNodeData.js";
 import type { CmsModelNodeData } from "~/api/domain/CmsModelNodeData.js";
 import { cmsModelFingerprint } from "~/api/domain/cmsModelFingerprint.js";
 import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
+import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
+import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 
@@ -50,7 +52,7 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
         if (!parsed.success) {
             return [];
         }
-        return [`cms:modelDef:${parsed.data.modelId}`];
+        return [cmsModelDefWatchId(parsed.data.modelId)];
     }
 
     public async resolve(
@@ -79,7 +81,8 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
 
             const title = model.name;
             const template = pickCmsUrlTemplate(context.settings(node.id), "model", data.modelId);
-            if (!template) {
+            // Defence in depth: a stored template that fails the save-time schema gives no URL.
+            if (!template || !cmsUrlTemplateSchema.safeParse(template).success) {
                 return { nodeId: node.id, title, live: true };
             }
             const rendered = renderUrlTemplate(
@@ -134,7 +137,7 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
         const result = await this.listModels.execute({ includePrivate: false });
         let models: CmsModel[] = [];
         if (result.isFail()) {
-            if (!(result.error instanceof ModelNotAuthorizedError)) {
+            if (result.error.code !== CMS_MODEL_NOT_AUTHORIZED) {
                 throw result.error;
             }
         } else {

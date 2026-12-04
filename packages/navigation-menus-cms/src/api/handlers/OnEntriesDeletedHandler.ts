@@ -2,7 +2,7 @@ import { EntryAfterDeleteMultipleEventHandler } from "@webiny/api-headless-cms/f
 import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { parseIdentifier } from "@webiny/utils";
-import { getCmsEntriesWatchIds } from "~/api/domain/cmsEntryWatchIds.js";
+import { cmsEntryWatchId, cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 
 class OnEntriesDeletedHandlerClass implements EntryAfterDeleteMultipleEventHandler.Interface {
     constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
@@ -13,7 +13,10 @@ class OnEntriesDeletedHandlerClass implements EntryAfterDeleteMultipleEventHandl
             return;
         }
         const entryIds = ids.map(id => parseIdentifier(id).id);
-        await this.watchTrigger.execute(getCmsEntriesWatchIds(entryIds, model.modelId));
+        await this.watchTrigger.execute([
+            ...new Set(entryIds.map(cmsEntryWatchId)),
+            cmsModelWatchId(model.modelId)
+        ]);
     }
 }
 

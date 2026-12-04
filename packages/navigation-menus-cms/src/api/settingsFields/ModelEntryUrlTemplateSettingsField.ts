@@ -8,6 +8,7 @@ import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 import { cmsEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { readContextString } from "~/api/domain/readContextString.js";
@@ -35,7 +36,7 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         const modelId = key.split(".")[MODEL_ID_SEGMENT];
         const modelResult = await this.getModel.execute(modelId);
         if (modelResult.isFail()) {
-            if (modelResult.error.code === "Cms/Model/NotFound") {
+            if (modelResult.error.code === CMS_MODEL_NOT_FOUND) {
                 throw new CmsNavigationModelNotFoundError(modelId);
             }
             throw modelResult.error;
@@ -55,7 +56,7 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         const modelId = key.split(".")[MODEL_ID_SEGMENT];
         const modelResult = await this.getModel.execute(modelId);
         if (modelResult.isFail()) {
-            if (modelResult.error.code === "Cms/Model/NotFound") {
+            if (modelResult.error.code === CMS_MODEL_NOT_FOUND) {
                 throw new CmsNavigationModelNotFoundError(modelId);
             }
             throw modelResult.error;
