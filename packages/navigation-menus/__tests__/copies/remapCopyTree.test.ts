@@ -84,7 +84,26 @@ describe("remapCopyTree", () => {
         const input = buildInput(copyTree);
         expect(remapCandidates(input)).toEqual([]);
 
-        const mapped: MappedNodeData = new Map([["s2", { page: "de-2" }]]);
+        const mapped: MappedNodeData = new Map([
+            ["s2", { page: "de-2" }],
+            ["gone", { page: "de-g" }]
+        ]);
+        const { tree, changed } = remapCopyTree(input, mapped);
+        expect(changed).toBe(false);
+        expect(tree).toEqual(copyTree);
+    });
+
+    it("skips a node whose source sits inside a tombstoned source subtree", () => {
+        const tombstoned = [
+            node("t1", {}, { excludedFromSync: true }, [node("s9", { page: "en-9" })])
+        ];
+        const copyTree = [
+            node("c1", { page: "en-9" }, { sourceNodeId: "s9", missingTranslation: true })
+        ];
+        const input: RemapCopyTreeInput = { copyTree, sourceTree: tombstoned, deadNodeIds: [] };
+        expect(remapCandidates(input)).toEqual([]);
+
+        const mapped: MappedNodeData = new Map([["s9", { page: "de-9" }]]);
         const { tree, changed } = remapCopyTree(input, mapped);
         expect(changed).toBe(false);
         expect(tree).toEqual(copyTree);
