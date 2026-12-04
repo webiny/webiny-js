@@ -2,8 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
-import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
+import { toNavigationPage } from "~/api/domain/toNavigationPage.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { ListPublishedPagesByEntryIdsRepository as RepositoryAbstraction } from "./abstractions.js";
 
@@ -28,29 +28,10 @@ class ListPublishedPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
                 return Result.fail(new WbNavigationPagesError(result.error));
             }
 
-            return Result.ok(result.value.map(entry => this.toPage(entry)));
+            return Result.ok(result.value.map(toNavigationPage));
         } catch (error) {
             return Result.fail(new WbNavigationPagesError(error as Error));
         }
-    }
-
-    private toPage(entry: CmsEntry): NavigationPage {
-        const properties = entry.values.properties ?? {};
-        const page: NavigationPage = {
-            entryId: entry.entryId,
-            rootEntryId: properties.sourcePage ?? entry.entryId,
-            title: properties.title ?? ""
-        };
-        if (properties.path !== undefined) {
-            page.path = properties.path;
-        }
-        if (properties.language !== undefined) {
-            page.language = properties.language;
-        }
-        if (entry.lastPublishedOn) {
-            page.lastPublishedOn = entry.lastPublishedOn;
-        }
-        return page;
     }
 }
 
