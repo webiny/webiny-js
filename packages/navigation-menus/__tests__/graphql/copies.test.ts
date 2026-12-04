@@ -6,7 +6,7 @@ import {
     resetBuildNodeTypeCalls,
     testPageTranslations
 } from "~tests/helpers/buildNodeTypes.js";
-import { CREATE_MENU, CREATE_MENU_COPY } from "./menuQueries.js";
+import { CREATE_MENU, CREATE_MENU_COPY, PREVIEW_MENU_COPY } from "./menuQueries.js";
 
 const tree = [
     {
@@ -58,5 +58,28 @@ describe("Navigation menu copies GraphQL", () => {
         const error = taken.data.navigationMenus.createMenuCopy.error;
         expect(error.code).toBe("NAVIGATION_MENU_LANGUAGE_TAKEN");
         expect(error.data).toEqual({ language: "de", menuId: result.data.menu.menuId });
+    });
+
+    it("previewMenuCopy counts the clone and reports an unknown menu", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+
+        const preview = await run(PREVIEW_MENU_COPY, { menuId: root.menuId, language: "de" });
+        const result = preview.data.navigationMenus.previewMenuCopy;
+        expect(result.error).toBeNull();
+        expect(result.data).toEqual({
+            nodes: 1,
+            mapped: 1,
+            missingTranslation: 0,
+            needsTranslation: 1,
+            languageTaken: false
+        });
+
+        const missing = await run(PREVIEW_MENU_COPY, { menuId: "nope", language: "de" });
+        expect(missing.data.navigationMenus.previewMenuCopy.error.code).toBe(
+            "NAVIGATION_MENU_NOT_FOUND"
+        );
     });
 });
