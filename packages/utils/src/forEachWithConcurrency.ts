@@ -5,8 +5,9 @@ export type ConcurrentItemTask<T> = (item: T) => Promise<void>;
  * Runs `task` on every item, at most `limit` at a time, in no particular order: a fixed number of
  * workers each takes the next item.
  *
- * An accepted exception to "no storage I/O in loops", only for independent writes that have no
- * batch API and stay few (for example the assignment records of one save).
+ * An accepted exception to "no storage I/O in loops", only for independent storage operations
+ * (writes or reads) that cannot be batched and stay few (for example the assignment records of one
+ * save).
  * Anything with a batch API, or that can grow with stored data, must batch instead.
  */
 export const forEachWithConcurrency = async <T>(

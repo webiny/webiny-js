@@ -33,6 +33,10 @@ const CountingDecorator = createDecorator({
     dependencies: []
 });
 
+const nodeContext: NavigationNodeType.Context = {
+    settings: () => ({ levels: [], value: () => undefined, source: () => undefined })
+};
+
 const createNode = (
     id: string,
     entryId: string,
@@ -117,13 +121,31 @@ describe("wbPage node type", () => {
         expect(getNodeType().watchIds(createNode("n", "b", "a"))).toEqual(["wbPage:b", "wbPage:a"]);
     });
 
+    it("should return no watch ids for corrupt stored data", () => {
+        const node: NavigationNodeType.Node = { ...createNode("n", "a"), data: { entryId: 1 } };
+
+        expect(getNodeType().watchIds(node)).toEqual([]);
+    });
+
+    it("should resolve corrupt stored data as not live", async () => {
+        const node: NavigationNodeType.Node = { ...createNode("n1", "a"), data: { entryId: 1 } };
+
+        const result = await getNodeType().resolve(
+            [node, createNode("n2", "missing")],
+            nodeContext
+        );
+
+        expect(result).toEqual([
+            { nodeId: "n1", live: false },
+            { nodeId: "n2", live: false }
+        ]);
+    });
+
     it("should resolve title and path of a published page", async () => {
         const page = await createPage("Page A", "/page-a");
         await publish(page.id);
 
-        const result = await getNodeType().resolve([createNode("n1", page.entryId)], {
-            settings: () => ({}) as never
-        });
+        const result = await getNodeType().resolve([createNode("n1", page.entryId)], nodeContext);
 
         expect(result).toEqual([{ nodeId: "n1", title: "Page A", url: "/page-a", live: true }]);
     });
@@ -141,7 +163,7 @@ describe("wbPage node type", () => {
 
         const result = await getNodeType().resolve(
             [createNode("n1", trashed.entryId), createNode("n2", draft.entryId)],
-            { settings: () => ({}) as never }
+            nodeContext
         );
 
         expect(result).toEqual([
@@ -159,7 +181,7 @@ describe("wbPage node type", () => {
 
         await getNodeType().resolve(
             [createNode("n1", a.entryId), createNode("n2", b.entryId), createNode("n3", "missing")],
-            { settings: () => ({}) as never }
+            nodeContext
         );
 
         expect(storageCalls).toBe(1);
@@ -171,9 +193,7 @@ describe("wbPage node type", () => {
         failStorage = true;
 
         await expect(
-            getNodeType().resolve([createNode("n1", page.entryId)], {
-                settings: () => ({}) as never
-            })
+            getNodeType().resolve([createNode("n1", page.entryId)], nodeContext)
         ).rejects.toThrow("Storage down");
     });
 });
