@@ -539,6 +539,31 @@ describe("BuildGroupTask", () => {
         expect((await ctx.syncStates.getMany([root.menuId])).value).toEqual([]);
     });
 
+    it("builds one menu per language and records an error on the other", async () => {
+        const ctx = await setup();
+        const { root, copy, groupId } = await createGroup(ctx);
+        const rival = await createCopy(ctx.container, root.menuId, "de", [link("link-rival")]);
+        const updated = await ctx.settingsRecords.update(rival.menuId, { source: root.menuId });
+        expect(updated.isOk()).toBe(true);
+        await publishLatest(ctx.container, rival.menuId);
+
+        const responses = await build(ctx, { groupKeys: [groupId] });
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+
+        const builds = (await ctx.builds.listByGroup(groupId)).value!;
+        const german = builds.filter(b => b.language === "de");
+        expect(german.map(b => b.menuId)).toEqual([copy.menuId]);
+        expect(german[0].resolvedTree.map(n => n.id)).toEqual(["link-de"]);
+
+        const owner = await ownerOf(ctx, groupId);
+        expect(owner.buildErrors[rival.menuId]).toMatchObject({
+            message: "Another menu of this group has the same language."
+        });
+        expect(owner.buildErrors[rival.menuId].at).toBeTruthy();
+        expect(owner.buildErrors[copy.menuId]).toBeUndefined();
+        expect(owner.buildErrors[root.menuId]).toBeUndefined();
+    });
+
     it("writes nothing with a wrong owner token", async () => {
         const ctx = await setup();
         const root = await createRoot(ctx.container, [link("link-root")]);

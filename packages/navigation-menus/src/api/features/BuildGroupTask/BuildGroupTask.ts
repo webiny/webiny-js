@@ -20,6 +20,7 @@ import { collectWatchIds } from "~/api/domain/watchIds.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type {
@@ -83,6 +84,8 @@ interface ICleanUpParams extends IPassParams {
 interface IRemoveGroupParams extends IPassParams {
     groupBuilds: NavigationMenuBuild[];
 }
+
+const SAME_LANGUAGE_MESSAGE = "Another menu of this group has the same language.";
 
 const now = (): string => new Date().toISOString();
 
@@ -411,7 +414,28 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "continue" };
         }
 
-        const published = [...sync.published].sort((a, b) => a.menuId.localeCompare(b.menuId));
+        // One menu is built per key: the root wins, else the earlier creation, else the lower id.
+        const candidates = [...sync.published].sort((a, b) => a.menuId.localeCompare(b.menuId));
+        const rank = (menu: NavigationMenu): number => (menu.menuId === group.rootMenuId ? 0 : 1);
+        const ranked = [...candidates].sort(
+            (a, b) =>
+                rank(a) - rank(b) ||
+                a.createdOn.localeCompare(b.createdOn) ||
+                a.menuId.localeCompare(b.menuId)
+        );
+        const winnerIds = new Set<string>();
+        const losers: NavigationMenu[] = [];
+        const winnersByKey = new Set<string>();
+        for (const menu of ranked) {
+            const keyId = buildKeyRecordId({ slug: group.slug, language: menu.language });
+            if (winnersByKey.has(keyId)) {
+                losers.push(menu);
+            } else {
+                winnersByKey.add(keyId);
+                winnerIds.add(menu.menuId);
+            }
+        }
+        const published = candidates.filter(menu => winnerIds.has(menu.menuId));
         const statesById = new Map<string, NavigationMenuSyncState>();
         for (const state of sync.states) {
             statesById.set(state.menuId, state);
@@ -446,6 +470,24 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (conflict) {
             // Deleted menus must not stay live while the conflict lasts.
             return this.removeDeletedMenus({ ...params, groupBuilds });
+        }
+
+        if (losers.length > 0) {
+            const loserErrors: Record<string, NavigationMenuBuildError> = {};
+            for (const menu of losers) {
+                loserErrors[menu.menuId] = { message: SAME_LANGUAGE_MESSAGE, at: now() };
+            }
+            const loserResult = await this.owners.update(
+                groupKey,
+                { buildErrors: loserErrors, heartbeatAt: now() },
+                params.ownerToken
+            );
+            if (loserResult.isFail()) {
+                return { status: "failed", error: loserResult.error };
+            }
+            if (!loserResult.value) {
+                return { status: "released" };
+            }
         }
 
         // 5. Build every published menu not built in this pass yet.
