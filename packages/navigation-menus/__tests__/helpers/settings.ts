@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BaseError } from "@webiny/feature/api";
 import {
     NavigationNodeType,
     NavigationSettingsField
@@ -127,5 +128,63 @@ class TestCheckedSettingsFieldImpl implements NavigationSettingsField.Interface 
 
 export const TestCheckedSettingsField = NavigationSettingsField.createImplementation({
     implementation: TestCheckedSettingsFieldImpl,
+    dependencies: []
+});
+
+export const previewCalls: NavigationSettingsField.PreviewInput[] = [];
+
+/** `placeholders` and `preview` echo their input; "/throw" throws a BaseError. */
+class TestPreviewSettingsFieldImpl implements NavigationSettingsField.Interface {
+    public readonly key = "test.preview";
+    public readonly label = "Test preview";
+    public readonly group = "Test";
+    public readonly schema = z
+        .string()
+        .startsWith("/", "Must start with a slash.")
+        .refine(value => !value.startsWith("//"), "Must not start with two slashes.");
+
+    public async placeholders(
+        input: NavigationSettingsField.PlaceholdersInput
+    ): Promise<NavigationSettingsField.Placeholder[]> {
+        if (input.context.fail) {
+            throw new PreviewTestError();
+        }
+        return [
+            {
+                name: input.key,
+                label: JSON.stringify(input.context),
+                kind: "text",
+                uniquePerEntry: true,
+                warning: { code: "titleField", message: "Changes on rename." }
+            },
+            { name: "language", label: "Language", kind: "date" }
+        ];
+    }
+
+    public async preview(
+        input: NavigationSettingsField.PreviewInput
+    ): Promise<NavigationSettingsField.Preview> {
+        previewCalls.push(input);
+        if (input.value === "/throw") {
+            throw new PreviewTestError();
+        }
+        return {
+            url: `https://example.com${input.value}`,
+            placeholder: JSON.stringify(input.context),
+            errors: [],
+            warnings: [{ code: "lastPublishedOn", message: "Changes on republish." }]
+        };
+    }
+}
+
+class PreviewTestError extends BaseError {
+    override readonly code = "PREVIEW_TEST_ERROR" as const;
+    constructor() {
+        super({ message: "Preview backend is down." });
+    }
+}
+
+export const TestPreviewSettingsField = NavigationSettingsField.createImplementation({
+    implementation: TestPreviewSettingsFieldImpl,
     dependencies: []
 });

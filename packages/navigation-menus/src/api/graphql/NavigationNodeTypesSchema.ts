@@ -95,14 +95,21 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                 permissions: NavigationMenuPermissions.Interface
             ) => {
                 return async ({ args }: DescribeNodeTypeResolverParams) => {
-                    if (!(await permissions.canRead("menu"))) {
+                    if (
+                        !(await permissions.canRead("menu")) &&
+                        !(await permissions.canRead("settings"))
+                    ) {
                         return new ErrorResponse(new NavigationMenuNotAuthorizedError());
                     }
                     const nodeType = nodeTypes.get(args.type);
                     if (!nodeType?.describe) {
                         return new ErrorResponse(new NavigationMenuNotFoundError(args.type));
                     }
-                    return new Response(await nodeType.describe(args.input ?? {}));
+                    try {
+                        return new Response(await nodeType.describe(args.input ?? {}));
+                    } catch (error) {
+                        return new ErrorResponse(error);
+                    }
                 };
             }
         });
