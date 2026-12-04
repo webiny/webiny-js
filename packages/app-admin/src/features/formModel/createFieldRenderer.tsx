@@ -31,9 +31,6 @@ type FieldRendererFn<TName extends string> = (props: {
 // to where "jump to field" (a comment locator, a form error) scrolled to.
 const FOCUS_HIGHLIGHT_MS = 1800;
 
-// A 6px tint around the field, then a 2px ring outside it.
-const FOCUS_HIGHLIGHT_SHADOW = "0 0 0 6px var(--color-primary-100), 0 0 0 8px var(--color-primary)";
-
 const ScrollOnFocus = observer(
     ({ field, children }: { field: IFieldVM; children: React.ReactNode }) => {
         const ref = useRef<HTMLDivElement>(null);
@@ -74,15 +71,17 @@ const ScrollOnFocus = observer(
                 data-field-path={field.qualifiedName}
                 style={{
                     /*
-                     * The highlight is drawn with shadows, which paint around the field without
-                     * taking up room. Padding with a matching negative margin looked the same, but
-                     * the padded box still stuck out of the field, so a scroll area around a form
-                     * always had 6px to scroll.
+                     * The highlight is a thin border in the primary colour, the same shape as the
+                     * invalid-field border but not red, since it only marks where focus landed.
+                     * It is an outline, which paints around the field without taking up room.
+                     * Padding with a matching negative margin left the padded box sticking out of
+                     * the field, so a scroll area around a form always had a few pixels to scroll.
                      */
-                    borderRadius: 2,
-                    transition: "box-shadow .35s ease, background-color .35s ease",
-                    boxShadow: highlighted ? FOCUS_HIGHLIGHT_SHADOW : undefined,
-                    backgroundColor: highlighted ? "var(--color-primary-100)" : undefined
+                    borderRadius: "var(--radius-md)",
+                    outline: "2px solid",
+                    outlineOffset: 4,
+                    outlineColor: highlighted ? "var(--color-primary)" : "transparent",
+                    transition: "outline-color .35s ease"
                 }}
             >
                 <FormFieldWrapper field={field}>{children}</FormFieldWrapper>
