@@ -10,6 +10,7 @@ import {
     CHANGE_MENU_SYNC_MODE,
     CREATE_MENU,
     CREATE_MENU_COPY,
+    GET_MENU_COPIES,
     PREVIEW_MENU_COPY,
     RESTORE_MENU_NODES,
     SYNC_MENU_COPY,
@@ -201,6 +202,42 @@ describe("Navigation menu copies GraphQL", () => {
         });
         expect(stale.data.navigationMenus.restoreMenuNodes.error.code).toBe(
             "NAVIGATION_MENU_STALE"
+        );
+    });
+
+    it("getMenuCopies lists the copies of a group and reports an unknown menu", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+        const copied = await run(CREATE_MENU_COPY, {
+            input: { menuId: root.menuId, language: "de", syncMode: "manual" }
+        });
+        const copy = copied.data.navigationMenus.createMenuCopy.data.menu;
+
+        const listed = await run(GET_MENU_COPIES, { menuId: copy.menuId });
+        const result = listed.data.navigationMenus.getMenuCopies;
+        expect(result.error).toBeNull();
+        expect(result.data.rootMenuId).toBe(root.menuId);
+        expect(result.data.copies).toEqual([
+            {
+                menuId: copy.menuId,
+                title: "Main",
+                language: "de",
+                status: "draft",
+                syncMode: "manual",
+                sourceHasChanges: false,
+                syncPending: false,
+                syncRecommended: false,
+                publishPending: false,
+                flags: { nodes: 1, needsTranslation: 1, missingTranslation: 0 },
+                syncError: null
+            }
+        ]);
+
+        const missing = await run(GET_MENU_COPIES, { menuId: "nope" });
+        expect(missing.data.navigationMenus.getMenuCopies.error.code).toBe(
+            "NAVIGATION_MENU_NOT_FOUND"
         );
     });
 });
