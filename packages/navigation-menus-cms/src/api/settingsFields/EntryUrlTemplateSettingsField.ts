@@ -1,4 +1,8 @@
-import { NavigationSettingsField } from "@webiny/api-core/features/navigationMenus/index.js";
+import {
+    NavigationSettingsField,
+    validateUrlTemplate
+} from "@webiny/api-core/features/navigationMenus/index.js";
+import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
@@ -6,6 +10,11 @@ import {
     cmsEntryUrlTemplateKeys,
     cmsGenericEntryUrlTemplateKeys
 } from "~/api/domain/cmsUrlTemplateKeys.js";
+import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { readContextString } from "~/api/domain/readContextString.js";
+import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
+import { unwrapTemplateModel } from "~/api/domain/unwrapTemplateModel.js";
+import { GetPreviewCmsEntryUseCase } from "~/api/features/GetPreviewCmsEntry/abstractions.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 
 class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
@@ -15,8 +24,78 @@ class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
     public readonly schema = cmsUrlTemplateSchema;
 
     public constructor(
-        private readonly listNavigationModels: ListNavigationModelsUseCase.Interface
+        private readonly listNavigationModels: ListNavigationModelsUseCase.Interface,
+        private readonly getModel: GetModelUseCase.Interface,
+        private readonly getPreviewCmsEntry: GetPreviewCmsEntryUseCase.Interface
     ) {}
+
+    public async placeholders({
+        context
+    }: NavigationSettingsField.PlaceholdersInput): Promise<NavigationSettingsField.Placeholder[]> {
+        const modelId = readContextString(context, "modelId");
+        if (!modelId) {
+            return cmsGenericEntryUrlTemplateKeys();
+        }
+        const model = unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+        return cmsEntryUrlTemplateKeys(model);
+    }
+
+    public async preview({
+        value,
+        context
+    }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
+        const modelId = readContextString(context, "modelId");
+        const model = modelId
+            ? unwrapTemplateModel(modelId, await this.getModel.execute(modelId))
+            : undefined;
+
+        const validation = validateUrlTemplate(
+            value,
+            model
+                ? { keys: cmsEntryUrlTemplateKeys(model), requireUniqueKey: true }
+                : {
+                      keys: cmsGenericEntryUrlTemplateKeys(),
+                      allowUnknownKeys: true,
+                      requireUniqueKey: true
+                  }
+        );
+        if (validation.errors.length > 0) {
+            return {
+                reason: "invalidTemplate",
+                errors: validation.errors,
+                warnings: validation.warnings
+            };
+        }
+        if (!model) {
+            return {
+                reason: "missingValue",
+                placeholder: "modelId",
+                errors: [],
+                warnings: validation.warnings
+            };
+        }
+
+        const entryResult = await this.getPreviewCmsEntry.execute({
+            model,
+            entryId: readContextString(context, "entryId")
+        });
+        if (entryResult.isFail()) {
+            throw entryResult.error;
+        }
+        if (!entryResult.value) {
+            return { reason: "noEntry", errors: [], warnings: validation.warnings };
+        }
+
+        return renderCmsUrlTemplatePreview(
+            value,
+            cmsEntryUrlTemplateValues(
+                model,
+                entryResult.value,
+                readContextString(context, "language")
+            ),
+            validation.warnings
+        );
+    }
 
     public async validate(
         inputs: NavigationSettingsField.ValidateInput[]
@@ -54,5 +133,5 @@ class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
 
 export const EntryUrlTemplateSettingsField = NavigationSettingsField.createImplementation({
     implementation: EntryUrlTemplateSettingsFieldImpl,
-    dependencies: [ListNavigationModelsUseCase]
+    dependencies: [ListNavigationModelsUseCase, GetModelUseCase, GetPreviewCmsEntryUseCase]
 });
