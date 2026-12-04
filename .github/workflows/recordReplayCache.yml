@@ -756,8 +756,10 @@ jobs:
           number --jq ".[0].number // empty")
 
           if [ -n "$pr" ]; then
-            gh pr edit "$pr" --title "$title" --body-file "$body_file" > /dev/null
-            url=$(gh pr view "$pr" --json url --jq .url)
+            # Not `gh pr edit`: it also reads the PR's teams and projects through GraphQL,
+            # which needs the read:org scope that GH_TOKEN doesn't have.
+            url=$(gh api --method PATCH "repos/${{ github.repository }}/pulls/$pr" \
+              -f title="$title" -F body=@"$body_file" --jq .html_url)
           else
             url=$(gh pr create --head "$BRANCH" --base next --title "$title" --body-file "$body_file")
           fi
