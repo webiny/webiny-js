@@ -4,6 +4,7 @@ import { DeleteMenuRepository, DeleteMenuUseCase as UseCaseAbstraction } from ".
 import { NavigationMenuAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import {
@@ -15,6 +16,7 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly groupMembers: GroupMembersRepository.Interface,
         private readonly groups: MenuGroupRepository.Interface,
         private readonly getMenu: GetMenuRepository.Interface,
         private readonly repository: DeleteMenuRepository.Interface,
@@ -48,7 +50,7 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         if (record && wasRoot) {
-            const groupRecordsResult = await this.settingsRecords.listByGroup(groupId);
+            const groupRecordsResult = await this.groupMembers.execute(groupId);
             if (groupRecordsResult.isFail()) {
                 return Result.fail(groupRecordsResult.error);
             }
@@ -94,6 +96,7 @@ export const DeleteMenuUseCase = UseCaseAbstraction.createImplementation({
     dependencies: [
         NavigationMenuPermissions,
         MenuSettingsRecordRepository,
+        GroupMembersRepository,
         MenuGroupRepository,
         GetMenuRepository,
         DeleteMenuRepository,

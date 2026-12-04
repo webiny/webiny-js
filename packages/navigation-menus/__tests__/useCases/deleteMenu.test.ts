@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
+import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
@@ -24,6 +25,11 @@ import { DeleteMenuRepository } from "~/api/features/DeleteMenu/abstractions.js"
 import { NavigationMenuHasCopiesError } from "~/api/domain/errors.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import type {
+    NavigationMenuSettingsRecord,
+    NavigationMenuSettingsStorageInput
+} from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "watched";
@@ -58,12 +64,60 @@ const watchedNode = (id: string, ids: string[]): NavigationMenuNode => ({
     children: []
 });
 
+/** Simulated index lag: the group list hides these menu ids and adds these stale records. */
+interface ListLag {
+    hidden: string[];
+    stale: NavigationMenuSettingsRecord[];
+}
+
+const listLag: ListLag = { hidden: [], stale: [] };
+
+class LaggingMenuSettingsRecordRepositoryImpl implements MenuSettingsRecordRepository.Interface {
+    constructor(private readonly decoratee: MenuSettingsRecordRepository.Interface) {}
+    get(menuId: string) {
+        return this.decoratee.get(menuId);
+    }
+    getMany(menuIds: string[]) {
+        return this.decoratee.getMany(menuIds);
+    }
+    async listByGroup(groupId: string) {
+        const result = await this.decoratee.listByGroup(groupId);
+        if (result.isFail()) {
+            return result;
+        }
+        const kept = result.value.filter(item => !listLag.hidden.includes(item.menuId));
+        return Result.ok([...kept, ...listLag.stale.filter(item => item.groupId === groupId)]);
+    }
+    listByMenuIds(menuIds: string[]) {
+        return this.decoratee.listByMenuIds(menuIds);
+    }
+    listByWatchIds(watchIds: string[]) {
+        return this.decoratee.listByWatchIds(watchIds);
+    }
+    create(record: NavigationMenuSettingsRecord) {
+        return this.decoratee.create(record);
+    }
+    update(menuId: string, patch: NavigationMenuSettingsStorageInput) {
+        return this.decoratee.update(menuId, patch);
+    }
+    delete(menuId: string) {
+        return this.decoratee.delete(menuId);
+    }
+}
+
+const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createDecorator({
+    decorator: LaggingMenuSettingsRecordRepositoryImpl,
+    dependencies: []
+});
+
 interface Recorded {
     menuDeleted: NavigationMenuAfterDeletePayload[];
     revisionDeleted: NavigationMenuRevisionAfterDeletePayload[];
 }
 
-const setup = async (permissions?: Parameters<typeof useHandler>[0]) => {
+const setup = async (permissions?: Parameters<typeof useHandler>[0], lagging = false) => {
+    listLag.hidden = [];
+    listLag.stale = [];
     const recorded: Recorded = { menuDeleted: [], revisionDeleted: [] };
 
     class AfterDeleteHandlerImpl implements NavigationMenuAfterDeleteEventHandler.Interface {
@@ -94,6 +148,9 @@ const setup = async (permissions?: Parameters<typeof useHandler>[0]) => {
         register: c => {
             c.register(AfterDeleteHandler);
             c.register(RevisionAfterDeleteHandler);
+            if (lagging) {
+                c.registerDecorator(LaggingMenuSettingsRecordRepository);
+            }
         }
     }).handle();
     return { container: container as Container, recorded };
@@ -193,6 +250,48 @@ describe("DeleteMenuUseCase", () => {
             (await container.resolve(MenuSettingsRecordRepository).get(menu.menuId)).value
         ).not.toBe(null);
         expect(recorded.menuDeleted).toHaveLength(0);
+    });
+
+    it("fails with copies the group list has not indexed yet, named by the group request", async () => {
+        const { container, recorded } = await setup(undefined, true);
+        const menu = await createMenu(container);
+        const settingsRecords = container.resolve(MenuSettingsRecordRepository);
+        await settingsRecords.create({
+            menuId: "copy-lag-abc",
+            groupId: menu.menuId,
+            source: menu.menuId,
+            editorWatchIds: []
+        });
+        await container
+            .resolve(GroupRequestRepository)
+            .update(menu.menuId, { touchedMenuIds: { "copy-lag-abc": new Date().toISOString() } });
+        listLag.hidden = ["copy-lag-abc"];
+
+        const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_HAS_COPIES");
+        expect((result.error as NavigationMenuHasCopiesError).data.copyIds).toEqual([
+            "copy-lag-abc"
+        ]);
+        expect(recorded.menuDeleted).toHaveLength(0);
+    });
+
+    it("does not count a detached copy the group list still shows with its old group", async () => {
+        const { container } = await setup(undefined, true);
+        const menu = await createMenu(container);
+        const settingsRecords = container.resolve(MenuSettingsRecordRepository);
+        await settingsRecords.create({
+            menuId: "copy-detached-abc",
+            groupId: "copy-detached-abc",
+            editorWatchIds: []
+        });
+        listLag.stale = [{ menuId: "copy-detached-abc", groupId: menu.menuId, editorWatchIds: [] }];
+        await container.resolve(GroupRequestRepository).update(menu.menuId, {
+            touchedMenuIds: { "copy-detached-abc": new Date().toISOString() }
+        });
+
+        const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
+        expect(result.isOk()).toBe(true);
     });
 
     it("retries a half-done delete: entry gone, record and group left", async () => {
