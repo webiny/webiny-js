@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class KeyNotFoundError extends BaseError<{ key: string }> {
-    override readonly code = "KeyValueStore/KeyNotFound" as const;
+    override readonly code = "Core/KeyValueStore/KeyNotFound" as const;
 
     constructor(key: string) {
         super({
@@ -12,7 +12,7 @@ export class KeyNotFoundError extends BaseError<{ key: string }> {
 }
 
 export class KeyValueStorageError extends BaseError {
-    override readonly code = "KeyValueStore/Persistence" as const;
+    override readonly code = "Core/KeyValueStore/Persistence" as const;
 
     constructor(error: Error) {
         super({
@@ -22,7 +22,7 @@ export class KeyValueStorageError extends BaseError {
 }
 
 export class KeyValueInvalidCursorError extends BaseError<{ cursor: string }> {
-    override readonly code = "KeyValueStore/InvalidCursor" as const;
+    override readonly code = "Core/KeyValueStore/InvalidCursor" as const;
 
     constructor(cursor: string) {
         super({
@@ -33,7 +33,7 @@ export class KeyValueInvalidCursorError extends BaseError<{ cursor: string }> {
 }
 
 export class KeyValueInvalidCollectionError extends BaseError<{ maxBytes: number }> {
-    override readonly code = "KeyValueStore/InvalidCollection" as const;
+    override readonly code = "Core/KeyValueStore/InvalidCollection" as const;
 
     constructor(maxBytes: number) {
         super({
@@ -44,7 +44,7 @@ export class KeyValueInvalidCollectionError extends BaseError<{ maxBytes: number
 }
 
 export class KeyValueKeyTooLongError extends BaseError<{ key: string; maxBytes: number }> {
-    override readonly code = "KeyValueStore/KeyTooLong" as const;
+    override readonly code = "Core/KeyValueStore/KeyTooLong" as const;
 
     constructor(key: string, maxBytes: number) {
         super({
@@ -55,7 +55,7 @@ export class KeyValueKeyTooLongError extends BaseError<{ key: string; maxBytes: 
 }
 
 export class KeyValueConditionFailedError extends BaseError<{ key: string }> {
-    override readonly code = "KeyValueStore/ConditionFailed" as const;
+    override readonly code = "Core/KeyValueStore/ConditionFailed" as const;
 
     constructor(key: string) {
         super({
@@ -66,7 +66,7 @@ export class KeyValueConditionFailedError extends BaseError<{ key: string }> {
 }
 
 export class KeyValueInvalidConditionError extends BaseError {
-    override readonly code = "KeyValueStore/InvalidCondition" as const;
+    override readonly code = "Core/KeyValueStore/InvalidCondition" as const;
 
     constructor() {
         super({

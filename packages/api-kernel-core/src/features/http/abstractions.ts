@@ -236,7 +236,7 @@ export namespace HttpRouteDispatcher {
 }
 
 export class RouteNotFoundError extends Error {
-    readonly code = "ROUTE_NOT_FOUND" as const;
+    readonly code = "Kernel/Route/NotFound" as const;
 
     constructor(method: string, path: string) {
         super(`Route not found: ${method} ${path}`);

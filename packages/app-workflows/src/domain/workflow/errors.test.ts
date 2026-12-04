@@ -29,7 +29,12 @@ describe("workflow errors", () => {
         const error = new GatewayError({
             code: "Workflows/Workflow/Validation",
             message: "The target user is not a member of the step's teams.",
-            data: { stepId: "step-1", field: "config.assignment.rules.target", workflowId: null, ruleId: "r-1" }
+            data: {
+                stepId: "step-1",
+                field: "config.assignment.rules.target",
+                workflowId: null,
+                ruleId: "r-1"
+            }
         }) as StoreWorkflowUseCase.Error;
 
         expect(error.is("Workflows/Workflow/Validation")).toBe(true);

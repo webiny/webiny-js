@@ -209,8 +209,8 @@ describe("LogIn feature: tenant resolution", () => {
     });
 
     it.each([
-        ["deleted", { message: "Unable to load tenant!", code: "Tenancy/TenantNotFound" }],
-        ["disabled", { message: "Tenant is disabled!", code: "Tenancy/TenantDisabled" }]
+        ["deleted", { message: "Unable to load tenant!", code: "Tenancy/Tenant/NotFound" }],
+        ["disabled", { message: "Tenant is disabled!", code: "Tenancy/Tenant/Disabled" }]
     ])("retries through root when the stored tenant is %s", async (_, requestError) => {
         setup("old-tenant");
         execute.mockRejectedValue(requestError);
@@ -225,14 +225,14 @@ describe("LogIn feature: tenant resolution", () => {
         setup("root");
         execute.mockRejectedValue({
             message: "Tenant is disabled!",
-            code: "Tenancy/TenantDisabled"
+            code: "Tenancy/Tenant/Disabled"
         });
 
         const result = await login();
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.is("Tenancy/TenantDisabled")).toBe(true);
+        expect(result.error.is("Tenancy/Tenant/Disabled")).toBe(true);
         expect(currentTenant()).toBe("root");
     });
 
