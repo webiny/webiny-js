@@ -7,6 +7,10 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions.js";
 import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
 import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
+import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import { ChangeMenuSlugUseCase } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
@@ -139,5 +143,55 @@ describe("menu lifecycle build triggers", () => {
             .execute({ groupId: menu.menuId, slug: "leftover" });
         expect(changed.isFail()).toBe(true);
         expect(changed.error).toBeInstanceOf(NavigationMenuSlugTakenError);
+    });
+
+    describe("revision delete", () => {
+        const deleteSecondRevisionOf = async (syncMode?: NavigationMenuSyncMode) => {
+            const { container, menu, tasks } = await setup();
+            const target =
+                syncMode === undefined
+                    ? menu
+                    : (
+                          await container
+                              .resolve(CreateMenuCopyUseCase)
+                              .execute({ menuId: menu.menuId, language: "de", syncMode })
+                      ).value!.menu;
+            const published = await container.resolve(PublishMenuUseCase).execute({
+                revisionId: target.id,
+                origin: "system"
+            });
+            expect(published.isOk()).toBe(true);
+            const updated = await container.resolve(UpdateMenuUseCase).execute({
+                menuId: target.menuId,
+                token: await tokenOf(container, target.menuId),
+                title: "Second"
+            });
+            expect(updated.isOk()).toBe(true);
+            const deleted = await container
+                .resolve(DeleteMenuRevisionUseCase)
+                .execute(updated.value!.menu.id);
+            expect(deleted.isOk()).toBe(true);
+            const request = (await container.resolve(GroupRequestRepository).get(menu.menuId))
+                .value;
+            return { menuId: target.menuId, request, tasks };
+        };
+
+        it("requests a forced sync when a revision of a publish copy is deleted", async () => {
+            const { menuId, request } = await deleteSecondRevisionOf("publish");
+            expect(Object.keys(request!.syncRequestedAt)).toEqual([menuId]);
+            expect(request!.syncSuggestedAt).toEqual({});
+        });
+
+        it("only suggests a sync when a revision of a manual copy is deleted", async () => {
+            const { menuId, request } = await deleteSecondRevisionOf("manual");
+            expect(Object.keys(request!.syncSuggestedAt)).toEqual([menuId]);
+            expect(request!.syncRequestedAt).toEqual({});
+        });
+
+        it("triggers no sync when a revision of a root is deleted", async () => {
+            const { request } = await deleteSecondRevisionOf();
+            expect(request?.syncRequestedAt ?? {}).toEqual({});
+            expect(request?.syncSuggestedAt ?? {}).toEqual({});
+        });
     });
 });
