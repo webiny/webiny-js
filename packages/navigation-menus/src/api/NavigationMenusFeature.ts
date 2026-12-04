@@ -17,6 +17,8 @@ import { MenuBuildsFeature } from "./features/MenuBuilds/feature.js";
 import { GroupRequestsFeature } from "./features/GroupRequests/feature.js";
 import { GroupMembersFeature } from "./features/GroupMembers/feature.js";
 import { SyncGroupCopiesFeature } from "./features/SyncGroupCopies/feature.js";
+import { MenuRevisionTreesFeature } from "./features/MenuRevisionTrees/feature.js";
+import { SyncCopyInBuildFeature } from "./features/SyncCopyInBuild/feature.js";
 import { GroupOwnersFeature } from "./features/GroupOwners/feature.js";
 import { SyncStatesFeature } from "./features/SyncStates/feature.js";
 import { TriggerGroupBuildFeature } from "./features/TriggerGroupBuild/feature.js";
@@ -104,6 +106,8 @@ export const NavigationMenusFeature = createFeature({
         GroupRequestsFeature.register(container);
         GroupMembersFeature.register(container);
         SyncGroupCopiesFeature.register(container);
+        MenuRevisionTreesFeature.register(container);
+        SyncCopyInBuildFeature.register(container);
         GroupOwnersFeature.register(container);
         SyncStatesFeature.register(container);
         TriggerGroupBuildFeature.register(container);
