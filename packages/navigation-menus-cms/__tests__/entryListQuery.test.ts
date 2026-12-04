@@ -58,6 +58,17 @@ describe("entryListQuerySchema", () => {
         });
     });
 
+    it("should accept 50 conditions and 50 keys", () => {
+        const result = entryListQuerySchema.safeParse({
+            modelId: "article",
+            where: {
+                OR: Array.from({ length: 50 }, () => ({ price: 1 })),
+                ...Object.fromEntries(Array.from({ length: 49 }, (_, i) => [`field${i}`, i]))
+            }
+        });
+        expect(result.success).toBe(true);
+    });
+
     it("should accept a nested query of depth 3", () => {
         const result = entryListQuerySchema.safeParse({
             modelId: "article",
@@ -73,7 +84,13 @@ describe("entryListQuerySchema", () => {
         ["empty where", {}],
         ["201 characters", { title: "x".repeat(201) }],
         ["51 elements", { price_in: Array.from({ length: 51 }, (_, i) => i) }],
-        ["nested object value", { title: { a: 1 } }]
+        ["nested object value", { title: { a: 1 } }],
+        ["51 AND conditions", { AND: Array.from({ length: 51 }, () => ({ price: 1 })) }],
+        ["51 OR conditions", { OR: Array.from({ length: 51 }, () => ({ price: 1 })) }],
+        [
+            "51 keys in one condition",
+            Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`field${i}`, i]))
+        ]
     ])("should reject %s", (_, where) => {
         expect(entryListQuerySchema.safeParse({ modelId: "article", where }).success).toBe(false);
     });
@@ -210,7 +227,8 @@ describe("checkEntryListQuery", () => {
         ["price_between", [1]],
         ["price", [1]],
         ["category_in", "news"],
-        ["price_gte", null]
+        ["price_gte", null],
+        ["folderId", null]
     ])("should report a bad value for %s as fieldTypeChanged", (key, value) => {
         const issues = check({ [key]: value } as EntryListQuery["where"]);
         expect(issues).toHaveLength(1);

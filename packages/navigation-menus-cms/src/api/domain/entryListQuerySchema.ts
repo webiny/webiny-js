@@ -8,6 +8,9 @@ export const CMS_ENTRY_LIST_MAX_LIMIT = 100;
 const MAX_VALUE_LENGTH = 200;
 const MAX_ARRAY_LENGTH = 50;
 
+/** The most conditions in one `AND` / `OR` list and the most keys in one condition object. */
+const MAX_CONDITIONS = 50;
+
 /** The top-level `where` is depth 1; nesting through `AND` / `OR` goes down to depth 3. */
 const MAX_WHERE_DEPTH = 3;
 
@@ -21,10 +24,12 @@ const createWhereSchema = (depth: number): z.ZodType<EntryListWhere> => {
               AND: z
                   .array(z.lazy(() => createWhereSchema(depth + 1)))
                   .min(1)
+                  .max(MAX_CONDITIONS)
                   .optional(),
               OR: z
                   .array(z.lazy(() => createWhereSchema(depth + 1)))
                   .min(1)
+                  .max(MAX_CONDITIONS)
                   .optional()
           }
         : {};
@@ -34,6 +39,9 @@ const createWhereSchema = (depth: number): z.ZodType<EntryListWhere> => {
         .catchall(conditionValue)
         .refine(where => Object.keys(where).length > 0, {
             message: "A condition object needs at least one key."
+        })
+        .refine(where => Object.keys(where).length <= MAX_CONDITIONS, {
+            message: `A condition object holds at most ${MAX_CONDITIONS} keys.`
         })
         .refine(where => canNest || (!Object.hasOwn(where, "AND") && !Object.hasOwn(where, "OR")), {
             message: "Conditions nest at most three levels."
