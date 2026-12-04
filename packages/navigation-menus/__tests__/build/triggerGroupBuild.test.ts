@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { NoopTaskService } from "~tests/helpers/NoopTaskService.js";
-import { FakeBuildTaskStatus } from "~tests/helpers/FakeBuildTaskStatus.js";
+import { NoopTaskService, FakeBuildTaskStatus } from "~/testing/index.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";

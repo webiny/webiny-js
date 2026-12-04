@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { NoopTaskService } from "~tests/helpers/NoopTaskService.js";
+import { NoopTaskService } from "~/testing/index.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";

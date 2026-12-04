@@ -8,8 +8,7 @@ import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension
 import { Extension as NavigationMenusExtension } from "@webiny/navigation-menus/api/Extension.js";
 import { BuildTaskStatus } from "@webiny/navigation-menus/api/features/BuildTaskStatus/abstractions.js";
 import { WbNavigationMenusFeature } from "~/api/WbNavigationMenusFeature.js";
-import { NoopTaskService } from "./NoopTaskService.js";
-import { FakeBuildTaskStatus } from "./FakeBuildTaskStatus.js";
+import { NoopTaskService, FakeBuildTaskStatus } from "@webiny/navigation-menus/testing/index.js";
 
 interface UseHandlerParams extends Omit<CmsTestHandlerParams, "setup"> {
     /** Register the Languages extension. On by default. */

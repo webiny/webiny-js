@@ -4,7 +4,7 @@ import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigation
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
-import { NoopTaskService } from "~tests/helpers/NoopTaskService.js";
+import { NoopTaskService } from "~/testing/index.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";

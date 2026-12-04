@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { NoopTaskService } from "~tests/helpers/NoopTaskService.js";
+import { NoopTaskService } from "~/testing/index.js";
 import { runRebuildAllTask } from "~tests/helpers/runRebuildAllTask.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions.js";
