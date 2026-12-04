@@ -263,8 +263,8 @@ describe("cmsEntryList node type", () => {
 
         it("should default the limit to 10", async () => {
             const indexes = Array.from({ length: 12 }, (_, index) => index);
-            await forEachWithConcurrency(indexes, 3, index => {
-                return createEntry(context.container, {
+            await forEachWithConcurrency(indexes, 3, async index => {
+                await createEntry(context.container, {
                     model: models.article,
                     values: { title: `A${index}`, slug: `a-${index}` },
                     publish: true
