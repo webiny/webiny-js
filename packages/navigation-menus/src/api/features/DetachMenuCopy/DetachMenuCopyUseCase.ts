@@ -4,7 +4,7 @@ import { DetachMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { DetachMenuCopyInputSchema } from "./schema.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
-import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
+import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import {
@@ -20,7 +20,7 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly groups: MenuGroupRepository.Interface,
-        private readonly builds: MenuBuildRepository.Interface,
+        private readonly slugOwner: MenuSlugOwnerRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
         private readonly logger: Logger.Interface
@@ -52,19 +52,11 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const previousGroupId = record.groupId;
 
-        const existing = await this.groups.findBySlug(slug);
-        if (existing.isFail()) {
-            return Result.fail(existing.error);
+        const owner = await this.slugOwner.execute(slug, menuId);
+        if (owner.isFail()) {
+            return Result.fail(owner.error);
         }
-        if (existing.value && existing.value.groupId !== menuId) {
-            return Result.fail(new NavigationMenuSlugTakenError(slug));
-        }
-
-        const builtResult = await this.builds.listBySlug(slug);
-        if (builtResult.isFail()) {
-            return Result.fail(builtResult.error);
-        }
-        if (builtResult.value.some(build => build.groupId !== menuId)) {
+        if (owner.value) {
             return Result.fail(new NavigationMenuSlugTakenError(slug));
         }
 
@@ -125,7 +117,7 @@ export const DetachMenuCopyUseCase = UseCaseAbstraction.createImplementation({
     dependencies: [
         NavigationMenuPermissions,
         MenuGroupRepository,
-        MenuBuildRepository,
+        MenuSlugOwnerRepository,
         MenuSettingsRecordRepository,
         TriggerGroupBuild,
         Logger

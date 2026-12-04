@@ -49,6 +49,7 @@ import { ChangeMenuSyncModeFeature } from "./features/ChangeMenuSyncMode/feature
 import { GetMenuCopiesFeature } from "./features/GetMenuCopies/feature.js";
 import { GetMenuSourceChangesFeature } from "./features/GetMenuSourceChanges/feature.js";
 import { SyncMenuCopyFeature } from "./features/SyncMenuCopy/feature.js";
+import { MenuSlugOwnerFeature } from "./features/MenuSlugOwner/feature.js";
 import { DetachMenuCopyFeature } from "./features/DetachMenuCopy/feature.js";
 import { CheckMenuSlugFeature } from "./features/CheckMenuSlug/feature.js";
 import { RestoreMenuNodesFeature } from "./features/RestoreMenuNodes/feature.js";
@@ -110,6 +111,7 @@ export const NavigationMenusFeature = createFeature({
         MenuGroupsFeature.register(container);
         MenuSettingsRecordsFeature.register(container);
         MenuBuildsFeature.register(container);
+        MenuSlugOwnerFeature.register(container);
         GroupRequestsFeature.register(container);
         GroupMembersFeature.register(container);
         SyncGroupCopiesFeature.register(container);
