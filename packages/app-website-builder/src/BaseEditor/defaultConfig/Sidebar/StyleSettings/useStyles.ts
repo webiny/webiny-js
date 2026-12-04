@@ -14,7 +14,7 @@ export type { ElementBreakpointStyles };
 
 export function useStyles(elementId: string) {
     const editor = useDocumentEditor();
-    const { breakpoints } = useBreakpoint();
+    const { breakpointNames } = useBreakpoint();
 
     const store = useMemo(() => {
         let editorStores = stylesStores.get(editor);
@@ -23,8 +23,8 @@ export function useStyles(elementId: string) {
             stylesStores.set(editor, editorStores);
         }
 
-        const breakpointNames = breakpoints.map(bp => bp.name);
-        const cacheKey = [elementId, ...breakpointNames].join(";");
+        // JSON keeps the parts apart, so a ";" in a breakpoint name can't produce another key.
+        const cacheKey = JSON.stringify([elementId, breakpointNames]);
         // Create or get existing store for this element
         let store = editorStores.get(cacheKey);
 
@@ -34,7 +34,7 @@ export function useStyles(elementId: string) {
         }
 
         return store;
-    }, [editor, elementId, breakpoints.length]);
+    }, [editor, elementId, breakpointNames]);
 
     return {
         store,
