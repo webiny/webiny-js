@@ -14,8 +14,8 @@ import { GetWebsiteMenuUseCase } from "@webiny/navigation-menus/api/features/Get
 import type { BuildGroupTaskInput } from "@webiny/navigation-menus/api/features/BuildGroupTask/types.js";
 import { useHandler } from "./../helpers/useHandler.js";
 import { createLanguage } from "./../helpers/createLanguage.js";
-import { runBuildTask } from "./../helpers/runBuildTask.js";
-import type { NoopTaskService } from "./../helpers/NoopTaskService.js";
+import { runBuildTask } from "@webiny/navigation-menus/testing/index.js";
+import type { NoopTaskService } from "@webiny/navigation-menus/testing/index.js";
 
 const MENU_SLUG = "main";
 
