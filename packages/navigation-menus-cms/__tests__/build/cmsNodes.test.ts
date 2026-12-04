@@ -230,15 +230,12 @@ describe("CMS node types in a menu build", () => {
         // Unpublishing an entry rebuilds the group.
         const triggeredBeforeUnpublish = tasks().triggered.length;
         const latestA = unwrap(
-            await context.container.resolve(UnpublishEntryUseCase).execute(
-                models.article,
-                `${entryA}#0001`
-            )
+            await context.container
+                .resolve(UnpublishEntryUseCase)
+                .execute(models.article, `${entryA}#0001`)
         );
         expect(latestA.entryId).toBe(entryA);
-        expect(triggeredGroups(triggeredBeforeUnpublish)).toContain(
-            mainGroup
-        );
+        expect(triggeredGroups(triggeredBeforeUnpublish)).toContain(mainGroup);
         await buildTriggeredSince(triggeredBeforeUnpublish);
         const afterUnpublish = await readMenu(MAIN_SLUG);
         expect(afterUnpublish.nodes.some(node => node.id === "entry-node")).toBe(false);
@@ -250,7 +247,9 @@ describe("CMS node types in a menu build", () => {
         unwrap(
             await context.container.resolve(UpdateModelUseCase).execute(article.modelId, {
                 fields: article.fields.filter(field => field.fieldId !== "slug"),
-                layout: article.layout.map(row => row.filter(id => id !== "slug")).filter(row => row.length)
+                layout: article.layout
+                    .map(row => row.filter(id => id !== "slug"))
+                    .filter(row => row.length)
             })
         );
         expect(triggeredGroups(triggeredBeforeFieldRemoval)).toContain(mainGroup);
