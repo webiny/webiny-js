@@ -1,3 +1,4 @@
+import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import {
     NavigationSettingsField,
     validateUrlTemplate
@@ -6,9 +7,10 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
+import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { readContextString } from "~/api/domain/readContextString.js";
 import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
-import { unwrapTemplateModel } from "~/api/domain/unwrapTemplateModel.js";
 import { CMS_MODEL_URL_TEMPLATE_KEYS } from "~/api/domain/cmsUrlTemplateKeys.js";
 
 class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
@@ -24,7 +26,16 @@ class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
     }: NavigationSettingsField.PlaceholdersInput): Promise<NavigationSettingsField.Placeholder[]> {
         const modelId = readContextString(context, "modelId");
         if (modelId) {
-            unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+            const modelResult = await this.getModel.execute(modelId);
+            if (modelResult.isFail()) {
+                if (modelResult.error.code === "Cms/Model/NotFound") {
+                    throw new CmsNavigationModelNotFoundError(modelId);
+                }
+                throw modelResult.error;
+            }
+            if (!isNavigationModel(modelResult.value)) {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
         }
         return CMS_MODEL_URL_TEMPLATE_KEYS;
     }
@@ -34,9 +45,20 @@ class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
         context
     }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
         const modelId = readContextString(context, "modelId");
-        const model = modelId
-            ? unwrapTemplateModel(modelId, await this.getModel.execute(modelId))
-            : undefined;
+        let model: CmsModel | undefined;
+        if (modelId) {
+            const modelResult = await this.getModel.execute(modelId);
+            if (modelResult.isFail()) {
+                if (modelResult.error.code === "Cms/Model/NotFound") {
+                    throw new CmsNavigationModelNotFoundError(modelId);
+                }
+                throw modelResult.error;
+            }
+            if (!isNavigationModel(modelResult.value)) {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            model = modelResult.value;
+        }
 
         const validation = validateUrlTemplate(value, { keys: CMS_MODEL_URL_TEMPLATE_KEYS });
         if (validation.errors.length > 0) {

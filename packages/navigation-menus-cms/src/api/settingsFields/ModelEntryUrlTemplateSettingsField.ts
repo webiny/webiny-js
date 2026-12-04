@@ -8,9 +8,10 @@ import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 import { cmsEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
+import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { readContextString } from "~/api/domain/readContextString.js";
 import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
-import { unwrapTemplateModel } from "~/api/domain/unwrapTemplateModel.js";
 import { GetPreviewCmsEntryUseCase } from "~/api/features/GetPreviewCmsEntry/abstractions.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 
@@ -32,7 +33,17 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         key
     }: NavigationSettingsField.PlaceholdersInput): Promise<NavigationSettingsField.Placeholder[]> {
         const modelId = key.split(".")[MODEL_ID_SEGMENT];
-        const model = unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+        const modelResult = await this.getModel.execute(modelId);
+        if (modelResult.isFail()) {
+            if (modelResult.error.code === "Cms/Model/NotFound") {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            throw modelResult.error;
+        }
+        if (!isNavigationModel(modelResult.value)) {
+            throw new CmsNavigationModelNotFoundError(modelId);
+        }
+        const model = modelResult.value;
         return cmsEntryUrlTemplateKeys(model);
     }
 
@@ -42,7 +53,17 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         context
     }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
         const modelId = key.split(".")[MODEL_ID_SEGMENT];
-        const model = unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+        const modelResult = await this.getModel.execute(modelId);
+        if (modelResult.isFail()) {
+            if (modelResult.error.code === "Cms/Model/NotFound") {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            throw modelResult.error;
+        }
+        if (!isNavigationModel(modelResult.value)) {
+            throw new CmsNavigationModelNotFoundError(modelId);
+        }
+        const model = modelResult.value;
 
         const validation = validateUrlTemplate(value, {
             keys: cmsEntryUrlTemplateKeys(model),
