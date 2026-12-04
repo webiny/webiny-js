@@ -1,7 +1,6 @@
 import type { NavigationSettingsFieldPlaceholder } from "@webiny/api-core/features/navigationMenus/index.js";
+import { ENTRY_VALUES_PREFIX } from "./entryValuesPrefix.js";
 import type { CmsUrlTemplateField, CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
-
-const ENTRY_VALUES_PREFIX = "entry.values.";
 
 export const CMS_MODEL_URL_TEMPLATE_KEYS: NavigationSettingsFieldPlaceholder[] = [
     { name: "modelId", label: "Model ID", kind: "text" },
