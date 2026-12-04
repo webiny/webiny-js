@@ -49,6 +49,18 @@ describe("CreateMenuCopyUseCase permissions", () => {
         return root;
     };
 
+    it("is not authorized without read", async () => {
+        const root = await createRoot();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "w", pw: "pu" }]
+        }).handle();
+        const result = await container
+            .resolve(CreateMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de", syncMode: "publish" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
     it("is not authorized without create", async () => {
         const root = await createRoot();
         const { container } = await useHandler({
