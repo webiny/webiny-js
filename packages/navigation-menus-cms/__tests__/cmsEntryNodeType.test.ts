@@ -9,7 +9,6 @@ import {
     type NavigationSettingsLevel
 } from "@webiny/api-core/features/navigationMenus/index.js";
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
-import { GetLatestEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
 import { MoveEntryToBinUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { UnpublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/index.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
@@ -26,8 +25,8 @@ import { PRIVATE_TEST_MODEL_ID } from "./helpers/PrivateTestModel.js";
 import { useHandler } from "./helpers/useHandler.js";
 
 let entryReads = 0;
-let latestReads = 0;
 let modelReads = 0;
+let navigationModelReads = 0;
 let failEntries = false;
 let failModels = false;
 const readModelIds: string[] = [];
@@ -45,15 +44,6 @@ class CountingGetPublishedEntriesByIds implements GetPublishedEntriesByIdsUseCas
     }
 }
 
-class CountingGetLatestEntriesByIds implements GetLatestEntriesByIdsUseCase.Interface {
-    constructor(private readonly decoratee: GetLatestEntriesByIdsUseCase.Interface) {}
-
-    async execute<T extends CmsEntryValues>(model: CmsModel, ids: string[]) {
-        latestReads++;
-        return this.decoratee.execute<T>(model, ids);
-    }
-}
-
 class CountingListModels implements ListModelsUseCase.Interface {
     constructor(private readonly decoratee: ListModelsUseCase.Interface) {}
 
@@ -67,6 +57,7 @@ class FailingListNavigationModels implements ListNavigationModelsUseCase.Interfa
     constructor(private readonly decoratee: ListNavigationModelsUseCase.Interface) {}
 
     execute: ListNavigationModelsUseCase.Interface["execute"] = () => {
+        navigationModelReads++;
         if (failModels) {
             return Promise.resolve(
                 Result.fail(new CmsNavigationEntriesError(new Error("Models down")))
@@ -85,12 +76,6 @@ const FailingModelsDecorator = createDecorator({
 const EntriesDecorator = createDecorator({
     abstraction: GetPublishedEntriesByIdsUseCase,
     decorator: CountingGetPublishedEntriesByIds,
-    dependencies: []
-});
-
-const LatestEntriesDecorator = createDecorator({
-    abstraction: GetLatestEntriesByIdsUseCase,
-    decorator: CountingGetLatestEntriesByIds,
     dependencies: []
 });
 
@@ -156,7 +141,6 @@ describe("cmsEntry node type", () => {
 
     beforeEach(async () => {
         entryReads = 0;
-        latestReads = 0;
         modelReads = 0;
         failEntries = false;
         failModels = false;
@@ -414,163 +398,70 @@ describe("cmsEntry node type", () => {
     });
 
     describe("validate", () => {
-        const limitedIdentity = { id: "limited", type: "admin", displayName: "Limited" };
-
-        const getLimitedContext = (permissions: SecurityPermission[]) => {
-            return useHandler({
-                identity: limitedIdentity,
-                permissions,
-                legacyPlugins: [
-                    (container: Container) => {
-                        container.registerDecorator(EntriesDecorator);
-                        container.registerDecorator(LatestEntriesDecorator);
-                    }
-                ]
-            }).handler();
-        };
+        const noPermissions = { permissions: [] as SecurityPermission[] };
 
         const validateAs = async (
             permissions: SecurityPermission[],
             nodes: NavigationNodeType.Node[]
         ) => {
-            const limitedContext = await getLimitedContext(permissions);
+            const limitedContext = await useHandler({
+                identity: { id: "limited", type: "admin", displayName: "Limited" },
+                permissions,
+                legacyPlugins: [
+                    (container: Container) => {
+                        container.registerDecorator(FailingModelsDecorator);
+                    }
+                ]
+            }).handler();
             const nodeType = limitedContext.container
                 .resolveAll(NavigationNodeType)
                 .find(item => item.type === "cmsEntry");
+            navigationModelReads = 0;
             return nodeType?.validate?.(nodes);
         };
 
-        const productOnly: SecurityPermission[] = [
-            { name: "cms.contentModel", rwd: "r", models: ["product"] },
-            { name: "cms.contentModelGroup", rwd: "r" }
-        ];
-
-        const allModels: SecurityPermission[] = [
-            { name: "cms.contentModel", rwd: "r" },
-            { name: "cms.contentModelGroup", rwd: "r" }
-        ];
-
-        it("should report a model the caller cannot read", async () => {
-            const issues = await validateAs(productOnly, [
-                createNode("a", "article", "x"),
-                createNode("b", "product", "y")
+        it("should accept a node for an identity without any CMS permissions", async () => {
+            const issues = await validateAs(noPermissions.permissions, [
+                createNode("a", "article", "missing-entry")
             ]);
 
-            // Node "b" passes the model check; its entry does not exist.
+            expect(issues).toEqual([]);
+        });
+
+        it("should report a model that is not eligible", async () => {
+            const issues = await validateAs(noPermissions.permissions, [
+                createNode("a", "draftOnly", "x"),
+                createNode("b", PRIVATE_TEST_MODEL_ID, "y"),
+                createNode("c", "article", "z")
+            ]);
+
             expect(issues).toEqual([
                 { nodeId: "a", path: "data.modelId", message: "This model cannot be used." },
-                { nodeId: "b", path: "data.entryId", message: "This entry cannot be used." }
+                { nodeId: "b", path: "data.modelId", message: "This model cannot be used." }
             ]);
         });
 
-        it("should report a model without publishing", async () => {
-            const issues = await validateAs(allModels, [createNode("a", "draftOnly", "x")]);
-
-            expect(issues).toEqual([
-                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." }
-            ]);
-        });
-
-        it("should report a node when the caller has no model permission", async () => {
-            const issues = await validateAs([], [createNode("a", "product", "y")]);
-
-            expect(issues).toEqual([
-                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." }
-            ]);
-        });
-
-        describe("entry access", () => {
-            const ownEntries: SecurityPermission[] = [
-                ...allModels,
-                { name: "cms.contentEntry", rwd: "rw", own: true, pw: "p" }
+        it("should read the eligible models once per call", async () => {
+            const nodes = [
+                createNode("a", "article", "x"),
+                createNode("b", "product", "y"),
+                createNode("c", "article", "z")
             ];
+            const limitedContext = await useHandler({
+                legacyPlugins: [
+                    (container: Container) => {
+                        container.registerDecorator(FailingModelsDecorator);
+                    }
+                ]
+            }).handler();
+            const nodeType = limitedContext.container
+                .resolveAll(NavigationNodeType)
+                .find(item => item.type === "cmsEntry");
+            navigationModelReads = 0;
 
-            it("should only allow entries the caller can read", async () => {
-                const others = await publishArticle("Others", "others");
-                const limitedContext = await getLimitedContext(ownEntries);
-                const own = await createEntry(limitedContext.container, {
-                    model: models.article,
-                    values: { title: "Own", slug: "own" },
-                    publish: true
-                });
-                const nodeType = limitedContext.container
-                    .resolveAll(NavigationNodeType)
-                    .find(item => item.type === "cmsEntry");
-                latestReads = 0;
+            await nodeType?.validate?.(nodes);
 
-                const issues = await nodeType?.validate?.([
-                    createNode("a", "article", others.entryId),
-                    createNode("b", "article", own.entryId)
-                ]);
-
-                expect(issues).toEqual([
-                    { nodeId: "a", path: "data.entryId", message: "This entry cannot be used." }
-                ]);
-                expect(latestReads).toBe(1);
-            });
-
-            it("should report entries of a caller without entry permission", async () => {
-                const entry = await publishArticle("Hello", "hello");
-
-                const issues = await validateAs(allModels, [
-                    createNode("a", "article", entry.entryId)
-                ]);
-
-                expect(issues).toEqual([
-                    { nodeId: "a", path: "data.entryId", message: "This entry cannot be used." }
-                ]);
-            });
-
-            it("should accept a readable draft", async () => {
-                const draft = await createEntry(context.container, {
-                    model: models.article,
-                    values: { title: "Draft", slug: "draft" }
-                });
-
-                const issues = await validateAs(
-                    [...allModels, { name: "cms.contentEntry", rwd: "r" }],
-                    [createNode("a", "article", draft.entryId)]
-                );
-
-                expect(issues).toEqual([]);
-            });
-
-            it("should read nothing for a node whose data fails the schema", async () => {
-                const limitedContext = await getLimitedContext([
-                    ...allModels,
-                    { name: "cms.contentEntry", rwd: "r" }
-                ]);
-                const nodeType = limitedContext.container
-                    .resolveAll(NavigationNodeType)
-                    .find(item => item.type === "cmsEntry");
-                latestReads = 0;
-                const node: NavigationNodeType.Node = {
-                    ...createNode("a", "article", "x"),
-                    data: { modelId: "article", entryId: { $ne: "" } }
-                };
-
-                const issues = await nodeType?.validate?.([node]);
-
-                expect(issues).toEqual([]);
-                expect(latestReads).toBe(0);
-            });
-
-            it("should report an entry of another model", async () => {
-                const product = await createEntry(context.container, {
-                    model: models.product,
-                    values: { name: "Shoe", slug: "shoe" },
-                    publish: true
-                });
-
-                const issues = await validateAs(
-                    [...allModels, { name: "cms.contentEntry", rwd: "r" }],
-                    [createNode("a", "article", product.entryId)]
-                );
-
-                expect(issues).toEqual([
-                    { nodeId: "a", path: "data.entryId", message: "This entry cannot be used." }
-                ]);
-            });
+            expect(navigationModelReads).toBe(1);
         });
     });
 });

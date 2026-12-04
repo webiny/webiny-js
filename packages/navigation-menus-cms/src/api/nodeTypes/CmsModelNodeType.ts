@@ -4,9 +4,7 @@ import {
     type NavigationNodeDataIssue,
     type NavigationNodeLanguageMapping
 } from "@webiny/api-core/features/navigationMenus/index.js";
-import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
-import { CMS_MODEL_NOT_AUTHORIZED } from "~/api/domain/cmsErrorCodes.js";
 import { cmsModelNodeDataSchema } from "~/api/domain/CmsModelNodeData.js";
 import type { CmsModelNodeData } from "~/api/domain/CmsModelNodeData.js";
 import { cmsModelFingerprint } from "~/api/domain/cmsModelFingerprint.js";
@@ -133,17 +131,12 @@ class CmsModelNodeTypeImpl implements NavigationNodeType.Interface {
     }
 
     public async validate(nodes: NavigationNodeType.Node[]): Promise<NavigationNodeDataIssue[]> {
-        // Runs with the caller identity: a model the caller cannot read cannot be used.
-        const result = await this.listModels.execute({ includePrivate: false });
-        let models: CmsModel[] = [];
-        if (result.isFail()) {
-            if (result.error.code !== CMS_MODEL_NOT_AUTHORIZED) {
-                throw result.error;
-            }
-        } else {
-            models = result.value.filter(isNavigationModel);
+        // No caller-identity checks: only the model eligibility is verified.
+        const modelsResult = await this.listNavigationModels.execute();
+        if (modelsResult.isFail()) {
+            throw modelsResult.error;
         }
-        const modelIds = new Set(models.map(model => model.modelId));
+        const modelIds = new Set(modelsResult.value.map(model => model.modelId));
 
         return nodes.flatMap(node => {
             const modelId = node.data.modelId;

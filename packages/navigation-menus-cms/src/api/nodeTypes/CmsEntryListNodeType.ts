@@ -8,7 +8,6 @@ import {
 } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import type { EntryListQuery } from "~/api/domain/EntryListQuery.js";
 import {
@@ -20,7 +19,7 @@ import { cmsListFields } from "~/api/domain/cmsListFields.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
-import { CMS_MODEL_NOT_AUTHORIZED, CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
+import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
 import { cmsModelDefWatchId, cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
@@ -55,7 +54,6 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
     public constructor(
         private readonly listNavigationModels: ListNavigationModelsUseCase.Interface,
         private readonly listPublishedCmsEntries: ListPublishedCmsEntriesUseCase.Interface,
-        private readonly listModels: ListModelsUseCase.Interface,
         private readonly getModel: GetModelUseCase.Interface
     ) {}
 
@@ -222,31 +220,27 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
     }
 
     public async validate(nodes: NavigationNodeType.Node[]): Promise<NavigationNodeDataIssue[]> {
-        // Runs with the caller identity: a model the caller cannot read cannot be used.
-        const modelsResult = await this.listModels.execute({ includePrivate: false });
-        let models: CmsModel[] = [];
+        // No caller-identity checks: only the model eligibility and the query are verified.
+        const modelsResult = await this.listNavigationModels.execute();
         if (modelsResult.isFail()) {
-            if (modelsResult.error.code !== CMS_MODEL_NOT_AUTHORIZED) {
-                throw modelsResult.error;
-            }
-        } else {
-            models = modelsResult.value.filter(isNavigationModel);
+            throw modelsResult.error;
         }
-        const modelsById = new Map(models.map(model => [model.modelId, model]));
+        const modelsById = new Map(modelsResult.value.map(model => [model.modelId, model]));
 
         const issues: NavigationNodeDataIssue[] = [];
         for (const node of nodes) {
             const { modelId } = node.data;
             const model = typeof modelId === "string" ? modelsById.get(modelId) : undefined;
+            if (!model) {
+                issues.push({
+                    nodeId: node.id,
+                    path: "data.modelId",
+                    message: "This model cannot be used."
+                });
+                continue;
+            }
             const parsed = entryListQuerySchema.safeParse(node.data);
-            if (!model || !parsed.success) {
-                if (!model) {
-                    issues.push({
-                        nodeId: node.id,
-                        path: "data.modelId",
-                        message: "This model cannot be used."
-                    });
-                }
+            if (!parsed.success) {
                 continue;
             }
 
@@ -274,10 +268,5 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
 
 export const CmsEntryListNodeType = NavigationNodeType.createImplementation({
     implementation: CmsEntryListNodeTypeImpl,
-    dependencies: [
-        ListNavigationModelsUseCase,
-        ListPublishedCmsEntriesUseCase,
-        ListModelsUseCase,
-        GetModelUseCase
-    ]
+    dependencies: [ListNavigationModelsUseCase, ListPublishedCmsEntriesUseCase, GetModelUseCase]
 });
