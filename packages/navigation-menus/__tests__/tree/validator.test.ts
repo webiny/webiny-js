@@ -440,6 +440,20 @@ describe("MenuTreeValidator", () => {
             expect(issues.map(i => i.code)).toEqual(["duplicateId"]);
         });
 
+        it("reports a tombstone with children as an invalid shape, in every mode", async () => {
+            const child = node({ type: "testChecked", data: { v: "wrong" } });
+            const tombstone = node({ excludedFromSync: true, children: [child] });
+            for (const mode of ["editor", "system"] as const) {
+                const issues = await run(
+                    { tree: [tombstone], previousTree: [], mode },
+                    withTypes,
+                    c => c.register(RequiredFields)
+                );
+                expect(issues.map(i => i.code)).toEqual(["invalidShape"]);
+                expect(issues[0].nodeId).toBe(tombstone.id);
+            }
+        });
+
         it("reports a tombstone with an invalid shape", async () => {
             const tombstone = { id: "node-000001", excludedFromSync: true } as unknown;
             const issues = await run({
