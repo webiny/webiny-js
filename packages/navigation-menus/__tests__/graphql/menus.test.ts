@@ -284,7 +284,9 @@ describe("Navigation menus GraphQL", () => {
         });
         const error = second.data.navigationMenus.updateMenu.error;
         expect(error.code).toBe("NAVIGATION_MENU_STALE");
-        expect(error.data.cause).toEqual(expect.any(String));
+        expect(error.data.cause).toBe("editor");
+        expect(error.data.savedOn).toEqual(expect.any(String));
+        expect(error.data).toHaveProperty("savedBy");
     });
 
     it("returns tree issues with the node id for an invalid tree", async () => {

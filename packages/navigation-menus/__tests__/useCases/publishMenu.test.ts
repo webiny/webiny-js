@@ -170,6 +170,13 @@ describe("PublishMenuUseCase", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NAVIGATION_MENU_STALE");
+        const changed = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
+            .value!;
+        expect(result.error!.data).toEqual({
+            cause: "editor",
+            savedBy: changed.menu.savedBy.displayName,
+            savedOn: changed.menu.savedOn
+        });
         expect(recorded.published).toHaveLength(0);
         const details = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
             .value!;
@@ -409,6 +416,7 @@ describe("UnpublishMenuUseCase", () => {
 
         const stale = await unpublish.execute({ menuId: menu.menuId, token: firstToken });
         expect(stale.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(stale.error!.data).toEqual({ cause: "publish" });
 
         const fresh = await unpublish.execute({
             menuId: menu.menuId,
