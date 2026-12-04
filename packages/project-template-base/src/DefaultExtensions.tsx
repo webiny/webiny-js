@@ -10,6 +10,7 @@ import { NotificationsIntegrations } from "@webiny/notifications-integrations";
 import { Webhooks } from "@webiny/webhooks";
 import { NavigationMenus } from "@webiny/navigation-menus";
 import { NavigationMenusWb } from "@webiny/navigation-menus-wb";
+import { NavigationMenusCms } from "@webiny/navigation-menus-cms";
 
 /**
  * Default feature extensions every Webiny project gets, shared across hosting types (aws + server). The
@@ -31,6 +32,7 @@ export const DefaultExtensions = () => {
             <Webhooks />
             <NavigationMenus />
             <NavigationMenusWb />
+            <NavigationMenusCms />
         </>
     );
 };
