@@ -175,6 +175,8 @@ describe("checkEntryListQuery", () => {
                 price_between: [1, 5],
                 category_in: ["news"],
                 publishDate_gt: "2026-01-01",
+                publishDate_lte: "2026-02-10",
+                publishDate: "2026-02-10T00:00:00.000Z",
                 title: null,
                 folderId: "f1",
                 OR: [{ featured: true }]
@@ -203,6 +205,8 @@ describe("checkEntryListQuery", () => {
     it.each([
         ["price_gte", "10"],
         ["publishDate", "yesterday"],
+        ["publishDate", "2026-02-10"],
+        ["publishDate_not", "2026-02-10"],
         ["price_between", [1]],
         ["price", [1]],
         ["category_in", "news"],
