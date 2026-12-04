@@ -28,6 +28,7 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
 import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type {
@@ -486,6 +487,54 @@ describe("BuildGroupTask", () => {
         expect((await ctx.syncStates.getMany([copy.menuId])).value).toEqual([]);
         const owner = await ownerOf(ctx, groupId);
         expect(Object.keys(owner.deletionsHandledAt)).toEqual([copy.menuId]);
+    });
+
+    it("clears the error entries of a deleted copy and keeps those of a member", async () => {
+        const ctx = await setup();
+        const { root, copy, groupId } = await createGroup(ctx);
+        await build(ctx, { groupKeys: [groupId] });
+        const error = { message: "Failed.", at: new Date().toISOString() };
+        const seeded = await ctx.owners.update(groupId, {
+            buildErrors: { [copy.menuId]: error, [root.menuId]: error },
+            syncErrors: { [copy.menuId]: error, [root.menuId]: error }
+        });
+        expect(seeded.isOk()).toBe(true);
+
+        const deleted = await ctx.container.resolve(DeleteMenuUseCase).execute(copy.menuId);
+        expect(deleted.isOk()).toBe(true);
+        await build(ctx, {
+            groupKeys: [groupId],
+            deletedMenuIds: { [copy.menuId]: new Date().toISOString() }
+        });
+
+        const owner = await ownerOf(ctx, groupId);
+        expect(owner.buildErrors).toEqual({});
+        expect(Object.keys(owner.syncErrors)).toEqual([root.menuId]);
+    });
+
+    it("clears the error entries of a copy detached from the group", async () => {
+        const ctx = await setup();
+        const { root, copy, groupId } = await createGroup(ctx);
+        await build(ctx, { groupKeys: [groupId] });
+        const error = { message: "Failed.", at: new Date().toISOString() };
+        const seeded = await ctx.owners.update(groupId, {
+            buildErrors: { [copy.menuId]: error },
+            syncErrors: { [copy.menuId]: error }
+        });
+        expect(seeded.isOk()).toBe(true);
+
+        const marked = await ctx.settingsRecords.update(copy.menuId, { source: root.menuId });
+        expect(marked.isOk()).toBe(true);
+        const detached = await ctx.container
+            .resolve(DetachMenuCopyUseCase)
+            .execute({ menuId: copy.menuId, slug: "haupt" });
+        expect(detached.isOk()).toBe(true);
+        await build(ctx, { groupKeys: [groupId] });
+
+        const owner = await ownerOf(ctx, groupId);
+        expect(owner.buildErrors).toEqual({});
+        expect(owner.syncErrors).toEqual({});
+        expect((await ctx.builds.get({ slug: "main" })).value?.menuId).toBe(root.menuId);
     });
 
     it("removes every build and sync state of a group whose root was deleted", async () => {

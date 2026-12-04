@@ -1,13 +1,16 @@
 import "@webiny/background-tasks/api/types.js";
+import { Result } from "@webiny/feature/api";
 import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
 import { buildKeyRecordId } from "~/api/domain/recordIds.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type {
     RebuildAllOrphanBuild,
@@ -72,6 +75,7 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         private readonly groups: MenuGroupRepository.Interface,
         private readonly builds: MenuBuildRepository.Interface,
         private readonly syncStates: SyncStateRepository.Interface,
+        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly triggerGroupBuild: TriggerGroupBuild.Interface
     ) {}
 
@@ -303,9 +307,24 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
             build => orphanGroupByKey.get(buildKeyRecordId(build)) === build.groupId
         );
 
+        // A menu of an orphan build that another group has taken since loses its sync state
+        // too, when it has no settings record any more.
+        const orphanMenuIds = unique(state.orphanBuilds.map(build => build.menuId));
+        const recordsResult =
+            orphanMenuIds.length > 0
+                ? await this.settingsRecords.getMany(orphanMenuIds)
+                : Result.ok<NavigationMenuSettingsRecord[]>([]);
+        if (recordsResult.isFail()) {
+            return { status: "failed", error: recordsResult.error };
+        }
+        const recordedIds = new Set(recordsResult.value.map(record => record.menuId));
+
         // A sync state goes before the builds of its menu.
         const deletedStatesResult = await this.syncStates.deleteMany(
-            unique(stillOrphaned.map(build => build.menuId))
+            unique([
+                ...stillOrphaned.map(build => build.menuId),
+                ...orphanMenuIds.filter(menuId => !recordedIds.has(menuId))
+            ])
         );
         if (deletedStatesResult.isFail()) {
             return { status: "failed", error: deletedStatesResult.error };
@@ -339,6 +358,7 @@ const RebuildAllTaskHandler = TaskHandler.createImplementation({
         MenuGroupRepository,
         MenuBuildRepository,
         SyncStateRepository,
+        MenuSettingsRecordRepository,
         TriggerGroupBuild
     ]
 });
