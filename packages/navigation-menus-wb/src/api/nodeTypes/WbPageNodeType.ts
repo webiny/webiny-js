@@ -1,15 +1,10 @@
-import { z } from "zod";
 import {
     NavigationNodeType,
     type NavigationNodeLanguageMapping
 } from "@webiny/api-core/features/navigationMenus/index.js";
+import { wbPageNodeDataSchema } from "~/api/domain/WbPageNodeData.js";
 import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions.js";
 import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions.js";
-
-interface WbPageNodeData {
-    entryId: string;
-    rootEntryId: string;
-}
 
 class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "wbPage";
@@ -17,12 +12,7 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly group = "Website Builder";
     public readonly languageAware = true;
     public readonly expands = false;
-    public readonly dataSchema = z
-        .object({
-            entryId: z.string().min(1),
-            rootEntryId: z.string().min(1)
-        })
-        .strict();
+    public readonly dataSchema = wbPageNodeDataSchema;
 
     public constructor(
         private readonly listPublishedPages: ListPublishedPagesByEntryIdsUseCase.Interface,
@@ -38,16 +28,18 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
     }
 
     public watchIds(node: NavigationNodeType.Node): string[] {
-        const { entryId, rootEntryId } = node.data as unknown as WbPageNodeData;
+        const { entryId, rootEntryId } = wbPageNodeDataSchema.parse(node.data);
         return [...new Set([`wbPage:${entryId}`, `wbPage:${rootEntryId}`])];
     }
 
     public async resolve(
         nodes: NavigationNodeType.Node[]
     ): Promise<NavigationNodeType.Resolution[]> {
-        const entryIds = [
-            ...new Set(nodes.map(node => (node.data as unknown as WbPageNodeData).entryId))
-        ];
+        const parsed = nodes.map(node => ({
+            node,
+            data: wbPageNodeDataSchema.parse(node.data)
+        }));
+        const entryIds = [...new Set(parsed.map(item => item.data.entryId))];
         const result = await this.listPublishedPages.execute(entryIds);
         if (result.isFail()) {
             throw result.error;
@@ -55,8 +47,8 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
 
         const pages = new Map(result.value.map(page => [page.entryId, page]));
 
-        return nodes.map(node => {
-            const page = pages.get((node.data as unknown as WbPageNodeData).entryId);
+        return parsed.map(({ node, data }) => {
+            const page = pages.get(data.entryId);
             if (!page) {
                 return { nodeId: node.id, live: false };
             }
@@ -71,16 +63,26 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
         nodes: NavigationNodeType.Node[],
         language: string
     ): Promise<NavigationNodeLanguageMapping[]> {
+        // The contract does not promise validated data: a node that fails the schema maps to null.
+        const parsed = nodes.map(node => ({
+            node,
+            parsed: wbPageNodeDataSchema.safeParse(node.data)
+        }));
         const rootEntryIds = [
-            ...new Set(nodes.map(node => (node.data as unknown as WbPageNodeData).rootEntryId))
+            ...new Set(
+                parsed.flatMap(item => (item.parsed.success ? [item.parsed.data.rootEntryId] : []))
+            )
         ];
         const result = await this.listPageTranslations.execute({ rootEntryIds, language });
         if (result.isFail()) {
             throw result.error;
         }
 
-        return nodes.map(node => {
-            const { rootEntryId } = node.data as unknown as WbPageNodeData;
+        return parsed.map(({ node, parsed: data }) => {
+            if (!data.success) {
+                return { nodeId: node.id, data: null };
+            }
+            const { rootEntryId } = data.data;
             const page = Object.hasOwn(result.value, rootEntryId)
                 ? result.value[rootEntryId]
                 : undefined;

@@ -7,6 +7,8 @@ import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/c
 import { GetPublishedEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/CreatePage/index.js";
 import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { TranslatePageUseCase } from "@webiny/api-website-builder/features/pages/TranslatePage/index.js";
 import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions.js";
 import { useHandler } from "./helpers/useHandler.js";
@@ -14,6 +16,18 @@ import { createLanguage } from "./helpers/createLanguage.js";
 
 let storageCalls = 0;
 let lastLimit: number | undefined;
+let warnings: unknown[][] = [];
+
+const fakeLogger = {
+    trace: () => {},
+    debug: () => {},
+    info: () => {},
+    error: () => {},
+    fatal: () => {},
+    warn: (...args: unknown[]) => {
+        warnings.push(args);
+    }
+};
 
 class CountingListPublishedEntries implements ListPublishedEntriesUseCase.Interface {
     constructor(private readonly decoratee: ListPublishedEntriesUseCase.Interface) {}
@@ -95,11 +109,13 @@ describe("ListPageTranslationsUseCase", () => {
     beforeEach(async () => {
         storageCalls = 0;
         lastLimit = undefined;
+        warnings = [];
         context = await useHandler({
             legacyPlugins: [
                 (container: Container) => {
                     container.registerDecorator(CountingListDecorator);
                     container.registerDecorator(CountingGetDecorator);
+                    container.registerInstance(Logger, fakeLogger as unknown as Logger.Interface);
                 }
             ]
         }).handler();
@@ -154,11 +170,22 @@ describe("ListPageTranslationsUseCase", () => {
         const first = await translate(root.id, "de");
         const second = await translate(root.id, "de");
         await publish(first.id);
+        await new Promise(resolve => setTimeout(resolve, 20));
         await publish(second.id);
+        await new Promise(resolve => setTimeout(resolve, 20));
+        // Republishing the older translation makes it the most recently published one, while
+        // `second` keeps the later first publish.
+        const revision = await context.container
+            .resolve(CreatePageRevisionFromUseCase)
+            .execute({ id: first.id });
+        if (revision.isFail()) {
+            throw revision.error;
+        }
+        await publish(revision.value.id);
 
         const german = await list([root.entryId], "de");
 
-        expect(german[root.entryId].entryId).toBe(second.entryId);
+        expect(german[root.entryId].entryId).toBe(first.entryId);
     });
 
     it("should map several roots with two storage calls", async () => {
@@ -182,6 +209,16 @@ describe("ListPageTranslationsUseCase", () => {
         for (const { root, de } of roots) {
             expect(german[root.entryId].entryId).toBe(de.entryId);
         }
+    });
+
+    it("should cap the read limit and log a warning above the cap", async () => {
+        const rootEntryIds = Array.from({ length: 11 }, (_, index) => `missing-${index}`);
+
+        const result = await list(rootEntryIds, "de");
+
+        expect(result).toEqual({});
+        expect(lastLimit).toBe(1000);
+        expect(warnings).toHaveLength(1);
     });
 
     it("should make no storage call for no roots", async () => {
@@ -243,6 +280,16 @@ describe("ListPageTranslationsUseCase", () => {
             const mapped = await getNodeType()([node("n1", root.entryId, root.entryId)], "fr");
 
             expect(mapped).toEqual([{ nodeId: "n1", data: null }]);
+        });
+
+        it("should map a node with invalid data to null without reading storage for it", async () => {
+            const invalid = { ...node("n1", "x", "y"), data: { entryId: "x" } };
+            storageCalls = 0;
+
+            const mapped = await getNodeType()([invalid], "de");
+
+            expect(mapped).toEqual([{ nodeId: "n1", data: null }]);
+            expect(storageCalls).toBe(0);
         });
 
         it("should map several nodes with two storage calls", async () => {
