@@ -4,6 +4,7 @@ import { NodeTypeRegistryFeature } from "./features/NodeTypeRegistry/feature.js"
 import { SettingsFieldRegistryFeature } from "./features/SettingsFieldRegistry/feature.js";
 import { SettingsCascadeFeature } from "./features/SettingsCascade/feature.js";
 import { BuildFingerprintFeature } from "./features/BuildFingerprint/feature.js";
+import { MenuLanguageMapperFeature } from "./features/MenuLanguageMapper/feature.js";
 import { BuildTaskStatusFeature } from "./features/BuildTaskStatus/feature.js";
 import { MenuBuilderFeature } from "./features/MenuBuilder/feature.js";
 import { SettingsValidatorFeature } from "./features/SettingsValidator/feature.js";
@@ -87,6 +88,7 @@ export const NavigationMenusFeature = createFeature({
         MenuBuilderFeature.register(container);
         NodeFieldsFeature.register(container);
         BuildFingerprintFeature.register(container);
+        MenuLanguageMapperFeature.register(container);
         BuildTaskStatusFeature.register(container);
         MenuTreeValidatorFeature.register(container);
         MenuGroupsFeature.register(container);
