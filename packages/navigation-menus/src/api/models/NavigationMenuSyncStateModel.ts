@@ -13,7 +13,11 @@ class NavigationMenuSyncStateModelFactory implements ModelFactory.Interface {
 
         model.fields(fields => ({
             menuId: fields.text().label("Menu ID").required(),
-            systemWatchIds: fields.text().list().label("System Watch IDs").defaultValue([])
+            systemWatchIds: fields.text().list().label("System Watch IDs").defaultValue([]),
+            lastSyncedSourceHash: fields.text().label("Last Synced Source Hash"),
+            pendingStamp: fields.text().label("Pending Stamp"),
+            nextStamp: fields.text().label("Next Stamp"),
+            adoptHandledAt: fields.datetime().label("Adopt Handled At")
         }));
 
         return [model];

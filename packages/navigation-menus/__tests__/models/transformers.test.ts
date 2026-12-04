@@ -7,6 +7,7 @@ import { NavigationMenuTransformersFeature } from "~/api/features/Transformers/f
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { NavigationMenuGroupTransformer } from "~/api/features/Transformers/NavigationMenuGroupTransformer/abstractions.js";
 import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/NavigationMenuSettingsTransformer/abstractions.js";
+import { NavigationMenuSyncStateTransformer } from "~/api/features/Transformers/NavigationMenuSyncStateTransformer/abstractions.js";
 import { groupRecordId, settingsRecordId } from "~/api/domain/recordIds.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import {
@@ -16,6 +17,7 @@ import {
 } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import { Container } from "@webiny/di";
 
@@ -44,6 +46,7 @@ NavigationMenuTransformersFeature.register(container);
 const menus = container.resolve(NavigationMenuTransformer);
 const groups = container.resolve(NavigationMenuGroupTransformer);
 const settings = container.resolve(NavigationMenuSettingsTransformer);
+const syncStates = container.resolve(NavigationMenuSyncStateTransformer);
 
 describe("record ids", () => {
     it("derives group and settings record ids", () => {
@@ -153,6 +156,50 @@ describe("NavigationMenuSettingsTransformer", () => {
             })
         );
         expect(record.syncMode).toBeUndefined();
+    });
+});
+
+describe("NavigationMenuSyncStateTransformer", () => {
+    it("round trips every field", () => {
+        const state = {
+            menuId: "abc123",
+            systemWatchIds: ["wbPage:1"],
+            lastSyncedSourceHash: "hash",
+            pendingStamp: "p1",
+            nextStamp: "n1",
+            adoptHandledAt: "2026-01-01T00:00:00.000Z"
+        };
+        const values = syncStates.toStorage(state);
+        expect(
+            syncStates.fromStorage(createEntry(values as NavigationMenuSyncStateValues))
+        ).toEqual(state);
+    });
+
+    it("reads cleared and missing values as undefined", () => {
+        const record = syncStates.fromStorage(
+            createEntry<NavigationMenuSyncStateValues>({
+                menuId: "a",
+                lastSyncedSourceHash: null,
+                pendingStamp: ""
+            })
+        );
+        expect(record).toEqual({
+            menuId: "a",
+            systemWatchIds: [],
+            lastSyncedSourceHash: undefined,
+            pendingStamp: undefined,
+            nextStamp: undefined,
+            adoptHandledAt: undefined
+        });
+    });
+
+    it("clears on null and skips undefined", () => {
+        expect(
+            syncStates.toStorage({ menuId: "a", pendingStamp: null, nextStamp: undefined })
+        ).toEqual({
+            menuId: "a",
+            pendingStamp: null
+        });
     });
 });
 

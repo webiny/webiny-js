@@ -2,6 +2,7 @@ import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuSyncStateTransformer as TransformerAbstraction } from "./abstractions.js";
 import type {
     NavigationMenuSyncState,
+    NavigationMenuSyncStateStorageInput,
     NavigationMenuSyncStateValues
 } from "~/api/domain/NavigationMenuSyncState.js";
 
@@ -9,15 +10,37 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
     public fromStorage(entry: CmsEntry<NavigationMenuSyncStateValues>): NavigationMenuSyncState {
         return {
             menuId: entry.values.menuId,
-            systemWatchIds: entry.values.systemWatchIds || []
+            systemWatchIds: entry.values.systemWatchIds || [],
+            lastSyncedSourceHash: entry.values.lastSyncedSourceHash || undefined,
+            pendingStamp: entry.values.pendingStamp || undefined,
+            nextStamp: entry.values.nextStamp || undefined,
+            adoptHandledAt: entry.values.adoptHandledAt || undefined
         };
     }
 
-    public toStorage(record: NavigationMenuSyncState): NavigationMenuSyncStateValues {
-        return {
-            menuId: record.menuId,
-            systemWatchIds: record.systemWatchIds
-        };
+    /** undefined = not updated, null = clear. */
+    public toStorage(
+        record: NavigationMenuSyncStateStorageInput
+    ): Partial<NavigationMenuSyncStateValues> {
+        const values: Partial<NavigationMenuSyncStateValues> = { menuId: record.menuId };
+
+        if (record.systemWatchIds !== undefined) {
+            values.systemWatchIds = record.systemWatchIds;
+        }
+        if (record.lastSyncedSourceHash !== undefined) {
+            values.lastSyncedSourceHash = record.lastSyncedSourceHash;
+        }
+        if (record.pendingStamp !== undefined) {
+            values.pendingStamp = record.pendingStamp;
+        }
+        if (record.nextStamp !== undefined) {
+            values.nextStamp = record.nextStamp;
+        }
+        if (record.adoptHandledAt !== undefined) {
+            values.adoptHandledAt = record.adoptHandledAt;
+        }
+
+        return values;
     }
 }
 
