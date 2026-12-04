@@ -22,7 +22,15 @@ export const buildNodeTypeCalls: BuildNodeTypeCalls = {
     fingerprint: {}
 };
 
+export interface BuildFingerprintFailure {
+    enabled: boolean;
+}
+
+/** While enabled, the `testLink` fingerprint throws, as a node type does on a failed read. */
+export const buildFingerprintFailure: BuildFingerprintFailure = { enabled: false };
+
 export const resetBuildNodeTypeCalls = (): void => {
+    buildFingerprintFailure.enabled = false;
     buildNodeTypeCalls.resolve = {};
     buildNodeTypeCalls.expand = {};
     buildNodeTypeCalls.fingerprint = {};
@@ -78,6 +86,9 @@ class TestLinkNodeTypeImpl implements NavigationNodeType.Interface {
 
     public async fingerprint(nodes: NavigationMenuNode[]) {
         record(buildNodeTypeCalls.fingerprint, this.type, nodes);
+        if (buildFingerprintFailure.enabled) {
+            throw new Error("Models read failed.");
+        }
         return { models: (nodes[0]?.data.model as string | undefined) ?? "none" };
     }
 }

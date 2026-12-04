@@ -9,6 +9,7 @@ import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
 import { buildKeyRecordId } from "~/api/domain/recordIds.js";
 import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
@@ -103,8 +104,13 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
 
         let codeChanges: FingerprintChange[] = [];
         if (ownBuild && published) {
-            const current = await this.fingerprint.compute(published);
-            codeChanges = this.fingerprint.diff(ownBuild.fingerprint, current);
+            // A node type's fingerprint reads storage and throws on failure.
+            try {
+                const current = await this.fingerprint.compute(published);
+                codeChanges = this.fingerprint.diff(ownBuild.fingerprint, current);
+            } catch (error) {
+                return Result.fail(NavigationMenuPersistenceError.from(error));
+            }
         }
 
         return Result.ok({
