@@ -42,3 +42,43 @@ export class PagePersistenceError extends BaseError {
         super({ message });
     }
 }
+
+export class PageNotFoundTrashedError extends BaseError<{ id: string }> {
+    override readonly code = "WebsiteBuilder/Page/NotFoundTrashed" as const;
+
+    public constructor(id: string) {
+        super({
+            message: "Page not found in the trash bin!",
+            data: {
+                id
+            }
+        });
+    }
+}
+
+export class PageTranslationError extends BaseError<{ languageCode: string }> {
+    override readonly code = "WebsiteBuilder/Page/TranslationError" as const;
+
+    public constructor(message: string, languageCode: string) {
+        super({
+            message,
+            data: {
+                languageCode
+            }
+        });
+    }
+}
+
+/**
+ * Admin-only: the user dismissed a confirmation that guards the action (for example the workflows
+ * warning about an active review), so nothing was changed. Callers stop quietly on it.
+ */
+export class PageActionCancelledError extends BaseError {
+    override readonly code = "WebsiteBuilder/Page/ActionCancelled" as const;
+
+    public constructor() {
+        super({
+            message: "The action was cancelled."
+        });
+    }
+}

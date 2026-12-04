@@ -1,4 +1,6 @@
 import { runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { RedirectsListCache } from "~/features/redirects/shared/abstractions.js";
 import {
     MoveRedirectRepository as RepositoryAbstraction,
@@ -12,12 +14,18 @@ class MoveRedirectRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: RedirectsListCache.Interface
     ) {}
 
-    async execute(params: MoveRedirectParams): Promise<void> {
-        await this.gateway.execute(params);
+    async execute(params: MoveRedirectParams): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
 
         runInAction(() => {
             this.cache.removeItems(r => r.id === params.id);
         });
+
+        return Result.ok();
     }
 }
 

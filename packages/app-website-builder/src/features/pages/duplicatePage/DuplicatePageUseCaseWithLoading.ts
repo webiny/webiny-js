@@ -8,7 +8,7 @@ class DuplicatePageUseCaseWithLoadingImpl implements UseCaseAbstraction.Interfac
         private decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return await this.loadingRepository.runCallBack(
             this.decoratee.execute(params),
             loadingActions.duplicate

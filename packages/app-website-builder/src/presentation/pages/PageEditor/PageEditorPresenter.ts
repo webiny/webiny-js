@@ -1,4 +1,5 @@
 import { computed, makeAutoObservable, observableRef, runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
 import {
     type EditorPage,
     GlobalComponentLanguage,
@@ -27,8 +28,8 @@ const getPageDataFromPage = (page: Page): EditorPage => {
     };
 };
 
-const getErrorMessage = (error: unknown) => {
-    return error instanceof Error && error.message ? error.message : "Could not load the page.";
+const getErrorMessage = (error: { message?: string }) => {
+    return error.message || "Could not load the page.";
 };
 
 class PageEditorPresenterImpl implements PresenterAbstraction.Interface {
@@ -80,22 +81,37 @@ class PageEditorPresenterImpl implements PresenterAbstraction.Interface {
         this.page = null;
         this.error = null;
 
+        const [settingsResult, pageResult] = await Promise.all([
+            this.getSettings.execute(),
+            this.loadPage(id)
+        ]);
+
+        runInAction(() => {
+            if (this.loadingId !== id) {
+                return;
+            }
+            if (settingsResult.isFail()) {
+                this.error = getErrorMessage(settingsResult.error);
+                return;
+            }
+            if (pageResult.isFail()) {
+                this.error = getErrorMessage(pageResult.error);
+                return;
+            }
+            this.page = pageResult.value;
+        });
+    }
+
+    private async loadPage(id: string) {
+        const result = await this.getPage.execute({ id });
+        if (result.isFail()) {
+            return Result.fail(result.error);
+        }
+        // Composing runs over stored elements and bindings: a malformed page throws here.
         try {
-            const [, page] = await Promise.all([
-                this.getSettings.execute(),
-                this.getPage.execute({ id }).then(page => this.compose(getPageDataFromPage(page)))
-            ]);
-            runInAction(() => {
-                if (this.loadingId === id) {
-                    this.page = page;
-                }
-            });
+            return Result.ok(await this.compose(getPageDataFromPage(result.value)));
         } catch (error) {
-            runInAction(() => {
-                if (this.loadingId === id) {
-                    this.error = getErrorMessage(error);
-                }
-            });
+            return Result.fail(error instanceof Error ? error : new Error());
         }
     }
 

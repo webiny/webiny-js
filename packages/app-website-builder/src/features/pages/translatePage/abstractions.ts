@@ -1,11 +1,19 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    PageNotAuthorizedError,
+    PageNotFoundError,
+    PageTranslationError,
+    PageValidationError
+} from "~/domain/Page/errors.js";
 
 export interface TranslatedPageDto {
     id: string;
 }
 
 //
-// Params
+// Use Case
 //
 export interface TranslatePageParams {
     id: string;
@@ -13,11 +21,18 @@ export interface TranslatePageParams {
     folderId: string;
 }
 
-//
-// UseCase
-//
+export interface ITranslatePageErrors {
+    notFound: PageNotFoundError;
+    translation: PageTranslationError;
+    validation: PageValidationError;
+    notAuthorized: PageNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = ITranslatePageErrors[keyof ITranslatePageErrors];
+
 export interface ITranslatePageUseCase {
-    execute(params: TranslatePageParams): Promise<TranslatedPageDto>;
+    execute(params: TranslatePageParams): Promise<Result<TranslatedPageDto, UseCaseError>>;
 }
 
 export const TranslatePageUseCase = createAbstraction<ITranslatePageUseCase>(
@@ -27,6 +42,8 @@ export const TranslatePageUseCase = createAbstraction<ITranslatePageUseCase>(
 export namespace TranslatePageUseCase {
     export type Interface = ITranslatePageUseCase;
     export type Params = TranslatePageParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<TranslatedPageDto, UseCaseError>>;
 }
 
 //
@@ -38,8 +55,20 @@ export interface ITranslatePageRepositoryParams {
     folderId: string;
 }
 
+export interface ITranslatePageRepositoryErrors {
+    notFound: PageNotFoundError;
+    translation: PageTranslationError;
+    validation: PageValidationError;
+    notAuthorized: PageNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type RepositoryError = ITranslatePageRepositoryErrors[keyof ITranslatePageRepositoryErrors];
+
 export interface ITranslatePageRepository {
-    execute(params: ITranslatePageRepositoryParams): Promise<TranslatedPageDto>;
+    execute(
+        params: ITranslatePageRepositoryParams
+    ): Promise<Result<TranslatedPageDto, RepositoryError>>;
 }
 
 export const TranslatePageRepository = createAbstraction<ITranslatePageRepository>(
@@ -49,7 +78,8 @@ export const TranslatePageRepository = createAbstraction<ITranslatePageRepositor
 export namespace TranslatePageRepository {
     export type Interface = ITranslatePageRepository;
     export type Params = ITranslatePageRepositoryParams;
-    export type Return = Promise<TranslatedPageDto>;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<TranslatedPageDto, RepositoryError>>;
 }
 
 //
@@ -62,6 +92,10 @@ export interface ITranslatePageGatewayParams {
 }
 
 export interface ITranslatePageGateway {
+    /**
+     * Resolves with the translated page. Throws `GatewayError` on any failure, including an answer
+     * with no page.
+     */
     execute(params: ITranslatePageGatewayParams): Promise<TranslatedPageDto>;
 }
 
@@ -72,5 +106,7 @@ export const TranslatePageGateway = createAbstraction<ITranslatePageGateway>(
 export namespace TranslatePageGateway {
     export type Interface = ITranslatePageGateway;
     export type Params = ITranslatePageGatewayParams;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
     export type Return = Promise<TranslatedPageDto>;
 }

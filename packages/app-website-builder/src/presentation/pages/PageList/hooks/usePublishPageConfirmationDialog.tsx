@@ -64,23 +64,26 @@ export const usePublishPageConfirmationDialog = ({
     const openPublishPageConfirmationDialog = useCallback(
         () =>
             showConfirmation(async () => {
-                try {
-                    await updatePageRevisionDescription({
-                        id: page.id,
-                        revisionDescription: revisionDescriptionRef.current
-                    });
-                    const result = await publishPage({ id: page.id });
-                    if (result.isFail()) {
-                        showSnackbar(
-                            result.error.message ||
-                                `Error while publishing ${page.properties.title}`
-                        );
-                        return;
-                    }
-                    showSnackbar(`${page.properties.title} was published successfully!`);
-                } catch (ex) {
-                    showSnackbar(ex.message || `Error while publishing ${page.properties.title}`);
+                const descriptionResult = await updatePageRevisionDescription({
+                    id: page.id,
+                    revisionDescription: revisionDescriptionRef.current
+                });
+                if (descriptionResult.isFail()) {
+                    showSnackbar(
+                        descriptionResult.error.message ||
+                            `Error while publishing ${page.properties.title}`
+                    );
+                    return;
                 }
+
+                const result = await publishPage({ id: page.id });
+                if (result.isFail()) {
+                    showSnackbar(
+                        result.error.message || `Error while publishing ${page.properties.title}`
+                    );
+                    return;
+                }
+                showSnackbar(`${page.properties.title} was published successfully!`);
             }),
         [page]
     );

@@ -1,9 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { Page, pageListCache } from "~/domain/Page/index.js";
 import { ListPagesGateway } from "~/features/pages/listPages/abstractions.js";
-import { ListLayoutPreviewPagesUseCase } from "./abstractions.js";
+import {
+    GetLayoutPreviewPageUseCase,
+    LayoutPreviewPagesGateway,
+    ListLayoutPreviewPagesUseCase
+} from "./abstractions.js";
 import { LayoutPreviewPagesFeature } from "./feature.js";
 
 const page = (id: string, title: string, path: string, language: string) =>
@@ -40,7 +45,7 @@ describe("ListLayoutPreviewPages", () => {
             sort: ["savedOn_DESC"],
             search: undefined
         });
-        expect(result).toEqual([
+        expect(result.value).toEqual([
             { id: "about#0001", title: "About", path: "/about" },
             { id: "home#0002", title: "Home", path: "/" },
             { id: "ueber#0001", title: "Über uns", path: "/de/ueber-uns" }
@@ -61,5 +66,59 @@ describe("ListLayoutPreviewPages", () => {
         expect(gateway.execute).toHaveBeenCalledWith(
             expect.objectContaining({ search: undefined })
         );
+    });
+
+    it("fails with the error listing the pages failed with", async () => {
+        gateway.execute.mockRejectedValue(
+            new GatewayError({ code: "WebsiteBuilder/Page/NotAuthorized", message: "Nope" })
+        );
+
+        const result = await useCase.execute();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("WebsiteBuilder/Page/NotAuthorized");
+    });
+});
+
+describe("GetLayoutPreviewPage", () => {
+    const gateway = { getPage: vi.fn() };
+    let useCase: GetLayoutPreviewPageUseCase.Interface;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        const container = new Container();
+        container.registerInstance(MainGraphQLClient, { execute: vi.fn() } as any);
+        LayoutPreviewPagesFeature.register(container);
+        container.registerInstance(LayoutPreviewPagesGateway, gateway);
+        useCase = container.resolve(GetLayoutPreviewPageUseCase);
+    });
+
+    it("returns the page", async () => {
+        const page = { id: "home#0002", properties: {}, elements: {}, bindings: {} };
+        gateway.getPage.mockResolvedValue(page);
+
+        const result = await useCase.execute("home#0002");
+
+        expect(result.value).toEqual(page);
+    });
+
+    it("fails with PageNotFoundError when there is no page", async () => {
+        gateway.getPage.mockResolvedValue(null);
+
+        const result = await useCase.execute("gone#0001");
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.is("WebsiteBuilder/Page/NotFound")).toBe(true);
+        expect(result.error.data).toEqual({ id: "gone#0001" });
+    });
+
+    it("fails with a GatewayError when the gateway throws", async () => {
+        gateway.getPage.mockRejectedValue(new Error("Network error"));
+
+        const result = await useCase.execute("home#0002");
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error.message).toBe("Network error");
     });
 });

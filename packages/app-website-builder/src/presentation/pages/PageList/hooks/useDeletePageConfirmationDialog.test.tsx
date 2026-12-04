@@ -5,7 +5,10 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { PageDto } from "~/domain/Page/index.js";
+import { PageActionCancelledError } from "~/domain/Page/errors.js";
 import { useDeletePageConfirmationDialog } from "./useDeletePageConfirmationDialog.js";
 
 const mocks = vi.hoisted(() => ({
@@ -33,7 +36,7 @@ describe("useDeletePageConfirmationDialog", () => {
     });
 
     it("announces the trash when the page was moved to trash", async () => {
-        mocks.deletePage.mockResolvedValue(true);
+        mocks.deletePage.mockResolvedValue(Result.ok());
         const { result } = renderHook(() => useDeletePageConfirmationDialog({ page: PAGE }));
 
         await result.current.openDeletePageConfirmationDialog();
@@ -43,7 +46,7 @@ describe("useDeletePageConfirmationDialog", () => {
     });
 
     it("announces nothing when the trash was not carried out (warning dismissed)", async () => {
-        mocks.deletePage.mockResolvedValue(false);
+        mocks.deletePage.mockResolvedValue(Result.fail(new PageActionCancelledError()));
         const { result } = renderHook(() => useDeletePageConfirmationDialog({ page: PAGE }));
 
         await result.current.openDeletePageConfirmationDialog();
@@ -51,8 +54,10 @@ describe("useDeletePageConfirmationDialog", () => {
         expect(mocks.showSnackbar).not.toHaveBeenCalled();
     });
 
-    it("shows the error message when the trash throws", async () => {
-        mocks.deletePage.mockRejectedValue(new Error("Network down"));
+    it("shows the error message when the trash fails", async () => {
+        mocks.deletePage.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network down" }))
+        );
         const { result } = renderHook(() => useDeletePageConfirmationDialog({ page: PAGE }));
 
         await result.current.openDeletePageConfirmationDialog();

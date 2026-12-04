@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { Editor } from "~/editorSdk/Editor.js";
 import {
@@ -53,13 +55,17 @@ describe("LayoutPreviewPagePresenter", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         stored = {};
-        listPages.execute.mockResolvedValue(pages);
-        getPage.execute.mockImplementation(async (id: string) => ({
-            id,
-            properties: { title: `Title of ${id}`, path: `/${id}` },
-            elements: { root: { type: "Webiny/Element", id: "root", component: { name: "Root" } } },
-            bindings: {}
-        }));
+        listPages.execute.mockResolvedValue(Result.ok(pages));
+        getPage.execute.mockImplementation(async (id: string) =>
+            Result.ok({
+                id,
+                properties: { title: `Title of ${id}`, path: `/${id}` },
+                elements: {
+                    root: { type: "Webiny/Element", id: "root", component: { name: "Root" } }
+                },
+                bindings: {}
+            })
+        );
 
         const storage: LayoutPreviewPageStorage.Interface = {
             get: entryId => stored[entryId] ?? null,
@@ -95,12 +101,29 @@ describe("LayoutPreviewPagePresenter", () => {
         expect(presenter.vm.searching).toBe(false);
     });
 
+    it("warns when the pages can't be listed, and keeps the listed pages", async () => {
+        presenter.init(createEditor("de"));
+        await flush();
+        listPages.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network error" }))
+        );
+
+        await presenter.search("ho");
+
+        expect(notifications.warning).toHaveBeenCalledWith({
+            title: "Could not list pages to preview the layout with",
+            description: "Network error"
+        });
+        expect(presenter.vm.options).toHaveLength(2);
+        expect(presenter.vm.searching).toBe(false);
+    });
+
     it("searches the pages once typing pauses, and lists what the last search found", async () => {
         presenter.init(createEditor("de"));
         await flush();
         listPages.execute.mockClear();
         listPages.execute.mockImplementation(async (search: string) =>
-            pages.filter(page => page.title.toLowerCase().includes(search))
+            Result.ok(pages.filter(page => page.title.toLowerCase().includes(search)))
         );
 
         void presenter.search("h");
@@ -120,9 +143,9 @@ describe("LayoutPreviewPagePresenter", () => {
         let resolveSlow: (pages: LayoutPreviewPageOption[]) => void = () => {};
         listPages.execute.mockImplementation((search: string) => {
             if (search === "ab") {
-                return new Promise(resolve => (resolveSlow = resolve));
+                return new Promise(resolve => (resolveSlow = pages => resolve(Result.ok(pages))));
             }
-            return Promise.resolve([pages[1]]);
+            return Promise.resolve(Result.ok([pages[1]]));
         });
 
         const slow = presenter.search("ab");
@@ -142,7 +165,7 @@ describe("LayoutPreviewPagePresenter", () => {
         await presenter.select("about#0001");
         expect(presenter.vm.selected).toEqual({ label: "About (/de/about)", value: "about#0001" });
 
-        listPages.execute.mockResolvedValue([pages[1]]);
+        listPages.execute.mockResolvedValue(Result.ok([pages[1]]));
         await presenter.search("ho");
 
         expect(presenter.vm.options).toEqual([
@@ -205,7 +228,11 @@ describe("LayoutPreviewPagePresenter", () => {
 
     it("forgets a remembered page that can't be loaded", async () => {
         stored["site-de"] = "gone#0001";
-        getPage.execute.mockRejectedValue(new Error("Not found"));
+        getPage.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ code: "WebsiteBuilder/Page/NotFound", message: "Not found" })
+            )
+        );
         const editor = createEditor("de");
 
         presenter.init(editor);
@@ -215,16 +242,20 @@ describe("LayoutPreviewPagePresenter", () => {
         expect(presenter.vm.selectedPageId).toBeNull();
         expect(previewPageOf(editor)).toBeNull();
         expect(stored["site-de"]).toBeUndefined();
-        expect(notifications.warning).toHaveBeenCalled();
+        expect(notifications.warning).toHaveBeenCalledWith({
+            title: "Could not load the page to preview the layout with",
+            description: "Not found"
+        });
+        expect(presenter.vm.loading).toBe(false);
     });
 
     it("ignores a page load that finishes after another page was picked", async () => {
         let resolveSlow: (page: any) => void = () => {};
         getPage.execute.mockImplementation((id: string) => {
             if (id === "about#0001") {
-                return new Promise(resolve => (resolveSlow = resolve));
+                return new Promise(resolve => (resolveSlow = page => resolve(Result.ok(page))));
             }
-            return Promise.resolve({ id, properties: {}, elements: {}, bindings: {} });
+            return Promise.resolve(Result.ok({ id, properties: {}, elements: {}, bindings: {} }));
         });
 
         const editor = createEditor("de");

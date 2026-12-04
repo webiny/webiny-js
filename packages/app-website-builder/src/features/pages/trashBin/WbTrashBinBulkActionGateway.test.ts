@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { TrashBinBulkActionGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { WbTrashBinBulkActionGateway } from "./WbTrashBinBulkActionGateway.js";
@@ -34,7 +34,7 @@ describe("WbTrashBinBulkActionGateway", () => {
         expect(request.query).toMatch(/error\s*\{\s*code\s*message\s*data\s*\}/);
     });
 
-    it("throws a GraphQLOperationError carrying the code, data and message when the envelope has an error", async () => {
+    it("throws a GatewayError carrying the code, data and message when the envelope has an error", async () => {
         const { client, gateway } = setup();
         client.execute.mockResolvedValue({
             websiteBuilder: {
@@ -51,13 +51,13 @@ describe("WbTrashBinBulkActionGateway", () => {
 
         const error = await gateway.execute({ action: "Delete" }).catch(e => e);
 
-        expect(error).toBeInstanceOf(GraphQLOperationError);
+        expect(error).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Not authorized.");
         expect(error.code).toBe("Workflows/NotAuthorized");
         expect(error.data).toEqual({ a: 1 });
     });
 
-    it("keeps its condition: no data and no error throws the fallback with a null code and data", async () => {
+    it("throws a GatewayError with the fallback message when there is no data and no error", async () => {
         const { client, gateway } = setup();
         client.execute.mockResolvedValue({
             websiteBuilder: { bulkActions: { data: null, error: null } }
@@ -65,19 +65,19 @@ describe("WbTrashBinBulkActionGateway", () => {
 
         const error = await gateway.execute({ action: "Delete" }).catch(e => e);
 
-        expect(error).toBeInstanceOf(GraphQLOperationError);
+        expect(error).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Could not perform the bulk action.");
-        expect(error.code).toBeNull();
-        expect(error.data).toBeNull();
+        expect(error.code).toBe("Gateway/Error");
     });
 
-    it("lets a transport failure pass through unchanged", async () => {
+    it("turns a client failure into a GatewayError with the original message", async () => {
         const { client, gateway } = setup();
         client.execute.mockRejectedValue(new Error("Network down"));
 
         const error = await gateway.execute({ action: "Delete" }).catch(e => e);
 
-        expect(error).not.toBeInstanceOf(GraphQLOperationError);
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe("Gateway/Error");
         expect(error.message).toBe("Network down");
     });
 });

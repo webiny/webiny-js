@@ -11,6 +11,8 @@ import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-ad
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import { PageActionCancelledError } from "~/domain/Page/errors.js";
 import { Page } from "~/domain/Page/Page.js";
 import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
 import {
@@ -165,6 +167,15 @@ describe("PageListPresenter", () => {
         remove: vi.fn()
     };
 
+    /**
+     * Runs the dialog's action straight away, as if the user confirmed it.
+     */
+    const confirmation = {
+        confirm: vi.fn(async (_name: string, _params: unknown, execute?: () => Promise<unknown>) =>
+            execute ? execute() : undefined
+        )
+    };
+
     const rowIds = () => presenter.list.vm.rows.map(row => row.entryId);
 
     const waitForQuery = async (field: string, direction: "ASC" | "DESC") => {
@@ -198,7 +209,7 @@ describe("PageListPresenter", () => {
 
         container.register(ListPresenter);
         container.registerInstance(FolderTreePresenter, createFolderTreePresenter());
-        container.registerInstance(Confirmation, { confirm: vi.fn() } as Confirmation.Interface);
+        container.registerInstance(Confirmation, confirmation as unknown as Confirmation.Interface);
         container.registerInstance(GetDescendantFoldersUseCase, { execute: () => [] });
         container.registerInstance(FoldersContext, { type: "WbPage" });
         container.register(AssistantPageContextImpl).inSingletonScope();
@@ -404,5 +415,78 @@ describe("PageListPresenter", () => {
             const page = presenter.list.vm.rows.find(row => row.entryId === "page-260");
             expect(page?.status).not.toBe("published");
         });
+    });
+
+    describe("page actions", () => {
+        it("trashes a page through the confirmation dialog", async () => {
+            vi.mocked(noopUseCase.execute).mockResolvedValueOnce(Result.ok());
+
+            const deleted = await presenter.deletePage("page-1#0001");
+
+            expect(deleted).toBe(true);
+            expect(noopUseCase.execute).toHaveBeenCalledWith({
+                id: "page-1#0001",
+                permanently: false
+            });
+        });
+
+        it("reports a dismissed review warning as not trashed, without an error", async () => {
+            vi.mocked(noopUseCase.execute).mockResolvedValueOnce(
+                Result.fail(new PageActionCancelledError())
+            );
+
+            const deleted = await presenter.deletePage("page-1#0001");
+
+            expect(deleted).toBe(false);
+            expect(notifications.error).not.toHaveBeenCalled();
+        });
+
+        it("hands a failed trash to the dialog, which shows it", async () => {
+            const error = new GatewayError({
+                code: "WebsiteBuilder/Page/NotAuthorized",
+                message: "Not authorized!"
+            });
+            vi.mocked(noopUseCase.execute).mockResolvedValueOnce(Result.fail(error));
+
+            await expect(presenter.deletePage("page-1#0001")).rejects.toBe(error);
+        });
+
+        it.each([
+            ["unpublishPage", "Could not unpublish the page."],
+            ["duplicatePage", "Could not duplicate the page."]
+        ] as const)("%s reports the API's error", async (method, title) => {
+            vi.mocked(noopUseCase.execute).mockResolvedValueOnce(
+                Result.fail(new GatewayError({ code: "Some/Code", message: "It failed." }))
+            );
+
+            const done = await presenter[method]("page-1#0001");
+
+            expect(done).toBe(false);
+            expect(notifications.error).toHaveBeenCalledWith({ title, description: "It failed." });
+        });
+
+        it("movePage reports the API's error", async () => {
+            vi.mocked(noopUseCase.execute).mockResolvedValueOnce(
+                Result.fail(new GatewayError({ code: "Aco/Folder/NotFound", message: "Gone." }))
+            );
+
+            const moved = await presenter.movePage("page-1#0001", "folder-2");
+
+            expect(moved).toBe(false);
+            expect(notifications.error).toHaveBeenCalledWith({
+                title: "Could not move the page.",
+                description: "Gone."
+            });
+        });
+
+        it.each(["unpublishPage", "duplicatePage"] as const)(
+            "%s returns true when it went through",
+            async method => {
+                vi.mocked(noopUseCase.execute).mockResolvedValueOnce(Result.ok());
+
+                expect(await presenter[method]("page-1#0001")).toBe(true);
+                expect(notifications.error).not.toHaveBeenCalled();
+            }
+        );
     });
 });

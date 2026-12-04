@@ -46,14 +46,19 @@ class LayoutEditorPresenterImpl implements PresenterAbstraction.Interface {
         this.error = null;
 
         try {
-            const [, layout] = await Promise.all([
+            const [settingsResult, layout] = await Promise.all([
                 this.getSettings.execute(),
                 this.getLayout.execute(id)
             ]);
             runInAction(() => {
-                if (this.loadingId === id) {
-                    this.document = layoutToEditorDocument(layout);
+                if (this.loadingId !== id) {
+                    return;
                 }
+                if (settingsResult.isFail()) {
+                    this.error = settingsResult.error.message;
+                    return;
+                }
+                this.document = layoutToEditorDocument(layout);
             });
         } catch (error) {
             runInAction(() => {

@@ -1,7 +1,7 @@
 import type { ITrashBinDeleteGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { TrashBinDeleteGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
 interface DeletePageErrorResponse {
     code: string;
@@ -22,8 +22,9 @@ class WbTrashBinDeleteGatewayImpl implements ITrashBinDeleteGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): Promise<boolean> {
-        const response = await this.client.execute<DeletePageResponse>({
-            query: `
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeletePageResponse>({
+                query: `
                 mutation WbPermanentlyDeletePage($id: ID!, $permanently: Boolean!) {
                     websiteBuilder {
                         deletePage(id: $id, permanently: $permanently) {
@@ -37,18 +38,11 @@ class WbTrashBinDeleteGatewayImpl implements ITrashBinDeleteGateway {
                     }
                 }
             `,
-            variables: { id, permanently: true }
-        });
-
-        const { error } = response.websiteBuilder.deletePage;
-
-        if (error) {
-            throw new GraphQLOperationError({
-                message: error.message || "Could not permanently delete the page.",
-                code: error.code,
-                data: error.data
+                variables: { id, permanently: true }
             });
-        }
+
+            return response.websiteBuilder.deletePage;
+        });
 
         return true;
     }

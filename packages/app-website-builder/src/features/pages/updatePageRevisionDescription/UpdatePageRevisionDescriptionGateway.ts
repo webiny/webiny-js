@@ -1,6 +1,7 @@
 import { UpdatePageRevisionDescriptionGateway as GatewayAbstraction } from "./abstractions.js";
 import type { PageGatewayDto } from "~/features/pages/getPage/PageGatewayDto.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { getPageGraphQLFields } from "~/features/pages/shared/pageGraphQLFields.js";
 
 const UPDATE_PAGE_REVISION_DESCRIPTION = /* GraphQL */ `
@@ -27,9 +28,10 @@ interface UpdatePageRevisionDescriptionVariables {
 
 type UpdatePageRevisionDescriptionResponse = {
     websiteBuilder: {
-        updatePageRevisionDescription:
-            | { data: PageGatewayDto; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        updatePageRevisionDescription: {
+            data: PageGatewayDto | null;
+            error: { code: string; message: string; data: any } | null;
+        };
     };
 };
 
@@ -39,26 +41,21 @@ class UpdatePageRevisionDescriptionGatewayImpl implements GatewayAbstraction.Int
     public async execute(
         id: string,
         revisionDescription: string | undefined
-    ): Promise<PageGatewayDto> {
-        const response = await this.client.execute<
-            UpdatePageRevisionDescriptionResponse,
-            UpdatePageRevisionDescriptionVariables
-        >({
-            query: UPDATE_PAGE_REVISION_DESCRIPTION,
-            variables: {
-                id,
-                revisionDescription
-            }
+    ): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<
+                UpdatePageRevisionDescriptionResponse,
+                UpdatePageRevisionDescriptionVariables
+            >({
+                query: UPDATE_PAGE_REVISION_DESCRIPTION,
+                variables: {
+                    id,
+                    revisionDescription
+                }
+            });
+
+            return response.websiteBuilder.updatePageRevisionDescription;
         });
-
-        const envelope = response.websiteBuilder.updatePageRevisionDescription;
-        if (envelope.error) {
-            throw new Error(
-                envelope.error.message || "Could not update page revision description."
-            );
-        }
-
-        return envelope.data;
     }
 }
 

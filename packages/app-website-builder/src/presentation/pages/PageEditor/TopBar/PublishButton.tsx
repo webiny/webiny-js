@@ -52,10 +52,18 @@ export const PublishButton = () => {
     }, []);
 
     const onAccept = useCallback(async () => {
-        await updatePageRevisionDescription({
+        const descriptionResult = await updatePageRevisionDescription({
             id,
             revisionDescription: revisionDescriptionRef.current
         });
+        if (descriptionResult.isFail()) {
+            showWarningToast({
+                title: "Could not publish the page.",
+                description: descriptionResult.error.message
+            });
+            return;
+        }
+
         const result = await publishPage({ id });
         if (result.isFail()) {
             showWarningToast({

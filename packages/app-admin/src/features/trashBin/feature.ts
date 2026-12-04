@@ -10,9 +10,9 @@ import { TrashBinBulkActionUseCase } from "./TrashBinBulkActionUseCase.js";
 export const TrashBinUseCasesFeature = createFeature({
     name: "TrashBin/UseCases",
     register(container) {
-        container.register(ListTrashBinItemsUseCase).inSingletonScope();
-        container.register(DeleteTrashBinItemUseCase).inSingletonScope();
-        container.register(RestoreTrashBinItemUseCase).inSingletonScope();
-        container.register(TrashBinBulkActionUseCase).inSingletonScope();
+        container.register(ListTrashBinItemsUseCase);
+        container.register(DeleteTrashBinItemUseCase);
+        container.register(RestoreTrashBinItemUseCase);
+        container.register(TrashBinBulkActionUseCase);
     }
 });

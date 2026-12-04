@@ -152,8 +152,21 @@ class PageListPresenterImpl implements Abstraction.Interface {
     }
 
     async deletePage(id: string): Promise<boolean> {
-        const result = await this.confirmation.confirm(TRASH_PAGE_DIALOG, { pageId: id }, () =>
-            this.deletePageUseCase.execute({ id, permanently: false })
+        const result = await this.confirmation.confirm(
+            TRASH_PAGE_DIALOG,
+            { pageId: id },
+            async (): Promise<boolean> => {
+                const deleted = await this.deletePageUseCase.execute({ id, permanently: false });
+                if (deleted.isOk()) {
+                    return true;
+                }
+                // A decorator's own dialog was dismissed (e.g. a review in progress): not trashed.
+                if (deleted.error.is("WebsiteBuilder/Page/ActionCancelled")) {
+                    return false;
+                }
+                // The dialog shows the error and stays open.
+                throw deleted.error;
+            }
         );
         return result !== false;
     }
@@ -171,17 +184,38 @@ class PageListPresenterImpl implements Abstraction.Interface {
     }
 
     async unpublishPage(id: string): Promise<boolean> {
-        await this.unpublishPageUseCase.execute({ id });
+        const result = await this.unpublishPageUseCase.execute({ id });
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not unpublish the page.",
+                description: result.error.message
+            });
+            return false;
+        }
         return true;
     }
 
     async movePage(id: string, folderId: string): Promise<boolean> {
-        await this.movePageUseCase.execute({ id, folderId });
+        const result = await this.movePageUseCase.execute({ id, folderId });
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not move the page.",
+                description: result.error.message
+            });
+            return false;
+        }
         return true;
     }
 
     async duplicatePage(id: string): Promise<boolean> {
-        await this.duplicatePageUseCase.execute({ id });
+        const result = await this.duplicatePageUseCase.execute({ id });
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not duplicate the page.",
+                description: result.error.message
+            });
+            return false;
+        }
         return true;
     }
 

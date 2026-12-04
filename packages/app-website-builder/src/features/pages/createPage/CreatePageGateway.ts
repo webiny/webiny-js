@@ -2,6 +2,8 @@ import { CreatePageGateway as GatewayAbstraction } from "./abstractions.js";
 import type { PageDto } from "./PageDto.js";
 import type { PageGqlDto } from "./PageGqlDto.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { getPageGraphQLFields } from "~/features/pages/shared/pageGraphQLFields.js";
 
 const CREATE_PAGE = /* GraphQL */ `
@@ -23,27 +25,31 @@ const CREATE_PAGE = /* GraphQL */ `
 
 type CreatePageResponse = {
     websiteBuilder: {
-        createPage:
-            | { data: PageGqlDto; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        createPage: {
+            data: PageGqlDto | null;
+            error: { code: string; message: string; data: any } | null;
+        };
     };
 };
 
 class CreatePageGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(page: PageDto): Promise<PageGqlDto> {
-        const response = await this.client.execute<CreatePageResponse>({
-            query: CREATE_PAGE,
-            variables: { data: { ...page } }
+    async execute(page: PageDto): GatewayAbstraction.Return {
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<CreatePageResponse>({
+                query: CREATE_PAGE,
+                variables: { data: { ...page } }
+            });
+
+            return response.websiteBuilder.createPage;
         });
 
-        const envelope = response.websiteBuilder.createPage;
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not create page.");
+        if (!data) {
+            throw new GatewayError({ message: "Could not create page." });
         }
 
-        return envelope.data;
+        return data;
     }
 }
 

@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
@@ -128,7 +129,9 @@ describe("LayoutEditorPresenter", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.clearAllMocks();
-        getSettings.execute.mockResolvedValue({});
+        getSettings.execute.mockResolvedValue(
+            Result.ok({ previewDomain: "http://localhost:3000" })
+        );
         getLayout.execute.mockResolvedValue(newLayout());
         updateLayout.execute.mockResolvedValue({});
 
