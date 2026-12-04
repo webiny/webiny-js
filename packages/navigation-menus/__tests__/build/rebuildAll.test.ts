@@ -197,7 +197,7 @@ describe("rebuild all menus", () => {
             (await ctx.builds.save(buildOf("ghost-copy", "ghost-group", "ghost", "de"))).isOk()
         ).toBe(true);
         for (const menuId of [groupId, "ghost-menu", "ghost-copy"]) {
-            expect((await ctx.syncStates.save({ menuId, systemWatchIds: ["x"] })).isOk()).toBe(
+            expect((await ctx.syncStates.update(menuId, { systemWatchIds: ["x"] })).isOk()).toBe(
                 true
             );
         }
@@ -222,7 +222,7 @@ describe("rebuild all menus", () => {
             (await ctx.builds.save(buildOf("ghost-menu", "ghost-group", "ghost"))).isOk()
         ).toBe(true);
         expect(
-            (await ctx.syncStates.save({ menuId: newGroupId, systemWatchIds: ["x"] })).isOk()
+            (await ctx.syncStates.update(newGroupId, { systemWatchIds: ["x"] })).isOk()
         ).toBe(true);
         const input = await startRebuildAll(ctx);
 

@@ -1,5 +1,8 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
+import type {
+    NavigationMenuSyncState,
+    NavigationMenuSyncStatePatch
+} from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface ISyncStateRepository {
@@ -11,8 +14,11 @@ export interface ISyncStateRepository {
     listByWatchIds(
         watchIds: string[]
     ): Promise<Result<NavigationMenuSyncState[], NavigationMenuPersistenceError>>;
-    /** Creates or replaces. */
-    save(state: NavigationMenuSyncState): Promise<Result<void, NavigationMenuPersistenceError>>;
+    /** Re-reads the stored state, applies the patch and writes it; creates it when missing. */
+    update(
+        menuId: string,
+        patch: NavigationMenuSyncStatePatch
+    ): Promise<Result<NavigationMenuSyncState, NavigationMenuPersistenceError>>;
     deleteMany(menuIds: string[]): Promise<Result<void, NavigationMenuPersistenceError>>;
 }
 

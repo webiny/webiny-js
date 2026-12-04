@@ -50,7 +50,7 @@ describe("NavigationMenuWatchTrigger", () => {
         await create("third", [link("link-three", "3")]);
         const saved = await container
             .resolve(SyncStateRepository)
-            .save({ menuId: second.menuId, systemWatchIds: ["testItem:9"] });
+            .update(second.menuId, { systemWatchIds: ["testItem:9"] });
         expect(saved.isOk()).toBe(true);
 
         await trigger.execute(["testLink:1", "testItem:9"]);
@@ -63,7 +63,7 @@ describe("NavigationMenuWatchTrigger", () => {
         const menu = await create("both", [link("link-one", "1")]);
         await container
             .resolve(SyncStateRepository)
-            .save({ menuId: menu.menuId, systemWatchIds: ["testItem:9"] });
+            .update(menu.menuId, { systemWatchIds: ["testItem:9"] });
 
         await trigger.execute(["testLink:1", "testItem:9"]);
 
