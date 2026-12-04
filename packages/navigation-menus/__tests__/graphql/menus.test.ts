@@ -45,6 +45,21 @@ class DescribableNodeTypeImpl implements NavigationNodeType.Interface {
     }
 }
 
+class ThrowingDescribeNodeTypeImpl
+    extends DescribableNodeTypeImpl
+    implements NavigationNodeType.Interface
+{
+    public override readonly type = "throwingDescribe";
+    public override async describe(): Promise<never> {
+        throw new Error("Describe backend is down.");
+    }
+}
+
+const ThrowingDescribeNodeType = NavigationNodeType.createImplementation({
+    implementation: ThrowingDescribeNodeTypeImpl,
+    dependencies: []
+});
+
 const DescribableNodeType = NavigationNodeType.createImplementation({
     implementation: DescribableNodeTypeImpl,
     dependencies: []
@@ -88,6 +103,7 @@ describe("Navigation menus GraphQL", () => {
         register: container => {
             container.register(DescribableNodeType);
             container.register(UngroupedNodeType);
+            container.register(ThrowingDescribeNodeType);
         }
     });
 
@@ -395,6 +411,28 @@ describe("Navigation menus GraphQL", () => {
         const result = response.data.navigationMenus.describeNodeType;
         expect(result.error).toBeNull();
         expect(result.data).toEqual({ fields: [{ id: "path" }], echo: { a: 1 } });
+    });
+
+    it("returns the error of a node type whose describe throws", async () => {
+        const response = await run(DESCRIBE_NODE_TYPE, { type: "throwingDescribe" });
+        const result = response.data.navigationMenus.describeNodeType;
+        expect(result.data).toBeNull();
+        expect(result.error.message).toBe("Describe backend is down.");
+    });
+
+    it("allows describeNodeType with settings read only", async () => {
+        const settingsRead = useGraphQLHandler({
+            permissions: [{ name: "navigationMenus.settings", rwd: "r" }],
+            register: container => {
+                container.register(DescribableNodeType);
+            }
+        });
+        const [response] = await settingsRead.invoke({
+            body: { query: DESCRIBE_NODE_TYPE, variables: { type: "describable" } }
+        });
+        const result = response.data.navigationMenus.describeNodeType;
+        expect(result.error).toBeNull();
+        expect(result.data).toEqual({ fields: [{ id: "path" }], echo: {} });
     });
 
     it("returns NAVIGATION_MENU_NOT_FOUND when describing an unknown type or a type without describe", async () => {

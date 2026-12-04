@@ -372,6 +372,46 @@ export const LIST_SETTINGS_FIELDS = /* GraphQL */ `
     }
 `;
 
+export const LIST_SETTING_PLACEHOLDERS = /* GraphQL */ `
+    query ListSettingPlaceholders($key: String!, $context: JSON) {
+        navigationMenus {
+            listSettingPlaceholders(key: $key, context: $context) {
+                data {
+                    key
+                    label
+                    kind
+                    uniquePerEntry
+                    warning {
+                        code
+                        message
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const PREVIEW_SETTING = /* GraphQL */ `
+    query PreviewSetting($key: String!, $value: String!, $context: JSON) {
+        navigationMenus {
+            previewSetting(key: $key, value: $value, context: $context) {
+                data {
+                    url
+                    reason
+                    placeholder
+                    errors
+                    warnings {
+                        code
+                        message
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
 export const GET_MENU_EFFECTIVE_SETTINGS = /* GraphQL */ `
     query GetMenuEffectiveSettings($menuId: ID!, $revision: String) {
         navigationMenus {
