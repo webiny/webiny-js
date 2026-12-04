@@ -11,7 +11,10 @@ class NavigationMenuGroupTransformerImpl implements TransformerAbstraction.Inter
         return {
             groupId: entry.values.groupId,
             rootMenuId: entry.values.rootMenuId,
-            slug: entry.values.slug
+            slug: entry.values.slug,
+            duplicating: entry.values.duplicating ?? false,
+            duplicateOf: entry.values.duplicateOf ?? undefined,
+            duplicateTaskId: entry.values.duplicateTaskId ?? undefined
         };
     }
 
@@ -27,6 +30,15 @@ class NavigationMenuGroupTransformerImpl implements TransformerAbstraction.Inter
         }
         if (group.slug !== undefined) {
             values.slug = group.slug;
+        }
+        if (group.duplicating !== undefined) {
+            values.duplicating = group.duplicating;
+        }
+        if (group.duplicateOf !== undefined) {
+            values.duplicateOf = group.duplicateOf;
+        }
+        if (group.duplicateTaskId !== undefined) {
+            values.duplicateTaskId = group.duplicateTaskId;
         }
 
         return values;

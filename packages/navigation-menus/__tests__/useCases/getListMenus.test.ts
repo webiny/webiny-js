@@ -128,6 +128,7 @@ describe("ListMenusUseCase", () => {
 
         for (const item of items) {
             expect(item.isRoot).toBe(true);
+            expect(item.duplicating).toBe(false);
             expect(item.groupId).toBe(item.menuId);
             expect(item.publishedRevisionId).toBeNull();
             expect(item).not.toHaveProperty("tree");

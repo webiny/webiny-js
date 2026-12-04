@@ -31,6 +31,7 @@ export interface NavigationMenuListItem {
     groupId: string;
     slug: string;
     isRoot: boolean;
+    duplicating: boolean;
     publishedRevisionId: string | null;
 }
 
