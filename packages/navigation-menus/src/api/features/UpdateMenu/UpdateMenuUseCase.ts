@@ -54,9 +54,17 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         if (currentResult.isFail()) {
             return Result.fail(currentResult.error);
         }
-        const { menu: original, token: current, publishedRevisionId } = currentResult.value;
+        const {
+            menu: original,
+            token: current,
+            publishedRevisionId,
+            latestSavedBy
+        } = currentResult.value;
 
-        const guardResult = this.guard.check(current, token);
+        const guardResult = this.guard.check(current, token, {
+            savedBy: latestSavedBy.displayName,
+            savedOn: current.savedOn
+        });
         if (guardResult.isFail()) {
             return Result.fail(guardResult.error);
         }
