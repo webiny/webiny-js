@@ -284,11 +284,18 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                             warnings: []
                         });
                     }
+                    if (typeof parsed.data !== "string") {
+                        return new Response({
+                            reason: "invalidTemplate",
+                            errors: ["Invalid value."],
+                            warnings: []
+                        });
+                    }
                     try {
                         return new Response(
                             await field.preview({
                                 key: args.key,
-                                value: parsed.data as string,
+                                value: parsed.data,
                                 context: toContext(args.context)
                             })
                         );
