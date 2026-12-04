@@ -6,6 +6,8 @@ import { LANGUAGE_MODEL_ID } from "@webiny/languages/shared/constants.js";
 export interface CreateLanguageParams {
     name: string;
     code: string;
+    /** Defaults to true. */
+    enabled?: boolean;
 }
 
 export const createLanguage = async (context: ApiCoreContext, values: CreateLanguageParams) => {
@@ -23,7 +25,7 @@ export const createLanguage = async (context: ApiCoreContext, values: CreateLang
             code: values.code,
             direction: "ltr",
             isDefault: false,
-            enabled: true
+            enabled: values.enabled ?? true
         }
     });
     if (result.isFail()) {
