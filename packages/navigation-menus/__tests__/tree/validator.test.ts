@@ -359,4 +359,94 @@ describe("MenuTreeValidator", () => {
         expect((await run({ tree, mode: "publish" })).map(i => i.code)).toEqual(["titleRequired"]);
         expect(await run({ tree, mode: "system" })).toEqual([]);
     });
+
+    describe("copies over the editor limits and tombstones", () => {
+        const lists = (count: number) =>
+            Array.from({ length: count }, () => node({ type: "testList" }));
+
+        it("saves a copy at 23 list nodes when the save adds none", async () => {
+            const previousTree = lists(23);
+            const tree = previousTree.map((n, i) => (i === 0 ? { ...n, title: "Renamed" } : n));
+            expect(await run({ tree, previousTree, mode: "editor" }, withTypes)).toEqual([]);
+        });
+
+        it("reports a 24th list node over a copy at 23", async () => {
+            const previousTree = lists(23);
+            const tree = [...previousTree, ...lists(1)];
+            const issues = await run({ tree, previousTree, mode: "editor" }, withTypes);
+            expect(issues.map(i => i.code)).toEqual(["maxListNodes"]);
+        });
+
+        it("applies the list limit without a previous tree", async () => {
+            const issues = await run({ tree: lists(21), mode: "editor" }, withTypes);
+            expect(issues.map(i => i.code)).toEqual(["maxListNodes"]);
+        });
+
+        it("does not count tombstones towards the list limit", async () => {
+            const previousTree = lists(20);
+            const tombstones = Array.from({ length: 5 }, () =>
+                node({ type: "testList", excludedFromSync: true })
+            );
+            const tree = [...previousTree, ...tombstones];
+            expect(await run({ tree, previousTree, mode: "editor" }, withTypes)).toEqual([]);
+        });
+
+        it("saves a copy that is deeper than the limit when the save is not deeper", async () => {
+            const previousTree = [chain(12)];
+            const issues = await run({ tree: [chain(12)], previousTree, mode: "editor" });
+            expect(issues).toEqual([]);
+        });
+
+        it("reports a save that is deeper than the previous tree", async () => {
+            const previousTree = [chain(12)];
+            const issues = await run({ tree: [chain(13)], previousTree, mode: "editor" });
+            expect(issues.map(i => i.code)).toEqual(["maxDepth"]);
+        });
+
+        it("still checks children when the depth issue is suppressed", async () => {
+            const tree = [chain(12)];
+            let deepest = tree[0];
+            while (deepest.children.length) {
+                deepest = deepest.children[0];
+            }
+            deepest.children.push(node({ title: "x".repeat(201) }));
+            const previousTree = [chain(13)];
+            const issues = await run({ tree, previousTree, mode: "editor" });
+            expect(issues.map(i => i.code)).toEqual(["titleTooLong"]);
+        });
+
+        it("checks tombstones for shape and a unique id only, in every mode", async () => {
+            const tombstone = node({
+                type: "testChecked",
+                title: "x".repeat(201),
+                data: { v: "wrong" },
+                extensions: { icon: undefined },
+                expandPlacement: "inline",
+                excludedFromSync: true
+            });
+            for (const mode of ["editor", "system"] as const) {
+                expect(
+                    await run({ tree: [tombstone], previousTree: [], mode }, withTypes, c =>
+                        c.register(RequiredFields)
+                    )
+                ).toEqual([]);
+            }
+        });
+
+        it("reports a duplicate id on a tombstone", async () => {
+            const first = node();
+            const tombstone = node({ id: first.id, excludedFromSync: true });
+            const issues = await run({ tree: [first, tombstone], mode: "editor" });
+            expect(issues.map(i => i.code)).toEqual(["duplicateId"]);
+        });
+
+        it("reports a tombstone with an invalid shape", async () => {
+            const tombstone = { id: "node-000001", excludedFromSync: true } as unknown;
+            const issues = await run({
+                tree: [tombstone as NavigationMenuNode],
+                mode: "system"
+            });
+            expect(issues.map(i => i.code)).toEqual(["invalidShape"]);
+        });
+    });
 });
