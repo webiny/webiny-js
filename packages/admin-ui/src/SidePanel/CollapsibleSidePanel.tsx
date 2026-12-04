@@ -21,8 +21,9 @@ interface CollapsibleSidePanelProps extends Omit<React.HTMLAttributes<HTMLDivEle
      */
     width?: number;
     /**
-     * Fills the parent while open, ignoring `width`: for a panel whose width is set from outside,
-     * such as a split view pane. Collapsed, it is the rail's width as usual.
+     * Always fills the parent, open or collapsed, and ignores `width`: for a panel whose width is
+     * set from outside, such as a split view pane that shrinks to the rail's width. The parent
+     * animates the width, so the panel does not; only the content and the rail cross-fade.
      */
     fill?: boolean;
     /**
@@ -94,7 +95,7 @@ const CollapsibleSidePanelBase = ({
     }, [open]);
 
     let panelWidth: number | string | undefined = COLLAPSED_WIDTH;
-    if (open && fill) {
+    if (fill) {
         panelWidth = "100%";
     } else if (open) {
         // Unmeasured on the first render: the content's own width, without an animation.
@@ -111,7 +112,8 @@ const CollapsibleSidePanelBase = ({
             ref={panelRef}
             data-role={"collapsible-side-panel"}
             className={cn(
-                "relative flex-none overflow-hidden transition-[width] duration-200 ease-in-out",
+                "relative flex-none overflow-hidden",
+                !fill && "transition-[width] duration-200 ease-in-out",
                 bordered && side === "left" && "border-r-sm border-r-neutral-dimmed",
                 bordered && side === "right" && "border-l-sm border-l-neutral-dimmed",
                 className
