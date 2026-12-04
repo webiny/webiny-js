@@ -8,9 +8,10 @@ import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 import { CMS_MODEL_URL_TEMPLATE_KEYS } from "~/api/domain/cmsUrlTemplateKeys.js";
 import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
+import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { readContextString } from "~/api/domain/readContextString.js";
 import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
-import { unwrapTemplateModel } from "~/api/domain/unwrapTemplateModel.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 
 const MODEL_ID_SEGMENT = 2;
@@ -30,7 +31,16 @@ class ModelModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         key
     }: NavigationSettingsField.PlaceholdersInput): Promise<NavigationSettingsField.Placeholder[]> {
         const modelId = key.split(".")[MODEL_ID_SEGMENT];
-        unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+        const modelResult = await this.getModel.execute(modelId);
+        if (modelResult.isFail()) {
+            if (modelResult.error.code === "Cms/Model/NotFound") {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            throw modelResult.error;
+        }
+        if (!isNavigationModel(modelResult.value)) {
+            throw new CmsNavigationModelNotFoundError(modelId);
+        }
         return CMS_MODEL_URL_TEMPLATE_KEYS;
     }
 
@@ -40,7 +50,17 @@ class ModelModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         context
     }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
         const modelId = key.split(".")[MODEL_ID_SEGMENT];
-        const model = unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+        const modelResult = await this.getModel.execute(modelId);
+        if (modelResult.isFail()) {
+            if (modelResult.error.code === "Cms/Model/NotFound") {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            throw modelResult.error;
+        }
+        if (!isNavigationModel(modelResult.value)) {
+            throw new CmsNavigationModelNotFoundError(modelId);
+        }
+        const model = modelResult.value;
 
         const validation = validateUrlTemplate(value, { keys: CMS_MODEL_URL_TEMPLATE_KEYS });
         if (validation.errors.length > 0) {
