@@ -31,6 +31,7 @@
     "@webiny/api-headless-cms-testing": "0.0.0",
     "@webiny/build-tools": "0.0.0",
     "@webiny/di": "^2.0.0",
+    "@webiny/languages": "0.0.0",
     "@webiny/navigation-menus": "0.0.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"
