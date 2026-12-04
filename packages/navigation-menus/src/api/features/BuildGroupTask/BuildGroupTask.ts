@@ -628,10 +628,31 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
 
-        if (Object.keys(pending).length > 0) {
+        // The error entries of menus that are not members of the group any more (deleted,
+        // moved or detached) go with them; a member's entry stays while its error lasts.
+        const memberIds = new Set(params.menuIds);
+        const staleErrors = (errors: Record<string, NavigationMenuBuildError>) => {
+            const removals: Record<string, null> = {};
+            for (const menuId of Object.keys(errors)) {
+                if (!memberIds.has(menuId)) {
+                    removals[menuId] = null;
+                }
+            }
+            return removals;
+        };
+        const buildErrors = staleErrors(owner.buildErrors);
+        const syncErrors = staleErrors(owner.syncErrors);
+        const hasStaleErrors =
+            Object.keys(buildErrors).length > 0 || Object.keys(syncErrors).length > 0;
+
+        if (Object.keys(pending).length > 0 || hasStaleErrors) {
             const handledResult = await this.owners.update(
                 groupKey,
-                { deletionsHandledAt: pending, heartbeatAt: now() },
+                {
+                    ...(Object.keys(pending).length > 0 ? { deletionsHandledAt: pending } : {}),
+                    ...(hasStaleErrors ? { buildErrors, syncErrors } : {}),
+                    heartbeatAt: now()
+                },
                 ownerToken
             );
             if (handledResult.isFail()) {

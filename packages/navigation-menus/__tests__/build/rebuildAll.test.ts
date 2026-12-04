@@ -187,12 +187,10 @@ describe("rebuild all menus", () => {
     it("deletes builds and sync states whose group is gone, and keeps the others", async () => {
         const ctx = await setup();
         const [groupId] = await createGroups(ctx, ["kept"]);
-        expect(
-            (await ctx.builds.save(buildOf(groupId, groupId, "kept"))).isOk()
-        ).toBe(true);
-        expect(
-            (await ctx.builds.save(buildOf("ghost-menu", "ghost-group", "ghost"))).isOk()
-        ).toBe(true);
+        expect((await ctx.builds.save(buildOf(groupId, groupId, "kept"))).isOk()).toBe(true);
+        expect((await ctx.builds.save(buildOf("ghost-menu", "ghost-group", "ghost"))).isOk()).toBe(
+            true
+        );
         expect(
             (await ctx.builds.save(buildOf("ghost-copy", "ghost-group", "ghost", "de"))).isOk()
         ).toBe(true);
@@ -218,12 +216,12 @@ describe("rebuild all menus", () => {
     it("keeps a build saved by another group under an orphan's key before the delete phase", async () => {
         const ctx = await setup();
         const [newGroupId] = await createGroups(ctx, ["fresh"]);
-        expect(
-            (await ctx.builds.save(buildOf("ghost-menu", "ghost-group", "ghost"))).isOk()
-        ).toBe(true);
-        expect(
-            (await ctx.syncStates.update(newGroupId, { systemWatchIds: ["x"] })).isOk()
-        ).toBe(true);
+        expect((await ctx.builds.save(buildOf("ghost-menu", "ghost-group", "ghost"))).isOk()).toBe(
+            true
+        );
+        expect((await ctx.syncStates.update(newGroupId, { systemWatchIds: ["x"] })).isOk()).toBe(
+            true
+        );
         const input = await startRebuildAll(ctx);
 
         // Close to timeout after the sweep page (the second check): the orphan is collected.
@@ -237,14 +235,41 @@ describe("rebuild all menus", () => {
             }
         });
         expect(responses[0].status).toBe(TaskResultStatus.CONTINUE);
-        expect(
-            (responses[0] as { input: RebuildAllTaskInput }).input.orphanBuilds
-        ).toHaveLength(1);
+        expect((responses[0] as { input: RebuildAllTaskInput }).input.orphanBuilds).toHaveLength(1);
         expect(responses[responses.length - 1].status).toBe(TaskResultStatus.DONE);
 
         const kept = (await ctx.builds.get({ slug: "ghost" })).value;
         expect(kept?.groupId).toBe(newGroupId);
         const states = (await ctx.syncStates.getMany([newGroupId])).value!;
+        expect(states.map(s => s.menuId)).toEqual([newGroupId]);
+    });
+
+    it("deletes the sync state of an orphan's menu that has no settings record even when another group took its build", async () => {
+        const ctx = await setup();
+        const [newGroupId] = await createGroups(ctx, ["fresh"]);
+        expect((await ctx.builds.save(buildOf("ghost-menu", "ghost-group", "ghost"))).isOk()).toBe(
+            true
+        );
+        for (const menuId of ["ghost-menu", newGroupId]) {
+            expect((await ctx.syncStates.update(menuId, { systemWatchIds: ["x"] })).isOk()).toBe(
+                true
+            );
+        }
+        const input = await startRebuildAll(ctx);
+
+        let checks = 0;
+        const responses = await runRebuildAllTask(ctx.container, {
+            input,
+            isCloseToTimeout: () => ++checks === 2,
+            beforeIteration: async () => {
+                const saved = await ctx.builds.save(buildOf(newGroupId, newGroupId, "ghost"));
+                expect(saved.isOk()).toBe(true);
+            }
+        });
+        expect(responses[responses.length - 1].status).toBe(TaskResultStatus.DONE);
+
+        expect((await ctx.builds.get({ slug: "ghost" })).value?.groupId).toBe(newGroupId);
+        const states = (await ctx.syncStates.getMany(["ghost-menu", newGroupId])).value!;
         expect(states.map(s => s.menuId)).toEqual([newGroupId]);
     });
 
@@ -300,16 +325,13 @@ describe("rebuild all menus", () => {
         hooks.calls = 0;
 
         const responses = await runRebuildAllTask(ctx.container, {
-            input: { ...input, requestId: "old",
-                released: true }
+            input: { ...input, requestId: "old", released: true }
         });
         expect(responses.map(r => r.status)).toEqual([
             TaskResultStatus.CONTINUE,
             TaskResultStatus.DONE
         ]);
-        expect(
-            (responses[0] as { input: RebuildAllTaskInput }).input.released
-        ).toBe(true);
+        expect((responses[0] as { input: RebuildAllTaskInput }).input.released).toBe(true);
         expect(ctx.tasks.triggered.map(t => t.definition)).toEqual([
             NAVIGATION_MENUS_REBUILD_ALL_TASK
         ]);
