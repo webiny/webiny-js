@@ -137,6 +137,18 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
                 }
             }
 
+            const syncErrors: Record<string, NavigationMenuBuildError> = {
+                ...stored?.syncErrors
+            };
+            for (const menuId of Object.keys(patch.syncErrors ?? {})) {
+                const syncError = patch.syncErrors?.[menuId];
+                if (syncError === null || syncError === undefined) {
+                    delete syncErrors[menuId];
+                } else {
+                    syncErrors[menuId] = syncError;
+                }
+            }
+
             const values = this.transformer.toStorage({
                 groupKey,
                 ownerToken: patch.ownerToken === undefined ? stored?.ownerToken : patch.ownerToken,
@@ -151,7 +163,9 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
                         ? stored?.handledRequestId
                         : patch.handledRequestId,
                 deletionsHandledAt: { ...stored?.deletionsHandledAt, ...patch.deletionsHandledAt },
-                buildErrors
+                buildErrors,
+                syncHandledAt: { ...stored?.syncHandledAt, ...patch.syncHandledAt },
+                syncErrors
             });
 
             if (!entryResult.isOk()) {

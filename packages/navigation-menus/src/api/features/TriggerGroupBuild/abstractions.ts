@@ -7,6 +7,10 @@ export interface TriggerGroupBuildInput {
     touchedMenuIds?: string[];
     /** Only with one group key: menu id to ISO deletion time. */
     deletedMenuIds?: Record<string, string>;
+    /** Only with one group key. */
+    syncRequestedMenuIds?: string[];
+    /** Only with one group key. */
+    syncSuggestedMenuIds?: string[];
 }
 
 export interface ITriggerGroupBuild {

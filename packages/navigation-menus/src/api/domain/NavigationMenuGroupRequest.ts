@@ -3,6 +3,10 @@ export interface NavigationMenuGroupRequest {
     requestId: string;
     deletedMenuIds: Record<string, string>;
     touchedMenuIds: Record<string, string>;
+    /** Menu id to ISO time of a sync request. */
+    syncRequestedAt: Record<string, string>;
+    /** Menu id to ISO time of a sync suggestion. */
+    syncSuggestedAt: Record<string, string>;
 }
 
 export interface NavigationMenuGroupRequestPatch {
@@ -11,6 +15,10 @@ export interface NavigationMenuGroupRequestPatch {
     deletedMenuIds?: Record<string, string>;
     /** Merged into the stored map. */
     touchedMenuIds?: Record<string, string>;
+    /** Merged into the stored map. */
+    syncRequestedAt?: Record<string, string>;
+    /** Merged into the stored map. */
+    syncSuggestedAt?: Record<string, string>;
 }
 
 export interface NavigationMenuGroupRequestValues {
@@ -18,6 +26,8 @@ export interface NavigationMenuGroupRequestValues {
     requestId?: string | null;
     deletedMenuIds?: string | null;
     touchedMenuIds?: string | null;
+    syncRequestedAt?: string | null;
+    syncSuggestedAt?: string | null;
 }
 
 export interface NavigationMenuGroupRequestStorageInput {
@@ -25,4 +35,6 @@ export interface NavigationMenuGroupRequestStorageInput {
     requestId?: string;
     deletedMenuIds?: Record<string, string>;
     touchedMenuIds?: Record<string, string>;
+    syncRequestedAt?: Record<string, string>;
+    syncSuggestedAt?: Record<string, string>;
 }
