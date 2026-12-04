@@ -8,8 +8,6 @@ export type { IGetEntryGraphQLFieldSelection } from "@webiny/app-headless-cms/fe
 export { BulkActionFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/feature.js";
 export { BulkActionUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/abstractions.js";
 export type { IBulkActionErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/abstractions.js";
-
-// Content entry errors, with the API's codes. Narrow a failed `Result`'s error with `error.is(code)`.
 export {
     EntryNotFoundError,
     EntryValidationError,
