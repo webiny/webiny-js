@@ -11,9 +11,10 @@ import {
     cmsGenericEntryUrlTemplateKeys
 } from "~/api/domain/cmsUrlTemplateKeys.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
+import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { readContextString } from "~/api/domain/readContextString.js";
 import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
-import { unwrapTemplateModel } from "~/api/domain/unwrapTemplateModel.js";
 import { GetPreviewCmsEntryUseCase } from "~/api/features/GetPreviewCmsEntry/abstractions.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 
@@ -36,7 +37,17 @@ class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
         if (!modelId) {
             return cmsGenericEntryUrlTemplateKeys();
         }
-        const model = unwrapTemplateModel(modelId, await this.getModel.execute(modelId));
+        const modelResult = await this.getModel.execute(modelId);
+        if (modelResult.isFail()) {
+            if (modelResult.error.code === "Cms/Model/NotFound") {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            throw modelResult.error;
+        }
+        if (!isNavigationModel(modelResult.value)) {
+            throw new CmsNavigationModelNotFoundError(modelId);
+        }
+        const model = modelResult.value;
         return cmsEntryUrlTemplateKeys(model);
     }
 
@@ -45,9 +56,20 @@ class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
         context
     }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
         const modelId = readContextString(context, "modelId");
-        const model = modelId
-            ? unwrapTemplateModel(modelId, await this.getModel.execute(modelId))
-            : undefined;
+        let model: CmsModel | undefined;
+        if (modelId) {
+            const modelResult = await this.getModel.execute(modelId);
+            if (modelResult.isFail()) {
+                if (modelResult.error.code === "Cms/Model/NotFound") {
+                    throw new CmsNavigationModelNotFoundError(modelId);
+                }
+                throw modelResult.error;
+            }
+            if (!isNavigationModel(modelResult.value)) {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            model = modelResult.value;
+        }
 
         const validation = validateUrlTemplate(
             value,
