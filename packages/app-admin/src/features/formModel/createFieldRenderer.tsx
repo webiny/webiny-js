@@ -31,6 +31,20 @@ type FieldRendererFn<TName extends string> = (props: {
 // to where "jump to field" (a comment locator, a form error) scrolled to.
 const FOCUS_HIGHLIGHT_MS = 1800;
 
+// The tint behind the field, and an 8px spread of the same tint so it reaches past the field's
+// edges. A shadow paints around the field without taking up room. Padding with a matching
+// negative margin left the padded box sticking out of the field, so a scroll area around a form
+// always had a few pixels to scroll.
+// Off, both go to transparent rather than to none, so the tint fades out in place.
+const FOCUS_HIGHLIGHT_TINT = "var(--color-primary-100)";
+const focusHighlightShadow = (color: string) => `0 0 0 8px ${color}`;
+
+// Where the cursor goes when focus lands on a field. Toggles, checkboxes and radios are left out:
+// focus on them does nothing useful. A field with none of these (a reference, a file) only gets
+// the tint.
+const FOCUSABLE_CONTROL =
+    "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not(:disabled), textarea:not(:disabled), [contenteditable=true]";
+
 const ScrollOnFocus = observer(
     ({ field, children }: { field: IFieldVM; children: React.ReactNode }) => {
         const ref = useRef<HTMLDivElement>(null);
@@ -41,8 +55,12 @@ const ScrollOnFocus = observer(
             if (field.focusRequested && ref.current) {
                 setTimeout(() => {
                     ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    // `preventScroll`, so focus doesn't jump the page ahead of the smooth scroll.
+                    ref.current
+                        ?.querySelector<HTMLElement>(FOCUSABLE_CONTROL)
+                        ?.focus({ preventScroll: true });
                 }, 150);
-                // Flash a highlight ring so it's obvious where focus landed. The timer is kept in a
+                // Flash a highlight so it's obvious where focus landed. The timer is kept in a
                 // ref (not tied to the effect cleanup) so clearing the focus request below — which
                 // re-runs this effect — doesn't cut the highlight short.
                 setHighlighted(true);
@@ -70,18 +88,12 @@ const ScrollOnFocus = observer(
                 ref={ref}
                 data-field-path={field.qualifiedName}
                 style={{
-                    /*
-                     * The highlight is a thin border in the primary colour, the same shape as the
-                     * invalid-field border but not red, since it only marks where focus landed.
-                     * It is an outline, which paints around the field without taking up room.
-                     * Padding with a matching negative margin left the padded box sticking out of
-                     * the field, so a scroll area around a form always had a few pixels to scroll.
-                     */
                     borderRadius: "var(--radius-md)",
-                    outline: "2px solid",
-                    outlineOffset: 4,
-                    outlineColor: highlighted ? "var(--color-primary)" : "transparent",
-                    transition: "outline-color .35s ease"
+                    transition: "box-shadow .6s ease, background-color .6s ease",
+                    boxShadow: focusHighlightShadow(
+                        highlighted ? FOCUS_HIGHLIGHT_TINT : "transparent"
+                    ),
+                    backgroundColor: highlighted ? FOCUS_HIGHLIGHT_TINT : "transparent"
                 }}
             >
                 <FormFieldWrapper field={field}>{children}</FormFieldWrapper>
