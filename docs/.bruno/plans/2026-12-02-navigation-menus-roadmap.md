@@ -50,6 +50,9 @@ Website Builder stores a page's `title`, `path`, `language` and `sourcePage` ins
 - The list preview endpoint and its count (Decision 7) go to plan 7. `ref` fields and multi-value filters are later work.
 - OpenSearch / SQL (Task 12 and 16): `listPublishedCmsEntries` and the end-to-end build test pass on DynamoDB, OpenSearch and SQL, and an empty result counted as a failure on OpenSearch. The OpenSearch staleness note of plan 4 applies to `cmsEntryList` too: `expand` reads the search index, which updates asynchronously. Still open in the build pipeline.
 - Plan 6: `mapToLanguage` returns the data unchanged for all three CMS types.
+- Final review of plan 5 (before plan 7 adds callers): the caller-identity model gate is copied about ten times and the list where/sort mapping twice. Extract bridge use cases "readable eligible models", "readable eligible model" and "readable entry ids for a query".
+- Final review of plan 5: normalise date values (`new Date(v).toISOString()`) in the list repository, so date-only input works with the plan 7 date input.
+- `.oxfmtrc.json` ignores `**/build/`, so the `__tests__/build` dirs of `navigation-menus`, `navigation-menus-wb` and `navigation-menus-cms` are never formatted. `navigation-menus-cms` was formatted by hand; the other two still need it.
 
 ## Notes from plan 4 into later plans
 
