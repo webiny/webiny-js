@@ -9,7 +9,7 @@ import { ReactComponent as ArrowDownIcon } from "@webiny/icons/keyboard_arrow_do
 import { ReactComponent as AttachIcon } from "@webiny/icons/attach_file.svg";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 import { ReactComponent as FileIcon } from "@webiny/icons/description.svg";
-import { PromptContextFeature } from "./promptContextFeature.js";
+import { PromptContextFeature } from "./feature.js";
 import type { PromptContextPresenter } from "./abstractions.js";
 
 /** What the server reads an attached file as. */
@@ -79,7 +79,7 @@ const toFile = (item: FileManagerFileItem): PromptContextPresenter.File => {
 };
 
 /**
- * The page editor's composer controls: who the assistant writes for, in whose voice, for which
+ * The editors' composer controls: who the assistant writes for, in whose voice, for which
  * project, and the files it may read.
  */
 export const PromptContextChips = observer(() => {
