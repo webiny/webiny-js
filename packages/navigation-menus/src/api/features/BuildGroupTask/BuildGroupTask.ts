@@ -468,9 +468,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 if (savedResult.isFail()) {
                     failure = savedResult.error.message;
                 } else {
-                    const stateResult = await this.syncStates.save({
-                        ...params.statesById.get(menu.menuId),
-                        menuId: menu.menuId,
+                    const stateResult = await this.syncStates.update(menu.menuId, {
                         systemWatchIds: unique([
                             ...collectWatchIds(menu.tree, type => this.nodeTypes.get(type)),
                             ...output.generatedWatchIds
@@ -552,7 +550,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             if (!state || state.systemWatchIds.length === 0) {
                 continue;
             }
-            const stateResult = await this.syncStates.save({ ...state, systemWatchIds: [] });
+            const stateResult = await this.syncStates.update(menuId, { systemWatchIds: [] });
             if (stateResult.isFail()) {
                 return { status: "failed", error: stateResult.error };
             }

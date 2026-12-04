@@ -23,6 +23,7 @@ import {
 import { syncStateRecordId } from "~/api/domain/recordIds.js";
 import type {
     NavigationMenuSyncState,
+    NavigationMenuSyncStatePatch,
     NavigationMenuSyncStateValues
 } from "~/api/domain/NavigationMenuSyncState.js";
 
@@ -130,9 +131,10 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
         }
     }
 
-    async save(
-        state: NavigationMenuSyncState
-    ): Promise<Result<void, NavigationMenuPersistenceError>> {
+    async update(
+        menuId: string,
+        patch: NavigationMenuSyncStatePatch
+    ): Promise<Result<NavigationMenuSyncState, NavigationMenuPersistenceError>> {
         try {
             const modelResult = await this.getModelRepository.execute(
                 NAVIGATION_MENU_SYNC_STATE_MODEL_ID
@@ -141,9 +143,7 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const id = syncStateRecordId(state.menuId);
-            const values = this.transformer.toStorage(state);
-
+            const id = syncStateRecordId(menuId);
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuSyncStateValues>(
                     modelResult.value,
@@ -153,7 +153,27 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(entryResult.error));
             }
 
-            if (entryResult.isFail()) {
+            const stored = entryResult.isOk()
+                ? this.transformer.fromStorage(entryResult.value)
+                : undefined;
+
+            const values = this.transformer.toStorage({
+                menuId,
+                systemWatchIds: patch.systemWatchIds ?? stored?.systemWatchIds ?? [],
+                lastSyncedSourceHash:
+                    patch.lastSyncedSourceHash === undefined
+                        ? stored?.lastSyncedSourceHash
+                        : patch.lastSyncedSourceHash,
+                pendingStamp:
+                    patch.pendingStamp === undefined ? stored?.pendingStamp : patch.pendingStamp,
+                nextStamp: patch.nextStamp === undefined ? stored?.nextStamp : patch.nextStamp,
+                adoptHandledAt:
+                    patch.adoptHandledAt === undefined
+                        ? stored?.adoptHandledAt
+                        : patch.adoptHandledAt
+            });
+
+            if (!entryResult.isOk()) {
                 const { entry } =
                     await this.createEntryDataFactory.create<NavigationMenuSyncStateValues>(
                         modelResult.value,
@@ -166,7 +186,7 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 if (createResult.isFail()) {
                     return Result.fail(NavigationMenuPersistenceError.from(createResult.error));
                 }
-                return Result.ok();
+                return Result.ok(this.transformer.fromStorage(entry));
             }
 
             const dataResult =
@@ -178,15 +198,13 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
             if (dataResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(dataResult.error));
             }
-            const updateResult = await this.updateEntryRepository.execute(
-                modelResult.value,
-                dataResult.value.entry
-            );
+            const { entry } = dataResult.value;
+            const updateResult = await this.updateEntryRepository.execute(modelResult.value, entry);
             if (updateResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(updateResult.error));
             }
 
-            return Result.ok();
+            return Result.ok(this.transformer.fromStorage(entry));
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }

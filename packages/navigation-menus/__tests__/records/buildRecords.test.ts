@@ -216,10 +216,10 @@ describe("build records", () => {
 
     it("saves sync states, lists them by exact watch id and deletes by menu id", async () => {
         const { syncStates } = await setup();
-        await syncStates.save({ menuId: "menu-aaaaaa", systemWatchIds: ["wbPage:1", "wbPage:2"] });
-        await syncStates.save({ menuId: "menu-bbbbbb", systemWatchIds: ["wbPage:10"] });
-        await syncStates.save({ menuId: "menu-cccccc", systemWatchIds: [] });
-        await syncStates.save({ menuId: "menu-aaaaaa", systemWatchIds: ["wbPage:1", "wbPage:3"] });
+        await syncStates.update("menu-aaaaaa", { systemWatchIds: ["wbPage:1", "wbPage:2"] });
+        await syncStates.update("menu-bbbbbb", { systemWatchIds: ["wbPage:10"] });
+        await syncStates.update("menu-cccccc", { systemWatchIds: [] });
+        await syncStates.update("menu-aaaaaa", { systemWatchIds: ["wbPage:1", "wbPage:3"] });
 
         const found = await syncStates.listByWatchIds(["wbPage:1"]);
         expect(found.value).toEqual([
