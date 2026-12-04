@@ -2,9 +2,11 @@ import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMen
 import type { MappedNodeData } from "./MappedNodeData.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 import { cloneMenuNode } from "./cloneMenuTree.js";
+import { linkedCopyNodes } from "./linkedCopyNodes.js";
 import { movedNodeIds } from "./movedNodeIds.js";
 import { stripSyncFields } from "./stripSyncFields.js";
 import { syncLinkedCopyNode } from "./syncLinkedCopyNode.js";
+import { tombstonedSourceIds } from "./tombstonedSourceIds.js";
 import type { SyncLinkedCopyNodeInput } from "./syncLinkedCopyNode.js";
 import { deepEqual, walkNodes } from "./tree.js";
 
@@ -63,7 +65,7 @@ const indexCopy = (copyTree: NavigationMenuNode[]): CopyIndex => {
         ids: new Set(),
         parents: new Map(),
         siblings: new Map(),
-        linkedBySource: new Map(),
+        linkedBySource: linkedCopyNodes(copyTree),
         tombstones: []
     };
     walkNodes(copyTree, (node, _depth, parent) => {
@@ -80,27 +82,19 @@ const indexCopy = (copyTree: NavigationMenuNode[]): CopyIndex => {
         } else {
             index.siblings.set(key, [node.id]);
         }
-        if (node.sourceNodeId !== undefined && !index.linkedBySource.has(node.sourceNodeId)) {
-            index.linkedBySource.set(node.sourceNodeId, node);
-        }
     });
     return index;
 };
 
 const indexSource = (input: SyncCopyTreeInput, tombstones: NavigationMenuNode[]): SourceIndex => {
-    const tombstoned = new Set(tombstones.map(node => node.sourceNodeId));
-    const index: SourceIndex = { nodes: new Map(), excluded: new Set(), previousTitles: new Map() };
-    const walk = (nodes: NavigationMenuNode[], insideTombstone: boolean) => {
-        for (const node of nodes) {
-            const excluded = insideTombstone || tombstoned.has(node.id);
-            index.nodes.set(node.id, node);
-            if (excluded) {
-                index.excluded.add(node.id);
-            }
-            walk(node.children, excluded);
-        }
+    const index: SourceIndex = {
+        nodes: new Map(),
+        excluded: tombstonedSourceIds(input.sourceTree, tombstones),
+        previousTitles: new Map()
     };
-    walk(input.sourceTree, false);
+    walkNodes(input.sourceTree, node => {
+        index.nodes.set(node.id, node);
+    });
     walkNodes(input.previousSourceTree ?? [], node => {
         index.previousTitles.set(node.id, node.title);
     });

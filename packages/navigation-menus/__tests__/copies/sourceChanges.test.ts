@@ -1,0 +1,255 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import type {
+    NavigationMenuNode,
+    NavigationNodeType
+} from "@webiny/api-core/features/navigationMenus/index.js";
+import { diffSourceChanges } from "~/api/domain/diffSourceChanges.js";
+import type { MenuSourceChange } from "~/api/domain/diffSourceChanges.js";
+import { cloneMenuTree } from "~/api/domain/cloneMenuTree.js";
+import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";
+import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import {
+    TestLinkNodeType,
+    TestPageNodeType,
+    resetBuildNodeTypeCalls,
+    testPageTranslations
+} from "~tests/helpers/buildNodeTypes.js";
+import { publishLatest, tokenOf } from "~tests/helpers/menus.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges/abstractions.js";
+
+interface TypeStub {
+    languageAware: boolean;
+    expands: boolean;
+    titleRequired(): boolean;
+    allowsChildren(): boolean;
+}
+
+const stubs: Record<string, TypeStub> = {
+    group: {
+        languageAware: true,
+        expands: false,
+        titleRequired: () => true,
+        allowsChildren: () => true
+    },
+    testPage: {
+        languageAware: true,
+        expands: false,
+        titleRequired: () => false,
+        allowsChildren: () => true
+    }
+};
+
+const getType: NodeTypeLookup = type =>
+    stubs[type] as unknown as NavigationNodeType.Interface | undefined;
+
+const translatableFieldIds = ["seoTitle"];
+
+interface NodeInput extends Partial<NavigationMenuNode> {
+    id: string;
+}
+
+const node = (partial: NodeInput): NavigationMenuNode => ({
+    type: "testPage",
+    data: {},
+    extensions: {},
+    children: [],
+    ...partial
+});
+
+const clone = (sourceTree: NavigationMenuNode[]): NavigationMenuNode[] =>
+    cloneMenuTree({ sourceTree, mapped: new Map(), getType, translatableFieldIds });
+
+const tombstoneOf = (copyNode: NavigationMenuNode): NavigationMenuNode => ({
+    ...copyNode,
+    excludedFromSync: true,
+    children: []
+});
+
+const diff = (
+    sourceTree: NavigationMenuNode[],
+    copyTree: NavigationMenuNode[],
+    mapped: MappedNodeData = new Map()
+): MenuSourceChange[] => diffSourceChanges({ sourceTree, copyTree, mapped, translatableFieldIds });
+
+const source: NavigationMenuNode[] = [
+    node({ id: "node-a", title: "About", data: { pageId: "p-a" } }),
+    node({
+        id: "node-b",
+        type: "group",
+        title: "Products",
+        children: [node({ id: "node-b1", title: "Shoes", data: { pageId: "p-b1" } })]
+    }),
+    node({ id: "node-c", title: "Contact", data: { pageId: "p-c" } }),
+    node({ id: "node-d", title: "Docs", data: { pageId: "p-d" } })
+];
+
+describe("diffSourceChanges", () => {
+    it("reports nothing for an unchanged copy", () => {
+        expect(diff(source, clone(source))).toEqual([]);
+    });
+
+    it("reports one change of each kind in source order, removed last", () => {
+        const [a, b, c, d] = source;
+        const newSource = [
+            { ...a, title: "About us" },
+            { ...b, children: [c] },
+            d,
+            node({ id: "node-n", title: "New", data: { pageId: "p-n" } })
+        ];
+
+        const changes = diff(newSource, clone(source), new Map([["node-d", { pageId: "p-d-de" }]]));
+
+        expect(changes).toEqual([
+            { kind: "renamed", sourceNodeId: "node-a", nodeId: "node-a", title: "About us" },
+            { kind: "moved", sourceNodeId: "node-c", nodeId: "node-c", title: "Contact" },
+            { kind: "relinked", sourceNodeId: "node-d", nodeId: "node-d", title: "Docs" },
+            { kind: "added", sourceNodeId: "node-n", title: "New" },
+            { kind: "removed", sourceNodeId: "node-b1", nodeId: "node-b1", title: "Shoes" }
+        ]);
+    });
+
+    it("reports a sibling reorder as one moved node", () => {
+        const [a, b, c, d] = source;
+        const changes = diff([a, b, d, c], clone(source));
+        expect(changes).toHaveLength(1);
+        expect(changes[0].kind).toBe("moved");
+    });
+
+    it("matches copy nodes by source node id, not by their own id", () => {
+        const copy = clone(source).map(copyNode =>
+            copyNode.id === "node-a" ? { ...copyNode, id: "node-other" } : copyNode
+        );
+        const changes = diff([{ ...source[0], title: "About us" }, ...source.slice(1)], copy);
+        expect(changes).toEqual([
+            { kind: "renamed", sourceNodeId: "node-a", nodeId: "node-other", title: "About us" }
+        ]);
+    });
+
+    it("skips relinked for nodes with missingTranslation and for absent mappings", () => {
+        const copy = clone(source).map(copyNode =>
+            copyNode.id === "node-a" ? { ...copyNode, missingTranslation: true } : copyNode
+        );
+        const changes = diff(source, copy, new Map([["node-a", { pageId: "p-a-de" }]]));
+        expect(changes).toEqual([]);
+    });
+
+    it("ignores copy-only nodes", () => {
+        const copy = [...clone(source), node({ id: "node-own", title: "Own" })];
+        expect(diff(source, copy)).toEqual([]);
+    });
+
+    it("reports nothing for a tombstoned subtree, also for an ungrouped child kept in the copy", () => {
+        const group = node({
+            id: "node-g",
+            type: "group",
+            title: "Group",
+            children: [
+                node({ id: "node-g1", title: "Kept", data: { pageId: "p-g1" } }),
+                node({ id: "node-g2", title: "Dropped", data: { pageId: "p-g2" } })
+            ]
+        });
+        const base = [...source, group];
+        const cloned = clone(base);
+        const clonedGroup = cloned[cloned.length - 1];
+        const copy = [...cloned.slice(0, -1), clonedGroup.children[0], tombstoneOf(clonedGroup)];
+
+        expect(diff(base, copy)).toEqual([]);
+
+        const newSource = [
+            ...source,
+            {
+                ...group,
+                title: "Group renamed",
+                children: [
+                    node({ id: "node-g3", title: "New child", data: { pageId: "p-g3" } }),
+                    group.children[0]
+                ]
+            }
+        ];
+        expect(diff(newSource, copy)).toEqual([]);
+    });
+
+    it("reports a rename of an ungrouped child, as the next sync writes it", () => {
+        const group = node({
+            id: "node-g",
+            type: "group",
+            title: "Group",
+            children: [node({ id: "node-g1", title: "Kept", data: { pageId: "p-g1" } })]
+        });
+        const [clonedGroup] = clone([group]);
+        const copy = [clonedGroup.children[0], tombstoneOf(clonedGroup)];
+
+        const newSource = [{ ...group, children: [{ ...group.children[0], title: "Kept now" }] }];
+        expect(diff(newSource, copy)).toEqual([
+            { kind: "renamed", sourceNodeId: "node-g1", nodeId: "node-g1", title: "Kept now" }
+        ]);
+    });
+});
+
+const rootTree: NavigationMenuNode[] = [
+    {
+        id: "node-aaaaaa",
+        type: "testPage",
+        title: "About",
+        data: { pageId: "page-1" },
+        extensions: {},
+        children: []
+    }
+];
+
+describe("GetMenuSourceChangesUseCase", () => {
+    beforeEach(() => {
+        resetBuildNodeTypeCalls();
+        testPageTranslations["page-1"] = { de: "page-1-de" };
+    });
+
+    it("diffs the published root against the copy's latest tree", async () => {
+        const { container } = await useHandler({
+            register: c => {
+                c.register(TestLinkNodeType);
+                c.register(TestPageNodeType);
+            }
+        }).handle();
+        const root = (
+            await container
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en", tree: rootTree })
+        ).value!.menu;
+        const copy = (
+            await container
+                .resolve(CreateMenuCopyUseCase)
+                .execute({ menuId: root.menuId, language: "de", syncMode: "manual" })
+        ).value!.menu;
+        const useCase = container.resolve(GetMenuSourceChangesUseCase);
+
+        const unpublished = await useCase.execute(copy.menuId);
+        expect(unpublished.isOk()).toBe(true);
+        expect(unpublished.value).toEqual([]);
+
+        await container.resolve(UpdateMenuUseCase).execute({
+            menuId: root.menuId,
+            token: await tokenOf(container, root.menuId),
+            tree: [{ ...rootTree[0], title: "About us" }]
+        });
+        await publishLatest(container, root.menuId);
+
+        const changed = await useCase.execute(copy.menuId);
+        expect(changed.isOk()).toBe(true);
+        expect(changed.value).toEqual([
+            {
+                kind: "renamed",
+                sourceNodeId: "node-aaaaaa",
+                nodeId: "node-aaaaaa",
+                title: "About us"
+            }
+        ]);
+
+        const refused = await useCase.execute(root.menuId);
+        expect(refused.isFail()).toBe(true);
+        expect(refused.error!.code).toBe("NAVIGATION_MENU_NOT_A_COPY");
+    });
+});

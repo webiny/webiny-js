@@ -4,6 +4,7 @@ import { useHandler } from "~tests/helpers/useHandler.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
@@ -229,6 +230,28 @@ describe("GetMenuCopiesUseCase permissions", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
         }).handle();
         const result = await container.resolve(GetMenuCopiesUseCase).execute(root.menuId);
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+describe("GetMenuSourceChangesUseCase permissions", () => {
+    it("is not authorized without read", async () => {
+        const { container: admin } = await useHandler().handle();
+        const root = (
+            await admin
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+        const copy = (
+            await admin
+                .resolve(CreateMenuCopyUseCase)
+                .execute({ menuId: root.menuId, language: "de", syncMode: "manual" })
+        ).value!.menu;
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
+        }).handle();
+        const result = await container.resolve(GetMenuSourceChangesUseCase).execute(copy.menuId);
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
     });
