@@ -90,6 +90,30 @@ export class NavigationMenuSlugTakenError extends BaseError {
     }
 }
 
+interface NavigationMenuLanguageTakenErrorData {
+    language: string;
+    menuId: string;
+}
+
+export class NavigationMenuLanguageTakenError extends BaseError<NavigationMenuLanguageTakenErrorData> {
+    override readonly code = "NAVIGATION_MENU_LANGUAGE_TAKEN" as const;
+
+    constructor(language: string, menuId: string) {
+        super({
+            message: `The menu group already has a menu in the language "${language}".`,
+            data: { language, menuId }
+        });
+    }
+}
+
+export class NavigationMenuNotACopyError extends BaseError {
+    override readonly code = "NAVIGATION_MENU_NOT_A_COPY" as const;
+
+    constructor(id: string) {
+        super({ message: `Navigation menu "${id}" is not a language copy.` });
+    }
+}
+
 export type NavigationMenuStaleCause = "sync" | "editor" | "publish";
 
 export interface NavigationMenuStaleErrorData {

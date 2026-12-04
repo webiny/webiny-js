@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
+import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 
 const resolve = async (permissions?: SecurityPermission[]) => {
@@ -33,5 +35,48 @@ describe("NavigationMenuPermissions", () => {
         const permissions = await resolve([{ name: "navigationMenus.menu", rwd: "rwd", pw: "p" }]);
         expect(await permissions.canPublish("menu")).toBe(true);
         expect(await permissions.canUnpublish("menu")).toBe(false);
+    });
+});
+
+describe("CreateMenuCopyUseCase permissions", () => {
+    const createRoot = async () => {
+        const { container } = await useHandler().handle();
+        const root = (
+            await container
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+        return root;
+    };
+
+    it("is not authorized without create", async () => {
+        const root = await createRoot();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r", pw: "pu" }]
+        }).handle();
+        const result = await container
+            .resolve(CreateMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de", syncMode: "manual" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
+    it("is not authorized for a publishing mode without publish", async () => {
+        const root = await createRoot();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "rwd" }]
+        }).handle();
+        const create = container.resolve(CreateMenuCopyUseCase);
+        for (const syncMode of ["publish", "publishWhenTranslated", undefined] as const) {
+            const result = await create.execute({ menuId: root.menuId, language: "de", syncMode });
+            expect(result.isFail()).toBe(true);
+            expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        }
+        const allowed = await create.execute({
+            menuId: root.menuId,
+            language: "de",
+            syncMode: "draft"
+        });
+        expect(allowed.isOk()).toBe(true);
     });
 });
