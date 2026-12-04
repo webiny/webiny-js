@@ -394,6 +394,39 @@ export const SYNC_MENU_COPY = /* GraphQL */ `
     }
 `;
 
+export const DETACH_MENU_COPY = /* GraphQL */ `
+    mutation DetachMenuCopy($menuId: ID!, $slug: String!) {
+        navigationMenus {
+            detachMenuCopy(menuId: $menuId, slug: $slug) {
+                data {
+                    groupId
+                    rootMenuId
+                    slug
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const CHECK_MENU_SLUG = /* GraphQL */ `
+    query CheckMenuSlug($slug: String!, $groupId: ID) {
+        navigationMenus {
+            checkMenuSlug(slug: $slug, groupId: $groupId) {
+                data {
+                    available
+                    takenBy {
+                        groupId
+                        rootMenuId
+                        title
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
 export const RESTORE_MENU_NODES = /* GraphQL */ `
     mutation RestoreMenuNodes(
         $menuId: ID!

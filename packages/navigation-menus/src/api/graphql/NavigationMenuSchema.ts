@@ -25,6 +25,10 @@ import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import type { RestoreMenuNodesInput } from "~/api/features/RestoreMenuNodes/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
+import type { DetachMenuCopyInput } from "~/api/features/DetachMenuCopy/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/api/features/CheckMenuSlug/abstractions.js";
+import type { CheckMenuSlugInput } from "~/api/features/CheckMenuSlug/abstractions.js";
 import type { ChangeMenuSlugInput } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 
@@ -244,6 +248,22 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationMenuSlugOwner {
+                groupId: ID!
+                rootMenuId: ID!
+                title: String!
+            }
+
+            type NavigationMenuSlugCheck {
+                available: Boolean!
+                takenBy: NavigationMenuSlugOwner
+            }
+
+            type NavigationMenuSlugCheckResponse {
+                data: NavigationMenuSlugCheck
+                error: NavigationMenuError
+            }
+
             type NavigationMenuListResponse {
                 data: [NavigationMenuListItem!]
                 meta: NavigationMenuListMeta
@@ -293,6 +313,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 previewMenuCopy(menuId: ID!, language: String!): NavigationMenuCopyPreviewResponse!
                 getMenuCopies(menuId: ID!): NavigationMenuCopiesResponse!
                 getMenuSourceChanges(menuId: ID!): NavigationMenuSourceChangesResponse!
+                checkMenuSlug(slug: String!, groupId: ID): NavigationMenuSlugCheckResponse!
             }
 
             type NavigationMenusMutation {
@@ -312,6 +333,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 changeMenuSlug(groupId: ID!, slug: String!): NavigationMenuGroupResponse!
                 changeMenuSyncMode(menuId: ID!, syncMode: String!): NavigationMenuRecordResponse!
                 syncMenuCopy(menuId: ID!): NavigationMenuBooleanResponse!
+                detachMenuCopy(menuId: ID!, slug: String!): NavigationMenuGroupResponse!
                 restoreMenuNodes(
                     menuId: ID!
                     nodeIds: [ID!]!
@@ -568,6 +590,34 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                         return new ErrorResponse(result.error);
                     }
                     return new Response(true);
+                };
+            }
+        });
+
+        builder.addResolver<DetachMenuCopyInput>({
+            path: "NavigationMenusMutation.detachMenuCopy",
+            dependencies: [DetachMenuCopyUseCase],
+            resolver: (detachMenuCopy: DetachMenuCopyUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await detachMenuCopy.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<CheckMenuSlugInput>({
+            path: "NavigationMenusQuery.checkMenuSlug",
+            dependencies: [CheckMenuSlugUseCase],
+            resolver: (checkMenuSlug: CheckMenuSlugUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await checkMenuSlug.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
                 };
             }
         });
