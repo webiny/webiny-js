@@ -3,10 +3,17 @@ import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
+import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
+import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import {
     TestLinkNodeType,
     TestPageNodeType,
+    buildMapToLanguageFailure,
     resetBuildNodeTypeCalls,
     testPageTranslations
 } from "~tests/helpers/buildNodeTypes.js";
@@ -49,7 +56,7 @@ const tree: NavigationMenuNode[] = [
         id: "node-cccccc",
         type: "testLink",
         title: "",
-        data: { url: "/x" },
+        data: { url: "/x", ref: "r1" },
         extensions: {},
         children: []
     }
@@ -98,6 +105,21 @@ const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createD
     decorator: LaggingMenuSettingsRecordRepositoryImpl,
     dependencies: []
 });
+
+const countLatestMenus = async (container: Container): Promise<number> => {
+    const model = (await container.resolve(GetModelRepository).execute(NAVIGATION_MENU_MODEL_ID))
+        .value!;
+    const where = container.resolve(CmsWhereMapper).map({ fields: model.fields, input: {} });
+    const sort = container.resolve(CmsSortMapper).map({ fields: model.fields, input: undefined });
+    const result = await container
+        .resolve(ListEntriesRepository)
+        .execute<NavigationMenuValues>(model, {
+            where: { ...where, latest: true },
+            sort,
+            limit: 50
+        });
+    return result.value!.entries.length;
+};
 
 const setup = async (lagging = false) => {
     listLag.hidden = [];
@@ -158,7 +180,7 @@ describe("CreateMenuCopyUseCase", () => {
         }
         expect(copy.tree[0].children[0].data).toEqual({ pageId: "page-1-de" });
         expect(copy.tree[0].children[0].needsTranslation).toBe(true);
-        expect(copy.tree[1].data).toEqual({ url: "/x" });
+        expect(copy.tree[1].data).toEqual({ url: "/x", ref: "r1" });
 
         const record = (await container.resolve(MenuSettingsRecordRepository).get(copy.menuId))
             .value!;
@@ -167,7 +189,7 @@ describe("CreateMenuCopyUseCase", () => {
         expect(record.syncMode).toBe("publishWhenTranslated");
         expect(record.clonedSourceHash).toBe(menuTreeHash(toSourceTree(tree)));
         expect(record.adoptRequestedAt).toBeTruthy();
-        expect(record.editorWatchIds).toContain("testPage:page-1-de");
+        expect(record.editorWatchIds).toEqual(["testPage:page-1-de", "testLink:r1"]);
 
         expect(created.map(menu => menu.menuId)).toContain(copy.menuId);
         expect(tasks.triggered).toHaveLength(1);
@@ -242,11 +264,38 @@ describe("CreateMenuCopyUseCase", () => {
         expect(unknown.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
     });
 
-    it("clones the latest revision of an unpublished root and the published one otherwise", async () => {
+    it("clones the latest revision of an unpublished root", async () => {
+        const { container, root } = await setup();
+        const update = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: root.menuId,
+            token: await tokenOf(container, root.menuId),
+            tree: [tree[1]]
+        });
+        expect(update.isOk()).toBe(true);
+        const result = await container
+            .resolve(CreateMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de" });
+        expect(result.isOk()).toBe(true);
+        expect(result.value!.menu.tree.map(node => node.id)).toEqual(["node-cccccc"]);
+    });
+
+    it("returns a mapper failure and writes no menu and no record", async () => {
+        const { container, root } = await setup();
+        const records = container.resolve(MenuSettingsRecordRepository);
+        const before = (await records.listByGroup(root.menuId)).value!.length;
+        buildMapToLanguageFailure.enabled = true;
+        const result = await container
+            .resolve(CreateMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_PERSISTENCE_ERROR");
+        expect((await records.listByGroup(root.menuId)).value!).toHaveLength(before);
+        expect(await countLatestMenus(container)).toBe(1);
+    });
+
+    it("clones the published revision of a published root", async () => {
         const { container, root } = await setup();
         const create = container.resolve(CreateMenuCopyUseCase);
-        const first = await create.execute({ menuId: root.menuId, language: "de" });
-        expect(first.value!.menu.tree).toHaveLength(2);
 
         await publishLatest(container, root.menuId);
         const update = await container.resolve(UpdateMenuUseCase).execute({
