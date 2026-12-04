@@ -1,0 +1,66 @@
+import { Result } from "@webiny/feature/api";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { CmsSortMapper, CmsWhereMapper } from "@webiny/api-headless-cms";
+import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import type { CmsEntryListSort } from "@webiny/api-headless-cms/types/index.js";
+import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
+import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
+import { mapEntryListWhere } from "~/api/domain/mapEntryListWhere.js";
+import { toNavigationCmsEntry } from "~/api/domain/toNavigationCmsEntry.js";
+import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
+import {
+    ListPublishedCmsEntriesRepository as RepositoryAbstraction,
+    type ListPublishedCmsEntriesInput
+} from "./abstractions.js";
+
+class ListPublishedCmsEntriesRepositoryImpl implements RepositoryAbstraction.Interface {
+    constructor(
+        private readonly identityContext: IdentityContext.Interface,
+        private readonly whereMapper: CmsWhereMapper.Interface,
+        private readonly sortMapper: CmsSortMapper.Interface,
+        private readonly listPublishedEntries: ListPublishedEntriesUseCase.Interface
+    ) {}
+
+    async execute(
+        input: ListPublishedCmsEntriesInput
+    ): Promise<Result<NavigationCmsEntry[], CmsNavigationEntriesError>> {
+        if (!isNavigationModel(input.model)) {
+            return Result.ok([]);
+        }
+
+        try {
+            const where = this.whereMapper.map({
+                fields: input.model.fields,
+                input: mapEntryListWhere(input.where ?? {})
+            });
+            const sort = this.sortMapper.map({
+                fields: input.model.fields,
+                input: input.sort as CmsEntryListSort
+            });
+
+            const result = await this.identityContext.withoutAuthorization(() => {
+                return this.listPublishedEntries.execute(input.model, {
+                    where,
+                    sort,
+                    limit: input.limit
+                });
+            });
+            if (result.isFail()) {
+                return Result.fail(new CmsNavigationEntriesError(result.error));
+            }
+
+            return Result.ok(result.value.entries.map(toNavigationCmsEntry));
+        } catch (error) {
+            return Result.fail(
+                new CmsNavigationEntriesError(
+                    error instanceof Error ? error : new Error(String(error))
+                )
+            );
+        }
+    }
+}
+
+export const ListPublishedCmsEntriesRepository = RepositoryAbstraction.createImplementation({
+    implementation: ListPublishedCmsEntriesRepositoryImpl,
+    dependencies: [IdentityContext, CmsWhereMapper, CmsSortMapper, ListPublishedEntriesUseCase]
+});
