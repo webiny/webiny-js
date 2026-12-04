@@ -1,10 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useStyles } from "./useStyles.js";
 
-const state = vi.hoisted(() => ({
+interface TestState {
+    editor: object;
+    breakpointNames: string[];
+}
+
+const state = vi.hoisted((): TestState => ({
     editor: {},
-    breakpointNames: [] as string[]
+    breakpointNames: []
 }));
 
 vi.mock("~/DocumentEditor/index.js", () => ({
@@ -35,8 +44,15 @@ vi.mock("./StylesStore.js", () => ({
     }
 }));
 
+interface FakeStore {
+    breakpointNames: string[];
+}
+
 // `breakpointNames` is private on the real store; the fake above exposes it.
-const namesOf = (store: unknown) => (store as { breakpointNames: string[] }).breakpointNames;
+const namesOf = (store: unknown): string[] => {
+    const fakeStore = store as FakeStore;
+    return fakeStore.breakpointNames;
+};
 
 describe("useStyles", () => {
     beforeEach(() => {
@@ -46,11 +62,13 @@ describe("useStyles", () => {
     it("creates a new store when breakpoint names change and the count stays the same", () => {
         state.breakpointNames = ["desktop", "tablet", "mobile"];
         const { result, rerender } = renderHook(() => useStyles("element-1"));
-        expect(namesOf(result.current.store)).toEqual(["desktop", "tablet", "mobile"]);
+        const namesBefore = namesOf(result.current.store);
+        expect(namesBefore).toEqual(["desktop", "tablet", "mobile"]);
 
         state.breakpointNames = ["lg", "md", "sm"];
         rerender();
-        expect(namesOf(result.current.store)).toEqual(["lg", "md", "sm"]);
+        const namesAfter = namesOf(result.current.store);
+        expect(namesAfter).toEqual(["lg", "md", "sm"]);
     });
 
     it("keeps the same store while breakpoint names stay the same", () => {
@@ -72,6 +90,7 @@ describe("useStyles", () => {
         const second = renderHook(() => useStyles("element-1"));
 
         expect(second.result.current.store).not.toBe(first.result.current.store);
-        expect(namesOf(second.result.current.store)).toEqual(["a", "b;c"]);
+        const secondNames = namesOf(second.result.current.store);
+        expect(secondNames).toEqual(["a", "b;c"]);
     });
 });
