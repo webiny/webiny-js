@@ -11751,6 +11751,7 @@ __metadata:
   dependencies:
     "@lexical/utils": "npm:^0.53.0"
     "@monaco-editor/react": "npm:^4.7.0"
+    "@testing-library/react": "npm:^16.3.3"
     "@types/deep-equal": "npm:^1.0.4"
     "@types/is-hotkey": "npm:^0.1.10"
     "@types/react": "npm:18.3.32"
