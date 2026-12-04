@@ -1,8 +1,11 @@
 import React from "react";
 import { createReactiveComponent, useSecurity } from "@webiny/app-admin";
-import { Avatar, Button, Tag } from "@webiny/admin-ui";
+import { Avatar } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
 import type { CommentsPresenter } from "../abstractions.js";
-import { avatarColor, initials } from "../styles.js";
+import { avatarColor } from "./avatar.js";
+import { initials } from "./avatar.js";
 import { MentionTextarea } from "./MentionTextarea.js";
 
 interface Props {
@@ -18,36 +21,34 @@ export const Composer = createReactiveComponent((props: Props) => {
     const { body, submitting } = presenter.vm.composer;
 
     return (
-        <div className="wby-collab-composer">
+        <div className="flex flex-col gap-sm-plus">
             {activeLocator ? (
                 <Tag
-                    style={{ alignSelf: "flex-start" }}
+                    className="self-start"
                     content={resolveLabel(activeLocator)}
                     swatchColor="var(--color-primary)"
                     onDismiss={() => presenter.setActiveLocator(null)}
                     dismissIconLabel="Comment on the whole entry instead"
                 />
             ) : (
-                <Tag style={{ alignSelf: "flex-start" }} content="Whole entry" />
+                <Tag className="self-start" content="Whole entry" />
             )}
 
-            <div className="wby-collab-composer__box">
-                <div className="wby-collab-composer__row">
+            <div className="flex flex-col gap-sm-plus rounded-lg border-md border-neutral-dimmed-darker p-sm-extra transition focus-within:border-accent-default focus-within:ring-lg focus-within:ring-primary-dimmed hover:border-accent-default hover:ring-lg hover:ring-primary-dimmed">
+                <div className="flex gap-sm-plus">
                     <Avatar
                         size="sm"
                         fallback={
                             <Avatar.Fallback
-                                style={{
-                                    backgroundColor: avatarColor(authorName),
-                                    color: "#fff"
-                                }}
+                                className="text-neutral-light"
+                                style={{ backgroundColor: avatarColor(authorName) }}
                             >
                                 {initials(authorName)}
                             </Avatar.Fallback>
                         }
                     />
                     <MentionTextarea
-                        className="wby-collab-textarea"
+                        className="min-h-[44px] rounded-none border-0 bg-transparent px-0 py-xs text-md text-neutral-primary hover:bg-transparent focus:bg-transparent resize-none"
                         value={body}
                         placeholder="Add a comment…"
                         autoFocus={!!activeLocator}
@@ -64,7 +65,7 @@ export const Composer = createReactiveComponent((props: Props) => {
                         }}
                     />
                 </div>
-                <div className="wby-collab-composer__actions">
+                <div className="flex items-center justify-end gap-sm">
                     <Button
                         variant="ghost"
                         size="sm"
