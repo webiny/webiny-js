@@ -15,6 +15,10 @@ interface DescribeNodeTypeArgs {
     input?: Record<string, unknown> | null;
 }
 
+interface DescribeNodeTypeResolverParams {
+    args: DescribeNodeTypeArgs;
+}
+
 class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("navigationMenus/NavigationNodeTypesSchema");
 
@@ -90,7 +94,7 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                 nodeTypes: NodeTypeRegistry.Interface,
                 permissions: NavigationMenuPermissions.Interface
             ) => {
-                return async ({ args }: { args: DescribeNodeTypeArgs }) => {
+                return async ({ args }: DescribeNodeTypeResolverParams) => {
                     if (!(await permissions.canRead("menu"))) {
                         return new ErrorResponse(new NavigationMenuNotAuthorizedError());
                     }

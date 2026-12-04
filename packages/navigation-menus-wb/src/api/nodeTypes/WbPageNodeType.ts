@@ -28,18 +28,26 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
     }
 
     public watchIds(node: NavigationNodeType.Node): string[] {
-        const { entryId, rootEntryId } = wbPageNodeDataSchema.parse(node.data);
+        // The builder does not validate before calling node types: corrupt data watches nothing.
+        const parsed = wbPageNodeDataSchema.safeParse(node.data);
+        if (!parsed.success) {
+            return [];
+        }
+        const { entryId, rootEntryId } = parsed.data;
         return [...new Set([`wbPage:${entryId}`, `wbPage:${rootEntryId}`])];
     }
 
     public async resolve(
         nodes: NavigationNodeType.Node[]
     ): Promise<NavigationNodeType.Resolution[]> {
+        // Corrupt data resolves as not live instead of throwing.
         const parsed = nodes.map(node => ({
             node,
-            data: wbPageNodeDataSchema.parse(node.data)
+            data: wbPageNodeDataSchema.safeParse(node.data)
         }));
-        const entryIds = [...new Set(parsed.map(item => item.data.entryId))];
+        const entryIds = [
+            ...new Set(parsed.flatMap(item => (item.data.success ? [item.data.data.entryId] : [])))
+        ];
         const result = await this.listPublishedPages.execute(entryIds);
         if (result.isFail()) {
             throw result.error;
@@ -48,7 +56,10 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
         const pages = new Map(result.value.map(page => [page.entryId, page]));
 
         return parsed.map(({ node, data }) => {
-            const page = pages.get(data.entryId);
+            if (!data.success) {
+                return { nodeId: node.id, live: false };
+            }
+            const page = pages.get(data.data.entryId);
             if (!page) {
                 return { nodeId: node.id, live: false };
             }

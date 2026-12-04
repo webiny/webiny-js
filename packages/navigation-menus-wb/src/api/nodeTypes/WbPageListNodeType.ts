@@ -14,6 +14,10 @@ import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abs
 
 const EXPAND_CONCURRENCY = 5;
 
+const getErrorField = (key: PropertyKey | undefined): "where" | "sort" | "limit" => {
+    return key === "sort" || key === "limit" ? key : "where";
+};
+
 class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "wbPageList";
     public readonly label = "Page list";
@@ -96,7 +100,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
                     nodes: [],
                     error: {
                         code: "operatorNotAllowed",
-                        field: "where",
+                        field: getErrorField(parsed.error.issues[0]?.path[0]),
                         message:
                             parsed.error.issues[0]?.message ?? "The page list query is invalid."
                     }
