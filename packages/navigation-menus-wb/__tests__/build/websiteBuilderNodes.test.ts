@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { Result } from "@webiny/feature/api";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
@@ -20,11 +21,11 @@ const MENU_SLUG = "main";
 describe("website builder node types in a menu build", () => {
     let context: ApiCoreContext;
 
-    const unwrap = <T>(result: { isFail(): boolean; error?: unknown; value?: T }): T => {
+    const unwrap = <T, E>(result: Result<T, E>): T => {
         if (result.isFail()) {
             throw result.error;
         }
-        return result.value as T;
+        return result.value;
     };
 
     const tasks = () => context.container.resolve(TaskService) as unknown as NoopTaskService;
@@ -43,9 +44,12 @@ describe("website builder node types in a menu build", () => {
         return page;
     };
 
+    const triggeredInput = (index: number): BuildGroupTaskInput => {
+        return tasks().triggered[index].input as BuildGroupTaskInput;
+    };
+
     const buildLatestTriggered = async () => {
-        const triggered = tasks().triggered;
-        const input = triggered[triggered.length - 1].input as BuildGroupTaskInput;
+        const input = triggeredInput(tasks().triggered.length - 1);
         return runBuildTask(context.container, { input });
     };
 
@@ -56,7 +60,7 @@ describe("website builder node types in a menu build", () => {
     };
 
     beforeEach(async () => {
-        context = await useHandler({ navigationMenus: true, languages: false }).handler();
+        context = await useHandler({ navigationMenus: true }).handler();
     });
 
     it("should build page and page list nodes and rebuild when a page is trashed", async () => {
@@ -106,9 +110,8 @@ describe("website builder node types in a menu build", () => {
         const triggeredBefore = tasks().triggered.length;
         unwrap(await context.container.resolve(TrashPageUseCase).execute({ id: about.id }));
         expect(tasks().triggered.length).toBeGreaterThan(triggeredBefore);
-        const groupKey = (input: unknown) => (input as BuildGroupTaskInput).groupKey;
-        expect(groupKey(tasks().triggered[tasks().triggered.length - 1].input)).toBe(
-            groupKey(tasks().triggered[triggeredBefore - 1].input)
+        expect(triggeredInput(tasks().triggered.length - 1).groupKey).toBe(
+            triggeredInput(triggeredBefore - 1).groupKey
         );
 
         await buildLatestTriggered();
