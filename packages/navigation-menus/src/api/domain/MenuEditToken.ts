@@ -1,4 +1,5 @@
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationSettingsWarning } from "~/api/domain/settings.js";
 
 /** What the editor loaded for a menu; sent back on save to detect concurrent changes. */
@@ -21,6 +22,8 @@ export interface NavigationMenuWriteResult {
     token: MenuEditToken;
     /** Settings warnings of an editor save (menu settings and node overrides). */
     warnings?: NavigationSettingsWarning[];
+    /** Set when an editor unpublish or rollback switched a copy out of a publishing mode. */
+    syncModeChanged?: NavigationMenuSyncMode;
 }
 
 export function createMenuEditToken(

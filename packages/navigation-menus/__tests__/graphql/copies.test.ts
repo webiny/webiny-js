@@ -6,7 +6,14 @@ import {
     resetBuildNodeTypeCalls,
     testPageTranslations
 } from "~tests/helpers/buildNodeTypes.js";
-import { CREATE_MENU, CREATE_MENU_COPY, PREVIEW_MENU_COPY } from "./menuQueries.js";
+import {
+    CHANGE_MENU_SYNC_MODE,
+    CREATE_MENU,
+    CREATE_MENU_COPY,
+    PREVIEW_MENU_COPY,
+    PUBLISH_MENU,
+    UNPUBLISH_MENU
+} from "./menuQueries.js";
 
 const tree = [
     {
@@ -81,5 +88,62 @@ describe("Navigation menu copies GraphQL", () => {
         expect(missing.data.navigationMenus.previewMenuCopy.error.code).toBe(
             "NAVIGATION_MENU_NOT_FOUND"
         );
+    });
+
+    it("changeMenuSyncMode switches a copy and refuses a root", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+        const copied = await run(CREATE_MENU_COPY, {
+            input: { menuId: root.menuId, language: "de", syncMode: "draft" }
+        });
+        const copy = copied.data.navigationMenus.createMenuCopy.data.menu;
+
+        const changed = await run(CHANGE_MENU_SYNC_MODE, {
+            menuId: copy.menuId,
+            syncMode: "manual"
+        });
+        const result = changed.data.navigationMenus.changeMenuSyncMode;
+        expect(result.error).toBeNull();
+        expect(result.data).toEqual({
+            menuId: copy.menuId,
+            groupId: root.menuId,
+            source: root.menuId,
+            syncMode: "manual"
+        });
+
+        const refused = await run(CHANGE_MENU_SYNC_MODE, {
+            menuId: root.menuId,
+            syncMode: "draft"
+        });
+        expect(refused.data.navigationMenus.changeMenuSyncMode.error.code).toBe(
+            "NAVIGATION_MENU_NOT_A_COPY"
+        );
+    });
+
+    it("unpublishMenu returns `syncModeChanged` for a copy in a publishing mode", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+        const copied = await run(CREATE_MENU_COPY, {
+            input: { menuId: root.menuId, language: "de", syncMode: "publish" }
+        });
+        const copyResult = copied.data.navigationMenus.createMenuCopy.data;
+        const published = await run(PUBLISH_MENU, {
+            revisionId: copyResult.menu.id,
+            token: copyResult.token
+        });
+        const publishedResult = published.data.navigationMenus.publishMenu;
+        expect(publishedResult.error).toBeNull();
+
+        const unpublished = await run(UNPUBLISH_MENU, {
+            menuId: copyResult.menu.menuId,
+            token: publishedResult.data.token
+        });
+        const result = unpublished.data.navigationMenus.unpublishMenu;
+        expect(result.error).toBeNull();
+        expect(result.data.syncModeChanged).toBe("draft");
     });
 });

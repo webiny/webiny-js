@@ -7,10 +7,12 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import {
     NavigationMenuNotAuthorizedError,
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
+import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -19,6 +21,7 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly getMenu: GetMenuRepository.Interface,
         private readonly guard: StaleMenuGuard.Interface,
         private readonly validator: MenuTreeValidator.Interface,
+        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: PublishMenuRepository.Interface,
         private readonly eventPublisher: EventPublisher.Interface
     ) {}
@@ -75,6 +78,23 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const isRollback = revisionId !== current.latestRevisionId;
 
+        // A rollback of a copy in a publishing mode would be undone by the next build.
+        let switchToDraft = false;
+        if (origin === "editor" && isRollback) {
+            const recordResult = await this.settingsRecords.get(menuId);
+            if (recordResult.isFail()) {
+                return Result.fail(recordResult.error);
+            }
+            const record = recordResult.value;
+            switchToDraft = !!record?.source && isPublishingMode(record.syncMode);
+            if (switchToDraft) {
+                const switched = await this.settingsRecords.update(menuId, { syncMode: "draft" });
+                if (switched.isFail()) {
+                    return Result.fail(switched.error);
+                }
+            }
+        }
+
         const menuResult = await this.repository.execute({ revisionId });
         if (menuResult.isFail()) {
             return Result.fail(menuResult.error);
@@ -90,7 +110,11 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(afterResult.error);
         }
 
-        return Result.ok({ menu, token: afterResult.value.token });
+        return Result.ok({
+            menu,
+            token: afterResult.value.token,
+            ...(switchToDraft ? { syncModeChanged: "draft" as const } : {})
+        });
     }
 }
 
@@ -101,6 +125,7 @@ export const PublishMenuUseCase = UseCaseAbstraction.createImplementation({
         GetMenuRepository,
         StaleMenuGuard,
         MenuTreeValidator,
+        MenuSettingsRecordRepository,
         PublishMenuRepository,
         EventPublisher
     ]
