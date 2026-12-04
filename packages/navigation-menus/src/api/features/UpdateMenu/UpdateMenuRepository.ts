@@ -10,6 +10,7 @@ import {
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { UpdateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
 import {
+    NavigationMenuChangedError,
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
@@ -48,6 +49,13 @@ class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(latestResult.error));
             }
             const latest = latestResult.value;
+
+            if (
+                input.base &&
+                (latest.id !== input.base.revisionId || latest.savedOn !== input.base.savedOn)
+            ) {
+                return Result.fail(new NavigationMenuChangedError(input.menuId));
+            }
 
             // Editor saves carry no systemStamp: the stored one survives untouched through the merge.
             const values = this.transformer.toStorage({
