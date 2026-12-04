@@ -20,12 +20,16 @@ import { useHandler } from "./helpers/useHandler.js";
 let storageCalls = 0;
 let failStorage = false;
 let leakProductEntry = false;
+let throwStorage = false;
 
 class CountingGetPublishedEntriesByIds implements GetPublishedEntriesByIdsUseCase.Interface {
     constructor(private readonly decoratee: GetPublishedEntriesByIdsUseCase.Interface) {}
 
     async execute<T extends CmsEntryValues>(model: CmsModel, ids: string[]) {
         storageCalls++;
+        if (throwStorage) {
+            throw new Error("Storage threw");
+        }
         if (failStorage) {
             return Result.fail(new EntryPersistenceError(new Error("Storage down")));
         }
@@ -75,6 +79,7 @@ describe("ListPublishedCmsEntriesByIdsUseCase", () => {
         storageCalls = 0;
         failStorage = false;
         leakProductEntry = false;
+        throwStorage = false;
         context = await useHandler({
             legacyPlugins: [
                 (container: Container) => container.registerDecorator(CountingDecorator)
@@ -264,5 +269,40 @@ describe("ListPublishedCmsEntriesByIdsUseCase", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(CmsNavigationEntriesError);
         expect(result.error?.message).toBe("Storage down");
+    });
+
+    it("should return an error Result when the storage read throws", async () => {
+        const article = await createEntry(context.container, {
+            model: models.article,
+            values: { title: "Hello", slug: "hello" },
+            publish: true
+        });
+        throwStorage = true;
+
+        const result = await context.container
+            .resolve(ListPublishedCmsEntriesByIdsUseCase)
+            .execute([{ model: models.article, entryIds: [article.entryId] }]);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(CmsNavigationEntriesError);
+        expect(result.error?.message).toBe("Storage threw");
+    });
+
+    it("should not read a private or non-eligible model", async () => {
+        const entry = await createEntry(context.container, {
+            model: await privateModel(),
+            values: { title: "Secret" },
+            publish: true
+        });
+        storageCalls = 0;
+
+        const entries = await list([
+            { model: await privateModel(), entryIds: [entry.entryId] },
+            { model: models.draftOnly, entryIds: ["any-id"] },
+            { model: models.siteConfig, entryIds: ["any-id"] }
+        ]);
+
+        expect(entries).toEqual([]);
+        expect(storageCalls).toBe(0);
     });
 });

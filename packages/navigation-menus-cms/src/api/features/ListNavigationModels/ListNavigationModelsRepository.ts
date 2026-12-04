@@ -23,7 +23,11 @@ class ListNavigationModelsRepositoryImpl implements RepositoryAbstraction.Interf
 
             return Result.ok(result.value.filter(isNavigationModel));
         } catch (error) {
-            return Result.fail(new CmsNavigationEntriesError(error as Error));
+            return Result.fail(
+                new CmsNavigationEntriesError(
+                    error instanceof Error ? error : new Error(String(error))
+                )
+            );
         }
     }
 }
