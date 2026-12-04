@@ -9,6 +9,12 @@ export interface MenuEditToken {
     publishedRevisionId: string | null;
 }
 
+/** Who saved the latest revision, and when. */
+export interface MenuLastSave {
+    savedBy: string | null;
+    savedOn: string;
+}
+
 /** What a write mutation returns: the menu plus a token describing the state right after the write. */
 export interface NavigationMenuWriteResult {
     menu: NavigationMenu;
