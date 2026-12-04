@@ -36,14 +36,16 @@ const createSetup = (warm: boolean) => {
         })
     };
     const listWorkflowModels = {
-        execute: vi.fn<ListWorkflowModelsUseCase.Interface["execute"]>().mockResolvedValue({
-            rows: [
-                { model: "cms.article", modelId: "article", name: "Article", workflow: null },
-                { model: "cms.product", modelId: "product", name: "Product", workflow: null }
-            ],
-            cursor: null,
-            hasMoreItems: false
-        })
+        execute: vi.fn<ListWorkflowModelsUseCase.Interface["execute"]>().mockResolvedValue(
+            Result.ok({
+                rows: [
+                    { model: "cms.article", modelId: "article", name: "Article", workflow: null },
+                    { model: "cms.product", modelId: "product", name: "Product", workflow: null }
+                ],
+                cursor: null,
+                hasMoreItems: false
+            })
+        )
     };
     const container = new Container();
     container.registerInstance(ModelsCache, cache);

@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
 import type { RoutingInspection } from "~/editor/domain/types.js";
 import type { WorkflowModelPage } from "~/editor/domain/types.js";
@@ -16,33 +18,47 @@ import { WorkflowEditorRepository as RepositoryAbstraction } from "./abstraction
 class WorkflowEditorRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: WorkflowEditorGateway.Interface) {}
 
-    async listModels(params: ListWorkflowModelsUseCase.Params): Promise<WorkflowModelPage> {
-        const dto = await this.gateway.listModels(params);
-        return mapWorkflowModelPage(dto);
+    listModels(
+        params: ListWorkflowModelsUseCase.Params
+    ): RepositoryAbstraction.Return<WorkflowModelPage> {
+        return this.call(async () => mapWorkflowModelPage(await this.gateway.listModels(params)));
     }
 
-    async getWorkflow(params: GetWorkflowUseCase.Params): Promise<EditorWorkflow> {
-        const dto = await this.gateway.getWorkflow(params);
-        return mapEditorWorkflow(dto);
+    getWorkflow(params: GetWorkflowUseCase.Params): RepositoryAbstraction.Return<EditorWorkflow> {
+        return this.call(async () => mapEditorWorkflow(await this.gateway.getWorkflow(params)));
     }
 
-    async storeWorkflow(params: StoreWorkflowUseCase.Params): Promise<EditorWorkflow> {
-        const dto = await this.gateway.storeWorkflow(params);
-        return mapEditorWorkflow(dto);
+    storeWorkflow(
+        params: StoreWorkflowUseCase.Params
+    ): RepositoryAbstraction.Return<EditorWorkflow> {
+        return this.call(async () => mapEditorWorkflow(await this.gateway.storeWorkflow(params)));
     }
 
-    async deleteWorkflow(params: DeleteWorkflowUseCase.Params): Promise<EditorWorkflow> {
-        const dto = await this.gateway.deleteWorkflow(params);
-        return mapEditorWorkflow(dto);
+    deleteWorkflow(
+        params: DeleteWorkflowUseCase.Params
+    ): RepositoryAbstraction.Return<EditorWorkflow> {
+        return this.call(async () => mapEditorWorkflow(await this.gateway.deleteWorkflow(params)));
     }
 
-    async inspectRouting(params: InspectRoutingUseCase.Params): Promise<RoutingInspection> {
-        const dto = await this.gateway.inspectRouting(params);
-        return mapRoutingInspection(dto);
+    inspectRouting(
+        params: InspectRoutingUseCase.Params
+    ): RepositoryAbstraction.Return<RoutingInspection> {
+        return this.call(async () =>
+            mapRoutingInspection(await this.gateway.inspectRouting(params))
+        );
     }
 
-    async folderExists(params: FolderExistsUseCase.Params): Promise<boolean> {
-        return this.gateway.folderExists(params);
+    folderExists(params: FolderExistsUseCase.Params): RepositoryAbstraction.Return<boolean> {
+        return this.call(() => this.gateway.folderExists(params));
+    }
+
+    // What the gateway throws is the failed `Result`, unchanged.
+    private async call<T>(run: () => Promise<T>): RepositoryAbstraction.Return<T> {
+        try {
+            return Result.ok(await run());
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
     }
 }
 

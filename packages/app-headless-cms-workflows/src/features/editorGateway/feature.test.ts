@@ -5,9 +5,8 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowEditorAppGateway } from "@webiny/app-workflows/editor/appGateway/abstractions.js";
-import { WorkflowErrorCode } from "@webiny/app-workflows/editor/domain/WorkflowErrorCode.js";
 import { WorkflowEditorRepositoryFeature } from "@webiny/app-workflows/editor/repository/feature.js";
 import { ReviewRepositoryFeature } from "@webiny/app-workflows/review/repository/feature.js";
 import { DeleteWorkflowUseCase } from "@webiny/app-workflows/editor/useCases/deleteWorkflow/abstractions.js";
@@ -82,13 +81,15 @@ describe("CmsWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(InspectRoutingUseCase);
 
-            const inspection = await useCase.execute({
-                app: "cms",
-                stepConfig: { teams: ["team-2"], assignment: { strategy: "none", rules: [] } },
-                requesterId: "user-1",
-                folderId: null,
-                modelId: "article"
-            });
+            const inspection = (
+                await useCase.execute({
+                    app: "cms",
+                    stepConfig: { teams: ["team-2"], assignment: { strategy: "none", rules: [] } },
+                    requesterId: "user-1",
+                    folderId: null,
+                    modelId: "article"
+                })
+            ).value;
 
             expect(inspection.ruleId).toBe("rule-2");
             expect(inspection.narrowedTeamId).toBe("team-2");
@@ -104,11 +105,13 @@ describe("CmsWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(FolderExistsUseCase);
 
-            const exists = await useCase.execute({
-                app: "cms",
-                id: "folder-1",
-                type: "cms:article"
-            });
+            const exists = (
+                await useCase.execute({
+                    app: "cms",
+                    id: "folder-1",
+                    type: "cms:article"
+                })
+            ).value;
 
             expect(exists).toBe(false);
             expect(client.execute.mock.calls[0][0].variables).toEqual({
@@ -117,7 +120,7 @@ describe("CmsWorkflowEditorFeature", () => {
             });
         });
 
-        it("turns a rule validation error of the inspector into a GraphQLOperationError that keeps the rule id", async () => {
+        it("turns a rule validation error of the inspector into a GatewayError that keeps the rule id", async () => {
             const data = {
                 stepId: "step-1",
                 field: "config.assignment.rules.target",
@@ -129,7 +132,7 @@ describe("CmsWorkflowEditorFeature", () => {
                     inspectCmsEntryRouting: {
                         data: null,
                         error: {
-                            code: WorkflowErrorCode.Validation,
+                            code: "Workflows/Workflow/Validation",
                             message: "The target team is not one of the step's reviewing teams.",
                             data
                         }
@@ -138,7 +141,7 @@ describe("CmsWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(InspectRoutingUseCase);
 
-            const promise = useCase.execute({
+            const result = await useCase.execute({
                 app: "cms",
                 stepConfig: { teams: ["team-1"], assignment: { rules: [] } },
                 requesterId: "user-1",
@@ -146,9 +149,9 @@ describe("CmsWorkflowEditorFeature", () => {
                 modelId: "article"
             });
 
-            await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
-            await expect(promise).rejects.toMatchObject({
-                code: WorkflowErrorCode.Validation,
+            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toMatchObject({
+                code: "Workflows/Workflow/Validation",
                 data
             });
         });
@@ -165,13 +168,15 @@ describe("CmsWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(ListWorkflowModelsUseCase);
 
-            const page = await useCase.execute({
-                app: "cms",
-                search: "",
-                hasWorkflow: null,
-                limit: 20,
-                after: null
-            });
+            const page = (
+                await useCase.execute({
+                    app: "cms",
+                    search: "",
+                    hasWorkflow: null,
+                    limit: 20,
+                    after: null
+                })
+            ).value;
 
             expect(page.cursor).toBe("cursor-2");
             expect(page.hasMoreItems).toBe(true);
@@ -198,19 +203,21 @@ describe("CmsWorkflowEditorFeature", () => {
             const getWorkflow = container.resolve(GetWorkflowUseCase);
             const storeWorkflow = container.resolve(StoreWorkflowUseCase);
 
-            const loaded = await getWorkflow.execute({ app: "cms", id: "workflow-1" });
-            const stored = await storeWorkflow.execute({
-                app: "cms",
-                data: { id: loaded.id, name: loaded.name, models: loaded.models, steps: [] },
-                savedOn: loaded.savedOn
-            });
+            const loaded = (await getWorkflow.execute({ app: "cms", id: "workflow-1" })).value;
+            const stored = (
+                await storeWorkflow.execute({
+                    app: "cms",
+                    data: { id: loaded.id, name: loaded.name, models: loaded.models, steps: [] },
+                    savedOn: loaded.savedOn
+                })
+            ).value;
 
             expect(loaded.savedOn).toBe(EDITOR_SAVED_ON);
             expect(client.execute.mock.calls[1][0].variables.savedOn).toBe(EDITOR_SAVED_ON);
             expect(stored.savedOn).toBe("2026-10-18T09:20:00.000Z");
         });
 
-        it("turns an envelope error into a GraphQLOperationError that keeps code and data", async () => {
+        it("turns an envelope error into a GatewayError that keeps code and data", async () => {
             const data = {
                 savedOn: "2026-10-18T10:00:00.000Z",
                 savedBy: { displayName: "Grace" }
@@ -220,7 +227,7 @@ describe("CmsWorkflowEditorFeature", () => {
                     storeCmsEntryWorkflow: {
                         data: null,
                         error: {
-                            code: WorkflowErrorCode.Conflict,
+                            code: "Workflows/Workflow/Conflict",
                             message: "The workflow was changed.",
                             data
                         }
@@ -229,22 +236,25 @@ describe("CmsWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(StoreWorkflowUseCase);
 
-            const promise = useCase.execute({
+            const result = await useCase.execute({
                 app: "cms",
                 data: { id: "workflow-1", name: "A", models: ["cms.article"], steps: [] },
                 savedOn: EDITOR_SAVED_ON
             });
 
-            await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
-            await expect(promise).rejects.toMatchObject({ code: WorkflowErrorCode.Conflict, data });
+            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toMatchObject({ code: "Workflows/Workflow/Conflict", data });
         });
 
-        it("lets a transport failure pass through the use cases as it is", async () => {
-            const failure = new Error("Network down.");
-            client.execute.mockRejectedValue(failure);
+        it("returns a failure of the client as a GatewayError with the default code", async () => {
+            client.execute.mockRejectedValue(new Error("Network down."));
             const useCase = container.resolve(DeleteWorkflowUseCase);
 
-            await expect(useCase.execute({ app: "cms", id: "workflow-1" })).rejects.toBe(failure);
+            const result = await useCase.execute({ app: "cms", id: "workflow-1" });
+
+            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error.is(GatewayError.DEFAULT_CODE)).toBe(true);
+            expect(result.error.message).toBe("Network down.");
         });
     });
 });

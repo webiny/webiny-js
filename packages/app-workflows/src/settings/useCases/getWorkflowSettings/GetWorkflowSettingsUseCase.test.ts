@@ -3,8 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { SettingsErrorCode } from "~/settings/domain/SettingsErrorCode.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowSettingsGateway } from "~/settings/gateway/abstractions.js";
 import type { WorkflowExclusionDto } from "~/settings/gateway/dto.js";
 import type { WorkflowSettingsDto } from "~/settings/gateway/dto.js";
@@ -52,7 +51,7 @@ describe("GetWorkflowSettingsUseCase (R317, R351)", () => {
         };
         gateway.getSettings.mockResolvedValue(dto);
 
-        const settings = await useCase.execute();
+        const settings = (await useCase.execute()).value;
 
         expect(settings).toEqual({
             exclusions: [
@@ -63,21 +62,21 @@ describe("GetWorkflowSettingsUseCase (R317, R351)", () => {
         });
     });
 
-    it("lets the gateway's GraphQLOperationError pass as it is", async () => {
-        const error = new GraphQLOperationError({
+    it("returns the gateway's GatewayError as the failed Result, unchanged", async () => {
+        const error = new GatewayError({
             message: "You are not allowed to view the workflow settings.",
-            code: SettingsErrorCode.NotAuthorized,
+            code: "Workflows/NotAuthorized",
             data: { action: "view the workflow settings" }
         });
         gateway.getSettings.mockRejectedValue(error);
 
-        await expect(useCase.execute()).rejects.toBe(error);
+        expect((await useCase.execute()).error).toBe(error);
     });
 
-    it("lets a transport failure pass as it is", async () => {
-        const failure = new Error("Network down.");
+    it("returns a failure without an answer as the failed Result", async () => {
+        const failure = new GatewayError({ message: "Network down." });
         gateway.getSettings.mockRejectedValue(failure);
 
-        await expect(useCase.execute()).rejects.toBe(failure);
+        expect((await useCase.execute()).error).toBe(failure);
     });
 });

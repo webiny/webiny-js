@@ -1,10 +1,10 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
-import { createDeferred } from "~/editor/testing/createDeferred.js";
+import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
 import { createWorkflowModelPage } from "~/editor/testing/editorFixtures.js";
@@ -47,7 +47,9 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
     it("has nothing to delete for a new unsaved draft", async () => {
         const setup = createEditorPresenterSetup();
         setup.listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({ rows: [createWorkflowModelRow({ workflow: null })] })
+            Result.ok(
+                createWorkflowModelPage({ rows: [createWorkflowModelRow({ workflow: null })] })
+            )
         );
         await setup.presenter.init(setup.params);
         setup.presenter.createWorkflow();
@@ -75,7 +77,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
     it("shows the dialog busy while the delete runs", async () => {
         const { presenter, params, deleteWorkflow } = createEditorPresenterSetup();
         await presenter.init(params);
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         deleteWorkflow.execute.mockReturnValue(pending.promise);
         presenter.requestDelete();
 
@@ -92,12 +94,14 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
             reassign: true
         });
         await presenter.init(params);
-        deleteWorkflow.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                code: WorkflowErrorCode.HasActiveReviews,
-                message: "Has reviews.",
-                data: { count: 1, reviews: [blockingReview("r1")] }
-            })
+        deleteWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    code: "Workflows/Workflow/HasActiveReviews",
+                    message: "Has reviews.",
+                    data: { count: 1, reviews: [blockingReview("r1")] }
+                })
+            )
         );
         presenter.requestDelete();
 
@@ -140,12 +144,14 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
         const { presenter, params, deleteWorkflow } = createEditorPresenterSetup();
         await presenter.init(params);
         const reviews = ["r1", "r2", "r3", "r4", "r5", "r6"].map(blockingReview);
-        deleteWorkflow.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                code: WorkflowErrorCode.HasActiveReviews,
-                message: "Has reviews.",
-                data: { count: 9, reviews }
-            })
+        deleteWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    code: "Workflows/Workflow/HasActiveReviews",
+                    message: "Has reviews.",
+                    data: { count: 9, reviews }
+                })
+            )
         );
         presenter.requestDelete();
 
@@ -161,12 +167,14 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
     it("treats a workflow that is already gone as deleted", async () => {
         const { presenter, params, deleteWorkflow } = createEditorPresenterSetup();
         await presenter.init(params);
-        deleteWorkflow.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                code: WorkflowErrorCode.NotFound,
-                message: "Not found.",
-                data: { id: "workflow-1" }
-            })
+        deleteWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    code: "Workflows/Workflow/NotFound",
+                    message: "Not found.",
+                    data: { id: "workflow-1" }
+                })
+            )
         );
         presenter.requestDelete();
 
@@ -178,12 +186,14 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
     it("closes the dialog and toasts the server message for any other server error", async () => {
         const { presenter, params, deleteWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);
-        deleteWorkflow.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                code: WorkflowErrorCode.Persistence,
-                message: "Disk full.",
-                data: null
-            })
+        deleteWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    code: "Workflows/Workflow/Persistence",
+                    message: "Disk full.",
+                    data: null
+                })
+            )
         );
         presenter.requestDelete();
 
@@ -197,7 +207,9 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
     it("toasts that nothing was changed when the server did not respond", async () => {
         const { presenter, params, deleteWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);
-        deleteWorkflow.execute.mockRejectedValue(new Error("Failed to fetch"));
+        deleteWorkflow.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Failed to fetch" }))
+        );
         presenter.requestDelete();
 
         await presenter.confirmDialog();
@@ -213,7 +225,7 @@ describe("WorkflowEditorPresenter: delete edge cases (R278, QBZ-19)", () => {
     it("deletes once for two clicks and ignores Cancel while the delete runs", async () => {
         const { presenter, params, deleteWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         deleteWorkflow.execute.mockReturnValue(pending.promise);
         presenter.requestDelete();
 
@@ -234,12 +246,14 @@ describe("WorkflowEditorPresenter: delete edge cases (R278, QBZ-19)", () => {
     it("still explains a block when the server lists no readable review", async () => {
         const { presenter, params, deleteWorkflow } = createEditorPresenterSetup();
         await presenter.init(params);
-        deleteWorkflow.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                code: WorkflowErrorCode.HasActiveReviews,
-                message: "Has reviews.",
-                data: { count: 3, reviews: [] }
-            })
+        deleteWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    code: "Workflows/Workflow/HasActiveReviews",
+                    message: "Has reviews.",
+                    data: { count: 3, reviews: [] }
+                })
+            )
         );
         presenter.requestDelete();
 
@@ -256,7 +270,7 @@ describe("WorkflowEditorPresenter: delete edge cases (R278, QBZ-19)", () => {
     it("toasts nothing when the editor was disposed while the delete ran", async () => {
         const { presenter, params, deleteWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         deleteWorkflow.execute.mockReturnValue(pending.promise);
         presenter.requestDelete();
 

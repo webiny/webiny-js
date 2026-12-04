@@ -3,12 +3,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowConfigGateway } from "~/config/gateway/abstractions.js";
 import { WorkflowConfigRepository } from "~/config/repository/WorkflowConfigRepository.js";
 import { createFakeConfigGateway } from "~/config/testing/fakeWorkflowConfigGateway.js";
 import type { FakeWorkflowConfigGateway } from "~/config/testing/fakeWorkflowConfigGateway.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import { createAiTool } from "~/editor/testing/editorFixtures.js";
 import { createAiToolDto } from "~/editor/testing/editorFixtures.js";
 import { ListAiToolsUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -32,20 +31,20 @@ describe("ListAiToolsUseCase", () => {
 
         expect(gateway.listAiTools).not.toHaveBeenCalled();
 
-        const tools = await useCase.execute();
+        const tools = (await useCase.execute()).value;
 
         expect(tools).toEqual([createAiTool({ changesContent: true })]);
         expect(gateway.listAiTools).toHaveBeenCalledTimes(1);
     });
 
-    it("lets a server error of the gateway pass as it is", async () => {
-        const error = new GraphQLOperationError({
+    it("returns a server error of the gateway as the failed Result, unchanged", async () => {
+        const error = new GatewayError({
             message: "Not authorized.",
-            code: WorkflowErrorCode.NotAuthorized,
-            data: null
+            code: "Workflows/NotAuthorized",
+            data: { action: "use workflows" }
         });
         gateway.listAiTools.mockRejectedValue(error);
 
-        await expect(useCase.execute()).rejects.toBe(error);
+        expect((await useCase.execute()).error).toBe(error);
     });
 });

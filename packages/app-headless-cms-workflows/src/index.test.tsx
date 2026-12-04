@@ -174,13 +174,15 @@ describe("CmsWorkflows composition", () => {
         });
 
         const useCase = container.resolve(InspectRoutingUseCase);
-        const inspection = await useCase.execute({
-            app: "cms",
-            stepConfig: { teams: ["team-1"], assignment: { strategy: "none", rules: [] } },
-            requesterId: "user-1",
-            folderId: null,
-            modelId: "article"
-        });
+        const inspection = (
+            await useCase.execute({
+                app: "cms",
+                stepConfig: { teams: ["team-1"], assignment: { strategy: "none", rules: [] } },
+                requesterId: "user-1",
+                folderId: null,
+                modelId: "article"
+            })
+        ).value;
 
         const calls = vi.mocked(client.execute).mock.calls;
         const lastRequest = calls[calls.length - 1][0];

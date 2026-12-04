@@ -3,8 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowEditorGateway } from "~/editor/gateway/abstractions.js";
 import { WorkflowEditorRepository } from "~/editor/repository/WorkflowEditorRepository.js";
 import { createEditorWorkflowDto } from "~/editor/testing/editorFixtures.js";
@@ -56,7 +55,7 @@ describe("DeleteWorkflowUseCase", () => {
         const dto = createEditorWorkflowDto();
         editorGateway.deleteWorkflow.mockResolvedValue(dto);
 
-        const workflow = await useCase.execute(params);
+        const workflow = (await useCase.execute(params)).value;
 
         expect(editorGateway.deleteWorkflow).toHaveBeenCalledWith(params);
         expect(workflow.id).toBe("workflow-1");
@@ -75,15 +74,15 @@ describe("DeleteWorkflowUseCase", () => {
     });
 
     it("clears the app's list when the workflow was already gone, and rethrows (R350)", async () => {
-        const gone = new GraphQLOperationError({
+        const gone = new GatewayError({
             message: "Not found.",
-            code: WorkflowErrorCode.NotFound,
+            code: "Workflows/Workflow/NotFound",
             data: { id: "workflow-1" }
         });
         editorGateway.deleteWorkflow.mockRejectedValue(gone);
         await primeBothLists();
 
-        await expect(useCase.execute({ app: "wb", id: "workflow-1" })).rejects.toBe(gone);
+        expect((await useCase.execute({ app: "wb", id: "workflow-1" })).error).toBe(gone);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(1);
@@ -92,26 +91,26 @@ describe("DeleteWorkflowUseCase", () => {
 
     it("keeps the cache for a blocked delete and passes the error on as it is", async () => {
         const data = { count: 2, reviews: [createBlockingReviewDto()] };
-        const blocked = new GraphQLOperationError({
+        const blocked = new GatewayError({
             message: "The workflow has reviews in progress.",
-            code: WorkflowErrorCode.HasActiveReviews,
+            code: "Workflows/Workflow/HasActiveReviews",
             data
         });
         editorGateway.deleteWorkflow.mockRejectedValue(blocked);
         await primeBothLists();
 
-        await expect(useCase.execute(params)).rejects.toBe(blocked);
+        expect((await useCase.execute(params)).error).toBe(blocked);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(1);
     });
 
     it("keeps the cache after a transport failure", async () => {
-        const transport = new Error("Failed to fetch");
+        const transport = new GatewayError({ message: "Failed to fetch" });
         editorGateway.deleteWorkflow.mockRejectedValue(transport);
         await primeBothLists();
 
-        await expect(useCase.execute(params)).rejects.toBe(transport);
+        expect((await useCase.execute(params)).error).toBe(transport);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(1);

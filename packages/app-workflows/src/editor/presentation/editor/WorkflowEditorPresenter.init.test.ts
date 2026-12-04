@@ -3,12 +3,14 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { createEditorStepType } from "~/editor/testing/editorFixtures.js";
 import { createStepTypes } from "~/editor/testing/draftFixtures.js";
 import { createWorkflowModelPage } from "~/editor/testing/editorFixtures.js";
 import { createNotificationTransport } from "~/editor/testing/editorFixtures.js";
 import { createWorkflowModelRow } from "~/editor/testing/editorFixtures.js";
-import { createDeferred } from "~/editor/testing/createDeferred.js";
+import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import type { NotificationTransport } from "~/editor/domain/types.js";
 import type { WorkflowModelPage } from "~/editor/domain/types.js";
@@ -34,7 +36,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
 
     it("is loading until the first page arrives, then ready", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
-        const page = createDeferred<WorkflowModelPage>();
+        const page = createResultDeferred<WorkflowModelPage>();
         listWorkflowModels.execute.mockReturnValue(page.promise);
 
         const pending = presenter.init(params);
@@ -79,12 +81,14 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     it("opens the model named by initialModelId instead of the first one", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow(),
-                    createWorkflowModelRow({ model: "cms.page", modelId: "page", name: "Page" })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow(),
+                        createWorkflowModelRow({ model: "cms.page", modelId: "page", name: "Page" })
+                    ]
+                })
+            )
         );
 
         await presenter.init({ ...params, initialModelId: "page" });
@@ -96,12 +100,14 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     it("opens the first model when initialModelId is unknown or absent", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow(),
-                    createWorkflowModelRow({ model: "cms.page", modelId: "page", name: "Page" })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow(),
+                        createWorkflowModelRow({ model: "cms.page", modelId: "page", name: "Page" })
+                    ]
+                })
+            )
         );
 
         await presenter.init({ ...params, initialModelId: "missing" });
@@ -157,7 +163,9 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
 
     it("fails when the first page fails, and retry loads it again", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
-        listWorkflowModels.execute.mockRejectedValueOnce(new Error("The server did not respond."));
+        listWorkflowModels.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "The server did not respond." }))
+        );
 
         await presenter.init(params);
 
@@ -172,17 +180,23 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     it("lists the rows render-ready (R280)", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow({
-                        model: "cms.blog",
-                        modelId: "blog",
-                        name: "Blog",
-                        workflow: null
-                    }),
-                    createWorkflowModelRow({ model: "cms.press", modelId: "press", name: "Press" })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow({
+                            model: "cms.blog",
+                            modelId: "blog",
+                            name: "Blog",
+                            workflow: null
+                        }),
+                        createWorkflowModelRow({
+                            model: "cms.press",
+                            modelId: "press",
+                            name: "Press"
+                        })
+                    ]
+                })
+            )
         );
 
         await presenter.init(params);
@@ -218,7 +232,9 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     it("shows the empty state when the first model has no workflow", async () => {
         const { presenter, params, listWorkflowModels, getWorkflow } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({ rows: [createWorkflowModelRow({ workflow: null })] })
+            Result.ok(
+                createWorkflowModelPage({ rows: [createWorkflowModelRow({ workflow: null })] })
+            )
         );
 
         await presenter.init(params);
@@ -235,7 +251,9 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
 
     it("opens nothing when there is no model", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
-        listWorkflowModels.execute.mockResolvedValue(createWorkflowModelPage({ rows: [] }));
+        listWorkflowModels.execute.mockResolvedValue(
+            Result.ok(createWorkflowModelPage({ rows: [] }))
+        );
 
         await presenter.init(params);
 
@@ -270,7 +288,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 
     it("reports a list as loading while it is pending", async () => {
         const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
-        const transports = createDeferred<NotificationTransport[]>();
+        const transports = createResultDeferred<NotificationTransport[]>();
         listNotificationTransports.execute.mockReturnValue(transports.promise);
 
         const pending = presenter.init(params);
@@ -288,10 +306,17 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
     it("never asks for AI models or tools when the AI row has no config schema, and calls them ready and empty", async () => {
         const { presenter, params, listStepTypes, listAiModels, listAiTools } =
             createEditorPresenterSetup();
-        listStepTypes.execute.mockResolvedValue([
-            createEditorStepType({ type: "review", title: "Review" }),
-            createEditorStepType({ type: "ai", title: "AI", available: true, configSchema: null })
-        ]);
+        listStepTypes.execute.mockResolvedValue(
+            Result.ok([
+                createEditorStepType({ type: "review", title: "Review" }),
+                createEditorStepType({
+                    type: "ai",
+                    title: "AI",
+                    available: true,
+                    configSchema: null
+                })
+            ])
+        );
 
         await presenter.init(params);
 
@@ -308,7 +333,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
         const stepTypes = createStepTypes().map(item => {
             return item.type === "ai" ? { ...item, available: false } : item;
         });
-        listStepTypes.execute.mockResolvedValue(stepTypes);
+        listStepTypes.execute.mockResolvedValue(Result.ok(stepTypes));
 
         await presenter.init(params);
 
@@ -318,7 +343,9 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 
     it("does not request the AI lists when the step types fail, and shows the banner", async () => {
         const { presenter, params, listStepTypes, listAiModels } = createEditorPresenterSetup();
-        listStepTypes.execute.mockRejectedValueOnce(new Error("down"));
+        listStepTypes.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
 
         await presenter.init(params);
 
@@ -330,7 +357,9 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 
     it("fails one list alone, keeps the others and shows the banner", async () => {
         const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
-        listNotificationTransports.execute.mockRejectedValueOnce(new Error("down"));
+        listNotificationTransports.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
 
         await presenter.init(params);
 
@@ -345,7 +374,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 
     it("calls an empty list that loaded ready, not failed, and shows no banner", async () => {
         const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
-        listNotificationTransports.execute.mockResolvedValue([]);
+        listNotificationTransports.execute.mockResolvedValue(Result.ok([]));
 
         await presenter.init(params);
 
@@ -355,7 +384,9 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 
     it("makes the failed list ready and clears the banner when Try again reloads", async () => {
         const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
-        listNotificationTransports.execute.mockRejectedValueOnce(new Error("down"));
+        listNotificationTransports.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
         await presenter.init(params);
 
         await presenter.retryOptions();
@@ -367,7 +398,9 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 
     it("fails a failed AI list with no items and shows the banner", async () => {
         const { presenter, params, listAiModels } = createEditorPresenterSetup();
-        listAiModels.execute.mockRejectedValueOnce(new Error("down"));
+        listAiModels.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
 
         await presenter.init(params);
 
@@ -381,7 +414,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
 describe("WorkflowEditorPresenter: dispose", () => {
     it("resets the state and drops a pending response", async () => {
         const { presenter, params, listWorkflowModels, getWorkflow } = createEditorPresenterSetup();
-        const page = createDeferred<WorkflowModelPage>();
+        const page = createResultDeferred<WorkflowModelPage>();
         listWorkflowModels.execute.mockReturnValue(page.promise);
         const pending = presenter.init(params);
         await vi.waitFor(() => expect(listWorkflowModels.execute).toHaveBeenCalled());

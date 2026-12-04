@@ -125,24 +125,22 @@ class CmsForcePublishTargetsPresenterImpl implements Abstraction.Interface {
     private async load(text: string): Promise<void> {
         this.searchToken += 1;
         const token = this.searchToken;
-        try {
-            const page = await this.listWorkflowModels.execute({
-                app: "cms",
-                search: text,
-                hasWorkflow: null,
-                limit: PAGE_SIZE,
-                after: null
-            });
-            if (token !== this.searchToken) {
-                return;
-            }
-            this.models = page.rows.map(row => toModelOption(row.modelId, row.name));
-            this.failed = false;
-        } catch {
-            if (token === this.searchToken) {
-                this.failed = true;
-            }
+        const result = await this.listWorkflowModels.execute({
+            app: "cms",
+            search: text,
+            hasWorkflow: null,
+            limit: PAGE_SIZE,
+            after: null
+        });
+        if (token !== this.searchToken) {
+            return;
         }
+        if (result.isFail()) {
+            this.failed = true;
+            return;
+        }
+        this.models = result.value.rows.map(row => toModelOption(row.modelId, row.name));
+        this.failed = false;
     }
 
     // The name from the CMS models cache, then from the loaded page, then the raw id.
