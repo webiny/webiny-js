@@ -66,7 +66,7 @@ export const cloneMenuNode = (
     return clone;
 };
 
-const cloneNodes = (nodes: NavigationMenuNode[], input: CloneMenuTreeInput) =>
+const cloneNodes = (nodes: NavigationMenuNode[], input: CloneMenuTreeInput): NavigationMenuNode[] =>
     nodes.map(node => ({
         ...cloneMenuNode(node, input),
         children: cloneNodes(node.children, input)
