@@ -41,3 +41,17 @@ Plan at `35f3d16700`. Counts: Critical 0, Important 6, Minor 8. Verdict: ready a
 ## Not verified
 
 Per-operator filter support per storage; whether a DB singleton tagged `$publishing:true` can be created and its entry published (I1, M1); whether an entry with an arbitrary `folderId` can be created in a CMS-only harness without ACO.
+
+## Scoped check (2026-12-04)
+
+Fable re-checked the review 2 fixes (plan at `86a357e82c`): all 14 applied, renumbering clean; 0 Critical, 2 Important, 6 Minor, applied to the plan:
+
+- A (Important): `isNavigationModel` takes `Pick<CmsModel, "isPrivate" | "tags">`, like the CMS helpers.
+- B (Important): one Global Constraints rule for dependencies `yarn adio` removes in Task 3 and the task that adds each back (Tasks 4, 5, 6).
+- C (Minor): twelfth handler `OnModelCreatedFromHandler` (`ModelAfterCreateFromEvent`, cloned models) → `cms:modelDef:<id>`, with a test.
+- D (Minor): model tag updates go through `UpdateModelUseCase` with current `fields` and `layout`; the tag change on a model with entries is allowed, so Task 16's stop clause is gone.
+- E (Minor): `PrivateTestModel` has no tags; pure case `isNavigationModel({ isPrivate: true, tags: [] })` is false.
+- F (Minor): `GetPreviewCmsEntryUseCase.Error` is `CmsNavigationEntriesError | GetPublishedEntriesByIdsUseCase.Error`; only `Cms/Entry/NotAuthorized` passes through.
+- G (Minor): `previewSetting` passes the schema-parsed value to `preview`.
+- H (Minor): `createEntry.ts` publishes the `siteConfig` singleton entry through `GetLatestSingletonEntryUseCase` and `PublishEntryUseCase`.
+- RF4: Review Focus 4 points at Tasks 2, 6, 7, 8, 9.
