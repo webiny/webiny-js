@@ -140,7 +140,7 @@ export const Extensions = () => {
                 replyTo={"No-reply <no-reply@webiny.com>"}
             />
 
-            {/* Hosting-specific 👇 (AWS: Pulumi + Cognito; Server: Admin.ApiUrl + SelfHostedAuth) */}
+            {/* Hosting-specific 👇 (AWS: Pulumi + Cognito; Server: SelfHostedAuth) */}
             {isStandalone ? <StandaloneExtensions /> : <AwsExtensions />}
         </>
     );

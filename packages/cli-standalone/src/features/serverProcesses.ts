@@ -6,15 +6,23 @@ const WATCH_NOISE =
     /^(Restarting|Completed running|Failed running)\b|Waiting for file changes before restarting/;
 const LISTENING = /listening on (\S+)/i;
 
+/*
+ * The api runner (`apiServerRunner.mjs` in @webiny/project-standalone) prints this on stderr, right
+ * after the error, when the server can't start. Under Node's `--watch` the process keeps running
+ * after a failed start, so this line is the only sign the server is down.
+ */
+const SERVER_FAILED = /^server failed to start$/;
+
 /**
  * Line-oriented Transform for a watch-mode server stream: drop Node `--watch` control chatter, turn
- * the runner's "listening on <url>" into a clean first-time/reload line, and prefix everything else
- * with `<prefix>: `. Real logs + error stacks pass through, just prefixed. Applied per stream — the
+ * the runner's "listening on <url>" into a clean first-time/reload line, turn the runner's "server
+ * failed to start" into a line saying the server stopped, and prefix everything else with
+ * `<prefix>: `. Real logs + error stacks pass through, just prefixed. Applied per stream — the
  * `started` flag lives on the stdout instance (which carries the "listening" line); the stderr
- * instance just drops noise + prefixes.
+ * instance carries the failure line.
  */
 export function createWatchServerPrefixer(prefix: string, options: ICreatePrefixerOptions = {}) {
-    const { onUrl, onReady } = options;
+    const { onUrl, onReady, onFailed } = options;
     let started = false;
     let buffer = "";
 
@@ -30,6 +38,14 @@ export function createWatchServerPrefixer(prefix: string, options: ICreatePrefix
             }
 
             for (const line of lines) {
+                if (SERVER_FAILED.test(line)) {
+                    onFailed?.();
+                    this.push(
+                        `${prefix}: ✖ stopped. Fix the error above and save a file to restart it.\n`
+                    );
+                    continue;
+                }
+
                 if (!line.trim() || WATCH_NOISE.test(line)) {
                     continue;
                 }

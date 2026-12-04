@@ -1,5 +1,4 @@
 import React from "react";
-import { Admin } from "webiny/extensions";
 import { Infra } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
 import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
@@ -72,22 +71,11 @@ export const StandaloneExtensions = () => {
                 path={process.env.WEBINY_LOCAL_STORAGE_PATH || "./.webiny/storage"}
             />
 
-            {/* The API's public origin. AWS derives this from stack output; the server has none, so it
-                is configured here (build-time env is fine — this is config, not api runtime code) and
-                consumed via BuildParams. Admin.ApiUrl points the admin bundle at it; Infra.ApiUrl tells
-                the API its own origin (used for the file-upload URL + file srcPrefix).
-                `Infra.AdminUrl` tells it where the admin app is served from (handed to websites, e.g.
-                the Next.js starter kit). */}
-            <Admin.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.AdminUrl url={process.env.WEBINY_ADMIN_URL || "http://localhost:3001"} />
-
-            {/* NOT required — shown here for visibility/demo only. By default the admin derives the
-                WebSocket URL from the API URL (same origin, http -> ws), which is what the server
-                flavour needs. Set this only when WebSockets are served from a different origin. */}
-            <Admin.WebsocketsUrl
-                url={process.env.WEBINY_ADMIN_WS_API_URL || "ws://localhost:3002"}
-            />
+            {/* No URL components here. The API reads its public URLs from WEBINY_API_URL and
+                WEBINY_ADMIN_URL at startup: `webiny watch` and `webiny serve` set both when they
+                spawn it, and a deployed API gets them from its environment. The admin bundle calls
+                `/api` on its own origin unless WEBINY_ADMIN_API_URL is set when it is built. The
+                WebSocket URL follows the API URL unless WEBINY_ADMIN_WS_API_URL is set. */}
 
             {/* Auth: built-in self-hosted IdP (login screen + JWT), with its logins stored in the
                 SQL database. Its JWT signing secret is WEBINY_SELF_HOSTED_AUTH_SECRET, read from the

@@ -13,12 +13,18 @@ import { PageEditorAssistantFeature } from "~/admin/presentation/WbAssistant/fea
 import { BUILD_QUESTION } from "~/admin/presentation/WbAssistant/PageEditorAssistantConnector.js";
 import type { PageEditor } from "~/admin/presentation/WbAssistant/types.js";
 
-/** An editor with an empty page, whose read-only flag the test flips. */
+/**
+ * An editor with an empty page and a loaded preview (one component registered), whose read-only
+ * flag the test flips.
+ */
 const fakeEditor = () => {
     const state = { isReadOnly: false };
+    const components = {
+        "Webiny/Lexical": { name: "Webiny/Lexical", label: "Text", inputs: [], tags: [] }
+    };
     const editor = {
         getEditorState: () => ({
-            read: () => ({ isReadOnly: state.isReadOnly, components: {}, selectedElement: null })
+            read: () => ({ isReadOnly: state.isReadOnly, components, selectedElement: null })
         }),
         getDocumentState: () => ({
             read: () => ({
