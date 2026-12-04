@@ -9,6 +9,7 @@
     { "path": "../languages" },
     { "path": "../project" },
     { "path": "../project-extensions" },
+    { "path": "../utils" },
     { "path": "../api-headless-cms-testing" },
     { "path": "../navigation-menus" }
   ],
@@ -33,6 +34,8 @@
       "@webiny/project": ["../project/src"],
       "@webiny/project-extensions/*": ["../project-extensions/src/*"],
       "@webiny/project-extensions": ["../project-extensions/src"],
+      "@webiny/utils/*": ["../utils/src/*"],
+      "@webiny/utils": ["../utils/src"],
       "@webiny/api-headless-cms-testing/*": ["../api-headless-cms-testing/src/*"],
       "@webiny/api-headless-cms-testing": ["../api-headless-cms-testing/src"],
       "@webiny/navigation-menus/*": ["../navigation-menus/src/*"],
