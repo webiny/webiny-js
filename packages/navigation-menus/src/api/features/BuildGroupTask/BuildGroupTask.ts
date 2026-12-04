@@ -3,7 +3,8 @@ import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
-import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
+import { SyncGroupCopies } from "~/api/features/SyncGroupCopies/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
@@ -59,7 +60,7 @@ interface IPassParams {
     ownerToken: string;
     request: NavigationMenuGroupRequest | null;
     owner: NavigationMenuGroupOwner;
-    /** Mutated: menus built in this pass are added. */
+    /** Mutated: menus built in this pass are added, menus the sync step published are removed. */
     doneMenuIds: string[];
     controller: IController;
 }
@@ -114,7 +115,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         private readonly owners: GroupOwnerRepository.Interface,
         private readonly requests: GroupRequestRepository.Interface,
         private readonly groups: MenuGroupRepository.Interface,
-        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly groupMembers: GroupMembersRepository.Interface,
         private readonly publishedMenus: ListPublishedMenusRepository.Interface,
         private readonly latestMenus: ListLatestMenusRepository.Interface,
         private readonly builds: MenuBuildRepository.Interface,
@@ -123,7 +124,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         private readonly menuBuilder: MenuBuilder.Interface,
         private readonly fingerprint: BuildFingerprint.Interface,
         private readonly nodeTypes: NodeTypeRegistry.Interface,
-        private readonly triggerGroupBuild: TriggerGroupBuild.Interface
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
+        private readonly syncGroupCopies: SyncGroupCopies.Interface
     ) {}
 
     public async run(params: IRunParams) {
@@ -319,45 +321,32 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "failed", error: settingsResult.error };
         }
 
-        const recordsResult = await this.settingsRecords.listByGroup(groupKey);
-        if (recordsResult.isFail()) {
-            return { status: "failed", error: recordsResult.error };
-        }
-
-        const touchedResult = await this.settingsRecords.getMany(
-            Object.keys(request?.touchedMenuIds ?? {})
-        );
-        if (touchedResult.isFail()) {
-            return { status: "failed", error: touchedResult.error };
+        // The members are read by id, so a menu the group list still shows after it left the
+        // group is not built, and one the list has not caught up with is.
+        const membersResult = await this.groupMembers.execute(groupKey);
+        if (membersResult.isFail()) {
+            return { status: "failed", error: membersResult.error };
         }
 
         const deleted = request?.deletedMenuIds ?? {};
-        const menuIds = unique(
-            [
-                ...recordsResult.value,
-                ...touchedResult.value.filter(record => record.groupId === groupKey)
-            ].map(record => record.menuId)
-        ).filter(menuId => !Object.hasOwn(deleted, menuId));
+        const records = membersResult.value.filter(
+            record => !Object.hasOwn(deleted, record.menuId)
+        );
+        const menuIds = unique(records.map(record => record.menuId));
 
         const publishedResult = await this.publishedMenus.execute(menuIds);
         if (publishedResult.isFail()) {
             return { status: "failed", error: publishedResult.error };
         }
-        const published = [...publishedResult.value].sort((a, b) =>
-            a.menuId.localeCompare(b.menuId)
-        );
-
-        // 4. A build is never saved over a build of another group.
-        const keysById = new Map<string, NavigationMenuBuildKey>();
-        for (const menu of published) {
-            const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
-            keysById.set(buildKeyRecordId(key), key);
-        }
-        const keys = Array.from(keysById.values());
 
         // The build list can lag (OpenSearch): the keys of the group's menus that are not
         // published are read directly, so a stale build is found without the list.
-        const publishedIds = new Set(published.map(menu => menu.menuId));
+        const publishedIds = new Set(publishedResult.value.map(menu => menu.menuId));
+        const publishedKeyIds = new Set(
+            publishedResult.value.map(menu =>
+                buildKeyRecordId({ slug: group.slug, language: menu.language })
+            )
+        );
         const latestResult = await this.latestMenus.execute(
             menuIds.filter(menuId => !publishedIds.has(menuId))
         );
@@ -368,7 +357,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         for (const menu of latestResult.value) {
             const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
             const id = buildKeyRecordId(key);
-            if (!keysById.has(id)) {
+            if (!publishedKeyIds.has(id)) {
                 candidateKeysById.set(id, key);
             }
         }
@@ -390,10 +379,51 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         if (statesResult.isFail()) {
             return { status: "failed", error: statesResult.error };
         }
+
+        // Language copies follow their sources before the group is built.
+        const syncResult = await this.syncGroupCopies.execute({
+            groupKey,
+            ownerToken: params.ownerToken,
+            records,
+            published: publishedResult.value,
+            states: statesResult.value,
+            builds: groupBuilds,
+            request,
+            owner: params.owner,
+            isCloseToTimeout: () => params.controller.runtime.isCloseToTimeout()
+        });
+        if (syncResult.isFail()) {
+            return { status: "failed", error: syncResult.error };
+        }
+        const sync = syncResult.value;
+
+        // A menu the step published is built again, even when this request built it already.
+        for (const menuId of sync.publishedMenuIds) {
+            const index = params.doneMenuIds.indexOf(menuId);
+            if (index !== -1) {
+                params.doneMenuIds.splice(index, 1);
+            }
+        }
+        if (sync.status === "released") {
+            return { status: "released" };
+        }
+        if (sync.status === "continue") {
+            return { status: "continue" };
+        }
+
+        const published = [...sync.published].sort((a, b) => a.menuId.localeCompare(b.menuId));
         const statesById = new Map<string, NavigationMenuSyncState>();
-        for (const state of statesResult.value) {
+        for (const state of sync.states) {
             statesById.set(state.menuId, state);
         }
+
+        // 4. A build is never saved over a build of another group.
+        const keysById = new Map<string, NavigationMenuBuildKey>();
+        for (const menu of published) {
+            const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
+            keysById.set(buildKeyRecordId(key), key);
+        }
+        const keys = Array.from(keysById.values());
 
         const heldResult = await this.builds.getMany(keys);
         if (heldResult.isFail()) {
@@ -656,7 +686,7 @@ const BuildGroupTaskHandler = TaskHandler.createImplementation({
         GroupOwnerRepository,
         GroupRequestRepository,
         MenuGroupRepository,
-        MenuSettingsRecordRepository,
+        GroupMembersRepository,
         ListPublishedMenusRepository,
         ListLatestMenusRepository,
         MenuBuildRepository,
@@ -665,7 +695,8 @@ const BuildGroupTaskHandler = TaskHandler.createImplementation({
         MenuBuilder,
         BuildFingerprint,
         NodeTypeRegistry,
-        TriggerGroupBuild
+        TriggerGroupBuild,
+        SyncGroupCopies
     ]
 });
 

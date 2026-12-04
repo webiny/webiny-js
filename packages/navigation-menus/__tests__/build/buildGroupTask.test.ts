@@ -23,6 +23,7 @@ import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
@@ -35,6 +36,10 @@ import type {
 } from "~/api/domain/NavigationMenuBuild.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type {
+    NavigationMenuSettingsRecord,
+    NavigationMenuSettingsStorageInput
+} from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface TestHooks {
     onResolve: (() => Promise<void>) | null;
@@ -172,6 +177,60 @@ const HookedGroupOwnerRepository = GroupOwnerRepository.createDecorator({
     dependencies: []
 });
 
+interface ListLag {
+    /** Records `MenuSettingsRecordRepository.listByGroup` still lists, with their old group id. */
+    stale: NavigationMenuSettingsRecord[];
+}
+
+const listLag: ListLag = { stale: [] };
+
+class LaggingMenuSettingsRecordRepositoryImpl implements MenuSettingsRecordRepository.Interface {
+    constructor(private readonly decoratee: MenuSettingsRecordRepository.Interface) {}
+
+    get(menuId: string) {
+        return this.decoratee.get(menuId);
+    }
+
+    getMany(menuIds: string[]) {
+        return this.decoratee.getMany(menuIds);
+    }
+
+    async listByGroup(groupId: string) {
+        const result = await this.decoratee.listByGroup(groupId);
+        if (result.isFail()) {
+            return result;
+        }
+        const stale = listLag.stale.filter(item => item.groupId === groupId);
+        const staleIds = new Set(stale.map(item => item.menuId));
+        return Result.ok([...result.value.filter(item => !staleIds.has(item.menuId)), ...stale]);
+    }
+
+    listByMenuIds(menuIds: string[]) {
+        return this.decoratee.listByMenuIds(menuIds);
+    }
+
+    listByWatchIds(watchIds: string[]) {
+        return this.decoratee.listByWatchIds(watchIds);
+    }
+
+    create(record: NavigationMenuSettingsRecord) {
+        return this.decoratee.create(record);
+    }
+
+    update(menuId: string, patch: NavigationMenuSettingsStorageInput) {
+        return this.decoratee.update(menuId, patch);
+    }
+
+    delete(menuId: string) {
+        return this.decoratee.delete(menuId);
+    }
+}
+
+const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createDecorator({
+    decorator: LaggingMenuSettingsRecordRepositoryImpl,
+    dependencies: []
+});
+
 const link = (id: string): NavigationMenuNode => ({
     id,
     type: "testLink",
@@ -198,6 +257,7 @@ const setup = async () => {
             c.register(TestHookNodeType);
             c.registerDecorator(FailingMenuBuildRepository);
             c.registerDecorator(HookedGroupOwnerRepository);
+            c.registerDecorator(LaggingMenuSettingsRecordRepository);
         }
     }).handle();
     return {
@@ -208,6 +268,7 @@ const setup = async () => {
         builds: container.resolve(MenuBuildRepository),
         syncStates: container.resolve(SyncStateRepository),
         groups: container.resolve(MenuGroupRepository),
+        settingsRecords: container.resolve(MenuSettingsRecordRepository),
         tasks: container.resolve(TaskService) as unknown as NoopTaskService,
         status: container.resolve(BuildTaskStatus) as unknown as FakeBuildTaskStatus
     };
@@ -275,6 +336,7 @@ describe("BuildGroupTask", () => {
         failures.listByGroup = false;
         failures.listByGroupLags = false;
         releaseHooks.afterRelease = null;
+        listLag.stale = [];
         resetBuildNodeTypeCalls();
     });
 
@@ -371,7 +433,10 @@ describe("BuildGroupTask", () => {
         await build(ctx, { groupKeys: [root.menuId] });
 
         const states = (await ctx.syncStates.getMany([root.menuId])).value!;
-        expect(states[0].systemWatchIds.sort()).toEqual(["testLink:link-aaaa", "testLink:link-bbbb"]);
+        expect(states[0].systemWatchIds.sort()).toEqual([
+            "testLink:link-aaaa",
+            "testLink:link-bbbb"
+        ]);
     });
 
     it("keeps the previous build of a menu whose node type throws and records the error", async () => {
@@ -402,9 +467,7 @@ describe("BuildGroupTask", () => {
         hooks.onResolve = null;
         await build(ctx, { groupKeys: [groupId] });
         expect((await ownerOf(ctx, groupId)).buildErrors).toEqual({});
-        expect((await ctx.builds.get({ slug: "main" })).value!.builtAt).not.toBe(
-            previous.builtAt
-        );
+        expect((await ctx.builds.get({ slug: "main" })).value!.builtAt).not.toBe(previous.builtAt);
     });
 
     it("removes the sync state and build of a deleted menu and records the deletion", async () => {
@@ -536,9 +599,7 @@ describe("BuildGroupTask", () => {
                 isCloseToTimeout: closeOnFirstCheck(),
                 beforeIteration: async () => {
                     resetBuildNodeTypeCalls();
-                    expect((await ctx.trigger.execute({ groupKeys: [groupId] })).isOk()).toBe(
-                        true
-                    );
+                    expect((await ctx.trigger.execute({ groupKeys: [groupId] })).isOk()).toBe(true);
                 }
             }
         );
@@ -596,9 +657,7 @@ describe("BuildGroupTask", () => {
                 beforeIteration: async () => {
                     expect((await ctx.builds.listByGroup(groupId)).value).toHaveLength(1);
                     expect((await ctx.groups.updateSlug(groupId, "other")).isOk()).toBe(true);
-                    expect((await ctx.trigger.execute({ groupKeys: [groupId] })).isOk()).toBe(
-                        true
-                    );
+                    expect((await ctx.trigger.execute({ groupKeys: [groupId] })).isOk()).toBe(true);
                 }
             }
         );
@@ -626,6 +685,24 @@ describe("BuildGroupTask", () => {
         const builds = (await ctx.builds.listByGroup(root.menuId)).value!;
         expect(builds.map(b => b.menuId)).toEqual([root.menuId]);
         expect((await ctx.builds.get({ slug: "other" })).value).toBeNull();
+        expect(resolvedTestLinks()).toEqual(["link-root"]);
+    });
+
+    it("does not build a detached copy its old group's list still shows", async () => {
+        const ctx = await setup();
+        const { root, copy, groupId } = await createGroup(ctx);
+        const detached = await ctx.settingsRecords.update(copy.menuId, {
+            groupId: copy.menuId,
+            source: null
+        });
+        expect(detached.isOk()).toBe(true);
+        listLag.stale = [{ ...detached.value!, groupId }];
+
+        await build(ctx, { groupKeys: [groupId] });
+
+        const builds = (await ctx.builds.listByGroup(groupId)).value!;
+        expect(builds.map(b => b.menuId)).toEqual([root.menuId]);
+        expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
         expect(resolvedTestLinks()).toEqual(["link-root"]);
     });
 
