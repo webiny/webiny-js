@@ -64,6 +64,24 @@ export const CREATE_MENU = /* GraphQL */ `
     }
 `;
 
+export const CREATE_MENU_COPY = /* GraphQL */ `
+    mutation CreateMenuCopy($input: NavigationMenuCopyInput!) {
+        navigationMenus {
+            createMenuCopy(input: $input) {
+                data {
+                    menu {
+                        ${MENU_FIELDS}
+                    }
+                    token {
+                        ${TOKEN_FIELDS}
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
 export const GET_MENU = /* GraphQL */ `
     query GetMenu($menuId: ID!, $revision: String) {
         navigationMenus {
