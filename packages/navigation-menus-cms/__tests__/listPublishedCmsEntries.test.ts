@@ -1,7 +1,14 @@
+import { createDecorator, Result } from "@webiny/feature/api";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
+import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import { EntryPersistenceError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { MoveEntryToBinUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
+import { PRIVATE_TEST_MODEL_ID } from "./helpers/PrivateTestModel.js";
 import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
 import type { ListPublishedCmsEntriesInput } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
 import { createModels } from "./helpers/createModels.js";
@@ -10,6 +17,34 @@ import { createEntry } from "./helpers/createEntry.js";
 import { useHandler } from "./helpers/useHandler.js";
 
 type ListParams = Partial<Omit<ListPublishedCmsEntriesInput, "model">>;
+
+let listCalls = 0;
+let failList = false;
+let throwList = false;
+
+class CountingListPublishedEntries implements ListPublishedEntriesUseCase.Interface {
+    constructor(private readonly decoratee: ListPublishedEntriesUseCase.Interface) {}
+
+    async execute<T extends CmsEntryValues>(
+        model: CmsModel,
+        params?: ListPublishedEntriesUseCase.Params
+    ) {
+        listCalls++;
+        if (throwList) {
+            throw new Error("Storage threw");
+        }
+        if (failList) {
+            return Result.fail(new EntryPersistenceError(new Error("Storage down")));
+        }
+        return this.decoratee.execute<T>(model, params);
+    }
+}
+
+const CountingDecorator = createDecorator({
+    abstraction: ListPublishedEntriesUseCase,
+    decorator: CountingListPublishedEntries,
+    dependencies: []
+});
 
 const wait = () => new Promise(resolve => setTimeout(resolve, 5));
 
@@ -37,7 +72,12 @@ describe("ListPublishedCmsEntriesUseCase", () => {
     };
 
     beforeEach(async () => {
-        const handler = useHandler();
+        listCalls = 0;
+        failList = false;
+        throwList = false;
+        const handler = useHandler({
+            legacyPlugins: [container => container.registerDecorator(CountingDecorator)]
+        });
         context = await handler.handler();
         models = await createModels(context.container);
         article = models.article;
@@ -140,9 +180,7 @@ describe("ListPublishedCmsEntriesUseCase", () => {
             where: { title_not_contains: "Alpha" },
             sort: ["slug_ASC"]
         });
-        expect(result).not.toContain("Alpha guide");
-        expect(result).toContain("Beta news");
-        expect(result).toContain("Gamma");
+        expect(result).toEqual(["Beta news", null, "Gamma"]);
     });
 
     it("should filter by category_not_in", async () => {
@@ -236,5 +274,50 @@ describe("ListPublishedCmsEntriesUseCase", () => {
             "delta",
             "gamma"
         ]);
+    });
+
+    it("should read nothing for a private model", async () => {
+        const result = await context.container
+            .resolve(GetModelUseCase)
+            .execute(PRIVATE_TEST_MODEL_ID);
+        if (result.isFail()) {
+            throw result.error;
+        }
+        await createEntry(context.container, {
+            model: result.value,
+            values: { title: "Secret" },
+            publish: true
+        });
+        listCalls = 0;
+
+        expect(await list({ model: result.value })).toEqual([]);
+        expect(listCalls).toBe(0);
+    });
+
+    it("should read nothing for a model without publishing", async () => {
+        expect(await list({ model: models.draftOnly })).toEqual([]);
+        expect(listCalls).toBe(0);
+    });
+
+    it("should return an error when the read fails", async () => {
+        failList = true;
+        const result = await context.container.resolve(ListPublishedCmsEntriesUseCase).execute({
+            model: article,
+            sort: ["firstPublishedOn_DESC"],
+            limit: 10
+        });
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(CmsNavigationEntriesError);
+    });
+
+    it("should return an error when the read throws", async () => {
+        throwList = true;
+        const result = await context.container.resolve(ListPublishedCmsEntriesUseCase).execute({
+            model: article,
+            sort: ["firstPublishedOn_DESC"],
+            limit: 10
+        });
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(CmsNavigationEntriesError);
     });
 });
