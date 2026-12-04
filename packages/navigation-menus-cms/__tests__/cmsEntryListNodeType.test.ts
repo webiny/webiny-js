@@ -12,7 +12,10 @@ import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels
 import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
-import { createEntry } from "./helpers/createEntry.js";
+import { forEachWithConcurrency } from "@webiny/utils";
+import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import { cmsListFields } from "~/api/domain/cmsListFields.js";
+import { createEntry, publishSingletonEntry } from "./helpers/createEntry.js";
 import { createModels } from "./helpers/createModels.js";
 import type { TestModels } from "./helpers/createModels.js";
 import { PRIVATE_TEST_MODEL_ID } from "./helpers/PrivateTestModel.js";
@@ -191,10 +194,7 @@ describe("cmsEntryList node type", () => {
             const result = await getNodeType().describe!({ modelId: "article" });
 
             expect(result.maxLimit).toBe(100);
-            const fields = result.fields as { id: string }[];
-            expect(fields.map(field => field.id)).toEqual(
-                expect.arrayContaining(["title", "price", "folderId", "firstPublishedOn"])
-            );
+            expect(result.fields).toEqual(cmsListFields(models.article));
         });
 
         it.each([
@@ -262,13 +262,14 @@ describe("cmsEntryList node type", () => {
         });
 
         it("should default the limit to 10", async () => {
-            for (let i = 0; i < 12; i++) {
-                await createEntry(context.container, {
+            const indexes = Array.from({ length: 12 }, (_, index) => index);
+            await forEachWithConcurrency(indexes, 3, index => {
+                return createEntry(context.container, {
                     model: models.article,
-                    values: { title: `A${i}`, slug: `a-${i}` },
+                    values: { title: `A${index}`, slug: `a-${index}` },
                     publish: true
                 });
-            }
+            });
 
             const result = await expand([createNode("n", { modelId: "article" })]);
 
@@ -310,16 +311,32 @@ describe("cmsEntryList node type", () => {
         });
 
         it("should expand non-eligible models to nothing without a list read", async () => {
+            const privateModel = await context.container
+                .resolve(GetModelUseCase)
+                .execute(PRIVATE_TEST_MODEL_ID);
+            if (privateModel.isFail()) {
+                throw privateModel.error;
+            }
+            await createEntry(context.container, {
+                model: privateModel.value,
+                values: { title: "Secret" },
+                publish: true
+            });
+            await publishSingletonEntry(context.container, models.siteConfig);
+            systemListReads = 0;
+
             for (const modelId of [PRIVATE_TEST_MODEL_ID, "siteConfig", "draftOnly", "missing"]) {
-                const result = await expand([createNode("n", { modelId })]);
+                const node = createNode("n", { modelId });
+                const resolved = await getNodeType().resolve([node], {
+                    settings: () => createSettings()
+                });
+                const result = await expand([node]);
+
+                expect(resolved).toEqual([{ nodeId: "n", live: false }]);
                 expect(result).toEqual([{ nodeId: "n", nodes: [] }]);
             }
             expect(systemListReads).toBe(0);
-            const resolved = await getNodeType().resolve(
-                [createNode("n", { modelId: PRIVATE_TEST_MODEL_ID })],
-                { settings: () => createSettings() }
-            );
-            expect(resolved).toEqual([{ nodeId: "n", live: false }]);
+            expect(cmsListReads).toBe(0);
         });
 
         it("should report a stored system key without reading", async () => {
