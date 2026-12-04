@@ -3,7 +3,7 @@ export const WB_PAGE_LIST_MAX_LIMIT = 100;
 
 export type PageListSort = "publishedOn_ASC" | "publishedOn_DESC";
 
-export interface PageListWhere {
+export type PageListWhere = {
     path?: string;
     path_startsWith?: string;
     title?: string;
@@ -11,10 +11,10 @@ export interface PageListWhere {
     folderId?: string;
     AND?: PageListWhere[];
     OR?: PageListWhere[];
-}
+};
 
-export interface PageListQuery {
+export type PageListQuery = {
     where?: PageListWhere;
     sort: PageListSort[];
     limit: number;
-}
+};
