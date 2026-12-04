@@ -3,6 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewGateway } from "~/review/gateway/abstractions.js";
 import { ReviewRepository } from "~/review/repository/ReviewRepository.js";
 import { createFakeReviewGateway } from "~/review/testing/fakeReviewGateway.js";
@@ -38,12 +39,36 @@ describe("GetStepRunUseCase", () => {
         const result = await useCase.execute(params);
 
         expect(gateway.getStepRun).toHaveBeenCalledWith(params);
-        expect(result).toMatchObject({ taskId: "task-1", status: "done", iterations: 2 });
+        expect(result.value).toMatchObject({ taskId: "task-1", status: "done", iterations: 2 });
     });
 
-    it("returns null when the task is gone (R257)", async () => {
+    it("fails with StepRunGone when the task is gone (R257)", async () => {
         gateway.getStepRun.mockResolvedValue(null);
 
-        await expect(useCase.execute(params)).resolves.toBeNull();
+        const result = await useCase.execute(params);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.is("Workflows/Review/StepRunGone")).toBe(true);
+        expect(result.error.data).toEqual({
+            reviewId: params.reviewId,
+            stepId: params.stepId,
+            taskId: params.taskId
+        });
+    });
+
+    it("returns the gateway's error as the failed Result, with the API's code and data", async () => {
+        const error = new GatewayError({
+            code: "Workflows/Review/NotFound",
+            message: "Refused.",
+            data: { id: "review-1" }
+        });
+        gateway.getStepRun.mockRejectedValue(error);
+
+        const result = await useCase.execute(params);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBe(error);
+        expect(result.error.is("Workflows/Review/NotFound")).toBe(true);
+        expect(result.error.data).toEqual({ id: "review-1" });
     });
 });

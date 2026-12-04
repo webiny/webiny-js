@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import React from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
@@ -135,7 +136,7 @@ const renderItem = () => {
     );
     const listReviews = { execute: vi.fn<ListReviewsUseCase.Interface["execute"]>() };
     listReviews.execute.mockResolvedValue(
-        page([createReviewListItem({ id: "r1", title: "Article review" })])
+        Result.ok(page([createReviewListItem({ id: "r1", title: "Article review" })]))
     );
     container.registerInstance(ListReviewsUseCase, listReviews);
     registerReviewUseCaseFakes(container, createReviewUseCaseFakes());

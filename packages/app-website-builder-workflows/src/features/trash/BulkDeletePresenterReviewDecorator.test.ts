@@ -10,7 +10,6 @@ import { Notifications } from "@webiny/app-admin/features/notifications/abstract
 import { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
 import { DeletePageUseCase } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-website-builder/presentation/pages/bulkActions/abstractions.js";
-import { ReviewErrorCode } from "@webiny/app-workflows/review/domain/ReviewErrorCode.js";
 import { REVIEW_TOAST_DURATION } from "@webiny/app-workflows/review/toasts/constants.js";
 import { REVIEW_TOAST_POSITION } from "@webiny/app-workflows/review/toasts/constants.js";
 import { ActiveReviewGuard as GuardAbstraction } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
@@ -37,7 +36,7 @@ function page(entryId: string): Page {
 function createRefusal(entryId: string) {
     return new GatewayError({
         message: "This content has a review in progress.",
-        code: ReviewErrorCode.ActiveReviewOnTrash,
+        code: "Workflows/Review/ActiveReviewOnTrash",
         data: {
             model: "wb.page",
             action: "trash",
@@ -126,18 +125,13 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-pa
         const gate = new Promise<void>(resolve => {
             release = resolve;
         });
-        const confirm = vi.fn(
-            async (
-                _name: string,
-                _params: unknown,
-                execute?: (data: unknown) => Promise<unknown>
-            ) => {
-                if (decision === "deferred") {
-                    await gate;
-                }
-                return execute ? execute(undefined) : undefined;
+        const confirm = vi.fn(async (_name: string, params: GuardAbstraction.DialogParams) => {
+            if (decision === "deferred") {
+                await gate;
             }
-        );
+            const result = await params.run();
+            return result.isOk() ? undefined : false;
+        });
         const blocked = new Set(["p1", "p3"]);
         const deleted: string[] = [];
         const failed: string[] = [];
@@ -154,7 +148,7 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-pa
         const useCases = createTrashUseCaseFakes();
         useCases.cancelReviewsForDelete.execute.mockImplementation(async params => {
             blocked.delete(params.targetId);
-            return [];
+            return Result.ok([]);
         });
 
         const container = new Container();

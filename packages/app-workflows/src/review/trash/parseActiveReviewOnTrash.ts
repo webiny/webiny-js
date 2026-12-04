@@ -1,5 +1,4 @@
 import type { BaseError } from "@webiny/feature/admin";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import type { ActiveReviewOnTrashData } from "~/review/domain/types.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -46,7 +45,7 @@ function isActiveReviewOnTrashData(value: unknown): value is ActiveReviewOnTrash
  * other code and malformed data (R205: those are passed on unchanged). Pure.
  */
 export const parseActiveReviewOnTrash = (error: BaseError<any>): ActiveReviewOnTrashData | null => {
-    if (!error.is(ReviewErrorCode.ActiveReviewOnTrash)) {
+    if (!error.is("Workflows/Review/ActiveReviewOnTrash")) {
         return null;
     }
     if (!isActiveReviewOnTrashData(error.data)) {

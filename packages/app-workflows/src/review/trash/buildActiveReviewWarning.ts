@@ -19,7 +19,7 @@ function formatReview(review: BlockingReview): string {
  * and one line per blocking review. Pure.
  */
 export const buildActiveReviewWarning = (
-    input: ActiveReviewWarningDialogParams
+    input: Pick<ActiveReviewWarningDialogParams, "reviews" | "action">
 ): ActiveReviewWarningInitParams => {
     const body = input.action === "trash" ? TRASH_BODY : DELETE_BODY;
     const reviews = input.reviews.map(formatReview);

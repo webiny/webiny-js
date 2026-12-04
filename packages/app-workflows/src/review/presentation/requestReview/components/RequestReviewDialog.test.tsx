@@ -7,6 +7,8 @@ import { within } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { ReviewerPickerPresenterFeature } from "../../reviewerPicker/feature.js";
 import { RequestReviewPresenterFeature } from "../feature.js";
@@ -53,21 +55,25 @@ const createUseCaseFakes = () => {
         getBoundWorkflow: {
             execute: vi
                 .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
-                .mockResolvedValue(workflow)
+                .mockResolvedValue(Result.ok(workflow))
         },
         listStepCandidates: {
-            execute: vi.fn<ListStepCandidatesUseCase.Interface["execute"]>().mockResolvedValue([
-                {
-                    id: "u1",
-                    displayName: "Ivan Horvat",
-                    teamNames: [],
-                    excluded: false,
-                    excludedReason: null
-                }
-            ])
+            execute: vi.fn<ListStepCandidatesUseCase.Interface["execute"]>().mockResolvedValue(
+                Result.ok([
+                    {
+                        id: "u1",
+                        displayName: "Ivan Horvat",
+                        teamNames: [],
+                        excluded: false,
+                        excludedReason: null
+                    }
+                ])
+            )
         },
         requestReview: {
-            execute: vi.fn<RequestReviewUseCase.Interface["execute"]>().mockResolvedValue(review)
+            execute: vi
+                .fn<RequestReviewUseCase.Interface["execute"]>()
+                .mockResolvedValue(Result.ok(review))
         }
     };
 };
@@ -239,15 +245,17 @@ describe("RequestReviewDialog", () => {
 
     it("shows the QBZ-4 note and no picker when nobody else can be picked", async () => {
         const fakes = createUseCaseFakes();
-        fakes.listStepCandidates.execute.mockResolvedValue([
-            {
-                id: "u1",
-                displayName: "Ivan Horvat",
-                teamNames: [],
-                excluded: true,
-                excludedReason: null
-            }
-        ]);
+        fakes.listStepCandidates.execute.mockResolvedValue(
+            Result.ok([
+                {
+                    id: "u1",
+                    displayName: "Ivan Horvat",
+                    teamNames: [],
+                    excluded: true,
+                    excludedReason: null
+                }
+            ])
+        );
         renderDialog(fakes);
 
         expect(
@@ -263,7 +271,9 @@ describe("RequestReviewDialog", () => {
 
     it("shows the steps failure with Try again that reloads", async () => {
         const fakes = createUseCaseFakes();
-        fakes.getBoundWorkflow.execute.mockRejectedValueOnce(new Error("Network."));
+        fakes.getBoundWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
         renderDialog(fakes);
 
         expect(await screen.findByText("Could not load the steps for this review.")).toBeTruthy();

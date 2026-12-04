@@ -4,11 +4,11 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
+import type { ActiveReviewGuard as GuardAbstraction } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { DeletePageRevisionUseCase } from "@webiny/app-website-builder/features/pages/deletePageRevision/abstractions.js";
-import { ReviewErrorCode } from "@webiny/app-workflows/review/domain/ReviewErrorCode.js";
 import { ActiveReviewBlockCollector } from "@webiny/app-workflows/review/trash/ActiveReviewBlockCollector/ActiveReviewBlockCollector.js";
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/ActiveReviewGuard.js";
 import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
@@ -18,7 +18,7 @@ import { DeletePageRevisionUseCaseReviewDecorator } from "./DeletePageRevisionUs
 function createRefusal() {
     return new GatewayError({
         message: "This content has a review in progress.",
-        code: ReviewErrorCode.ActiveReviewOnTrash,
+        code: "Workflows/Review/ActiveReviewOnTrash",
         data: {
             model: "wb.page",
             action: "delete",
@@ -39,24 +39,22 @@ function createRefusal() {
 }
 
 /*
- * Like `ConfirmationImpl`, a failed `execute` keeps the warning open with its error; the warning
- * is then dismissed (`false`).
+ * Like the warning dialog, a failed `run` keeps the warning open with its error; the warning is
+ * then dismissed (`false`).
  */
 function setup(decision: "confirm" | "dismiss" = "confirm") {
     const dialogErrors: unknown[] = [];
-    const confirm = vi.fn(
-        async (_name: string, _params: unknown, execute?: (data: unknown) => Promise<unknown>) => {
-            if (decision === "dismiss") {
-                return false;
-            }
-            try {
-                return execute ? await execute(undefined) : undefined;
-            } catch (error) {
-                dialogErrors.push(error);
-                return false;
-            }
+    const confirm = vi.fn(async (_name: string, params: GuardAbstraction.DialogParams) => {
+        if (decision === "dismiss") {
+            return false;
         }
-    );
+        const result = await params.run();
+        if (result.isFail()) {
+            dialogErrors.push(result.error);
+            return false;
+        }
+        return undefined;
+    });
     const decoratee = { execute: vi.fn() };
     const useCases = createTrashUseCaseFakes();
 

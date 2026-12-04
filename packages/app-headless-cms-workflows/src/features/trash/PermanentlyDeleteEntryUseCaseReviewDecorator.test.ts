@@ -4,12 +4,12 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
+import type { ActiveReviewGuard as GuardAbstraction } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { PermanentlyDeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/permanentlyDeleteEntry/abstractions.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
-import { ReviewErrorCode } from "@webiny/app-workflows/review/domain/ReviewErrorCode.js";
 import { ActiveReviewBlockCollector } from "@webiny/app-workflows/review/trash/ActiveReviewBlockCollector/ActiveReviewBlockCollector.js";
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/ActiveReviewGuard.js";
 import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
@@ -21,7 +21,7 @@ const MODEL = { modelId: "article", singularApiName: "Article" } as CmsModel;
 function createRefusal() {
     return new GatewayError({
         message: "This content has a review in progress.",
-        code: ReviewErrorCode.ActiveReviewOnTrash,
+        code: "Workflows/Review/ActiveReviewOnTrash",
         data: {
             model: "cms.article",
             action: "delete",
@@ -42,14 +42,13 @@ function createRefusal() {
 }
 
 function setup(decision: "confirm" | "dismiss" = "confirm") {
-    const confirm = vi.fn(
-        async (_name: string, _params: unknown, execute?: (data: unknown) => Promise<unknown>) => {
-            if (decision === "dismiss") {
-                return false;
-            }
-            return execute ? execute(undefined) : undefined;
+    const confirm = vi.fn(async (_name: string, params: GuardAbstraction.DialogParams) => {
+        if (decision === "dismiss") {
+            return false;
         }
-    );
+        const result = await params.run();
+        return result.isOk() ? undefined : false;
+    });
     const decoratee = { execute: vi.fn() };
     const useCases = createTrashUseCaseFakes();
 

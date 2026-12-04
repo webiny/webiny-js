@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import type { ActiveReviewOnTrashData } from "~/review/domain/types.js";
 import { parseActiveReviewOnTrash } from "./parseActiveReviewOnTrash.js";
 import { createBlockingReview } from "~/review/testing/reviewFixtures.js";
@@ -13,7 +12,7 @@ const data: ActiveReviewOnTrashData = {
     reviews: [createBlockingReview()]
 };
 
-function refusal(payload: unknown, code: string = ReviewErrorCode.ActiveReviewOnTrash) {
+function refusal(payload: unknown, code: string = "Workflows/Review/ActiveReviewOnTrash") {
     return new GatewayError({ message: "Refused.", code, data: payload as Record<string, any> });
 }
 
@@ -32,8 +31,8 @@ describe("parseActiveReviewOnTrash", () => {
     });
 
     it("returns null for another code", () => {
-        expect(parseActiveReviewOnTrash(refusal(data, ReviewErrorCode.NotFound))).toBeNull();
-        expect(parseActiveReviewOnTrash(refusal(data, ReviewErrorCode.NotAuthorized))).toBeNull();
+        expect(parseActiveReviewOnTrash(refusal(data, "Workflows/Review/NotFound"))).toBeNull();
+        expect(parseActiveReviewOnTrash(refusal(data, "Workflows/NotAuthorized"))).toBeNull();
     });
 
     it("returns null for malformed data", () => {

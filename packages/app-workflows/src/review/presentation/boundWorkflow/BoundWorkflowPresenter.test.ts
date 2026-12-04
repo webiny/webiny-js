@@ -5,12 +5,22 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { ReviewWorkflowNotFoundError } from "~/domain/review/errors.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import type { ReviewWorkflow } from "~/review/domain/types.js";
 import { BoundWorkflowPresenter } from "./abstractions.js";
 import { BoundWorkflowFeature } from "./feature.js";
 
 const WORKFLOW = { id: "workflow-1", namespaces: ["cms.article"] } as unknown as ReviewWorkflow;
+
+type BoundWorkflowResult = Awaited<GetBoundWorkflowUseCase.Return>;
+
+// No workflow binds the namespace: the use case's NotFound failure, read as "unbound".
+const noWorkflow = (): BoundWorkflowResult => {
+    return Result.fail(new ReviewWorkflowNotFoundError({ model: "cms.article" }));
+};
 
 describe("BoundWorkflowPresenter", () => {
     let execute: Mock<GetBoundWorkflowUseCase.Interface["execute"]>;
@@ -30,7 +40,7 @@ describe("BoundWorkflowPresenter", () => {
     });
 
     it("reports a namespace a workflow binds as bound", async () => {
-        execute.mockResolvedValue(WORKFLOW);
+        execute.mockResolvedValue(Result.ok(WORKFLOW));
         const presenter = container.resolve(BoundWorkflowPresenter);
 
         await presenter.load("cms.article");
@@ -40,7 +50,7 @@ describe("BoundWorkflowPresenter", () => {
     });
 
     it("reports a namespace no workflow binds as unbound", async () => {
-        execute.mockResolvedValue(null);
+        execute.mockResolvedValue(noWorkflow());
         const presenter = container.resolve(BoundWorkflowPresenter);
 
         await presenter.load("cms.article");
@@ -49,7 +59,7 @@ describe("BoundWorkflowPresenter", () => {
     });
 
     it("reports a failed lookup as failed", async () => {
-        execute.mockRejectedValue(new Error("Network down"));
+        execute.mockResolvedValue(Result.fail(new GatewayError({ message: "Network down" })));
         vi.spyOn(console, "error").mockImplementation(() => undefined);
         const presenter = container.resolve(BoundWorkflowPresenter);
 
@@ -59,18 +69,18 @@ describe("BoundWorkflowPresenter", () => {
     });
 
     it("ignores the answer for a namespace it no longer shows", async () => {
-        let resolveFirst: (value: ReviewWorkflow | null) => void = () => undefined;
+        let resolveFirst: (value: BoundWorkflowResult) => void = () => undefined;
         execute.mockImplementationOnce(() => {
             return new Promise(resolve => {
                 resolveFirst = resolve;
             });
         });
-        execute.mockResolvedValueOnce(null);
+        execute.mockResolvedValueOnce(noWorkflow());
         const presenter = container.resolve(BoundWorkflowPresenter);
 
         const first = presenter.load("cms.article");
         await presenter.load("cms.author");
-        resolveFirst(WORKFLOW);
+        resolveFirst(Result.ok(WORKFLOW));
         await first;
 
         expect(presenter.vm.status).toBe("unbound");

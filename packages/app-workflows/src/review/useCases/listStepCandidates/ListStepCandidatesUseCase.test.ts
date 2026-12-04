@@ -3,6 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewGateway } from "~/review/gateway/abstractions.js";
 import { ReviewRepository } from "~/review/repository/ReviewRepository.js";
 import { createFakeReviewGateway } from "~/review/testing/fakeReviewGateway.js";
@@ -50,7 +51,7 @@ describe("ListStepCandidatesUseCase", () => {
         const result = await useCase.execute(params);
 
         expect(gateway.listStepCandidates).toHaveBeenCalledWith(params);
-        expect(result).toEqual([
+        expect(result.value).toEqual([
             {
                 id: "user-1",
                 displayName: "Ada",
@@ -66,5 +67,21 @@ describe("ListStepCandidatesUseCase", () => {
                 excludedReason: "On leave."
             }
         ]);
+    });
+
+    it("returns the gateway's error as the failed Result, with the API's code and data", async () => {
+        const error = new GatewayError({
+            code: "Workflows/NotAuthorized",
+            message: "Refused.",
+            data: { action: "read" }
+        });
+        gateway.listStepCandidates.mockRejectedValue(error);
+
+        const result = await useCase.execute(params);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBe(error);
+        expect(result.error.is("Workflows/NotAuthorized")).toBe(true);
+        expect(result.error.data).toEqual({ action: "read" });
     });
 });

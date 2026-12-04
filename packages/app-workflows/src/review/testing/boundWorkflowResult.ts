@@ -1,0 +1,20 @@
+import { Result } from "@webiny/feature/admin";
+import { ReviewWorkflowNotFoundError } from "~/domain/review/errors.js";
+import type { ReviewWorkflow } from "~/review/domain/types.js";
+import type { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
+
+type BoundWorkflowResult = Awaited<GetBoundWorkflowUseCase.Return>;
+
+/*
+ * What a `GetBoundWorkflowUseCase` fake answers: the workflow, or `Workflows/Review/WorkflowNotFound`
+ * for `null` (no workflow binds the namespace).
+ */
+export const boundWorkflowResult = (
+    workflow: ReviewWorkflow | null,
+    namespace = "cms.article"
+): BoundWorkflowResult => {
+    if (!workflow) {
+        return Result.fail(new ReviewWorkflowNotFoundError({ model: namespace }));
+    }
+    return Result.ok(workflow);
+};
