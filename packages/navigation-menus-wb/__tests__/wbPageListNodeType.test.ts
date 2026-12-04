@@ -15,6 +15,7 @@ import { createLanguage } from "./helpers/createLanguage.js";
 let storageCalls = 0;
 let failPageRead = false;
 let failLanguageRead = false;
+let languageReads = 0;
 
 class CountingListPublishedEntries implements ListPublishedEntriesUseCase.Interface {
     constructor(private readonly decoratee: ListPublishedEntriesUseCase.Interface) {}
@@ -34,6 +35,7 @@ class FailingListLanguages implements ListLanguagesUseCase.Interface {
     constructor(private readonly decoratee: ListLanguagesUseCase.Interface) {}
 
     execute: ListLanguagesUseCase.Interface["execute"] = () => {
+        languageReads++;
         if (failLanguageRead) {
             return Promise.resolve(
                 Result.fail(new LanguagePersistenceError(new Error("Languages down")))
@@ -58,7 +60,7 @@ const FailingLanguagesDecorator = createDecorator({
 const createNode = (
     id: string,
     data: Record<string, unknown>,
-    expandPlacement?: "children" | "inline"
+    expandPlacement?: NavigationNodeType.Node["expandPlacement"]
 ): NavigationNodeType.Node => ({
     id,
     type: "wbPageList",
@@ -68,7 +70,9 @@ const createNode = (
     children: []
 });
 
-const nodeContext: NavigationNodeType.Context = { settings: () => ({}) as never };
+const nodeContext: NavigationNodeType.Context = {
+    settings: () => ({ levels: [], value: () => undefined, source: () => undefined })
+};
 
 describe("wbPageList node type", () => {
     let context: ApiCoreContext;
@@ -112,6 +116,7 @@ describe("wbPageList node type", () => {
         storageCalls = 0;
         failPageRead = false;
         failLanguageRead = false;
+        languageReads = 0;
         context = await useHandler({
             legacyPlugins: [
                 (container: Container) => {
@@ -382,6 +387,30 @@ describe("wbPageList node type", () => {
             expect(await mapPath(long)).toEqual({ where: { path_startsWith: long }, limit: 5 });
         });
 
+        it("should not read languages when no node has a path to rewrite", async () => {
+            const result = await getNodeType().mapToLanguage!(
+                [createNode("n1", {}), createNode("n2", { where: { title: "About" } })],
+                "de"
+            );
+            const empty = await getNodeType().mapToLanguage!([], "de");
+
+            expect(result.map(item => item.data)).toEqual([{}, { where: { title: "About" } }]);
+            expect(empty).toEqual([]);
+            expect(languageReads).toBe(0);
+        });
+
+        it("should read languages once for several nodes with paths", async () => {
+            await getNodeType().mapToLanguage!(
+                [
+                    createNode("n1", { where: { path: "/a" } }),
+                    createNode("n2", { where: { OR: [{ path_startsWith: "/b/" }] } })
+                ],
+                "de"
+            );
+
+            expect(languageReads).toBe(1);
+        });
+
         it("should reject when the language read fails", async () => {
             failLanguageRead = true;
 
@@ -391,7 +420,13 @@ describe("wbPageList node type", () => {
 
     describe("without the languages feature", () => {
         it("should still build every node type and leave the data unchanged", async () => {
-            const ctx = await useHandler({ languages: false }).handler();
+            const ctx = await useHandler({
+                languages: false,
+                legacyPlugins: [
+                    (container: Container) => container.registerDecorator(CountingDecorator)
+                ]
+            }).handler();
+            storageCalls = 0;
 
             expect(() => ctx.container.resolveAll(NavigationNodeType)).not.toThrow();
 
@@ -401,7 +436,9 @@ describe("wbPageList node type", () => {
             expect(mapping.data).toEqual(data);
 
             const [expansion] = await nodeType.expand!([createNode("n1", {})], nodeContext);
+            expect(expansion.error).toBeUndefined();
             expect(expansion.nodes).toEqual([]);
+            expect(storageCalls).toBe(1);
         });
     });
 });
