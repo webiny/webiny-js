@@ -51,3 +51,21 @@ Write order and healing match spec 5.9/5.11; system publish triggers nothing (`B
 ## Not verified
 
 `TranslatePageUseCase.ts:61-65` (Decision 4 premise) not opened; OpenSearch list results return indexed documents (I1) — assumption, confirm with the hiding-decorator test on `yarn test:os`; identity of revisions written inside a background task; timing estimates.
+
+## Scoped check (2026-12-04)
+
+All 21 findings of review 1 applied; renumbering clean. No Critical; Important 3, Minor 9. All applied to the plan.
+
+- **I-1.** C1 compare and write are two storage calls (CMS update is an unconditional put, `api-headless-cms-ddb/src/operations/entry/DdbUpdateEntry.ts:74-144`). Ruling: window accepted, same exposure as two editors saving at once; stated in Review Focus 9, Task 11 and Task 28.
+- **I-2.** Duplicate request writes in the order of `CreateMenuUseCase` (menu, group, record; `CreateMenuUseCase.ts:83-104`); Review Focus 12 says "visible once the root is written" (Task 24).
+- **I-3.** Test callers of `SyncStateRepository.save` (`rebuildAll.test.ts:200,225`, `buildRecords.test.ts:219-222`) switch to `update` and run in Task 2.
+- **M-1.** A copy whose system write fails as changed is not published in that pass (Task 15).
+- **M-2.** `DuplicateGroupTask/types.ts` is created in Task 24, not Task 25.
+- **M-3.** The `deletedMenuIds` filter of `BuildGroupTask.ts:340` stays (Task 14).
+- **M-4.** `namesMenus` (`TriggerGroupBuild.ts:68`) also covers the new maps (Task 3).
+- **M-5.** Task 1 names the error constructor, runs `errors.test.ts` and `publishMenu.test.ts`, and flips `updateMenu.test.ts:147` to `publish`.
+- **M-6.** The validator still descends when an unreported depth issue is skipped (Task 10).
+- **M-7.** Task 14 test wording: a copy built in an earlier iteration and then published by the step is rebuilt.
+- **M-8.** Sync-added nodes: `createNodeId()` gives `id`; `sourceNodeId` is always the source id (Task 12).
+- **M-9.** The same-language build error carries `at` (Task 22).
+- **Task 5 helper.** `testPageTranslations` shape, a `mapToLanguage` recorder, reset, and per-test registration of `testPage`.
