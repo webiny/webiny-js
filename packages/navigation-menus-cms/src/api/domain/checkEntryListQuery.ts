@@ -149,7 +149,7 @@ export const checkEntryListQuery = (
             issues.push({
                 path,
                 error: {
-                    code: "fieldTypeChanged",
+                    code: "operatorNotAllowed",
                     field: field.id,
                     message: `The field "${field.id}" cannot be sorted.`
                 }

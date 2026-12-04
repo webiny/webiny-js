@@ -46,7 +46,14 @@ const FOLDER_FIELD: CmsListField = {
     sortable: false
 };
 
-const RESERVED_IDS = new Set([FOLDER_FIELD.id, ...SYSTEM_DATE_FIELDS.map(field => field.id)]);
+/** Keys the CMS storage reinterprets, so a model field of the same id cannot be filtered on. */
+const STORAGE_KEYS = ["location", "published", "latest", "wbyDeleted"];
+
+const RESERVED_IDS = new Set([
+    FOLDER_FIELD.id,
+    ...SYSTEM_DATE_FIELDS.map(field => field.id),
+    ...STORAGE_KEYS
+]);
 
 const toListField = (field: CmsListModelField): CmsListField | null => {
     if (field.list || RESERVED_IDS.has(field.fieldId)) {
