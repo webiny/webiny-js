@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    WriteMenuBySystemRepository,
-    WriteMenuBySystemUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { WriteMenuBySystemUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
@@ -10,7 +8,7 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 class WriteMenuBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly validator: MenuTreeValidator.Interface,
-        private readonly repository: WriteMenuBySystemRepository.Interface
+        private readonly repository: UpdateMenuRepository.Interface
     ) {}
 
     async execute(
@@ -26,11 +24,17 @@ class WriteMenuBySystemUseCaseImpl implements UseCaseAbstraction.Interface {
             }
         }
 
-        return this.repository.execute(input);
+        // The repository checks `base` against the latest revision it reads for the write.
+        return this.repository.execute({
+            menuId: input.menuId,
+            tree: input.content?.tree,
+            systemStamp: input.systemStamp,
+            base: input.content?.base
+        });
     }
 }
 
 export const WriteMenuBySystemUseCase = UseCaseAbstraction.createImplementation({
     implementation: WriteMenuBySystemUseCaseImpl,
-    dependencies: [MenuTreeValidator, WriteMenuBySystemRepository]
+    dependencies: [MenuTreeValidator, UpdateMenuRepository]
 });

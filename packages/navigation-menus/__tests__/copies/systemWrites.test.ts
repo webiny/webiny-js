@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { getLatestEntry, groupNode, publishLatest, tokenOf } from "~tests/helpers/menus.js";
@@ -9,19 +11,61 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
 import { SystemPublishMenuUseCase } from "~/api/features/SystemPublishMenu/abstractions.js";
+import { NavigationMenuAfterPublishEventHandler } from "~/api/features/PublishMenu/abstractions.js";
+import type { NavigationMenuAfterPublishPayload } from "~/api/features/PublishMenu/abstractions.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 
+class ListTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "testList";
+    public readonly label = "List";
+    public readonly languageAware = false;
+    public readonly expands = true;
+    public readonly dataSchema = z.object({}).strict();
+    public titleRequired() {
+        return false;
+    }
+    public allowsChildren() {
+        return true;
+    }
+    public watchIds() {
+        return [];
+    }
+    public async resolve(nodes: NavigationMenuNode[]) {
+        return nodes.map(n => ({ nodeId: n.id, live: true }));
+    }
+}
+const ListType = NavigationNodeType.createImplementation({
+    implementation: ListTypeImpl,
+    dependencies: []
+});
+
+const publishedEvents: NavigationMenuAfterPublishPayload[] = [];
+
+class AfterPublishHandlerImpl implements NavigationMenuAfterPublishEventHandler.Interface {
+    async handle(event: NavigationMenuAfterPublishEventHandler.Event) {
+        publishedEvents.push(event.payload);
+    }
+}
+const AfterPublishHandler = NavigationMenuAfterPublishEventHandler.createImplementation({
+    implementation: AfterPublishHandlerImpl,
+    dependencies: []
+});
+
 const setup = async () => {
-    const { container } = await useHandler().handle();
+    publishedEvents.length = 0;
+    const { container } = await useHandler({
+        register: c => {
+            c.register(ListType);
+            c.register(AfterPublishHandler);
+        }
+    }).handle();
     const root = (
-        await container
-            .resolve(CreateMenuUseCase)
-            .execute({
-                title: "Main",
-                slug: "main",
-                language: "en",
-                tree: [groupNode("node-aaaaaa")]
-            })
+        await container.resolve(CreateMenuUseCase).execute({
+            title: "Main",
+            slug: "main",
+            language: "en",
+            tree: [groupNode("node-aaaaaa")]
+        })
     ).value!.menu;
     return {
         container: container as Container,
@@ -29,6 +73,15 @@ const setup = async () => {
         tasks: container.resolve(TaskService) as unknown as NoopTaskService
     };
 };
+
+const listNode = (id: string): NavigationMenuNode => ({
+    id,
+    type: "testList",
+    title: id,
+    data: {},
+    extensions: {},
+    children: []
+});
 
 const baseOf = (menu: NavigationMenu) => ({ revisionId: menu.id, savedOn: menu.savedOn });
 
@@ -97,6 +150,18 @@ describe("WriteMenuBySystemUseCase", () => {
         expect(result.value!.tree.map(node => node.id)).toEqual(["node-aaaaaa"]);
     });
 
+    it("adopt on a published latest creates a new revision with the stamp and the same tree", async () => {
+        const { container, root } = await setup();
+        await publishLatest(container, root.menuId);
+        const result = await container
+            .resolve(WriteMenuBySystemUseCase)
+            .execute({ menuId: root.menuId, systemStamp: "stamp-9" });
+        expect(result.isOk()).toBe(true);
+        expect(result.value!.version).toBe(2);
+        expect(result.value!.systemStamp).toBe("stamp-9");
+        expect(result.value!.tree.map(node => node.id)).toEqual(["node-aaaaaa"]);
+    });
+
     it("a later editor save keeps the stamp", async () => {
         const { container, root } = await setup();
         await container
@@ -119,7 +184,7 @@ describe("WriteMenuBySystemUseCase", () => {
             chain = groupNode(`node-deep${String(depth).padStart(2, "0")}`, [chain]);
         }
         const siblings = Array.from({ length: 25 }, (_, index) =>
-            groupNode(`node-list${String(index).padStart(2, "0")}`)
+            listNode(`node-list${String(index).padStart(2, "0")}`)
         );
         const result = await container.resolve(WriteMenuBySystemUseCase).execute({
             menuId: root.menuId,
@@ -148,7 +213,7 @@ describe("WriteMenuBySystemUseCase", () => {
     it("is not stopped by missing permissions", async () => {
         const { container: admin, root } = await setup();
         const { container } = await useHandler({
-            permissions: [{ name: "navigationMenus.menu", rwd: "r" }]
+            permissions: []
         }).handle();
         const written = await container
             .resolve(WriteMenuBySystemUseCase)
@@ -167,5 +232,8 @@ describe("WriteMenuBySystemUseCase", () => {
         const published = await container.resolve(SystemPublishMenuUseCase).execute(latest.id);
         expect(published.isOk()).toBe(true);
         expect(tasks.triggered.length).toBe(before);
+        expect(publishedEvents.length).toBe(1);
+        expect(publishedEvents[0].origin).toBe("system");
+        expect(publishedEvents[0].isRollback).toBe(false);
     });
 });

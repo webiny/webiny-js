@@ -48,24 +48,3 @@ export namespace WriteMenuBySystemUseCase {
     export type Input = WriteMenuBySystemInput;
     export type Error = IWriteMenuBySystemError;
 }
-
-type IWriteMenuBySystemRepositoryError =
-    | NavigationMenuChangedError
-    | NavigationMenuNotFoundError
-    | NavigationMenuPersistenceError;
-
-export interface IWriteMenuBySystemRepository {
-    execute(
-        input: WriteMenuBySystemInput
-    ): Promise<Result<NavigationMenu, IWriteMenuBySystemRepositoryError>>;
-}
-
-export const WriteMenuBySystemRepository = createAbstraction<IWriteMenuBySystemRepository>(
-    "NavigationMenus/WriteMenuBySystemRepository"
-);
-
-export namespace WriteMenuBySystemRepository {
-    export type Interface = IWriteMenuBySystemRepository;
-    export type Input = WriteMenuBySystemInput;
-    export type Error = IWriteMenuBySystemRepositoryError;
-}

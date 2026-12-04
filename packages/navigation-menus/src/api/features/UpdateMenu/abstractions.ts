@@ -3,7 +3,9 @@ import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/event
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { MenuEditToken, NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
+import type { MenuWriteBase } from "~/api/features/WriteMenuBySystem/abstractions.js";
 import type {
+    NavigationMenuChangedError,
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError,
@@ -21,6 +23,7 @@ export interface UpdateMenuInput {
 }
 
 type IUpdateMenuError =
+    | NavigationMenuChangedError
     | NavigationMenuNotAuthorizedError
     | NavigationMenuValidationError
     | NavigationMenuNotFoundError
@@ -48,9 +51,14 @@ export interface UpdateMenuRepositoryInput {
     settings?: Record<string, unknown> | null;
     /** Written when given; an editor save leaves the stored stamp untouched. */
     systemStamp?: string;
+    /** System writes only: fails with NavigationMenuChangedError when the latest revision differs. */
+    base?: MenuWriteBase;
 }
 
-type IUpdateMenuRepositoryError = NavigationMenuNotFoundError | NavigationMenuPersistenceError;
+type IUpdateMenuRepositoryError =
+    | NavigationMenuChangedError
+    | NavigationMenuNotFoundError
+    | NavigationMenuPersistenceError;
 
 export interface IUpdateMenuRepository {
     /** Updates an unlocked draft in place, otherwise creates a new revision from the latest one. */
