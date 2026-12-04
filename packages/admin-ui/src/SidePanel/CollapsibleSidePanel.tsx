@@ -12,12 +12,20 @@ interface CollapsibleSidePanelProps extends Omit<React.HTMLAttributes<HTMLDivEle
     label: string;
     /** The side of the page the panel is docked on. Default `"left"`. */
     side?: "left" | "right";
+    /** The rail's icon while collapsed. Default: an open-panel icon for `side`. */
+    icon?: React.ReactNode;
     onExpand: () => void;
     /**
      * The open width in pixels. Left out, the panel takes the content's own width, so the content
      * has to size itself (`w-max`, or a width of its own).
      */
     width?: number;
+    /**
+     * Always fills the parent, open or collapsed, and ignores `width`: for a panel whose width is
+     * set from outside, such as a split view pane that shrinks to the rail's width. The parent
+     * animates the width, so the panel does not; only the content and the rail cross-fade.
+     */
+    fill?: boolean;
     /**
      * Draws the border on the page side, around the open panel and the rail alike. Leave it off when
      * the content draws its own; the rail then draws one while collapsed.
@@ -41,8 +49,10 @@ const CollapsibleSidePanelBase = ({
     open,
     label,
     side = "left",
+    icon,
     onExpand,
     width,
+    fill = false,
     bordered = false,
     className,
     style,
@@ -57,7 +67,7 @@ const CollapsibleSidePanelBase = ({
     // Without a set width, the panel animates to whatever width the content takes.
     React.useLayoutEffect(() => {
         const content = contentRef.current;
-        if (width !== undefined || !content) {
+        if (fill || width !== undefined || !content) {
             return;
         }
         const measure = () => setContentWidth(content.offsetWidth);
@@ -65,7 +75,7 @@ const CollapsibleSidePanelBase = ({
         const observer = new ResizeObserver(measure);
         observer.observe(content);
         return () => observer.disconnect();
-    }, [width]);
+    }, [fill, width]);
 
     React.useEffect(() => {
         if (!mounted.current) {
@@ -84,10 +94,17 @@ const CollapsibleSidePanelBase = ({
         (collapse ?? first)?.focus();
     }, [open]);
 
-    let panelWidth: number | undefined = COLLAPSED_WIDTH;
-    if (open) {
+    let panelWidth: number | string | undefined = COLLAPSED_WIDTH;
+    if (fill) {
+        panelWidth = "100%";
+    } else if (open) {
         // Unmeasured on the first render: the content's own width, without an animation.
         panelWidth = width ?? contentWidth ?? undefined;
+    }
+
+    let contentWidthStyle = width;
+    if (fill) {
+        contentWidthStyle = undefined;
     }
 
     return (
@@ -95,7 +112,8 @@ const CollapsibleSidePanelBase = ({
             ref={panelRef}
             data-role={"collapsible-side-panel"}
             className={cn(
-                "relative flex-none overflow-hidden transition-[width] duration-200 ease-in-out",
+                "relative flex-none overflow-hidden",
+                !fill && "transition-[width] duration-200 ease-in-out",
                 bordered && side === "left" && "border-r-sm border-r-neutral-dimmed",
                 bordered && side === "right" && "border-l-sm border-l-neutral-dimmed",
                 className
@@ -108,12 +126,13 @@ const CollapsibleSidePanelBase = ({
                 inert={!open}
                 className={cn(
                     "absolute inset-y-0 transition-opacity duration-150",
-                    width === undefined && "w-max",
+                    fill && "inset-x-0",
+                    !fill && width === undefined && "w-max",
                     // Pinned to the page's edge, so the panel closes from the inner side.
-                    side === "left" ? "left-0" : "right-0",
+                    !fill && (side === "left" ? "left-0" : "right-0"),
                     open ? "opacity-100 delay-75" : "pointer-events-none opacity-0"
                 )}
-                style={{ width }}
+                style={{ width: contentWidthStyle }}
             >
                 {children}
             </div>
@@ -125,7 +144,13 @@ const CollapsibleSidePanelBase = ({
                     open ? "pointer-events-none opacity-0" : "opacity-100 delay-75"
                 )}
             >
-                <SidePanelRail label={label} side={side} bordered={!bordered} onExpand={onExpand} />
+                <SidePanelRail
+                    label={label}
+                    side={side}
+                    icon={icon}
+                    bordered={!bordered}
+                    onExpand={onExpand}
+                />
             </div>
         </div>
     );

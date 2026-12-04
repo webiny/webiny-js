@@ -1,0 +1,62 @@
+import React, { useState } from "react";
+import { observer } from "mobx-react-lite";
+import { FormLayoutTree } from "@webiny/app-admin";
+import { CollapsibleSidePanel, CollapsibleSidePanelHeader, Icon, Input } from "@webiny/admin-ui";
+import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
+import { ReactComponent as LayersIcon } from "@webiny/icons/layers.svg";
+import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
+import { usePanelOpen } from "./usePanelOpen.js";
+
+/**
+ * The left column of the entry editor: the fields of the entry as a tree, with a search box that
+ * filters it. Collapses to a rail, and remembers that choice across entries.
+ */
+export const LayoutPanel = observer(() => {
+    const { vm } = useContentEntryFormPresenter();
+    const [open, setOpen] = usePanelOpen("cms-entry-editor/layout-panel");
+    const [query, setQuery] = useState("");
+
+    if (!vm.form) {
+        return null;
+    }
+
+    return (
+        <CollapsibleSidePanel
+            open={open}
+            label={"Layout"}
+            side={"left"}
+            icon={<LayersIcon />}
+            width={264}
+            bordered={true}
+            onExpand={() => setOpen(true)}
+            className={"h-full bg-neutral-base"}
+        >
+            <div className={"flex h-full flex-col bg-neutral-base"}>
+                <div className={"shrink-0 p-sm pb-0"}>
+                    <CollapsibleSidePanelHeader
+                        label={"Layout"}
+                        side={"left"}
+                        icon={<LayersIcon />}
+                        onCollapse={() => setOpen(false)}
+                        className={"px-sm"}
+                    />
+                </div>
+                <div className={"shrink-0 px-sm pb-sm"}>
+                    <Input
+                        value={query}
+                        onChange={value => setQuery(value as unknown as string)}
+                        onEscape={() => setQuery("")}
+                        placeholder={"Search fields..."}
+                        aria-label={"Search fields"}
+                        variant={"secondary"}
+                        size={"md"}
+                        startIcon={<Icon icon={<SearchIcon />} label={"Search fields"} />}
+                    />
+                </div>
+                <div className={"min-h-0 flex-1 overflow-y-auto px-xs pb-md"}>
+                    <FormLayoutTree form={vm.form} query={query} />
+                </div>
+            </div>
+        </CollapsibleSidePanel>
+    );
+});

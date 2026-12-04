@@ -261,6 +261,7 @@ vi.mock("~/presentation/contentEntries/views/layout/index.js", () => {
 
 vi.mock("./RevisionDrawer.js", () => ({ RevisionDrawer: () => null }));
 vi.mock("./OlderRevisionAlert.js", () => ({ OlderRevisionAlert: () => null }));
+vi.mock("./LayoutPanel.js", () => ({ LayoutPanel: () => null }));
 
 const UNTAGGED = ["singleEntry"];
 const TAGGED = ["singleEntry", "$publishing:true"];
