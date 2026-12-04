@@ -34,6 +34,9 @@ export const buildFingerprintFailure: BuildFingerprintFailure = { enabled: false
 /** Page id → language → page id; read by the `testPage` language mapping. Reset with `resetBuildNodeTypeCalls()`. */
 export const testPageTranslations: Record<string, Record<string, string>> = {};
 
+/** Page ids the `testPage` resolve reports as not live. Reset with `resetBuildNodeTypeCalls()`. */
+export const testDeadPageIds = new Set<string>();
+
 export interface BuildMapToLanguageFailure {
     enabled: boolean;
 }
@@ -44,6 +47,7 @@ export const buildMapToLanguageFailure: BuildMapToLanguageFailure = { enabled: f
 export const resetBuildNodeTypeCalls = (): void => {
     buildFingerprintFailure.enabled = false;
     buildMapToLanguageFailure.enabled = false;
+    testDeadPageIds.clear();
     for (const key of Object.keys(testPageTranslations)) {
         delete testPageTranslations[key];
     }
@@ -225,7 +229,10 @@ class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
 
     public async resolve(nodes: NavigationMenuNode[]) {
         record(buildNodeTypeCalls.resolve, this.type, nodes);
-        return nodes.map(node => ({ nodeId: node.id, live: true }));
+        return nodes.map(node => ({
+            nodeId: node.id,
+            live: !testDeadPageIds.has(String(node.data.pageId))
+        }));
     }
 
     public async mapToLanguage(nodes: NavigationMenuNode[], language: string) {
@@ -242,5 +249,36 @@ class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
 
 export const TestPageNodeType = NavigationNodeType.createImplementation({
     implementation: TestPageNodeTypeImpl,
+    dependencies: []
+});
+
+/** Data must be `{ url: string }`. */
+class TestStrictNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "testStrict";
+    public readonly label = "Test strict";
+    public readonly languageAware = false;
+    public readonly expands = false;
+    public readonly dataSchema = z.object({ url: z.string() });
+
+    public titleRequired() {
+        return false;
+    }
+
+    public allowsChildren() {
+        return false;
+    }
+
+    public watchIds() {
+        return [];
+    }
+
+    public async resolve(nodes: NavigationMenuNode[]) {
+        record(buildNodeTypeCalls.resolve, this.type, nodes);
+        return nodes.map(node => ({ nodeId: node.id, live: true }));
+    }
+}
+
+export const TestStrictNodeType = NavigationNodeType.createImplementation({
+    implementation: TestStrictNodeTypeImpl,
     dependencies: []
 });
