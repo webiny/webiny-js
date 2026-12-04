@@ -20,6 +20,7 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import type {
     NavigationMenuSettingsRecord,
     NavigationMenuSettingsStorageInput
@@ -85,6 +86,56 @@ const HookedMenuSettingsRecordsDecorator = MenuSettingsRecordRepository.createDe
     dependencies: []
 });
 
+interface GroupCalls {
+    creates: number;
+    updateSlugs: number;
+}
+
+const groupCalls: GroupCalls = { creates: 0, updateSlugs: 0 };
+
+class CountingMenuGroups implements MenuGroupRepository.Interface {
+    constructor(private readonly decoratee: MenuGroupRepository.Interface) {}
+
+    get(groupId: string) {
+        return this.decoratee.get(groupId);
+    }
+
+    findBySlug(slug: string) {
+        return this.decoratee.findBySlug(slug);
+    }
+
+    listByGroupIds(groupIds: string[]) {
+        return this.decoratee.listByGroupIds(groupIds);
+    }
+
+    getMany(groupIds: string[]) {
+        return this.decoratee.getMany(groupIds);
+    }
+
+    listPage(after: string | undefined, limit: number) {
+        return this.decoratee.listPage(after, limit);
+    }
+
+    create(group: NavigationMenuGroup) {
+        groupCalls.creates++;
+        return this.decoratee.create(group);
+    }
+
+    updateSlug(groupId: string, slug: string) {
+        groupCalls.updateSlugs++;
+        return this.decoratee.updateSlug(groupId, slug);
+    }
+
+    delete(groupId: string) {
+        return this.decoratee.delete(groupId);
+    }
+}
+
+const CountingMenuGroupsDecorator = MenuGroupRepository.createDecorator({
+    decorator: CountingMenuGroups,
+    dependencies: []
+});
+
 const rootTree: NavigationMenuNode[] = [
     {
         id: "node-aaaaaa",
@@ -102,6 +153,7 @@ const setup = async () => {
             c.register(TestLinkNodeType);
             c.register(TestPageNodeType);
             c.registerDecorator(HookedMenuSettingsRecordsDecorator);
+            c.registerDecorator(CountingMenuGroupsDecorator);
         }
     }).handle();
     const root = (
@@ -115,6 +167,8 @@ const setup = async () => {
             .resolve(CreateMenuCopyUseCase)
             .execute({ menuId: root.menuId, language: "de", syncMode: "publish" })
     ).value!.menu;
+    groupCalls.creates = 0;
+    groupCalls.updateSlugs = 0;
     return {
         container: container as Container,
         root,
@@ -141,6 +195,8 @@ describe("DetachMenuCopyUseCase", () => {
         testPageTranslations["page-1"] = { de: "page-1-de" };
         recordHooks.stale = [];
         recordHooks.failDetachUpdate = false;
+        groupCalls.creates = 0;
+        groupCalls.updateSlugs = 0;
     });
 
     it("moves the copy into its own group, triggers both groups and rebuilds under the new slug", async () => {
@@ -208,11 +264,21 @@ describe("DetachMenuCopyUseCase", () => {
 
     it("fails with a slug held by another group's build", async () => {
         const ctx = await setup();
-        await runTriggered(ctx, 0);
+        const saved = await ctx.builds.save({
+            menuId: "menu-foreign",
+            groupId: "group-foreign",
+            slug: "leftover",
+            fingerprint: { nodeTypes: {}, nodeFields: "", settings: "", contributions: {} },
+            resolvedTree: [],
+            nodeIssues: {},
+            builtAt: "2026-01-01T00:00:00.000Z"
+        });
+        expect(saved.isOk()).toBe(true);
 
-        const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "main" });
+        const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "leftover" });
 
         expect(result.error!.code).toBe("NAVIGATION_MENU_SLUG_TAKEN");
+        expect(groupCalls.creates).toBe(0);
     });
 
     it("rejects an invalid slug and an unknown menu", async () => {
@@ -248,6 +314,8 @@ describe("DetachMenuCopyUseCase", () => {
         expect(retried.isOk()).toBe(true);
         expect((await ctx.records.get(ctx.copy.menuId)).value!.source).toBeUndefined();
         expect((await ctx.groups.get(ctx.copy.menuId)).value!.slug).toBe("haupt");
+        expect(groupCalls.creates).toBe(1);
+        expect(groupCalls.updateSlugs).toBe(0);
     });
 
     it("renames the group a half-done detach left when retried with another slug", async () => {
@@ -260,16 +328,23 @@ describe("DetachMenuCopyUseCase", () => {
         expect(retried.isOk()).toBe(true);
         expect(retried.value!.slug).toBe("start");
         expect((await ctx.groups.get(ctx.copy.menuId)).value!.slug).toBe("start");
+        expect(groupCalls.creates).toBe(1);
+        expect(groupCalls.updateSlugs).toBe(1);
         expect((await ctx.records.get(ctx.copy.menuId)).value!.groupId).toBe(ctx.copy.menuId);
     });
 
     it("succeeds when the build triggers fail", async () => {
         const ctx = await setup();
+        const before = ctx.tasks.triggered.length;
         ctx.tasks.nextFailure = new Error("No task.");
 
         const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "haupt" });
 
         expect(result.isOk()).toBe(true);
+        const triggered = ctx.tasks.triggered.slice(before);
+        expect(triggered.map(task => (task.input as BuildGroupTaskInput).groupKey)).toEqual([
+            ctx.copy.menuId
+        ]);
         expect((await ctx.records.get(ctx.copy.menuId)).value!.source).toBeUndefined();
     });
 });
