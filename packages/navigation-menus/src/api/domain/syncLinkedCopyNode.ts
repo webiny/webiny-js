@@ -113,9 +113,8 @@ export const syncLinkedCopyNode = (
         node.sourceTextHash = textHash;
         node.needsTranslation = true;
         const titleBefore = input.previousTitles.get(sourceNode.id);
-        if (titleBefore && titleBefore !== (sourceNode.title ?? "")) {
-            node.sourceTitleBefore = titleBefore;
-        }
+        node.sourceTitleBefore =
+            titleBefore && titleBefore !== (sourceNode.title ?? "") ? titleBefore : undefined;
     }
 
     // Task-only repair (5.6): a node that needs a title takes the source's.

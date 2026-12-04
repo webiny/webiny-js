@@ -425,6 +425,122 @@ describe("syncCopyTree", () => {
         expect(get(result.tree, "node-b1").sourceNodeId).toBeUndefined();
     });
 
+    it("keeps a second node linked to the same source node as a copy-only node", () => {
+        const source = [
+            node({ id: "node-a1", type: "group", title: "A" }),
+            node({ id: "node-b1" })
+        ];
+        const [a, b] = clone(source);
+        const duplicate = { ...a, id: "node-d1", title: "A-de" };
+        const copy = [a, b, duplicate];
+
+        const result = sync(source, copy);
+
+        expect(ids(result.tree)).toEqual(["node-a1", "node-b1", "node-d1"]);
+        expect(get(result.tree, "node-a1").sourceNodeId).toBe("node-a1");
+        const kept = get(result.tree, "node-d1");
+        expect(kept.title).toBe("A-de");
+        expect(kept.sourceNodeId).toBeUndefined();
+        expect(kept.sourceTextHash).toBeUndefined();
+        expect(kept.needsTranslation).toBeUndefined();
+        expect(kept.movedBySync).toBeUndefined();
+        expect(kept.changedBySync).toBe(true);
+        expect(sync(source, result.tree).changed).toBe(false);
+    });
+
+    it("keeps a second node linked to a tombstoned source node as a copy-only node", () => {
+        const source = [
+            node({ id: "node-g1", type: "group", title: "G", children: [node({ id: "node-a1" })] })
+        ];
+        const [group] = clone(source);
+        const [a] = group.children;
+        const copy = [a, { ...a, id: "node-d1" }, tombstoneOf(group)];
+
+        const result = sync(source, copy);
+
+        expect(ids(result.tree)).toEqual(["node-a1", "node-d1", "node-g1"]);
+        expect(get(result.tree, "node-a1").sourceNodeId).toBe("node-a1");
+        expect(get(result.tree, "node-d1").sourceNodeId).toBeUndefined();
+        expect(get(result.tree, "node-d1").movedBySync).toBeUndefined();
+    });
+
+    it("clears sourceTitleBefore on a text change without a known title change", () => {
+        const source = [node({ id: "node-p1", type: "group", title: "About" })];
+        const [copied] = clone(source);
+        const copy = [
+            {
+                ...copied,
+                title: "Über uns",
+                needsTranslation: true,
+                sourceTitleBefore: "Old",
+                sourceTextHash: "stale"
+            }
+        ];
+        const newSource = [{ ...source[0], extensions: { seoTitle: "About page" } }];
+
+        const known = sync(newSource, copy, { previousSourceTree: source });
+        expect(get(known.tree, "node-p1").needsTranslation).toBe(true);
+        expect(get(known.tree, "node-p1").sourceTitleBefore).toBeUndefined();
+
+        const unknown = sync(newSource, copy);
+        expect(get(unknown.tree, "node-p1").sourceTitleBefore).toBeUndefined();
+    });
+
+    it("moves a copy-only grandchild under two removed linked levels up, in place", () => {
+        const source = [
+            node({ id: "node-x1" }),
+            node({
+                id: "node-r1",
+                type: "group",
+                title: "R1",
+                children: [node({ id: "node-r2", type: "group", title: "R2" })]
+            }),
+            node({ id: "node-y1" })
+        ];
+        const [x, r1, y] = clone(source);
+        const [r2] = r1.children;
+        const copy = [
+            x,
+            {
+                ...r1,
+                children: [{ ...r2, children: [node({ id: "node-co1", type: "testLink" })] }]
+            },
+            y
+        ];
+
+        const result = sync([source[0], source[2]], copy);
+
+        expect(ids(result.tree)).toEqual(["node-x1", "node-co1", "node-y1"]);
+        expect(get(result.tree, "node-co1").movedBySync).toBe(true);
+    });
+
+    it("keeps a copy-only node without a previous sibling first", () => {
+        const source = [node({ id: "node-a1" }), node({ id: "node-b1" })];
+        const copy = [node({ id: "node-co1", type: "testLink" }), ...clone(source)];
+
+        const result = sync([source[1], source[0]], copy);
+
+        expect(ids(result.tree)).toEqual(["node-co1", "node-b1", "node-a1"]);
+        expect(get(result.tree, "node-co1").movedBySync).toBeUndefined();
+        expect(get(result.tree, "node-co1").changedBySync).toBeUndefined();
+    });
+
+    it("moves a linked node of a tombstoned source subtree up when its copy parent is gone", () => {
+        const source = [
+            node({ id: "node-g1", type: "group", title: "G", children: [node({ id: "node-a1" })] }),
+            node({ id: "node-p1", type: "group", title: "P" })
+        ];
+        const [group, p] = clone(source);
+        const [a] = group.children;
+        const copy = [{ ...p, children: [a] }, tombstoneOf(group)];
+
+        const result = sync([source[0]], copy);
+
+        expect(ids(result.tree)).toEqual(["node-a1", "node-g1"]);
+        expect(get(result.tree, "node-a1").sourceNodeId).toBe("node-a1");
+        expect(get(result.tree, "node-a1").movedBySync).toBe(true);
+    });
+
     it("reports no change when the result is synced again", () => {
         const source = [
             node({ id: "node-x1" }),

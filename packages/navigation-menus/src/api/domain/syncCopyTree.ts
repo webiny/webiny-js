@@ -3,6 +3,7 @@ import type { MappedNodeData } from "./MappedNodeData.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 import { cloneMenuNode } from "./cloneMenuTree.js";
 import { movedNodeIds } from "./movedNodeIds.js";
+import { stripSyncFields } from "./stripSyncFields.js";
 import { syncLinkedCopyNode } from "./syncLinkedCopyNode.js";
 import type { SyncLinkedCopyNodeInput } from "./syncLinkedCopyNode.js";
 import { deepEqual, walkNodes } from "./tree.js";
@@ -73,7 +74,12 @@ const indexCopy = (copyTree: NavigationMenuNode[]): CopyIndex => {
         }
         const key = parent ? parent.id : ROOT;
         index.parents.set(node.id, key);
-        index.siblings.set(key, [...(index.siblings.get(key) ?? []), node.id]);
+        const siblings = index.siblings.get(key);
+        if (siblings) {
+            siblings.push(node.id);
+        } else {
+            index.siblings.set(key, [node.id]);
+        }
         if (node.sourceNodeId !== undefined && !index.linkedBySource.has(node.sourceNodeId)) {
             index.linkedBySource.set(node.sourceNodeId, node);
         }
@@ -210,7 +216,10 @@ const placeNode = (
     state.placed.set(copyNode.id, node);
 };
 
-/** Copy-only nodes as they are; linked nodes whose source is tombstoned synced; others removed. */
+/**
+ * Copy-only nodes as they are; a second node linked to the same source node becomes copy-only;
+ * linked nodes whose source is tombstoned synced; nodes whose source is gone removed.
+ */
 const keptCopyNode = (
     copyNode: NavigationMenuNode,
     state: SyncState
@@ -219,7 +228,13 @@ const keptCopyNode = (
         return { ...copyNode, children: [] };
     }
     const sourceNode = state.source.nodes.get(copyNode.sourceNodeId);
-    if (sourceNode && state.source.excluded.has(sourceNode.id)) {
+    if (!sourceNode) {
+        return undefined;
+    }
+    if (state.copy.linkedBySource.get(sourceNode.id) !== copyNode) {
+        return { ...stripSyncFields(copyNode), children: [], changedBySync: true };
+    }
+    if (state.source.excluded.has(sourceNode.id)) {
         return syncLinkedCopyNode(copyNode, sourceNode, state.nodeInput);
     }
     return undefined;
