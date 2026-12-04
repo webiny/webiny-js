@@ -173,3 +173,19 @@ export class NavigationSettingsStaleError extends BaseError {
         super({ message: "The navigation settings were changed by someone else. Reload." });
     }
 }
+
+interface NavigationMenuChangedErrorData {
+    menuId: string;
+}
+
+/** A system write was computed from a revision that is no longer the latest one. Internal. */
+export class NavigationMenuChangedError extends BaseError<NavigationMenuChangedErrorData> {
+    override readonly code = "NAVIGATION_MENU_CHANGED" as const;
+
+    constructor(menuId: string) {
+        super({
+            message: `Navigation menu "${menuId}" was changed while the system write was prepared.`,
+            data: { menuId }
+        });
+    }
+}
