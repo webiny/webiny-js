@@ -69,9 +69,9 @@ const entry: NavigationCmsEntry = {
     }
 };
 
-const createSettings = (
-    levels: Array<[NavigationSettingsLevel, Record<string, unknown>]>
-): NavigationResolvedSettings => {
+type SettingsLevelFixture = [NavigationSettingsLevel, Record<string, unknown>];
+
+const createSettings = (levels: SettingsLevelFixture[]): NavigationResolvedSettings => {
     const resolved = levels.map(([level, values]) => ({ level, values }));
     const find = (key: string) => resolved.find(item => Object.hasOwn(item.values, key));
     return {
@@ -138,6 +138,12 @@ describe("cmsEntryUrlTemplateValues", () => {
         );
     });
 
+    it("renders a datetime field value", () => {
+        expect(render("/{entry.values.publishDate:date:YYYY}/{entry.values.slug}").url).toBe(
+            "/2026/hello-world"
+        );
+    });
+
     it("never exposes values of unlisted keys", () => {
         for (const key of ["price", "summary", "tags", "internalNote", "author"]) {
             expect(render(`/{entry.values.${key}}`)).toMatchObject({ reason: "missingValue" });
@@ -167,19 +173,19 @@ describe("cmsEntryUrlTemplateValues", () => {
 });
 
 describe("pickCmsUrlTemplate", () => {
-    const nodeLevel: [NavigationSettingsLevel, Record<string, unknown>] = [
+    const nodeLevel: SettingsLevelFixture = [
         "node",
         { "cms.entryUrlTemplate": "/node/{entry.id}" }
     ];
-    const menuLevel: [NavigationSettingsLevel, Record<string, unknown>] = [
+    const menuLevel: SettingsLevelFixture = [
         "menu",
         { "cms.entryUrlTemplate": "/menu/{entry.id}" }
     ];
-    const languageLevel: [NavigationSettingsLevel, Record<string, unknown>] = [
+    const languageLevel: SettingsLevelFixture = [
         "language",
         { "cms.entryUrlTemplate": "/lang/{entry.id}" }
     ];
-    const globalLevel: [NavigationSettingsLevel, Record<string, unknown>] = [
+    const globalLevel: SettingsLevelFixture = [
         "global",
         { "cms.models.article.entryUrlTemplate": "/global-article/{entry.id}" }
     ];
