@@ -22,6 +22,13 @@ export interface CopySyncPlan {
     forcedAt?: string;
 }
 
+/** A re-map of the copy's missing and dead targets in this turn (spec 5.5). */
+export interface CopyRemapPlan {
+    source: CopySyncSource;
+    /** Copy node ids with a `notLive` issue in the copy's build. */
+    deadNodeIds: string[];
+}
+
 export interface SyncCopyInBuildInput {
     groupKey: string;
     ownerToken: string;
@@ -33,6 +40,8 @@ export interface SyncCopyInBuildInput {
     owner: NavigationMenuGroupOwner;
     /** Null: the copy does not sync in this turn. */
     plan: CopySyncPlan | null;
+    /** Null: the copy is not re-mapped in this turn. */
+    remap: CopyRemapPlan | null;
     /** The step already wrote in this call: from here on the turn never fails. */
     wroteBefore: boolean;
 }
@@ -53,7 +62,7 @@ export interface SyncCopyInBuildOutput {
 }
 
 export interface ISyncCopyInBuild {
-    /** One copy's turn in the build's sync step: state, sync, adopt, publish (spec 5.9). */
+    /** One copy's turn in the build's sync step: state, sync, re-map, adopt, publish (spec 5.9). */
     execute(
         input: SyncCopyInBuildInput
     ): Promise<Result<SyncCopyInBuildOutput, NavigationMenuPersistenceError>>;
@@ -68,5 +77,6 @@ export namespace SyncCopyInBuild {
     export type Input = SyncCopyInBuildInput;
     export type Output = SyncCopyInBuildOutput;
     export type Plan = CopySyncPlan;
+    export type Remap = CopyRemapPlan;
     export type Source = CopySyncSource;
 }
