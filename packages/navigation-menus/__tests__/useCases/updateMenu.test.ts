@@ -518,6 +518,53 @@ describe("UpdateMenuUseCase on language copies", () => {
         expect(saved[1].excludedFromSync).toBe(true);
     });
 
+    it("resets a forged excludedFromSync on a live node and still validates it", async () => {
+        const { container, copy } = await setupCopy("draft");
+        const forged = structuredClone(copy.tree);
+        forged[0].children[0].excludedFromSync = true;
+        forged[0].children[0].title = "x".repeat(201);
+
+        const result = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: forged
+        });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+
+        const valid = structuredClone(copy.tree);
+        valid[0].children[0].excludedFromSync = true;
+        const saved = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: valid
+        });
+        expect(saved.isOk()).toBe(true);
+        expect(saved.value!.menu.tree[0].children[0].excludedFromSync).toBeUndefined();
+    });
+
+    it("keeps a tombstone when the client sends excludedFromSync false", async () => {
+        const { container, copy } = await setupCopy("draft");
+        const removed = structuredClone(copy.tree);
+        removed[0].children = [];
+        const first = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: removed
+        });
+        const tree = structuredClone(first.value!.menu.tree);
+        tree[1].excludedFromSync = false;
+
+        const second = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree
+        });
+        expect(second.isOk()).toBe(true);
+        expect(second.value!.menu.tree[1].id).toBe("node-bbbbbb");
+        expect(second.value!.menu.tree[1].excludedFromSync).toBe(true);
+    });
+
     it("strips client-sent sync fields from a root save and from a new menu", async () => {
         const { container, menu } = await setup();
         const sent: NavigationMenuNode[] = [
