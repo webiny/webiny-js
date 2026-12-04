@@ -5,10 +5,11 @@ import {
     type NavigationNodeLanguageMapping
 } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
-import { EntryNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
-import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
+import { GetLatestEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
+import { forEachWithConcurrency } from "@webiny/utils";
+import { CMS_ENTRY_NOT_AUTHORIZED, CMS_MODEL_NOT_AUTHORIZED } from "~/api/domain/cmsErrorCodes.js";
+import { cmsEntryWatchId, cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
 import { cmsEntryNodeDataSchema } from "~/api/domain/CmsEntryNodeData.js";
 import type { CmsEntryNodeData } from "~/api/domain/CmsEntryNodeData.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
@@ -21,9 +22,16 @@ import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels
 import type { CmsEntriesByIdsRequest } from "~/api/features/ListPublishedCmsEntriesByIds/abstractions.js";
 import { ListPublishedCmsEntriesByIdsUseCase } from "~/api/features/ListPublishedCmsEntriesByIds/abstractions.js";
 
+const CONCURRENCY = 5;
+
 interface ParsedNode {
     node: NavigationNodeType.Node;
     data?: CmsEntryNodeData;
+}
+
+interface ValidatedEntryNode {
+    nodeId: string;
+    entryId: string;
 }
 
 class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
@@ -41,7 +49,7 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
         private readonly listNavigationModels: ListNavigationModelsUseCase.Interface,
         private readonly listPublishedEntries: ListPublishedCmsEntriesByIdsUseCase.Interface,
         private readonly listModels: ListModelsUseCase.Interface,
-        private readonly getPublishedEntries: GetPublishedEntriesByIdsUseCase.Interface
+        private readonly getLatestEntries: GetLatestEntriesByIdsUseCase.Interface
     ) {}
 
     public titleRequired(): boolean {
@@ -58,7 +66,7 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
         if (!parsed.success) {
             return [];
         }
-        return [`cms:entry:${parsed.data.entryId}`, `cms:modelDef:${parsed.data.modelId}`];
+        return [cmsEntryWatchId(parsed.data.entryId), cmsModelDefWatchId(parsed.data.modelId)];
     }
 
     public async resolve(
@@ -157,7 +165,7 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
         const modelsResult = await this.listModels.execute({ includePrivate: false });
         let models: CmsModel[] = [];
         if (modelsResult.isFail()) {
-            if (!(modelsResult.error instanceof ModelNotAuthorizedError)) {
+            if (modelsResult.error.code !== CMS_MODEL_NOT_AUTHORIZED) {
                 throw modelsResult.error;
             }
         } else {
@@ -166,7 +174,7 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
         const modelsById = new Map(models.map(model => [model.modelId, model]));
 
         const issues: NavigationNodeDataIssue[] = [];
-        const nodesByModel = new Map<string, NavigationNodeType.Node[]>();
+        const entriesByModel = new Map<string, ValidatedEntryNode[]>();
         for (const node of nodes) {
             const { modelId } = node.data;
             if (typeof modelId !== "string" || !modelsById.has(modelId)) {
@@ -177,44 +185,54 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
                 });
                 continue;
             }
-            nodesByModel.set(modelId, [...(nodesByModel.get(modelId) ?? []), node]);
-        }
-
-        for (const [modelId, modelNodes] of nodesByModel) {
-            const model = modelsById.get(modelId);
-            if (!model) {
+            // Schema failures are reported by the validator; unparsed data never reaches storage.
+            const parsed = cmsEntryNodeDataSchema.safeParse(node.data);
+            if (!parsed.success) {
                 continue;
             }
-            const entryIds = [...new Set(modelNodes.map(node => String(node.data.entryId)))];
-            const entriesResult = await this.getPublishedEntries.execute(model, entryIds);
-            let readable = new Set<string>();
-            if (entriesResult.isFail()) {
-                const { error } = entriesResult;
-                if (
-                    !(error instanceof EntryNotAuthorizedError) &&
-                    !(error instanceof ModelNotAuthorizedError)
-                ) {
-                    throw error;
-                }
-            } else {
-                readable = new Set(
-                    entriesResult.value
-                        .filter(entry => entry.modelId === modelId)
-                        .map(entry => entry.entryId)
-                );
-            }
-            for (const node of modelNodes) {
-                if (!readable.has(String(node.data.entryId))) {
-                    issues.push({
-                        nodeId: node.id,
-                        path: "data.entryId",
-                        message: "This entry cannot be used."
-                    });
-                }
-            }
+            const modelNodes = entriesByModel.get(modelId) ?? [];
+            modelNodes.push({ nodeId: node.id, entryId: parsed.data.entryId });
+            entriesByModel.set(modelId, modelNodes);
         }
 
-        return issues;
+        // Any revision state counts: an unpublished entry drops out of the published menu by itself.
+        await forEachWithConcurrency(
+            [...entriesByModel],
+            CONCURRENCY,
+            async ([modelId, modelNodes]) => {
+                const model = modelsById.get(modelId);
+                if (!model) {
+                    return;
+                }
+                const entryIds = [...new Set(modelNodes.map(item => item.entryId))];
+                const entriesResult = await this.getLatestEntries.execute(model, entryIds);
+                let readable = new Set<string>();
+                if (entriesResult.isFail()) {
+                    if (entriesResult.error.code !== CMS_ENTRY_NOT_AUTHORIZED) {
+                        throw entriesResult.error;
+                    }
+                } else {
+                    readable = new Set(
+                        entriesResult.value
+                            .filter(entry => entry.modelId === modelId)
+                            .map(entry => entry.entryId)
+                    );
+                }
+                for (const item of modelNodes) {
+                    if (!readable.has(item.entryId)) {
+                        issues.push({
+                            nodeId: item.nodeId,
+                            path: "data.entryId",
+                            message: "This entry cannot be used."
+                        });
+                    }
+                }
+            }
+        );
+
+        // Keep the issues in node order, whatever order the reads finished in.
+        const order = new Map(nodes.map((node, index) => [node.id, index]));
+        return issues.sort((a, b) => (order.get(a.nodeId) ?? 0) - (order.get(b.nodeId) ?? 0));
     }
 }
 
@@ -224,6 +242,6 @@ export const CmsEntryNodeType = NavigationNodeType.createImplementation({
         ListNavigationModelsUseCase,
         ListPublishedCmsEntriesByIdsUseCase,
         ListModelsUseCase,
-        GetPublishedEntriesByIdsUseCase
+        GetLatestEntriesByIdsUseCase
     ]
 });
