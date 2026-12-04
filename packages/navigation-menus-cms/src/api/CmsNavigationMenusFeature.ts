@@ -4,6 +4,7 @@ import { ListPublishedCmsEntriesFeature } from "./features/ListPublishedCmsEntri
 import { GetPreviewCmsEntryFeature } from "./features/GetPreviewCmsEntry/feature.js";
 import { ListPublishedCmsEntriesByIdsFeature } from "./features/ListPublishedCmsEntriesByIds/feature.js";
 import { CmsEntryNodeType } from "./nodeTypes/CmsEntryNodeType.js";
+import { CmsEntryListNodeType } from "./nodeTypes/CmsEntryListNodeType.js";
 import { CmsModelNodeType } from "./nodeTypes/CmsModelNodeType.js";
 import { EntryUrlTemplateSettingsField } from "./settingsFields/EntryUrlTemplateSettingsField.js";
 import { ModelUrlTemplateSettingsField } from "./settingsFields/ModelUrlTemplateSettingsField.js";
@@ -19,6 +20,7 @@ export const CmsNavigationMenusFeature = createFeature({
         GetPreviewCmsEntryFeature.register(container);
         container.register(CmsEntryNodeType);
         container.register(CmsModelNodeType);
+        container.register(CmsEntryListNodeType);
         container.register(EntryUrlTemplateSettingsField);
         container.register(ModelUrlTemplateSettingsField);
         container.register(ModelEntryUrlTemplateSettingsField);
