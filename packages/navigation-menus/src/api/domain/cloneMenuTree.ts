@@ -3,6 +3,7 @@ import type { MappedNodeData } from "./MappedNodeData.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 import { nodeTextHash } from "./nodeTextHash.js";
 import { toSourceTree } from "./sourceTree.js";
+import { stripSyncFields } from "./stripSyncFields.js";
 
 export interface CloneMenuTreeInput {
     sourceTree: NavigationMenuNode[];
@@ -33,20 +34,8 @@ export const cloneMenuNode = (
     node: NavigationMenuNode,
     input: CloneMenuTreeInput
 ): NavigationMenuNode => {
-    const {
-        sourceNodeId: _sourceNodeId,
-        sourceTextHash: _sourceTextHash,
-        sourceTitleBefore: _sourceTitleBefore,
-        excludedFromSync: _excludedFromSync,
-        needsTranslation: _needsTranslation,
-        missingTranslation: _missingTranslation,
-        changedBySync: _changedBySync,
-        movedBySync: _movedBySync,
-        ...kept
-    } = node;
-
     const clone: NavigationMenuNode = {
-        ...kept,
+        ...stripSyncFields(node),
         children: [],
         sourceNodeId: node.id,
         sourceTextHash: nodeTextHash(node, input.translatableFieldIds)
