@@ -8,6 +8,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { forEachWithConcurrency } from "@webiny/utils";
 import { WB_PAGE_LIST_MAX_LIMIT } from "~/api/domain/PageListQuery.js";
 import { pageListQuerySchema } from "~/api/domain/pageListQuerySchema.js";
+import { hasPageListWherePaths } from "~/api/domain/hasPageListWherePaths.js";
 import { rewritePageListWherePaths } from "~/api/domain/rewritePageListWherePaths.js";
 import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abstractions.js";
 
@@ -134,6 +135,18 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
             return nodes.map(node => ({ nodeId: node.id, data: node.data }));
         }
 
+        const parsedNodes = nodes.map(node => ({
+            node,
+            parsed: pageListQuerySchema.safeParse(node.data)
+        }));
+        const needsRewrite = parsedNodes.some(
+            ({ parsed }) =>
+                parsed.success && parsed.data.where && hasPageListWherePaths(parsed.data.where)
+        );
+        if (!needsRewrite) {
+            return nodes.map(node => ({ nodeId: node.id, data: node.data }));
+        }
+
         const listLanguages = this.listLanguages;
         const result = await this.identityContext.withoutAuthorization(() => {
             return listLanguages.execute();
@@ -143,8 +156,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
         }
         const codes = result.value.map(item => item.code);
 
-        return nodes.map(node => {
-            const parsed = pageListQuerySchema.safeParse(node.data);
+        return parsedNodes.map(({ node, parsed }) => {
             if (!parsed.success || !parsed.data.where) {
                 return { nodeId: node.id, data: node.data };
             }
