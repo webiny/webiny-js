@@ -2,9 +2,9 @@ import type { CmsModel, CmsModelField } from "@webiny/api-headless-cms/exports/a
 
 export type CmsUrlTemplateField = Pick<
     CmsModelField,
-    "fieldId" | "label" | "type" | "list" | "settings" | "validation" | "predefinedValues"
+    "fieldId" | "label" | "type" | "list" | "settings" | "validation"
 >;
 
-export type CmsUrlTemplateModel = Pick<CmsModel, "modelId" | "titleFieldId"> & {
+export interface CmsUrlTemplateModel extends Pick<CmsModel, "modelId" | "titleFieldId"> {
     fields: CmsUrlTemplateField[];
-};
+}

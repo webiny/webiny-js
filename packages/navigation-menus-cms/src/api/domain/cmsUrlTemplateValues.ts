@@ -1,9 +1,8 @@
 import type { UrlTemplateValue } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationCmsEntry } from "./NavigationCmsEntry.js";
 import type { CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
+import { ENTRY_VALUES_PREFIX } from "./entryValuesPrefix.js";
 import { cmsEntryUrlTemplateKeys } from "./cmsUrlTemplateKeys.js";
-
-const ENTRY_VALUES_PREFIX = "entry.values.";
 
 export function cmsModelUrlTemplateValues(
     modelId: string,
