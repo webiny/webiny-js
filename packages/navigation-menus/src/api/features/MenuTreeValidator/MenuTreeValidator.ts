@@ -43,6 +43,11 @@ interface RawNodeCandidate {
     id?: unknown;
 }
 
+interface TreeMeasure {
+    depth: number;
+    listNodes: number;
+}
+
 class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
     public constructor(
         private readonly nodeTypes: NodeTypeRegistry.Interface,
@@ -58,6 +63,10 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
         if (!Array.isArray(tree)) {
             return [{ path: "nodes", code: "invalidShape", message: "Nodes must be an array." }];
         }
+
+        const previousLimits = mode === "editor" ? this.measure(previousTree) : undefined;
+        const depthLimit = Math.max(MAX_NODE_DEPTH, previousLimits?.depth ?? 0);
+        const listLimit = Math.max(MAX_LIST_NODES, previousLimits?.listNodes ?? 0);
 
         const seenIds = new Set<string>();
         const typedNodes = new Map<string, NavigationMenuNode[]>();
@@ -112,8 +121,14 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                 }
                 seenIds.add(node.id);
 
+                // Tombstones are checked for shape and a unique id only.
+                if (node.excludedFromSync) {
+                    return;
+                }
+
+                // The limits are reported only when the save makes them worse than before.
                 let descend = true;
-                if (mode === "editor" && depth > MAX_NODE_DEPTH) {
+                if (mode === "editor" && depth > depthLimit) {
                     descend = false;
                     issues.push({
                         path,
@@ -135,7 +150,7 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                         }
                         if (nodeType.expands) {
                             listNodeCount++;
-                            if (listNodeCount > MAX_LIST_NODES && !listLimitReported) {
+                            if (listNodeCount > listLimit && !listLimitReported) {
                                 listLimitReported = true;
                                 issues.push({
                                     path,
@@ -182,6 +197,30 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
         }
 
         return issues;
+    }
+
+    /** Max depth and list node count of a stored tree, ignoring tombstones. */
+    private measure(tree: unknown): TreeMeasure {
+        const measure: TreeMeasure = { depth: 0, listNodes: 0 };
+        if (!Array.isArray(tree)) {
+            return measure;
+        }
+        const visit = (nodes: NavigationMenuNode[], depth: number) => {
+            for (const node of nodes) {
+                if (node.excludedFromSync) {
+                    continue;
+                }
+                measure.depth = Math.max(measure.depth, depth);
+                if (this.nodeTypes.get(node.type)?.expands) {
+                    measure.listNodes++;
+                }
+                if (depth < MAX_STRUCTURAL_DEPTH) {
+                    visit(node.children, depth + 1);
+                }
+            }
+        };
+        visit(tree, 1);
+        return measure;
     }
 
     private validateKnownNode(
