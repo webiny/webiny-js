@@ -291,6 +291,19 @@ describe("wbPageList node type", () => {
             expect(storageCalls).toBe(0);
         });
 
+        it("should report the failing field of stored data that no longer parses", async () => {
+            const [expansion] = await getNodeType().expand!(
+                [createNode("n1", { limit: 0 })],
+                nodeContext
+            );
+
+            expect(expansion.error).toEqual({
+                code: "operatorNotAllowed",
+                field: "limit",
+                message: expect.any(String)
+            });
+        });
+
         it("should throw when the page read fails", async () => {
             failPageRead = true;
 

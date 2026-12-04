@@ -13,6 +13,7 @@ import { PublishMenuUseCase } from "@webiny/navigation-menus/api/features/Publis
 import { GetWebsiteMenuUseCase } from "@webiny/navigation-menus/api/features/GetWebsiteMenu/abstractions.js";
 import type { BuildGroupTaskInput } from "@webiny/navigation-menus/api/features/BuildGroupTask/types.js";
 import { useHandler } from "./../helpers/useHandler.js";
+import { createLanguage } from "./../helpers/createLanguage.js";
 import { runBuildTask } from "./../helpers/runBuildTask.js";
 import type { NoopTaskService } from "./../helpers/NoopTaskService.js";
 
@@ -30,10 +31,10 @@ describe("website builder node types in a menu build", () => {
 
     const tasks = () => context.container.resolve(TaskService) as unknown as NoopTaskService;
 
-    const publishPage = async (title: string, path: string) => {
+    const publishPage = async (title: string, path: string, language?: string) => {
         const page = unwrap(
             await context.container.resolve(CreatePageUseCase).execute({
-                properties: { title, path },
+                properties: language ? { title, path, language } : { title, path },
                 metadata: {},
                 bindings: {},
                 elements: [],
@@ -53,9 +54,11 @@ describe("website builder node types in a menu build", () => {
         return runBuildTask(context.container, { input });
     };
 
-    const readMenu = async () => {
+    const readMenu = async (language?: string) => {
         return unwrap(
-            await context.container.resolve(GetWebsiteMenuUseCase).execute({ slug: MENU_SLUG })
+            await context.container
+                .resolve(GetWebsiteMenuUseCase)
+                .execute({ slug: MENU_SLUG, language })
         );
     };
 
@@ -121,5 +124,41 @@ describe("website builder node types in a menu build", () => {
         expect(
             rebuilt.nodes.find(node => node.id === "blog-node")?.children.map(child => child.path)
         ).toEqual(["/blog/a"]);
+    });
+
+    it("should list only pages in the language of the menu", async () => {
+        await createLanguage(context, { name: "English", code: "en" });
+        await createLanguage(context, { name: "German", code: "de" });
+        await publishPage("De post", "/de/blog/a", "de");
+        await publishPage("En post", "/blog/b", "en");
+
+        const tree: NavigationMenuNode[] = [
+            {
+                id: "list-node",
+                type: "wbPageList",
+                title: "All posts",
+                data: {},
+                expandPlacement: "children",
+                extensions: {},
+                children: []
+            }
+        ];
+        const created = unwrap(
+            await context.container
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main de", slug: MENU_SLUG, language: "de", tree })
+        );
+        unwrap(
+            await context.container
+                .resolve(PublishMenuUseCase)
+                .execute({ revisionId: created.menu.id, token: created.token })
+        );
+
+        const built = await buildLatestTriggered();
+        expect(built[built.length - 1].status).toBe("done");
+
+        const menu = await readMenu("de");
+        const list = menu.nodes.find(node => node.id === "list-node");
+        expect(list?.children.map(child => child.path)).toEqual(["/de/blog/a"]);
     });
 });

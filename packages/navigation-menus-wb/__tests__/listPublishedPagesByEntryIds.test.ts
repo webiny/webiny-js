@@ -16,7 +16,7 @@ import { createLanguage } from "./helpers/createLanguage.js";
 let storageCalls = 0;
 let failStorage = false;
 
-class CountingRepositoryDecoratorImpl implements GetPublishedEntriesByIdsRepository.Interface {
+class CountingGetPublishedEntriesByIds implements GetPublishedEntriesByIdsRepository.Interface {
     constructor(private readonly decoratee: GetPublishedEntriesByIdsRepository.Interface) {}
 
     execute: GetPublishedEntriesByIdsRepository.Interface["execute"] = (model, ids) => {
@@ -32,7 +32,7 @@ class CountingRepositoryDecoratorImpl implements GetPublishedEntriesByIdsReposit
 
 const CountingDecorator = createDecorator({
     abstraction: GetPublishedEntriesByIdsRepository,
-    decorator: CountingRepositoryDecoratorImpl,
+    decorator: CountingGetPublishedEntriesByIds,
     dependencies: []
 });
 

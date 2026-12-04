@@ -1,7 +1,6 @@
 import { PagePath } from "@webiny/api-website-builder/domain/page/PagePath.js";
 import type { PageListWhere } from "./PageListQuery.js";
-
-const MAX_VALUE_LENGTH = 200;
+import { WB_PAGE_LIST_MAX_VALUE_LENGTH } from "./PageListMaxValueLength.js";
 
 export interface RewritePageListWherePathsInput {
     where: PageListWhere;
@@ -24,7 +23,7 @@ export const rewritePageListWherePaths = ({
         // slash: the translated home page is `/<code>`.
         const rewritten =
             value.length > 1 && value.endsWith("/") && !path.endsWith("/") ? `${path}/` : path;
-        return rewritten.length > MAX_VALUE_LENGTH ? value : rewritten;
+        return rewritten.length > WB_PAGE_LIST_MAX_VALUE_LENGTH ? value : rewritten;
     };
 
     const rewrite = (current: PageListWhere): PageListWhere => {
