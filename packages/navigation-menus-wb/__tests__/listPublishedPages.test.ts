@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createDecorator } from "@webiny/feature/api";
+import { createDecorator, Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import { EntryPersistenceError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
+import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/CreatePage/index.js";
 import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
@@ -17,6 +19,7 @@ import { createLanguage } from "./helpers/createLanguage.js";
 
 let storageCalls = 0;
 let failStorage = false;
+let failResult = false;
 let lastLimit: number | undefined;
 
 class CountingListPublishedEntries implements ListPublishedEntriesUseCase.Interface {
@@ -27,6 +30,11 @@ class CountingListPublishedEntries implements ListPublishedEntriesUseCase.Interf
         lastLimit = params?.limit;
         if (failStorage) {
             throw new Error("Storage down");
+        }
+        if (failResult) {
+            return Promise.resolve(
+                Result.fail(new EntryPersistenceError(new Error("Result down")))
+            );
         }
         return this.decoratee.execute(model, params);
     };
@@ -89,6 +97,7 @@ describe("ListPublishedPagesUseCase", () => {
     beforeEach(async () => {
         storageCalls = 0;
         failStorage = false;
+        failResult = false;
         lastLimit = undefined;
         context = await useHandler({
             legacyPlugins: [
@@ -116,6 +125,10 @@ describe("ListPublishedPagesUseCase", () => {
                 "/blog/a",
                 "/blogger"
             ]);
+        });
+
+        it("should match the prefix case-insensitively", async () => {
+            expect(await listPaths({ path_startsWith: "/Blog/" })).toEqual(["/blog/a"]);
         });
 
         it("should match the path exactly", async () => {
@@ -179,9 +192,23 @@ describe("ListPublishedPagesUseCase", () => {
     });
 
     it("should sort newest first by default and oldest first on request", async () => {
-        await createPublished({ title: "First", path: "/first" });
+        const first = await createPublished({ title: "First", path: "/first" });
         await createPublished({ title: "Second", path: "/second" });
         await createPublished({ title: "Third", path: "/third" });
+        // Republishing the oldest page must not reorder the list: `publishedOn` is the first
+        // publish, not the last.
+        const revision = await context.container
+            .resolve(CreatePageRevisionFromUseCase)
+            .execute({ id: first.id });
+        if (revision.isFail()) {
+            throw revision.error;
+        }
+        const republished = await context.container
+            .resolve(PublishPageUseCase)
+            .execute({ id: revision.value.id });
+        if (republished.isFail()) {
+            throw republished.error;
+        }
 
         const newest = await list();
         const oldest = await list({ sort: ["publishedOn_ASC"] });
@@ -227,6 +254,8 @@ describe("ListPublishedPagesUseCase", () => {
             .execute({ sort: ["publishedOn_DESC"], limit: 10 });
 
         expect(result.isOk()).toBe(true);
+        expect(result.value).toHaveLength(1);
+        expect(result.value?.[0].path).toBe("/page-a");
     });
 
     it("should make one storage call", async () => {
@@ -248,5 +277,17 @@ describe("ListPublishedPagesUseCase", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(WbNavigationPagesError);
         expect(result.error?.message).toBe("Storage down");
+    });
+
+    it("should return an error Result when the CMS read returns a failed Result", async () => {
+        failResult = true;
+
+        const result = await context.container
+            .resolve(ListPublishedPagesUseCase)
+            .execute({ sort: ["publishedOn_DESC"], limit: 10 });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(WbNavigationPagesError);
+        expect(result.error?.message).toBe("Result down");
     });
 });
