@@ -1,5 +1,6 @@
 import type { ZodType } from "zod";
 import type { NavigationMenuNode } from "../NodeType/types.js";
+import type { UrlTemplateKey, UrlTemplateWarning } from "../urlTemplate/types.js";
 
 export type NavigationSettingsLevel = "node" | "menu" | "language" | "global";
 
@@ -27,6 +28,31 @@ export interface NavigationSettingsFieldIssue {
     message: string;
 }
 
+export interface NavigationSettingsFieldPlaceholder extends UrlTemplateKey {
+    label: string;
+}
+
+export interface NavigationSettingsFieldPlaceholdersInput {
+    key: string;
+    context: Record<string, unknown>;
+}
+
+export interface NavigationSettingsFieldPreviewInput {
+    key: string;
+    value: string;
+    context: Record<string, unknown>;
+}
+
+export interface NavigationSettingsFieldPreview {
+    url?: string;
+    /** "invalidTemplate" | "missingValue" | "invalidDate" | "invalidValue" | "noEntry" | "unsafeUrl" | "noLanguage" */
+    reason?: string;
+    /** The placeholder that could not be filled. */
+    placeholder?: string;
+    errors: string[];
+    warnings: UrlTemplateWarning[];
+}
+
 export interface INavigationSettingsField {
     /** May contain "*" segments. */
     readonly key: string;
@@ -41,6 +67,12 @@ export interface INavigationSettingsField {
     validate?(
         inputs: NavigationSettingsFieldValidateInput[]
     ): Promise<NavigationSettingsFieldIssue[]>;
+    /** May throw; the resolver maps a throw to an error response. */
+    placeholders?(
+        input: NavigationSettingsFieldPlaceholdersInput
+    ): Promise<NavigationSettingsFieldPlaceholder[]>;
+    /** May throw; the resolver maps a throw to an error response. */
+    preview?(input: NavigationSettingsFieldPreviewInput): Promise<NavigationSettingsFieldPreview>;
 }
 
 export interface NavigationOverridableSetting {
