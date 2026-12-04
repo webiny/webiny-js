@@ -8,6 +8,7 @@ import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { toSourceTree } from "~/api/domain/sourceTree.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 
@@ -30,6 +31,14 @@ interface ISyncingCopy {
     lastSyncedHash?: string;
     forcedAt?: string;
 }
+
+/** Node ids of a build with a `notLive` issue. */
+const notLiveNodeIds = (build: NavigationMenuBuild | undefined): string[] =>
+    build
+        ? Object.keys(build.nodeIssues).filter(nodeId =>
+              build.nodeIssues[nodeId].some(issue => issue.code === "notLive")
+          )
+        : [];
 
 const output = (status: IStatus, progress: IProgress): SyncGroupCopiesAbstraction.Output => ({
     status,
@@ -83,8 +92,10 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             }
         }
 
-        // A copy syncs on a pending forced sync, or, outside `manual`, on a changed source.
+        // A copy syncs on a pending forced sync, or, outside `manual`, on a changed source; it is
+        // re-mapped on a pending forced sync, or outside `manual`.
         const syncingById = new Map<string, ISyncingCopy>();
+        const remapById = new Map<string, SyncCopyInBuild.Remap>();
         for (const record of copies) {
             const source = sourcesById.get(record.source ?? "");
             if (!source) {
@@ -103,6 +114,10 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 progress.statesById.get(menuId)?.lastSyncedSourceHash ?? record.clonedSourceHash;
             if (forcedAt || (record.syncMode !== "manual" && source.hash !== lastSyncedHash)) {
                 syncingById.set(menuId, { record, source, lastSyncedHash, forcedAt });
+            }
+            if (forcedAt || record.syncMode !== "manual") {
+                const build = input.builds.find(item => item.menuId === menuId);
+                remapById.set(menuId, { source, deadNodeIds: notLiveNodeIds(build) });
             }
         }
 
@@ -157,6 +172,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                           forcedAt: item.forcedAt
                       }
                     : null,
+                remap: remapById.get(menuId) ?? null,
                 wroteBefore: progress.wrote
             });
             if (turnResult.isFail()) {
