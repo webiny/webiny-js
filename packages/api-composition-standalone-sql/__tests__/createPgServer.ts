@@ -99,7 +99,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
      */
     vi.useFakeTimers({ toFake: ["setTimeout", "setInterval"] });
 
-    // What `<Infra.ApiUrl>` and `<Infra.FileStorage.Disk>` put in the env of `webiny watch`.
+    // What `spawnApiServer` and `<Infra.FileStorage.Disk>` put in the env of `webiny watch`.
     vi.stubEnv("WEBINY_API_URL", "http://localhost:3002");
     vi.stubEnv(
         "WEBINY_LOCAL_STORAGE_PATH",
@@ -113,7 +113,7 @@ export const createPgServer = async (options: CreatePgServerOptions = {}) => {
     let server: Awaited<ReturnType<typeof createSqlApiHandler>>;
     try {
         server = await createSqlApiHandler({
-            extensions: () => [...diskFileStorage, selfHostedAuth, ...extensions],
+            extensions: () => [...diskFileStorage, ...selfHostedAuth, ...extensions],
             storage: createPgStorage({ knex })
         });
     } catch (error) {

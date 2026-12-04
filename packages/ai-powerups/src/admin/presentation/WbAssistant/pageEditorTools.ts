@@ -61,6 +61,45 @@ const BUILDING_RULES = `Elements are { "component": "<name>", "inputs": { ... } 
 - One Webiny/Lexical element can hold a whole section: headings, paragraphs and lists in one HTML string. Use one <h1> per page, then <h2> and <h3> in order.
 - Images: call listImagesByTag first and use an id it returned, as { "tool": "resolveImage", "params": { "id": "<id>" } }. Never invent an id; leave the image out when nothing fits.`;
 
+export interface PageEditorToolsOptions {
+    /** How long `listPageComponents` waits for the preview to register its components. */
+    componentsWaitMs?: number;
+    /** How often it looks while it waits. */
+    componentsPollMs?: number;
+}
+
+const COMPONENTS_WAIT_MS = 20_000;
+const COMPONENTS_POLL_MS = 250;
+
+/**
+ * The catalog of components the assistant may place, waiting for the preview to register them.
+ *
+ * The preview registers the components once it has loaded. An editor opened from the assistant's
+ * link to a page it just created asks the assistant to build at once, before that, and the catalog
+ * it read was empty, so the assistant said it had nothing to place.
+ *
+ * The preview sends one message per component, so a read can land in the middle of them. The wait
+ * ends when the catalog has a component in it and the number of registered components is the same
+ * as on the read before. Global components have one instance per site, placed by the layout, not
+ * the page, so they are left out of the catalog.
+ */
+const placeableCatalog = async (access: PageEditorAccess, waitMs: number, pollMs: number) => {
+    const deadline = Date.now() + waitMs;
+    let registeredBefore = -1;
+    while (true) {
+        const components = access.components();
+        const manifests = Object.values(components);
+        const placeable = manifests.filter(component => !component.global);
+        const catalog = aiComponentCatalog(placeable);
+        const settled = catalog.length > 0 && manifests.length === registeredBefore;
+        if (settled || Date.now() >= deadline) {
+            return catalog;
+        }
+        registeredBefore = manifests.length;
+        await new Promise(resolve => setTimeout(resolve, pollMs));
+    }
+};
+
 const isRecord = (value: unknown): value is Record<string, unknown> => {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 };
@@ -151,7 +190,13 @@ const notPlaced = (component: string, slot: string, parentId: string, added: num
  * editor: a change shows on the canvas at once, the editor saves it to the page's draft as it does
  * a change made by hand, and undo takes it back.
  */
-export const createPageEditorTools = (access: PageEditorAccess): AssistantClientTools.Tool[] => {
+export const createPageEditorTools = (
+    access: PageEditorAccess,
+    options: PageEditorToolsOptions = {}
+): AssistantClientTools.Tool[] => {
+    const waitMs = options.componentsWaitMs ?? COMPONENTS_WAIT_MS;
+    const pollMs = options.componentsPollMs ?? COMPONENTS_POLL_MS;
+
     const assertComponent = (name: string) => {
         const components = access.components();
         if (!components[name]) {
@@ -189,12 +234,14 @@ export const createPageEditorTools = (access: PageEditorAccess): AssistantClient
                 "Lists the components the page editor can place, with their inputs, the value tools for inputs that need converting, and the rules for writing elements. Call it once before adding or changing elements.",
             inputSchema: { type: "object", properties: {} },
             async execute() {
-                // Global components have one instance per site, placed by the layout, not the page.
-                const components = access.components();
-                const manifests = Object.values(components);
-                const placeable = manifests.filter(component => !component.global);
+                const catalog = await placeableCatalog(access, waitMs, pollMs);
+                if (catalog.length === 0) {
+                    throw new Error(
+                        "The page preview has not registered any components yet. Ask the user to wait until the page shows in the editor, then try again."
+                    );
+                }
                 return {
-                    components: aiComponentCatalog(placeable),
+                    components: catalog,
                     valueTools: access.valueTools(),
                     rules: BUILDING_RULES
                 };

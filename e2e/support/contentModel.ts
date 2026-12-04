@@ -1,6 +1,7 @@
 import type { ApiSession } from "./apiSession.ts";
 import type { GraphqlResult } from "./callGraphql.ts";
 import { callGraphql, requireData } from "./callGraphql.ts";
+import { retryWhile } from "./retryWhile.ts";
 
 /**
  * A Headless CMS model in a group of its own, with a text field `title`, its title field, and, when
@@ -195,15 +196,26 @@ const toErrorMessage = (result: GraphqlResult<DeleteData>): string | null => {
 /**
  * Deletes the model, then its group. Delete the model's entries and its workflow first. Returns the
  * first error message, or null when both are gone.
+ *
+ * On DDB+OS the API checks for entries through the search index, which shows a deletion with a
+ * delay. So a model whose entries were just deleted can still be refused for a few seconds, and the
+ * delete is tried again until `timeoutMs` passes.
  */
 export const deleteTestModel = async (
     session: ApiSession,
-    model: TestModel
+    model: TestModel,
+    timeoutMs = 15_000
 ): Promise<string | null> => {
-    const modelResult = await callGraphql<DeleteData>(session, "cms/manage", DELETE_MODEL, {
-        modelId: model.modelId
-    });
-    const modelError = toErrorMessage(modelResult);
+    const deleteModel = async () => {
+        const modelResult = await callGraphql<DeleteData>(session, "cms/manage", DELETE_MODEL, {
+            modelId: model.modelId
+        });
+        return toErrorMessage(modelResult);
+    };
+    const isIndexBehind = (error: string | null) => {
+        return error !== null && /existing entries/i.test(error);
+    };
+    const modelError = await retryWhile(deleteModel, isIndexBehind, timeoutMs);
     if (modelError) {
         return modelError;
     }

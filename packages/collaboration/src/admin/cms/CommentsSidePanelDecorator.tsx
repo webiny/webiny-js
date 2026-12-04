@@ -8,6 +8,7 @@ import { CommentsPanel } from "~/admin/presentation/comments/components/Comments
 import { CommentMarkersProvider } from "~/admin/cms/CommentMarkersContext.js";
 import { collectItemLocators } from "~/admin/cms/listItemLocators.js";
 import { buildLocatorLabel } from "~/admin/cms/fieldLabels.js";
+import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
 import { cmsContentId, COLLAB_THREAD_PARAM, COLLAB_FIELD_PARAM } from "~/admin/constants.js";
 
 export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorator(Original => {
@@ -20,8 +21,10 @@ export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorato
         const vm = formPresenter.vm;
         const entryId = vm.entry?.entryId;
         const modelId = vm.model?.modelId;
-        const contentId =
-            !vm.isNewEntry && entryId && modelId ? cmsContentId(modelId, entryId) : null;
+        // A system model's entries get no comments: no panel, no per-field markers.
+        const commentsEnabled = !!vm.model && areCommentsEnabled(vm.model);
+        const hasComments = commentsEnabled && !vm.isNewEntry && !!entryId && !!modelId;
+        const contentId = hasComments ? cmsContentId(modelId, entryId) : null;
 
         // Scope the per-field markers to this form's container so they don't leak into a nested
         // referenced-entry drawer (which renders in a child container). See CommentMarkersContext.
@@ -43,7 +46,7 @@ export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorato
         const consumedRef = useRef<string | null>(null);
 
         useEffect(() => {
-            if (vm.isNewEntry || !entryId || !modelId) {
+            if (!hasComments) {
                 return;
             }
             presenter.init(cmsContentId(modelId, entryId));
@@ -64,9 +67,9 @@ export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorato
                 });
             }
         }, [
+            hasComments,
             entryId,
             modelId,
-            vm.isNewEntry,
             threadParam,
             fieldParam,
             presenter,
@@ -74,7 +77,7 @@ export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorato
             replaceRouteParams
         ]);
 
-        if (vm.isNewEntry || !entryId || !modelId) {
+        if (!hasComments) {
             return <Original {...props} />;
         }
 

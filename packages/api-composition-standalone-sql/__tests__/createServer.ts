@@ -51,7 +51,7 @@ export const createServer = async (
     vi.useFakeTimers({ toFake: ["setTimeout", "setInterval"] });
 
     /*
-     * What `<Infra.ApiUrl>`, `<Infra.FileStorage.Disk>`, `<Infra.Crypto.*>` and `<SelfHostedAuth>` put
+     * What `spawnApiServer`, `<Infra.FileStorage.Disk>`, `<Infra.Crypto.*>` and `<SelfHostedAuth>` put
      * in the env of `webiny watch`. The server reads them at startup and refuses to boot without them.
      */
     vi.stubEnv("WEBINY_API_URL", "http://localhost:3002");
@@ -68,7 +68,7 @@ export const createServer = async (
 
     const server = await createSqlApiHandler({
         extensions: () => {
-            const auth = options.withoutSelfHostedAuth ? [] : [selfHostedAuth];
+            const auth = options.withoutSelfHostedAuth ? [] : selfHostedAuth;
             return [...diskFileStorage, ...auth, ...extensions()];
         },
         storage: createSqliteStorage({ knex: globalThis.__testKnex })

@@ -1,21 +1,16 @@
-import { createRegisterBuildParamPlugin } from "@webiny/handler";
-import { BuildParam } from "@webiny/api-core/features/buildParams/abstractions.js";
-import { SELF_HOSTED_AUTH_BUILD_PARAM } from "@webiny/self-hosted-auth";
-
-class SelfHostedAuthBuildParam implements BuildParam.Interface {
-    key = SELF_HOSTED_AUTH_BUILD_PARAM;
-    value = true;
-}
-
-const SelfHostedAuthInBuild = BuildParam.createImplementation({
-    implementation: SelfHostedAuthBuildParam,
-    dependencies: []
-});
+import { createRegisterExtensionPlugin } from "@webiny/handler";
+import { SelfHostedAuthExtension } from "@webiny/self-hosted-auth";
+import { SelfHostedAuthSqlExtension } from "@webiny/self-hosted-auth-sql";
 
 /**
- * Mirrors the build param `<SelfHostedAuth />` generates into `extensions.ts`. Without it the server
- * registers no self-hosted auth and nobody can log in.
+ * Mirrors what `<SelfHostedAuth />` and `<SelfHostedAuthSql />` generate into `extensions.ts`: the
+ * self-hosted identity provider and its SQL login storage. Without them nobody can log in.
  */
-export const selfHostedAuth = createRegisterBuildParamPlugin(ctx => {
-    ctx.container.register(SelfHostedAuthInBuild);
-});
+export const selfHostedAuth = [
+    createRegisterExtensionPlugin(ctx => {
+        SelfHostedAuthExtension.register(ctx.container);
+    }),
+    createRegisterExtensionPlugin(ctx => {
+        SelfHostedAuthSqlExtension.register(ctx.container);
+    })
+];

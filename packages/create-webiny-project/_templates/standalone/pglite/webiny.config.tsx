@@ -1,8 +1,8 @@
 import React from "react";
-import { Admin } from "webiny/extensions";
 import { Infra } from "webiny/extensions";
 import { Api } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
+import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
 import { AcoPg } from "@webiny/api-aco-pg/project";
 
@@ -30,18 +30,11 @@ export const Extensions = () => {
                 path={process.env.WEBINY_LOCAL_STORAGE_PATH || "./.webiny/storage"}
             />
 
-            {/* The API's public origin. AWS derives this from stack output; the server has none, so it
-                is configured here. `Admin.ApiUrl` points the admin bundle at it; `Infra.ApiUrl` tells
-                the API its own origin (used for the file-upload URL + file srcPrefix).
-                `Infra.AdminUrl` tells it where the admin app is served from (handed to websites, e.g.
-                the Next.js starter kit). */}
-            <Admin.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.AdminUrl url={process.env.WEBINY_ADMIN_URL || "http://localhost:3001"} />
-
-            {/* Auth: built-in self-hosted IdP (login screen + JWT). Its JWT signing secret is
-                WEBINY_SELF_HOSTED_AUTH_SECRET, read from the environment. */}
+            {/* Auth: built-in self-hosted IdP (login screen + JWT), with its logins stored in the
+                SQL database. Its JWT signing secret is WEBINY_SELF_HOSTED_AUTH_SECRET, read from the
+                environment. */}
             <SelfHostedAuth />
+            <SelfHostedAuthSql />
             {/* Mail: SMTP, set in Settings > Mailer. To set it in code, pass host, port, user,
                 password and from. For Resend, SendGrid or Amazon SES, run
                 `yarn webiny extension mailer/resend` (or mailer/sendgrid, mailer/ses) and remove

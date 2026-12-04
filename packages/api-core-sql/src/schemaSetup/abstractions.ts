@@ -23,8 +23,8 @@ export interface ISqlSchemaSetup {
 
 /**
  * One step of the schema setup. Every part that owns tables registers its own step in a request's
- * container: the storage's parts (core, audit logs, websockets), the transport's login storage, and
- * the modules registered through the project's extensions (the Postgres CMS, the folder catalog).
+ * container: the storage's parts (core, audit logs, websockets) and the modules registered through
+ * the project's extensions (the Postgres CMS, the folder catalog, the self-hosted auth logins).
  * The setup runner runs every step it finds, so it doesn't need to know which modules exist.
  */
 export const SqlSchemaSetup = createAbstraction<ISqlSchemaSetup>("Db/Sql/SchemaSetup");

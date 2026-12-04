@@ -11251,8 +11251,6 @@ __metadata:
     "@webiny/background-tasks": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/feature": "npm:0.0.0"
-    "@webiny/handler": "npm:0.0.0"
-    "@webiny/plugins": "npm:0.0.0"
     "@webiny/validation": "npm:0.0.0"
     exifreader: "npm:^4.57.0"
     p-map: "npm:^7.1.1"
@@ -14285,9 +14283,12 @@ __metadata:
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/error": "npm:0.0.0"
     "@webiny/feature": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
     "@webiny/self-hosted-auth": "npm:0.0.0"
     knex: "npm:^3.3.0"
+    react: "npm:19.3.1"
     vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
 
