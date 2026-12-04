@@ -46,6 +46,8 @@ export interface UpdateMenuRepositoryInput {
     title?: string;
     tree?: NavigationMenuNode[];
     settings?: Record<string, unknown> | null;
+    /** Written when given; an editor save leaves the stored stamp untouched. */
+    systemStamp?: string;
 }
 
 type IUpdateMenuRepositoryError = NavigationMenuNotFoundError | NavigationMenuPersistenceError;
