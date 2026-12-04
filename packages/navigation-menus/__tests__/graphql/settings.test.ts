@@ -3,14 +3,18 @@ import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
 import {
     TestEntryTemplateSettingsField,
     TestOverrideNodeType,
-    TestTemplateSettingsField
+    TestPreviewSettingsField,
+    TestTemplateSettingsField,
+    previewCalls
 } from "~tests/helpers/settings.js";
 import {
     CREATE_MENU,
     GET_MENU_EFFECTIVE_SETTINGS,
     GET_SETTINGS,
     LIST_NODE_TYPES,
+    LIST_SETTING_PLACEHOLDERS,
     LIST_SETTINGS_FIELDS,
+    PREVIEW_SETTING,
     UPDATE_MENU,
     UPDATE_SETTINGS
 } from "./menuQueries.js";
@@ -21,6 +25,7 @@ describe("Navigation settings GraphQL", () => {
             container.register(TestTemplateSettingsField);
             container.register(TestEntryTemplateSettingsField);
             container.register(TestOverrideNodeType);
+            container.register(TestPreviewSettingsField);
         }
     });
 
@@ -73,6 +78,122 @@ describe("Navigation settings GraphQL", () => {
             expect(field.group).toBe("Website");
             expect(typeof field.description).toBe("string");
         }
+    });
+
+    describe("placeholders and preview", () => {
+        const context = { modelId: "article" };
+        const placeholders = async (key: string, variables?: Record<string, any>) =>
+            (await run(LIST_SETTING_PLACEHOLDERS, { key, ...variables })).data.navigationMenus
+                .listSettingPlaceholders;
+        const preview = async (key: string, value: string, extra?: Record<string, any>) =>
+            (await run(PREVIEW_SETTING, { key, value, ...extra })).data.navigationMenus
+                .previewSetting;
+
+        it("returns the placeholders of a field with the given key and context", async () => {
+            const result = await placeholders("test.preview", { context });
+            expect(result.error).toBeNull();
+            expect(result.data).toEqual([
+                {
+                    key: "test.preview",
+                    label: JSON.stringify(context),
+                    kind: "text",
+                    uniquePerEntry: true,
+                    warning: { code: "titleField", message: "Changes on rename." }
+                },
+                {
+                    key: "language",
+                    label: "Language",
+                    kind: "date",
+                    uniquePerEntry: false,
+                    warning: null
+                }
+            ]);
+        });
+
+        it("treats a missing or non-object context as an empty object", async () => {
+            for (const variables of [{}, { context: [1] }, { context: "x" }]) {
+                const result = await placeholders("test.preview", variables);
+                expect(result.data[0].label).toBe("{}");
+            }
+        });
+
+        it("previews a value with the parsed value, key and context", async () => {
+            previewCalls.length = 0;
+            const result = await preview("test.preview", "/a/{x}", { context });
+            expect(result.error).toBeNull();
+            expect(result.data).toEqual({
+                url: "https://example.com/a/{x}",
+                reason: null,
+                placeholder: JSON.stringify(context),
+                errors: [],
+                warnings: [{ code: "lastPublishedOn", message: "Changes on republish." }]
+            });
+            expect(previewCalls).toEqual([{ key: "test.preview", value: "/a/{x}", context }]);
+        });
+
+        it("returns invalidTemplate without calling preview when the schema rejects", async () => {
+            previewCalls.length = 0;
+            const result = await preview("test.preview", "//host/x");
+            expect(result.error).toBeNull();
+            expect(result.data).toEqual({
+                url: null,
+                reason: "invalidTemplate",
+                placeholder: null,
+                errors: ["Must not start with two slashes."],
+                warnings: []
+            });
+            const rejected = await preview("test.preview", "no-slash");
+            expect(rejected.data.errors).toEqual(["Must start with a slash."]);
+            expect(previewCalls).toEqual([]);
+        });
+
+        it("returns NAVIGATION_MENU_NOT_FOUND for an unknown key, a field without the method and an invalid key", async () => {
+            for (const key of ["test.unknown", "test.template", "not a key", "a..b"]) {
+                expect((await placeholders(key)).error.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+                expect((await preview(key, "/x")).error.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+            }
+        });
+
+        it("returns the code of an error thrown by the field", async () => {
+            const failed = await placeholders("test.preview", { context: { fail: true } });
+            expect(failed.data).toBeNull();
+            expect(failed.error.code).toBe("PREVIEW_TEST_ERROR");
+            const thrown = await preview("test.preview", "/throw");
+            expect(thrown.data).toBeNull();
+            expect(thrown.error.code).toBe("PREVIEW_TEST_ERROR");
+        });
+
+        it("allows settings read only and rejects an identity without menu and settings read", async () => {
+            const invokeAs = async (permissions: any[], query: string, variables: any) => {
+                const restricted = useGraphQLHandler({
+                    permissions,
+                    register: container => {
+                        container.register(TestPreviewSettingsField);
+                    }
+                });
+                const [response] = await restricted.invoke({ body: { query, variables } });
+                return response.data.navigationMenus;
+            };
+            const settingsRead = [{ name: "navigationMenus.settings", rwd: "r" }];
+            const placeholderVars = { key: "test.preview" };
+            const previewVars = { key: "test.preview", value: "/x" };
+
+            const allowed = await invokeAs(
+                settingsRead,
+                LIST_SETTING_PLACEHOLDERS,
+                placeholderVars
+            );
+            expect(allowed.listSettingPlaceholders.error).toBeNull();
+            const allowedPreview = await invokeAs(settingsRead, PREVIEW_SETTING, previewVars);
+            expect(allowedPreview.previewSetting.error).toBeNull();
+
+            const denied = await invokeAs([], LIST_SETTING_PLACEHOLDERS, placeholderVars);
+            expect(denied.listSettingPlaceholders.error.code).toBe(
+                "NAVIGATION_MENU_NOT_AUTHORIZED"
+            );
+            const deniedPreview = await invokeAs([], PREVIEW_SETTING, previewVars);
+            expect(deniedPreview.previewSetting.error.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        });
     });
 
     it("returns effective settings with their source", async () => {
