@@ -11,6 +11,9 @@ import { stripWhereKeyOperator } from "./stripWhereKeyOperator.js";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 
+/** Date equality compares the stored value, which is a full datetime. */
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T/;
+
 const isScalarOf = (valueType: CmsListField["valueType"], value: unknown): boolean => {
     switch (valueType) {
         case "number":
@@ -41,6 +44,9 @@ const isValueValid = (field: CmsListField, operator: string, value: unknown): bo
             value.length === 2 &&
             value.every(item => isScalarOf("number", item))
         );
+    }
+    if (field.valueType === "date" && (operator === "eq" || operator === "not")) {
+        return isScalarOf("date", value) && ISO_DATETIME.test(value as string);
     }
     return isScalarOf(field.valueType, value);
 };
