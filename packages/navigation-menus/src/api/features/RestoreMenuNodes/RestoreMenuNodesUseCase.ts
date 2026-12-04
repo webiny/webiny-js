@@ -1,0 +1,152 @@
+import { Result } from "@webiny/feature/api";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { RestoreMenuNodesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { RestoreMenuNodesInputSchema } from "./schema.js";
+import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
+import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
+import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
+import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import {
+    NavigationMenuNotACopyError,
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
+    NavigationMenuValidationError
+} from "~/api/domain/errors.js";
+import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
+import { collectWatchIds } from "~/api/domain/watchIds.js";
+import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
+import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
+
+class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
+    constructor(
+        private readonly permissions: NavigationMenuPermissions.Interface,
+        private readonly getMenu: GetMenuRepository.Interface,
+        private readonly guard: StaleMenuGuard.Interface,
+        private readonly validator: MenuTreeValidator.Interface,
+        private readonly nodeTypes: NodeTypeRegistry.Interface,
+        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly repository: UpdateMenuRepository.Interface,
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
+        private readonly logger: Logger.Interface
+    ) {}
+
+    async execute(
+        input: UseCaseAbstraction.Input
+    ): Promise<Result<NavigationMenuWriteResult, UseCaseAbstraction.Error>> {
+        if (!(await this.permissions.canEdit("menu"))) {
+            return Result.fail(new NavigationMenuNotAuthorizedError());
+        }
+
+        const parsed = RestoreMenuNodesInputSchema.safeParse(input);
+        if (!parsed.success) {
+            return Result.fail(new NavigationMenuValidationError(parsed.error));
+        }
+        const { menuId, nodeIds, token } = parsed.data;
+
+        const recordResult = await this.settingsRecords.get(menuId);
+        if (recordResult.isFail()) {
+            return Result.fail(recordResult.error);
+        }
+        const record = recordResult.value;
+        if (!record) {
+            return Result.fail(new NavigationMenuNotFoundError(menuId));
+        }
+        if (!record.source) {
+            return Result.fail(new NavigationMenuNotACopyError(menuId));
+        }
+
+        const currentResult = await this.getMenu.execute({ menuId });
+        if (currentResult.isFail()) {
+            return Result.fail(currentResult.error);
+        }
+        const {
+            menu: original,
+            token: current,
+            publishedRevisionId,
+            latestSavedBy
+        } = currentResult.value;
+
+        const guardResult = this.guard.check(current, token, {
+            savedBy: latestSavedBy.displayName,
+            savedOn: current.savedOn
+        });
+        if (guardResult.isFail()) {
+            return Result.fail(guardResult.error);
+        }
+
+        const tombstoneIds = new Set(
+            original.tree.filter(node => node.excludedFromSync).map(node => node.id)
+        );
+        const issues: NavigationMenuValidationIssue[] = [];
+        for (const nodeId of new Set(nodeIds)) {
+            if (!tombstoneIds.has(nodeId)) {
+                issues.push({
+                    path: `nodes.${nodeId}`,
+                    nodeId,
+                    code: "not_a_tombstone",
+                    message: "The node is not a removed source node of this menu."
+                });
+            }
+        }
+        if (issues.length > 0) {
+            return Result.fail(new NavigationMenuValidationError(issues));
+        }
+
+        const restoring = new Set(nodeIds);
+        const tree = original.tree.filter(node => !restoring.has(node.id));
+
+        const structureIssues = await this.validator.execute({ tree, mode: "structure" });
+        if (structureIssues.length > 0) {
+            return Result.fail(new NavigationMenuValidationError(structureIssues));
+        }
+
+        const menuResult = await this.repository.execute({ menuId, tree });
+        if (menuResult.isFail()) {
+            return Result.fail(menuResult.error);
+        }
+        const menu = menuResult.value;
+
+        const editorWatchIds = collectWatchIds(tree, type => this.nodeTypes.get(type));
+        const updated = await this.settingsRecords.update(menuId, { editorWatchIds });
+        if (updated.isFail()) {
+            return Result.fail(updated.error);
+        }
+
+        const triggered = await this.triggerGroupBuild.execute({
+            groupKeys: [record.groupId],
+            touchedMenuIds: [menuId],
+            syncRequestedMenuIds: [menuId]
+        });
+        if (triggered.isFail()) {
+            this.logger.error(
+                { error: triggered.error, menuId },
+                "Could not trigger a sync after nodes of a copy were restored."
+            );
+        }
+
+        return Result.ok({
+            menu,
+            token: createMenuEditToken(menu, publishedRevisionId),
+            warnings: []
+        });
+    }
+}
+
+export const RestoreMenuNodesUseCase = UseCaseAbstraction.createImplementation({
+    implementation: RestoreMenuNodesUseCaseImpl,
+    dependencies: [
+        NavigationMenuPermissions,
+        GetMenuRepository,
+        StaleMenuGuard,
+        MenuTreeValidator,
+        NodeTypeRegistry,
+        MenuSettingsRecordRepository,
+        UpdateMenuRepository,
+        TriggerGroupBuild,
+        Logger
+    ]
+});

@@ -1,0 +1,194 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import type { Container } from "@webiny/di";
+import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import {
+    TestLinkNodeType,
+    TestPageNodeType,
+    resetBuildNodeTypeCalls,
+    testPageTranslations
+} from "~tests/helpers/buildNodeTypes.js";
+import { publishLatest, tokenOf } from "~tests/helpers/menus.js";
+import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
+import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+
+const rootTree: NavigationMenuNode[] = [
+    {
+        id: "node-aaaaaa",
+        type: "testPage",
+        title: "About",
+        data: { pageId: "page-1" },
+        extensions: {},
+        children: []
+    },
+    {
+        id: "node-bbbbbb",
+        type: "testLink",
+        title: "Home",
+        data: { url: "/home", ref: "home" },
+        extensions: {},
+        children: []
+    }
+];
+
+const setup = async () => {
+    const { container } = await useHandler({
+        register: c => {
+            c.register(TestLinkNodeType);
+            c.register(TestPageNodeType);
+        }
+    }).handle();
+    const root = (
+        await container
+            .resolve(CreateMenuUseCase)
+            .execute({ title: "Main", slug: "main", language: "en", tree: rootTree })
+    ).value!.menu;
+    await publishLatest(container, root.menuId);
+    const copy = (
+        await container
+            .resolve(CreateMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de", syncMode: "draft" })
+    ).value!.menu;
+    return {
+        container: container as Container,
+        root,
+        copy,
+        tasks: container.resolve(TaskService) as unknown as NoopTaskService
+    };
+};
+
+type Context = Awaited<ReturnType<typeof setup>>;
+
+const runLastTask = async (ctx: Context) => {
+    const input = ctx.tasks.triggered[ctx.tasks.triggered.length - 1].input as BuildGroupTaskInput;
+    return runBuildTask(ctx.container, { input });
+};
+
+const latestTree = async (ctx: Context, menuId: string) =>
+    (await ctx.container.resolve(GetMenuUseCase).execute({ menuId })).value!.menu.tree;
+
+/** The copy's editor removes "Home", which leaves a tombstone. */
+const removeHome = async (ctx: Context) => {
+    const tree = await latestTree(ctx, ctx.copy.menuId);
+    const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({
+        menuId: ctx.copy.menuId,
+        token: await tokenOf(ctx.container, ctx.copy.menuId),
+        tree: tree.filter(node => node.id !== "node-bbbbbb")
+    });
+    expect(saved.isOk()).toBe(true);
+};
+
+describe("Sync now and restore from source", () => {
+    beforeEach(() => {
+        resetBuildNodeTypeCalls();
+        testPageTranslations["page-1"] = { de: "page-1-de" };
+    });
+
+    it("syncs a copy whose root has not changed when sync is requested", async () => {
+        const ctx = await setup();
+        await removeHome(ctx);
+        const tombstoned = await latestTree(ctx, ctx.copy.menuId);
+        expect(tombstoned.map(node => node.id)).toEqual(["node-aaaaaa", "node-bbbbbb"]);
+        expect(tombstoned[1].excludedFromSync).toBe(true);
+
+        const synced = await ctx.container.resolve(SyncMenuCopyUseCase).execute(ctx.copy.menuId);
+        expect(synced.isOk()).toBe(true);
+        await runLastTask(ctx);
+
+        const tree = await latestTree(ctx, ctx.copy.menuId);
+        expect(tree.find(node => node.id === "node-bbbbbb")?.excludedFromSync).toBe(true);
+    });
+
+    it("returns the trigger failure of a sync request", async () => {
+        const ctx = await setup();
+        ctx.tasks.nextFailure = new Error("No task.");
+
+        const synced = await ctx.container.resolve(SyncMenuCopyUseCase).execute(ctx.copy.menuId);
+
+        expect(synced.isFail()).toBe(true);
+        expect(synced.error!.code).toBe("NAVIGATION_MENU_PERSISTENCE_ERROR");
+    });
+
+    it("refuses a sync request for a root and an unknown menu", async () => {
+        const ctx = await setup();
+        const sync = ctx.container.resolve(SyncMenuCopyUseCase);
+
+        const root = await sync.execute(ctx.root.menuId);
+        expect(root.error!.code).toBe("NAVIGATION_MENU_NOT_A_COPY");
+        const missing = await sync.execute("nope");
+        expect(missing.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+    });
+
+    it("brings a restored tombstone back after the next build", async () => {
+        const ctx = await setup();
+        await removeHome(ctx);
+
+        const restored = await ctx.container.resolve(RestoreMenuNodesUseCase).execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: ["node-bbbbbb"],
+            token: await tokenOf(ctx.container, ctx.copy.menuId)
+        });
+        expect(restored.isOk()).toBe(true);
+        expect(restored.value!.menu.tree.map(node => node.id)).toEqual(["node-aaaaaa"]);
+        expect(restored.value!.token.latestRevisionId).toBe(restored.value!.menu.id);
+
+        await runLastTask(ctx);
+
+        const tree = await latestTree(ctx, ctx.copy.menuId);
+        expect(tree.map(node => node.id)).toEqual(["node-aaaaaa", "node-bbbbbb"]);
+        expect(tree[1].excludedFromSync).toBeFalsy();
+        expect(tree[1].sourceNodeId).toBe("node-bbbbbb");
+    });
+
+    it("stores the watch ids of the restored tree and logs a trigger failure", async () => {
+        const ctx = await setup();
+        await removeHome(ctx);
+        ctx.tasks.nextFailure = new Error("No task.");
+
+        const restored = await ctx.container.resolve(RestoreMenuNodesUseCase).execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: ["node-bbbbbb"],
+            token: await tokenOf(ctx.container, ctx.copy.menuId)
+        });
+
+        expect(restored.isOk()).toBe(true);
+        const record = (
+            await ctx.container.resolve(MenuSettingsRecordRepository).get(ctx.copy.menuId)
+        ).value!;
+        expect(record.editorWatchIds).toEqual(["testPage:page-1-de"]);
+    });
+
+    it("refuses to restore a node that is not a tombstone", async () => {
+        const ctx = await setup();
+
+        const restored = await ctx.container.resolve(RestoreMenuNodesUseCase).execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: ["node-aaaaaa"],
+            token: await tokenOf(ctx.container, ctx.copy.menuId)
+        });
+
+        expect(restored.isFail()).toBe(true);
+        expect(restored.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(JSON.stringify(restored.error)).toContain("nodes.node-aaaaaa");
+    });
+
+    it("refuses to restore into a root", async () => {
+        const ctx = await setup();
+
+        const restored = await ctx.container.resolve(RestoreMenuNodesUseCase).execute({
+            menuId: ctx.root.menuId,
+            nodeIds: ["node-bbbbbb"],
+            token: await tokenOf(ctx.container, ctx.root.menuId)
+        });
+
+        expect(restored.error!.code).toBe("NAVIGATION_MENU_NOT_A_COPY");
+    });
+});

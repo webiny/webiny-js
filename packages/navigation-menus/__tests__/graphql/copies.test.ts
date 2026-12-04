@@ -11,6 +11,9 @@ import {
     CREATE_MENU,
     CREATE_MENU_COPY,
     PREVIEW_MENU_COPY,
+    RESTORE_MENU_NODES,
+    SYNC_MENU_COPY,
+    UPDATE_MENU,
     PUBLISH_MENU,
     UNPUBLISH_MENU
 } from "./menuQueries.js";
@@ -145,5 +148,59 @@ describe("Navigation menu copies GraphQL", () => {
         const result = unpublished.data.navigationMenus.unpublishMenu;
         expect(result.error).toBeNull();
         expect(result.data.syncModeChanged).toBe("draft");
+    });
+
+    it("syncMenuCopy requests a sync of a copy and refuses a root", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+        const copied = await run(CREATE_MENU_COPY, {
+            input: { menuId: root.menuId, language: "de", syncMode: "manual" }
+        });
+        const copy = copied.data.navigationMenus.createMenuCopy.data.menu;
+
+        const synced = await run(SYNC_MENU_COPY, { menuId: copy.menuId });
+        expect(synced.data.navigationMenus.syncMenuCopy).toEqual({ data: true, error: null });
+
+        const refused = await run(SYNC_MENU_COPY, { menuId: root.menuId });
+        expect(refused.data.navigationMenus.syncMenuCopy.error.code).toBe(
+            "NAVIGATION_MENU_NOT_A_COPY"
+        );
+    });
+
+    it("restoreMenuNodes removes a tombstone and refuses a stale token", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+        const copied = await run(CREATE_MENU_COPY, {
+            input: { menuId: root.menuId, language: "de", syncMode: "manual" }
+        });
+        const copyResult = copied.data.navigationMenus.createMenuCopy.data;
+        const removed = await run(UPDATE_MENU, {
+            input: { menuId: copyResult.menu.menuId, token: copyResult.token, tree: [] }
+        });
+        const removedResult = removed.data.navigationMenus.updateMenu;
+        expect(removedResult.error).toBeNull();
+        expect(removedResult.data.menu.tree[0].excludedFromSync).toBe(true);
+
+        const restored = await run(RESTORE_MENU_NODES, {
+            menuId: copyResult.menu.menuId,
+            nodeIds: ["node-aaaaaa"],
+            token: removedResult.data.token
+        });
+        const result = restored.data.navigationMenus.restoreMenuNodes;
+        expect(result.error).toBeNull();
+        expect(result.data.menu.tree).toEqual([]);
+
+        const stale = await run(RESTORE_MENU_NODES, {
+            menuId: copyResult.menu.menuId,
+            nodeIds: ["node-aaaaaa"],
+            token: removedResult.data.token
+        });
+        expect(stale.data.navigationMenus.restoreMenuNodes.error.code).toBe(
+            "NAVIGATION_MENU_STALE"
+        );
     });
 });
