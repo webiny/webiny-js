@@ -40,3 +40,18 @@ Crash after each of steps (1), (2), (3) for sync and adopt heals as planned; a `
 ## Not verified
 
 Identity under which CMS writes run inside the build task; OpenSearch list lag in tests (decorators make cases independent); `savedOn` string equality between `GetLatestEntriesByIds` and `GetLatestRevisionByEntryId`; `allowsChildren` of real node types; no tests run.
+
+## Scoped check (2026-12-04)
+
+All review 2 fixes applied; renumbering clean. No Critical; Important 1, Minor 9. All applied to the plan.
+
+- **Important 1.** Detach retry no longer relies on `groups.create` overwriting (SQL plain insert, `SqlCreateEntry.ts:43`): `groups.get` → `create` when missing, else `updateSlug` when the slug differs. Verified: `MenuGroupRepository.updateSlug` exists and has no lock check (the lock is in `ChangeMenuSlugUseCase.ts:41-75`) (Task 25).
+- **Minor 1.** Task 19 crash-healing cases ordered by step (1), (2), (3), each with its decorator.
+- **Minor 2.** "Ungroup" nodes are placed by the copy-only rule; `movedBySync` only when their copy parent is gone or cannot take children (Task 14).
+- **Minor 3.** The re-read before a system publish re-checks group membership and the publish rule for the re-read mode (Task 17).
+- **Minor 4.** `findByTreeHashes` takes `state.lastSyncedSourceHash`, else `record.clonedSourceHash` (Task 18).
+- **Minor 5.** GraphQL tests: one happy path per operation, at least one error shape per task (Global Constraints).
+- **Minor 6.** Sync fields listed next to `toSourceTree` (Task 4).
+- **Minor 7.** `MenuLanguageMapper` takes a flat list from `flattenNodes` (Task 5).
+- **Minor 8.** Task 15 consumes Task 14's `CopyTreeChange`; Review Focus 1 names Task 12.
+- **Minor 9.** Task 1 modifies `domain/MenuEditToken.ts`; Task 32 publishes the detached `fr` before reading it.
