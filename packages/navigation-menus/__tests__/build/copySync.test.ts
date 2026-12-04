@@ -8,6 +8,7 @@ import { useHandler } from "~tests/helpers/useHandler.js";
 import {
     TestLinkNodeType,
     TestPageNodeType,
+    buildMapToLanguageFailure,
     buildNodeTypeCalls,
     resetBuildNodeTypeCalls,
     testPageTranslations
@@ -26,7 +27,12 @@ import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/
 import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
-import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { UpdateMenuRepository, UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions.js";
+import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
+import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
+import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
+import { toSourceTree } from "~/api/domain/sourceTree.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type {
@@ -34,21 +40,36 @@ import type {
     NavigationMenuSettingsStorageInput,
     NavigationMenuSyncMode
 } from "~/api/domain/NavigationMenuSettingsRecord.js";
-import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import {
+    NavigationMenuPersistenceError,
+    NavigationMenuValidationError
+} from "~/api/domain/errors.js";
 
 interface WriteFailures {
     /** While set, `WriteMenuBySystemUseCase` fails without writing. */
     enabled: boolean;
+    /** While set, `WriteMenuBySystemUseCase` fails with a validation error without writing. */
+    validation: boolean;
+    /** Runs once, before the next `WriteMenuBySystemUseCase` write. */
+    beforeNext: (() => Promise<void>) | null;
 }
 
-const writeFailures: WriteFailures = { enabled: false };
+const writeFailures: WriteFailures = { enabled: false, validation: false, beforeNext: null };
 
 class FailingWriteMenuBySystem implements WriteMenuBySystemUseCase.Interface {
     constructor(private readonly decoratee: WriteMenuBySystemUseCase.Interface) {}
 
     async execute(input: WriteMenuBySystemUseCase.Input) {
+        const hook = writeFailures.beforeNext;
+        if (hook) {
+            writeFailures.beforeNext = null;
+            await hook();
+        }
         if (writeFailures.enabled) {
             return Result.fail(NavigationMenuPersistenceError.from(new Error("Write failed.")));
+        }
+        if (writeFailures.validation) {
+            return Result.fail(new NavigationMenuValidationError("Too many nodes."));
         }
         return this.decoratee.execute(input);
     }
@@ -87,14 +108,21 @@ const HookedListLatestMenusDecorator = ListLatestMenusRepository.createDecorator
 interface ListLag {
     /** Records `listByGroup` still shows instead of the stored ones. */
     stale: NavigationMenuSettingsRecord[];
+    /** Runs once, before the next `get`. */
+    beforeGet: (() => Promise<void>) | null;
 }
 
-const listLag: ListLag = { stale: [] };
+const listLag: ListLag = { stale: [], beforeGet: null };
 
 class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interface {
     constructor(private readonly decoratee: MenuSettingsRecordRepository.Interface) {}
 
-    get(menuId: string) {
+    async get(menuId: string) {
+        const hook = listLag.beforeGet;
+        if (hook) {
+            listLag.beforeGet = null;
+            await hook();
+        }
         return this.decoratee.get(menuId);
     }
 
@@ -138,6 +166,26 @@ const LaggingMenuSettingsRecordsDecorator = MenuSettingsRecordRepository.createD
     dependencies: []
 });
 
+interface RevisionReads {
+    count: number;
+}
+
+const revisionReads: RevisionReads = { count: 0 };
+
+class CountingMenuRevisionTrees implements MenuRevisionTreesRepository.Interface {
+    constructor(private readonly decoratee: MenuRevisionTreesRepository.Interface) {}
+
+    findByTreeHashes(menuId: string, hashes: string[]) {
+        revisionReads.count++;
+        return this.decoratee.findByTreeHashes(menuId, hashes);
+    }
+}
+
+const CountingMenuRevisionTreesDecorator = MenuRevisionTreesRepository.createDecorator({
+    decorator: CountingMenuRevisionTrees,
+    dependencies: []
+});
+
 const rootTree: NavigationMenuNode[] = [
     {
         id: "node-aaaaaa",
@@ -165,6 +213,7 @@ const setup = async () => {
             c.registerDecorator(FailingWriteMenuBySystemDecorator);
             c.registerDecorator(HookedListLatestMenusDecorator);
             c.registerDecorator(LaggingMenuSettingsRecordsDecorator);
+            c.registerDecorator(CountingMenuRevisionTreesDecorator);
         }
     }).handle();
     const root = (
@@ -193,21 +242,27 @@ type Context = Awaited<ReturnType<typeof setup>>;
 
 const createClone = async (
     ctx: Context,
-    syncMode: NavigationMenuSyncMode
+    syncMode: NavigationMenuSyncMode,
+    language = "de"
 ): Promise<NavigationMenu> => {
     const result = await ctx.container
         .resolve(CreateMenuCopyUseCase)
-        .execute({ menuId: ctx.root.menuId, language: "de", syncMode });
+        .execute({ menuId: ctx.root.menuId, language, syncMode });
     expect(result.isOk()).toBe(true);
     return result.value!.menu;
+};
+
+/** Runs the last started task. */
+const runLastTask = async (ctx: Context, options: Omit<RunBuildTaskOptions, "input"> = {}) => {
+    const input = ctx.tasks.triggered[ctx.tasks.triggered.length - 1].input as BuildGroupTaskInput;
+    return runBuildTask(ctx.container, { input, ...options });
 };
 
 /** Triggers a build of the group and runs the last started task. */
 const build = async (ctx: Context, options: Omit<RunBuildTaskOptions, "input"> = {}) => {
     const triggered = await ctx.trigger.execute({ groupKeys: [ctx.groupId] });
     expect(triggered.isOk()).toBe(true);
-    const input = ctx.tasks.triggered[ctx.tasks.triggered.length - 1].input as BuildGroupTaskInput;
-    return runBuildTask(ctx.container, { input, ...options });
+    return runLastTask(ctx, options);
 };
 
 const latestOf = async (ctx: Context, menuId: string): Promise<NavigationMenu> =>
@@ -226,6 +281,54 @@ const withoutFlags = (tree: NavigationMenuNode[]): NavigationMenuNode[] =>
         children: withoutFlags(node.children)
     }));
 
+/** The copy's titles, flags cleared. */
+const translated = (
+    tree: NavigationMenuNode[],
+    titles: Record<string, string>
+): NavigationMenuNode[] =>
+    tree.map(node => ({
+        ...node,
+        title: Object.hasOwn(titles, node.id) ? titles[node.id] : node.title,
+        needsTranslation: false,
+        children: translated(node.children, titles)
+    }));
+
+const saveTree = async (ctx: Context, menuId: string, tree: NavigationMenuNode[]) => {
+    const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({
+        menuId,
+        token: await tokenOf(ctx.container, menuId),
+        tree
+    });
+    expect(saved.isOk()).toBe(true);
+    return saved.value!;
+};
+
+/** "About" renamed, "Contact" added. */
+const changedRootTree: NavigationMenuNode[] = [
+    { ...rootTree[0], title: "About us" },
+    rootTree[1],
+    {
+        id: "node-cccccc",
+        type: "testLink",
+        title: "Contact",
+        data: { url: "/contact", ref: "contact" },
+        extensions: {},
+        children: []
+    }
+];
+
+/** Saves and publishes the root with `changedRootTree`, without a build. */
+const publishRootChange = async (ctx: Context) => {
+    await saveTree(ctx, ctx.root.menuId, changedRootTree);
+    await publishLatest(ctx.container, ctx.root.menuId);
+};
+
+const rootSourceHash = async (ctx: Context): Promise<string> =>
+    menuTreeHash(toSourceTree((await publishedOf(ctx, ctx.root.menuId))!.tree));
+
+const stateOf = async (ctx: Context, menuId: string) =>
+    (await ctx.syncStates.getMany([menuId])).value![0];
+
 /** Close to timeout on the given check only (1-based). */
 const closeOnCheck = (check: number) => {
     let checks = 0;
@@ -240,8 +343,34 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
         resetBuildNodeTypeCalls();
         testPageTranslations["page-1"] = { de: "page-1-de" };
         writeFailures.enabled = false;
+        writeFailures.validation = false;
+        writeFailures.beforeNext = null;
         latestHooks.beforeNext = null;
         listLag.stale = [];
+        listLag.beforeGet = null;
+    });
+
+    it("re-reads the latest revision of a `publishWhenTranslated` copy before publishing it", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publishWhenTranslated");
+        await build(ctx);
+        const stamped = await latestOf(ctx, copy.menuId);
+        await saveTree(ctx, copy.menuId, withoutFlags(stamped.tree));
+
+        // A flag comes back after the step read the copy, before it publishes.
+        listLag.beforeGet = async () => {
+            const flagged = (await latestOf(ctx, copy.menuId)).tree.map(node =>
+                node.id === "node-aaaaaa" ? { ...node, needsTranslation: true } : node
+            );
+            const written = await ctx.container
+                .resolve(UpdateMenuRepository)
+                .execute({ menuId: copy.menuId, tree: flagged });
+            expect(written.isOk()).toBe(true);
+        };
+        await runLastTask(ctx);
+
+        expect(listLag.beforeGet).toBeNull();
+        expect(await publishedOf(ctx, copy.menuId)).toBeNull();
     });
 
     it("publishes a `publish` clone with source-language text in the first build", async () => {
@@ -413,6 +542,10 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
         const latest = await latestOf(ctx, copy.menuId);
         const published = await publishedOf(ctx, copy.menuId);
         const [state] = (await ctx.syncStates.getMany([copy.menuId])).value!;
+        // The first build adopted and published the copy.
+        expect(published?.id).toBe(latest.id);
+        expect(state.adoptHandledAt).toBeTruthy();
+        expect(state.pendingStamp).toBe(latest.systemStamp);
 
         await build(ctx);
 
@@ -477,5 +610,280 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
         expect((await latestOf(ctx, copy.menuId)).systemStamp).toBeTruthy();
         expect(await publishedOf(ctx, copy.menuId)).toBeNull();
         expect(await copyBuildOf(ctx)).toBeNull();
+    });
+});
+
+describe("SyncGroupCopies: sync and forced sync", () => {
+    beforeEach(() => {
+        resetBuildNodeTypeCalls();
+        testPageTranslations["page-1"] = { de: "page-1-de" };
+        writeFailures.enabled = false;
+        writeFailures.validation = false;
+        writeFailures.beforeNext = null;
+        latestHooks.beforeNext = null;
+        listLag.stale = [];
+        listLag.beforeGet = null;
+        revisionReads.count = 0;
+    });
+
+    it("syncs a published root change into a `publish` copy, keeps its translations and publishes it", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publish");
+        await build(ctx);
+        const adopted = await latestOf(ctx, copy.menuId);
+        await saveTree(
+            ctx,
+            copy.menuId,
+            translated(adopted.tree, { "node-aaaaaa": "Über", "node-bbbbbb": "Startseite" })
+        );
+
+        await publishRootChange(ctx);
+        await build(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect((await publishedOf(ctx, copy.menuId))?.id).toBe(latest.id);
+        const [about, home, contact] = latest.tree;
+        expect(about).toMatchObject({
+            id: "node-aaaaaa",
+            title: "Über",
+            data: { pageId: "page-1-de" },
+            needsTranslation: true,
+            sourceTitleBefore: "About"
+        });
+        expect(home.title).toBe("Startseite");
+        expect(home.needsTranslation).toBeFalsy();
+        expect(contact).toMatchObject({
+            sourceNodeId: "node-cccccc",
+            title: "Contact",
+            needsTranslation: true
+        });
+        expect(latest.tree).toHaveLength(3);
+
+        const state = await stateOf(ctx, copy.menuId);
+        expect(state.lastSyncedSourceHash).toBe(await rootSourceHash(ctx));
+        expect(state.pendingStamp).toBe(latest.systemStamp);
+        expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
+    });
+
+    it("flags a renamed node without the old title when the root revision it synced from is gone", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publish");
+        await build(ctx);
+
+        await publishRootChange(ctx);
+        const deleted = await ctx.container.resolve(DeleteMenuRevisionUseCase).execute(ctx.root.id);
+        expect(deleted.isOk()).toBe(true);
+        await build(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.tree[0].id).toBe("node-aaaaaa");
+        expect(latest.tree[0].needsTranslation).toBe(true);
+        expect(latest.tree[0].sourceTitleBefore).toBeUndefined();
+        expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe(
+            await rootSourceHash(ctx)
+        );
+    });
+
+    it("syncs a live `publishWhenTranslated` copy into its draft and keeps it as it was live", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publishWhenTranslated");
+        await build(ctx);
+        await saveTree(ctx, copy.menuId, withoutFlags((await latestOf(ctx, copy.menuId)).tree));
+        await runLastTask(ctx);
+        const live = (await publishedOf(ctx, copy.menuId))!;
+        expect(live).not.toBeNull();
+
+        await publishRootChange(ctx);
+        await build(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.id).not.toBe(live.id);
+        expect(latest.tree.map(node => node.sourceNodeId)).toEqual([
+            "node-aaaaaa",
+            "node-bbbbbb",
+            "node-cccccc"
+        ]);
+        const published = (await publishedOf(ctx, copy.menuId))!;
+        expect(published.id).toBe(live.id);
+        expect(published.tree).toHaveLength(2);
+    });
+
+    it("leaves a `manual` copy alone until a sync is requested, then syncs it into its draft", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "manual");
+        await build(ctx);
+        const before = await latestOf(ctx, copy.menuId);
+        const record = (await ctx.records.get(copy.menuId)).value!;
+
+        await publishRootChange(ctx);
+        await build(ctx);
+
+        const untouched = await latestOf(ctx, copy.menuId);
+        expect(untouched.savedOn).toBe(before.savedOn);
+        expect(untouched.tree).toEqual(before.tree);
+        expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe(
+            record.clonedSourceHash
+        );
+
+        const triggered = await ctx.trigger.execute({
+            groupKeys: [ctx.groupId],
+            syncRequestedMenuIds: [copy.menuId]
+        });
+        expect(triggered.isOk()).toBe(true);
+        const requestedAt = (await ctx.requests.get(ctx.groupId)).value!.syncRequestedAt[
+            copy.menuId
+        ];
+        expect(requestedAt).toBeTruthy();
+        await runLastTask(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.tree.map(node => node.sourceNodeId)).toEqual([
+            "node-aaaaaa",
+            "node-bbbbbb",
+            "node-cccccc"
+        ]);
+        expect(await publishedOf(ctx, copy.menuId)).toBeNull();
+        const state = await stateOf(ctx, copy.menuId);
+        expect(state.lastSyncedSourceHash).toBe(await rootSourceHash(ctx));
+        expect(state.pendingStamp).toBeUndefined();
+        expect(state.systemWatchIds).toContain("testLink:contact");
+        const owner = (await ctx.owners.get(ctx.groupId)).value!;
+        expect(owner.syncHandledAt[copy.menuId]).toBe(requestedAt);
+    });
+
+    it("keeps a forced sync pending while the root has no published revision", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "manual");
+        await build(ctx);
+        const before = await latestOf(ctx, copy.menuId);
+        const rootPublished = (await publishedOf(ctx, ctx.root.menuId))!;
+        const unpublished = await ctx.container
+            .resolve(UnpublishMenuRepository)
+            .execute({ revisionId: rootPublished.id });
+        expect(unpublished.isOk()).toBe(true);
+
+        const triggered = await ctx.trigger.execute({
+            groupKeys: [ctx.groupId],
+            syncRequestedMenuIds: [copy.menuId]
+        });
+        expect(triggered.isOk()).toBe(true);
+        await runLastTask(ctx);
+
+        expect((await latestOf(ctx, copy.menuId)).savedOn).toBe(before.savedOn);
+        const owner = (await ctx.owners.get(ctx.groupId)).value!;
+        expect(Object.hasOwn(owner.syncHandledAt, copy.menuId)).toBe(false);
+        expect(owner.syncErrors).toEqual({});
+    });
+
+    it("reads the root's revisions once for two syncing copies", async () => {
+        const ctx = await setup();
+        const german = await createClone(ctx, "publish");
+        const french = await createClone(ctx, "publish", "fr");
+        await build(ctx);
+        revisionReads.count = 0;
+
+        await publishRootChange(ctx);
+        await build(ctx);
+
+        expect(revisionReads.count).toBe(1);
+        const hash = await rootSourceHash(ctx);
+        for (const copy of [german, french]) {
+            const latest = await latestOf(ctx, copy.menuId);
+            expect(latest.tree).toHaveLength(3);
+            expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe(hash);
+        }
+    });
+
+    it("keeps an editor save made between the step's read and its write and syncs on top of it", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        await publishRootChange(ctx);
+
+        writeFailures.beforeNext = async () => {
+            const current = await latestOf(ctx, copy.menuId);
+            await saveTree(
+                ctx,
+                copy.menuId,
+                translated(current.tree, { "node-bbbbbb": "Startseite" })
+            );
+        };
+        const responses = await build(ctx);
+
+        expect(writeFailures.beforeNext).toBeNull();
+        expect(responses.map(r => r.status)).toEqual([
+            TaskResultStatus.CONTINUE,
+            TaskResultStatus.DONE
+        ]);
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.tree.map(node => node.sourceNodeId)).toEqual([
+            "node-aaaaaa",
+            "node-bbbbbb",
+            "node-cccccc"
+        ]);
+        expect(latest.tree[1].title).toBe("Startseite");
+        expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe(
+            await rootSourceHash(ctx)
+        );
+        expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
+    });
+
+    it("rejects an editor token loaded before the sync with cause `sync`", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        const token = await tokenOf(ctx.container, copy.menuId);
+
+        await publishRootChange(ctx);
+        await build(ctx);
+        expect((await latestOf(ctx, copy.menuId)).tree).toHaveLength(3);
+
+        const stale = await ctx.container
+            .resolve(UpdateMenuUseCase)
+            .execute({ menuId: copy.menuId, token, title: "Changed" });
+        expect(stale.isFail()).toBe(true);
+        expect(stale.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(stale.error!.data).toEqual({ cause: "sync" });
+    });
+
+    it("records a failed language mapping in `syncErrors` and writes nothing", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        const before = await latestOf(ctx, copy.menuId);
+        const record = (await ctx.records.get(copy.menuId)).value!;
+
+        await publishRootChange(ctx);
+        buildMapToLanguageFailure.enabled = true;
+        const responses = await build(ctx);
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+
+        expect((await latestOf(ctx, copy.menuId)).savedOn).toBe(before.savedOn);
+        expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe(
+            record.clonedSourceHash
+        );
+        const owner = (await ctx.owners.get(ctx.groupId)).value!;
+        expect(owner.syncErrors[copy.menuId]).toBeDefined();
+    });
+
+    it("records a sync write rejected by validation in `syncErrors` and keeps the hash", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        const record = (await ctx.records.get(copy.menuId)).value!;
+
+        await publishRootChange(ctx);
+        writeFailures.validation = true;
+        const responses = await build(ctx);
+        expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+
+        expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe(
+            record.clonedSourceHash
+        );
+        const owner = (await ctx.owners.get(ctx.groupId)).value!;
+        expect(owner.syncErrors[copy.menuId].message).toBe("Too many nodes.");
+        expect((await ctx.builds.get({ slug: "main", language: "en" })).value?.menuId).toBe(
+            ctx.root.menuId
+        );
     });
 });
