@@ -13,13 +13,15 @@ export interface BuildNodeTypeCalls {
     resolve: Record<string, string[][]>;
     expand: Record<string, string[][]>;
     fingerprint: Record<string, string[][]>;
+    mapToLanguage: Record<string, string[][]>;
 }
 
 /** Node ids of every call, per type. Reset with `resetBuildNodeTypeCalls()`. */
 export const buildNodeTypeCalls: BuildNodeTypeCalls = {
     resolve: {},
     expand: {},
-    fingerprint: {}
+    fingerprint: {},
+    mapToLanguage: {}
 };
 
 export interface BuildFingerprintFailure {
@@ -29,8 +31,23 @@ export interface BuildFingerprintFailure {
 /** While enabled, the `testLink` fingerprint throws, as a node type does on a failed read. */
 export const buildFingerprintFailure: BuildFingerprintFailure = { enabled: false };
 
+/** Page id → language → page id; read by the `testPage` language mapping. Reset with `resetBuildNodeTypeCalls()`. */
+export const testPageTranslations: Record<string, Record<string, string>> = {};
+
+export interface BuildMapToLanguageFailure {
+    enabled: boolean;
+}
+
+/** While enabled, the `testPage` language mapping throws. */
+export const buildMapToLanguageFailure: BuildMapToLanguageFailure = { enabled: false };
+
 export const resetBuildNodeTypeCalls = (): void => {
     buildFingerprintFailure.enabled = false;
+    buildMapToLanguageFailure.enabled = false;
+    for (const key of Object.keys(testPageTranslations)) {
+        delete testPageTranslations[key];
+    }
+    buildNodeTypeCalls.mapToLanguage = {};
     buildNodeTypeCalls.resolve = {};
     buildNodeTypeCalls.expand = {};
     buildNodeTypeCalls.fingerprint = {};
@@ -183,5 +200,47 @@ class TestExtraNodeTypeImpl implements NavigationNodeType.Interface {
 
 export const TestExtraNodeType = NavigationNodeType.createImplementation({
     implementation: TestExtraNodeTypeImpl,
+    dependencies: []
+});
+
+/** Language aware; maps `data.pageId` through `testPageTranslations`. */
+class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "testPage";
+    public readonly label = "Test page";
+    public readonly languageAware = true;
+    public readonly expands = false;
+    public readonly dataSchema = z.record(z.string(), z.unknown());
+
+    public titleRequired() {
+        return false;
+    }
+
+    public allowsChildren() {
+        return true;
+    }
+
+    public watchIds(node: NavigationMenuNode) {
+        return [`testPage:${String(node.data.pageId)}`];
+    }
+
+    public async resolve(nodes: NavigationMenuNode[]) {
+        record(buildNodeTypeCalls.resolve, this.type, nodes);
+        return nodes.map(node => ({ nodeId: node.id, live: true }));
+    }
+
+    public async mapToLanguage(nodes: NavigationMenuNode[], language: string) {
+        record(buildNodeTypeCalls.mapToLanguage, this.type, nodes);
+        if (buildMapToLanguageFailure.enabled) {
+            throw new Error("Page translations read failed.");
+        }
+        return nodes.flatMap(node => {
+            const pageId = testPageTranslations[String(node.data.pageId)]?.[language];
+            return pageId === undefined ? [] : [{ nodeId: node.id, data: { pageId } }];
+        });
+    }
+}
+
+export const TestPageNodeType = NavigationNodeType.createImplementation({
+    implementation: TestPageNodeTypeImpl,
     dependencies: []
 });
