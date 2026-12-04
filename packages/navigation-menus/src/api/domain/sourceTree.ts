@@ -1,4 +1,5 @@
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { stripSyncFields } from "./stripSyncFields.js";
 
 export const toSourceTree = (tree: NavigationMenuNode[]): NavigationMenuNode[] => {
     const result: NavigationMenuNode[] = [];
@@ -6,18 +7,7 @@ export const toSourceTree = (tree: NavigationMenuNode[]): NavigationMenuNode[] =
         if (node.excludedFromSync) {
             continue;
         }
-        const {
-            sourceNodeId: _sourceNodeId,
-            sourceTextHash: _sourceTextHash,
-            sourceTitleBefore: _sourceTitleBefore,
-            excludedFromSync: _excludedFromSync,
-            needsTranslation: _needsTranslation,
-            missingTranslation: _missingTranslation,
-            changedBySync: _changedBySync,
-            movedBySync: _movedBySync,
-            ...kept
-        } = node;
-        result.push({ ...kept, children: toSourceTree(node.children) });
+        result.push({ ...stripSyncFields(node), children: toSourceTree(node.children) });
     }
     return result;
 };
