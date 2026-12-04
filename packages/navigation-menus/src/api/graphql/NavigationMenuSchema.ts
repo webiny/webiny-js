@@ -21,6 +21,7 @@ import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abs
 import type { ChangeMenuSyncModeInput } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import { ChangeMenuSlugUseCase } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import type { RestoreMenuNodesInput } from "~/api/features/RestoreMenuNodes/abstractions.js";
@@ -226,6 +227,18 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationMenuSourceChange {
+                kind: String!
+                sourceNodeId: ID!
+                nodeId: ID
+                title: String
+            }
+
+            type NavigationMenuSourceChangesResponse {
+                data: [NavigationMenuSourceChange!]
+                error: NavigationMenuError
+            }
+
             type NavigationMenuGroupResponse {
                 data: NavigationMenuGroup
                 error: NavigationMenuError
@@ -279,6 +292,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 listMenuRevisions(menuId: ID!): NavigationMenuRevisionListResponse!
                 previewMenuCopy(menuId: ID!, language: String!): NavigationMenuCopyPreviewResponse!
                 getMenuCopies(menuId: ID!): NavigationMenuCopiesResponse!
+                getMenuSourceChanges(menuId: ID!): NavigationMenuSourceChangesResponse!
             }
 
             type NavigationMenusMutation {
@@ -416,6 +430,20 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             resolver: (getMenuCopies: GetMenuCopiesUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await getMenuCopies.execute(args.menuId);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IMenuIdArgs>({
+            path: "NavigationMenusQuery.getMenuSourceChanges",
+            dependencies: [GetMenuSourceChangesUseCase],
+            resolver: (getMenuSourceChanges: GetMenuSourceChangesUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await getMenuSourceChanges.execute(args.menuId);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }

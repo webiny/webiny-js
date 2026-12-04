@@ -11,6 +11,7 @@ import {
     CREATE_MENU,
     CREATE_MENU_COPY,
     GET_MENU_COPIES,
+    GET_MENU_SOURCE_CHANGES,
     PREVIEW_MENU_COPY,
     RESTORE_MENU_NODES,
     SYNC_MENU_COPY,
@@ -238,6 +239,51 @@ describe("Navigation menu copies GraphQL", () => {
         const missing = await run(GET_MENU_COPIES, { menuId: "nope" });
         expect(missing.data.navigationMenus.getMenuCopies.error.code).toBe(
             "NAVIGATION_MENU_NOT_FOUND"
+        );
+    });
+
+    it("getMenuSourceChanges lists what changed in the source and refuses a root", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const rootResult = created.data.navigationMenus.createMenu.data;
+        const root = rootResult.menu;
+        const copied = await run(CREATE_MENU_COPY, {
+            input: { menuId: root.menuId, language: "de", syncMode: "manual" }
+        });
+        const copy = copied.data.navigationMenus.createMenuCopy.data.menu;
+
+        const updated = await run(UPDATE_MENU, {
+            input: {
+                menuId: root.menuId,
+                token: rootResult.token,
+                tree: [{ ...tree[0], title: "About us" }]
+            }
+        });
+        const updatedResult = updated.data.navigationMenus.updateMenu;
+        expect(updatedResult.error).toBeNull();
+        const published = await run(PUBLISH_MENU, {
+            revisionId: updatedResult.data.menu.id,
+            token: updatedResult.data.token
+        });
+        expect(published.data.navigationMenus.publishMenu.error).toBeNull();
+
+        const changes = await run(GET_MENU_SOURCE_CHANGES, { menuId: copy.menuId });
+        expect(changes.data.navigationMenus.getMenuSourceChanges).toEqual({
+            data: [
+                {
+                    kind: "renamed",
+                    sourceNodeId: "node-aaaaaa",
+                    nodeId: "node-aaaaaa",
+                    title: "About us"
+                }
+            ],
+            error: null
+        });
+
+        const refused = await run(GET_MENU_SOURCE_CHANGES, { menuId: root.menuId });
+        expect(refused.data.navigationMenus.getMenuSourceChanges.error.code).toBe(
+            "NAVIGATION_MENU_NOT_A_COPY"
         );
     });
 });
