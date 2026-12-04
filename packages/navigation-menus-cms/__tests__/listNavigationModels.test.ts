@@ -97,6 +97,10 @@ describe("ListNavigationModelsUseCase", () => {
             permissions: []
         }).handler();
 
+        const direct = await limited.container.resolve(ListModelsUseCase).execute();
+        expect(direct.isFail()).toBe(true);
+        expect(direct.error?.code).toBe("Cms/Model/NotAuthorized");
+
         const result = await limited.container.resolve(ListNavigationModelsUseCase).execute();
 
         expect(result.isOk()).toBe(true);

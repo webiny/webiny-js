@@ -1,6 +1,11 @@
 import type { Container } from "@webiny/di";
 import { CreateGroupUseCase } from "@webiny/api-headless-cms/features/contentModelGroup/CreateGroup/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import type {
+    CmsModelFieldInput,
+    CmsModelFieldPredefinedValues,
+    CmsModelFieldValidation
+} from "@webiny/api-headless-cms/types/modelField.js";
 import { CreateModelUseCase } from "@webiny/api-headless-cms/features/contentModel/CreateModel/index.js";
 
 interface TestFieldInput {
@@ -8,12 +13,12 @@ interface TestFieldInput {
     type: string;
     label: string;
     list?: boolean;
-    validation?: { name: string; message: string }[];
+    validation?: CmsModelFieldValidation[];
     settings?: Record<string, unknown>;
-    predefinedValues?: { enabled: boolean; values: { label: string; value: string }[] };
+    predefinedValues?: CmsModelFieldPredefinedValues;
 }
 
-const toField = (input: TestFieldInput) => {
+const toField = (input: TestFieldInput): CmsModelFieldInput => {
     return {
         id: input.fieldId,
         fieldId: input.fieldId,
@@ -21,6 +26,7 @@ const toField = (input: TestFieldInput) => {
         label: input.label,
         list: input.list,
         validation: input.validation ?? [],
+        listValidation: [],
         settings: input.settings,
         predefinedValues: input.predefinedValues
     };
@@ -130,7 +136,7 @@ export const createModels = async (container: Container): Promise<TestModels> =>
             tags: definition.tags,
             fields: definition.fields.map(toField),
             layout: definition.fields.map(field => [field.fieldId])
-        } as any);
+        });
         if (result.isFail()) {
             throw result.error;
         }
