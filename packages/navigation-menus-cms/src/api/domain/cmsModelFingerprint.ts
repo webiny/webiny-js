@@ -19,7 +19,8 @@ interface CmsModelFingerprintShape {
 
 /**
  * Per distinct model id: `model:<modelId>` -> a hash of what the node types read from the model
- * (name, title field, field ids and types), or `"missing"` when the model is not among `models`.
+ * (model `name` and `titleFieldId`; per field `fieldId`, `type`, `list`, `settingsType`,
+ * `predefinedValues` and `unique`), or `"missing"` when the model is not among `models`.
  */
 export const cmsModelFingerprint = (
     models: CmsModel[],
