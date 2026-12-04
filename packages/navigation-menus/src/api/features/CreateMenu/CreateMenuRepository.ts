@@ -28,10 +28,12 @@ class CreateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             const { entry } = await this.createEntryDataFactory.create<NavigationMenuValues>(
                 modelResult.value,
                 {
+                    id: input.id,
                     values: this.transformer.toStorage({
                         title: input.title,
                         language: input.language,
-                        tree: input.tree
+                        tree: input.tree,
+                        settings: input.settings
                     }) as NavigationMenuValues
                 }
             );

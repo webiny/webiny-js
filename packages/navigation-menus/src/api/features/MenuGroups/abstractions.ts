@@ -1,5 +1,9 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type {
+    NavigationMenuGroup,
+    NavigationMenuGroupCreateInput,
+    NavigationMenuGroupPatch
+} from "~/api/domain/NavigationMenuGroup.js";
 import type {
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError
@@ -31,11 +35,16 @@ export interface IMenuGroupRepository {
         limit: number
     ): Promise<Result<IMenuGroupPage, NavigationMenuPersistenceError>>;
     create(
-        group: NavigationMenuGroup
+        group: NavigationMenuGroupCreateInput
     ): Promise<Result<NavigationMenuGroup, NavigationMenuPersistenceError>>;
     updateSlug(
         groupId: string,
         slug: string
+    ): Promise<Result<NavigationMenuGroup, IMenuGroupRepositoryError>>;
+    /** Re-reads the group, then writes the patch. A missing group is never created. */
+    update(
+        groupId: string,
+        patch: NavigationMenuGroupPatch
     ): Promise<Result<NavigationMenuGroup, IMenuGroupRepositoryError>>;
     delete(groupId: string): Promise<Result<void, IMenuGroupRepositoryError>>;
 }
