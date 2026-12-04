@@ -8,7 +8,7 @@ export interface INavigationMenuWatchTrigger {
 }
 
 /**
- * Bridge packages (such as `@webiny/navigation-menus-wb`) resolve this as a required dependency:
+ * Bridge packages (`@webiny/navigation-menus-wb` and `@webiny/navigation-menus-cms`) resolve this as a required dependency:
  * they are registered only when navigation menus are on.
  */
 export const NavigationMenuWatchTrigger = createAbstraction<INavigationMenuWatchTrigger>(
