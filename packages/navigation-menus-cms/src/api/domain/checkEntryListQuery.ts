@@ -29,7 +29,8 @@ const isScalarOf = (valueType: CmsListField["valueType"], value: unknown): boole
 
 const isValueValid = (field: CmsListField, operator: string, value: unknown): boolean => {
     if (value === null) {
-        return operator === "eq" || operator === "not";
+        // `folderId: null` would match entries without a folder, which `folderId` does not offer.
+        return field.id !== "folderId" && (operator === "eq" || operator === "not");
     }
     if (operator === "in" || operator === "not_in") {
         return (
