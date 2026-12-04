@@ -8,13 +8,17 @@ interface CreateEntryParams {
     model: CmsModel;
     values: Record<string, unknown>;
     publish?: boolean;
+    folderId?: string;
 }
 
 /** Creates an entry through the CMS use cases and optionally publishes it. */
 export const createEntry = async (container: Container, params: CreateEntryParams) => {
-    const { model, values, publish = false } = params;
+    const { model, values, publish = false, folderId } = params;
 
-    const created = await container.resolve(CreateEntryUseCase).execute(model, { values });
+    const created = await container.resolve(CreateEntryUseCase).execute(model, {
+        values,
+        ...(folderId ? { wbyAco_location: { folderId } } : {})
+    });
     if (created.isFail()) {
         throw created.error;
     }
