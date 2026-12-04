@@ -53,6 +53,14 @@ const PREVIEW = /* GraphQL */ `
     }
 `;
 
+interface PlaceholderItem {
+    key: string;
+}
+
+interface WarningItem {
+    code: string;
+}
+
 const ENTRY_KEY = "cms.entryUrlTemplate";
 const ARTICLE_KEY = "cms.models.article.entryUrlTemplate";
 
@@ -127,7 +135,7 @@ describe("CMS settings placeholders and preview", () => {
             const result = await placeholders(ARTICLE_KEY);
             expect(result.error).toBeNull();
             const slug = result.data.find(
-                (item: { key: string }) => item.key === "entry.values.slug"
+                (item: PlaceholderItem) => item.key === "entry.values.slug"
             );
             expect(slug).toEqual({
                 key: "entry.values.slug",
@@ -139,21 +147,21 @@ describe("CMS settings placeholders and preview", () => {
 
         it("should ignore context.modelId for a per-model key", async () => {
             const result = await placeholders(ARTICLE_KEY, { modelId: "product" });
-            const keys = result.data.map((item: { key: string }) => item.key);
+            const keys = result.data.map((item: PlaceholderItem) => item.key);
             expect(keys).toContain("entry.values.slug");
             expect(keys).not.toContain("entry.values.name");
         });
 
         it("should use context.modelId for the default entry key", async () => {
             const result = await placeholders(ENTRY_KEY, { modelId: "product" });
-            const keys = result.data.map((item: { key: string }) => item.key);
+            const keys = result.data.map((item: PlaceholderItem) => item.key);
             expect(keys).toContain("entry.values.name");
             expect(keys).not.toContain("entry.values.title");
         });
 
         it("should list the generic keys without a model", async () => {
             const result = await placeholders(ENTRY_KEY);
-            expect(result.data.map((item: { key: string }) => item.key)).toEqual([
+            expect(result.data.map((item: PlaceholderItem) => item.key)).toEqual([
                 "modelId",
                 "language",
                 "entry.id",
@@ -166,7 +174,7 @@ describe("CMS settings placeholders and preview", () => {
 
         it("should list only model keys for model templates", async () => {
             const result = await placeholders("cms.models.article.modelUrlTemplate");
-            expect(result.data.map((item: { key: string }) => item.key)).toEqual([
+            expect(result.data.map((item: PlaceholderItem) => item.key)).toEqual([
                 "modelId",
                 "language"
             ]);
@@ -286,7 +294,7 @@ describe("CMS settings placeholders and preview", () => {
                 "/{entry.lastPublishedOn:date}/{entry.values.slug}"
             );
             expect(result.data.url).toMatch(/^\/\d{4}-\d{2}-\d{2}\/second-article$/);
-            expect(result.data.warnings.map((item: { code: string }) => item.code)).toEqual([
+            expect(result.data.warnings.map((item: WarningItem) => item.code)).toEqual([
                 "lastPublishedOn"
             ]);
         });
@@ -345,6 +353,24 @@ describe("CMS settings placeholders and preview", () => {
             const data = await run(limited, PREVIEW, {
                 key: ARTICLE_KEY,
                 value: "/b/{entry.values.slug}"
+            });
+            expect(data.previewSetting.data).toBeNull();
+            expect(data.previewSetting.error.code).toBe("Cms/Entry/NotAuthorized");
+        });
+
+        it("should return the CMS error for a chosen entry without entry read access", async () => {
+            const limited = useHandler({
+                navigationMenus: true,
+                permissions: [
+                    { name: "navigationMenus.settings", rwd: "r" },
+                    { name: "cms.contentModel", rwd: "r" },
+                    { name: "cms.contentModelGroup", rwd: "r" }
+                ]
+            });
+            const data = await run(limited, PREVIEW, {
+                key: ARTICLE_KEY,
+                value: "/b/{entry.values.slug}",
+                context: { entryId: firstEntryId }
             });
             expect(data.previewSetting.data).toBeNull();
             expect(data.previewSetting.error.code).toBe("Cms/Entry/NotAuthorized");
