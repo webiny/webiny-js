@@ -24,17 +24,33 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 1 (Foundation): implemented and reviewed on 2026-12-03, commits `daa969f3ff`..`c086a0c743` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** run `createMenu`, `getListMenus` and `publishMenu` tests with `yarn test:os` where OpenSearch is available.
 - Plan 2 (Settings and URLs): implemented on 2026-12-03, commits `d87e57b8fa`..`efc691d67e` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. The placeholder list and the preview endpoint moved to plan 5: they need a model and an entry.
 - Plan 3 (Build and website API): implemented on 2026-12-03, commits `0cf121b760`..`bd7cde21e6` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** the OpenSearch and SQL runs of the watch-id queries (`<field>_in`) were not done; Task 8's OpenSearch attempt failed in setup, likely because no local backend was running.
+- Plan 4 (Website Builder node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-wb`. All bridge tests green on DynamoDB; `listPublishedPages` also on SQL. **Open:** OpenSearch was not run for any of it (no local OpenSearch). See "Notes from plan 4" below.
 
 ## Note: Website Builder page model and filtering (2026-12-03)
 
 Website Builder stores a page's `title`, `path`, `language` and `sourcePage` inside `properties`, a searchable-JSON field (`packages/api-website-builder/src/domain/page/page.model.ts`). CMS operators on keys inside searchable JSON (`startsWith`, `contains`, `in`) are read differently per storage: OpenSearch takes the operator from the outer key (`api-headless-cms-utils-os/.../CmsEntryOpenSearchExecFiltering.ts:97`), DynamoDB and SQL from the inner key (`api-headless-cms-storage/src/handlers/searchableJsonFilterCreateHandler.ts:30-40`), and the CMS's own tests for them are skipped (`api-headless-cms/__tests__/contentAPI/fields/searchableJson.read.test.ts`). Searchable-JSON keys also cannot be sorted on any storage. Giving pages real model fields for these four values would fix both, but it is a Website Builder model change outside navigation menus. Decision (user, 2026-12-03): keep the page model as it is; plan 4 works within it.
+
+## Notes from plan 4 into later plans
+
+- Bridge packages (user decision, 2026-12-03): `@webiny/navigation-menus-wb` registers itself through `<NavigationMenusWb />` behind `FeatureFlag.CanUseNavigationMenus`, mounted in `project-template-base` `DefaultExtensions`. `navigation-menus` and `api-website-builder` do not reference it. Plan 5 goes to `@webiny/navigation-menus-cms` with the same layout and self-registration; copy `WbNavigationMenusFeature` and `Extension`.
+- Plan 5: use the same `folderId` key, the same `group` (`"Headless CMS"`) and the same `describe` shape as `wbPageList`.
+- Plan 7 builds from two contracts. The `wbPageList` query format: `data: { where?, sort?, limit }`; `where` keys `path`, `path_startsWith`, `title`, `title_contains`, `folderId`, plus `AND` / `OR` (depth at most 3); `sort` at most one of `publishedOn_ASC` / `publishedOn_DESC`; `limit` 1-100, default 10. The `describe` shape: `{ fields: [{ id, label, valueType, operators, sortable }], maxLimit: 100 }`.
+- `describeNodeType` gates only on menu read permission. Plan 5's `describe({ modelId })` must check model access itself.
+- `wbPageList` reports any stored data that no longer parses as `operatorNotAllowed` on field `where`, even when the bad part is `limit` or `sort`. Plan 7's admin should not read the field name literally.
+- Path prefix rule (Task 5, DynamoDB and SQL): `path_startsWith: "/blog/"` matches `/blog/a` only; `"/blog"` also matches `/blog` and `/blogger`. Matching is case-insensitive.
+- Task 0 (OpenSearch inner-key operators): the query-building unit test passes; the OpenSearch end-to-end run was not done. The CMS read test passes on DynamoDB with all previously skipped cases un-skipped.
+- Task 6: the `sourcePage` "in" filter works through the CMS mappers unchanged on DynamoDB and SQL. OpenSearch was not run.
+- `ListLanguagesUseCase` is optional in `wbPageList` (projects without the `languages` licence flag); `NavigationMenuWatchTrigger` is required by the bridge.
+- Title and path sort needs CMS storage work: searchable-JSON keys cannot be sorted, so `wbPageList` sorts by `publishedOn` only.
+- Test helpers (`NoopTaskService`, `FakeBuildTaskStatus`, `runBuildTask`) were copied into the bridge's tests. Plan 5 will copy them again: decide then whether `navigation-menus` ships a `testing` entry.
+- Question for the designer: the page list form needs a folder picker. How should it look for a folder filter (`folderId`, exact folder, no subfolders)?
 
 ## Notes carried from plan 3 into later plans
 
 - Rebuild all keeps an orphan menu's sync state when another group has since saved a build under the same key. That sync state is dead data: it can match watch ids, but a deleted menu has no settings record, so nothing is triggered. Clean it up when sync states get their patch `update` (plan 6).
 - A build left under an old slug after a rename is found only through the group's build list, so OpenSearch list lag can keep it for one more pass.
 
-- Plans 4 and 5: node types call `NavigationMenuWatchTrigger` (`api-core`, optional dependency) from their own event handlers, set `linkless` where nodes never link, and implement `fingerprint` where they depend on runtime data (CMS models).
+- Plans 4 and 5: node types call `NavigationMenuWatchTrigger` (`api-core`; a required dependency of the bridge package) from their own event handlers, set `linkless` where nodes never link, and implement `fingerprint` where they depend on runtime data (CMS models).
 - Plan 6: sync writes publish with `origin: "system"`, which does not trigger a build. The build task gains the sync steps of spec 5.11 step 3. The request and owner records gain `syncRequestedAt`, `syncSuggestedAt` and `syncHandledAt` through `update` patches. Detach, clone and mode switches call `TriggerGroupBuild`. Detach triggers both groups: the old group's pass deletes the detached copy's build under the old slug.
 - Plan 6: enforce one language per group. Two published menus with the same language in one group share a build key today, and the later one wins.
 - Plan 6: the sync state holds only `systemWatchIds` until then; plan 6 adds its fields.

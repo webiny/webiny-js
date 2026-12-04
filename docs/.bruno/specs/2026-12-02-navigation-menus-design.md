@@ -167,15 +167,16 @@ export default NavigationMenuNodeExtension.createImplementation({
 
 ### 5.5 Node types (extensions, apps)
 
-The core ships `group` and `external`. Apps register more through a node type abstraction. The API abstraction lives in `api-core` (precedent: `WebhookProvider`, `packages/api-core/src/features/webhooks/Webhook/abstractions/WebhookProvider.ts`), implemented in each app's own package, so no app depends on `navigation-menus` and vice versa. The admin registry (label, icon, node form) in `app-admin` is new design (no precedent). Exact placement: builder's call within that rule.
+The core ships `group` and `external`. Apps register more through a node type abstraction. The API abstraction lives in `api-core` (precedent: `WebhookProvider`, `packages/api-core/src/features/webhooks/Webhook/abstractions/WebhookProvider.ts`), implemented in bridge packages (`@webiny/navigation-menus-wb`, `@webiny/navigation-menus-cms`), so no app depends on `navigation-menus` and vice versa. Each bridge registers itself behind the feature flag. The admin registry (label, icon, node form) in `app-admin` is new design (no precedent).
 
 A node type provides — API:
 - `type` id and zod schema for its `data` payload
+- `group` *(optional)* — the label the admin's type picker groups the type under (`Basic` for core types, `Website Builder`, `Headless CMS`); `listNodeTypes` returns it
 - `titleRequired(node)` — whether the editor must type a title for this node; may depend on the node (a `wbPageList` needs one only in `children` placement) (else the resolved title is the fallback)
 - `overridableSettings` *(optional)* — the keys of settings fields (5.8) that a node of this type may override. The fields themselves are their own abstraction (`NavigationSettingsField`), so node types that share settings do not register the same key twice
 - `resolve(nodes, context)` → per node `{ title, url, live }`, one batched call through the app's own use cases. `url` is a path or an absolute URL (5.8 URL rule). `context` carries the effective settings per node and the menu language.
 - `expand(nodes, context)` *(optional)* → per node a list of generated nodes `{ key, type, title, url, watchIds }` (one level; generated nodes never expand). `type` is declared by the node type (CMS: `cmsEntry`, pages: `wbPage`). Generated nodes inherit the list node's `openIn`. Each node's own limit applies (5.7). Every list node is its own query, so a menu may hold at most a code-level maximum of list nodes (e.g. 20) and the build runs them with bounded concurrency. Like max depth, the maximum is an editor guardrail: it is not enforced on task writes (a sync may push a copy over it), and the build runs whatever is there. The query (`where`, `sort`, `limit`) is the node type's own business: it lives in the node's `data`, in the owning app's native format; the core never interprets it.
-- `describe(input)` *(optional)* → JSON description for the admin of what a query may contain, computed on the backend because it depends on runtime data (CMS, for a model: filterable fields, operators per field, sortable fields, maximum limit). The node type's admin form builds its filter UI from it.
+- `describe(input)` *(optional)* → JSON description for the admin of what a query may contain, computed on the backend because it depends on runtime data (CMS, for a model: filterable fields, operators per field, sortable fields, maximum limit). The node type's admin form builds its filter UI from it. It is exposed as the `describeNodeType(type, input)` query, which checks only menu read permission: a node type whose `describe` depends on other data (CMS: a model) must check access to it itself.
 - `validate(nodes)` *(optional)* → async server-side validation on save, beyond the static `data` schema (CMS: `where` and `sort` against the model's fields, operators and value types). Errors reject the save. `validate` runs only on nodes whose `data` changed in that editor save; never on untouched nodes and never on task writes (sync, re-map, adopt). So a model or code change can never make saves or syncs fail; a query that became invalid is caught at build time (next point).
 - A query that can no longer run at build time (e.g. a filtered field was removed from the model) yields no generated nodes; the list node is flagged "query no longer valid" and the rest of the menu builds. The flag carries a reason code and the field: `fieldRemoved`, `fieldTypeChanged` or `operatorNotAllowed`. A removed model is not this state: the node is not live ("broken").
 - `languageAware` — whether `mapToLanguage` can find a different target per language. For types that are not (CMS), a titleless node in a copy is flagged `needsTranslation`, because its fallback title stays in the source language.
@@ -232,7 +233,7 @@ Structural validation (zod, ours): unique ids, valid `data` for known types, tit
 
 ### 5.7 App node types
 
-**Website Builder — `wbPage`** (registered from Website Builder's packages):
+**Website Builder — `wbPage`** (registered from `@webiny/navigation-menus-wb`):
 - `data: { entryId, rootEntryId }`. `rootEntryId` is the translation root (`properties.sourcePage`, or the page's own id when it is the root); set when the page is picked and by clone, sync, re-map.
 - Title optional; fallback is the published page's title.
 - `resolve`: new internal use case `ListPublishedPagesByEntryIds` (built on CMS `GetPublishedEntriesByIds`, wrapped in `withoutAuthorization` because that use case applies access control, `GetPublishedEntriesByIdsUseCase.ts`). URL is the page path. Trashed pages are not live.
@@ -242,14 +243,19 @@ Structural validation (zod, ours): unique ids, valid `data` for known types, tit
 - No settings contributed (pages already have paths; `baseUrl` applies).
 
 **Website Builder — `wbPageList`** (pages by rule instead of one by one):
-- `data: { where, sort?, limit }`, in the pages' own list format (e.g. path prefix, folder), validated through `validate`; `describe` returns the filterable and sortable page fields and the maximum limit.
+- `data: { where?, sort?, limit }`, in the pages' own list format, validated by the node type's data schema (strict: unknown keys are rejected). Leave `where` out for no filter; `{}` is rejected.
+  - `where` keys: `path`, `path_startsWith`, `title`, `title_contains`, `folderId`, plus `AND` / `OR` arrays of such objects (nesting depth at most 3). Values are non-empty strings up to 200 characters. `path_startsWith` is a case-insensitive prefix: `"/blog/"` matches `/blog/a` and not `/blogger`.
+  - `sort`: at most one of `publishedOn_ASC` or `publishedOn_DESC` (the page's first publish date, stable across republishes); default `publishedOn_DESC`. Searchable-JSON keys cannot be sorted, so title and path sort are not offered.
+  - `limit`: 1 to 100, default 10.
+  - `describe` returns `{ fields: [{ id, label, valueType, operators, sortable }], maxLimit: 100 }`: `path` (text; `eq`, `startsWith`), `title` (text; `eq`, `contains`), `folderId` (text; `eq`) and `publishedOn` (date; sortable).
+  - Group: `Website Builder`.
 - `expand`: lists **published** pages matching the query, in the menu's language, through a new internal use case (`ListPublishedPages` with where / sort / limit, without authorization; `ListPages` lists latest revisions and applies permissions). Generated nodes are `wbPage` nodes: title is the page title, URL the page path.
 - Query constraints `ListPublishedPages` and `validate` must handle: `path` and `language` live inside `properties`, a searchable-JSON field, and OpenSearch rejects more than one key per `properties` condition (`packages/api-headless-cms-utils-os/src/features/CmsEntryOpenSearchValueSearch/fields/SearchableJsonSearch.ts`), so conditions are normalised into separate `AND` entries (precedent: `features/layouts/GetLayoutUsage/CountLayoutPagesRepository.ts`). `startsWith` on a searchable-JSON key must be spiked on every storage. Folder is an exact match (`location.folderId`); subfolders are not included in this iteration.
 - A menu without a language applies no language filter.
 - `validate` applies the same system-key rejection as CMS (the pages' list format is the raw CMS where, and the read runs without authorization): only the `properties` keys `describe` lists and an exact `location.folderId` are allowed.
 - The list node itself has no target: with `expandPlacement: "children"` it is a label (title required, `url: null`); with `"inline"` it is not emitted at all.
 - Watch ids: `wbPages:any` — every page event maps to it too, so any page change rebuilds menus that contain a page list.
-- `mapToLanguage`: data unchanged; the query runs in the copy's language.
+- `mapToLanguage`: the query runs in the copy's language, and `path` and `path_startsWith` values get the copy's language code in their path (through `PagePath.setLanguageCode`, in nested `AND` / `OR` too). With no languages configured, or a language that is not enabled, the data is unchanged.
 
 **CMS — `cmsEntry`** (registered from CMS packages):
 - `data: { modelId, entryId }`. Title optional; fallback is the entry's title field (`model.titleFieldId`).
