@@ -5,11 +5,12 @@ import {
     type PageListQuery,
     type PageListWhere
 } from "./PageListQuery.js";
+import { WB_PAGE_LIST_MAX_VALUE_LENGTH } from "./PageListMaxValueLength.js";
 
 /** The top-level `where` is depth 1; nesting through `AND` / `OR` goes down to depth 3. */
 const MAX_WHERE_DEPTH = 3;
 
-const conditionValue = z.string().min(1).max(200);
+const conditionValue = z.string().min(1).max(WB_PAGE_LIST_MAX_VALUE_LENGTH);
 
 const createWhereSchema = (depth: number): z.ZodType<PageListWhere> => {
     const conditions = {
