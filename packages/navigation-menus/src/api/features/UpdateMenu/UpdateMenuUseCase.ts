@@ -1,4 +1,5 @@
 import { Result } from "@webiny/feature/api";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { UpdateMenuRepository, UpdateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -10,11 +11,16 @@ import { MenuSettingsValidator } from "~/api/features/MenuSettingsValidator/abst
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
 import {
     NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
+import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
+import { countTranslationFlags } from "~/api/domain/translationFlags.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
@@ -29,7 +35,10 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly repository: UpdateMenuRepository.Interface,
-        private readonly eventPublisher: EventPublisher.Interface
+        private readonly eventPublisher: EventPublisher.Interface,
+        private readonly nodeFields: NodeFieldRegistry.Interface,
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
+        private readonly logger: Logger.Interface
     ) {}
 
     async execute(
@@ -45,8 +54,8 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const { menuId, token } = parsed.data;
         const title = parsed.data.title ?? undefined;
-        const inputTree = (parsed.data.tree ?? undefined) as NavigationMenuNode[] | undefined;
-        if (title === undefined && inputTree === undefined && parsed.data.settings === undefined) {
+        const rawTree = (parsed.data.tree ?? undefined) as NavigationMenuNode[] | undefined;
+        if (title === undefined && rawTree === undefined && parsed.data.settings === undefined) {
             return Result.fail(new NavigationMenuValidationError("Nothing to update."));
         }
 
@@ -68,6 +77,27 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         if (guardResult.isFail()) {
             return Result.fail(guardResult.error);
         }
+
+        const recordResult = await this.settingsRecords.get(menuId);
+        if (recordResult.isFail()) {
+            return Result.fail(recordResult.error);
+        }
+        const record = recordResult.value;
+        if (!record) {
+            return Result.fail(new NavigationMenuNotFoundError(menuId));
+        }
+
+        const inputTree = rawTree
+            ? mergeEditorSyncFields({
+                  tree: rawTree,
+                  previousTree: original.tree,
+                  isCopy: !!record.source,
+                  translatableFieldIds: this.nodeFields
+                      .list()
+                      .filter(field => field.translatable)
+                      .map(field => field.fieldId)
+              })
+            : undefined;
 
         if (inputTree) {
             const issues = await this.validator.execute({
@@ -107,6 +137,27 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         await this.eventPublisher.publish(new NavigationMenuAfterUpdateEvent({ menu, original }));
 
+        const flagsBefore = countTranslationFlags(original.tree);
+        const flagsAfter = countTranslationFlags(tree ?? original.tree);
+        if (
+            tree &&
+            record.source &&
+            record.syncMode === "publishWhenTranslated" &&
+            flagsBefore.needsTranslation + flagsBefore.missingTranslation > 0 &&
+            flagsAfter.needsTranslation + flagsAfter.missingTranslation === 0
+        ) {
+            const triggered = await this.triggerGroupBuild.execute({
+                groupKeys: [record.groupId],
+                touchedMenuIds: [menuId]
+            });
+            if (triggered.isFail()) {
+                this.logger.error(
+                    { error: triggered.error, menuId },
+                    "Could not trigger a build after the last translation flag of a copy was cleared."
+                );
+            }
+        }
+
         return Result.ok({
             menu,
             token: createMenuEditToken(menu, publishedRevisionId),
@@ -126,6 +177,9 @@ export const UpdateMenuUseCase = UseCaseAbstraction.createImplementation({
         NodeTypeRegistry,
         MenuSettingsRecordRepository,
         UpdateMenuRepository,
-        EventPublisher
+        EventPublisher,
+        NodeFieldRegistry,
+        TriggerGroupBuild,
+        Logger
     ]
 });
