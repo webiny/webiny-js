@@ -9,10 +9,6 @@ import {
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
-import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
-import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
-import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
-import type { CmsEntryListSort } from "@webiny/api-headless-cms/types/index.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import type { EntryListQuery } from "~/api/domain/EntryListQuery.js";
 import {
@@ -24,15 +20,10 @@ import { cmsListFields } from "~/api/domain/cmsListFields.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
-import {
-    CMS_ENTRY_NOT_AUTHORIZED,
-    CMS_MODEL_NOT_AUTHORIZED,
-    CMS_MODEL_NOT_FOUND
-} from "~/api/domain/cmsErrorCodes.js";
+import { CMS_MODEL_NOT_AUTHORIZED, CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
 import { cmsModelDefWatchId, cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { mapEntryListWhere } from "~/api/domain/mapEntryListWhere.js";
 import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
 import { cmsModelFingerprint } from "~/api/domain/cmsModelFingerprint.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
@@ -65,10 +56,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         private readonly listNavigationModels: ListNavigationModelsUseCase.Interface,
         private readonly listPublishedCmsEntries: ListPublishedCmsEntriesUseCase.Interface,
         private readonly listModels: ListModelsUseCase.Interface,
-        private readonly getModel: GetModelUseCase.Interface,
-        private readonly listPublishedEntries: ListPublishedEntriesUseCase.Interface,
-        private readonly whereMapper: CmsWhereMapper.Interface,
-        private readonly sortMapper: CmsSortMapper.Interface
+        private readonly getModel: GetModelUseCase.Interface
     ) {}
 
     public titleRequired(node: NavigationNodeType.Node): boolean {
@@ -247,7 +235,6 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         const modelsById = new Map(models.map(model => [model.modelId, model]));
 
         const issues: NavigationNodeDataIssue[] = [];
-        const readable: ReadableListNode[] = [];
         for (const node of nodes) {
             const { modelId } = node.data;
             const model = typeof modelId === "string" ? modelsById.get(modelId) : undefined;
@@ -271,57 +258,6 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                     message: issue.error.message
                 });
             }
-            if (queryIssues.length === 0) {
-                readable.push({ node, model, query: parsed.data });
-            }
-        }
-
-        // The caller must be able to read every entry the list would publish.
-        const unreadable = new Set<string>();
-        await forEachWithConcurrency(readable, CONCURRENCY, async ({ node, model, query }) => {
-            const where = this.whereMapper.map({
-                fields: model.fields,
-                input: mapEntryListWhere(query.where ?? {})
-            });
-            const sort = this.sortMapper.map({
-                fields: model.fields,
-                input: query.sort as CmsEntryListSort
-            });
-
-            const [callerResult, systemResult] = await Promise.all([
-                this.listPublishedEntries.execute(model, { where, sort, limit: query.limit }),
-                this.listPublishedCmsEntries.execute({
-                    model,
-                    where: query.where,
-                    sort: query.sort,
-                    limit: query.limit
-                })
-            ]);
-            if (systemResult.isFail()) {
-                throw systemResult.error;
-            }
-            if (callerResult.isFail()) {
-                if (callerResult.error.code !== CMS_ENTRY_NOT_AUTHORIZED) {
-                    throw callerResult.error;
-                }
-                unreadable.add(node.id);
-                return;
-            }
-
-            const callerIds = new Set(callerResult.value.entries.map(entry => entry.entryId));
-            if (systemResult.value.some(entry => !callerIds.has(entry.entryId))) {
-                unreadable.add(node.id);
-            }
-        });
-
-        for (const { node } of readable) {
-            if (unreadable.has(node.id)) {
-                issues.push({
-                    nodeId: node.id,
-                    path: "data.modelId",
-                    message: "This list includes entries you cannot read."
-                });
-            }
         }
 
         return issues;
@@ -342,9 +278,6 @@ export const CmsEntryListNodeType = NavigationNodeType.createImplementation({
         ListNavigationModelsUseCase,
         ListPublishedCmsEntriesUseCase,
         ListModelsUseCase,
-        GetModelUseCase,
-        ListPublishedEntriesUseCase,
-        CmsWhereMapper,
-        CmsSortMapper
+        GetModelUseCase
     ]
 });

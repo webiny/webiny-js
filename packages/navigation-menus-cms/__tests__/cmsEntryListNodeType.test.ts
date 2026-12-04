@@ -10,7 +10,6 @@ import {
 } from "@webiny/api-core/features/navigationMenus/index.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
-import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
@@ -22,7 +21,6 @@ import { PRIVATE_TEST_MODEL_ID } from "./helpers/PrivateTestModel.js";
 import { useHandler } from "./helpers/useHandler.js";
 
 let systemListReads = 0;
-let cmsListReads = 0;
 let modelsReads = 0;
 let failList = false;
 
@@ -38,15 +36,6 @@ class CountingListPublishedCmsEntries implements ListPublishedCmsEntriesUseCase.
     };
 }
 
-class CountingListPublishedEntries implements ListPublishedEntriesUseCase.Interface {
-    constructor(private readonly decoratee: ListPublishedEntriesUseCase.Interface) {}
-
-    execute: ListPublishedEntriesUseCase.Interface["execute"] = (model, params) => {
-        cmsListReads++;
-        return this.decoratee.execute(model, params);
-    };
-}
-
 class CountingListNavigationModels implements ListNavigationModelsUseCase.Interface {
     constructor(private readonly decoratee: ListNavigationModelsUseCase.Interface) {}
 
@@ -59,12 +48,6 @@ class CountingListNavigationModels implements ListNavigationModelsUseCase.Interf
 const SystemDecorator = createDecorator({
     abstraction: ListPublishedCmsEntriesUseCase,
     decorator: CountingListPublishedCmsEntries,
-    dependencies: []
-});
-
-const CmsDecorator = createDecorator({
-    abstraction: ListPublishedEntriesUseCase,
-    decorator: CountingListPublishedEntries,
     dependencies: []
 });
 
@@ -127,14 +110,12 @@ describe("cmsEntryList node type", () => {
 
     beforeEach(async () => {
         systemListReads = 0;
-        cmsListReads = 0;
         modelsReads = 0;
         failList = false;
         context = await useHandler({
             legacyPlugins: [
                 (container: Container) => {
                     container.registerDecorator(SystemDecorator);
-                    container.registerDecorator(CmsDecorator);
                     container.registerDecorator(ModelsDecorator);
                 }
             ]
@@ -336,7 +317,6 @@ describe("cmsEntryList node type", () => {
                 expect(result).toEqual([{ nodeId: "n", nodes: [] }]);
             }
             expect(systemListReads).toBe(0);
-            expect(cmsListReads).toBe(0);
         });
 
         it("should report a stored system key without reading", async () => {
@@ -409,7 +389,6 @@ describe("cmsEntryList node type", () => {
                 legacyPlugins: [
                     (container: Container) => {
                         container.registerDecorator(SystemDecorator);
-                        container.registerDecorator(CmsDecorator);
                     }
                 ]
             }).handler();
@@ -472,7 +451,7 @@ describe("cmsEntryList node type", () => {
             ]);
         });
 
-        it("should report a list with entries the caller cannot read", async () => {
+        it("should accept an own-only caller for a list that includes other users entries", async () => {
             await publishArticle("Others", "others");
 
             const issues = await validateAs(
@@ -480,46 +459,7 @@ describe("cmsEntryList node type", () => {
                 [createNode("n", { modelId: "article" })]
             );
 
-            expect(issues).toEqual([
-                {
-                    nodeId: "n",
-                    path: "data.modelId",
-                    message: "This list includes entries you cannot read."
-                }
-            ]);
-        });
-
-        it("should report a caller without entry permission", async () => {
-            await publishArticle("Others", "others");
-
-            const issues = await validateAs(modelPermissions, [
-                createNode("n", { modelId: "article" })
-            ]);
-
-            expect(issues).toEqual([
-                {
-                    nodeId: "n",
-                    path: "data.modelId",
-                    message: "This list includes entries you cannot read."
-                }
-            ]);
-        });
-
-        it("should accept a caller with full read access, one read each per node", async () => {
-            await publishArticle("Others", "others");
-            const limitedContext = await getLimitedContext(fullAccess);
-            systemListReads = 0;
-            cmsListReads = 0;
-
-            const issues = await getNodeType(limitedContext).validate!([
-                createNode("a", { modelId: "article" }),
-                createNode("b", { modelId: "article", limit: 1 })
-            ]);
-
             expect(issues).toEqual([]);
-            expect(systemListReads).toBe(2);
-            // One caller read per node, plus the one inside each system read.
-            expect(cmsListReads).toBe(4);
         });
     });
 });
