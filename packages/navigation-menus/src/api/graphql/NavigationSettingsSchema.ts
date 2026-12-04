@@ -123,10 +123,10 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                 label: String!
                 kind: String!
                 uniquePerEntry: Boolean
-                warning: NavigationSettingsPlaceholderWarning
+                warning: NavigationSettingWarning
             }
 
-            type NavigationSettingsPlaceholderWarning {
+            type NavigationSettingWarning {
                 code: String!
                 message: String!
             }
@@ -141,7 +141,7 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                 reason: String
                 placeholder: String
                 errors: [String!]!
-                warnings: [NavigationSettingsPlaceholderWarning!]!
+                warnings: [NavigationSettingWarning!]!
             }
 
             type NavigationSettingPreviewResponse {
