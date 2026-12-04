@@ -8,6 +8,7 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { MenuSettingsValidator } from "~/api/features/MenuSettingsValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
+import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
@@ -16,6 +17,7 @@ import {
     NavigationMenuSlugTakenError,
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
+import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
@@ -30,7 +32,8 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly builds: MenuBuildRepository.Interface,
         private readonly repository: CreateMenuRepository.Interface,
-        private readonly eventPublisher: EventPublisher.Interface
+        private readonly eventPublisher: EventPublisher.Interface,
+        private readonly nodeFields: NodeFieldRegistry.Interface
     ) {}
 
     async execute(
@@ -47,7 +50,15 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const { title, slug } = parsed.data;
         const language = parsed.data.language || undefined;
-        const inputTree = (parsed.data.tree ?? []) as NavigationMenuNode[];
+        const inputTree = mergeEditorSyncFields({
+            tree: (parsed.data.tree ?? []) as NavigationMenuNode[],
+            previousTree: [],
+            isCopy: false,
+            translatableFieldIds: this.nodeFields
+                .list()
+                .filter(field => field.translatable)
+                .map(field => field.fieldId)
+        });
 
         const issues = await this.validator.execute({ tree: inputTree, mode: "editor" });
         if (issues.length > 0) {
@@ -129,6 +140,7 @@ export const CreateMenuUseCase = UseCaseAbstraction.createImplementation({
         MenuSettingsRecordRepository,
         MenuBuildRepository,
         CreateMenuRepository,
-        EventPublisher
+        EventPublisher,
+        NodeFieldRegistry
     ]
 });

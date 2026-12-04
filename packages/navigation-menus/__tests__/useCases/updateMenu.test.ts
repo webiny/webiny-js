@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
@@ -6,6 +6,17 @@ import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms
 import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import {
+    TestLinkNodeType,
+    TestListNodeType,
+    TestPageNodeType,
+    resetBuildNodeTypeCalls,
+    testPageTranslations
+} from "~tests/helpers/buildNodeTypes.js";
+import { NoopTaskService } from "~/testing/index.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { getLatestEntry, groupNode, publishLatest, tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
@@ -375,5 +386,159 @@ describe("UpdateMenuUseCase", () => {
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, title: "No" });
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+const copySourceTree: NavigationMenuNode[] = [
+    {
+        id: "node-aaaaaa",
+        type: "group",
+        title: "Products",
+        data: {},
+        extensions: {},
+        children: [
+            {
+                id: "node-bbbbbb",
+                type: "testPage",
+                title: "About",
+                data: { pageId: "page-1" },
+                extensions: {},
+                children: []
+            }
+        ]
+    }
+];
+
+const setupCopy = async (syncMode: "publishWhenTranslated" | "draft") => {
+    const { container } = await useHandler({
+        register: c => {
+            c.register(TestLinkNodeType);
+            c.register(TestListNodeType);
+            c.register(TestPageNodeType);
+        }
+    }).handle();
+    const root = (
+        await container.resolve(CreateMenuUseCase).execute({
+            title: "Main",
+            slug: "main",
+            language: "en",
+            tree: copySourceTree
+        })
+    ).value!.menu;
+    const copy = (
+        await container
+            .resolve(CreateMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de", syncMode })
+    ).value!.menu;
+    const tasks = container.resolve(TaskService) as unknown as NoopTaskService;
+    return { container: container as Container, root, copy, tasks };
+};
+
+/** When the group request last recorded the menu as touched. */
+const touchedAt = async (container: Container, groupId: string, menuId: string) => {
+    const request = (await container.resolve(GroupRequestRepository).get(groupId)).value!;
+    return request.touchedMenuIds[menuId];
+};
+
+describe("UpdateMenuUseCase on language copies", () => {
+    beforeEach(() => {
+        resetBuildNodeTypeCalls();
+        testPageTranslations["page-1"] = { de: "page-1-de" };
+    });
+
+    it("triggers the group when a publishWhenTranslated copy clears its last flag", async () => {
+        const { container, root, copy } = await setupCopy("publishWhenTranslated");
+        expect(copy.tree[0].needsTranslation).toBe(true);
+        expect(copy.tree[0].children[0].needsTranslation).toBe(true);
+        const before = await touchedAt(container, root.menuId, copy.menuId);
+        await new Promise(resolve => setTimeout(resolve, 5));
+
+        const cleared = structuredClone(copy.tree);
+        cleared[0].needsTranslation = false;
+        cleared[0].children[0].needsTranslation = false;
+        const result = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: cleared
+        });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value!.menu.tree[0].children[0].needsTranslation).toBeUndefined();
+        const after = await touchedAt(container, root.menuId, copy.menuId);
+        expect(after > before).toBe(true);
+    });
+
+    it("does not trigger while a flag remains", async () => {
+        const { container, root, copy } = await setupCopy("publishWhenTranslated");
+        const before = await touchedAt(container, root.menuId, copy.menuId);
+        await new Promise(resolve => setTimeout(resolve, 5));
+        const partlyCleared = structuredClone(copy.tree);
+        partlyCleared[0].children[0].needsTranslation = false;
+        const result = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: partlyCleared
+        });
+        expect(result.isOk()).toBe(true);
+        expect(await touchedAt(container, root.menuId, copy.menuId)).toBe(before);
+    });
+
+    it("does not trigger for a copy of another sync mode", async () => {
+        const { container, root, copy } = await setupCopy("draft");
+        const before = await touchedAt(container, root.menuId, copy.menuId);
+        await new Promise(resolve => setTimeout(resolve, 5));
+        const cleared = structuredClone(copy.tree);
+        cleared[0].needsTranslation = false;
+        cleared[0].children[0].needsTranslation = false;
+        const result = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: cleared
+        });
+        expect(result.isOk()).toBe(true);
+        expect(await touchedAt(container, root.menuId, copy.menuId)).toBe(before);
+    });
+
+    it("saves a node turned into a list after its source-linked child was deleted", async () => {
+        const { container, copy } = await setupCopy("draft");
+        const edited = structuredClone(copy.tree);
+        edited[0].type = "testList";
+        edited[0].children = [];
+
+        const result = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: edited
+        });
+
+        expect(result.isOk()).toBe(true);
+        const saved = result.value!.menu.tree;
+        expect(saved.map(node => node.id)).toEqual(["node-aaaaaa", "node-bbbbbb"]);
+        expect(saved[0].type).toBe("testList");
+        expect(saved[1].excludedFromSync).toBe(true);
+    });
+
+    it("strips client-sent sync fields from a root save and from a new menu", async () => {
+        const { container, menu } = await setup();
+        const sent: NavigationMenuNode[] = [
+            { ...groupNode("node-aaaaaa"), sourceNodeId: "node-zzzzzz", needsTranslation: true }
+        ];
+        const result = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: menu.menuId,
+            token: await tokenOf(container, menu.menuId),
+            tree: sent
+        });
+        expect(result.isOk()).toBe(true);
+        expect(result.value!.menu.tree[0].sourceNodeId).toBeUndefined();
+        expect(result.value!.menu.tree[0].needsTranslation).toBeUndefined();
+
+        const created = await container.resolve(CreateMenuUseCase).execute({
+            title: "Other",
+            slug: "other",
+            tree: sent
+        });
+        expect(created.isOk()).toBe(true);
+        expect(created.value!.menu.tree[0].sourceNodeId).toBeUndefined();
+        expect(created.value!.menu.tree[0].needsTranslation).toBeUndefined();
     });
 });
