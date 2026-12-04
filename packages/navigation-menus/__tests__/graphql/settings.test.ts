@@ -131,6 +131,13 @@ describe("Navigation settings GraphQL", () => {
             expect(previewCalls).toEqual([{ key: "test.preview", value: "/a/{x}", context }]);
         });
 
+        it("passes the parsed (trimmed) value to preview", async () => {
+            previewCalls.length = 0;
+            const result = await preview("test.preview", " /a/{x} ", { context });
+            expect(result.error).toBeNull();
+            expect(previewCalls).toEqual([{ key: "test.preview", value: "/a/{x}", context }]);
+        });
+
         it("returns invalidTemplate without calling preview when the schema rejects", async () => {
             previewCalls.length = 0;
             const result = await preview("test.preview", "//host/x");
