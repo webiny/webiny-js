@@ -123,6 +123,15 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
 
                 // Tombstones are checked for shape and a unique id only.
                 if (node.excludedFromSync) {
+                    if (node.children.length > 0) {
+                        shapeFailed = true;
+                        issues.push({
+                            path,
+                            nodeId: node.id,
+                            code: "invalidShape",
+                            message: "A node excluded from sync cannot have children."
+                        });
+                    }
                     return;
                 }
 
