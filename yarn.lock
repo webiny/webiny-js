@@ -13803,6 +13803,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@webiny/navigation-menus-cms@workspace:packages/navigation-menus-cms"
   dependencies:
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
     "@webiny/api-headless-cms-testing": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/di": "npm:^2.0.0"
