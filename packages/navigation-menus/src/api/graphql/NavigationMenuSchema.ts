@@ -20,6 +20,7 @@ import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abs
 import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import type { ChangeMenuSyncModeInput } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import { ChangeMenuSlugUseCase } from "~/api/features/ChangeMenuSlug/abstractions.js";
+import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import type { RestoreMenuNodesInput } from "~/api/features/RestoreMenuNodes/abstractions.js";
@@ -195,6 +196,36 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationMenuTranslationFlags {
+                nodes: Int!
+                needsTranslation: Int!
+                missingTranslation: Int!
+            }
+
+            type NavigationMenuCopyStatus {
+                menuId: ID!
+                title: String!
+                language: String
+                status: String!
+                syncMode: String!
+                sourceHasChanges: Boolean!
+                syncPending: Boolean!
+                syncRecommended: Boolean!
+                publishPending: Boolean!
+                flags: NavigationMenuTranslationFlags!
+                syncError: NavigationMenuBuildError
+            }
+
+            type NavigationMenuCopies {
+                rootMenuId: ID!
+                copies: [NavigationMenuCopyStatus!]!
+            }
+
+            type NavigationMenuCopiesResponse {
+                data: NavigationMenuCopies
+                error: NavigationMenuError
+            }
+
             type NavigationMenuGroupResponse {
                 data: NavigationMenuGroup
                 error: NavigationMenuError
@@ -247,6 +278,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 ): NavigationMenuListResponse!
                 listMenuRevisions(menuId: ID!): NavigationMenuRevisionListResponse!
                 previewMenuCopy(menuId: ID!, language: String!): NavigationMenuCopyPreviewResponse!
+                getMenuCopies(menuId: ID!): NavigationMenuCopiesResponse!
             }
 
             type NavigationMenusMutation {
@@ -370,6 +402,20 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             resolver: (previewMenuCopy: PreviewMenuCopyUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await previewMenuCopy.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IMenuIdArgs>({
+            path: "NavigationMenusQuery.getMenuCopies",
+            dependencies: [GetMenuCopiesUseCase],
+            resolver: (getMenuCopies: GetMenuCopiesUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await getMenuCopies.execute(args.menuId);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }

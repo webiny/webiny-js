@@ -3,6 +3,7 @@ import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
+import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
@@ -211,6 +212,23 @@ describe("SyncMenuCopyUseCase and RestoreMenuNodesUseCase permissions", () => {
         const result = await container
             .resolve(RestoreMenuNodesUseCase)
             .execute({ menuId: copy.menuId, nodeIds: ["node-aaaaaa"], token });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+describe("GetMenuCopiesUseCase permissions", () => {
+    it("is not authorized without read", async () => {
+        const { container: admin } = await useHandler().handle();
+        const root = (
+            await admin
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
+        }).handle();
+        const result = await container.resolve(GetMenuCopiesUseCase).execute(root.menuId);
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
     });

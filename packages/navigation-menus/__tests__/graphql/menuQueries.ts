@@ -99,6 +99,39 @@ export const PREVIEW_MENU_COPY = /* GraphQL */ `
     }
 `;
 
+export const GET_MENU_COPIES = /* GraphQL */ `
+    query GetMenuCopies($menuId: ID!) {
+        navigationMenus {
+            getMenuCopies(menuId: $menuId) {
+                data {
+                    rootMenuId
+                    copies {
+                        menuId
+                        title
+                        language
+                        status
+                        syncMode
+                        sourceHasChanges
+                        syncPending
+                        syncRecommended
+                        publishPending
+                        flags {
+                            nodes
+                            needsTranslation
+                            missingTranslation
+                        }
+                        syncError {
+                            message
+                            at
+                        }
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
 export const GET_MENU = /* GraphQL */ `
     query GetMenu($menuId: ID!, $revision: String) {
         navigationMenus {
