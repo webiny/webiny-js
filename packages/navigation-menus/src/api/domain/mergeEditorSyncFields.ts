@@ -1,6 +1,7 @@
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { deepEqual, walkNodes } from "./tree.js";
 import { stripSyncFields } from "./stripSyncFields.js";
+import { movedNodeIds } from "./movedNodeIds.js";
 
 export interface MergeEditorSyncFieldsInput {
     tree: NavigationMenuNode[];
@@ -14,8 +15,6 @@ interface PreviousIndex {
     parents: Map<string, string | null>;
     tombstones: NavigationMenuNode[];
 }
-
-const ROOT = "";
 
 const indexPrevious = (previousTree: NavigationMenuNode[]): PreviousIndex => {
     const index: PreviousIndex = { nodes: new Map(), parents: new Map(), tombstones: [] };
@@ -43,88 +42,6 @@ const withoutTombstones = (
 
 const stripTree = (tree: NavigationMenuNode[]): NavigationMenuNode[] =>
     tree.map(node => ({ ...stripSyncFields(node), children: stripTree(node.children) }));
-
-const longestCommonSubsequence = (a: string[], b: string[]): Set<string> => {
-    const lengths: number[][] = Array.from({ length: a.length + 1 }, () =>
-        new Array<number>(b.length + 1).fill(0)
-    );
-    for (let i = a.length - 1; i >= 0; i--) {
-        for (let j = b.length - 1; j >= 0; j--) {
-            lengths[i][j] =
-                a[i] === b[j]
-                    ? lengths[i + 1][j + 1] + 1
-                    : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
-        }
-    }
-    const result = new Set<string>();
-    let i = 0;
-    let j = 0;
-    while (i < a.length && j < b.length) {
-        if (a[i] === b[j]) {
-            result.add(a[i]);
-            i++;
-            j++;
-        } else if (lengths[i + 1][j] >= lengths[i][j + 1]) {
-            // Ties pick one LCS, so in a swap of two siblings only one of them counts as moved.
-            i++;
-        } else {
-            j++;
-        }
-    }
-    return result;
-};
-
-/**
- * Ids of nodes the editor moved: the parent changed, or the node is outside the longest common
- * subsequence of the ids found under the same parent in both trees (new nodes and tombstones ignored).
- */
-const movedNodeIds = (
-    tree: NavigationMenuNode[],
-    previousTree: NavigationMenuNode[],
-    previous: PreviousIndex
-): Set<string> => {
-    const moved = new Set<string>();
-    const parents = new Map<string, string | null>();
-    walkNodes(tree, (node, _depth, parent) => {
-        parents.set(node.id, parent ? parent.id : null);
-    });
-
-    const collectSiblings = (nodes: NavigationMenuNode[], target: Map<string, string[]>) => {
-        walkNodes(nodes, (node, _depth, parent) => {
-            const key = parent ? parent.id : ROOT;
-            const list = target.get(key) ?? [];
-            list.push(node.id);
-            target.set(key, list);
-        });
-    };
-    const before = new Map<string, string[]>();
-    const after = new Map<string, string[]>();
-    collectSiblings(previousTree, before);
-    collectSiblings(tree, after);
-
-    const sameParent = (id: string): boolean =>
-        previous.nodes.has(id) &&
-        !previous.nodes.get(id)?.excludedFromSync &&
-        parents.has(id) &&
-        previous.parents.get(id) === parents.get(id);
-
-    for (const [id, parentId] of parents) {
-        if (previous.nodes.has(id) && previous.parents.get(id) !== parentId) {
-            moved.add(id);
-        }
-    }
-    for (const [key, ids] of after) {
-        const current = ids.filter(sameParent);
-        const earlier = (before.get(key) ?? []).filter(sameParent);
-        const kept = longestCommonSubsequence(earlier, current);
-        for (const id of current) {
-            if (!kept.has(id)) {
-                moved.add(id);
-            }
-        }
-    }
-    return moved;
-};
 
 const contentWithoutSync = (node: NavigationMenuNode): NavigationMenuNode => ({
     ...stripSyncFields(node),
@@ -230,7 +147,7 @@ export const mergeEditorSyncFields = (input: MergeEditorSyncFieldsInput): Naviga
         return stripTree(tree);
     }
 
-    const moved = movedNodeIds(tree, input.previousTree, previous);
+    const moved = movedNodeIds(tree, input.previousTree);
     const presentIds = new Set<string>();
 
     const mergeTree = (nodes: NavigationMenuNode[]): NavigationMenuNode[] =>
