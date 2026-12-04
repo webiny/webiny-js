@@ -124,7 +124,7 @@ jobs:
         working-directory: new-webiny-project-standalone
         env:
           WEBINY_HOSTING_TYPE: standalone
-          WEBINY_API_URL: http://localhost:3002
+          WEBINY_ADMIN_API_URL: http://localhost:3002
           BUG_REPORT_GITHUB_TOKEN: ${{ secrets.BUG_REPORT_GITHUB_TOKEN }}
           BUG_REPORT_REPOSITORY: ${{ vars.BUG_REPORT_REPOSITORY }}
           WEBINY_PROJECT_ID: ${{ secrets.E2E_WEBINY_PROJECT_ID }}
@@ -419,7 +419,7 @@ jobs:
         working-directory: new-webiny-project-standalone
         env:
           WEBINY_HOSTING_TYPE: standalone
-          WEBINY_API_URL: http://localhost:3002
+          WEBINY_ADMIN_API_URL: http://localhost:3002
           BUG_REPORT_GITHUB_TOKEN: ${{ secrets.BUG_REPORT_GITHUB_TOKEN }}
           BUG_REPORT_REPOSITORY: ${{ vars.BUG_REPORT_REPOSITORY }}
           WEBINY_PROJECT_ID: ${{ secrets.E2E_WEBINY_PROJECT_ID }}
@@ -756,8 +756,10 @@ jobs:
           number --jq ".[0].number // empty")
 
           if [ -n "$pr" ]; then
-            gh pr edit "$pr" --title "$title" --body-file "$body_file" > /dev/null
-            url=$(gh pr view "$pr" --json url --jq .url)
+            # Not `gh pr edit`: it also reads the PR's teams and projects through GraphQL,
+            # which needs the read:org scope that GH_TOKEN doesn't have.
+            url=$(gh api --method PATCH "repos/${{ github.repository }}/pulls/$pr" \
+              -f title="$title" -F body=@"$body_file" --jq .html_url)
           else
             url=$(gh pr create --head "$BRANCH" --base next --title "$title" --body-file "$body_file")
           fi

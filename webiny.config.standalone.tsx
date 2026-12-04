@@ -1,7 +1,7 @@
 import React from "react";
-import { Admin } from "webiny/extensions";
 import { Infra } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
+import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
 import { AcoPg } from "@webiny/api-aco-pg/project";
 
@@ -65,47 +65,23 @@ export const StandaloneExtensions = () => {
                 </>
             ) : null}
 
-            {/* Local file storage (uploaded files) + upload signing secret. Storage path resolves like
+            {/* Local file storage for uploaded files. The path resolves like
                 the SQLite file — against the project root — so uploads persist across rebuilds. */}
             <Infra.FileStorage.Disk
                 path={process.env.WEBINY_LOCAL_STORAGE_PATH || "./.webiny/storage"}
-                uploadSecret={process.env.WEBINY_UPLOAD_SECRET || "dev-only-insecure-upload-secret"}
             />
 
-            {/* The API's public origin. AWS derives this from stack output; the server has none, so it
-                is configured here (build-time env is fine — this is config, not api runtime code) and
-                consumed via BuildParams. Admin.ApiUrl points the admin bundle at it; Infra.ApiUrl tells
-                the API its own origin (used for the file-upload URL + file srcPrefix).
-                `Infra.AdminUrl` tells it where the admin app is served from (handed to websites, e.g.
-                the Next.js starter kit). */}
-            <Admin.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.ApiUrl url={process.env.WEBINY_API_URL || "http://localhost:3002"} />
-            <Infra.AdminUrl url={process.env.WEBINY_ADMIN_URL || "http://localhost:3001"} />
+            {/* No URL components here. The API reads its public URLs from WEBINY_API_URL and
+                WEBINY_ADMIN_URL at startup: `webiny watch` and `webiny serve` set both when they
+                spawn it, and a deployed API gets them from its environment. The admin bundle calls
+                `/api` on its own origin unless WEBINY_ADMIN_API_URL is set when it is built. The
+                WebSocket URL follows the API URL unless WEBINY_ADMIN_WS_API_URL is set. */}
 
-            {/* NOT required — shown here for visibility/demo only. By default the admin derives the
-                WebSocket URL from the API URL (same origin, http -> ws), which is what the server
-                flavour needs. Set this only when WebSockets are served from a different origin. */}
-            <Admin.WebsocketsUrl
-                url={process.env.WEBINY_ADMIN_WS_API_URL || "ws://localhost:3002"}
-            />
-
-            {/* Encryption and the hashing pepper are always on in a standalone API, which refuses to
-                start without WEBINY_ENCRYPTION_PASSPHRASE and WEBINY_HASHING_PEPPER. These set them
-                for `webiny watch` / `webiny serve`; a deployed API reads both from its environment.
-                Same dev values as the AWS config. */}
-            <Infra.Crypto.Encryption
-                passphrase={process.env.WEBINY_ENCRYPTION_PASSPHRASE || "my-passphrase"}
-            />
-            <Infra.Crypto.Hashing
-                pepper={process.env.WEBINY_HASHING_PEPPER || "my-hashing-pepper"}
-            />
-
-            {/* Auth: built-in self-hosted IdP (login screen + JWT). */}
-            <SelfHostedAuth
-                signingSecret={
-                    process.env.WEBINY_SELF_HOSTED_AUTH_SECRET || "dev-only-insecure-secret"
-                }
-            />
+            {/* Auth: built-in self-hosted IdP (login screen + JWT), with its logins stored in the
+                SQL database. Its JWT signing secret is WEBINY_SELF_HOSTED_AUTH_SECRET, read from the
+                environment. */}
+            <SelfHostedAuth />
+            <SelfHostedAuthSql />
         </>
     );
 };

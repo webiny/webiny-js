@@ -17,6 +17,8 @@ import { SecurityFeature } from "~/features/security/SecurityFeature.js";
 import { AssumePermissionsFeature } from "~/features/assumePermissions/index.js";
 import { AssumePermissionsPresenterFeature } from "~/presentation/assumePermissions/feature.js";
 import { BannersPresenterFeature } from "~/presentation/banners/feature.js";
+import { TenantSwitcherFeature } from "~/features/tenantSwitcher/feature.js";
+import { TenantSwitcherPresenterFeature } from "~/presentation/tenantSwitcher/feature.js";
 import { DebuggerFeature } from "~/features/debugger/feature.js";
 import { DebuggerPresenterFeature } from "~/presentation/debugger/feature.js";
 import { FormModelFeature } from "~/features/formModel/feature.js";
@@ -33,6 +35,8 @@ import { CustomIconsPresenterFeature } from "~/presentation/iconPicker/customIco
 import { CommandPaletteFeature } from "~/presentation/commandPalette/index.js";
 import { AdminAssistantFeature } from "~/features/adminAssistant/index.js";
 import { AssistantPageContextFeature } from "~/features/assistantPageContext/index.js";
+import { AssistantClientToolsFeature } from "~/features/assistantClientTools/index.js";
+import { AssistantComposerControlsFeature } from "~/features/assistantComposerControls/index.js";
 import { AiChatsFeature } from "~/features/aiChats/index.js";
 import { AiChatsPanelFeature } from "~/presentation/aiChats/index.js";
 import { AdminCommandsFeature } from "~/presentation/commandPalette/commands/feature.js";
@@ -63,6 +67,9 @@ export const Admin = ({ children, createLegacyPlugins }: AdminProps) => {
     AssumePermissionsPresenterFeature.register(container);
     // The Layout renders the banner bar, so its presenter has to exist before the Layout mounts.
     BannersPresenterFeature.register(container);
+    // The navigation renders the tenant switcher, so it has to exist before the Layout mounts.
+    TenantSwitcherFeature.register(container);
+    TenantSwitcherPresenterFeature.register(container);
     /*
      * Here rather than in the config tree for two reasons: the response handler has to exist
      * before the first GraphQL request, and the Layout renders the header indicator, so its
@@ -79,6 +86,8 @@ export const Admin = ({ children, createLegacyPlugins }: AdminProps) => {
     CustomIconsPresenterFeature.register(container);
     AiChatsFeature.register(container);
     AssistantPageContextFeature.register(container);
+    AssistantClientToolsFeature.register(container);
+    AssistantComposerControlsFeature.register(container);
     AdminAssistantFeature.register(container);
     AiChatsPanelFeature.register(container);
     CommandPaletteFeature.register(container);

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { autorun } from "mobx";
 import { useFeature } from "@webiny/app";
 import { TenancyFeature } from "~/features/tenancy/feature.js";
+import type { TenantContext } from "~/features/tenancy/abstractions.js";
 
 export function useTenantContext() {
     const { service } = useFeature(TenancyFeature);
@@ -16,9 +17,12 @@ export function useTenantContext() {
 
     return {
         tenant,
-        setTenant: (id: string | null) => service.setTenant(id),
-        onTenantChange: (callback: (tenantId: string | null) => void) => {
-            service.onTenantChange(callback);
+        setTenant: (id: string | null, options?: TenantContext.SetTenantOptions) => {
+            service.setTenant(id, options);
+        },
+        // Returns the unsubscribe, so a caller can stop listening.
+        onTenantChange: (callback: TenantContext.ChangeCallback) => {
+            return service.onTenantChange(callback);
         }
     };
 }

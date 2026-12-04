@@ -114,6 +114,8 @@ export interface ReviewDto {
     steps: ReviewStepDto[];
     createdBy: ReviewActorDto;
     cancelledBy: ReviewActorDto | null;
+    overriddenBy: ReviewActorDto | null;
+    overriddenOn: string | null;
     createdOn: string;
     savedOn: string;
     lastChangedOn: string;

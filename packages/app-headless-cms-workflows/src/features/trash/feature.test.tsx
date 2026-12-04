@@ -52,6 +52,7 @@ vi.mock("~/Components/ContentEntryForm/index.js", () => {
     return {
         CmsEntryReviewBar: () => null,
         CmsEntryReviewBlockedActions: () => null,
+        ForcePublishNoticeDecorator: () => null,
         CmsEntryReviewFormLock: () => null,
         CmsEntryReviewNewRevision: () => null,
         CmsEntryReviewScheduleMenuItem: () => null

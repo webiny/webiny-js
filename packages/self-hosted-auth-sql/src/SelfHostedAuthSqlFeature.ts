@@ -9,8 +9,9 @@ import { SelfHostedAuthSchemaSetup } from "./SelfHostedAuthSchemaSetup.js";
  * `SelfHostedAuthApiFeature`, which consumes the abstractions.
  *
  * It runs on the connection (`KnexClient`) and the table settings (`SqlSchemaConfig`: prefix and
- * schema-managed) in the container, which the SQL storage keeps in the root. The standalone server
- * registers it per request.
+ * schema-managed) in the container, which the SQL storage keeps in the root. A project adds it with
+ * `<SelfHostedAuthSql />` (`SelfHostedAuthSqlExtension`), which registers it in every tenant scope on
+ * a SQL storage.
  *
  * It also registers the `selfHostedAuth` schema setup step, which creates both tables.
  */

@@ -1,5 +1,5 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { WorkflowSettings } from "~/domain/settings/types.js";
+import type { WorkflowSettings, WorkflowSettingsInput } from "~/domain/settings/types.js";
 import type {
     WorkflowSettingsPersistenceError,
     WorkflowSettingsValidationError
@@ -13,11 +13,11 @@ export interface ISaveWorkflowSettingsUseCaseErrors {
 type UseCaseError = ISaveWorkflowSettingsUseCaseErrors[keyof ISaveWorkflowSettingsUseCaseErrors];
 
 export interface ISaveWorkflowSettingsUseCase {
-    execute(input: WorkflowSettings): Promise<Result<WorkflowSettings, UseCaseError>>;
+    execute(input: WorkflowSettingsInput): Promise<Result<WorkflowSettings, UseCaseError>>;
 }
 
 /**
- * Save the whole settings record; last save wins (D106). Internal (D132): the shared settings
+ * Save the settings, merged per field; last save wins per list (D106). Internal (D132): the shared settings
  * operation checks `editor` (D133).
  */
 export const SaveWorkflowSettingsUseCase = createAbstraction<ISaveWorkflowSettingsUseCase>(
@@ -26,7 +26,7 @@ export const SaveWorkflowSettingsUseCase = createAbstraction<ISaveWorkflowSettin
 
 export namespace SaveWorkflowSettingsUseCase {
     export type Interface = ISaveWorkflowSettingsUseCase;
-    export type Input = WorkflowSettings;
+    export type Input = WorkflowSettingsInput;
     export type Error = UseCaseError;
     export type Return = Promise<Result<WorkflowSettings, UseCaseError>>;
 }

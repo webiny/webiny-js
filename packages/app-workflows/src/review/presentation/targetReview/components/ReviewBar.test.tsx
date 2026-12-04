@@ -28,6 +28,8 @@ import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
+import { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
+import { createFakePublishingOverridesRepository } from "~/review/testing/FakePublishingOverridesRepository.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
 import { createFakeActivity } from "~/review/testing/fakeReviewActivity.js";
 import { createReviewUseCaseFakes } from "~/review/testing/createReviewUseCaseFakes.js";
@@ -634,6 +636,10 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
             publish: vi.fn().mockResolvedValue(undefined)
         });
         container.registerInstance(ReviewActivity, createFakeActivity());
+        container.registerInstance(
+            PublishingOverridesRepository,
+            createFakePublishingOverridesRepository()
+        );
         container.registerInstance(IdentityContext, {
             getIdentity: () => identity,
             setIdentity: vi.fn(),

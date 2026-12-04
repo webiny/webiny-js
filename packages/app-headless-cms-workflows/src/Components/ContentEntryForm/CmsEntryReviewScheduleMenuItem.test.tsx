@@ -72,6 +72,15 @@ describe("CmsEntryReviewScheduleMenuItem", () => {
         expect(await screen.findByTestId("schedule-item")).toBeTruthy();
     });
 
+    it("hides schedule when publishing is forced", async () => {
+        renderMenu({
+            reviewVm: { ...IN_REVIEW, allowsPublishing: true, isForcePublish: true }
+        });
+
+        expect(await screen.findByTestId("delete-item")).toBeTruthy();
+        await waitFor(() => expect(screen.queryByTestId("schedule-item")).toBeNull());
+    });
+
     it("keeps schedule for a new entry", async () => {
         renderMenu({ formVm: { entry: null, isNewEntry: true }, reviewVm: LOADING });
 

@@ -27,8 +27,6 @@ export const registerStandaloneProjectFeatures = (container: Container): void =>
     // Copy the server `webiny.config.base.tsx` (renders <Project />, not <ProjectAws />) into the
     // workspace, so none of the AWS deploy/Pulumi hooks are composed in the standalone hosting type.
     container.registerDecorator(BuildStandaloneProjectWorkspace);
-    // The admin API URL is configured via `<Admin.ApiUrl>` in webiny.config.tsx (baked into the
-    // bundle as WEBINY_ADMIN_API_URL), so no env-mutating watch hook is needed here.
     // Boot the built api handler as a live, reload-on-rebuild HTTP server during `watch api`
     // (standalone hosting-type counterpart to project-aws's Lambda invocation forwarding).
     container.registerDecorator(standaloneWatch);

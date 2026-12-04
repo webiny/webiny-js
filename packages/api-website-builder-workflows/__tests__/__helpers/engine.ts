@@ -7,6 +7,8 @@ import type {
     Workflow,
     WorkflowValues
 } from "@webiny/api-workflows/domain/workflow/types.js";
+import type { WorkflowPublishingOverride } from "@webiny/api-workflows/domain/settings/types.js";
+import { SaveWorkflowSettingsUseCase } from "@webiny/api-workflows/features/settings/SaveWorkflowSettings/index.js";
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
 import { StoreWorkflowUseCase } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
 import { RequestReviewUseCase } from "@webiny/api-workflows/features/review/RequestReview/index.js";
@@ -156,5 +158,17 @@ export const readPage = async (context: CmsContext, revisionId: string): Promise
     const model = await getPageModel(context);
     return expectOk(
         await context.container.resolve(GetRevisionByIdUseCase).execute(model, revisionId)
+    );
+};
+
+/** Saves the tenant's publishing override list through the engine (no wrapper checks). */
+export const savePublishingOverrides = async (
+    context: CmsContext,
+    rows: WorkflowPublishingOverride[]
+): Promise<void> => {
+    expectOk(
+        await context.container
+            .resolve(SaveWorkflowSettingsUseCase)
+            .execute({ publishingOverrides: rows })
     );
 };

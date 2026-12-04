@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
+import type { WorkflowSettingsUpdate } from "~/settings/domain/types.js";
 import type { GetSettingsParams } from "~/settings/domain/GetSettingsParams.js";
 
 /*
@@ -9,7 +10,7 @@ import type { GetSettingsParams } from "~/settings/domain/GetSettingsParams.js";
  */
 export interface IWorkflowSettingsRepository {
     getSettings(params: GetSettingsParams): Promise<WorkflowSettings>;
-    updateSettings(settings: WorkflowSettings): Promise<WorkflowSettings>;
+    updateSettings(settings: WorkflowSettingsUpdate): Promise<WorkflowSettings>;
 }
 
 export const WorkflowSettingsRepository = createAbstraction<IWorkflowSettingsRepository>(

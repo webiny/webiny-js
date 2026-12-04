@@ -8,7 +8,8 @@ describe("WorkflowSettingsValidator", () => {
             exclusions: [
                 { userId: "user-a", reason: " On leave ", endsOn: "2026-10-09T23:59:59+02:00" },
                 { userId: "user-b", reason: "   " }
-            ]
+            ],
+            publishingOverrides: []
         });
 
         expect(result.isOk()).toBe(true);
@@ -16,13 +17,15 @@ describe("WorkflowSettingsValidator", () => {
             exclusions: [
                 { userId: "user-a", reason: "On leave", endsOn: "2026-10-09T21:59:59.000Z" },
                 { userId: "user-b" }
-            ]
+            ],
+            publishingOverrides: []
         });
     });
 
     it("rejects a second entry for the same user", () => {
         const result = WorkflowSettingsValidator.validate({
-            exclusions: [{ userId: "user-a" }, { userId: "user-a", reason: "Again" }]
+            exclusions: [{ userId: "user-a" }, { userId: "user-a", reason: "Again" }],
+            publishingOverrides: []
         });
 
         expect(result.isFail()).toBe(true);
@@ -32,13 +35,54 @@ describe("WorkflowSettingsValidator", () => {
     });
 
     it("rejects an entry without a user or with an invalid end date", () => {
-        const noUser = WorkflowSettingsValidator.validate({ exclusions: [{ userId: " " }] });
+        const noUser = WorkflowSettingsValidator.validate({
+            exclusions: [{ userId: " " }],
+            publishingOverrides: []
+        });
         const badDate = WorkflowSettingsValidator.validate({
-            exclusions: [{ userId: "user-a", endsOn: "next week" }]
+            exclusions: [{ userId: "user-a", endsOn: "next week" }],
+            publishingOverrides: []
         });
 
         expect(noUser.error.message).toBe("Every exclusion needs a user.");
         expect(badDate.error.message).toBe('The end date "next week" is not a valid date.');
+    });
+});
+
+describe("WorkflowSettingsValidator publishing overrides", () => {
+    it("keeps valid publishing overrides, trimmed", () => {
+        const result = WorkflowSettingsValidator.validate({
+            exclusions: [],
+            publishingOverrides: [
+                { userId: " u1 ", app: " cms ", targets: [" article "] },
+                { userId: "u1", app: "wb", targets: ["*"] }
+            ]
+        });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value.publishingOverrides).toEqual([
+            { userId: "u1", app: "cms", targets: ["article"] },
+            { userId: "u1", app: "wb", targets: ["*"] }
+        ]);
+    });
+
+    it.each([
+        ["a row without a user", [{ userId: " ", app: "cms", targets: ["a"] }]],
+        ["a row without an app", [{ userId: "u1", app: " ", targets: ["a"] }]],
+        ["a row without targets", [{ userId: "u1", app: "cms", targets: [] }]],
+        ["a wildcard next to a target", [{ userId: "u1", app: "cms", targets: ["*", "article"] }]],
+        [
+            "the same user and app twice",
+            [
+                { userId: "u1", app: "cms", targets: ["a"] },
+                { userId: "u1", app: "cms", targets: ["b"] }
+            ]
+        ]
+    ])("refuses %s", (_name, publishingOverrides) => {
+        const result = WorkflowSettingsValidator.validate({ exclusions: [], publishingOverrides });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Settings/Validation");
     });
 });
 

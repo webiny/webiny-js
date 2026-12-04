@@ -103,6 +103,23 @@ const getCancelledText = (review: Review): string => {
     return `This review was cancelled by ${who} on ${date}.`;
 };
 
+// "This review was force published by Maja Kos on Tue 6 Oct 2026, 14:20 CEST." Same formatting as
+// the cancelled text; the date is the time of the force publish.
+const getOverriddenText = (review: Review): string => {
+    let who = "Someone";
+    if (review.overriddenBy !== null) {
+        const name = review.overriddenBy.displayName.trim();
+        if (name !== "") {
+            who = name;
+        }
+    }
+    const date = review.overriddenOn === null ? "" : formatReviewTimeFull(review.overriddenOn);
+    if (date === "") {
+        return `This review was force published by ${who}.`;
+    }
+    return `This review was force published by ${who} on ${date}.`;
+};
+
 // A step that was not finished when the review was cancelled shows a neutral Cancelled tag.
 const UNFINISHED_STATES: StepStateValue[] = [
     StepState.Awaiting,
@@ -211,6 +228,7 @@ export const buildReviewDetailsViewModel = (
             header: null,
             steps: [],
             cancelledText: null,
+            overriddenText: null,
             actions: [],
             error,
             openAction,
@@ -266,6 +284,10 @@ export const buildReviewDetailsViewModel = (
     }
     let actions: TargetReviewActionVm[] = [];
     let cancelledText: string | null = null;
+    let overriddenText: string | null = null;
+    if (review.state === ReviewState.Overridden) {
+        overriddenText = getOverriddenText(review);
+    }
     if (cancelled) {
         cancelledText = getCancelledText(review);
     } else {
@@ -284,6 +306,7 @@ export const buildReviewDetailsViewModel = (
             return getStepVm(step, now, canViewStepRun, fieldLabels, expandedStepId, cancelled);
         }),
         cancelledText,
+        overriddenText,
         actions,
         error: null,
         openAction,

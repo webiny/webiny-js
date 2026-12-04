@@ -21,7 +21,8 @@ const STEP_TILES: Record<StepStateValue, TargetReviewTile> = {
     [StepState.InReview]: "rate_review",
     [StepState.Approved]: "check_circle",
     [StepState.Rejected]: "cancel",
-    [StepState.Failed]: "sync_problem"
+    [StepState.Failed]: "sync_problem",
+    [StepState.Overridden]: "rule"
 };
 
 // The state icon of a step, in the item's icon slot.

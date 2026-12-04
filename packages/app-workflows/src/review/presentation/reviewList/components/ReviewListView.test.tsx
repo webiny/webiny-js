@@ -701,7 +701,7 @@ describe("ReviewListView", () => {
         );
     });
 
-    it("renders the four scopes and the five states in design order, with accessible names", async () => {
+    it("renders the four scopes and the six states in design order, with accessible names", async () => {
         renderView();
         await screen.findByText("Nothing assigned to you");
 
@@ -717,7 +717,8 @@ describe("ReviewListView", () => {
             "In review",
             "Failed",
             "Approved",
-            "Rejected"
+            "Rejected",
+            "Force published"
         ]);
         const inReview = within(stateControl()).getByRole("radio", { name: "In review" });
         expect(inReview.getAttribute("aria-checked")).toBe("true");
@@ -739,7 +740,7 @@ describe("ReviewListView", () => {
             .getAllByRole("radio")
             .filter(radio => radio.hasAttribute("disabled"))
             .map(radio => radio.textContent);
-        expect(disabled).toEqual(["Failed", "Approved", "Rejected"]);
+        expect(disabled).toEqual(["Failed", "Approved", "Rejected", "Force published"]);
     });
 
     it("tells a viewer in no team to ask a workflow manager, with no action (B17)", async () => {

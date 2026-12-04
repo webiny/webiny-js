@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { ExclusionTab } from "~/settings/model/list/ExclusionTab.js";
 import type { ExclusionsEmptyVm } from "~/settings/model/list/ExclusionsEmptyVm.js";
+import type { SettingsUserVm } from "~/settings/presentation/userNames/SettingsUserVm.js";
 import type { ExclusionsSource } from "./ExclusionsSource.js";
 
 // What the view passes in (R337): the viewer's `editor` flag and the resolved timezone.
@@ -24,16 +25,7 @@ export interface ExclusionTabVm {
     label: "Active" | "Expired" | "All";
 }
 
-export interface ExclusionRowVm {
-    userId: string;
-    // The display name, `Deleted user` or the raw id.
-    label: string;
-    // A deleted user (QBZ-91).
-    muted: boolean;
-    // The avatar initials of a found user; null for a deleted or not yet known user (icon avatar).
-    initials: string | null;
-    // `This user no longer exists` for a deleted user, else null.
-    subLine: string | null;
+export interface ExclusionRowVm extends SettingsUserVm {
     // The reason or `No reason given`.
     reason: string;
     reasonMuted: boolean;

@@ -64,8 +64,8 @@ interface SchemaState {
 /*
  * SQLite has one writer, so setup takes no lock: a plain transaction, so a failure leaves nothing
  * half-made. It creates the tables the lazy checks would: those of core, audit logs, websockets, the
- * CMS (models, groups, entries) and ACO, plus the transport's login tables and any module's in the
- * project's extensions.
+ * CMS (models, groups, entries) and ACO, plus any module's in the project's extensions (the
+ * self-hosted auth logins).
  */
 class SqliteSchemaSetupRunner implements SqlSchemaSetupRunner.Interface {
     public constructor(

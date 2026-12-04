@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import type { GetWorkflowSettingsUseCase } from "~/features/settings/GetWorkflowSettings/index.js";
-import type { WorkflowExclusion } from "~/domain/settings/types.js";
+import type { WorkflowExclusion, WorkflowPublishingOverride } from "~/domain/settings/types.js";
 import { WorkflowSettingsPersistenceError } from "~/domain/settings/errors.js";
 
 /**
@@ -10,6 +10,7 @@ import { WorkflowSettingsPersistenceError } from "~/domain/settings/errors.js";
  */
 export class FakeWorkflowSettings implements GetWorkflowSettingsUseCase.Interface {
     public exclusions: WorkflowExclusion[] = [];
+    public publishingOverrides: WorkflowPublishingOverride[] = [];
     public readonly inputs: GetWorkflowSettingsUseCase.Input[] = [];
     public failuresLeft = 0;
 
@@ -23,6 +24,9 @@ export class FakeWorkflowSettings implements GetWorkflowSettingsUseCase.Interfac
                 new WorkflowSettingsPersistenceError(new Error("Storage is not available."))
             );
         }
-        return Result.ok({ exclusions: structuredClone(this.exclusions) });
+        return Result.ok({
+            exclusions: structuredClone(this.exclusions),
+            publishingOverrides: structuredClone(this.publishingOverrides)
+        });
     }
 }

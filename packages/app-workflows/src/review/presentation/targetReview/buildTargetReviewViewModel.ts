@@ -27,6 +27,7 @@ export interface TargetReviewViewModelInput {
     canRequest: boolean;
     isPublished: boolean;
     isUnpublished: boolean;
+    canForcePublish: boolean;
     viewerTeamIds: string[];
     targetTitle: string;
     namespace: string;
@@ -46,7 +47,7 @@ const getTile = (input: TargetReviewViewModelInput): TargetReviewTile => {
     }
 
     const review = input.review.review;
-    if (review.state === ReviewState.Approved) {
+    if (review.state === ReviewState.Approved || review.state === ReviewState.Overridden) {
         return "check_circle";
     }
     if (review.state === ReviewState.Rejected) {
@@ -75,6 +76,14 @@ export const buildTargetReviewViewModel = (
     const flags = withFlags ? withFlags.flags : null;
     const display = review ? getDisplayStep(review) : null;
 
+    const reviewKind = getReviewKind(input.status, review);
+    const rules = getEditorRules({
+        status: input.status,
+        reviewKind,
+        isUnpublished: input.isUnpublished,
+        canForcePublish: input.canForcePublish
+    });
+
     const text = getReviewMessage({
         status: input.status,
         failureKind: input.failureKind,
@@ -82,13 +91,8 @@ export const buildTargetReviewViewModel = (
         flags,
         isPublished: input.isPublished,
         isUnpublished: input.isUnpublished,
+        isForcePublish: rules.isForcePublish,
         viewerTeamIds: input.viewerTeamIds
-    });
-    const reviewKind = getReviewKind(input.status, review);
-    const rules = getEditorRules({
-        status: input.status,
-        reviewKind,
-        isUnpublished: input.isUnpublished
     });
 
     let actions = getReviewActions({
@@ -98,7 +102,7 @@ export const buildTargetReviewViewModel = (
         requestBlockReason: null
     });
     if (input.status === "none") {
-        // A published revision with no review was published before the workflow existed: the
+        // A published revision with no review (legacy or force published): the
         // bar tells the viewer to create a new revision, so it offers no review of this one.
         const canRequest = input.canRequest && !input.isPublished;
         actions = getReviewActions({
@@ -148,6 +152,8 @@ export const buildTargetReviewViewModel = (
         actions,
         allowsEditing: rules.allowsEditing,
         allowsPublishing: rules.allowsPublishing,
+        isForcePublish: rules.isForcePublish,
+        allowsScheduling: rules.allowsScheduling,
         publishDisabledReason: rules.publishDisabledReason,
         moveDisabledReason: rules.moveDisabledReason,
         reviewId: review ? review.id : null,

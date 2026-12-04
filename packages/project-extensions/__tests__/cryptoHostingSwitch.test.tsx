@@ -41,8 +41,8 @@ describe("Infra.Crypto per hosting type", () => {
 
     it("renders the standalone versions in a standalone project", () => {
         process.env.WEBINY_HOSTING_TYPE = "standalone";
-        const encryption = renderedComponent(Infra.Crypto.Encryption, { passphrase: "x" });
-        const hashing = renderedComponent(Infra.Crypto.Hashing, { pepper: "x" });
+        const encryption = renderedComponent(Infra.Crypto.Encryption, {});
+        const hashing = renderedComponent(Infra.Crypto.Hashing, {});
 
         expect(encryption).toBe(StandaloneEncryption);
         expect(hashing).toBe(StandaloneHashing);

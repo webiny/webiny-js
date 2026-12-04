@@ -15,6 +15,7 @@ import { WatchStartup } from "./WatchStartup.js";
 import { type Watch } from "@webiny/project/abstractions/index.js";
 import { pointAppsAtDevProxy } from "@webiny/project-standalone/serve/devProxy/index.js";
 import { reserveDevProxyPorts } from "@webiny/project-standalone/serve/devProxy/index.js";
+import { warnIfAdminApiUrlNeedsProxy } from "./warnIfAdminApiUrlNeedsProxy.js";
 
 interface IStandaloneWatchCommandParams {
     _: string[];
@@ -111,7 +112,9 @@ export class StandaloneWatchCommand implements CliCommandFactory.Interface<IStan
                 // each app's workspace is prepared and its config re-rendered, so that is where these
                 // URLs get picked up.
                 if (devProxyUrls) {
-                    pointAppsAtDevProxy(devProxyUrls);
+                    pointAppsAtDevProxy();
+                } else if (apps.includes("admin")) {
+                    warnIfAdminApiUrlNeedsProxy(ui);
                 }
 
                 const projectSdk = await this.getProjectSdkService.execute();
@@ -271,23 +274,32 @@ export class StandaloneWatchCommand implements CliCommandFactory.Interface<IStan
                             .pipe(createWatchServerPrefixer(prefix, signals))
                             .pipe(gate.sink(name, "stdout"));
                     });
+
+                    /*
+                     * A server that fails to start stays down under Node's `--watch` without its
+                     * process exiting, so it never reaches the exit handler below. The runner reports
+                     * the failure on stderr: show this server's output as soon as it does, or the
+                     * error stays in the buffer until a startup timeout. Only this server's: the
+                     * other apps' startup chatter stays held back.
+                     */
                     serverProcess.pipeStderr(stderr => {
-                        stderr
-                            .pipe(createWatchServerPrefixer(prefix))
-                            .pipe(gate.sink(name, "stderr"));
+                        const stderrPrefixer = createWatchServerPrefixer(prefix, {
+                            onFailed: () => startup.fail(name)
+                        });
+                        stderr.pipe(stderrPrefixer).pipe(gate.sink(name, "stderr"));
                     });
                 }
 
                 startup.begin();
 
-                // A watch process settling at all during startup means something went wrong, so give up
-                // holding output back and replay it: the reason belongs on screen, not in a buffer.
+                // A watch process settling at all during startup means something went wrong, so show
+                // what that process printed: the reason belongs on screen, not in a buffer.
                 try {
                     await Promise.all([
                         ...allProcesses.map(({ process }) =>
-                            process.run().finally(() => startup.abandon())
+                            process.run().finally(() => startup.fail(process.pkg.name))
                         ),
-                        ...serverProcesses.map(p => p.run().finally(() => startup.abandon()))
+                        ...serverProcesses.map(p => p.run().finally(() => startup.fail(p.name)))
                     ]);
                 } finally {
                     startup.dispose();

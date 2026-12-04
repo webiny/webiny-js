@@ -4,6 +4,7 @@ import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
+import { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/review/useCases/getTargetReview/abstractions.js";
 import { ReviewChangedEvent } from "~/review/events/ReviewChangedEvent.js";
@@ -47,7 +48,8 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         private getTargetReviewUseCase: GetTargetReviewUseCase.Interface,
         private eventPublisher: EventPublisher.Interface,
         private activity: ReviewActivity.Interface,
-        private identityContext: IdentityContext.Interface
+        private identityContext: IdentityContext.Interface,
+        private publishingOverrides: PublishingOverridesRepository.Interface
     ) {
         makeAutoObservable<
             TargetReviewPresenterImpl,
@@ -56,6 +58,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             | "eventPublisher"
             | "activity"
             | "identityContext"
+            | "publishingOverrides"
             | "loadToken"
             | "generation"
             | "inFlight"
@@ -71,6 +74,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             eventPublisher: false,
             activity: false,
             identityContext: false,
+            publishingOverrides: false,
             loadToken: false,
             generation: false,
             inFlight: false,
@@ -94,6 +98,9 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             canRequest: params ? params.canRequest : false,
             isPublished: params ? params.isPublished : false,
             isUnpublished: params ? params.isUnpublished : false,
+            canForcePublish: params
+                ? this.publishingOverrides.canForcePublish(params.target.namespace)
+                : false,
             viewerTeamIds,
             targetTitle: params ? params.targetTitle : "",
             namespace: params ? params.target.namespace : "",
@@ -138,6 +145,10 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         let hasWorkflow = false;
 
         try {
+            await this.publishingOverrides.load();
+            if (token !== this.loadToken) {
+                return;
+            }
             const workflow = await this.getBoundWorkflowUseCase.execute({
                 namespace: params.target.namespace
             });
@@ -370,6 +381,7 @@ export const TargetReviewPresenter = Abstraction.createImplementation({
         GetTargetReviewUseCase,
         EventPublisher,
         ReviewActivity,
-        IdentityContext
+        IdentityContext,
+        PublishingOverridesRepository
     ]
 });
