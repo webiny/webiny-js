@@ -1,8 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { CheckMenuSlugUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
-import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
+import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuSlugSchema } from "~/api/features/CreateMenu/schema.js";
 import {
@@ -13,8 +12,7 @@ import {
 class CheckMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
-        private readonly groups: MenuGroupRepository.Interface,
-        private readonly builds: MenuBuildRepository.Interface,
+        private readonly slugOwner: MenuSlugOwnerRepository.Interface,
         private readonly listLatestMenus: ListLatestMenusRepository.Interface
     ) {}
 
@@ -32,36 +30,14 @@ class CheckMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
         const slug = parsed.data;
         const { groupId } = input;
 
-        const existing = await this.groups.findBySlug(slug);
-        if (existing.isFail()) {
-            return Result.fail(existing.error);
+        const owner = await this.slugOwner.execute(slug, groupId);
+        if (owner.isFail()) {
+            return Result.fail(owner.error);
         }
-
-        let ownerGroupId: string | null = null;
-        let ownerRootMenuId: string | null = null;
-        if (existing.value && existing.value.groupId !== groupId) {
-            ownerGroupId = existing.value.groupId;
-            ownerRootMenuId = existing.value.rootMenuId;
-        } else {
-            const builtResult = await this.builds.listBySlug(slug);
-            if (builtResult.isFail()) {
-                return Result.fail(builtResult.error);
-            }
-            const held = builtResult.value.find(build => build.groupId !== groupId);
-            if (held) {
-                ownerGroupId = held.groupId;
-                const heldGroup = await this.groups.get(held.groupId);
-                if (heldGroup.isFail()) {
-                    return Result.fail(heldGroup.error);
-                }
-                // A group id is its root menu id at creation, so it stands in for a missing group.
-                ownerRootMenuId = heldGroup.value?.rootMenuId ?? held.groupId;
-            }
-        }
-
-        if (ownerGroupId === null || ownerRootMenuId === null) {
+        if (!owner.value) {
             return Result.ok({ available: true });
         }
+        const { groupId: ownerGroupId, rootMenuId: ownerRootMenuId } = owner.value;
 
         const latest = await this.listLatestMenus.execute([ownerRootMenuId]);
         if (latest.isFail()) {
@@ -81,10 +57,5 @@ class CheckMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const CheckMenuSlugUseCase = UseCaseAbstraction.createImplementation({
     implementation: CheckMenuSlugUseCaseImpl,
-    dependencies: [
-        NavigationMenuPermissions,
-        MenuGroupRepository,
-        MenuBuildRepository,
-        ListLatestMenusRepository
-    ]
+    dependencies: [NavigationMenuPermissions, MenuSlugOwnerRepository, ListLatestMenusRepository]
 });
