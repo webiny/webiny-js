@@ -8,7 +8,7 @@ import { BaseError } from "@webiny/feature/admin";
  */
 
 export class InvalidFrontendDomainError extends BaseError {
-    override readonly code = "FrontendSettings/InvalidDomain" as const;
+    override readonly code = "FrontendSettings/Settings/InvalidDomain" as const;
 
     public constructor(domain: string) {
         super({

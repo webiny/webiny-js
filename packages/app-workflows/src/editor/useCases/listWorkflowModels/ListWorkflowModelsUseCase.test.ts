@@ -59,7 +59,7 @@ describe("ListWorkflowModelsUseCase", () => {
         const gateway = createFakeEditorGateway();
         const failure = new GatewayError({
             message: "Not allowed.",
-            code: "Workflows/NotAuthorized",
+            code: "Workflows/Workflow/NotAuthorized",
             data: null
         });
         gateway.listModels.mockRejectedValue(failure);

@@ -86,7 +86,7 @@ describe("TriggerWebhookUseCase", () => {
         const result = await triggerUseCase.execute(webhookResult.value.id, {});
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_DELIVERY_NOT_QUEUED");
+        expect(result.error.code).toBe("Webhooks/Delivery/NotQueued");
         expect(result.error.message).toBe(
             "Could not queue the webhook delivery: Task definition not found."
         );
@@ -106,7 +106,7 @@ describe("TriggerWebhookUseCase", () => {
         const result = await triggerUseCase.execute("nonexistent-id", {});
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should fail when user has no edit permission", async () => {
@@ -119,7 +119,7 @@ describe("TriggerWebhookUseCase", () => {
         const result = await triggerUseCase.execute("any-id", {});
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 
     it("uses deliveryRetentionDays from settings to compute expiresAt", async () => {

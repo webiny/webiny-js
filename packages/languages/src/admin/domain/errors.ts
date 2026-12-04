@@ -7,7 +7,7 @@ import { BaseError } from "@webiny/feature/admin";
  */
 
 export class LanguagePersistenceError extends BaseError {
-    override readonly code = "Languages/PersistenceError" as const;
+    override readonly code = "Languages/Language/PersistenceError" as const;
 
     public constructor(message: string) {
         super({

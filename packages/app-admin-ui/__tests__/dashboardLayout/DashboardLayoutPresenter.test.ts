@@ -259,7 +259,10 @@ describe("DashboardLayoutPresenter", () => {
         presenter.init("user-1", WIDGETS);
 
         await fetches.answerNext(
-            new GatewayError({ code: "Dashboard/PersistenceError", message: "Storage is down." })
+            new GatewayError({
+                code: "Dashboard/Layout/PersistenceError",
+                message: "Storage is down."
+            })
         );
 
         expect(presenter.vm.columns).toEqual([["c"], ["b"]]);

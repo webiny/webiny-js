@@ -42,7 +42,7 @@ describe("WbTrashBinBulkActionGateway", () => {
                     data: null,
                     error: {
                         message: "Not authorized.",
-                        code: "Workflows/NotAuthorized",
+                        code: "Workflows/Workflow/NotAuthorized",
                         data: { a: 1 }
                     }
                 }
@@ -53,7 +53,7 @@ describe("WbTrashBinBulkActionGateway", () => {
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Not authorized.");
-        expect(error.code).toBe("Workflows/NotAuthorized");
+        expect(error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(error.data).toEqual({ a: 1 });
     });
 

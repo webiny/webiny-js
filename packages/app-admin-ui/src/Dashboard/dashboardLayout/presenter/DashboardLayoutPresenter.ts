@@ -324,7 +324,7 @@ class DashboardLayoutPresenterImpl implements Abstraction.Interface {
             return;
         }
         // The user never customized their dashboard: the default layout applies.
-        if (result.error.is("Dashboard/NotFound")) {
+        if (result.error.is("Dashboard/Layout/NotFound")) {
             this.applyFetchedLayout(userId, null);
         }
         // Any other failure is ignored: the cached or default layout stays on screen.

@@ -15,7 +15,7 @@ export interface WebhookValidationIssue {
 }
 
 export class WebhookNotFoundError extends BaseError {
-    override readonly code = "WEBHOOK_NOT_FOUND" as const;
+    override readonly code = "Webhooks/Webhook/NotFound" as const;
 
     public constructor(id: string) {
         super({ message: `Webhook "${id}" was not found.` });
@@ -23,7 +23,7 @@ export class WebhookNotFoundError extends BaseError {
 }
 
 export class WebhookDeliveryNotFoundError extends BaseError {
-    override readonly code = "WEBHOOK_DELIVERY_NOT_FOUND" as const;
+    override readonly code = "Webhooks/Delivery/NotFound" as const;
 
     public constructor(id: string) {
         super({ message: `Webhook delivery "${id}" was not found.` });
@@ -31,7 +31,7 @@ export class WebhookDeliveryNotFoundError extends BaseError {
 }
 
 export class WebhookValidationError extends BaseError<{ issues: WebhookValidationIssue[] }> {
-    override readonly code = "WEBHOOK_VALIDATION_ERROR" as const;
+    override readonly code = "Webhooks/Webhook/ValidationError" as const;
 
     public constructor(message: string, issues: WebhookValidationIssue[] = []) {
         super({ message, data: { issues } });
@@ -45,7 +45,7 @@ export interface WebhookPersistenceErrorData {
 }
 
 export class WebhookPersistenceError extends BaseError<WebhookPersistenceErrorData> {
-    override readonly code = "WEBHOOK_PERSISTENCE_ERROR" as const;
+    override readonly code = "Webhooks/Webhook/PersistenceError" as const;
 
     public constructor(message: string) {
         super({ message, data: { originalMessage: message } });
@@ -59,7 +59,7 @@ export interface WebhookDeliveryNotQueuedErrorData {
 }
 
 export class WebhookDeliveryNotQueuedError extends BaseError<WebhookDeliveryNotQueuedErrorData> {
-    override readonly code = "WEBHOOK_DELIVERY_NOT_QUEUED" as const;
+    override readonly code = "Webhooks/Delivery/NotQueued" as const;
 
     public constructor(message: string, data: WebhookDeliveryNotQueuedErrorData) {
         super({ message, data });
@@ -67,7 +67,7 @@ export class WebhookDeliveryNotQueuedError extends BaseError<WebhookDeliveryNotQ
 }
 
 export class WebhookNotAuthorizedError extends BaseError {
-    override readonly code = "WEBHOOK_NOT_AUTHORIZED" as const;
+    override readonly code = "Webhooks/Webhook/NotAuthorized" as const;
 
     public constructor() {
         super({ message: "Not authorized!" });

@@ -102,7 +102,7 @@ describe("GetBoundWorkflowUseCase", () => {
 
     it("returns the gateway's error as the failed Result, with the API's code and data", async () => {
         const error = new GatewayError({
-            code: "Workflows/NotAuthorized",
+            code: "Workflows/Workflow/NotAuthorized",
             message: "Refused.",
             data: { action: "read" }
         });
@@ -112,7 +112,7 @@ describe("GetBoundWorkflowUseCase", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBe(error);
-        expect(result.error.is("Workflows/NotAuthorized")).toBe(true);
+        expect(result.error.is("Workflows/Workflow/NotAuthorized")).toBe(true);
         expect(result.error.data).toEqual({ action: "read" });
     });
 });

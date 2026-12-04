@@ -8,7 +8,7 @@ import { BaseError } from "@webiny/feature/admin";
  */
 
 export class DashboardNotAuthenticatedError extends BaseError {
-    override readonly code = "Dashboard/NotAuthenticated" as const;
+    override readonly code = "Security/Identity/NotAuthenticated" as const;
 
     public constructor() {
         super({
@@ -18,7 +18,7 @@ export class DashboardNotAuthenticatedError extends BaseError {
 }
 
 export class DashboardPersistenceError extends BaseError {
-    override readonly code = "Dashboard/PersistenceError" as const;
+    override readonly code = "Dashboard/Layout/PersistenceError" as const;
 
     public constructor(message: string) {
         super({
@@ -28,7 +28,7 @@ export class DashboardPersistenceError extends BaseError {
 }
 
 export class DashboardValidationError extends BaseError<{ message: string }> {
-    override readonly code = "Dashboard/Validation" as const;
+    override readonly code = "Dashboard/Layout/Validation" as const;
 
     public constructor(message: string) {
         super({
@@ -40,7 +40,7 @@ export class DashboardValidationError extends BaseError<{ message: string }> {
 
 /** The admin: the user has no stored dashboard layout, because they never customized it. */
 export class DashboardLayoutNotFoundError extends BaseError {
-    override readonly code = "Dashboard/NotFound" as const;
+    override readonly code = "Dashboard/Layout/NotFound" as const;
 
     public constructor() {
         super({

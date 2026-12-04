@@ -344,7 +344,9 @@ describe("RequestReviewPresenter", () => {
 
     it("shows the shared no-access message for NotAuthorized", async () => {
         setup.requestReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -551,7 +553,9 @@ describe("RequestReviewPresenter", () => {
 
         const other = createSetup();
         other.requestReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await other.presenter.init(other.params({ onConflict }));
         await other.presenter.submit();

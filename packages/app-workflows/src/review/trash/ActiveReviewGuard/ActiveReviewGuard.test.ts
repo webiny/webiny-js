@@ -294,7 +294,7 @@ describe("ActiveReviewGuard.runResult", () => {
         const { guard } = setup(confirmation, fakes);
         const failure = new GatewayError({
             message: "Not authorized.",
-            code: "Workflows/NotAuthorized"
+            code: "Workflows/Workflow/NotAuthorized"
         });
 
         const result = await guard.runResult({

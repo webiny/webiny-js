@@ -28,7 +28,9 @@ describe("classifyReviewActionError", () => {
         expect(classifyReviewActionError(failure("Workflows/Review/Validation"))).toBe(
             "validation"
         );
-        expect(classifyReviewActionError(failure("Workflows/NotAuthorized"))).toBe("notAuthorized");
+        expect(classifyReviewActionError(failure("Workflows/Workflow/NotAuthorized"))).toBe(
+            "notAuthorized"
+        );
         expect(classifyReviewActionError(failure("Workflows/Review/NotFound"))).toBe("notFound");
         expect(classifyReviewActionError(failure("Workflows/Review/TargetLocked"))).toBe("generic");
         expect(classifyReviewActionError(failure())).toBe("generic");

@@ -32,7 +32,9 @@ describe("parseActiveReviewOnTrash", () => {
 
     it("returns null for another code", () => {
         expect(parseActiveReviewOnTrash(refusal(data, "Workflows/Review/NotFound"))).toBeNull();
-        expect(parseActiveReviewOnTrash(refusal(data, "Workflows/NotAuthorized"))).toBeNull();
+        expect(
+            parseActiveReviewOnTrash(refusal(data, "Workflows/Workflow/NotAuthorized"))
+        ).toBeNull();
     });
 
     it("returns null for malformed data", () => {

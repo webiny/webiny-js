@@ -52,7 +52,7 @@ function setup(answers: Answer = {}, thrown?: unknown) {
 const notification = { id: "n-1", title: "Mentioned", read: false, archived: false };
 
 const notAuthorized = {
-    code: "Notifications/NotAuthorized",
+    code: "Notifications/Notification/NotAuthorized",
     message: "Not authorized to access this notification."
 };
 
@@ -78,7 +78,7 @@ describe("Notification use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.is("Notifications/NotAuthorized")).toBe(true);
+        expect(result.error.is("Notifications/Notification/NotAuthorized")).toBe(true);
         expect(result.error.message).toBe(notAuthorized.message);
     });
 
@@ -105,10 +105,10 @@ describe("Notification use cases", () => {
 
             expect(result.isFail()).toBe(true);
             expect(result.error).toBeInstanceOf(NotificationNotFoundError);
-            if (result.error.is("Notifications/NotFound")) {
+            if (result.error.is("Notifications/Notification/NotFound")) {
                 expect(result.error.data.id).toBe("n-1");
             } else {
-                throw new Error("Expected Notifications/NotFound");
+                throw new Error("Expected Notifications/Notification/NotFound");
             }
         }
     );
@@ -117,7 +117,7 @@ describe("Notification use cases", () => {
         const { markRead } = setup({
             markNotificationRead: {
                 error: {
-                    code: "Notifications/NotFound",
+                    code: "Notifications/Notification/NotFound",
                     message: 'Notification with id "n-2" was not found!',
                     data: { id: "n-2" }
                 }
@@ -128,10 +128,10 @@ describe("Notification use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        if (result.error.is("Notifications/NotFound")) {
+        if (result.error.is("Notifications/Notification/NotFound")) {
             expect(result.error.data.id).toBe("n-2");
         } else {
-            throw new Error("Expected Notifications/NotFound");
+            throw new Error("Expected Notifications/Notification/NotFound");
         }
     });
 
@@ -144,7 +144,7 @@ describe("Notification use cases", () => {
             markAllNotificationsRead: { error: notAuthorized }
         }).markAllRead.execute();
         expect(failed.isFail()).toBe(true);
-        expect(failed.error.is("Notifications/NotAuthorized")).toBe(true);
+        expect(failed.error.is("Notifications/Notification/NotAuthorized")).toBe(true);
     });
 });
 

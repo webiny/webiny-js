@@ -18,7 +18,7 @@ import { TaskNotFoundError } from "~/admin/domain/errors.js";
 import type { Task } from "~/admin/shared/types.js";
 
 const notAuthorized = new GatewayError({
-    code: "BackgroundTasks/NotAuthorized",
+    code: "BackgroundTasks/Task/NotAuthorized",
     message: "Not authorized!"
 });
 

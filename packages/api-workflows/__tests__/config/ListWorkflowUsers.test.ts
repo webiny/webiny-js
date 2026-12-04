@@ -437,9 +437,9 @@ describe("ListWorkflowUsersUseCase (D48, D117, R123, R286)", () => {
         const result = await listUsers.execute({ search: "anna" });
         const scoped = await listUsers.execute({ teamIds: [REVIEW_TEAM_ID] });
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "list users" });
-        expect(scoped.error.code).toBe("Workflows/NotAuthorized");
+        expect(scoped.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(users.calls).toEqual([]);
     });
 
@@ -451,7 +451,7 @@ describe("ListWorkflowUsersUseCase (D48, D117, R123, R286)", () => {
             listUsers.execute()
         );
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(users.calls).toEqual([]);
     });
 

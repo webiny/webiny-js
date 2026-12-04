@@ -12,7 +12,7 @@ export interface WorkflowsNotAuthorizedErrorData {
 }
 
 export class WorkflowsNotAuthorizedError extends BaseError<WorkflowsNotAuthorizedErrorData> {
-    override readonly code = "Workflows/NotAuthorized" as const;
+    override readonly code = "Workflows/Workflow/NotAuthorized" as const;
 
     public constructor(data: WorkflowsNotAuthorizedErrorData) {
         super({ message: `You are not allowed to ${data.action}.`, data });

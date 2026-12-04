@@ -106,7 +106,7 @@ describe("getTestRoutingFailureMessage (R300, R306, Q59.3)", () => {
         const transport = getTestRoutingFailureMessage(new GatewayError({ message: "down" }));
         const denied = getTestRoutingFailureMessage(
             new GatewayError({
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "No.",
                 data: null
             })

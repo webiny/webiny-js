@@ -30,7 +30,7 @@ export const classifyReviewActionError = (error: BaseError<any>): ReviewActionEr
     if (error.is("Workflows/Review/Validation")) {
         return "validation";
     }
-    if (error.is("Workflows/NotAuthorized")) {
+    if (error.is("Workflows/Workflow/NotAuthorized")) {
         return "notAuthorized";
     }
     if (error.is("Workflows/Review/NotFound")) {

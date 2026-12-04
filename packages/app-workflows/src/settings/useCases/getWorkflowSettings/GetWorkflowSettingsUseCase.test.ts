@@ -65,7 +65,7 @@ describe("GetWorkflowSettingsUseCase (R317, R351)", () => {
     it("returns the gateway's GatewayError as the failed Result, unchanged", async () => {
         const error = new GatewayError({
             message: "You are not allowed to view the workflow settings.",
-            code: "Workflows/NotAuthorized",
+            code: "Workflows/Workflow/NotAuthorized",
             data: { action: "view the workflow settings" }
         });
         gateway.getSettings.mockRejectedValue(error);

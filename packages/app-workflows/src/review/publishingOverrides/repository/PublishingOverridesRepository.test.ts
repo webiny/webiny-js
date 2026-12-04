@@ -51,7 +51,7 @@ describe("PublishingOverridesRepository", () => {
     });
 
     it("cannot force publish after a failed load, and retries on the next load", async () => {
-        const error = new GatewayError({ code: "Workflows/NotAuthorized", message: "no" });
+        const error = new GatewayError({ code: "Workflows/Workflow/NotAuthorized", message: "no" });
         gateway.list.mockRejectedValueOnce(error);
         const result = await repository.load();
         expect(result.error).toBe(error);

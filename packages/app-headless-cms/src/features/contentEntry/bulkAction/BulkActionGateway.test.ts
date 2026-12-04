@@ -60,7 +60,7 @@ describe("BulkActionGateway", () => {
                 data: null,
                 error: {
                     message: "Not authorized.",
-                    code: "Workflows/NotAuthorized",
+                    code: "Workflows/Workflow/NotAuthorized",
                     data: { reason: "denied" }
                 }
             }
@@ -70,7 +70,7 @@ describe("BulkActionGateway", () => {
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Not authorized.");
-        expect(error.code).toBe("Workflows/NotAuthorized");
+        expect(error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(error.data).toEqual({ reason: "denied" });
     });
 

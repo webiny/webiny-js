@@ -57,7 +57,7 @@ describe("dashboard layout use cases", () => {
         expect(result.value).toEqual(LAYOUT);
     });
 
-    it("FetchDashboardLayout fails with Dashboard/NotFound when the user has no layout", async () => {
+    it("FetchDashboardLayout fails with Dashboard/Layout/NotFound when the user has no layout", async () => {
         const { fetch } = setup(() => ({
             dashboard: { listDashboards: { data: [], error: null } }
         }));
@@ -65,7 +65,7 @@ describe("dashboard layout use cases", () => {
         const result = await fetch.execute("user-1");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Dashboard/NotFound")).toBe(true);
+        expect(result.error.is("Dashboard/Layout/NotFound")).toBe(true);
     });
 
     it("FetchDashboardLayout fails with the API's error, code and data unchanged", async () => {
@@ -74,7 +74,7 @@ describe("dashboard layout use cases", () => {
                 listDashboards: {
                     data: null,
                     error: {
-                        code: "Dashboard/NotAuthenticated",
+                        code: "Security/Identity/NotAuthenticated",
                         message: "Only a signed-in identity has a dashboard.",
                         data: { identity: null }
                     }
@@ -86,7 +86,7 @@ describe("dashboard layout use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.is("Dashboard/NotAuthenticated")).toBe(true);
+        expect(result.error.is("Security/Identity/NotAuthenticated")).toBe(true);
         expect(result.error.message).toBe("Only a signed-in identity has a dashboard.");
         expect(result.error.data).toEqual({ identity: null });
     });
@@ -97,7 +97,7 @@ describe("dashboard layout use cases", () => {
                 updateDashboard: {
                     data: null,
                     error: {
-                        code: "Dashboard/Validation",
+                        code: "Dashboard/Layout/Validation",
                         message: "columnCount must be between 2 and 4.",
                         data: { message: "columnCount must be between 2 and 4." }
                     }
@@ -109,7 +109,7 @@ describe("dashboard layout use cases", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        if (!error.is("Dashboard/Validation")) {
+        if (!error.is("Dashboard/Layout/Validation")) {
             throw new Error("Expected the validation error.");
         }
         // Narrowed to `DashboardValidationError`: `data` is typed.

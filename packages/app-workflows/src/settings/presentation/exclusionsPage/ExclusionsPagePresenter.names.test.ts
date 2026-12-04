@@ -54,7 +54,7 @@ const createMany = (count: number): WorkflowExclusion[] => {
 const notAuthorized = (): GatewayError => {
     return new GatewayError({
         message: "Not authorized.",
-        code: "Workflows/NotAuthorized"
+        code: "Workflows/Workflow/NotAuthorized"
     });
 };
 

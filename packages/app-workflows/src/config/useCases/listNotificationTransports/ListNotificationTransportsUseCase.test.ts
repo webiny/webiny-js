@@ -41,7 +41,7 @@ describe("ListNotificationTransportsUseCase", () => {
     it("returns a server error of the gateway as the failed Result, unchanged", async () => {
         const error = new GatewayError({
             message: "Not authorized.",
-            code: "Workflows/NotAuthorized",
+            code: "Workflows/Workflow/NotAuthorized",
             data: { action: "use workflows" }
         });
         gateway.listNotificationTransports.mockRejectedValue(error);

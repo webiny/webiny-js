@@ -44,7 +44,7 @@ export interface BackgroundTaskValidationErrorData {
 }
 
 export class BackgroundTaskValidationError extends BaseError<BackgroundTaskValidationErrorData> {
-    override readonly code = "BackgroundTasks/ValidationError" as const;
+    override readonly code = "BackgroundTasks/Task/ValidationError" as const;
 
     public constructor(message: string, data: BackgroundTaskValidationErrorData = { issues: [] }) {
         super({
@@ -55,7 +55,7 @@ export class BackgroundTaskValidationError extends BaseError<BackgroundTaskValid
 }
 
 export class BackgroundTaskNotAuthorizedError extends BaseError {
-    override readonly code = "BackgroundTasks/NotAuthorized" as const;
+    override readonly code = "BackgroundTasks/Task/NotAuthorized" as const;
 
     public constructor() {
         super({

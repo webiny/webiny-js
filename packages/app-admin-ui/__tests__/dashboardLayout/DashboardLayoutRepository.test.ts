@@ -79,13 +79,13 @@ describe("DashboardLayoutRepository", () => {
         const result = await repository.fetch("user-1");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Dashboard/NotFound")).toBe(true);
+        expect(result.error.is("Dashboard/Layout/NotFound")).toBe(true);
         expect(repository.getCached("user-1")).toBeNull();
     });
 
     it("fails with the gateway's error and keeps the cache when the fetch fails", async () => {
         const error = new GatewayError({
-            code: "Dashboard/NotAuthenticated",
+            code: "Security/Identity/NotAuthenticated",
             message: "Only a signed-in identity has a dashboard."
         });
         const { repository, storage } = setup(error);
@@ -95,7 +95,7 @@ describe("DashboardLayoutRepository", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBe(error);
-        expect(result.error.is("Dashboard/NotAuthenticated")).toBe(true);
+        expect(result.error.is("Security/Identity/NotAuthenticated")).toBe(true);
         expect(repository.getCached("user-1")).toEqual(LAYOUT);
     });
 

@@ -19,7 +19,7 @@ describe("getSettingsSaveError (R325, Q68.2)", () => {
     it("shows the server's message for NotAuthorized too", () => {
         const error = new GatewayError({
             message: "Not authorized.",
-            code: "Workflows/NotAuthorized"
+            code: "Workflows/Workflow/NotAuthorized"
         });
 
         expect(getSettingsSaveError(error)).toBe("Could not save: Not authorized.");

@@ -35,5 +35,6 @@ Read every rule in this folder before writing or editing code.
 | [request-state-is-container-scoped.md](./request-state-is-container-scoped.md)                         | Request state registered in the root uses `inContainerScope()`, never a singleton.       |
 | [users-import-from-webiny.md](./users-import-from-webiny.md)                                           | Project authors import from `webiny` only; user-facing text never names `@webiny/*`.     |
 | [admin-use-cases-return-result.md](./admin-use-cases-return-result.md)                                 | Admin use cases/repositories return `Result`; gateways throw `GatewayError` only.        |
+| [error-codes-are-app-entity-error.md](./error-codes-are-app-entity-error.md)                           | Error codes have three parts, `App/Entity/Error`, and match between the API and admin.   |
 
 When adding a new code-style rule, create a new `*.md` file here (one rule per file) and add it to the table above.

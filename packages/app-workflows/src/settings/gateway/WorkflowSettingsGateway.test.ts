@@ -135,7 +135,7 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
                         [operationCase.field]: {
                             data: null,
                             error: {
-                                code: "Workflows/NotAuthorized",
+                                code: "Workflows/Workflow/NotAuthorized",
                                 message: "You are not allowed to change the workflow settings.",
                                 data
                             }
@@ -147,7 +147,7 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
 
                 await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 await expect(promise).rejects.toMatchObject({
-                    code: "Workflows/NotAuthorized",
+                    code: "Workflows/Workflow/NotAuthorized",
                     message: "You are not allowed to change the workflow settings.",
                     data
                 });

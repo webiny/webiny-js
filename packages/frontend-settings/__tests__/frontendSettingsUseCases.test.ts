@@ -50,7 +50,7 @@ describe("frontend settings use cases (admin)", () => {
                 updateSettings: {
                     data: null,
                     error: {
-                        code: "FrontendSettings/InvalidDomain",
+                        code: "FrontendSettings/Settings/InvalidDomain",
                         message: '"example" is not a valid frontend domain.',
                         data: { domain: "example" }
                     }
@@ -62,7 +62,7 @@ describe("frontend settings use cases (admin)", () => {
         const result = await useCase.execute({ domain: "example" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("FrontendSettings/InvalidDomain")).toBe(true);
+        expect(result.error.is("FrontendSettings/Settings/InvalidDomain")).toBe(true);
         expect(result.error.message).toBe('"example" is not a valid frontend domain.');
         expect(result.error.data).toEqual({ domain: "example" });
         expect(settingsCache.get(CACHE_KEY)).toEqual(settings);

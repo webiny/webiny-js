@@ -138,7 +138,9 @@ describe("ReviewDetailsPresenter", () => {
 
     it("fails with the no-access text for a read that is not authorized (QBZ-59)", async () => {
         setup.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
 
         await setup.presenter.init(setup.params());
@@ -572,7 +574,9 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
     it("shows the no-access text for a read that is not authorized", async () => {
         const setup = await createLoaded();
         setup.getStepRun.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
 
         await setup.presenter.openStepRun("step-1", "task-1");

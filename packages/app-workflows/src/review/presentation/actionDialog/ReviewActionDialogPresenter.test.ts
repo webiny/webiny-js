@@ -563,7 +563,7 @@ describe("ReviewActionDialogPresenter", () => {
         await setup.presenter.init({ ...setup.params(REQUEST("approve")), onConflict });
         await setup.presenter.submit();
 
-        const codes = ["Workflows/NotAuthorized", "Workflows/Review/NotFound"];
+        const codes = ["Workflows/Workflow/NotAuthorized", "Workflows/Review/NotFound"];
         for (const code of codes) {
             const other = createSetup();
             other.approveReviewStep.execute.mockResolvedValue(
@@ -594,7 +594,9 @@ describe("ReviewActionDialogPresenter", () => {
 
     it("maps an initial NotAuthorized or NotFound read to the same messages as submit (F3)", async () => {
         setup.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
         expect(setup.presenter.vm.status).toBe("failed");
@@ -762,7 +764,9 @@ describe("ReviewActionDialogPresenter", () => {
 
     it("shows dialog-level messages for NotAuthorized and NotFound", async () => {
         setup.startReviewStep.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("start")));
         await setup.presenter.submit();

@@ -15,7 +15,10 @@ const messageFor = (error: GatewayError, transportMessage?: string): string => {
 
 describe("getActionErrorMessage", () => {
     it("shows the no-access sentence for a not authorized error", () => {
-        const error = new GatewayError({ message: "Nope.", code: "Workflows/NotAuthorized" });
+        const error = new GatewayError({
+            message: "Nope.",
+            code: "Workflows/Workflow/NotAuthorized"
+        });
         expect(messageFor(error)).toBe(NO_ACCESS_MESSAGE);
     });
 

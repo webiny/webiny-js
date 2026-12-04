@@ -97,7 +97,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         openEdit(setup);
         const error = new GatewayError({
             message: "Not authorized.",
-            code: "Workflows/NotAuthorized"
+            code: "Workflows/Workflow/NotAuthorized"
         });
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.fail(error));
 

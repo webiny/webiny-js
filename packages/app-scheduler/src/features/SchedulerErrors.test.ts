@@ -126,7 +126,10 @@ describe("Scheduler errors", () => {
             scheduler: {
                 cancelScheduledAction: {
                     data: null,
-                    error: { code: "Scheduler/NotAuthorized", message: "Not authorized!" }
+                    error: {
+                        code: "Scheduler/ScheduledAction/NotAuthorized",
+                        message: "Not authorized!"
+                    }
                 }
             }
         });
@@ -134,7 +137,7 @@ describe("Scheduler errors", () => {
         const result = await cancelScheduledAction.execute({ namespace: NAMESPACE, id: "a-1" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Scheduler/NotAuthorized")).toBe(true);
+        expect(result.error.is("Scheduler/ScheduledAction/NotAuthorized")).toBe(true);
         expect(result.error.message).toBe("Not authorized!");
     });
 

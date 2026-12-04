@@ -44,7 +44,7 @@ describe("ListLanguages", () => {
                 listLanguages: {
                     data: null,
                     error: {
-                        code: "Languages/PersistenceError",
+                        code: "Languages/Language/PersistenceError",
                         message: "Languages storage is unavailable.",
                         data: { table: "languages" }
                     }
@@ -56,7 +56,7 @@ describe("ListLanguages", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.is("Languages/PersistenceError")).toBe(true);
+        expect(result.error.is("Languages/Language/PersistenceError")).toBe(true);
         expect(result.error.message).toBe("Languages storage is unavailable.");
         expect(result.error.data).toEqual({ table: "languages" });
         expect(repository.getLanguages()).toEqual([]);

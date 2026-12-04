@@ -227,7 +227,9 @@ describe("TargetReviewPresenter", () => {
 
     it("fails with noAccess when the read is not authorized (R225)", async () => {
         setup.getTargetReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
 
         await setup.presenter.init(createParams());

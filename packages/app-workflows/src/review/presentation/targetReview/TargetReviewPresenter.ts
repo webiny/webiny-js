@@ -372,7 +372,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.review = null;
         this.status = "failed";
         this.failureKind = "error";
-        if (error.is("Workflows/NotAuthorized")) {
+        if (error.is("Workflows/Workflow/NotAuthorized")) {
             this.failureKind = "noAccess";
         }
     }

@@ -51,7 +51,7 @@ describe("Webhooks admin use cases", () => {
                     data: null,
                     meta: null,
                     error: {
-                        code: "WEBHOOK_PERSISTENCE_ERROR",
+                        code: "Webhooks/Webhook/PersistenceError",
                         message: "Could not read webhooks.",
                         data: { originalMessage: "Table is gone." }
                     }
@@ -65,10 +65,10 @@ describe("Webhooks admin use cases", () => {
         expect(result.isFail()).toBe(true);
         const error = result.error;
         expect(error).toBeInstanceOf(GatewayError);
-        expect(error.code).toBe("WEBHOOK_PERSISTENCE_ERROR");
+        expect(error.code).toBe("Webhooks/Webhook/PersistenceError");
         expect(error.message).toBe("Could not read webhooks.");
-        expect(error.is("WEBHOOK_PERSISTENCE_ERROR")).toBe(true);
-        if (error.is("WEBHOOK_PERSISTENCE_ERROR")) {
+        expect(error.is("Webhooks/Webhook/PersistenceError")).toBe(true);
+        if (error.is("Webhooks/Webhook/PersistenceError")) {
             expect(error.data.originalMessage).toBe("Table is gone.");
         }
     });
@@ -93,7 +93,7 @@ describe("Webhooks admin use cases", () => {
                 updateSettings: {
                     data: null,
                     error: {
-                        code: "WEBHOOK_VALIDATION_ERROR",
+                        code: "Webhooks/Webhook/ValidationError",
                         message: "Validation failed.",
                         data: { issues }
                     }
@@ -108,8 +108,8 @@ describe("Webhooks admin use cases", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        expect(error.is("WEBHOOK_VALIDATION_ERROR")).toBe(true);
-        if (error.is("WEBHOOK_VALIDATION_ERROR")) {
+        expect(error.is("Webhooks/Webhook/ValidationError")).toBe(true);
+        if (error.is("Webhooks/Webhook/ValidationError")) {
             expect(error.data.issues).toEqual(issues);
         }
     });
@@ -117,7 +117,9 @@ describe("Webhooks admin use cases", () => {
     it("takes the API's code from an SDK error", async () => {
         const container = withSdk({
             getWebhook: async () =>
-                SdkResult.fail(new ApiError('Webhook "w1" was not found.', "WEBHOOK_NOT_FOUND"))
+                SdkResult.fail(
+                    new ApiError('Webhook "w1" was not found.', "Webhooks/Webhook/NotFound")
+                )
         });
         GetWebhookFeature.register(container);
 
@@ -125,9 +127,9 @@ describe("Webhooks admin use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
         expect(result.error.message).toBe('Webhook "w1" was not found.');
-        expect(result.error.is("WEBHOOK_NOT_FOUND")).toBe(true);
+        expect(result.error.is("Webhooks/Webhook/NotFound")).toBe(true);
     });
 
     it("fails with WebhookNotFoundError when the API returns no webhook", async () => {
@@ -140,8 +142,8 @@ describe("Webhooks admin use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(WebhookNotFoundError);
-        expect(result.error.is("WEBHOOK_NOT_FOUND")).toBe(true);
-        expect(result.error.is("WEBHOOK_NOT_AUTHORIZED")).toBe(false);
+        expect(result.error.is("Webhooks/Webhook/NotFound")).toBe(true);
+        expect(result.error.is("Webhooks/Webhook/NotAuthorized")).toBe(false);
     });
 
     it("keeps the SDK's own code for a failure that isn't an API error", async () => {

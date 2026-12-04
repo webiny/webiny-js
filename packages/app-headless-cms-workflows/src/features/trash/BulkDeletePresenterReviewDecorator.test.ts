@@ -481,7 +481,7 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
             Result.fail(
                 new GatewayError({
                     message: "Not authorized.",
-                    code: "Workflows/NotAuthorized",
+                    code: "Workflows/Workflow/NotAuthorized",
                     data: null
                 })
             )

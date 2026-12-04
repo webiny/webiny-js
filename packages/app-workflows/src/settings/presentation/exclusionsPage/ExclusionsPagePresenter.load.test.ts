@@ -119,7 +119,7 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
         const error = new GatewayError({
             message: "Not authorized.",
-            code: "Workflows/NotAuthorized"
+            code: "Workflows/Workflow/NotAuthorized"
         });
         getWorkflowSettings.execute.mockResolvedValueOnce(Result.fail(error));
 

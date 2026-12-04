@@ -296,7 +296,9 @@ describe("ReassignDialogPresenter", () => {
 
         const other = createSetup();
         other.reassignReviewStep.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await other.presenter.init({ ...other.params(), onConflict });
         other.presenter.getPickerPresenter().select("user-3");
@@ -324,7 +326,9 @@ describe("ReassignDialogPresenter", () => {
 
     it("maps an initial NotAuthorized or NotFound read to the same messages as submit (F3)", async () => {
         setup.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params());
         expect(setup.presenter.vm.status).toBe("failed");
@@ -464,7 +468,9 @@ describe("ReassignDialogPresenter", () => {
 
     it("shows the shared no-access message for NotAuthorized", async () => {
         setup.reassignReviewStep.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "No.", code: "Workflows/NotAuthorized" }))
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params());
         setup.presenter.getPickerPresenter().select("user-3");

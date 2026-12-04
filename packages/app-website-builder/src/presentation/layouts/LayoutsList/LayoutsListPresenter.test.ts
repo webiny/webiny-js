@@ -378,7 +378,7 @@ describe("LayoutsListPresenter when listing languages fails", () => {
         const listLanguages = vi.fn(async () =>
             Result.fail(
                 new GatewayError({
-                    code: "Languages/PersistenceError",
+                    code: "Languages/Language/PersistenceError",
                     message: "Languages storage is unavailable."
                 })
             )

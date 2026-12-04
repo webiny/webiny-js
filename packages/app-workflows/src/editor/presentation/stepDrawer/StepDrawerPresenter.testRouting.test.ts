@@ -362,7 +362,7 @@ describe("StepDrawerPresenter: a failed test (R300, Q59.3, R306)", () => {
         second.source.inspectRouting.mockResolvedValue(
             Result.fail(
                 new GatewayError({
-                    code: "Workflows/NotAuthorized",
+                    code: "Workflows/Workflow/NotAuthorized",
                     message: "No.",
                     data: null
                 })

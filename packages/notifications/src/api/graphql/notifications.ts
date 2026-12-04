@@ -208,7 +208,7 @@ class NotificationsSchema_ implements CoreGraphQLSchemaFactory.Interface {
                         }
                         const markResult = await markRead.execute(result.data.id);
                         if (markResult.isFail()) {
-                            if (markResult.error.code === "Notifications/NotFound") {
+                            if (markResult.error.code === "Notifications/Notification/NotFound") {
                                 throw new NotFoundError(markResult.error.message);
                             }
                             throw markResult.error;

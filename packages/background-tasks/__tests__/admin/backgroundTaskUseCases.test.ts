@@ -115,7 +115,7 @@ describe("background tasks use cases", () => {
                 updateSettings: {
                     data: null,
                     error: {
-                        code: "BackgroundTasks/ValidationError",
+                        code: "BackgroundTasks/Task/ValidationError",
                         message: "Validation failed.",
                         data: { issues }
                     }
@@ -129,7 +129,7 @@ describe("background tasks use cases", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        if (!error.is("BackgroundTasks/ValidationError")) {
+        if (!error.is("BackgroundTasks/Task/ValidationError")) {
             throw new Error("Expected the validation error.");
         }
         expect(error.data.issues).toEqual(issues);

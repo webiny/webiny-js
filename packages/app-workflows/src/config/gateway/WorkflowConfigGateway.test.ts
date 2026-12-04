@@ -225,7 +225,7 @@ describe("WorkflowConfigGateway", () => {
     });
 
     it("uses the fallback message and keeps the code of an error without a message", async () => {
-        const error = { code: "Workflows/NotAuthorized", message: null, data: null };
+        const error = { code: "Workflows/Workflow/NotAuthorized", message: null, data: null };
         const response = respond("listUsers", { data: null, error });
         client.execute.mockResolvedValue(response);
 
@@ -234,7 +234,7 @@ describe("WorkflowConfigGateway", () => {
         await expect(promise).rejects.toBeInstanceOf(GatewayError);
         await expect(promise).rejects.toMatchObject({
             message: "The operation failed.",
-            code: "Workflows/NotAuthorized"
+            code: "Workflows/Workflow/NotAuthorized"
         });
     });
 
@@ -243,7 +243,7 @@ describe("WorkflowConfigGateway", () => {
             "$name throws a GatewayError with the message, code and data of an error envelope",
             async operationCase => {
                 const error = {
-                    code: "Workflows/NotAuthorized",
+                    code: "Workflows/Workflow/NotAuthorized",
                     message: "Not authorized.",
                     data: { action: "list" }
                 };
@@ -255,7 +255,7 @@ describe("WorkflowConfigGateway", () => {
                 await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 await expect(promise).rejects.toMatchObject({
                     message: "Not authorized.",
-                    code: "Workflows/NotAuthorized",
+                    code: "Workflows/Workflow/NotAuthorized",
                     data: { action: "list" }
                 });
             }

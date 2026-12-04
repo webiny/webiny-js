@@ -128,7 +128,7 @@ describe("CMS target review wrapper and assignment entries", () => {
 
         const result = await getTargetReview(reviewer, lockedEntry);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "view this review" });
         expect(engineCalls).toEqual([]);
     });
@@ -149,7 +149,7 @@ describe("CMS target review wrapper and assignment entries", () => {
         const trashed = await getTargetReview(reviewer, unreviewedEntry);
 
         for (const result of [hidden, missing, trashed]) {
-            expect(result.error.code).toBe("Workflows/NotAuthorized");
+            expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
             expect(result.error.data).toEqual({ action: "view this review" });
         }
         expect(engineCalls).toEqual([]);
@@ -175,7 +175,7 @@ describe("CMS target review wrapper and assignment entries", () => {
 
         const result = await getTargetReview(anonymous, entry);
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 

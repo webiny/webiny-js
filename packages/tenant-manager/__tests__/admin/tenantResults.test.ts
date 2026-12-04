@@ -77,7 +77,7 @@ describe("Tenant Manager — disabling and enabling a tenant", () => {
                 disableTenant: {
                     data: null,
                     error: {
-                        code: "Tenant/NotChild",
+                        code: "TenantManager/Tenant/NotChild",
                         message: 'Tenant "acme" is not below the current tenant!',
                         data: { id: "acme" }
                     }
@@ -90,8 +90,8 @@ describe("Tenant Manager — disabling and enabling a tenant", () => {
         expect(result.isFail()).toBe(true);
         const error = result.error!;
         expect(error).toBeInstanceOf(GatewayError);
-        expect(error.is("Tenant/NotChild")).toBe(true);
-        expect(error.is("Tenant/NotFound")).toBe(false);
+        expect(error.is("TenantManager/Tenant/NotChild")).toBe(true);
+        expect(error.is("TenantManager/Tenant/NotFound")).toBe(false);
         expect(error.message).toBe('Tenant "acme" is not below the current tenant!');
         expect(error.data).toEqual({ id: "acme" });
         expect(statusOf("acme")).toBe("enabled");
@@ -110,7 +110,7 @@ describe("Tenant Manager — disabling and enabling a tenant", () => {
 });
 
 describe("Tenant Manager — the current tenant", () => {
-    it("fails with Tenant/NotFound when the API answers with no tenant", async () => {
+    it("fails with TenantManager/Tenant/NotFound when the API answers with no tenant", async () => {
         const { container } = setup({
             tenantManager: { getCurrentTenant: { data: null, error: null } }
         });
@@ -119,7 +119,7 @@ describe("Tenant Manager — the current tenant", () => {
         const result = await repository.loadTenant();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.is("Tenant/NotFound")).toBe(true);
+        expect(result.error!.is("TenantManager/Tenant/NotFound")).toBe(true);
         expect(repository.getError()).toBe(result.error);
         expect(repository.getTenant()).toBeUndefined();
     });
@@ -147,7 +147,7 @@ describe("Tenant Manager — storages and the tenant switcher's list", () => {
                 listStorages: {
                     data: null,
                     error: {
-                        code: "Tenant/StoragesDisabled",
+                        code: "TenantManager/Storage/Disabled",
                         message: "Choosing a tenant's storage is not enabled (perTenantStorage)!"
                     }
                 }
@@ -158,7 +158,7 @@ describe("Tenant Manager — storages and the tenant switcher's list", () => {
         const result = await repository.load();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.is("Tenant/StoragesDisabled")).toBe(true);
+        expect(result.error!.is("TenantManager/Storage/Disabled")).toBe(true);
         expect(repository.getError()).toBe(result.error);
         expect(repository.isLoading()).toBe(false);
         expect(repository.getData()).toBeUndefined();

@@ -20,7 +20,7 @@ export class ScheduledActionNotFoundError extends BaseError<{ scheduleId: string
 }
 
 export class SchedulerNotAuthorizedError extends BaseError {
-    override readonly code = "Scheduler/NotAuthorized" as const;
+    override readonly code = "Scheduler/ScheduledAction/NotAuthorized" as const;
 
     public constructor() {
         super({ message: "Not authorized!" });

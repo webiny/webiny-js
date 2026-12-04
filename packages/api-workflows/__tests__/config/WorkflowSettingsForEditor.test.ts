@@ -149,9 +149,9 @@ describe("Workflow settings for editors (D133, R97)", () => {
         const read = await getForEditor.execute();
         const saved = await saveForEditor.execute({ exclusions: [] });
 
-        expect(read.error.code).toBe("Workflows/NotAuthorized");
+        expect(read.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(read.error.data).toEqual({ action: "view the workflow settings" });
-        expect(saved.error.code).toBe("Workflows/NotAuthorized");
+        expect(saved.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(saved.error.data).toEqual({ action: "change the workflow settings" });
         expect(engineCalls).toEqual({ get: 0, save: 0 });
     });
@@ -168,8 +168,8 @@ describe("Workflow settings for editors (D133, R97)", () => {
             saveForEditor.execute({ exclusions: [] })
         );
 
-        expect(read.error.code).toBe("Workflows/NotAuthenticated");
-        expect(saved.error.code).toBe("Workflows/NotAuthenticated");
+        expect(read.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(saved.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual({ get: 0, save: 0 });
     });
 
