@@ -3,6 +3,7 @@ import { forEachWithConcurrency } from "@webiny/utils";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
+import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { toNavigationCmsEntry } from "~/api/domain/toNavigationCmsEntry.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import { ListPublishedCmsEntriesByIdsRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -19,7 +20,9 @@ class ListPublishedCmsEntriesByIdsRepositoryImpl implements RepositoryAbstractio
     async execute(
         requests: CmsEntriesByIdsRequest[]
     ): Promise<Result<NavigationCmsEntry[], CmsNavigationEntriesError>> {
-        const nonEmpty = requests.filter(request => request.entryIds.length > 0);
+        const nonEmpty = requests.filter(request => {
+            return request.entryIds.length > 0 && isNavigationModel(request.model);
+        });
         if (nonEmpty.length === 0) {
             return Result.ok([]);
         }
@@ -55,7 +58,11 @@ class ListPublishedCmsEntriesByIdsRepositoryImpl implements RepositoryAbstractio
             }
             return Result.ok(entries);
         } catch (error) {
-            return Result.fail(new CmsNavigationEntriesError(error as Error));
+            return Result.fail(
+                new CmsNavigationEntriesError(
+                    error instanceof Error ? error : new Error(String(error))
+                )
+            );
         }
     }
 }
