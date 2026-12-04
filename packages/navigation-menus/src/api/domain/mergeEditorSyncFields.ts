@@ -65,6 +65,7 @@ const longestCommonSubsequence = (a: string[], b: string[]): Set<string> => {
             i++;
             j++;
         } else if (lengths[i + 1][j] >= lengths[i][j + 1]) {
+            // Ties pick one LCS, so in a swap of two siblings only one of them counts as moved.
             i++;
         } else {
             j++;
