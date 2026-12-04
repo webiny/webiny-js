@@ -1,10 +1,6 @@
 import { computed, makeAutoObservable, observableRef, runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import {
-    type EditorPage,
-    GlobalComponentLanguage,
-    type PageLayout
-} from "@webiny/website-builder-sdk";
+import { type EditorPage, GlobalComponentLanguage } from "@webiny/website-builder-sdk";
 import type { Page } from "~/domain/Page/index.js";
 import { GetSettingsUseCase } from "~/features/settings/getSettings/abstractions/index.js";
 import { GetPageUseCase } from "~/features/pages/getPage/abstractions.js";
@@ -120,28 +116,31 @@ class PageEditorPresenterImpl implements PresenterAbstraction.Interface {
         // may have changed since. If it can't be loaded, the page opens with the layout it came with.
         const layoutId = page.properties.layout;
         if (layoutId) {
-            page.layout = await this.getPageLayout
-                .execute(layoutId, page.properties.language || null)
-                .then(
-                    (layout): PageLayout | null =>
-                        layout && {
-                            id: layout.id,
-                            entryId: layout.entryId,
-                            properties: layout.properties,
-                            elements: layout.elements,
-                            bindings: layout.bindings
-                        }
-                )
-                .catch(() => page.layout);
+            const layoutResult = await this.getPageLayout.execute(
+                layoutId,
+                page.properties.language || null
+            );
+            if (layoutResult.isOk()) {
+                const layout = layoutResult.value;
+                page.layout = {
+                    id: layout.id,
+                    entryId: layout.entryId,
+                    properties: layout.properties,
+                    elements: layout.elements,
+                    bindings: layout.bindings
+                };
+            } else if (layoutResult.error.is("WebsiteBuilder/Layout/NotFound")) {
+                // No published layout renders the page.
+                page.layout = null;
+            }
         }
         // The global components in the page's language, or else "default". If they can't be
         // loaded, the page opens with their manifest defaults, and they can't be saved.
-        const records = await this.listGlobalComponents
-            .execute({
-                language: GlobalComponentLanguage.from(page.properties.language).toString(),
-                fallback: true
-            })
-            .catch(() => null);
+        const recordsResult = await this.listGlobalComponents.execute({
+            language: GlobalComponentLanguage.from(page.properties.language).toString(),
+            fallback: true
+        });
+        const records = recordsResult.isOk() ? recordsResult.value : null;
 
         return this.globalComponents.prepare(page, records);
     }

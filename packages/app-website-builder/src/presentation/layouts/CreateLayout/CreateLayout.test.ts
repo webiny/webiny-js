@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
@@ -188,7 +189,9 @@ describe("AddLayoutLanguageWhenEnabledModifier", () => {
 describe("CreateLayoutPresenter", () => {
     function createPresenter(languages: LanguageDto[], { init = true, languagesFlag = true } = {}) {
         const createLayout = {
-            execute: vi.fn(async (data: CreateLayoutData) => ({ id: "new#0001", ...data }))
+            execute: vi.fn(async (data: CreateLayoutData): Promise<Result<any, any>> =>
+                Result.ok({ id: "new#0001", ...data })
+            )
         };
         const notifications = { success: vi.fn(), warning: vi.fn(), notify: vi.fn() };
         const { useCase, repository } = createLanguageMocks(languages);
@@ -305,7 +308,15 @@ describe("CreateLayoutPresenter", () => {
 
     it("notifies when the layout can't be created", async () => {
         const { presenter, createLayout, notifications } = createPresenter([]);
-        createLayout.execute.mockRejectedValue(new Error("Not allowed."));
+        createLayout.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    code: "WebsiteBuilder/Layout/SlugTaken",
+                    message: 'This slug is already taken: "main" is the slug of the "Main" layout.',
+                    data: { slug: "main", layoutId: "main", title: "Main" }
+                })
+            )
+        );
 
         const title = presenter.vm
             .form!.layout.filter((node): node is IRowNodeVM => node.type === "row")
@@ -318,7 +329,7 @@ describe("CreateLayoutPresenter", () => {
         expect(createLayout.execute).toHaveBeenCalledWith({ title: "Main", slug: "main" });
         expect(notifications.warning).toHaveBeenCalledWith({
             title: "Could not create the layout",
-            description: "Not allowed."
+            description: 'This slug is already taken: "main" is the slug of the "Main" layout.'
         });
     });
 });

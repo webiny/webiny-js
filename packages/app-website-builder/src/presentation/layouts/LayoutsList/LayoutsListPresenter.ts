@@ -148,36 +148,30 @@ class LayoutsListPresenterImpl implements PresenterAbstraction.Interface {
 
     async init() {
         const listLanguages = this.isLanguagesEnabled() ? this.listLanguages : undefined;
-        const [layouts, settings, languages] = await Promise.allSettled([
+        const [layouts, settings, languages] = await Promise.all([
             this.listLayouts.execute(),
             this.getLayoutSettings.execute(),
             listLanguages ? listLanguages.execute() : Promise.resolve(undefined)
         ]);
 
-        if (layouts.status === "rejected") {
+        if (layouts.isFail()) {
             this.notifications.warning({
                 title: "Could not list layouts",
-                description: getLayoutErrorMessage(layouts.reason)
+                description: getLayoutErrorMessage(layouts.error)
             });
         }
 
-        if (settings.status === "rejected") {
+        if (settings.isFail()) {
             this.notifications.warning({
                 title: "Could not load the default layout",
-                description: getLayoutErrorMessage(settings.reason)
+                description: getLayoutErrorMessage(settings.error)
             });
         }
 
-        const languagesError =
-            languages.status === "rejected"
-                ? languages.reason
-                : languages.value?.isFail()
-                  ? languages.value.error
-                  : undefined;
-        if (languagesError) {
+        if (languages?.isFail()) {
             this.notifications.warning({
                 title: "Could not list languages",
-                description: getLayoutErrorMessage(languagesError)
+                description: languages.error.message
             });
         }
     }
@@ -212,63 +206,64 @@ class LayoutsListPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     async delete(layout: Layout) {
-        try {
-            await this.deleteLayout.execute(layout.entryId);
-            this.notifications.success({
-                title: `Layout "${LayoutIdentity.from(layout).title()}" was deleted.`
-            });
-            return true;
-        } catch (error) {
+        const result = await this.deleteLayout.execute(layout.entryId);
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not delete the layout",
-                description: getLayoutErrorMessage(error)
+                description: getLayoutErrorMessage(result.error)
             });
             return false;
         }
+
+        this.notifications.success({
+            title: `Layout "${LayoutIdentity.from(layout).title()}" was deleted.`
+        });
+        return true;
     }
 
     async duplicate(layout: Layout) {
-        try {
-            const copy = await this.duplicateLayout.execute(layout.id);
-            this.notifications.success({
-                title: `Layout "${LayoutIdentity.from(layout).title()}" was duplicated.`
-            });
-            return copy;
-        } catch (error) {
+        const result = await this.duplicateLayout.execute(layout.id);
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not duplicate the layout",
-                description: getLayoutErrorMessage(error)
+                description: getLayoutErrorMessage(result.error)
             });
             return null;
         }
+
+        this.notifications.success({
+            title: `Layout "${LayoutIdentity.from(layout).title()}" was duplicated.`
+        });
+        return result.value;
     }
 
     async translate(layout: Layout, language: string) {
-        try {
-            return await this.translateLayout.execute(layout.id, language);
-        } catch (error) {
+        const result = await this.translateLayout.execute(layout.id, language);
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not translate the layout",
-                description: getLayoutErrorMessage(error)
+                description: getLayoutErrorMessage(result.error)
             });
             return null;
         }
+        return result.value;
     }
 
     async setDefault(layout: Layout | null) {
-        try {
-            await this.setDefaultLayout.execute(layout ? layout.entryId : null);
-            this.notifications.success({
-                title: layout
-                    ? `"${LayoutIdentity.from(layout).title()}" is now the default layout.`
-                    : "New pages get no layout by default."
-            });
-        } catch (error) {
+        const result = await this.setDefaultLayout.execute(layout ? layout.entryId : null);
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not set the default layout",
-                description: getLayoutErrorMessage(error)
+                description: getLayoutErrorMessage(result.error)
             });
+            return;
         }
+
+        this.notifications.success({
+            title: layout
+                ? `"${LayoutIdentity.from(layout).title()}" is now the default layout.`
+                : "New pages get no layout by default."
+        });
     }
 
     // The `languages` flag is checked when it's used, not at registration, which reads the flags cached

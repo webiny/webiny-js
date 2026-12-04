@@ -11,12 +11,7 @@ import {
     type LanguageDto
 } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { WbPageStatus } from "~/constants.js";
-import {
-    type Layout,
-    LayoutError,
-    LayoutsGateway,
-    LayoutsRepository
-} from "~/features/layouts/index.js";
+import { type Layout, LayoutsGateway, LayoutsRepository } from "~/features/layouts/index.js";
 import { LayoutsRepository as LayoutsRepositoryImpl } from "~/features/layouts/shared/LayoutsRepository.js";
 import { ListLayoutsFeature } from "~/features/layouts/listLayouts/feature.js";
 import { GetLayoutSettingsFeature } from "~/features/layouts/getLayoutSettings/feature.js";
@@ -256,7 +251,7 @@ describe("LayoutsListPresenter", () => {
 
     it("explains why a layout in use can't be deleted", async () => {
         gateway.delete.mockRejectedValue(
-            new LayoutError({
+            new GatewayError({
                 message: "Layout is in use.",
                 code: "WebsiteBuilder/Layout/InUse",
                 data: { id: "site", pages: 3, isDefault: false }
@@ -276,7 +271,7 @@ describe("LayoutsListPresenter", () => {
 
     it("explains that the default layout can't be deleted", async () => {
         gateway.delete.mockRejectedValue(
-            new LayoutError({
+            new GatewayError({
                 message: "Layout is in use.",
                 code: "WebsiteBuilder/Layout/InUse",
                 data: { id: "site", pages: 0, isDefault: true }
@@ -398,5 +393,29 @@ describe("LayoutsListPresenter when listing languages fails", () => {
             description: "Languages storage is unavailable."
         });
         expect(presenter.vm.rows.map(row => row.title)).toEqual(["Blog", "Site layout"]);
+    });
+});
+
+describe("LayoutsListPresenter when listing layouts fails", () => {
+    it("warns with the API's message and stops loading", async () => {
+        const gateway = createGateway();
+        gateway.list.mockRejectedValue(
+            new GatewayError({
+                code: "WebsiteBuilder/Layout/NotAuthorized",
+                message: "Not authorized!"
+            })
+        );
+        const notifications = { success: vi.fn(), warning: vi.fn(), notify: vi.fn() };
+        const container = createContainer({ gateway, notifications });
+
+        const presenter = container.resolve(LayoutsListPresenter);
+        await presenter.init();
+
+        expect(notifications.warning).toHaveBeenCalledWith({
+            title: "Could not list layouts",
+            description: "Not authorized!"
+        });
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.rows).toEqual([]);
     });
 });
