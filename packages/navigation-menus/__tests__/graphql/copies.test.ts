@@ -8,6 +8,8 @@ import {
 } from "~tests/helpers/buildNodeTypes.js";
 import {
     CHANGE_MENU_SYNC_MODE,
+    CHECK_MENU_SLUG,
+    DETACH_MENU_COPY,
     CREATE_MENU,
     CREATE_MENU_COPY,
     GET_MENU_COPIES,
@@ -284,6 +286,60 @@ describe("Navigation menu copies GraphQL", () => {
         const refused = await run(GET_MENU_SOURCE_CHANGES, { menuId: root.menuId });
         expect(refused.data.navigationMenus.getMenuSourceChanges.error.code).toBe(
             "NAVIGATION_MENU_NOT_A_COPY"
+        );
+    });
+
+    it("detachMenuCopy moves a copy into its own group and refuses a taken slug and a root", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+        const copied = await run(CREATE_MENU_COPY, {
+            input: { menuId: root.menuId, language: "de", syncMode: "manual" }
+        });
+        const copy = copied.data.navigationMenus.createMenuCopy.data.menu;
+
+        const taken = await run(DETACH_MENU_COPY, { menuId: copy.menuId, slug: "main" });
+        expect(taken.data.navigationMenus.detachMenuCopy.error.code).toBe(
+            "NAVIGATION_MENU_SLUG_TAKEN"
+        );
+
+        const detached = await run(DETACH_MENU_COPY, { menuId: copy.menuId, slug: "haupt" });
+        expect(detached.data.navigationMenus.detachMenuCopy).toEqual({
+            data: { groupId: copy.menuId, rootMenuId: copy.menuId, slug: "haupt" },
+            error: null
+        });
+
+        const refused = await run(DETACH_MENU_COPY, { menuId: root.menuId, slug: "other" });
+        expect(refused.data.navigationMenus.detachMenuCopy.error.code).toBe(
+            "NAVIGATION_MENU_NOT_A_COPY"
+        );
+    });
+
+    it("checkMenuSlug reports a free slug, a taken one with its owner, and an invalid one", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+
+        const free = await run(CHECK_MENU_SLUG, { slug: "free-slug" });
+        expect(free.data.navigationMenus.checkMenuSlug).toEqual({
+            data: { available: true, takenBy: null },
+            error: null
+        });
+
+        const taken = await run(CHECK_MENU_SLUG, { slug: "main" });
+        expect(taken.data.navigationMenus.checkMenuSlug.data).toEqual({
+            available: false,
+            takenBy: { groupId: root.menuId, rootMenuId: root.menuId, title: "Main" }
+        });
+
+        const own = await run(CHECK_MENU_SLUG, { slug: "main", groupId: root.menuId });
+        expect(own.data.navigationMenus.checkMenuSlug.data.available).toBe(true);
+
+        const invalid = await run(CHECK_MENU_SLUG, { slug: "Not Valid!" });
+        expect(invalid.data.navigationMenus.checkMenuSlug.error.code).toBe(
+            "NAVIGATION_MENU_VALIDATION_ERROR"
         );
     });
 });
