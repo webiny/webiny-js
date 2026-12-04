@@ -7,8 +7,11 @@ const FADE_MS = 600;
 const TEXT_CONTROL =
     "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not(:disabled), textarea:not(:disabled), [contenteditable=true]";
 
-// A field whose only control is a switch gets focus and the halo on the switch.
+// A field whose only control is a switch gets focus and the halo on the switch. A switch is so
+// small that the halo alone is easy to miss, so its label turns the accent colour as well.
 const SWITCH = "[role=switch]:not(:disabled)";
+
+const LABEL_ACCENT = "var(--text-color-accent-primary)";
 
 /**
  * Marks the control a "jump to field" landed on: focus, plus a halo that fades out after
@@ -18,25 +21,26 @@ const SWITCH = "[role=switch]:not(:disabled)";
  * Returns a function that removes the cue at once.
  */
 export function flashFocusTarget(field: HTMLElement, durationMs: number): () => void {
-    const control = findControl(field);
-    if (control) {
-        // `preventScroll`, so focus doesn't jump the page ahead of the smooth scroll.
-        control.focus({ preventScroll: true });
-        const flash = flashStyle(borderedBox(control, field), "box-shadow", HALO, durationMs);
-        // Once the user moves on, the halo has done its job.
-        control.addEventListener("blur", flash.fadeOut, { once: true });
-        return () => {
-            control.removeEventListener("blur", flash.fadeOut);
-            flash.cancel();
-        };
-    }
-
     const label = field.querySelector<HTMLElement>("label");
-    if (label) {
-        return flashStyle(label, "color", "var(--text-color-accent-primary)", durationMs).cancel;
+    const control = findControl(field);
+    if (!control) {
+        return label ? flashStyle(label, "color", LABEL_ACCENT, durationMs).cancel : () => {};
     }
 
-    return () => {};
+    // `preventScroll`, so focus doesn't jump the page ahead of the smooth scroll.
+    control.focus({ preventScroll: true });
+    const flashes = [flashStyle(borderedBox(control, field), "box-shadow", HALO, durationMs)];
+    if (label && control.matches(SWITCH)) {
+        flashes.push(flashStyle(label, "color", LABEL_ACCENT, durationMs));
+    }
+
+    // Once the user moves on, the cue has done its job.
+    const fadeOut = () => flashes.forEach(flash => flash.fadeOut());
+    control.addEventListener("blur", fadeOut, { once: true });
+    return () => {
+        control.removeEventListener("blur", fadeOut);
+        flashes.forEach(flash => flash.cancel());
+    };
 }
 
 function findControl(field: HTMLElement) {
