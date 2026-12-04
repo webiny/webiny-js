@@ -13,6 +13,7 @@ import { OAuth } from "@webiny/oauth";
 import { McpServer } from "@webiny/mcp-server";
 import { NavigationMenus } from "@webiny/navigation-menus";
 import { NavigationMenusWb } from "@webiny/navigation-menus-wb";
+import { NavigationMenusCms } from "@webiny/navigation-menus-cms";
 
 /**
  * Default feature extensions every Webiny project gets, shared across hosting types (aws + server). The
@@ -37,6 +38,7 @@ export const DefaultExtensions = () => {
             <McpServer />
             <NavigationMenus />
             <NavigationMenusWb />
+            <NavigationMenusCms />
         </>
     );
 };
