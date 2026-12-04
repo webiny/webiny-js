@@ -27,7 +27,11 @@ describe("frontend settings use cases (admin)", () => {
             frontend: {
                 getSettings: {
                     data: null,
-                    error: { code: "NOT_AUTHORIZED", message: "Not authorized!", data: null }
+                    error: {
+                        code: "Security/Identity/NotAuthorized",
+                        message: "Not authorized!",
+                        data: null
+                    }
                 }
             }
         }));
@@ -37,7 +41,7 @@ describe("frontend settings use cases (admin)", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.is("NOT_AUTHORIZED")).toBe(true);
+        expect(result.error.is("Security/Identity/NotAuthorized")).toBe(true);
         expect(result.error.message).toBe("Not authorized!");
         expect(settingsCache.has(CACHE_KEY)).toBe(false);
     });

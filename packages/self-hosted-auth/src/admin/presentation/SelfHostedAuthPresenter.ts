@@ -196,7 +196,7 @@ class SelfHostedAuthPresenterImpl implements PresenterAbstraction.Interface {
                 // Mail that is not configured is the installation's problem rather than the
                 // user's, and the message names the CLI command that still works, so it reads as
                 // guidance rather than a failure.
-                if (result.error.is("MAILER_NOT_CONFIGURED")) {
+                if (result.error.is("SelfHostedAuth/PasswordReset/MailerNotConfigured")) {
                     this.message = {
                         title: "Password reset is not available",
                         text: result.error.message,

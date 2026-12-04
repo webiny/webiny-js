@@ -161,7 +161,7 @@ describe("SelfHostedAuthPresenter", () => {
             results: {
                 requestResetCode: {
                     error: {
-                        code: "MAILER_NOT_CONFIGURED",
+                        code: "SelfHostedAuth/PasswordReset/MailerNotConfigured",
                         message: "... run `yarn webiny reset-password <email>` ..."
                     }
                 }
@@ -182,7 +182,7 @@ describe("SelfHostedAuthPresenter", () => {
             results: {
                 resetPassword: {
                     error: {
-                        code: "INVALID_RESET_CODE",
+                        code: "SelfHostedAuth/PasswordReset/InvalidCode",
                         message: "The code is invalid or expired."
                     }
                 }
@@ -245,7 +245,12 @@ describe("SelfHostedAuthPresenter", () => {
     it("reports a refused sign in without storing anything", async () => {
         const { presenter, logIn } = setup({
             results: {
-                signIn: { error: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." } }
+                signIn: {
+                    error: {
+                        code: "SelfHostedAuth/Credentials/Invalid",
+                        message: "Invalid credentials."
+                    }
+                }
             }
         });
 
@@ -263,7 +268,12 @@ describe("SelfHostedAuthPresenter", () => {
     it("does not carry a message from one screen to another", async () => {
         const { presenter } = setup({
             results: {
-                signIn: { error: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." } }
+                signIn: {
+                    error: {
+                        code: "SelfHostedAuth/Credentials/Invalid",
+                        message: "Invalid credentials."
+                    }
+                }
             }
         });
 

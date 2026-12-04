@@ -7,7 +7,7 @@ import { BaseError } from "@webiny/feature/admin";
  */
 
 export class ApiKeyNotFoundError extends BaseError {
-    override readonly code = "ApiKey/NotFound" as const;
+    override readonly code = "Security/ApiKey/NotFound" as const;
 
     public constructor() {
         super({
@@ -17,7 +17,7 @@ export class ApiKeyNotFoundError extends BaseError {
 }
 
 export class ApiKeyNotAuthorizedError extends BaseError<{ message?: string }> {
-    override readonly code = "ApiKey/NotAuthorized" as const;
+    override readonly code = "Security/ApiKey/NotAuthorized" as const;
 
     public constructor(data: { message?: string } = {}) {
         super({
@@ -28,7 +28,7 @@ export class ApiKeyNotAuthorizedError extends BaseError<{ message?: string }> {
 }
 
 export class ApiKeyValidationError extends BaseError<{ message: string }> {
-    override readonly code = "ApiKey/Validation" as const;
+    override readonly code = "Security/ApiKey/Validation" as const;
 
     public constructor(message: string) {
         super({
@@ -39,7 +39,7 @@ export class ApiKeyValidationError extends BaseError<{ message: string }> {
 }
 
 export class ApiKeyPersistenceError extends BaseError {
-    override readonly code = "ApiKey/Persistence" as const;
+    override readonly code = "Security/ApiKey/Persistence" as const;
 
     public constructor(message: string) {
         super({

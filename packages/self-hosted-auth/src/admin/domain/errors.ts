@@ -9,7 +9,7 @@ import { BaseError } from "@webiny/feature/admin";
 
 /** Deliberately generic: it never says whether the email or the password was wrong. */
 export class InvalidCredentialsError extends BaseError {
-    override readonly code = "INVALID_CREDENTIALS" as const;
+    override readonly code = "SelfHostedAuth/Credentials/Invalid" as const;
 
     public constructor(message = "Invalid credentials.") {
         super({ message });
@@ -18,7 +18,7 @@ export class InvalidCredentialsError extends BaseError {
 
 /** The installation has no mail transport, so no reset code can be delivered. */
 export class MailerNotConfiguredError extends BaseError {
-    override readonly code = "MAILER_NOT_CONFIGURED" as const;
+    override readonly code = "SelfHostedAuth/PasswordReset/MailerNotConfigured" as const;
 
     public constructor(message: string) {
         super({ message });
@@ -26,7 +26,7 @@ export class MailerNotConfiguredError extends BaseError {
 }
 
 export class TooManyResetRequestsError extends BaseError {
-    override readonly code = "TOO_MANY_RESET_REQUESTS" as const;
+    override readonly code = "SelfHostedAuth/PasswordReset/TooManyRequests" as const;
 
     public constructor() {
         super({
@@ -36,7 +36,7 @@ export class TooManyResetRequestsError extends BaseError {
 }
 
 export class InvalidResetCodeError extends BaseError {
-    override readonly code = "INVALID_RESET_CODE" as const;
+    override readonly code = "SelfHostedAuth/PasswordReset/InvalidCode" as const;
 
     public constructor() {
         super({ message: "The password reset code is invalid or has expired." });
@@ -44,7 +44,7 @@ export class InvalidResetCodeError extends BaseError {
 }
 
 export class WeakPasswordError extends BaseError {
-    override readonly code = "WEAK_PASSWORD" as const;
+    override readonly code = "SelfHostedAuth/Password/TooWeak" as const;
 
     public constructor(message: string) {
         super({ message });

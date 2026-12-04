@@ -73,7 +73,9 @@ describe("CredentialsRepository", () => {
         const result = await repository.getByEmail({ email: EMAIL });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("CREDENTIALS_PERSISTENCE_ERROR");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/Credentials/PersistenceError"
+        );
     });
 
     it("turns a failing write into a result, not an exception", async () => {
@@ -82,7 +84,9 @@ describe("CredentialsRepository", () => {
         const result = await repository.save({ credential });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("CREDENTIALS_PERSISTENCE_ERROR");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/Credentials/PersistenceError"
+        );
     });
 
     it("says nothing about the database in the message it hands back", async () => {

@@ -66,7 +66,7 @@ export class TenantStoragesDisabledError extends BaseError {
 }
 
 export class TenantNotAuthorizedError extends BaseError<{ message?: string } | undefined> {
-    override readonly code = "NOT_AUTHORIZED" as const;
+    override readonly code = "Security/Identity/NotAuthorized" as const;
 
     public constructor(data: { message?: string } = {}) {
         super({ message: data.message || "Not authorized!", data });

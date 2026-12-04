@@ -7,7 +7,7 @@ import { BaseError } from "@webiny/feature/admin";
  */
 
 export class AuditLogsNotAuthorizedError extends BaseError<Record<string, any> | undefined> {
-    override readonly code = "NOT_AUTHORIZED" as const;
+    override readonly code = "Security/Identity/NotAuthorized" as const;
 
     public constructor(message?: string) {
         super({

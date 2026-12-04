@@ -54,7 +54,7 @@ describe("ListAuditLogs", () => {
                     data: null,
                     meta: null,
                     error: {
-                        code: "NOT_AUTHORIZED",
+                        code: "Security/Identity/NotAuthorized",
                         message: "Not authorized!",
                         data: { reason: "al" }
                     }
@@ -67,7 +67,7 @@ describe("ListAuditLogs", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
         expect(result.error.message).toBe("Not authorized!");
-        expect(result.error.is("NOT_AUTHORIZED")).toBe(true);
+        expect(result.error.is("Security/Identity/NotAuthorized")).toBe(true);
         expect(result.error.data).toEqual({ reason: "al" });
     });
 

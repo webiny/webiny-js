@@ -176,7 +176,7 @@ describe("RolesPresenter", () => {
 
     it("rejects with the API's error when deleting a role fails, and keeps the role open", async () => {
         const error = new GatewayError({
-            code: "CANNOT_DELETE_SYSTEM_ROLES",
+            code: "Security/Role/CannotDeleteSystemRole",
             message: "Cannot delete system roles."
         });
         deleteRole.mockResolvedValueOnce(Result.fail(error));

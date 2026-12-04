@@ -32,7 +32,8 @@ export class WebhookModelNotFoundError extends BaseError {
 ```
 
 **Identity errors share one code.** "Not signed in" is `Security/Identity/NotAuthenticated` in
-every app; don't declare a `MyApp/NotAuthenticated`. A missing permission that belongs to a feature
+every app; don't declare a `MyApp/NotAuthenticated`. A general "not authorized" that isn't about one
+feature's permission is `Security/Identity/NotAuthorized`. A missing permission that belongs to a feature
 stays in that feature, with its entity: `Cms/Entry/NotAuthorized`, `Webhooks/Webhook/NotAuthorized`.
 
 **The API and the admin use the same code.** The API sends its error's code to the admin unchanged,

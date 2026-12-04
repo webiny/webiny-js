@@ -77,7 +77,7 @@ describe("Admin users", () => {
         expect(result.error.message).toBe("This email already has an account in another tenant.");
         expect(result.error.data).toEqual({ email: user.email });
         expect(result.error.is("Cognito/Account/ExistsInOtherTenant")).toBe(true);
-        expect(result.error.is("AdminUser/EmailTaken")).toBe(false);
+        expect(result.error.is("Security/AdminUser/EmailTaken")).toBe(false);
     });
 
     it("fails with the API's error when deleting the user is refused", async () => {
@@ -86,7 +86,7 @@ describe("Admin users", () => {
                 deleteUser: {
                     data: null,
                     error: {
-                        code: "CANNOT_DELETE_OWN_ACCOUNT",
+                        code: "Security/AdminUser/CannotDeleteOwnAccount",
                         message: "You can't delete your own user account.",
                         data: null
                     }
@@ -97,7 +97,7 @@ describe("Admin users", () => {
         const result = await deleteUser.execute({ id: user.id });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("CANNOT_DELETE_OWN_ACCOUNT")).toBe(true);
+        expect(result.error.is("Security/AdminUser/CannotDeleteOwnAccount")).toBe(true);
         expect(result.error.message).toBe("You can't delete your own user account.");
     });
 
@@ -108,8 +108,8 @@ describe("Admin users", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(UserNotFoundError);
-        expect(result.error.is("AdminUser/NotFound")).toBe(true);
-        if (result.error.is("AdminUser/NotFound")) {
+        expect(result.error.is("Security/AdminUser/NotFound")).toBe(true);
+        if (result.error.is("Security/AdminUser/NotFound")) {
             expect(result.error.data.id).toBe("missing");
         }
     });

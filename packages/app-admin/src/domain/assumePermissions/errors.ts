@@ -4,7 +4,7 @@ import { BaseError } from "@webiny/feature/admin";
 export class AssumedPermissionsGrantNothingError extends BaseError<{
     target: { type: "role" | "team"; id: string; name: string };
 }> {
-    override readonly code = "AssumePermissions/GrantsNothing" as const;
+    override readonly code = "Security/AssumePermissions/GrantsNothing" as const;
 
     public constructor(target: { type: "role" | "team"; id: string; name: string }) {
         super({

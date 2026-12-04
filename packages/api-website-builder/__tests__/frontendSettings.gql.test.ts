@@ -32,7 +32,7 @@ describe("Frontend Settings GraphQL", () => {
         const [response] = await anonymousHandler.wb.getFrontendSettings({});
         expect(response.data.frontend.getSettings.data).toBeNull();
         expect(response.data.frontend.getSettings.error).toMatchObject({
-            code: "NOT_AUTHORIZED"
+            code: "Security/Identity/NotAuthorized"
         });
     });
 
@@ -58,7 +58,7 @@ describe("Frontend Settings GraphQL", () => {
         });
         expect(response.data.frontend.updateSettings.data).toBeNull();
         expect(response.data.frontend.updateSettings.error).toMatchObject({
-            code: "NOT_AUTHORIZED"
+            code: "Security/Identity/NotAuthorized"
         });
     });
 
@@ -110,7 +110,7 @@ describe("Frontend Settings GraphQL", () => {
             });
             expect(response.data.frontend.updateSettings.data).toBeNull();
             expect(response.data.frontend.updateSettings.error).toMatchObject({
-                code: "NOT_AUTHORIZED"
+                code: "Security/Identity/NotAuthorized"
             });
 
             const [getResponse] = await editor.wb.getFrontendSettings({});

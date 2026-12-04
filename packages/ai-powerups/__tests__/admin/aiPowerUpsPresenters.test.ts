@@ -52,7 +52,10 @@ describe("AiPowerUpsSettingsPresenter", () => {
         const presenter = createSettingsPresenter(
             async () =>
                 Result.fail(
-                    new GatewayError({ code: "NOT_AUTHORIZED", message: "Not authorized!" })
+                    new GatewayError({
+                        code: "Security/Identity/NotAuthorized",
+                        message: "Not authorized!"
+                    })
                 ),
             async () => Result.ok(settings)
         );
@@ -132,7 +135,7 @@ describe("CmsCompareEntryRevisionsPresenter", () => {
         const presenter = createComparePresenter(async () =>
             Result.fail(
                 new GatewayError({
-                    code: "COMPARE_REVISIONS_ERROR",
+                    code: "AiPowerUps/RevisionComparison/Failed",
                     message: "Revision not found."
                 })
             )

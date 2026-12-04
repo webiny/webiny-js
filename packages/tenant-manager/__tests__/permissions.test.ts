@@ -45,7 +45,7 @@ describe("Tenant manager permissions", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Security/Identity/NotAuthorized");
     });
 
     it("should not enable, disable or install a tenant without the tm.tenant permission", async () => {
@@ -59,7 +59,7 @@ describe("Tenant manager permissions", () => {
 
         for (const result of [enableResult, disableResult, installResult]) {
             expect(result.isFail()).toBe(true);
-            expect(result.error.code).toBe("NOT_AUTHORIZED");
+            expect(result.error.code).toBe("Security/Identity/NotAuthorized");
         }
     });
 
@@ -73,7 +73,7 @@ describe("Tenant manager permissions", () => {
         expect(response.data.tenantManager.installTenant).toMatchObject({
             data: null,
             // The check lives in the use case (TenantAccess), so its error is returned as is.
-            error: { code: "NOT_AUTHORIZED" }
+            error: { code: "Security/Identity/NotAuthorized" }
         });
     });
 });

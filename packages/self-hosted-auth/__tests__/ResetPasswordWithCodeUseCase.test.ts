@@ -117,7 +117,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
         const result = await useCase.execute({ email: EMAIL, code: "000000", password: PASSWORD });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
         expect(setPassword).not.toHaveBeenCalled();
     });
 
@@ -144,7 +146,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
 
         const result = await useCase.execute({ email: EMAIL, code: CODE, password: PASSWORD });
 
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
         expect(setPassword).not.toHaveBeenCalled();
         expect(codes.rows[0]!.attempts).toBe(0);
     });
@@ -174,7 +178,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
         });
 
         expect(withTheRightCode.isFail()).toBe(true);
-        expect(withTheRightCode.isFail() && withTheRightCode.error.code).toBe("INVALID_RESET_CODE");
+        expect(withTheRightCode.isFail() && withTheRightCode.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
     });
 
     it("refuses a code that has already been spent", async () => {
@@ -185,7 +191,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
 
         expect(first.isFail()).toBe(false);
         expect(second.isFail()).toBe(true);
-        expect(second.isFail() && second.error.code).toBe("INVALID_RESET_CODE");
+        expect(second.isFail() && second.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
     });
 
     /**
@@ -217,7 +225,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
         const result = await useCase.execute({ email: EMAIL, code: CODE, password: PASSWORD });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
     });
 
     it("reports an expired code exactly as it reports a wrong one", async () => {
@@ -243,7 +253,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
         const result = await useCase.execute({ email: EMAIL, code: CODE, password: PASSWORD });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
         expect(setPassword).not.toHaveBeenCalled();
     });
 
@@ -257,7 +269,7 @@ describe("ResetPasswordWithCodeUseCase", () => {
         const rejected = await useCase.execute({ email: EMAIL, code: CODE, password: "short" });
 
         expect(rejected.isFail()).toBe(true);
-        expect(rejected.isFail() && rejected.error.code).toBe("WEAK_PASSWORD");
+        expect(rejected.isFail() && rejected.error.code).toBe("SelfHostedAuth/Password/TooWeak");
         expect(codes.rows[0]!.usedOn).toBeNull();
     });
 

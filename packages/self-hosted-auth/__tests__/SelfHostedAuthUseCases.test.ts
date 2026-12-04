@@ -53,7 +53,10 @@ describe("Self-hosted auth use cases", () => {
             data: {
                 selfHostedAuthLogin: {
                     data: null,
-                    error: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." }
+                    error: {
+                        code: "SelfHostedAuth/Credentials/Invalid",
+                        message: "Invalid credentials."
+                    }
                 }
             }
         });
@@ -62,7 +65,7 @@ describe("Self-hosted auth use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.is("INVALID_CREDENTIALS")).toBe(true);
+        expect(result.error.is("SelfHostedAuth/Credentials/Invalid")).toBe(true);
         expect(result.error.message).toBe("Invalid credentials.");
     });
 
@@ -108,7 +111,10 @@ describe("Self-hosted auth use cases", () => {
             data: {
                 selfHostedAuthRequestPasswordReset: {
                     data: null,
-                    error: { code: "MAILER_NOT_CONFIGURED", message: "Cannot send email." }
+                    error: {
+                        code: "SelfHostedAuth/PasswordReset/MailerNotConfigured",
+                        message: "Cannot send email."
+                    }
                 }
             }
         });
@@ -116,7 +122,7 @@ describe("Self-hosted auth use cases", () => {
         const result = await setup().requestResetCode.execute({ email: credentials.email });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("MAILER_NOT_CONFIGURED")).toBe(true);
+        expect(result.error.is("SelfHostedAuth/PasswordReset/MailerNotConfigured")).toBe(true);
     });
 
     it("fails with the API's error when the reset code is refused", async () => {
@@ -125,7 +131,7 @@ describe("Self-hosted auth use cases", () => {
                 selfHostedAuthResetPassword: {
                     data: null,
                     error: {
-                        code: "INVALID_RESET_CODE",
+                        code: "SelfHostedAuth/PasswordReset/InvalidCode",
                         message: "The password reset code is invalid or has expired."
                     }
                 }
@@ -139,7 +145,7 @@ describe("Self-hosted auth use cases", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("INVALID_RESET_CODE")).toBe(true);
+        expect(result.error.is("SelfHostedAuth/PasswordReset/InvalidCode")).toBe(true);
     });
 
     it("resets the password", async () => {

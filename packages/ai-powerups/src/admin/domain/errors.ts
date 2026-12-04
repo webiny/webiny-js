@@ -21,7 +21,7 @@ export class SettingsValidationError extends BaseError<{ invalidFields: OutputEr
 
 /** The code `CmsQuery.compareEntryRevisions` answers with when the comparison fails. */
 export class CompareRevisionsError extends BaseError {
-    override readonly code = "COMPARE_REVISIONS_ERROR" as const;
+    override readonly code = "AiPowerUps/RevisionComparison/Failed" as const;
 
     constructor(message = "Failed to compare revisions") {
         super({ message });
@@ -30,7 +30,7 @@ export class CompareRevisionsError extends BaseError {
 
 /** `~/api/features/Capabilities/AiCapabilityNotConfiguredError.ts` */
 export class AiCapabilityNotConfiguredError extends BaseError {
-    override readonly code = "AI_CAPABILITY_NOT_CONFIGURED" as const;
+    override readonly code = "AiPowerUps/Capability/NotConfigured" as const;
 
     constructor(message: string) {
         super({ message });
@@ -39,7 +39,7 @@ export class AiCapabilityNotConfiguredError extends BaseError {
 
 /** `~/api/features/Capabilities/AiCapabilityDisabledError.ts` */
 export class AiCapabilityDisabledError extends BaseError {
-    override readonly code = "AI_CAPABILITY_DISABLED" as const;
+    override readonly code = "AiPowerUps/Capability/Disabled" as const;
 
     constructor(message: string) {
         super({ message });
@@ -48,7 +48,7 @@ export class AiCapabilityDisabledError extends BaseError {
 
 /** `~/api/features/Capabilities/AiModelNotAvailableError.ts` */
 export class AiModelNotAvailableError extends BaseError {
-    override readonly code = "AI_MODEL_NOT_AVAILABLE" as const;
+    override readonly code = "AiPowerUps/Model/NotAvailable" as const;
 
     constructor(message: string) {
         super({ message });

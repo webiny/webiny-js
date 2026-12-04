@@ -124,7 +124,7 @@ describe("Admin Users (Cognito): resetting a user's MFA", () => {
         const result = await resetMfa(user.id);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("AdminUser/NotAuthorized");
+        expect(result.error?.code).toBe("Security/AdminUser/NotAuthorized");
         expect(resetMfaSpy).not.toHaveBeenCalled();
     });
 
@@ -149,7 +149,7 @@ describe("Admin Users (Cognito): resetting a user's MFA", () => {
         const result = await resetMfa(created.value!.id);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("AdminUser/NotAuthorized");
+        expect(result.error?.code).toBe("Security/AdminUser/NotAuthorized");
         expect(resetMfaSpy).not.toHaveBeenCalled();
     });
 
@@ -174,7 +174,7 @@ describe("Admin Users (Cognito): resetting a user's MFA", () => {
         const result = await resetMfa(user.id);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("AdminUser/NotFound");
+        expect(result.error?.code).toBe("Security/AdminUser/NotFound");
         expect(resetMfaSpy).not.toHaveBeenCalled();
     });
 

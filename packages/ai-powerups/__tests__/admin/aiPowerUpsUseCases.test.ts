@@ -138,7 +138,7 @@ describe("AI Power-Ups admin use cases", () => {
                 compareEntryRevisions: {
                     data: null,
                     error: {
-                        code: "COMPARE_REVISIONS_ERROR",
+                        code: "AiPowerUps/RevisionComparison/Failed",
                         message: "Revision not found.",
                         data: null
                     }
@@ -156,7 +156,7 @@ describe("AI Power-Ups admin use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.is("COMPARE_REVISIONS_ERROR")).toBe(true);
+        expect(result.error.is("AiPowerUps/RevisionComparison/Failed")).toBe(true);
         expect(result.error.message).toBe("Revision not found.");
     });
 
@@ -175,14 +175,14 @@ describe("AI Power-Ups admin use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(CompareRevisionsError);
-        expect(result.error.is("COMPARE_REVISIONS_ERROR")).toBe(true);
+        expect(result.error.is("AiPowerUps/RevisionComparison/Failed")).toBe(true);
     });
 
     it("GenerateEntryContent fails with the capability error the API returns", async () => {
         const container = createContainer(() => {
             throw graphQLError(
                 '"CMS entry generation" is switched off. Turn it back on under Settings → AI Power-Ups → Capabilities.',
-                "AI_CAPABILITY_DISABLED"
+                "AiPowerUps/Capability/Disabled"
             );
         });
         GenerateEntryContentFeature.register(container);
@@ -191,7 +191,7 @@ describe("AI Power-Ups admin use cases", () => {
         const result = await useCase.execute({ prompt: "Write it", modelId: "article" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("AI_CAPABILITY_DISABLED")).toBe(true);
+        expect(result.error.is("AiPowerUps/Capability/Disabled")).toBe(true);
         expect(result.error.message).toContain("is switched off");
     });
 

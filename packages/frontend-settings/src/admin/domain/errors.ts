@@ -18,7 +18,7 @@ export class InvalidFrontendDomainError extends BaseError {
 }
 
 export class FrontendSettingsNotAuthorizedError extends BaseError<Record<string, any> | undefined> {
-    override readonly code = "NOT_AUTHORIZED" as const;
+    override readonly code = "Security/Identity/NotAuthorized" as const;
 
     public constructor(message = "Not authorized!") {
         super({ message });

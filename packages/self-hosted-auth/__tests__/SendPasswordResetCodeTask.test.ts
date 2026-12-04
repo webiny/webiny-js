@@ -191,7 +191,9 @@ describe("SendPasswordResetCodeTask", () => {
         await request(EMAIL);
         const result = await reset(CODE);
 
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
         expect(setPassword).not.toHaveBeenCalled();
     });
 

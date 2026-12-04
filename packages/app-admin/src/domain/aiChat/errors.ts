@@ -6,7 +6,7 @@ import { BaseError } from "@webiny/feature/admin";
  */
 
 export class AiChatNotFoundError extends BaseError<{ id: string }> {
-    override readonly code = "AiChat/NotFound" as const;
+    override readonly code = "AiPowerUps/AiChat/NotFound" as const;
 
     public constructor(id: string) {
         super({

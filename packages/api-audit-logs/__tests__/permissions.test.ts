@@ -62,7 +62,7 @@ describe("audit logs permissions", () => {
                     listAuditLogs: {
                         data: null,
                         error: {
-                            code: "NOT_AUTHORIZED",
+                            code: "Security/Identity/NotAuthorized",
                             message: "You cannot access audit logs."
                         }
                     }
@@ -115,7 +115,7 @@ describe("audit logs permissions", () => {
                     getAuditLog: {
                         data: null,
                         error: {
-                            code: "NOT_AUTHORIZED",
+                            code: "Security/Identity/NotAuthorized",
                             message: "You cannot access audit logs."
                         }
                     }

@@ -169,7 +169,7 @@ describe("Tenant Manager — storages and the tenant switcher's list", () => {
             tenantManager: {
                 listAccessibleTenants: {
                     data: null,
-                    error: { code: "NOT_AUTHORIZED", message: "Not authorized!" }
+                    error: { code: "Security/Identity/NotAuthorized", message: "Not authorized!" }
                 }
             }
         });
@@ -180,6 +180,6 @@ describe("Tenant Manager — storages and the tenant switcher's list", () => {
             .catch((error: unknown) => error);
 
         expect(error).toBeInstanceOf(GatewayError);
-        expect((error as GatewayError).code).toBe("NOT_AUTHORIZED");
+        expect((error as GatewayError).code).toBe("Security/Identity/NotAuthorized");
     });
 });

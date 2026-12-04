@@ -209,7 +209,11 @@ describe("UserFormPresenter: creating or linking a user", () => {
 
     it("reports any other error and stays in create mode", async () => {
         execute.mockResolvedValue(
-            userResponse(null, { code: "AdminUser/Validation", message: "Invalid.", data: null })
+            userResponse(null, {
+                code: "Security/AdminUser/Validation",
+                message: "Invalid.",
+                data: null
+            })
         );
         const form = presenter();
 
@@ -223,7 +227,7 @@ describe("UserFormPresenter: creating or linking a user", () => {
         execute.mockResolvedValueOnce(emailStatus("EXISTS_ELSEWHERE"));
         execute.mockResolvedValueOnce(
             userResponse(null, {
-                code: "AdminUser/EmailTaken",
+                code: "Security/AdminUser/EmailTaken",
                 message: "User with email already exists.",
                 data: { email: user.email }
             })

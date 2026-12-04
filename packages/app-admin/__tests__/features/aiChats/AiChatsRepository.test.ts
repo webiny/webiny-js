@@ -177,7 +177,7 @@ describe("AiChatsRepository errors", () => {
                 getAiChat: {
                     data: null,
                     error: {
-                        code: "AiChat/NotFound",
+                        code: "AiPowerUps/AiChat/NotFound",
                         message: `Chat "c1" was not found.`,
                         data: { id: "c1" }
                     }
@@ -189,8 +189,8 @@ describe("AiChatsRepository errors", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.is("AiChat/NotFound")).toBe(true);
-        if (result.error.is("AiChat/NotFound")) {
+        expect(result.error.is("AiPowerUps/AiChat/NotFound")).toBe(true);
+        if (result.error.is("AiPowerUps/AiChat/NotFound")) {
             expect(result.error.data.id).toBe("c1");
         }
         expect(result.error.message).toBe(`Chat "c1" was not found.`);
@@ -205,7 +205,7 @@ describe("AiChatsRepository errors", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(AiChatNotFoundError);
-        expect(result.error.is("AiChat/NotFound")).toBe(true);
+        expect(result.error.is("AiPowerUps/AiChat/NotFound")).toBe(true);
     });
 
     it("keeps a chat whose delete failed", async () => {

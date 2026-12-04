@@ -89,7 +89,10 @@ describe("RecordLockingPresenter", () => {
         it("should show the error status when checking the lock fails", async () => {
             checkStatus.mockResolvedValueOnce(
                 Result.fail(
-                    new GatewayError({ code: "NOT_AUTHORIZED", message: "Not authorized!" })
+                    new GatewayError({
+                        code: "Security/Identity/NotAuthorized",
+                        message: "Not authorized!"
+                    })
                 )
             );
 

@@ -28,7 +28,7 @@ interface UnsavedAnswers {
 }
 
 /** The code a run fails with when the project's AI settings give the assistant no model. */
-const NOT_CONFIGURED = "AI_CAPABILITY_NOT_CONFIGURED";
+const NOT_CONFIGURED = "AiPowerUps/Capability/NotConfigured";
 
 const emptyTurn = (question: string): Turn => ({
     question,

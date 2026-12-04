@@ -88,7 +88,7 @@ export type AdminAssistantStreamEvent =
     | { type: "not-saved"; message: string; retryable: boolean }
     // Comes after `saved` or `not-saved`.
     | { type: "done"; steps: number }
-    | { type: "error"; message: string; code?: "AI_CAPABILITY_NOT_CONFIGURED" };
+    | { type: "error"; message: string; code?: "AiPowerUps/Capability/NotConfigured" };
 
 export interface IAdminAssistantGateway {
     /**

@@ -107,8 +107,8 @@ describe("AssumePermissionsUseCase", () => {
         const result = await useCase.execute({ type: "role", id: "empty", name: "Empty" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("AssumePermissions/GrantsNothing")).toBe(true);
-        if (result.error.is("AssumePermissions/GrantsNothing")) {
+        expect(result.error.is("Security/AssumePermissions/GrantsNothing")).toBe(true);
+        if (result.error.is("Security/AssumePermissions/GrantsNothing")) {
             expect(result.error.data.target).toEqual({ type: "role", id: "empty", name: "Empty" });
         }
         expect(result.error.message).toBe(`"Empty" grants no permissions on this tenant.`);

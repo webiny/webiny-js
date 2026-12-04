@@ -99,7 +99,7 @@ describe("Access management errors", () => {
                 role: {
                     data: null,
                     error: {
-                        code: "ROLE_EXISTS",
+                        code: "Security/Role/AlreadyExists",
                         message: 'Role with slug "editor" already exists.',
                         data: { slug: "editor" }
                     }
@@ -116,10 +116,10 @@ describe("Access management errors", () => {
         expect(result.isFail()).toBe(true);
         const error = result.error!;
         expect(error).toBeInstanceOf(GatewayError);
-        expect(error.code).toBe("ROLE_EXISTS");
+        expect(error.code).toBe("Security/Role/AlreadyExists");
         expect(error.message).toBe('Role with slug "editor" already exists.');
-        expect(error.is("ROLE_EXISTS")).toBe(true);
-        if (error.is("ROLE_EXISTS")) {
+        expect(error.is("Security/Role/AlreadyExists")).toBe(true);
+        if (error.is("Security/Role/AlreadyExists")) {
             expectTypeOf(error).toEqualTypeOf<RoleExistsError>();
             expect(error.data.slug).toBe("editor");
         }
@@ -133,7 +133,7 @@ describe("Access management errors", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(RoleNotFoundError);
-        expect(result.error!.is("ROLE_NOT_FOUND")).toBe(true);
+        expect(result.error!.is("Security/Role/NotFound")).toBe(true);
     });
 
     it("returns the role a lookup finds", async () => {
@@ -150,7 +150,11 @@ describe("Access management errors", () => {
             security: {
                 roles: {
                     data: null,
-                    error: { code: "NOT_AUTHORIZED", message: "Not authorized!", data: {} }
+                    error: {
+                        code: "Security/Identity/NotAuthorized",
+                        message: "Not authorized!",
+                        data: {}
+                    }
                 }
             }
         });
@@ -159,7 +163,7 @@ describe("Access management errors", () => {
         const result = await listRoles.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.is("NOT_AUTHORIZED")).toBe(true);
+        expect(result.error!.is("Security/Identity/NotAuthorized")).toBe(true);
         expect(rolesCache.getItems()).toEqual([role()]);
     });
 
@@ -169,7 +173,7 @@ describe("Access management errors", () => {
                 deleteRole: {
                     data: null,
                     error: {
-                        code: "CANNOT_DELETE_SYSTEM_ROLES",
+                        code: "Security/Role/CannotDeleteSystemRole",
                         message: "Cannot delete system roles.",
                         data: null
                     }
@@ -181,7 +185,7 @@ describe("Access management errors", () => {
         const result = await deleteRole.execute("role-1");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.is("CANNOT_DELETE_SYSTEM_ROLES")).toBe(true);
+        expect(result.error!.is("Security/Role/CannotDeleteSystemRole")).toBe(true);
         expect(rolesCache.getItems()).toEqual([role()]);
     });
 
@@ -204,7 +208,7 @@ describe("Access management errors", () => {
                 team: {
                     data: null,
                     error: {
-                        code: "CANNOT_UPDATE_SYSTEM_TEAMS",
+                        code: "Security/Team/CannotUpdateSystemTeam",
                         message: "Cannot update system teams.",
                         data: null
                     }
@@ -218,10 +222,10 @@ describe("Access management errors", () => {
         expect(result.isFail()).toBe(true);
         const error = result.error!;
         expect(error.message).toBe("Cannot update system teams.");
-        if (error.is("CANNOT_UPDATE_SYSTEM_TEAMS")) {
+        if (error.is("Security/Team/CannotUpdateSystemTeam")) {
             expectTypeOf(error).toEqualTypeOf<CannotUpdateSystemTeamsError>();
         } else {
-            expect.fail("Expected CANNOT_UPDATE_SYSTEM_TEAMS");
+            expect.fail("Expected Security/Team/CannotUpdateSystemTeam");
         }
         expect(teamsCache.getItems()).toEqual([team()]);
     });
@@ -233,7 +237,7 @@ describe("Access management errors", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(ApiKeyNotFoundError);
-        expect(result.error!.is("ApiKey/NotFound")).toBe(true);
+        expect(result.error!.is("Security/ApiKey/NotFound")).toBe(true);
     });
 
     it("fails with Gateway/Error and the original message when the request itself fails", async () => {
