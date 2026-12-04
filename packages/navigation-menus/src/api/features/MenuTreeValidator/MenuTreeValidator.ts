@@ -135,6 +135,11 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                     return;
                 }
 
+                if (mode === "structure") {
+                    walk(node.children, depth + 1, `${path}.children`);
+                    return;
+                }
+
                 // The limits are reported only when the save makes them worse than before.
                 let descend = true;
                 if (mode === "editor" && depth > depthLimit) {

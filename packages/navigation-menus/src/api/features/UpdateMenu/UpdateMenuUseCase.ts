@@ -87,6 +87,16 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuNotFoundError(menuId));
         }
 
+        if (rawTree) {
+            const structureIssues = await this.validator.execute({
+                tree: rawTree,
+                mode: "structure"
+            });
+            if (structureIssues.length > 0) {
+                return Result.fail(new NavigationMenuValidationError(structureIssues));
+            }
+        }
+
         const inputTree = rawTree
             ? mergeEditorSyncFields({
                   tree: rawTree,

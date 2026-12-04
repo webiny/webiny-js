@@ -565,6 +565,31 @@ describe("UpdateMenuUseCase on language copies", () => {
         expect(second.value!.menu.tree[1].excludedFromSync).toBe(true);
     });
 
+    it("rejects duplicate ids and over-deep trees of a copy save before the merge", async () => {
+        const { container, copy } = await setupCopy("draft");
+        const duplicated = structuredClone(copy.tree);
+        duplicated.push(structuredClone(duplicated[0]));
+        const duplicate = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: duplicated
+        });
+        expect(duplicate.isFail()).toBe(true);
+        expect(duplicate.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+
+        let deep = groupNode("node-d00000");
+        for (let i = 1; i < 120; i++) {
+            deep = groupNode(`node-d${String(i).padStart(5, "0")}`, [deep]);
+        }
+        const tooDeep = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree: [deep]
+        });
+        expect(tooDeep.isFail()).toBe(true);
+        expect(tooDeep.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+    });
+
     it("strips client-sent sync fields from a root save and from a new menu", async () => {
         const { container, menu } = await setup();
         const sent: NavigationMenuNode[] = [

@@ -50,8 +50,14 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const { title, slug } = parsed.data;
         const language = parsed.data.language || undefined;
+        const rawTree = (parsed.data.tree ?? []) as NavigationMenuNode[];
+        const structureIssues = await this.validator.execute({ tree: rawTree, mode: "structure" });
+        if (structureIssues.length > 0) {
+            return Result.fail(new NavigationMenuValidationError(structureIssues));
+        }
+
         const inputTree = mergeEditorSyncFields({
-            tree: (parsed.data.tree ?? []) as NavigationMenuNode[],
+            tree: rawTree,
             previousTree: [],
             isCopy: false,
             translatableFieldIds: this.nodeFields
