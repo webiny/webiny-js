@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
+import { PreviewMenuCopyUseCase } from "~/api/features/PreviewMenuCopy/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 
@@ -90,5 +91,40 @@ describe("CreateMenuCopyUseCase permissions", () => {
             syncMode: "draft"
         });
         expect(allowed.isOk()).toBe(true);
+    });
+});
+
+describe("PreviewMenuCopyUseCase permissions", () => {
+    it("is not authorized without read", async () => {
+        const { container: admin } = await useHandler().handle();
+        const root = (
+            await admin
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
+        }).handle();
+        const result = await container
+            .resolve(PreviewMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
+    it("needs read only", async () => {
+        const { container: admin } = await useHandler().handle();
+        const root = (
+            await admin
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r" }]
+        }).handle();
+        const result = await container
+            .resolve(PreviewMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de" });
+        expect(result.isOk()).toBe(true);
     });
 });

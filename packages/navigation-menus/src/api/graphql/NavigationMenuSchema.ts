@@ -5,6 +5,7 @@ import { ErrorResponse } from "@webiny/api-graphql";
 import { ListResponse } from "@webiny/api-graphql";
 import { ListErrorResponse } from "@webiny/api-graphql";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { PreviewMenuCopyUseCase } from "~/api/features/PreviewMenuCopy/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import type { GetMenuInput } from "~/api/features/GetMenu/abstractions.js";
@@ -34,6 +35,11 @@ interface ICreateMenuArgs {
 
 interface ICreateMenuCopyArgs {
     input: CreateMenuCopyUseCase.Input;
+}
+
+interface IPreviewMenuCopyArgs {
+    menuId: string;
+    language: string;
 }
 
 interface IUpdateMenuArgs {
@@ -165,6 +171,19 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationMenuCopyPreview {
+                nodes: Int!
+                mapped: Int!
+                missingTranslation: Int!
+                needsTranslation: Int!
+                languageTaken: Boolean!
+            }
+
+            type NavigationMenuCopyPreviewResponse {
+                data: NavigationMenuCopyPreview
+                error: NavigationMenuError
+            }
+
             type NavigationMenuGroupResponse {
                 data: NavigationMenuGroup
                 error: NavigationMenuError
@@ -216,6 +235,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                     after: String
                 ): NavigationMenuListResponse!
                 listMenuRevisions(menuId: ID!): NavigationMenuRevisionListResponse!
+                previewMenuCopy(menuId: ID!, language: String!): NavigationMenuCopyPreviewResponse!
             }
 
             type NavigationMenusMutation {
@@ -318,6 +338,20 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             resolver: (createMenuCopy: CreateMenuCopyUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await createMenuCopy.execute(args.input);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IPreviewMenuCopyArgs>({
+            path: "NavigationMenusQuery.previewMenuCopy",
+            dependencies: [PreviewMenuCopyUseCase],
+            resolver: (previewMenuCopy: PreviewMenuCopyUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await previewMenuCopy.execute(args);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }
