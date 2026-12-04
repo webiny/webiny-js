@@ -8,9 +8,11 @@ import { useHandler } from "~tests/helpers/useHandler.js";
 import {
     TestLinkNodeType,
     TestPageNodeType,
+    TestStrictNodeType,
     buildMapToLanguageFailure,
     buildNodeTypeCalls,
     resetBuildNodeTypeCalls,
+    testDeadPageIds,
     testPageTranslations
 } from "~tests/helpers/buildNodeTypes.js";
 import { publishLatest, tokenOf } from "~tests/helpers/menus.js";
@@ -302,6 +304,7 @@ const setup = async () => {
         register: c => {
             c.register(TestLinkNodeType);
             c.register(TestPageNodeType);
+            c.register(TestStrictNodeType);
             c.registerDecorator(FailingWriteMenuBySystemDecorator);
             c.registerDecorator(HookedListLatestMenusDecorator);
             c.registerDecorator(LaggingMenuSettingsRecordsDecorator);
@@ -1033,30 +1036,70 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
         expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
     });
 
-    it("writes nothing on repeated builds for a dead node without a new equivalent", async () => {
+    it("maps a dead node, writes nothing without a new equivalent, and re-maps it once one exists", async () => {
         const ctx = await setup();
-        await saveTree(ctx, ctx.root.menuId, [
-            rootTree[0],
-            { ...rootTree[1], data: { url: "/home", ref: "home", live: false } }
-        ]);
-        await publishLatest(ctx.container, ctx.root.menuId);
         const copy = await createClone(ctx, "draft");
         await build(ctx);
         await publishLatest(ctx.container, copy.menuId);
+        testDeadPageIds.add("page-1-de");
+        delete testPageTranslations["page-1"];
         await build(ctx);
-        expect((await copyBuildOf(ctx))!.nodeIssues["node-bbbbbb"]).toEqual([{ code: "notLive" }]);
+        expect((await copyBuildOf(ctx))!.nodeIssues["node-aaaaaa"]).toEqual([{ code: "notLive" }]);
         const before = await latestOf(ctx, copy.menuId);
         const stateBefore = await stateOf(ctx, copy.menuId);
         writeFailures.calls = 0;
+        buildNodeTypeCalls.mapToLanguage = {};
 
         await build(ctx);
         await build(ctx);
 
+        // One mapping call per build, for the dead node's source node.
+        expect(buildNodeTypeCalls.mapToLanguage.testPage).toEqual([
+            ["node-aaaaaa"],
+            ["node-aaaaaa"]
+        ]);
         expect(writeFailures.calls).toBe(0);
         const latest = await latestOf(ctx, copy.menuId);
         expect(latest.id).toBe(before.id);
         expect(latest.savedOn).toBe(before.savedOn);
         expect(await stateOf(ctx, copy.menuId)).toEqual(stateBefore);
+
+        testPageTranslations["page-1"] = { de: "page-1-de-new" };
+        await build(ctx);
+
+        const remapped = await latestOf(ctx, copy.menuId);
+        expect(remapped.tree[0]).toMatchObject({
+            id: "node-aaaaaa",
+            data: { pageId: "page-1-de-new" },
+            changedBySync: true
+        });
+        expect(remapped.tree[1]).toEqual(before.tree[1]);
+    });
+
+    it("maps once for a copy that syncs and re-maps, and not at all for an idle build", async () => {
+        delete testPageTranslations["page-1"];
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        expect((await latestOf(ctx, copy.menuId)).tree[0].missingTranslation).toBe(true);
+
+        await publishRootChange(ctx);
+        testPageTranslations["page-1"] = { de: "page-1-de" };
+        buildNodeTypeCalls.mapToLanguage = {};
+        await build(ctx);
+
+        expect(buildNodeTypeCalls.mapToLanguage.testPage).toHaveLength(1);
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.tree).toHaveLength(3);
+        expect(latest.tree[0].data).toEqual({ pageId: "page-1-de" });
+        expect(latest.tree[0].missingTranslation).toBeUndefined();
+
+        buildNodeTypeCalls.mapToLanguage = {};
+        writeFailures.calls = 0;
+        await build(ctx);
+
+        expect(buildNodeTypeCalls.mapToLanguage).toEqual({});
+        expect(writeFailures.calls).toBe(0);
     });
 
     it("blocks the sync of a copy with a copy-only node with invalid stored data and names the node", async () => {
@@ -1066,9 +1109,9 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
         const current = await latestOf(ctx, copy.menuId);
         const broken: NavigationMenuNode = {
             id: "node-dddddd",
-            type: "testLink",
+            type: "testStrict",
             title: "Broken",
-            data: "broken" as unknown as Record<string, unknown>,
+            data: { url: 5 },
             extensions: {},
             children: []
         };
@@ -1089,7 +1132,7 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
             record.clonedSourceHash
         );
         const owner = (await ctx.owners.get(ctx.groupId)).value!;
-        expect(owner.syncErrors[copy.menuId].message).toBe("Node node-dddddd: invalidShape");
+        expect(owner.syncErrors[copy.menuId].message).toBe("Node node-dddddd: invalidData");
     });
 
     it("leaves a publishing copy unpublished when an editor saves between its next stamp and its write, then syncs and publishes it", async () => {
