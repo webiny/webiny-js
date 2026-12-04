@@ -310,6 +310,23 @@ export const UNPUBLISH_MENU = /* GraphQL */ `
                     token {
                         ${TOKEN_FIELDS}
                     }
+                    syncModeChanged
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const CHANGE_MENU_SYNC_MODE = /* GraphQL */ `
+    mutation ChangeMenuSyncMode($menuId: ID!, $syncMode: String!) {
+        navigationMenus {
+            changeMenuSyncMode(menuId: $menuId, syncMode: $syncMode) {
+                data {
+                    menuId
+                    groupId
+                    source
+                    syncMode
                 }
                 ${ERROR_FIELDS}
             }

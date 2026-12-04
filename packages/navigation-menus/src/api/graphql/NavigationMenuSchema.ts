@@ -17,6 +17,8 @@ import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions.js";
 import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
 import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
+import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
+import type { ChangeMenuSyncModeInput } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import { ChangeMenuSlugUseCase } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import type { ChangeMenuSlugInput } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
@@ -111,6 +113,11 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 syncMode: String
             }
 
+            type NavigationMenuRecordResponse {
+                data: NavigationMenuRecord
+                error: NavigationMenuError
+            }
+
             type NavigationMenuEditToken {
                 systemStamp: String
                 savedOn: String!
@@ -164,6 +171,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 menu: NavigationMenu!
                 token: NavigationMenuEditToken!
                 warnings: [NavigationSettingsWarning!]
+                syncModeChanged: String
             }
 
             type NavigationMenuWriteResultResponse {
@@ -253,6 +261,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 deleteMenu(menuId: ID!): NavigationMenuBooleanResponse!
                 deleteMenuRevision(revisionId: ID!): NavigationMenuBooleanResponse!
                 changeMenuSlug(groupId: ID!, slug: String!): NavigationMenuGroupResponse!
+                changeMenuSyncMode(menuId: ID!, syncMode: String!): NavigationMenuRecordResponse!
             }
 
             extend type Query {
@@ -444,6 +453,20 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             resolver: (changeMenuSlug: ChangeMenuSlugUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await changeMenuSlug.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<ChangeMenuSyncModeInput>({
+            path: "NavigationMenusMutation.changeMenuSyncMode",
+            dependencies: [ChangeMenuSyncModeUseCase],
+            resolver: (changeMenuSyncMode: ChangeMenuSyncModeUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await changeMenuSyncMode.execute(args);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }

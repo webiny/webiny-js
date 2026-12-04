@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
+import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import { PreviewMenuCopyUseCase } from "~/api/features/PreviewMenuCopy/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
@@ -126,5 +127,49 @@ describe("PreviewMenuCopyUseCase permissions", () => {
             .resolve(PreviewMenuCopyUseCase)
             .execute({ menuId: root.menuId, language: "de" });
         expect(result.isOk()).toBe(true);
+    });
+});
+
+describe("ChangeMenuSyncModeUseCase permissions", () => {
+    const createCopy = async () => {
+        const { container: admin } = await useHandler().handle();
+        const root = (
+            await admin
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+        const copy = (
+            await admin
+                .resolve(CreateMenuCopyUseCase)
+                .execute({ menuId: root.menuId, language: "de", syncMode: "draft" })
+        ).value!.menu;
+        return copy;
+    };
+
+    it("is not authorized without edit", async () => {
+        const copy = await createCopy();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r", pw: "pu" }]
+        }).handle();
+        const result = await container
+            .resolve(ChangeMenuSyncModeUseCase)
+            .execute({ menuId: copy.menuId, syncMode: "manual" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
+    it("is not authorized for a publishing mode without publish", async () => {
+        const copy = await createCopy();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "rwd" }]
+        }).handle();
+        const change = container.resolve(ChangeMenuSyncModeUseCase);
+        for (const syncMode of ["publish", "publishWhenTranslated"] as const) {
+            const result = await change.execute({ menuId: copy.menuId, syncMode });
+            expect(result.isFail()).toBe(true);
+            expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        }
+        const allowed = await change.execute({ menuId: copy.menuId, syncMode: "manual" });
+        expect(allowed.isOk()).toBe(true);
     });
 });
