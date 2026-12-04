@@ -33,6 +33,7 @@ import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { mapEntryListWhere } from "~/api/domain/mapEntryListWhere.js";
 import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
+import { cmsModelFingerprint } from "~/api/domain/cmsModelFingerprint.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
 
@@ -122,6 +123,25 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
             const modelId = node.data.modelId;
             return { nodeId: node.id, live: typeof modelId === "string" && modelIds.has(modelId) };
         });
+    }
+
+    public async fingerprint(nodes: NavigationNodeType.Node[]): Promise<Record<string, string>> {
+        // Raw `modelId`, as `resolve`: a query that no longer parses still depends on its model.
+        const modelIds: string[] = [];
+        for (const node of nodes) {
+            const modelId = node.data.modelId;
+            if (typeof modelId === "string") {
+                modelIds.push(modelId);
+            }
+        }
+        if (modelIds.length === 0) {
+            return {};
+        }
+        const modelsResult = await this.listNavigationModels.execute();
+        if (modelsResult.isFail()) {
+            throw modelsResult.error;
+        }
+        return cmsModelFingerprint(modelsResult.value, modelIds);
     }
 
     public async expand(
