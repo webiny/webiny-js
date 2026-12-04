@@ -13,6 +13,8 @@ const ownerOf = (patch: Partial<NavigationMenuGroupOwner>): NavigationMenuGroupO
     slugConflict: false,
     deletionsHandledAt: {},
     buildErrors: {},
+    syncHandledAt: {},
+    syncErrors: {},
     ...patch
 });
 
