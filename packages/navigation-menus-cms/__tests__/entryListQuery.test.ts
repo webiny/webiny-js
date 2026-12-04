@@ -67,7 +67,7 @@ describe("entryListQuerySchema", () => {
     });
 
     it.each([
-        ["depth 4", { OR: [{ OR: [{ OR: [{ OR: [{ a: 1 }] }] }] }] }],
+        ["depth 4", { OR: [{ OR: [{ OR: [{ a: 1 }] }] }] }],
         ["empty AND", { AND: [] }],
         ["empty object in OR", { OR: [{}] }],
         ["empty where", {}],
@@ -76,6 +76,12 @@ describe("entryListQuerySchema", () => {
         ["nested object value", { title: { a: 1 } }]
     ])("should reject %s", (_, where) => {
         expect(entryListQuerySchema.safeParse({ modelId: "article", where }).success).toBe(false);
+    });
+
+    it("should reject an empty sort", () => {
+        expect(entryListQuerySchema.safeParse({ modelId: "article", sort: [] }).success).toBe(
+            false
+        );
     });
 
     it("should reject limit 101 and two sort keys", () => {
@@ -128,6 +134,28 @@ describe("cmsListFields", () => {
             operators: [],
             sortable: true
         });
+    });
+
+    it("should not list model fields named like CMS storage keys", () => {
+        const model: CmsListModel = {
+            fields: [
+                field({ fieldId: "location", type: "text" }),
+                field({ fieldId: "published", type: "boolean" })
+            ]
+        };
+        const ids = cmsListFields(model).map(item => item.id);
+        expect(ids).not.toContain("location");
+        expect(ids).not.toContain("published");
+        const issues = checkEntryListQuery(model, {
+            modelId: "m",
+            where: { location: "x", AND: [{ published: true }] },
+            sort: [],
+            limit: 10
+        });
+        expect(issues.map(item => [item.path, item.error.code])).toEqual([
+            ["where.location", "fieldRemoved"],
+            ["where.AND.0.published", "fieldRemoved"]
+        ]);
     });
 
     it("should not list a model field that uses a system id", () => {
@@ -202,7 +230,7 @@ describe("checkEntryListQuery", () => {
             path: "sort.0",
             error: { code: "fieldRemoved", field: "slug2" }
         });
-        expect(check(undefined, ["summary_ASC"])[0].error.code).toBe("fieldTypeChanged");
+        expect(check(undefined, ["summary_ASC"])[0].error.code).toBe("operatorNotAllowed");
         expect(check(undefined, ["firstPublishedOn_DESC"])).toEqual([]);
     });
 });

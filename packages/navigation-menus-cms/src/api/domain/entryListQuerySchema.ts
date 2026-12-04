@@ -41,10 +41,16 @@ const createWhereSchema = (depth: number): z.ZodType<EntryListWhere> => {
 };
 
 export const entryListQuerySchema: z.ZodType<EntryListQuery, unknown> = z.strictObject({
-    modelId: z.string().min(1),
+    modelId: z.string().min(1).max(100),
     where: createWhereSchema(1).optional(),
     sort: z
-        .array(z.string().regex(/_(ASC|DESC)$/))
+        .array(
+            z
+                .string()
+                .max(200)
+                .regex(/_(ASC|DESC)$/)
+        )
+        .min(1)
         .max(1)
         .default(["firstPublishedOn_DESC"]),
     limit: z
