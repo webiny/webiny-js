@@ -1,5 +1,6 @@
 import { EntryAfterMoveEventHandler } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
 import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
+import { cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 
 class OnEntryMovedHandlerClass implements EntryAfterMoveEventHandler.Interface {
@@ -10,7 +11,7 @@ class OnEntryMovedHandlerClass implements EntryAfterMoveEventHandler.Interface {
         if (!isNavigationModel(model)) {
             return;
         }
-        await this.watchTrigger.execute([`cms:model:${model.modelId}`]);
+        await this.watchTrigger.execute([cmsModelWatchId(model.modelId)]);
     }
 }
 
