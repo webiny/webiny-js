@@ -110,6 +110,41 @@ describe("mergeEditorSyncFields", () => {
         expect(get(result, "d").missingTranslation).toBe(true);
     });
 
+    it("never sets flags the previous node did not have", () => {
+        const previous = [linked({ id: "a", title: "A" })];
+        const [result] = merge(
+            [
+                linked({
+                    id: "a",
+                    title: "A",
+                    needsTranslation: true,
+                    missingTranslation: true,
+                    changedBySync: true,
+                    movedBySync: true
+                })
+            ],
+            previous
+        );
+        expect(result.needsTranslation).toBeUndefined();
+        expect(result.missingTranslation).toBeUndefined();
+        expect(result.changedBySync).toBeUndefined();
+        expect(result.movedBySync).toBeUndefined();
+    });
+
+    it("an overrides edit clears needsTranslation, a type edit clears missingTranslation", () => {
+        const previous = [
+            linked({ id: "a", needsTranslation: true, sourceTitleBefore: "Old" }),
+            linked({ id: "b", missingTranslation: true })
+        ];
+        const result = merge(
+            [node({ id: "a", overrides: { url: "/de" } }), node({ id: "b", type: "testPage" })],
+            previous
+        );
+        expect(get(result, "a").needsTranslation).toBeUndefined();
+        expect(get(result, "a").sourceTitleBefore).toBeUndefined();
+        expect(get(result, "b").missingTranslation).toBeUndefined();
+    });
+
     it("any edit clears changedBySync and movedBySync", () => {
         const previous = [linked({ id: "a", changedBySync: true, movedBySync: true })];
         const [result] = merge([node({ id: "a", hidden: true })], previous);
@@ -160,7 +195,15 @@ describe("mergeEditorSyncFields", () => {
         const stone = tombstone({ id: "t", title: "T" });
         const previous = [linked({ id: "a" }), stone];
         const result = merge(
-            [node({ id: "t", title: "Edited", children: [node({ id: "n" })] }), node({ id: "a" })],
+            [
+                node({
+                    id: "t",
+                    title: "Edited",
+                    excludedFromSync: false,
+                    children: [node({ id: "n" })]
+                }),
+                node({ id: "a" })
+            ],
             previous
         );
         expect(result).toEqual([linked({ id: "a" }), stone]);
