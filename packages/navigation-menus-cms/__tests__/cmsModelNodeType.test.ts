@@ -9,11 +9,13 @@ import {
     type NavigationSettingsLevel
 } from "@webiny/api-core/features/navigationMenus/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { createModels } from "./helpers/createModels.js";
 import { PRIVATE_TEST_MODEL_ID } from "./helpers/PrivateTestModel.js";
 import { useHandler } from "./helpers/useHandler.js";
 
 let modelReads = 0;
+let navigationModelReads = 0;
 
 class CountingListModels implements ListModelsUseCase.Interface {
     constructor(private readonly decoratee: ListModelsUseCase.Interface) {}
@@ -23,6 +25,21 @@ class CountingListModels implements ListModelsUseCase.Interface {
         return this.decoratee.execute(params);
     };
 }
+
+class CountingListNavigationModels implements ListNavigationModelsUseCase.Interface {
+    constructor(private readonly decoratee: ListNavigationModelsUseCase.Interface) {}
+
+    execute: ListNavigationModelsUseCase.Interface["execute"] = () => {
+        navigationModelReads++;
+        return this.decoratee.execute();
+    };
+}
+
+const NavigationModelsDecorator = createDecorator({
+    abstraction: ListNavigationModelsUseCase,
+    decorator: CountingListNavigationModels,
+    dependencies: []
+});
 
 const ModelsDecorator = createDecorator({
     abstraction: ListModelsUseCase,
@@ -58,11 +75,6 @@ const createNode = (id: string, modelId: string): NavigationNodeType.Node => ({
     extensions: {},
     children: []
 });
-
-const allModels: SecurityPermission[] = [
-    { name: "cms.contentModel", rwd: "r" },
-    { name: "cms.contentModelGroup", rwd: "r" }
-];
 
 const productOnly: SecurityPermission[] = [
     { name: "cms.contentModel", rwd: "r", models: ["product"] },
@@ -100,6 +112,7 @@ describe("cmsModel node type", () => {
             legacyPlugins: [
                 (container: Container) => {
                     container.registerDecorator(ModelsDecorator);
+                    container.registerDecorator(NavigationModelsDecorator);
                 }
             ]
         }).handler();
@@ -300,35 +313,36 @@ describe("cmsModel node type", () => {
             });
         });
 
-        it("should report a model the caller cannot read", async () => {
-            const nodeType = await nodeTypeFor(productOnly);
-
-            const issues = await nodeType.validate?.([
-                createNode("a", "article"),
-                createNode("b", "product")
-            ]);
-
-            expect(issues).toEqual([
-                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." }
-            ]);
-        });
-
-        it("should report every node for a caller without permissions", async () => {
+        it("should accept eligible models for an identity without any CMS permissions", async () => {
             const nodeType = await nodeTypeFor([]);
 
             const issues = await nodeType.validate?.([createNode("a", "article")]);
 
+            expect(issues).toEqual([]);
+        });
+
+        it("should report a model that is not eligible", async () => {
+            const issues = await getNodeType().validate?.([
+                createNode("a", "draftOnly"),
+                createNode("b", PRIVATE_TEST_MODEL_ID),
+                createNode("c", "article")
+            ]);
+
             expect(issues).toEqual([
-                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." }
+                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." },
+                { nodeId: "b", path: "data.modelId", message: "This model cannot be used." }
             ]);
         });
 
-        it("should accept eligible models for a caller with access", async () => {
-            const nodeType = await nodeTypeFor(allModels);
+        it("should read the eligible models once per validate call", async () => {
+            navigationModelReads = 0;
 
-            const issues = await nodeType.validate?.([createNode("a", "article")]);
+            await getNodeType().validate?.([
+                createNode("a", "article"),
+                createNode("b", "product")
+            ]);
 
-            expect(issues).toEqual([]);
+            expect(navigationModelReads).toBe(1);
         });
     });
 });

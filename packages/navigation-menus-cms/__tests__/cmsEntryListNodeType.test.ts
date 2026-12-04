@@ -380,40 +380,19 @@ describe("cmsEntryList node type", () => {
     });
 
     describe("validate", () => {
-        const limitedIdentity = { id: "limited", type: "admin", displayName: "Limited" };
-
-        const getLimitedContext = (permissions: SecurityPermission[]) => {
-            return useHandler({
-                identity: limitedIdentity,
-                permissions,
-                legacyPlugins: [
-                    (container: Container) => {
-                        container.registerDecorator(SystemDecorator);
-                    }
-                ]
-            }).handler();
-        };
-
         const validateAs = async (
             permissions: SecurityPermission[],
             nodes: NavigationNodeType.Node[]
         ) => {
-            const limitedContext = await getLimitedContext(permissions);
+            const limitedContext = await useHandler({
+                identity: { id: "limited", type: "admin", displayName: "Limited" },
+                permissions
+            }).handler();
             return getNodeType(limitedContext).validate!(nodes);
         };
 
-        const modelPermissions: SecurityPermission[] = [
-            { name: "cms.contentModel", rwd: "r" },
-            { name: "cms.contentModelGroup", rwd: "r" }
-        ];
-
-        const fullAccess: SecurityPermission[] = [
-            ...modelPermissions,
-            { name: "cms.contentEntry", rwd: "r" }
-        ];
-
         it("should report a query issue with a data prefix", async () => {
-            const issues = await validateAs(fullAccess, [
+            const issues = await getNodeType().validate!([
                 createNode("n", { modelId: "article", where: { OR: [{ wbyDeleted: true }] } })
             ]);
 
@@ -426,40 +405,48 @@ describe("cmsEntryList node type", () => {
             ]);
         });
 
-        it("should report a model without publishing", async () => {
-            const issues = await validateAs(fullAccess, [
-                createNode("n", { modelId: "draftOnly" })
-            ]);
-
-            expect(issues).toEqual([
-                { nodeId: "n", path: "data.modelId", message: "This model cannot be used." }
-            ]);
-        });
-
-        it("should report a model the caller cannot read", async () => {
-            const issues = await validateAs(
-                [
-                    { name: "cms.contentModel", rwd: "r", models: ["product"] },
-                    { name: "cms.contentModelGroup", rwd: "r" },
-                    { name: "cms.contentEntry", rwd: "r" }
-                ],
-                [createNode("n", { modelId: "article" })]
-            );
-
-            expect(issues).toEqual([
-                { nodeId: "n", path: "data.modelId", message: "This model cannot be used." }
-            ]);
-        });
-
-        it("should accept an own-only caller for a list that includes other users entries", async () => {
-            await publishArticle("Others", "others");
-
-            const issues = await validateAs(
-                [...modelPermissions, { name: "cms.contentEntry", rwd: "r", own: true }],
-                [createNode("n", { modelId: "article" })]
-            );
+        it("should accept an identity without any CMS permissions", async () => {
+            const issues = await validateAs([], [createNode("n", { modelId: "article" })]);
 
             expect(issues).toEqual([]);
+        });
+
+        it("should still check the query for an identity without any CMS permissions", async () => {
+            const issues = await validateAs(
+                [],
+                [createNode("n", { modelId: "article", where: { OR: [{ wbyDeleted: true }] } })]
+            );
+
+            expect(issues).toEqual([
+                {
+                    nodeId: "n",
+                    path: "data.where.OR.0.wbyDeleted",
+                    message: expect.any(String)
+                }
+            ]);
+        });
+
+        it("should report a model that is not eligible", async () => {
+            const issues = await getNodeType().validate!([
+                createNode("a", { modelId: "draftOnly" }),
+                createNode("b", { modelId: PRIVATE_TEST_MODEL_ID })
+            ]);
+
+            expect(issues).toEqual([
+                { nodeId: "a", path: "data.modelId", message: "This model cannot be used." },
+                { nodeId: "b", path: "data.modelId", message: "This model cannot be used." }
+            ]);
+        });
+
+        it("should read the eligible models once per call", async () => {
+            modelsReads = 0;
+
+            await getNodeType().validate!([
+                createNode("a", { modelId: "article" }),
+                createNode("b", { modelId: "product" })
+            ]);
+
+            expect(modelsReads).toBe(1);
         });
     });
 });
