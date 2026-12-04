@@ -82,6 +82,23 @@ export const CREATE_MENU_COPY = /* GraphQL */ `
     }
 `;
 
+export const PREVIEW_MENU_COPY = /* GraphQL */ `
+    query PreviewMenuCopy($menuId: ID!, $language: String!) {
+        navigationMenus {
+            previewMenuCopy(menuId: $menuId, language: $language) {
+                data {
+                    nodes
+                    mapped
+                    missingTranslation
+                    needsTranslation
+                    languageTaken
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
 export const GET_MENU = /* GraphQL */ `
     query GetMenu($menuId: ID!, $revision: String) {
         navigationMenus {
