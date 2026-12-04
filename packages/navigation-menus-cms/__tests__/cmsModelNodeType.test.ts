@@ -199,6 +199,15 @@ describe("cmsModel node type", () => {
         expect(result[0].url).toBe("/node/article");
     });
 
+    it("should give no url for a stored template that fails the save-time schema", async () => {
+        const result = await resolve(
+            [createNode("n", "article")],
+            [{ level: "node", values: { "cms.modelUrlTemplate": "//host/{modelId}" } }]
+        );
+
+        expect(result).toEqual([{ nodeId: "n", title: "Article", live: true }]);
+    });
+
     it("should not be live for non-eligible models", async () => {
         const result = await resolve([
             createNode("a", "draftOnly"),

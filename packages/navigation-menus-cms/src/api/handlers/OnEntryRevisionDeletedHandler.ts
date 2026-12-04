@@ -1,7 +1,7 @@
 import { EntryRevisionAfterDeleteEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
 import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { getCmsEntryWatchIds } from "~/api/domain/cmsEntryWatchIds.js";
+import { cmsEntryWatchId, cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 
 class OnEntryRevisionDeletedHandlerClass implements EntryRevisionAfterDeleteEventHandler.Interface {
     constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}
@@ -11,7 +11,10 @@ class OnEntryRevisionDeletedHandlerClass implements EntryRevisionAfterDeleteEven
         if (!isNavigationModel(model) || entry.status !== "published") {
             return;
         }
-        await this.watchTrigger.execute(getCmsEntryWatchIds(entry.entryId, model.modelId));
+        await this.watchTrigger.execute([
+            cmsEntryWatchId(entry.entryId),
+            cmsModelWatchId(model.modelId)
+        ]);
     }
 }
 
