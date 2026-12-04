@@ -1,22 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { Result } from "@webiny/feature/api";
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { SyncGroupCopies as SyncGroupCopiesAbstraction } from "./abstractions.js";
-import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
-import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
-import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
-import { SystemPublishMenuUseCase } from "~/api/features/SystemPublishMenu/abstractions.js";
-import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
-import { isPublishPending } from "~/api/domain/isPublishPending.js";
-import { countTranslationFlags } from "~/api/domain/translationFlags.js";
+import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
+import { SyncCopyInBuild } from "~/api/features/SyncCopyInBuild/abstractions.js";
+import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
+import { toSourceTree } from "~/api/domain/sourceTree.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
-import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
-import type {
-    NavigationMenuSyncState,
-    NavigationMenuSyncStatePatch
-} from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 
 type IStatus = SyncGroupCopiesAbstraction.Output["status"];
 
@@ -29,7 +22,14 @@ interface IProgress {
     wrote: boolean;
 }
 
-const now = (): string => new Date().toISOString();
+/** A copy that syncs in this pass, before its source's previous tree is known. */
+interface ISyncingCopy {
+    record: NavigationMenuSettingsRecord;
+    source: SyncCopyInBuild.Source;
+    /** The source hash the copy last synced from. */
+    lastSyncedHash?: string;
+    forcedAt?: string;
+}
 
 const output = (status: IStatus, progress: IProgress): SyncGroupCopiesAbstraction.Output => ({
     status,
@@ -38,37 +38,17 @@ const output = (status: IStatus, progress: IProgress): SyncGroupCopiesAbstractio
     states: Array.from(progress.statesById.values())
 });
 
-/** A pending publish the copy's mode allows (spec 5.9); `latest` is the written revision, else the latest. */
-const shouldPublish = (
-    mode: NavigationMenuSyncMode | undefined,
-    latest: NavigationMenu,
-    published: NavigationMenu | null,
-    state: NavigationMenuSyncState | null
-): boolean => {
-    if (!isPublishingMode(mode) || !isPublishPending(latest, published, state)) {
-        return false;
-    }
-    if (mode === "publish") {
-        return true;
-    }
-    const flags = countTranslationFlags(latest.tree);
-    return flags.needsTranslation + flags.missingTranslation === 0;
-};
-
 class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
     constructor(
-        private readonly owners: GroupOwnerRepository.Interface,
         private readonly latestMenus: ListLatestMenusRepository.Interface,
-        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
-        private readonly syncStates: SyncStateRepository.Interface,
-        private readonly writeMenu: WriteMenuBySystemUseCase.Interface,
-        private readonly systemPublish: SystemPublishMenuUseCase.Interface
+        private readonly revisionTrees: MenuRevisionTreesRepository.Interface,
+        private readonly syncCopy: SyncCopyInBuild.Interface
     ) {}
 
     async execute(
         input: SyncGroupCopiesAbstraction.Input
     ): Promise<Result<SyncGroupCopiesAbstraction.Output, NavigationMenuPersistenceError>> {
-        const { groupKey, ownerToken } = input;
+        const { groupKey, ownerToken, request } = input;
         const progress: IProgress = {
             publishedById: new Map(input.published.map(menu => [menu.menuId, menu])),
             publishedMenuIds: [],
@@ -88,7 +68,69 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             return Result.fail(latestResult.error);
         }
         const latestById = new Map(latestResult.value.map(menu => [menu.menuId, menu]));
+
+        // Sources with a published revision; a copy whose source has none does not sync.
+        const sourcesById = new Map<string, SyncCopyInBuild.Source>();
+        for (const record of copies) {
+            const sourceMenu = progress.publishedById.get(record.source ?? "");
+            if (sourceMenu && !sourcesById.has(sourceMenu.menuId)) {
+                const tree = toSourceTree(sourceMenu.tree);
+                sourcesById.set(sourceMenu.menuId, {
+                    menuId: sourceMenu.menuId,
+                    tree,
+                    hash: menuTreeHash(tree)
+                });
+            }
+        }
+
+        // A copy syncs on a pending forced sync, or, outside `manual`, on a changed source.
+        const syncingById = new Map<string, ISyncingCopy>();
+        for (const record of copies) {
+            const source = sourcesById.get(record.source ?? "");
+            if (!source) {
+                continue;
+            }
+            const menuId = record.menuId;
+            const requestedAt =
+                request && Object.hasOwn(request.syncRequestedAt, menuId)
+                    ? request.syncRequestedAt[menuId]
+                    : undefined;
+            const handledAt = Object.hasOwn(input.owner.syncHandledAt, menuId)
+                ? input.owner.syncHandledAt[menuId]
+                : "";
+            const forcedAt = requestedAt && requestedAt > handledAt ? requestedAt : undefined;
+            const lastSyncedHash =
+                progress.statesById.get(menuId)?.lastSyncedSourceHash ?? record.clonedSourceHash;
+            if (forcedAt || (record.syncMode !== "manual" && source.hash !== lastSyncedHash)) {
+                syncingById.set(menuId, { record, source, lastSyncedHash, forcedAt });
+            }
+        }
+
+        // One read of the source's revisions for the trees the syncing copies last synced from.
+        // Every copy of a group has the group's root as its source.
+        const syncing = Array.from(syncingById.values());
+        const previousSourceId = syncing[0]?.source.menuId;
+        const hashes = new Set<string>();
+        for (const item of syncing) {
+            if (item.lastSyncedHash && item.source.menuId === previousSourceId) {
+                hashes.add(item.lastSyncedHash);
+            }
+        }
+        let previousTrees = new Map<string, NavigationMenuNode[]>();
+        if (previousSourceId && hashes.size > 0) {
+            const treesResult = await this.revisionTrees.findByTreeHashes(
+                previousSourceId,
+                Array.from(hashes)
+            );
+            if (treesResult.isFail()) {
+                return Result.fail(treesResult.error);
+            }
+            previousTrees = treesResult.value;
+        }
+
         let owner = input.owner;
+        /** A copy an editor saved after the step's read: the step runs again. */
+        let unhandled = false;
 
         for (const record of copies) {
             const menuId = record.menuId;
@@ -96,147 +138,45 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             if (!latest) {
                 continue;
             }
-            /** Set: the copy's turn failed; null: it succeeded. */
-            let failure: string | null = null;
-            /** A write or publish of this copy that the owner record must follow. */
-            let changed = false;
-            let written: NavigationMenu | null = null;
-
-            // A copy the task sees for the first time gets its sync state.
-            let state = progress.statesById.get(menuId) ?? null;
-            if (!state) {
-                const createdResult = await this.syncStates.update(menuId, {
-                    lastSyncedSourceHash: record.clonedSourceHash
-                });
-                progress.wrote = true;
-                if (createdResult.isFail()) {
-                    failure = createdResult.error.message;
-                } else {
-                    state = createdResult.value;
-                    progress.statesById.set(menuId, state);
-                }
+            const item = syncingById.get(menuId);
+            const turnResult = await this.syncCopy.execute({
+                groupKey,
+                ownerToken,
+                record,
+                latest,
+                published: progress.publishedById.get(menuId) ?? null,
+                state: progress.statesById.get(menuId) ?? null,
+                owner,
+                plan: item
+                    ? {
+                          source: item.source,
+                          previousSourceTree:
+                              item.lastSyncedHash && item.source.menuId === previousSourceId
+                                  ? previousTrees.get(item.lastSyncedHash)
+                                  : undefined,
+                          forcedAt: item.forcedAt
+                      }
+                    : null,
+                wroteBefore: progress.wrote
+            });
+            if (turnResult.isFail()) {
+                return Result.fail(turnResult.error);
             }
-
-            // System write, in the write order of spec 5.9. Adopt writes the stamp only; sync
-            // (Task 18) and re-map (Task 19) add `content` to the same write.
-            const adoptRequestedAt = record.adoptRequestedAt;
-            const adoptPending =
-                isPublishingMode(record.syncMode) &&
-                !!adoptRequestedAt &&
-                adoptRequestedAt > (state?.adoptHandledAt ?? "");
-            if (state && failure === null && adoptPending) {
-                const stamp = randomUUID();
-                const write: WriteMenuBySystemUseCase.Input = { menuId, systemStamp: stamp };
-                const done: NavigationMenuSyncStatePatch = {
-                    pendingStamp: stamp,
-                    nextStamp: null,
-                    adoptHandledAt: adoptRequestedAt
-                };
-
-                // (1) The next stamp.
-                const ownerBeforeStamp = await this.owners.get(groupKey);
-                if (ownerBeforeStamp.isFail()) {
-                    return progress.wrote
-                        ? Result.ok(output("continue", progress))
-                        : Result.fail(ownerBeforeStamp.error);
-                }
-                if (ownerBeforeStamp.value?.ownerToken !== ownerToken) {
-                    return Result.ok(output("released", progress));
-                }
-                owner = ownerBeforeStamp.value;
-                changed = true;
-                progress.wrote = true;
-                const nextResult = await this.syncStates.update(menuId, { nextStamp: stamp });
-                if (nextResult.isFail()) {
-                    failure = nextResult.error.message;
-                }
-
-                // (2) The revision with that stamp.
-                if (failure === null) {
-                    const ownerBeforeWrite = await this.owners.get(groupKey);
-                    if (ownerBeforeWrite.isFail()) {
-                        return Result.ok(output("continue", progress));
-                    }
-                    if (ownerBeforeWrite.value?.ownerToken !== ownerToken) {
-                        return Result.ok(output("released", progress));
-                    }
-                    owner = ownerBeforeWrite.value;
-                    const writeResult = await this.writeMenu.execute(write);
-                    if (writeResult.isFail()) {
-                        failure = writeResult.error.message;
-                    } else {
-                        written = writeResult.value;
-                    }
-                }
-
-                // (3) The stamp is pending, the adopt handled.
-                if (failure === null) {
-                    const doneResult = await this.syncStates.update(menuId, done);
-                    if (doneResult.isFail()) {
-                        failure = doneResult.error.message;
-                    } else {
-                        state = doneResult.value;
-                        progress.statesById.set(menuId, state);
-                    }
-                }
+            const turn = turnResult.value;
+            progress.wrote = progress.wrote || turn.wrote;
+            owner = turn.owner;
+            if (turn.state) {
+                progress.statesById.set(menuId, turn.state);
             }
-
-            // Publish per the copy's mode, checked again on the directly read record.
-            const target = written ?? latest;
-            const published = progress.publishedById.get(menuId) ?? null;
-            if (failure === null && shouldPublish(record.syncMode, target, published, state)) {
-                const ownerBeforePublish = await this.owners.get(groupKey);
-                if (ownerBeforePublish.isFail()) {
-                    return progress.wrote
-                        ? Result.ok(output("continue", progress))
-                        : Result.fail(ownerBeforePublish.error);
-                }
-                if (ownerBeforePublish.value?.ownerToken !== ownerToken) {
-                    return Result.ok(output("released", progress));
-                }
-                owner = ownerBeforePublish.value;
-
-                const freshResult = await this.settingsRecords.get(menuId);
-                if (freshResult.isFail()) {
-                    failure = freshResult.error.message;
-                } else {
-                    const fresh = freshResult.value;
-                    const stillCopy = !!fresh && !!fresh.source && fresh.groupId === groupKey;
-                    if (stillCopy && shouldPublish(fresh.syncMode, target, published, state)) {
-                        changed = true;
-                        progress.wrote = true;
-                        const publishResult = await this.systemPublish.execute(target.id);
-                        if (publishResult.isFail()) {
-                            failure = publishResult.error.message;
-                        } else {
-                            progress.publishedById.set(menuId, publishResult.value);
-                            progress.publishedMenuIds.push(menuId);
-                        }
-                    }
-                }
+            if (turn.published) {
+                progress.publishedById.set(menuId, turn.published);
+                progress.publishedMenuIds.push(menuId);
             }
-
-            const hasError = Object.hasOwn(owner.syncErrors, menuId);
-            if (changed || failure !== null || hasError) {
-                const ownerResult = await this.owners.update(
-                    groupKey,
-                    {
-                        syncErrors: {
-                            [menuId]: failure === null ? null : { message: failure, at: now() }
-                        },
-                        heartbeatAt: now()
-                    },
-                    ownerToken
-                );
-                if (ownerResult.isFail()) {
-                    return progress.wrote
-                        ? Result.ok(output("continue", progress))
-                        : Result.fail(ownerResult.error);
-                }
-                if (!ownerResult.value) {
-                    return Result.ok(output("released", progress));
-                }
-                owner = ownerResult.value;
+            if (turn.status === "released" || turn.status === "continue") {
+                return Result.ok(output(turn.status, progress));
+            }
+            if (turn.status === "changed") {
+                unhandled = true;
             }
 
             if (input.isCloseToTimeout()) {
@@ -244,18 +184,11 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             }
         }
 
-        return Result.ok(output("finished", progress));
+        return Result.ok(output(unhandled ? "continue" : "finished", progress));
     }
 }
 
 export const SyncGroupCopies = SyncGroupCopiesAbstraction.createImplementation({
     implementation: SyncGroupCopiesImpl,
-    dependencies: [
-        GroupOwnerRepository,
-        ListLatestMenusRepository,
-        MenuSettingsRecordRepository,
-        SyncStateRepository,
-        WriteMenuBySystemUseCase,
-        SystemPublishMenuUseCase
-    ]
+    dependencies: [ListLatestMenusRepository, MenuRevisionTreesRepository, SyncCopyInBuild]
 });
