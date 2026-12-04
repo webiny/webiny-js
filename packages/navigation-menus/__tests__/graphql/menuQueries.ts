@@ -211,6 +211,7 @@ export const LIST_MENUS = /* GraphQL */ `
                     groupId
                     slug
                     isRoot
+                    duplicating
                     publishedRevisionId
                 }
                 meta {

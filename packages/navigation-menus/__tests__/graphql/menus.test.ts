@@ -176,7 +176,8 @@ describe("Navigation menus GraphQL", () => {
         expect(listResult.data[0]).toMatchObject({
             menuId,
             status: "published",
-            slug: "main-header"
+            slug: "main-header",
+            duplicating: false
         });
         expect(listResult.meta.totalCount).toBe(1);
 

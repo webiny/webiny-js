@@ -75,6 +75,7 @@ class ListMenusUseCaseImpl implements UseCaseAbstraction.Interface {
                 groupId: record && group ? record.groupId : "",
                 slug: group ? group.slug : "",
                 isRoot: Boolean(record && group && record.groupId === menu.menuId),
+                duplicating: group?.duplicating ?? false,
                 publishedRevisionId
             };
         });

@@ -124,9 +124,35 @@ describe("NavigationMenuTransformer", () => {
 
 describe("NavigationMenuGroupTransformer", () => {
     it("round trips a group", () => {
-        const group = { groupId: "abc123", rootMenuId: "abc123", slug: "main" };
+        const group = {
+            groupId: "abc123",
+            rootMenuId: "abc123",
+            slug: "main",
+            duplicating: false
+        };
         const values = groups.toStorage(group);
         expect(groups.fromStorage(createEntry(values as NavigationMenuGroupValues))).toEqual(group);
+    });
+
+    it("round trips the duplicate fields", () => {
+        const group = {
+            groupId: "abc123",
+            rootMenuId: "abc123",
+            slug: "main",
+            duplicating: true,
+            duplicateOf: "old123",
+            duplicateTaskId: "task-1"
+        };
+        const values = groups.toStorage(group);
+        expect(groups.fromStorage(createEntry(values as NavigationMenuGroupValues))).toEqual(group);
+    });
+
+    it("reads a group stored without the duplicate fields as not duplicating", () => {
+        const values = groups.toStorage({ groupId: "abc123", rootMenuId: "abc123", slug: "main" });
+        const group = groups.fromStorage(createEntry(values as NavigationMenuGroupValues));
+        expect(group.duplicating).toBe(false);
+        expect(group.duplicateOf).toBeUndefined();
+        expect(group.duplicateTaskId).toBeUndefined();
     });
 });
 

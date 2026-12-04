@@ -113,6 +113,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 groupId: ID!
                 rootMenuId: ID!
                 slug: String!
+                duplicating: Boolean!
             }
 
             type NavigationMenuRecord {
@@ -160,6 +161,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 groupId: ID!
                 slug: String!
                 isRoot: Boolean!
+                duplicating: Boolean!
                 publishedRevisionId: ID
             }
 

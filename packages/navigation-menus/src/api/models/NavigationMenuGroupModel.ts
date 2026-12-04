@@ -24,7 +24,10 @@ class NavigationMenuGroupModelFactory implements ModelFactory.Interface {
                     SLUG_PATTERN,
                     "",
                     "Slug can only contain lowercase letters, numbers, and hyphens, and must start and end with a letter or number."
-                )
+                ),
+            duplicating: fields.boolean().label("Duplicating"),
+            duplicateOf: fields.text().label("Duplicate Of"),
+            duplicateTaskId: fields.text().label("Duplicate Task ID")
         }));
 
         return [model];

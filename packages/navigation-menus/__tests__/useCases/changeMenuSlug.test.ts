@@ -86,6 +86,32 @@ describe("ChangeMenuSlugUseCase", () => {
         expect(recorded).toHaveLength(0);
     });
 
+    it("fails for a duplicating group before any write", async () => {
+        const { container, menu, recorded } = await setup();
+        await container.resolve(MenuGroupRepository).update(menu.menuId, { duplicating: true });
+
+        const result = await container
+            .resolve(ChangeMenuSlugUseCase)
+            .execute({ groupId: menu.menuId, slug: "primary" });
+
+        expect(result.error!.code).toBe("NAVIGATION_MENU_DUPLICATING");
+        const group = (await container.resolve(MenuGroupRepository).get(menu.menuId)).value!;
+        expect(group.slug).toBe("main");
+        expect(recorded).toHaveLength(0);
+    });
+
+    it("is ok and silent for an unchanged slug on a duplicating group", async () => {
+        const { container, menu, recorded } = await setup();
+        await container.resolve(MenuGroupRepository).update(menu.menuId, { duplicating: true });
+
+        const result = await container
+            .resolve(ChangeMenuSlugUseCase)
+            .execute({ groupId: menu.menuId, slug: "main" });
+
+        expect(result.isOk()).toBe(true);
+        expect(recorded).toHaveLength(0);
+    });
+
     it("fails for a taken slug", async () => {
         const { container, menu, recorded } = await setup();
         await container.resolve(CreateMenuUseCase).execute({ title: "Other", slug: "other" });

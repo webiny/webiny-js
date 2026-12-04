@@ -20,7 +20,10 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type {
+    NavigationMenuGroupCreateInput,
+    NavigationMenuGroupPatch
+} from "~/api/domain/NavigationMenuGroup.js";
 import type {
     NavigationMenuSettingsRecord,
     NavigationMenuSettingsStorageInput
@@ -116,7 +119,7 @@ class CountingMenuGroups implements MenuGroupRepository.Interface {
         return this.decoratee.listPage(after, limit);
     }
 
-    create(group: NavigationMenuGroup) {
+    create(group: NavigationMenuGroupCreateInput) {
         groupCalls.creates++;
         return this.decoratee.create(group);
     }
@@ -124,6 +127,10 @@ class CountingMenuGroups implements MenuGroupRepository.Interface {
     updateSlug(groupId: string, slug: string) {
         groupCalls.updateSlugs++;
         return this.decoratee.updateSlug(groupId, slug);
+    }
+
+    update(groupId: string, patch: NavigationMenuGroupPatch) {
+        return this.decoratee.update(groupId, patch);
     }
 
     delete(groupId: string) {
@@ -211,7 +218,8 @@ describe("DetachMenuCopyUseCase", () => {
         expect(result.value).toEqual({
             groupId: ctx.copy.menuId,
             rootMenuId: ctx.copy.menuId,
-            slug: "haupt"
+            slug: "haupt",
+            duplicating: false
         });
         const record = (await ctx.records.get(ctx.copy.menuId)).value!;
         expect(record.groupId).toBe(ctx.copy.menuId);
