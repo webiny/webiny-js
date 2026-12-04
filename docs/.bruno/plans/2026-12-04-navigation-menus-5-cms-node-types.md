@@ -10,7 +10,7 @@
 
 **Spec:** `docs/.bruno/specs/2026-12-02-navigation-menus-design.md` sections 5.5, 5.7 (CMS), 5.8 (URL templates), 5.11 (Deploys, fingerprint). Roadmap and carried notes: `docs/.bruno/plans/2026-12-02-navigation-menus-roadmap.md`. Designer answers: `docs/.bruno/specs/2026-12-03-navigation-menus-ui-implementation-brief.md`, `docs/.bruno/specs/2026-12-04-navigation-menus-page-list-design-answers.md`. Template: plan 4 (`2026-12-02-navigation-menus-4-website-builder-node-types.md`).
 
-## Decisions needed
+## Decisions (accepted by the user, 2026-12-04: all nine recommendations below)
 
 Each item is written into the tasks with the recommendation; a different answer changes only the named tasks.
 
