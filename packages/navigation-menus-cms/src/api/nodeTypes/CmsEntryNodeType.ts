@@ -13,6 +13,7 @@ import { cmsEntryNodeDataSchema } from "~/api/domain/CmsEntryNodeData.js";
 import type { CmsEntryNodeData } from "~/api/domain/CmsEntryNodeData.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { cmsModelFingerprint } from "~/api/domain/cmsModelFingerprint.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
@@ -125,6 +126,24 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
             }
             return { nodeId: node.id, title, url: rendered.url, live: true };
         });
+    }
+
+    public async fingerprint(nodes: NavigationNodeType.Node[]): Promise<Record<string, string>> {
+        const modelIds: string[] = [];
+        for (const node of nodes) {
+            const parsed = cmsEntryNodeDataSchema.safeParse(node.data);
+            if (parsed.success) {
+                modelIds.push(parsed.data.modelId);
+            }
+        }
+        if (modelIds.length === 0) {
+            return {};
+        }
+        const modelsResult = await this.listNavigationModels.execute();
+        if (modelsResult.isFail()) {
+            throw modelsResult.error;
+        }
+        return cmsModelFingerprint(modelsResult.value, modelIds);
     }
 
     public async mapToLanguage(

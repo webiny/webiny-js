@@ -4,7 +4,12 @@ import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
-import { TestLinkNodeType, TestExtraNodeType } from "~tests/helpers/buildNodeTypes.js";
+import {
+    TestLinkNodeType,
+    TestExtraNodeType,
+    buildFingerprintFailure,
+    resetBuildNodeTypeCalls
+} from "~tests/helpers/buildNodeTypes.js";
 import { createCopy, publishLatest } from "~tests/helpers/menus.js";
 import { runBuildTask, NoopTaskService, FakeBuildTaskStatus } from "~/testing/index.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
@@ -15,7 +20,10 @@ import { StopMenuBuildUseCase } from "~/api/features/StopMenuBuild/abstractions.
 import { GetMenuBuildStatusUseCase } from "~/api/features/GetMenuBuildStatus/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
-import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import {
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuPersistenceError
+} from "~/api/domain/errors.js";
 
 const link = (id: string): NavigationMenuNode => ({
     id,
@@ -94,6 +102,24 @@ describe("menu build status", () => {
         const after = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
         expect(after.building).toBe(false);
         expect(after.outdated).toBe(true);
+    });
+
+    it("returns the persistence error, not a rejection, when a fingerprint starts throwing", async () => {
+        const ctx = await setup();
+        const { root } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        await runLastTask(ctx);
+        try {
+            buildFingerprintFailure.enabled = true;
+            const result = await ctx.getStatus.execute({ menuId: root.menuId });
+            expect(result.isFail()).toBe(true);
+            expect(result.error).toBeInstanceOf(NavigationMenuPersistenceError);
+            expect(result.error?.message).toBe("Models read failed.");
+        } finally {
+            resetBuildNodeTypeCalls();
+        }
+        const recovered = await ctx.getStatus.execute({ menuId: root.menuId });
+        expect(recovered.isOk()).toBe(true);
     });
 
     it("reports building while the task is active", async () => {
