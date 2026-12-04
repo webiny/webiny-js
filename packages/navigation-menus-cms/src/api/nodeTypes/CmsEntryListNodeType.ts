@@ -7,11 +7,6 @@ import {
     type NavigationNodeLanguageMapping
 } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import {
-    ModelNotAuthorizedError,
-    ModelNotFoundError
-} from "@webiny/api-headless-cms/domain/contentModel/errors.js";
-import { EntryNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
@@ -29,6 +24,12 @@ import { cmsListFields } from "~/api/domain/cmsListFields.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
+import {
+    CMS_ENTRY_NOT_AUTHORIZED,
+    CMS_MODEL_NOT_AUTHORIZED,
+    CMS_MODEL_NOT_FOUND
+} from "~/api/domain/cmsErrorCodes.js";
+import { cmsModelDefWatchId, cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { mapEntryListWhere } from "~/api/domain/mapEntryListWhere.js";
@@ -84,7 +85,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         if (!parsed.success) {
             return [];
         }
-        return [`cms:modelDef:${parsed.data.modelId}`, `cms:model:${parsed.data.modelId}`];
+        return [cmsModelDefWatchId(parsed.data.modelId), cmsModelWatchId(parsed.data.modelId)];
     }
 
     public async describe(input: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -96,7 +97,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         // Runs with the caller identity: a model the caller cannot read has no fields.
         const result = await this.getModel.execute(modelId);
         if (result.isFail()) {
-            if (result.error instanceof ModelNotFoundError) {
+            if (result.error.code === CMS_MODEL_NOT_FOUND) {
                 throw new CmsNavigationModelNotFoundError(modelId);
             }
             throw result.error;
@@ -237,7 +238,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         const modelsResult = await this.listModels.execute({ includePrivate: false });
         let models: CmsModel[] = [];
         if (modelsResult.isFail()) {
-            if (!(modelsResult.error instanceof ModelNotAuthorizedError)) {
+            if (modelsResult.error.code !== CMS_MODEL_NOT_AUTHORIZED) {
                 throw modelsResult.error;
             }
         } else {
@@ -300,7 +301,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                 throw systemResult.error;
             }
             if (callerResult.isFail()) {
-                if (!(callerResult.error instanceof EntryNotAuthorizedError)) {
+                if (callerResult.error.code !== CMS_ENTRY_NOT_AUTHORIZED) {
                     throw callerResult.error;
                 }
                 unreadable.add(node.id);
