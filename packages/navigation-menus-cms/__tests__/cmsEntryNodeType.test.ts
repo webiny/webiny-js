@@ -9,6 +9,7 @@ import {
     type NavigationSettingsLevel
 } from "@webiny/api-core/features/navigationMenus/index.js";
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
+import { GetLatestEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
 import { MoveEntryToBinUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { UnpublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/index.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
@@ -25,6 +26,7 @@ import { PRIVATE_TEST_MODEL_ID } from "./helpers/PrivateTestModel.js";
 import { useHandler } from "./helpers/useHandler.js";
 
 let entryReads = 0;
+let latestReads = 0;
 let modelReads = 0;
 let failEntries = false;
 let failModels = false;
@@ -39,6 +41,15 @@ class CountingGetPublishedEntriesByIds implements GetPublishedEntriesByIdsUseCas
         if (failEntries) {
             return Result.fail(new EntryPersistenceError(new Error("Storage down")));
         }
+        return this.decoratee.execute<T>(model, ids);
+    }
+}
+
+class CountingGetLatestEntriesByIds implements GetLatestEntriesByIdsUseCase.Interface {
+    constructor(private readonly decoratee: GetLatestEntriesByIdsUseCase.Interface) {}
+
+    async execute<T extends CmsEntryValues>(model: CmsModel, ids: string[]) {
+        latestReads++;
         return this.decoratee.execute<T>(model, ids);
     }
 }
@@ -74,6 +85,12 @@ const FailingModelsDecorator = createDecorator({
 const EntriesDecorator = createDecorator({
     abstraction: GetPublishedEntriesByIdsUseCase,
     decorator: CountingGetPublishedEntriesByIds,
+    dependencies: []
+});
+
+const LatestEntriesDecorator = createDecorator({
+    abstraction: GetLatestEntriesByIdsUseCase,
+    decorator: CountingGetLatestEntriesByIds,
     dependencies: []
 });
 
@@ -139,6 +156,7 @@ describe("cmsEntry node type", () => {
 
     beforeEach(async () => {
         entryReads = 0;
+        latestReads = 0;
         modelReads = 0;
         failEntries = false;
         failModels = false;
@@ -403,7 +421,10 @@ describe("cmsEntry node type", () => {
                 identity: limitedIdentity,
                 permissions,
                 legacyPlugins: [
-                    (container: Container) => container.registerDecorator(EntriesDecorator)
+                    (container: Container) => {
+                        container.registerDecorator(EntriesDecorator);
+                        container.registerDecorator(LatestEntriesDecorator);
+                    }
                 ]
             }).handler();
         };
@@ -475,7 +496,7 @@ describe("cmsEntry node type", () => {
                 const nodeType = limitedContext.container
                     .resolveAll(NavigationNodeType)
                     .find(item => item.type === "cmsEntry");
-                entryReads = 0;
+                latestReads = 0;
 
                 const issues = await nodeType?.validate?.([
                     createNode("a", "article", others.entryId),
@@ -485,7 +506,7 @@ describe("cmsEntry node type", () => {
                 expect(issues).toEqual([
                     { nodeId: "a", path: "data.entryId", message: "This entry cannot be used." }
                 ]);
-                expect(entryReads).toBe(1);
+                expect(latestReads).toBe(1);
             });
 
             it("should report entries of a caller without entry permission", async () => {
@@ -498,6 +519,40 @@ describe("cmsEntry node type", () => {
                 expect(issues).toEqual([
                     { nodeId: "a", path: "data.entryId", message: "This entry cannot be used." }
                 ]);
+            });
+
+            it("should accept a readable draft", async () => {
+                const draft = await createEntry(context.container, {
+                    model: models.article,
+                    values: { title: "Draft", slug: "draft" }
+                });
+
+                const issues = await validateAs(
+                    [...allModels, { name: "cms.contentEntry", rwd: "r" }],
+                    [createNode("a", "article", draft.entryId)]
+                );
+
+                expect(issues).toEqual([]);
+            });
+
+            it("should read nothing for a node whose data fails the schema", async () => {
+                const limitedContext = await getLimitedContext([
+                    ...allModels,
+                    { name: "cms.contentEntry", rwd: "r" }
+                ]);
+                const nodeType = limitedContext.container
+                    .resolveAll(NavigationNodeType)
+                    .find(item => item.type === "cmsEntry");
+                latestReads = 0;
+                const node: NavigationNodeType.Node = {
+                    ...createNode("a", "article", "x"),
+                    data: { modelId: "article", entryId: { $ne: "" } }
+                };
+
+                const issues = await nodeType?.validate?.([node]);
+
+                expect(issues).toEqual([]);
+                expect(latestReads).toBe(0);
             });
 
             it("should report an entry of another model", async () => {
