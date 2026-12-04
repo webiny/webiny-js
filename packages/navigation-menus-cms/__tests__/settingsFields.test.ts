@@ -6,6 +6,7 @@ import { NavigationSettingsField } from "@webiny/api-core/features/navigationMen
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { GetNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/GetNavigationSettings/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "@webiny/navigation-menus/api/features/UpdateNavigationSettings/abstractions.js";
+import { NavigationMenuValidationError } from "@webiny/navigation-menus/api/domain/errors.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { createModels } from "./helpers/createModels.js";
 import { useHandler } from "./helpers/useHandler.js";
@@ -59,9 +60,11 @@ describe("CMS settings fields", () => {
     };
 
     const errorMessages = (result: Awaited<ReturnType<typeof save>>) => {
-        return (
-            result.error as unknown as { data: { issues: { message: string }[] } }
-        ).data.issues.map(issue => issue.message);
+        const error = result.error;
+        if (!(error instanceof NavigationMenuValidationError)) {
+            throw new Error("Expected a validation error.");
+        }
+        return error.data.issues.map(issue => issue.message);
     };
 
     beforeEach(async () => {
@@ -146,6 +149,9 @@ describe("CMS settings fields", () => {
     it("should reject an unsafe template on the schema", async () => {
         const result = await save({ "cms.entryUrlTemplate": "javascript:{entry.id}" });
         expect(result.isFail()).toBe(true);
+        expect(errorMessages(result)).toEqual([
+            "Start with / (not // or /\\) or with http:// or https://."
+        ]);
     });
 
     it("should validate a language-level value the same way", async () => {
@@ -207,6 +213,25 @@ describe("CMS settings fields", () => {
                 }
             ]);
             expect(issues.filter(issue => issue.severity === "error")).toEqual([]);
+        });
+
+        it("should read the models once for several node-level inputs", async () => {
+            const issues = await field("cms.entryUrlTemplate").validate!([
+                {
+                    key: "cms.entryUrlTemplate",
+                    value: "/x/{entry.values.slug}",
+                    level: "node",
+                    node: node("article")
+                },
+                {
+                    key: "cms.entryUrlTemplate",
+                    value: "/x/{entry.values.name}",
+                    level: "node",
+                    node: node("product")
+                }
+            ]);
+            expect(issues.filter(issue => issue.severity === "error")).toEqual([]);
+            expect(listCalls).toBe(1);
         });
 
         it("should not read the models without a node-level input", async () => {
