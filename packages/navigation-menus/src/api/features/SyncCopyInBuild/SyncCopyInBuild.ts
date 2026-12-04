@@ -15,11 +15,14 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { generateNodeId } from "~/api/domain/generateNodeId.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import { isPublishPending } from "~/api/domain/isPublishPending.js";
-import { syncCopyTree } from "~/api/domain/syncCopyTree.js";
+import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 import type { CopyTreeChange } from "~/api/domain/syncCopyTree.js";
+import { syncErrorMessage } from "~/api/domain/syncErrorMessage.js";
+import { copyTreeNodesToMap, updateCopyTree } from "~/api/domain/updateCopyTree.js";
+import type { CopyTreeRemap, CopyTreeSync } from "~/api/domain/updateCopyTree.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
-import { flattenNodes } from "~/api/domain/tree.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -49,6 +52,63 @@ const shouldPublish = (
     return flags.needsTranslation + flags.missingTranslation === 0;
 };
 
+interface ISystemWriteInput {
+    latest: NavigationMenu;
+    stamp: string;
+    publishing: boolean;
+    /** Set when an adopt is pending. */
+    adoptRequestedAt?: string;
+    /** The source hash of a sync in this turn. */
+    sourceHash?: string;
+    /** Null: only the stamp is written (adopt). */
+    tree: NavigationMenuNode[] | null;
+    systemWatchIds: string[];
+}
+
+interface ISystemWrite {
+    write: WriteMenuBySystemUseCase.Input;
+    /** Step (3): the stamp pending, the adopt and the sync handled. */
+    done: NavigationMenuSyncStatePatch;
+}
+
+const systemWrite = (input: ISystemWriteInput): ISystemWrite => {
+    const { latest, stamp, tree } = input;
+    const write: WriteMenuBySystemUseCase.Input = { menuId: latest.menuId, systemStamp: stamp };
+    const done: NavigationMenuSyncStatePatch = {};
+    if (input.publishing) {
+        done.pendingStamp = stamp;
+        done.nextStamp = null;
+    }
+    if (input.adoptRequestedAt) {
+        done.adoptHandledAt = input.adoptRequestedAt;
+    }
+    if (input.sourceHash) {
+        done.lastSyncedSourceHash = input.sourceHash;
+    }
+    if (tree) {
+        write.content = { tree, base: { revisionId: latest.id, savedOn: latest.savedOn } };
+        done.systemWatchIds = input.systemWatchIds;
+    }
+    return { write, done };
+};
+
+/** The owner record after the turn; an unhandled copy keeps its `syncErrors` entry. */
+const ownerPatch = (
+    menuId: string,
+    failure: string | null,
+    editorChanged: boolean,
+    handledAt: string | undefined
+): NavigationMenuGroupOwnerPatch => {
+    const patch: NavigationMenuGroupOwnerPatch = { heartbeatAt: now() };
+    if (!editorChanged) {
+        patch.syncErrors = { [menuId]: failure === null ? null : { message: failure, at: now() } };
+    }
+    if (handledAt !== undefined) {
+        patch.syncHandledAt = { [menuId]: handledAt };
+    }
+    return patch;
+};
+
 class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
     constructor(
         private readonly owners: GroupOwnerRepository.Interface,
@@ -65,7 +125,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
     async execute(
         input: SyncCopyInBuildAbstraction.Input
     ): Promise<Result<SyncCopyInBuildAbstraction.Output, NavigationMenuPersistenceError>> {
-        const { groupKey, ownerToken, record, latest, plan } = input;
+        const { groupKey, ownerToken, record, latest, plan, remap } = input;
         const menuId = record.menuId;
         const turn: SyncCopyInBuildAbstraction.Output = {
             status: "done",
@@ -97,29 +157,41 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
         }
 
-        // The copy's tree synced from its source, in the copy's language.
-        let synced: CopyTreeChange | null = null;
-        if (turn.state && failure === null && plan) {
-            const mappedResult = await this.mapper.execute(
-                flattenNodes(plan.source.tree),
-                latest.language ?? ""
-            );
+        // The copy's tree synced from its source and re-mapped, in the copy's language: one
+        // mapping call per turn.
+        const sync: CopyTreeSync | null = plan
+            ? { sourceTree: plan.source.tree, previousSourceTree: plan.previousSourceTree }
+            : null;
+        const remapping: CopyTreeRemap | null = remap
+            ? { sourceTree: remap.source.tree, deadNodeIds: remap.deadNodeIds }
+            : null;
+        let change: CopyTreeChange | null = null;
+        const toMap =
+            turn.state && failure === null
+                ? copyTreeNodesToMap(latest.tree, sync, remapping)
+                : null;
+        let mapped: MappedNodeData = new Map();
+        if (toMap) {
+            const mappedResult = await this.mapper.execute(toMap, latest.language ?? "");
             if (mappedResult.isFail()) {
                 failure = mappedResult.error.message;
             } else {
-                synced = syncCopyTree({
-                    sourceTree: plan.source.tree,
-                    previousSourceTree: plan.previousSourceTree,
-                    copyTree: latest.tree,
-                    mapped: mappedResult.value,
-                    getType: type => this.nodeTypes.get(type),
-                    translatableFieldIds: this.nodeFields
-                        .list()
-                        .filter(field => field.translatable)
-                        .map(field => field.fieldId),
-                    createNodeId: generateNodeId
-                });
+                mapped = mappedResult.value;
             }
+        }
+        if (turn.state && failure === null && (sync || remapping)) {
+            change = updateCopyTree({
+                copyTree: latest.tree,
+                sync,
+                remap: remapping,
+                mapped,
+                getType: type => this.nodeTypes.get(type),
+                translatableFieldIds: this.nodeFields
+                    .list()
+                    .filter(field => field.translatable)
+                    .map(field => field.fieldId),
+                createNodeId: generateNodeId
+            });
         }
 
         const publishing = isPublishingMode(record.syncMode);
@@ -128,35 +200,25 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             publishing &&
             !!adoptRequestedAt &&
             adoptRequestedAt > (turn.state?.adoptHandledAt ?? "");
-        const tree = synced?.changed ? synced.tree : null;
+        const tree = change?.changed ? change.tree : null;
 
         // System write, in the write order of spec 5.9: (1) the next stamp (publishing modes),
         // (2) the revision, (3) the stamp pending, the adopt and the sync handled.
         if (turn.state && failure === null && (adoptPending || tree)) {
-            const state = turn.state;
-            const stamp = randomUUID();
-            const write: WriteMenuBySystemUseCase.Input = { menuId, systemStamp: stamp };
-            const done: NavigationMenuSyncStatePatch = {};
-            if (publishing) {
-                done.pendingStamp = stamp;
-                done.nextStamp = null;
-            }
-            if (adoptPending) {
-                done.adoptHandledAt = adoptRequestedAt;
-            }
-            if (plan) {
-                done.lastSyncedSourceHash = plan.source.hash;
-            }
-            if (tree) {
-                write.content = {
-                    tree,
-                    base: { revisionId: latest.id, savedOn: latest.savedOn }
-                };
-                done.systemWatchIds = unique([
-                    ...state.systemWatchIds,
-                    ...collectWatchIds(tree, type => this.nodeTypes.get(type))
-                ]);
-            }
+            const { write, done } = systemWrite({
+                latest,
+                stamp: randomUUID(),
+                publishing,
+                adoptRequestedAt: adoptPending ? adoptRequestedAt : undefined,
+                sourceHash: plan?.source.hash,
+                tree,
+                systemWatchIds: tree
+                    ? unique([
+                          ...turn.state.systemWatchIds,
+                          ...collectWatchIds(tree, type => this.nodeTypes.get(type))
+                      ])
+                    : []
+            });
 
             // (1) The next stamp.
             if (publishing) {
@@ -172,7 +234,9 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 turn.owner = ownerBeforeStamp.value;
                 changed = true;
                 turn.wrote = true;
-                const nextResult = await this.syncStates.update(menuId, { nextStamp: stamp });
+                const nextResult = await this.syncStates.update(menuId, {
+                    nextStamp: write.systemStamp
+                });
                 if (nextResult.isFail()) {
                     failure = nextResult.error.message;
                 } else {
@@ -198,7 +262,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                     if (writeResult.error instanceof NavigationMenuChangedError) {
                         editorChanged = true;
                     } else {
-                        failure = writeResult.error.message;
+                        failure = syncErrorMessage(writeResult.error);
                     }
                 } else {
                     changed = true;
@@ -216,7 +280,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                     handledAt = plan?.forcedAt;
                 }
             }
-        } else if (turn.state && failure === null && plan && synced) {
+        } else if (turn.state && failure === null && plan && change) {
             // A sync that changed nothing records the source it saw.
             if (plan.source.hash !== turn.state.lastSyncedSourceHash) {
                 changed = true;
@@ -290,15 +354,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         // The owner record follows the turn; an unhandled copy keeps its `syncErrors` entry.
         const hasError = !editorChanged && Object.hasOwn(turn.owner.syncErrors, menuId);
         if (changed || failure !== null || hasError || handledAt !== undefined) {
-            const patch: NavigationMenuGroupOwnerPatch = { heartbeatAt: now() };
-            if (!editorChanged) {
-                patch.syncErrors = {
-                    [menuId]: failure === null ? null : { message: failure, at: now() }
-                };
-            }
-            if (handledAt !== undefined) {
-                patch.syncHandledAt = { [menuId]: handledAt };
-            }
+            const patch = ownerPatch(menuId, failure, editorChanged, handledAt);
             const ownerResult = await this.owners.update(groupKey, patch, ownerToken);
             if (ownerResult.isFail()) {
                 return input.wroteBefore || turn.wrote

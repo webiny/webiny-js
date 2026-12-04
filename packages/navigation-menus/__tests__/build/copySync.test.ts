@@ -35,6 +35,8 @@ import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { toSourceTree } from "~/api/domain/sourceTree.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
 import type {
     NavigationMenuSettingsRecord,
     NavigationMenuSettingsStorageInput,
@@ -52,18 +54,33 @@ interface WriteFailures {
     validation: boolean;
     /** Runs once, before the next `WriteMenuBySystemUseCase` write. */
     beforeNext: (() => Promise<void>) | null;
+    /** The next `WriteMenuBySystemUseCase` write fails without writing, once. */
+    once: boolean;
+    /** `WriteMenuBySystemUseCase` calls. */
+    calls: number;
 }
 
-const writeFailures: WriteFailures = { enabled: false, validation: false, beforeNext: null };
+const writeFailures: WriteFailures = {
+    enabled: false,
+    validation: false,
+    beforeNext: null,
+    once: false,
+    calls: 0
+};
 
 class FailingWriteMenuBySystem implements WriteMenuBySystemUseCase.Interface {
     constructor(private readonly decoratee: WriteMenuBySystemUseCase.Interface) {}
 
     async execute(input: WriteMenuBySystemUseCase.Input) {
+        writeFailures.calls++;
         const hook = writeFailures.beforeNext;
         if (hook) {
             writeFailures.beforeNext = null;
             await hook();
+        }
+        if (writeFailures.once) {
+            writeFailures.once = false;
+            return Result.fail(NavigationMenuPersistenceError.from(new Error("Write failed.")));
         }
         if (writeFailures.enabled) {
             return Result.fail(NavigationMenuPersistenceError.from(new Error("Write failed.")));
@@ -186,6 +203,81 @@ const CountingMenuRevisionTreesDecorator = MenuRevisionTreesRepository.createDec
     dependencies: []
 });
 
+interface SyncStateFailures {
+    /** The next sync state patch carrying `pendingStamp` fails without writing, once. */
+    pendingOnce: boolean;
+}
+
+const syncStateFailures: SyncStateFailures = { pendingOnce: false };
+
+class FailingSyncStates implements SyncStateRepository.Interface {
+    constructor(private readonly decoratee: SyncStateRepository.Interface) {}
+
+    getMany(menuIds: string[]) {
+        return this.decoratee.getMany(menuIds);
+    }
+
+    listByWatchIds(watchIds: string[]) {
+        return this.decoratee.listByWatchIds(watchIds);
+    }
+
+    async update(menuId: string, patch: NavigationMenuSyncStatePatch) {
+        if (syncStateFailures.pendingOnce && patch.pendingStamp) {
+            syncStateFailures.pendingOnce = false;
+            return Result.fail(NavigationMenuPersistenceError.from(new Error("State failed.")));
+        }
+        return this.decoratee.update(menuId, patch);
+    }
+
+    deleteMany(menuIds: string[]) {
+        return this.decoratee.deleteMany(menuIds);
+    }
+}
+
+const FailingSyncStatesDecorator = SyncStateRepository.createDecorator({
+    decorator: FailingSyncStates,
+    dependencies: []
+});
+
+interface OwnerHooks {
+    /** The next owner patch carrying `syncHandledAt` fails without writing, once. */
+    handledOnce: boolean;
+    /** Every owner patch, in order. */
+    patches: NavigationMenuGroupOwnerPatch[];
+}
+
+const ownerHooks: OwnerHooks = { handledOnce: false, patches: [] };
+
+class HookedGroupOwners implements GroupOwnerRepository.Interface {
+    constructor(private readonly decoratee: GroupOwnerRepository.Interface) {}
+
+    get(groupKey: string) {
+        return this.decoratee.get(groupKey);
+    }
+
+    getMany(groupKeys: string[]) {
+        return this.decoratee.getMany(groupKeys);
+    }
+
+    async update(
+        groupKey: string,
+        patch: NavigationMenuGroupOwnerPatch,
+        expectedOwnerToken?: string
+    ) {
+        ownerHooks.patches.push(patch);
+        if (ownerHooks.handledOnce && patch.syncHandledAt) {
+            ownerHooks.handledOnce = false;
+            return Result.fail(NavigationMenuPersistenceError.from(new Error("Owner failed.")));
+        }
+        return this.decoratee.update(groupKey, patch, expectedOwnerToken);
+    }
+}
+
+const HookedGroupOwnersDecorator = GroupOwnerRepository.createDecorator({
+    decorator: HookedGroupOwners,
+    dependencies: []
+});
+
 const rootTree: NavigationMenuNode[] = [
     {
         id: "node-aaaaaa",
@@ -214,6 +306,8 @@ const setup = async () => {
             c.registerDecorator(HookedListLatestMenusDecorator);
             c.registerDecorator(LaggingMenuSettingsRecordsDecorator);
             c.registerDecorator(CountingMenuRevisionTreesDecorator);
+            c.registerDecorator(FailingSyncStatesDecorator);
+            c.registerDecorator(HookedGroupOwnersDecorator);
         }
     }).handle();
     const root = (
@@ -885,5 +979,289 @@ describe("SyncGroupCopies: sync and forced sync", () => {
         expect((await ctx.builds.get({ slug: "main", language: "en" })).value?.menuId).toBe(
             ctx.root.menuId
         );
+    });
+});
+
+/** "Home" points to a new URL; no flag in the copy. */
+const movedHomeRootTree: NavigationMenuNode[] = [
+    rootTree[0],
+    { ...rootTree[1], data: { url: "/start", ref: "home" } }
+];
+
+describe("SyncGroupCopies: re-map and interrupted writes", () => {
+    beforeEach(() => {
+        resetBuildNodeTypeCalls();
+        testPageTranslations["page-1"] = { de: "page-1-de" };
+        writeFailures.enabled = false;
+        writeFailures.validation = false;
+        writeFailures.beforeNext = null;
+        writeFailures.once = false;
+        writeFailures.calls = 0;
+        latestHooks.beforeNext = null;
+        listLag.stale = [];
+        listLag.beforeGet = null;
+        revisionReads.count = 0;
+        syncStateFailures.pendingOnce = false;
+        ownerHooks.handledOnce = false;
+        ownerHooks.patches = [];
+    });
+
+    it("re-maps a `missingTranslation` node of a `draft` copy once its translation is published", async () => {
+        delete testPageTranslations["page-1"];
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        const before = await latestOf(ctx, copy.menuId);
+        expect(before.tree[0].missingTranslation).toBe(true);
+
+        testPageTranslations["page-1"] = { de: "page-1-de" };
+        buildNodeTypeCalls.mapToLanguage = {};
+        await build(ctx);
+
+        // One mapping call, for the candidate only.
+        expect(buildNodeTypeCalls.mapToLanguage.testPage).toEqual([["node-aaaaaa"]]);
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.tree[0]).toMatchObject({
+            id: "node-aaaaaa",
+            data: { pageId: "page-1-de" },
+            changedBySync: true
+        });
+        expect(latest.tree[0].missingTranslation).toBeUndefined();
+        expect(latest.tree[1]).toEqual(before.tree[1]);
+        expect(await publishedOf(ctx, copy.menuId)).toBeNull();
+        expect((await stateOf(ctx, copy.menuId)).systemWatchIds).toContain("testPage:page-1-de");
+        expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
+    });
+
+    it("writes nothing on repeated builds for a dead node without a new equivalent", async () => {
+        const ctx = await setup();
+        await saveTree(ctx, ctx.root.menuId, [
+            rootTree[0],
+            { ...rootTree[1], data: { url: "/home", ref: "home", live: false } }
+        ]);
+        await publishLatest(ctx.container, ctx.root.menuId);
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        await publishLatest(ctx.container, copy.menuId);
+        await build(ctx);
+        expect((await copyBuildOf(ctx))!.nodeIssues["node-bbbbbb"]).toEqual([{ code: "notLive" }]);
+        const before = await latestOf(ctx, copy.menuId);
+        const stateBefore = await stateOf(ctx, copy.menuId);
+        writeFailures.calls = 0;
+
+        await build(ctx);
+        await build(ctx);
+
+        expect(writeFailures.calls).toBe(0);
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.id).toBe(before.id);
+        expect(latest.savedOn).toBe(before.savedOn);
+        expect(await stateOf(ctx, copy.menuId)).toEqual(stateBefore);
+    });
+
+    it("blocks the sync of a copy with a copy-only node with invalid stored data and names the node", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        const current = await latestOf(ctx, copy.menuId);
+        const broken: NavigationMenuNode = {
+            id: "node-dddddd",
+            type: "testLink",
+            title: "Broken",
+            data: "broken" as unknown as Record<string, unknown>,
+            extensions: {},
+            children: []
+        };
+        const written = await ctx.container
+            .resolve(UpdateMenuRepository)
+            .execute({ menuId: copy.menuId, tree: [...current.tree, broken] });
+        expect(written.isOk()).toBe(true);
+        const before = await latestOf(ctx, copy.menuId);
+        const record = (await ctx.records.get(copy.menuId)).value!;
+
+        await publishRootChange(ctx);
+        await build(ctx);
+        await build(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.savedOn).toBe(before.savedOn);
+        expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe(
+            record.clonedSourceHash
+        );
+        const owner = (await ctx.owners.get(ctx.groupId)).value!;
+        expect(owner.syncErrors[copy.menuId].message).toBe("Node node-dddddd: invalidShape");
+    });
+
+    it("leaves a publishing copy unpublished when an editor saves between its next stamp and its write, then syncs and publishes it", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publish");
+        await build(ctx);
+        const live = (await publishedOf(ctx, copy.menuId))!;
+        expect(live).not.toBeNull();
+        await publishRootChange(ctx);
+
+        let marker = -1;
+        writeFailures.beforeNext = async () => {
+            marker = ownerHooks.patches.length;
+            const latest = await latestOf(ctx, copy.menuId);
+            await saveTree(
+                ctx,
+                copy.menuId,
+                translated(latest.tree, { "node-bbbbbb": "Startseite" })
+            );
+        };
+        let publishedBetween: NavigationMenu | null = null;
+        let stateBetween: Awaited<ReturnType<typeof stateOf>> | null = null;
+        const responses = await build(ctx, {
+            beforeIteration: async () => {
+                publishedBetween = await publishedOf(ctx, copy.menuId);
+                stateBetween = await stateOf(ctx, copy.menuId);
+            }
+        });
+
+        expect(responses.map(r => r.status)).toEqual([
+            TaskResultStatus.CONTINUE,
+            TaskResultStatus.DONE
+        ]);
+        // The first iteration wrote the next stamp, did not publish and touched only the heartbeat.
+        expect(publishedBetween!.id).toBe(live.id);
+        expect(stateBetween!.nextStamp).toBeTruthy();
+        expect(Object.keys(ownerHooks.patches[marker])).toEqual(["heartbeatAt"]);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.tree.map(node => node.sourceNodeId)).toEqual([
+            "node-aaaaaa",
+            "node-bbbbbb",
+            "node-cccccc"
+        ]);
+        expect(latest.tree[1].title).toBe("Startseite");
+        expect((await publishedOf(ctx, copy.menuId))?.id).toBe(latest.id);
+        expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
+    });
+
+    it("records a forced sync that changes nothing as handled and writes no revision", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "manual");
+        await build(ctx);
+        const before = await latestOf(ctx, copy.menuId);
+        writeFailures.calls = 0;
+
+        const triggered = await ctx.trigger.execute({
+            groupKeys: [ctx.groupId],
+            syncRequestedMenuIds: [copy.menuId]
+        });
+        expect(triggered.isOk()).toBe(true);
+        const requestedAt = (await ctx.requests.get(ctx.groupId)).value!.syncRequestedAt[
+            copy.menuId
+        ];
+        await runLastTask(ctx);
+
+        expect(writeFailures.calls).toBe(0);
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.id).toBe(before.id);
+        expect(latest.savedOn).toBe(before.savedOn);
+        const owner = (await ctx.owners.get(ctx.groupId)).value!;
+        expect(owner.syncHandledAt[copy.menuId]).toBe(requestedAt);
+        expect(owner.syncErrors).toEqual({});
+    });
+
+    it("heals a pass stopped after the next stamp: the earlier pending publish survives, the next pass syncs and publishes", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publishWhenTranslated");
+        await build(ctx);
+        const stamped = await latestOf(ctx, copy.menuId);
+        // The flags are cleared without a build: the adopted revision waits to be published.
+        await saveTree(ctx, copy.menuId, withoutFlags(stamped.tree));
+        const pending = await latestOf(ctx, copy.menuId);
+        expect(pending.systemStamp).toBe(stamped.systemStamp);
+
+        await saveTree(ctx, ctx.root.menuId, movedHomeRootTree);
+        await publishLatest(ctx.container, ctx.root.menuId);
+        writeFailures.once = true;
+        await build(ctx);
+
+        expect(writeFailures.once).toBe(false);
+        expect(await publishedOf(ctx, copy.menuId)).toBeNull();
+        expect((await latestOf(ctx, copy.menuId)).id).toBe(pending.id);
+        const state = await stateOf(ctx, copy.menuId);
+        expect(state.pendingStamp).toBe(pending.systemStamp);
+        expect(state.nextStamp).toBeTruthy();
+        expect(state.nextStamp).not.toBe(pending.systemStamp);
+        expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors[copy.menuId].message).toBe(
+            "Write failed."
+        );
+
+        await build(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.tree[1].data).toEqual({ url: "/start", ref: "home" });
+        expect((await publishedOf(ctx, copy.menuId))?.id).toBe(latest.id);
+        const healed = await stateOf(ctx, copy.menuId);
+        expect(healed.pendingStamp).toBe(latest.systemStamp);
+        expect(healed.lastSyncedSourceHash).toBe(await rootSourceHash(ctx));
+        expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
+    });
+
+    it("heals a pass stopped after the revision: the next pass publishes it without a second revision", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publish");
+        await build(ctx);
+        await publishRootChange(ctx);
+        syncStateFailures.pendingOnce = true;
+        writeFailures.calls = 0;
+        await build(ctx);
+
+        expect(syncStateFailures.pendingOnce).toBe(false);
+        expect(writeFailures.calls).toBe(1);
+        const written = await latestOf(ctx, copy.menuId);
+        expect(written.tree).toHaveLength(3);
+        expect((await publishedOf(ctx, copy.menuId))?.id).not.toBe(written.id);
+        expect((await stateOf(ctx, copy.menuId)).nextStamp).toBe(written.systemStamp);
+
+        await build(ctx);
+
+        expect(writeFailures.calls).toBe(1);
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.id).toBe(written.id);
+        expect(latest.savedOn).toBe(written.savedOn);
+        expect((await publishedOf(ctx, copy.menuId))?.id).toBe(latest.id);
+        expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe(
+            await rootSourceHash(ctx)
+        );
+        expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
+    });
+
+    it("heals a pass stopped before the forced sync was recorded: the sync runs again and writes no revision", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "manual");
+        await build(ctx);
+        await publishRootChange(ctx);
+        const triggered = await ctx.trigger.execute({
+            groupKeys: [ctx.groupId],
+            syncRequestedMenuIds: [copy.menuId]
+        });
+        expect(triggered.isOk()).toBe(true);
+        const requestedAt = (await ctx.requests.get(ctx.groupId)).value!.syncRequestedAt[
+            copy.menuId
+        ];
+        ownerHooks.handledOnce = true;
+        writeFailures.calls = 0;
+        let handledBetween: boolean | null = null;
+
+        await runLastTask(ctx, {
+            beforeIteration: async () => {
+                const owner = (await ctx.owners.get(ctx.groupId)).value!;
+                handledBetween ??= Object.hasOwn(owner.syncHandledAt, copy.menuId);
+            }
+        });
+
+        expect(ownerHooks.handledOnce).toBe(false);
+        expect(handledBetween).toBe(false);
+        expect(writeFailures.calls).toBe(1);
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.tree).toHaveLength(3);
+        const owner = (await ctx.owners.get(ctx.groupId)).value!;
+        expect(owner.syncHandledAt[copy.menuId]).toBe(requestedAt);
+        expect(owner.syncErrors).toEqual({});
     });
 });
