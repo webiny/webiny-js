@@ -49,11 +49,12 @@ class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             const latest = latestResult.value;
 
-            // Never carries systemStamp: it survives untouched through the merge.
+            // Editor saves carry no systemStamp: the stored one survives untouched through the merge.
             const values = this.transformer.toStorage({
                 title: input.title,
                 tree: input.tree,
-                settings: input.settings
+                settings: input.settings,
+                systemStamp: input.systemStamp
             }) as NavigationMenuValues;
 
             if (!latest.locked && latest.status === "draft") {
