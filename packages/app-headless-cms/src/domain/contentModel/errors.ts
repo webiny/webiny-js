@@ -141,3 +141,17 @@ export class ModelExportInvalidError extends BaseError {
         });
     }
 }
+
+/**
+ * The confirmation typed into the full-delete dialog doesn't match the model. Admin-only: the
+ * dialog raises it before it calls the API.
+ */
+export class ModelDeleteConfirmationInvalidError extends BaseError {
+    override readonly code = "Cms/Model/DeleteConfirmationInvalid" as const;
+
+    public constructor() {
+        super({
+            message: "Confirmation value is not correct."
+        });
+    }
+}

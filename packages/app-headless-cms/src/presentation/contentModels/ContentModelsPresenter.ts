@@ -42,17 +42,8 @@ class ContentModelsPresenterImpl implements Abstraction.Interface {
         this.listPresenter.dispose();
     }
 
-    /*
-     * The presenter's interface rejects on failure (the delete dialog shows the error, including a
-     * backend extension's refusal such as `Workflows/Model/BoundToWorkflow`), so a failed `Result`
-     * is thrown.
-     */
-    async deleteModel(modelId: string, confirmation: string) {
-        const result = await this.deleteModelUseCase.execute(modelId, confirmation);
-        if (result.isFail()) {
-            throw result.error;
-        }
-        return result.value;
+    deleteModel(modelId: string, confirmation: string): DeleteModelUseCase.Return {
+        return this.deleteModelUseCase.execute(modelId, confirmation);
     }
 
     async cancelDelete(modelId: string) {
