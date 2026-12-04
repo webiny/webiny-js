@@ -54,6 +54,10 @@ Website Builder stores a page's `title`, `path`, `language` and `sourcePage` ins
 - Final review of plan 5: normalise date values (`new Date(v).toISOString()`) in the list repository, so date-only input works with the plan 7 date input.
 - `.oxfmtrc.json` ignores `**/build/`, so the `__tests__/build` dirs of `navigation-menus`, `navigation-menus-wb` and `navigation-menus-cms` are never formatted. `navigation-menus-cms` was formatted by hand; the other two still need it.
 
+## OpenSearch verification (2026-12-04)
+
+With a local OpenSearch available, the open OpenSearch runs from plans 1, 3 and 4 were done with `yarn test:os`, one file at a time. All pass: `api-headless-cms/__tests__/contentAPI/fields/searchableJson.read.test.ts` (22), `navigation-menus-wb` `listPublishedPages` (16), `listPageTranslations` (12), `wbPageListNodeType` (22), `build/websiteBuilderNodes` (2), and `navigation-menus` `build/watchTrigger` (5), `build/triggerGroupBuild` (13), `build/lifecycleTriggers` (8), `build/rebuildAll` (8), `useCases/createMenu` (8), `useCases/getListMenus` (19), `useCases/publishMenu` (20), `graphql/menus` (22). The earlier "OpenSearch not run" notes in this file are resolved by this. The OpenSearch staleness note (list reads see the index after a short delay) stays open: tests do not exercise it.
+
 ## Notes from plan 4 into later plans
 
 - Bridge packages (user decision, 2026-12-03): `@webiny/navigation-menus-wb` registers itself through `<NavigationMenusWb />` behind `FeatureFlag.CanUseNavigationMenus`, mounted in `project-template-base` `DefaultExtensions`. `navigation-menus` and `api-website-builder` do not reference it. Plan 5 goes to `@webiny/navigation-menus-cms` with the same layout and self-registration; copy `WbNavigationMenusFeature` and `Extension`.
