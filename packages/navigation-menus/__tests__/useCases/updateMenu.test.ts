@@ -590,6 +590,21 @@ describe("UpdateMenuUseCase on language copies", () => {
         expect(tooDeep.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
     });
 
+    it("rejects a 2001-node copy save before the merge", async () => {
+        const { container, copy } = await setupCopy("draft");
+        const tree = Array.from({ length: 2001 }, (_, i) =>
+            groupNode(`node-n${String(i).padStart(5, "0")}`)
+        );
+        const result = await container.resolve(UpdateMenuUseCase).execute({
+            menuId: copy.menuId,
+            token: await tokenOf(container, copy.menuId),
+            tree
+        });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(JSON.stringify((result.error as any).data)).toContain("maxTotalNodes");
+    });
+
     it("strips client-sent sync fields from a root save and from a new menu", async () => {
         const { container, menu } = await setup();
         const sent: NavigationMenuNode[] = [

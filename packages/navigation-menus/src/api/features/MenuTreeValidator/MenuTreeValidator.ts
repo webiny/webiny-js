@@ -7,7 +7,12 @@ import { MenuTreeValidator as ValidatorAbstraction } from "./abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
-import { MAX_LIST_NODES, MAX_NODE_DEPTH, NODE_ID_PATTERN } from "~/api/domain/constants.js";
+import {
+    MAX_LIST_NODES,
+    MAX_NODE_DEPTH,
+    MAX_TOTAL_NODES,
+    NODE_ID_PATTERN
+} from "~/api/domain/constants.js";
 import { changedNodeIds } from "~/api/domain/tree.js";
 
 const MAX_TITLE_LENGTH = 200;
@@ -73,9 +78,13 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
         let shapeFailed = false;
         let listNodeCount = 0;
         let listLimitReported = false;
+        let totalNodeCount = 0;
 
         const walk = (nodes: unknown[], depth: number, basePath: string) => {
             nodes.forEach((raw, index) => {
+                if (totalNodeCount > MAX_TOTAL_NODES) {
+                    return;
+                }
                 const shape = nodeShapeSchema.safeParse(raw);
                 if (!shape.success) {
                     shapeFailed = true;
@@ -91,6 +100,18 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                 }
                 const node = raw as NavigationMenuNode;
                 const path = `nodes.${node.id}`;
+
+                totalNodeCount++;
+                if (totalNodeCount > MAX_TOTAL_NODES) {
+                    shapeFailed = true;
+                    issues.push({
+                        path,
+                        nodeId: node.id,
+                        code: "maxTotalNodes",
+                        message: `A menu can contain at most ${MAX_TOTAL_NODES} nodes.`
+                    });
+                    return;
+                }
 
                 if (depth > MAX_STRUCTURAL_DEPTH) {
                     shapeFailed = true;
