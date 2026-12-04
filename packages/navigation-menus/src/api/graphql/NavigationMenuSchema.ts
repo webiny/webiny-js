@@ -20,6 +20,9 @@ import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abs
 import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import type { ChangeMenuSyncModeInput } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
 import { ChangeMenuSlugUseCase } from "~/api/features/ChangeMenuSlug/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
+import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
+import type { RestoreMenuNodesInput } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import type { ChangeMenuSlugInput } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 
@@ -262,6 +265,12 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 deleteMenuRevision(revisionId: ID!): NavigationMenuBooleanResponse!
                 changeMenuSlug(groupId: ID!, slug: String!): NavigationMenuGroupResponse!
                 changeMenuSyncMode(menuId: ID!, syncMode: String!): NavigationMenuRecordResponse!
+                syncMenuCopy(menuId: ID!): NavigationMenuBooleanResponse!
+                restoreMenuNodes(
+                    menuId: ID!
+                    nodeIds: [ID!]!
+                    token: NavigationMenuEditTokenInput!
+                ): NavigationMenuWriteResultResponse!
             }
 
             extend type Query {
@@ -467,6 +476,34 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             resolver: (changeMenuSyncMode: ChangeMenuSyncModeUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await changeMenuSyncMode.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IMenuIdArgs>({
+            path: "NavigationMenusMutation.syncMenuCopy",
+            dependencies: [SyncMenuCopyUseCase],
+            resolver: (syncMenuCopy: SyncMenuCopyUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await syncMenuCopy.execute(args.menuId);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(true);
+                };
+            }
+        });
+
+        builder.addResolver<RestoreMenuNodesInput>({
+            path: "NavigationMenusMutation.restoreMenuNodes",
+            dependencies: [RestoreMenuNodesUseCase],
+            resolver: (restoreMenuNodes: RestoreMenuNodesUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await restoreMenuNodes.execute(args);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }
