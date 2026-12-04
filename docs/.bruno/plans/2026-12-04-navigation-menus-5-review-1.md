@@ -47,3 +47,16 @@ Node type contract, settings field, cascade, template engine options, CMS export
 ## Not verified
 
 `withoutAuthorization` bypasses CMS `AccessControl` (relied on the WB precedent); `entry.status` is `"published"` in the revision-delete payload when the published revision is deleted; per-operator filter support on DynamoDB, OpenSearch and SQL (I7).
+
+## Scoped check (2026-12-04)
+
+Fable re-checked the review 1 fixes (commit `d2e388a640`): 16 of 17 applied fully, M4 partly; Tasks 1–3 executable. Follow-ups, applied to the plan:
+
+- N1 (Important): a not-live `cmsEntryList` never reaches `expand` (`MenuBuilder.ts:110-111,119`); `resolve` reads raw `data.modelId` and stays live so `expand` can report unparseable stored data; test with `limit: 500` (completes M4).
+- N2 (Important): `describeNodeType` accepts menu read or settings read, so `cmsModel.describe()` reaches settings-only users; test added in Task 2.
+- N3 (Minor): build status test uses a `fingerprint` that starts throwing after a successful build; result `NavigationMenuPersistenceError.from(error)`.
+- N4 (Minor): `fieldRemoved` `field` is the raw key with a known operator or `_ASC`/`_DESC` suffix removed, else the raw key.
+- N5 (Minor): `cmsModel.describe()` tests: `permissions: []` → `Cms/Model/NotAuthorized`; read only `product` → `product` only.
+- N6 (Minor): the `describe({ modelId })` constraint names `cmsEntryList`; roadmap mapping says Tasks 9, 11.
+- N7 (Minor): `modelField.ts:116`.
+- Nits: test file names in Task 2, `packages/dependency-versions/references.json`, DB model test precedent and the `CreateModelUseCase` tag check in Task 3.
