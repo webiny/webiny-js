@@ -47,7 +47,7 @@ export const AutoTextarea = ({
         <TextareaPrimitive
             textareaRef={ref}
             variant="ghost"
-            className={cn(className, "min-h-0")}
+            className={cn("min-h-0", className)}
             value={value}
             placeholder={placeholder}
             autoFocus={autoFocus}
