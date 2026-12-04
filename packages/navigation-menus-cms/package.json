@@ -1,0 +1,39 @@
+{
+  "name": "@webiny/navigation-menus-cms",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./*": "./*"
+  },
+  "description": "Headless CMS node types for Webiny navigation menus",
+  "keywords": [
+    "navigation-menus-cms:base"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webiny/webiny-js.git",
+    "directory": "packages/navigation-menus-cms"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@webiny/feature": "0.0.0",
+    "@webiny/project": "0.0.0",
+    "@webiny/project-extensions": "0.0.0",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@webiny/api-headless-cms-testing": "0.0.0",
+    "@webiny/build-tools": "0.0.0",
+    "@webiny/di": "^2.0.0",
+    "@webiny/navigation-menus": "0.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "webiny": {
+    "publishFrom": "dist"
+  }
+}

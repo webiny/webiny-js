@@ -13617,6 +13617,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@webiny/navigation-menus-cms@npm:0.0.0, @webiny/navigation-menus-cms@workspace:packages/navigation-menus-cms":
+  version: 0.0.0-use.local
+  resolution: "@webiny/navigation-menus-cms@workspace:packages/navigation-menus-cms"
+  dependencies:
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/navigation-menus": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    "@webiny/project-extensions": "npm:0.0.0"
+    react: "npm:19.3.1"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.1"
+  languageName: unknown
+  linkType: soft
+
 "@webiny/navigation-menus-wb@npm:0.0.0, @webiny/navigation-menus-wb@workspace:packages/navigation-menus-wb":
   version: 0.0.0-use.local
   resolution: "@webiny/navigation-menus-wb@workspace:packages/navigation-menus-wb"
@@ -13946,6 +13963,7 @@ __metadata:
     "@webiny/frontend-settings": "npm:0.0.0"
     "@webiny/languages": "npm:0.0.0"
     "@webiny/navigation-menus": "npm:0.0.0"
+    "@webiny/navigation-menus-cms": "npm:0.0.0"
     "@webiny/navigation-menus-wb": "npm:0.0.0"
     "@webiny/notifications": "npm:0.0.0"
     "@webiny/notifications-integrations": "npm:0.0.0"
