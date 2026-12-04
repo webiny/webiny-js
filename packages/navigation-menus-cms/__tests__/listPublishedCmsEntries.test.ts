@@ -1,3 +1,4 @@
+import type { Container } from "@webiny/di";
 import { createDecorator, Result } from "@webiny/feature/api";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
@@ -16,7 +17,7 @@ import type { TestModels } from "./helpers/createModels.js";
 import { createEntry } from "./helpers/createEntry.js";
 import { useHandler } from "./helpers/useHandler.js";
 
-type ListParams = Partial<Omit<ListPublishedCmsEntriesInput, "model">>;
+type ListParams = Partial<ListPublishedCmsEntriesInput>;
 
 let listCalls = 0;
 let failList = false;
@@ -76,7 +77,9 @@ describe("ListPublishedCmsEntriesUseCase", () => {
         failList = false;
         throwList = false;
         const handler = useHandler({
-            legacyPlugins: [container => container.registerDecorator(CountingDecorator)]
+            legacyPlugins: [
+                (container: Container) => container.registerDecorator(CountingDecorator)
+            ]
         });
         context = await handler.handler();
         models = await createModels(context.container);
