@@ -98,7 +98,9 @@ class GroupRequestRepositoryImpl implements RepositoryAbstraction.Interface {
                 groupKey,
                 requestId: patch.requestId ?? stored?.requestId ?? "",
                 deletedMenuIds: { ...stored?.deletedMenuIds, ...patch.deletedMenuIds },
-                touchedMenuIds
+                touchedMenuIds,
+                syncRequestedAt: { ...stored?.syncRequestedAt, ...patch.syncRequestedAt },
+                syncSuggestedAt: { ...stored?.syncSuggestedAt, ...patch.syncSuggestedAt }
             });
 
             if (!entryResult.isOk()) {

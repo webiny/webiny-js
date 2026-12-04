@@ -17,10 +17,12 @@ import {
 interface DropHooks {
     /** How many next request updates lose their touched and deleted maps (a racing writer). */
     dropMaps: number;
+    /** The next request update stores its sync entries with an earlier time (a racing writer). */
+    restoreEarlier: boolean;
     updates: NavigationMenuGroupRequestPatch[];
 }
 
-const dropHooks: DropHooks = { dropMaps: 0, updates: [] };
+const dropHooks: DropHooks = { dropMaps: 0, restoreEarlier: false, updates: [] };
 
 class DroppingGroupRequestRepositoryImpl implements GroupRequestRepository.Interface {
     constructor(private readonly decoratee: GroupRequestRepository.Interface) {}
@@ -34,6 +36,16 @@ class DroppingGroupRequestRepositoryImpl implements GroupRequestRepository.Inter
         if (dropHooks.dropMaps > 0) {
             dropHooks.dropMaps--;
             return this.decoratee.update(groupKey, { requestId: patch.requestId });
+        }
+        if (dropHooks.restoreEarlier) {
+            dropHooks.restoreEarlier = false;
+            const earlier = "2000-01-01T00:00:00.000Z";
+            return this.decoratee.update(groupKey, {
+                requestId: patch.requestId,
+                syncRequestedAt: Object.fromEntries(
+                    Object.keys(patch.syncRequestedAt ?? {}).map(id => [id, earlier])
+                )
+            });
         }
         return this.decoratee.update(groupKey, patch);
     }
@@ -67,6 +79,7 @@ const ownerOf = async (owners: GroupOwnerRepository.Interface, key: string) => {
 describe("TriggerGroupBuild", () => {
     beforeEach(() => {
         dropHooks.dropMaps = 0;
+        dropHooks.restoreEarlier = false;
         dropHooks.updates = [];
     });
 
@@ -209,5 +222,59 @@ describe("TriggerGroupBuild", () => {
         await requests.update("group-aaaa", { touchedMenuIds: { "menu-new": fresh } });
         const request = (await requests.get("group-aaaa")).value!;
         expect(request.touchedMenuIds).toEqual({ "menu-recent": recent, "menu-new": fresh });
+    });
+
+    it("stores sync requested and suggested menus and keeps earlier ones", async () => {
+        const { trigger, requests } = await setup();
+        await requests.update("group-aaaa", { syncRequestedAt: { c2: "2026-01-01T00:00:00.000Z" } });
+        const result = await trigger.execute({
+            groupKeys: ["group-aaaa"],
+            syncRequestedMenuIds: ["c1"],
+            syncSuggestedMenuIds: ["c3"]
+        });
+        expect(result.isOk()).toBe(true);
+        const request = (await requests.get("group-aaaa")).value!;
+        expect(Object.keys(request.syncRequestedAt).sort()).toEqual(["c1", "c2"]);
+        expect(request.syncRequestedAt.c2).toBe("2026-01-01T00:00:00.000Z");
+        expect(Object.keys(request.syncSuggestedAt)).toEqual(["c3"]);
+    });
+
+    it("applies the sync maps again when a racing write dropped them", async () => {
+        const { trigger, requests } = await setup();
+        dropHooks.dropMaps = 1;
+        const result = await trigger.execute({
+            groupKeys: ["group-aaaa"],
+            syncRequestedMenuIds: ["c1"]
+        });
+        expect(result.isOk()).toBe(true);
+        expect(dropHooks.updates).toHaveLength(2);
+        const request = (await requests.get("group-aaaa")).value!;
+        expect(Object.keys(request.syncRequestedAt)).toEqual(["c1"]);
+    });
+
+    it("applies a sync entry again when a racer put it back with an earlier time", async () => {
+        const { trigger, requests } = await setup();
+        dropHooks.restoreEarlier = true;
+        const result = await trigger.execute({
+            groupKeys: ["group-aaaa"],
+            syncRequestedMenuIds: ["c1"]
+        });
+        expect(result.isOk()).toBe(true);
+        expect(dropHooks.updates).toHaveLength(2);
+        const request = (await requests.get("group-aaaa")).value!;
+        expect(Date.parse(request.syncRequestedAt.c1)).toBeGreaterThan(Date.parse("2000-01-01"));
+    });
+
+    it("merges syncHandledAt and removes a syncErrors entry on null", async () => {
+        const { owners } = await setup();
+        const at = "2026-01-01T00:00:00.000Z";
+        await owners.update("group-aaaa", {
+            syncHandledAt: { c1: at },
+            syncErrors: { c1: { message: "boom", at }, c2: { message: "bad", at } }
+        });
+        await owners.update("group-aaaa", { syncHandledAt: { c2: at }, syncErrors: { c1: null } });
+        const owner = await ownerOf(owners, "group-aaaa");
+        expect(owner.syncHandledAt).toEqual({ c1: at, c2: at });
+        expect(owner.syncErrors).toEqual({ c2: { message: "bad", at } });
     });
 });

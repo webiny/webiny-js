@@ -7,6 +7,8 @@ import { NavigationMenuTransformersFeature } from "~/api/features/Transformers/f
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { NavigationMenuGroupTransformer } from "~/api/features/Transformers/NavigationMenuGroupTransformer/abstractions.js";
 import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/NavigationMenuSettingsTransformer/abstractions.js";
+import { NavigationMenuGroupRequestTransformer } from "~/api/features/Transformers/NavigationMenuGroupRequestTransformer/abstractions.js";
+import { NavigationMenuGroupOwnerTransformer } from "~/api/features/Transformers/NavigationMenuGroupOwnerTransformer/abstractions.js";
 import { NavigationMenuSyncStateTransformer } from "~/api/features/Transformers/NavigationMenuSyncStateTransformer/abstractions.js";
 import { groupRecordId, settingsRecordId } from "~/api/domain/recordIds.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
@@ -17,6 +19,8 @@ import {
 } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import { Container } from "@webiny/di";
@@ -47,6 +51,8 @@ const menus = container.resolve(NavigationMenuTransformer);
 const groups = container.resolve(NavigationMenuGroupTransformer);
 const settings = container.resolve(NavigationMenuSettingsTransformer);
 const syncStates = container.resolve(NavigationMenuSyncStateTransformer);
+const requests = container.resolve(NavigationMenuGroupRequestTransformer);
+const owners = container.resolve(NavigationMenuGroupOwnerTransformer);
 
 describe("record ids", () => {
     it("derives group and settings record ids", () => {
@@ -200,6 +206,48 @@ describe("NavigationMenuSyncStateTransformer", () => {
             menuId: "a",
             pendingStamp: null
         });
+    });
+});
+
+describe("NavigationMenuGroupRequestTransformer", () => {
+    it("round trips the sync request maps and defaults them to empty", () => {
+        const at = "2026-01-01T00:00:00.000Z";
+        const values = requests.toStorage({
+            groupKey: "g1",
+            syncRequestedAt: { c1: at },
+            syncSuggestedAt: { c2: at }
+        });
+        const record = requests.fromStorage(
+            createEntry(values as NavigationMenuGroupRequestValues)
+        );
+        expect(record.syncRequestedAt).toEqual({ c1: at });
+        expect(record.syncSuggestedAt).toEqual({ c2: at });
+
+        const empty = requests.fromStorage(
+            createEntry<NavigationMenuGroupRequestValues>({ groupKey: "g1" })
+        );
+        expect(empty.syncRequestedAt).toEqual({});
+        expect(empty.syncSuggestedAt).toEqual({});
+    });
+});
+
+describe("NavigationMenuGroupOwnerTransformer", () => {
+    it("round trips syncHandledAt and syncErrors and defaults them to empty", () => {
+        const at = "2026-01-01T00:00:00.000Z";
+        const values = owners.toStorage({
+            groupKey: "g1",
+            syncHandledAt: { c1: at },
+            syncErrors: { c1: { message: "boom", at } }
+        });
+        const record = owners.fromStorage(createEntry(values as NavigationMenuGroupOwnerValues));
+        expect(record.syncHandledAt).toEqual({ c1: at });
+        expect(record.syncErrors).toEqual({ c1: { message: "boom", at } });
+
+        const empty = owners.fromStorage(
+            createEntry<NavigationMenuGroupOwnerValues>({ groupKey: "g1" })
+        );
+        expect(empty.syncHandledAt).toEqual({});
+        expect(empty.syncErrors).toEqual({});
     });
 });
 

@@ -19,7 +19,9 @@ class NavigationMenuGroupOwnerTransformerImpl implements TransformerAbstraction.
             deletionsHandledAt: entry.values.deletionsHandledAt
                 ? JSON.parse(entry.values.deletionsHandledAt)
                 : {},
-            buildErrors: entry.values.buildErrors ? JSON.parse(entry.values.buildErrors) : {}
+            buildErrors: entry.values.buildErrors ? JSON.parse(entry.values.buildErrors) : {},
+            syncHandledAt: entry.values.syncHandledAt ? JSON.parse(entry.values.syncHandledAt) : {},
+            syncErrors: entry.values.syncErrors ? JSON.parse(entry.values.syncErrors) : {}
         };
     }
 
@@ -55,6 +57,12 @@ class NavigationMenuGroupOwnerTransformerImpl implements TransformerAbstraction.
         }
         if (record.buildErrors !== undefined) {
             values.buildErrors = JSON.stringify(record.buildErrors);
+        }
+        if (record.syncHandledAt !== undefined) {
+            values.syncHandledAt = JSON.stringify(record.syncHandledAt);
+        }
+        if (record.syncErrors !== undefined) {
+            values.syncErrors = JSON.stringify(record.syncErrors);
         }
 
         return values;

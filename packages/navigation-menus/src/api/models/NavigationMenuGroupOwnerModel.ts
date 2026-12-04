@@ -20,7 +20,9 @@ class NavigationMenuGroupOwnerModelFactory implements ModelFactory.Interface {
             slugConflict: fields.boolean().label("Slug Conflict"),
             handledRequestId: fields.text().label("Handled Request ID"),
             deletionsHandledAt: fields.text().label("Deletions Handled At"),
-            buildErrors: fields.text().label("Build Errors")
+            buildErrors: fields.text().label("Build Errors"),
+            syncHandledAt: fields.text().label("Sync Handled At"),
+            syncErrors: fields.text().label("Sync Errors")
         }));
 
         return [model];

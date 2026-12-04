@@ -15,7 +15,9 @@ class NavigationMenuGroupRequestModelFactory implements ModelFactory.Interface {
             groupKey: fields.text().label("Group Key").required(),
             requestId: fields.text().label("Request ID"),
             deletedMenuIds: fields.text().label("Deleted Menu IDs"),
-            touchedMenuIds: fields.text().label("Touched Menu IDs")
+            touchedMenuIds: fields.text().label("Touched Menu IDs"),
+            syncRequestedAt: fields.text().label("Sync Requested At"),
+            syncSuggestedAt: fields.text().label("Sync Suggested At")
         }));
 
         return [model];
