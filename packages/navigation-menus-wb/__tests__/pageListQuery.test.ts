@@ -106,6 +106,10 @@ describe("pageListQuerySchema", () => {
         expect(parse({ where: { unknown: "x" } }).success).toBe(false);
         expect(parse({ where: { OR: [{ wbyDeleted: "x" }] } }).success).toBe(false);
         expect(parse({ where: { AND: [{ OR: [{ entryId: "x" }] }] } }).success).toBe(false);
+        expect(parse({ where: { AND: [{ location: { folderId: "x" } }] } }).success).toBe(false);
+        expect(parse({ where: { OR: [{ published: true }] } }).success).toBe(false);
+        expect(parse({ where: { OR: [{ AND: [{ published: true }] }] } }).success).toBe(false);
+        expect(parse({ where: { OR: [{ AND: [{ location: "x" }] }] } }).success).toBe(false);
     });
 
     it("should reject empty AND, OR and condition objects", () => {
