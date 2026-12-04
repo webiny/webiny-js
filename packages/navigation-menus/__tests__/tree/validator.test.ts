@@ -278,6 +278,19 @@ describe("MenuTreeValidator", () => {
         expect(await run({ tree: [base], mode: "editor" })).toEqual([]);
     });
 
+    it("caps the total number of nodes in every mode, tombstones counted", async () => {
+        const nodes = (count: number) =>
+            Array.from({ length: count }, (_, i) =>
+                node({ excludedFromSync: i % 2 === 0 ? true : undefined })
+            );
+        for (const mode of ["editor", "system", "structure"] as const) {
+            expect(await run({ tree: nodes(2000), previousTree: [], mode })).toEqual([]);
+            const issues = await run({ tree: nodes(2001), previousTree: [], mode });
+            expect(issues.map(i => i.code)).toEqual(["maxTotalNodes"]);
+            expect(issues[0].message).toContain("2000");
+        }
+    });
+
     it("limits list nodes in editor mode only", async () => {
         const tree = Array.from({ length: 21 }, () => node({ type: "testList" }));
         const issues = await run({ tree, mode: "editor" }, withTypes);
