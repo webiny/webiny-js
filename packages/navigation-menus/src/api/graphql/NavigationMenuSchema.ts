@@ -5,6 +5,7 @@ import { ErrorResponse } from "@webiny/api-graphql";
 import { ListResponse } from "@webiny/api-graphql";
 import { ListErrorResponse } from "@webiny/api-graphql";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import type { GetMenuInput } from "~/api/features/GetMenu/abstractions.js";
 import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
@@ -29,6 +30,10 @@ interface IRevisionIdArgs {
 
 interface ICreateMenuArgs {
     input: CreateMenuUseCase.Input;
+}
+
+interface ICreateMenuCopyArgs {
+    input: CreateMenuCopyUseCase.Input;
 }
 
 interface IUpdateMenuArgs {
@@ -188,6 +193,12 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 tree: JSON
             }
 
+            input NavigationMenuCopyInput {
+                menuId: ID!
+                language: String!
+                syncMode: String
+            }
+
             input NavigationMenuUpdateInput {
                 menuId: ID!
                 token: NavigationMenuEditTokenInput!
@@ -209,6 +220,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
 
             type NavigationMenusMutation {
                 createMenu(input: NavigationMenuCreateInput!): NavigationMenuWriteResultResponse!
+                createMenuCopy(input: NavigationMenuCopyInput!): NavigationMenuWriteResultResponse!
                 updateMenu(input: NavigationMenuUpdateInput!): NavigationMenuWriteResultResponse!
                 publishMenu(
                     revisionId: ID!
@@ -292,6 +304,20 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             resolver: (createMenu: CreateMenuUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await createMenu.execute(args.input);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<ICreateMenuCopyArgs>({
+            path: "NavigationMenusMutation.createMenuCopy",
+            dependencies: [CreateMenuCopyUseCase],
+            resolver: (createMenuCopy: CreateMenuCopyUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await createMenuCopy.execute(args.input);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }
