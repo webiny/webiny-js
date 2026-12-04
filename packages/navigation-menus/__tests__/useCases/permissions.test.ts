@@ -6,6 +6,8 @@ import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abs
 import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
 import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/api/features/CheckMenuSlug/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { PreviewMenuCopyUseCase } from "~/api/features/PreviewMenuCopy/abstractions.js";
@@ -252,6 +254,41 @@ describe("GetMenuSourceChangesUseCase permissions", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
         }).handle();
         const result = await container.resolve(GetMenuSourceChangesUseCase).execute(copy.menuId);
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+describe("DetachMenuCopyUseCase permissions", () => {
+    it("is not authorized without edit", async () => {
+        const { container: admin } = await useHandler().handle();
+        const root = (
+            await admin
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+        const copy = (
+            await admin
+                .resolve(CreateMenuCopyUseCase)
+                .execute({ menuId: root.menuId, language: "de", syncMode: "manual" })
+        ).value!.menu;
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r", pw: "pu" }]
+        }).handle();
+        const result = await container
+            .resolve(DetachMenuCopyUseCase)
+            .execute({ menuId: copy.menuId, slug: "haupt" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+describe("CheckMenuSlugUseCase permissions", () => {
+    it("is not authorized without read", async () => {
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
+        }).handle();
+        const result = await container.resolve(CheckMenuSlugUseCase).execute({ slug: "main" });
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
     });
