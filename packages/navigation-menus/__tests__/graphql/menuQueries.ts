@@ -334,6 +334,39 @@ export const CHANGE_MENU_SYNC_MODE = /* GraphQL */ `
     }
 `;
 
+export const SYNC_MENU_COPY = /* GraphQL */ `
+    mutation SyncMenuCopy($menuId: ID!) {
+        navigationMenus {
+            syncMenuCopy(menuId: $menuId) {
+                data
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const RESTORE_MENU_NODES = /* GraphQL */ `
+    mutation RestoreMenuNodes(
+        $menuId: ID!
+        $nodeIds: [ID!]!
+        $token: NavigationMenuEditTokenInput!
+    ) {
+        navigationMenus {
+            restoreMenuNodes(menuId: $menuId, nodeIds: $nodeIds, token: $token) {
+                data {
+                    menu {
+                        ${MENU_FIELDS}
+                    }
+                    token {
+                        ${TOKEN_FIELDS}
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
 export const DELETE_MENU = /* GraphQL */ `
     mutation DeleteMenu($menuId: ID!) {
         navigationMenus {

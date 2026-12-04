@@ -3,6 +3,9 @@ import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { ChangeMenuSyncModeUseCase } from "~/api/features/ChangeMenuSyncMode/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
+import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
+import { tokenOf } from "~tests/helpers/menus.js";
 import { PreviewMenuCopyUseCase } from "~/api/features/PreviewMenuCopy/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
@@ -171,5 +174,44 @@ describe("ChangeMenuSyncModeUseCase permissions", () => {
         }
         const allowed = await change.execute({ menuId: copy.menuId, syncMode: "manual" });
         expect(allowed.isOk()).toBe(true);
+    });
+});
+
+describe("SyncMenuCopyUseCase and RestoreMenuNodesUseCase permissions", () => {
+    const createCopy = async () => {
+        const { container: admin } = await useHandler().handle();
+        const root = (
+            await admin
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+        const copy = (
+            await admin
+                .resolve(CreateMenuCopyUseCase)
+                .execute({ menuId: root.menuId, language: "de", syncMode: "draft" })
+        ).value!.menu;
+        return { copy, token: await tokenOf(admin, copy.menuId) };
+    };
+
+    it("sync is not authorized without edit", async () => {
+        const { copy } = await createCopy();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r", pw: "pu" }]
+        }).handle();
+        const result = await container.resolve(SyncMenuCopyUseCase).execute(copy.menuId);
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
+    it("restore is not authorized without edit", async () => {
+        const { copy, token } = await createCopy();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r", pw: "pu" }]
+        }).handle();
+        const result = await container
+            .resolve(RestoreMenuNodesUseCase)
+            .execute({ menuId: copy.menuId, nodeIds: ["node-aaaaaa"], token });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
     });
 });
