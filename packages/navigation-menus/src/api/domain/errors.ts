@@ -1,6 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 import type { ZodError } from "zod";
 import { parseZodError } from "@webiny/utils";
+import type { MenuLastSave } from "./MenuEditToken.js";
 
 export class NavigationMenuNotFoundError extends BaseError {
     override readonly code = "NAVIGATION_MENU_NOT_FOUND" as const;
@@ -89,17 +90,23 @@ export class NavigationMenuSlugTakenError extends BaseError {
     }
 }
 
-interface NavigationMenuStaleErrorData {
-    cause: "sync" | "editor";
+export type NavigationMenuStaleCause = "sync" | "editor" | "publish";
+
+export interface NavigationMenuStaleErrorData {
+    cause: NavigationMenuStaleCause;
+    savedBy?: string | null;
+    savedOn?: string;
 }
 
 export class NavigationMenuStaleError extends BaseError<NavigationMenuStaleErrorData> {
     override readonly code = "NAVIGATION_MENU_STALE" as const;
 
-    constructor(cause: "sync" | "editor") {
+    constructor(cause: NavigationMenuStaleCause, lastSave?: MenuLastSave) {
         super({
             message: "The navigation menu was changed in the meantime.",
-            data: { cause }
+            data: lastSave
+                ? { cause, savedBy: lastSave.savedBy, savedOn: lastSave.savedOn }
+                : { cause }
         });
     }
 }

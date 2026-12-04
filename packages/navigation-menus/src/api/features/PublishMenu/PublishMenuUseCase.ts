@@ -45,10 +45,18 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         if (currentResult.isFail()) {
             return Result.fail(currentResult.error);
         }
-        const { menu: revision, token: current, publishedRevisionId } = currentResult.value;
+        const {
+            menu: revision,
+            token: current,
+            publishedRevisionId,
+            latestSavedBy
+        } = currentResult.value;
 
         if (origin === "editor") {
-            const guardResult = this.guard.check(current, token!);
+            const guardResult = this.guard.check(current, token!, {
+                savedBy: latestSavedBy.displayName,
+                savedOn: current.savedOn
+            });
             if (guardResult.isFail()) {
                 return Result.fail(guardResult.error);
             }

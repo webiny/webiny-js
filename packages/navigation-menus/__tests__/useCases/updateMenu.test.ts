@@ -132,7 +132,13 @@ describe("UpdateMenuUseCase", () => {
         const second = await update.execute({ menuId: menu.menuId, token, title: "Two" });
         expect(second.isFail()).toBe(true);
         expect(second.error!.code).toBe("NAVIGATION_MENU_STALE");
-        expect((second.error as any).data.cause).toBe("editor");
+        const latest = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
+            .value!;
+        expect(second.error!.data).toEqual({
+            cause: "editor",
+            savedBy: latest.menu.savedBy.displayName,
+            savedOn: latest.menu.savedOn
+        });
     });
 
     it("rejects a save after another editor published", async () => {
@@ -144,7 +150,7 @@ describe("UpdateMenuUseCase", () => {
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, title: "Late" });
         expect(result.error!.code).toBe("NAVIGATION_MENU_STALE");
-        expect((result.error as any).data.cause).toBe("editor");
+        expect(result.error!.data).toEqual({ cause: "publish" });
     });
 
     it("rejects a save after sync wrote the menu", async () => {
@@ -156,7 +162,7 @@ describe("UpdateMenuUseCase", () => {
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, title: "Late" });
         expect(result.error!.code).toBe("NAVIGATION_MENU_STALE");
-        expect((result.error as any).data.cause).toBe("sync");
+        expect(result.error!.data).toEqual({ cause: "sync" });
     });
 
     it("keeps the systemStamp untouched when saving", async () => {

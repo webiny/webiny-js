@@ -88,13 +88,13 @@ class GetMenuRepositoryImpl implements RepositoryAbstraction.Interface {
 
             const publishedRevisionId = published ? published.id : null;
 
+            const latestMenu = this.transformer.fromStorage(latest);
+
             return Result.ok({
                 menu: this.transformer.fromStorage(entry),
                 publishedRevisionId,
-                token: createMenuEditToken(
-                    this.transformer.fromStorage(latest),
-                    publishedRevisionId
-                )
+                token: createMenuEditToken(latestMenu, publishedRevisionId),
+                latestSavedBy: latestMenu.savedBy
             });
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
