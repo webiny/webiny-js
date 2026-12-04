@@ -1,0 +1,58 @@
+import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { MappedNodeData } from "./MappedNodeData.js";
+import type { CopyTreeChange } from "./syncCopyTree.js";
+import { toSourceTree } from "./sourceTree.js";
+import { deepEqual, flattenNodes } from "./tree.js";
+
+export interface RemapCopyTreeInput {
+    copyTree: NavigationMenuNode[];
+    /** Through `toSourceTree` here. */
+    sourceTree: NavigationMenuNode[];
+    /** Copy node ids whose target is dead. */
+    deadNodeIds: string[];
+}
+
+/** A linked, non-tombstoned copy node with a missing translation or a dead target. */
+const isCandidate = (node: NavigationMenuNode, dead: Set<string>): boolean =>
+    !node.excludedFromSync &&
+    node.sourceNodeId !== undefined &&
+    (Boolean(node.missingTranslation) || dead.has(node.id));
+
+/** Source nodes to map: linked to a candidate copy node whose source node still exists. */
+export const remapCandidates = (input: RemapCopyTreeInput): NavigationMenuNode[] => {
+    const dead = new Set(input.deadNodeIds);
+    const linked = new Set<string>();
+    for (const node of flattenNodes(input.copyTree)) {
+        if (isCandidate(node, dead)) {
+            linked.add(node.sourceNodeId as string);
+        }
+    }
+    return flattenNodes(toSourceTree(input.sourceTree)).filter(node => linked.has(node.id));
+};
+
+/** Re-targets candidate copy nodes from `mapped` (source node id → data); `null` or absent keeps a node. */
+export const remapCopyTree = (
+    input: RemapCopyTreeInput,
+    mapped: MappedNodeData
+): CopyTreeChange => {
+    const dead = new Set(input.deadNodeIds);
+    const remap = (nodes: NavigationMenuNode[]): NavigationMenuNode[] =>
+        nodes.map(node => {
+            const children = remap(node.children);
+            if (!isCandidate(node, dead)) {
+                return { ...node, children };
+            }
+            const data = mapped.get(node.sourceNodeId as string);
+            if (!data) {
+                return { ...node, children };
+            }
+            const { missingTranslation: _missingTranslation, ...rest } = node;
+            if (deepEqual(data, node.data)) {
+                return { ...rest, children };
+            }
+            return { ...rest, data, children, changedBySync: true };
+        });
+
+    const tree = remap(input.copyTree);
+    return { tree, changed: !deepEqual(tree, input.copyTree) };
+};
