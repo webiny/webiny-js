@@ -19,6 +19,8 @@ import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstraction
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { editorStatus } from "./editorStatus.js";
@@ -204,6 +206,12 @@ describe("MenuEditorPresenter load", () => {
         } as unknown as ListLanguagesUseCase.Interface);
 
         const canEdit = options.canEdit ?? true;
+        container.registerInstance(UpdateMenuUseCase, {
+            execute: vi.fn()
+        } as unknown as UpdateMenuUseCase.Interface);
+        container.registerInstance(PublishMenuUseCase, {
+            execute: vi.fn()
+        } as unknown as PublishMenuUseCase.Interface);
         container.registerInstance(NavigationMenuPermissions, {
             canEdit: vi.fn(() => canEdit),
             canPublish: vi.fn(() => true),
