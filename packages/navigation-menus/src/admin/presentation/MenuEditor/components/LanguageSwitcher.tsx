@@ -2,6 +2,7 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { Select } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
+import { ReactComponent as LanguageIcon } from "@webiny/icons/language.svg";
 import { Routes } from "~/admin/routes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 
@@ -21,6 +22,8 @@ export const LanguageSwitcher = observer(({ presenter }: LanguageSwitcherProps) 
     return (
         <Select
             variant={"ghost"}
+            size={"md"}
+            startIcon={<LanguageIcon />}
             displayResetAction={false}
             value={current?.menuId}
             options={vm.languageOptions.map(option => ({
