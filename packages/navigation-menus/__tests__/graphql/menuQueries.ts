@@ -731,3 +731,35 @@ export const GET_CODE_CHANGES = /* GraphQL */ `
         }
     }
 `;
+
+export const PREVIEW_LIST_NODES = /* GraphQL */ `
+    query PreviewListNodes($input: NavigationListNodesPreviewInput!) {
+        navigationMenus {
+            previewListNodes(input: $input) {
+                data {
+                    nodeId
+                    nodes {
+                        key
+                        title
+                        url
+                        path
+                        reason
+                    }
+                    totalCount
+                    queryError {
+                        code
+                        field
+                        message
+                    }
+                    issues {
+                        path
+                        nodeId
+                        code
+                        message
+                    }
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
