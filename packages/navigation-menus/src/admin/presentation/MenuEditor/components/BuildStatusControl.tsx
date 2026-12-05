@@ -1,0 +1,108 @@
+import React from "react";
+import { observer } from "mobx-react-lite";
+import { Button, Link, Loader, Tag } from "@webiny/admin-ui";
+import type { ButtonProps, TagProps } from "@webiny/admin-ui";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
+import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { TextWithTimeView } from "./TextWithTimeView.js";
+
+// Decision 14; "Details", "Rebuild", "Stop" and "Building…" as the artboard names them.
+const BUILDING_TEXT = "Building…";
+const STOP_TEXT = "Stop";
+const DETAILS_TEXT = "Details";
+const REBUILD_TEXT = "Rebuild";
+
+type TagKind = Exclude<BuildStatusKind, "building">;
+
+const TAG_VARIANTS: Record<TagKind, TagProps["variant"]> = {
+    identifierInUse: "destructive-light",
+    failed: "destructive-light",
+    stopped: "neutral-muted",
+    live: "success-light",
+    notBuilt: "neutral-muted"
+};
+
+/*
+ * "Rebuild" per status (Decision 14): tertiary next to a failure, ghost when built; stopped and
+ * never built name no variant, so they keep the ghost one. An identifier in use has no rebuild.
+ */
+const REBUILD_VARIANTS: Record<TagKind, ButtonProps["variant"] | null> = {
+    identifierInUse: null,
+    failed: "tertiary",
+    stopped: "ghost",
+    live: "ghost",
+    notBuilt: "ghost"
+};
+
+export interface BuildStatusControlProps {
+    presenter: IMenuEditorPresenter;
+}
+
+interface BuildActionProps {
+    enabled: boolean;
+    reason: string | null;
+    children: React.ReactElement;
+}
+
+const BuildAction = ({ enabled, reason, children }: BuildActionProps) => {
+    if (enabled || !reason) {
+        return children;
+    }
+    return <DisabledWithReason reason={reason}>{children}</DisabledWithReason>;
+};
+
+/** The toolbar's build status (Decision 14): its Tag or the running build, and its actions. */
+export const BuildStatusControl = observer(({ presenter }: BuildStatusControlProps) => {
+    const { build } = presenter;
+    const { vm } = build;
+
+    if (vm.kind === "building") {
+        return (
+            <>
+                <Loader size={"xs"} text={BUILDING_TEXT} />
+                <BuildAction enabled={vm.canStop} reason={vm.rebuildDisabledReason}>
+                    <Button
+                        variant={"ghost"}
+                        text={STOP_TEXT}
+                        disabled={!vm.canStop}
+                        onClick={() => void build.stop()}
+                    />
+                </BuildAction>
+            </>
+        );
+    }
+
+    const rebuildVariant = REBUILD_VARIANTS[vm.kind];
+    return (
+        <>
+            {vm.tag ? (
+                <Tag
+                    variant={TAG_VARIANTS[vm.kind]}
+                    content={<TextWithTimeView value={vm.tag} />}
+                />
+            ) : null}
+            {vm.kind === "failed" ? (
+                <Link
+                    to={""}
+                    onClick={event => {
+                        event.preventDefault();
+                        build.openDetails();
+                    }}
+                >
+                    {DETAILS_TEXT}
+                </Link>
+            ) : null}
+            {rebuildVariant ? (
+                <BuildAction enabled={vm.canRebuild} reason={vm.rebuildDisabledReason}>
+                    <Button
+                        variant={rebuildVariant}
+                        text={REBUILD_TEXT}
+                        disabled={!vm.canRebuild}
+                        onClick={() => void build.rebuild()}
+                    />
+                </BuildAction>
+            ) : null}
+        </>
+    );
+});
