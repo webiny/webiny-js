@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
+import { z } from "zod";
+import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import {
@@ -158,9 +160,201 @@ describe("BuildFingerprint", () => {
     it("lists changed node fields and settings", async () => {
         const fingerprint = await getFingerprint({ withExtra: true });
         const current = await fingerprint.compute(menuOf([]));
-        expect(
-            fingerprint.diff({ ...current, nodeFields: "x", settings: "y" }, current)
-        ).toEqual([
+        expect(fingerprint.diff({ ...current, nodeFields: "x", settings: "y" }, current)).toEqual([
+            { part: "nodeFields", names: [] },
+            { part: "settings", names: [] }
+        ]);
+    });
+});
+
+/** Contribution version per model; a changed version stands for a changed CMS model. */
+const modelVersions: Record<string, string> = {};
+
+/** Node ids of every `fingerprint` call of the `testList` type below. */
+const modelListCalls: string[][] = [];
+
+/** `testList` whose contributions are keyed per model: `{ [data.model]: version }`. */
+class ModelListType implements NavigationNodeType.Interface {
+    public readonly type = "testList";
+    public readonly label = "Test list";
+    public readonly languageAware = false;
+    public readonly expands = true;
+    public readonly dataSchema = z.record(z.string(), z.unknown());
+
+    public titleRequired() {
+        return true;
+    }
+
+    public allowsChildren() {
+        return false;
+    }
+
+    public watchIds() {
+        return [];
+    }
+
+    public async resolve(nodes: NavigationMenuNode[]) {
+        return nodes.map(node => ({ nodeId: node.id, live: true }));
+    }
+
+    public async expand(nodes: NavigationMenuNode[]) {
+        return nodes.map(node => ({ nodeId: node.id, nodes: [] }));
+    }
+
+    public async fingerprint(nodes: NavigationMenuNode[]) {
+        modelListCalls.push(nodes.map(node => node.id));
+        const parts: Record<string, string> = {};
+        for (const node of nodes) {
+            const model = String(node.data.model);
+            parts[model] = modelVersions[model] ?? "v1";
+        }
+        return parts;
+    }
+}
+
+const ModelListNodeType = NavigationNodeType.createImplementation({
+    implementation: ModelListType,
+    dependencies: []
+});
+
+const list = (id: string, model: string): NavigationMenuNode => ({
+    id,
+    type: "testList",
+    title: id,
+    data: { model },
+    extensions: {},
+    children: []
+});
+
+interface CurrentFingerprintOptions {
+    withLink: boolean;
+    withExtra: boolean;
+    withIcon?: boolean;
+}
+
+const getCurrentFingerprint = async (options: CurrentFingerprintOptions) => {
+    const { container } = await useHandler({
+        register: c => {
+            c.register(TestTemplateSettingsField);
+            c.register(ModelListNodeType);
+            if (options.withLink) {
+                c.register(TestLinkNodeType);
+            }
+            if (options.withExtra) {
+                c.register(TestExtraNodeType);
+            }
+            if (options.withIcon) {
+                c.register(IconField);
+            }
+        }
+    }).handle();
+    return container.resolve(BuildFingerprint) as BuildFingerprint.Interface;
+};
+
+describe("BuildFingerprint across menus", () => {
+    const m1 = { ...menuOf([list("list-1", "article")]), id: "m1#0001", menuId: "m1" };
+    const m2 = {
+        ...menuOf([list("list-2", "article"), list("list-3", "author")]),
+        id: "m2#0001",
+        menuId: "m2"
+    };
+
+    beforeEach(() => {
+        modelListCalls.length = 0;
+        for (const key of Object.keys(modelVersions)) {
+            delete modelVersions[key];
+        }
+    });
+
+    it("calls each type's fingerprint once with the nodes of every menu", async () => {
+        const fingerprint = await getCurrentFingerprint({ withLink: true, withExtra: true });
+        const current = await fingerprint.computeCurrent([m1, m2]);
+        expect(modelListCalls).toEqual([["list-1", "list-2", "list-3"]]);
+        expect(current.contributions).toEqual({
+            "testList:article": "v1",
+            "testList:author": "v1"
+        });
+        // Every registered type, the built-in ones included.
+        expect(Object.keys(current.nodeTypes)).toEqual(
+            expect.arrayContaining(["testExtra", "testLink", "testList"])
+        );
+    });
+
+    it("gives an empty diff when another menu uses more models and types are registered", async () => {
+        const fingerprint = await getCurrentFingerprint({ withLink: true, withExtra: true });
+        const stored = await fingerprint.compute(m1);
+        const current = await fingerprint.computeCurrent([m1, m2]);
+        expect(fingerprint.diffStored(stored, current, m1)).toEqual([]);
+    });
+
+    it("lists a changed contribution of the menu's model", async () => {
+        const fingerprint = await getCurrentFingerprint({ withLink: true, withExtra: true });
+        const stored = await fingerprint.compute(m1);
+        modelVersions.article = "v2";
+        const current = await fingerprint.computeCurrent([m1, m2]);
+        expect(fingerprint.diffStored(stored, current, m1)).toEqual([
+            { part: "contributions", names: ["testList:article"] }
+        ]);
+    });
+
+    it("does not list a changed contribution of a model the menu does not use", async () => {
+        const fingerprint = await getCurrentFingerprint({ withLink: true, withExtra: true });
+        const stored = await fingerprint.compute(m1);
+        modelVersions.author = "v2";
+        const current = await fingerprint.computeCurrent([m1, m2]);
+        expect(fingerprint.diffStored(stored, current, m1)).toEqual([]);
+    });
+
+    it("lists a stored contribution missing from the current fingerprint", async () => {
+        const fingerprint = await getCurrentFingerprint({ withLink: true, withExtra: true });
+        const stored = await fingerprint.compute(m1);
+        const current = await fingerprint.computeCurrent([m2]);
+        const withGone = {
+            ...stored,
+            contributions: { ...stored.contributions, "testList:gone": "v1" }
+        };
+        expect(fingerprint.diffStored(withGone, current, m1)).toEqual([
+            { part: "contributions", names: ["testList:gone"] }
+        ]);
+    });
+
+    it("lists a node type unregistered after the build", async () => {
+        const menu = { ...m1, tree: [list("list-1", "article"), link("link-1", "article")] };
+        const stored = await (
+            await getCurrentFingerprint({ withLink: true, withExtra: true })
+        ).compute(menu);
+        const fingerprint = await getCurrentFingerprint({ withLink: false, withExtra: true });
+        const current = await fingerprint.computeCurrent([menu, m2]);
+        expect(fingerprint.diffStored(stored, current, menu)).toEqual([
+            { part: "nodeTypes", names: ["testLink"] },
+            { part: "contributions", names: ["testLink:models"] }
+        ]);
+    });
+
+    it("lists a used type that was missing at build time and is registered again", async () => {
+        const menu = { ...m1, tree: [list("list-1", "article"), extra("extra-1")] };
+        const stored = await (
+            await getCurrentFingerprint({ withLink: true, withExtra: false })
+        ).compute(menu);
+        expect(Object.keys(stored.nodeTypes)).toEqual(["testList"]);
+        const fingerprint = await getCurrentFingerprint({ withLink: true, withExtra: true });
+        const current = await fingerprint.computeCurrent([menu, m2]);
+        expect(fingerprint.diffStored(stored, current, menu)).toEqual([
+            { part: "nodeTypes", names: ["testExtra"] }
+        ]);
+    });
+
+    it("lists changed node fields and settings", async () => {
+        const stored = await (
+            await getCurrentFingerprint({ withLink: true, withExtra: true })
+        ).compute(m1);
+        const fingerprint = await getCurrentFingerprint({
+            withLink: true,
+            withExtra: true,
+            withIcon: true
+        });
+        const current = await fingerprint.computeCurrent([m1, m2]);
+        expect(fingerprint.diffStored({ ...stored, settings: "y" }, current, m1)).toEqual([
             { part: "nodeFields", names: [] },
             { part: "settings", names: [] }
         ]);
