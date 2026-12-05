@@ -52,6 +52,7 @@ import { SyncMenuCopyFeature } from "./features/SyncMenuCopy/feature.js";
 import { MenuSlugOwnerFeature } from "./features/MenuSlugOwner/feature.js";
 import { DetachMenuCopyFeature } from "./features/DetachMenuCopy/feature.js";
 import { DuplicateMenuGroupFeature } from "./features/DuplicateMenuGroup/feature.js";
+import { DuplicateGroupTaskFeature } from "./features/DuplicateGroupTask/feature.js";
 import { RetryMenuGroupDuplicateFeature } from "./features/RetryMenuGroupDuplicate/feature.js";
 import { GetMenuGroupDuplicateStatusFeature } from "./features/GetMenuGroupDuplicateStatus/feature.js";
 import { CheckMenuSlugFeature } from "./features/CheckMenuSlug/feature.js";
@@ -156,6 +157,7 @@ export const NavigationMenusFeature = createFeature({
         SyncMenuCopyFeature.register(container);
         DetachMenuCopyFeature.register(container);
         DuplicateMenuGroupFeature.register(container);
+        DuplicateGroupTaskFeature.register(container);
         RetryMenuGroupDuplicateFeature.register(container);
         GetMenuGroupDuplicateStatusFeature.register(container);
         CheckMenuSlugFeature.register(container);
