@@ -1,7 +1,14 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { z } from "zod";
+import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import type {
+    NavigationMenuNode,
+    NavigationNodeExpansion,
+    NavigationNodeTypeContext,
+    NavigationOverridableSetting
+} from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import {
     TestLinkNodeType,
@@ -33,6 +40,58 @@ const item = (key: string, url?: string): TestListItem => ({
     watchIds: []
 });
 
+const overrideListContexts: NavigationNodeTypeContext[] = [];
+
+/** A list type whose `baseUrl` can be overridden per node; expands `data.items`. */
+class TestOverrideListNodeTypeImpl implements NavigationNodeType.Interface {
+    public readonly type = "testOverrideList";
+    public readonly label = "Test override list";
+    public readonly languageAware = false;
+    public readonly expands = true;
+    public readonly dataSchema = z.record(z.string(), z.unknown());
+    public readonly overridableSettings: NavigationOverridableSetting[] = [
+        { overrideKey: "baseUrl", settingKey: "baseUrl" }
+    ];
+
+    public titleRequired() {
+        return true;
+    }
+
+    public allowsChildren() {
+        return false;
+    }
+
+    public watchIds() {
+        return [];
+    }
+
+    public async resolve(nodes: NavigationMenuNode[]) {
+        return nodes.map(node => ({ nodeId: node.id, live: true }));
+    }
+
+    public async expand(
+        nodes: NavigationMenuNode[],
+        context: NavigationNodeTypeContext
+    ): Promise<NavigationNodeExpansion[]> {
+        overrideListContexts.push(context);
+        return nodes.map(node => ({
+            nodeId: node.id,
+            nodes: ((node.data.items as TestListItem[] | undefined) ?? []).map(entry => ({
+                key: entry.key,
+                type: "testLink",
+                title: entry.title,
+                url: entry.url,
+                watchIds: entry.watchIds
+            }))
+        }));
+    }
+}
+
+const TestOverrideListNodeType = NavigationNodeType.createImplementation({
+    implementation: TestOverrideListNodeTypeImpl,
+    dependencies: []
+});
+
 const setup = async (permissions?: SecurityPermission[]): Promise<Container> => {
     const { container } = await useHandler({
         permissions,
@@ -62,6 +121,7 @@ const createMenuWithBaseUrl = async (container: Container): Promise<string> => {
 describe("PreviewListNodesUseCase", () => {
     beforeEach(() => {
         resetBuildNodeTypeCalls();
+        overrideListContexts.length = 0;
     });
 
     it("previews generated nodes with the menu's settings in one expand call", async () => {
@@ -230,6 +290,85 @@ describe("PreviewListNodesUseCase", () => {
             nodes: ["not a node" as unknown as NavigationMenuNode]
         });
         expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+    });
+
+    it("fails validation when a node with an id has an invalid shape", async () => {
+        const container = await setup();
+        const result = await container.resolve(PreviewListNodesUseCase).execute({
+            nodes: [
+                { ...listNode("list-broken", {}), data: "x" as unknown as Record<string, unknown> },
+                listNode("list-ok", { items: [item("a", "/a")] })
+            ]
+        });
+        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        const issues = (result.error as NavigationMenuValidationError).data.issues;
+        expect(issues).toMatchObject([{ nodeId: "list-broken", code: "invalidShape" }]);
+        expect(buildNodeTypeCalls.expand).toEqual({});
+    });
+
+    it("does not expand a node excluded from sync", async () => {
+        const container = await setup();
+        const result = await container.resolve(PreviewListNodesUseCase).execute({
+            nodes: [
+                {
+                    ...listNode("list-tomb", { totalCount: 4, items: [item("a", "/a")] }),
+                    excludedFromSync: true
+                }
+            ]
+        });
+        expect(result.value).toEqual([
+            {
+                nodeId: "list-tomb",
+                nodes: [],
+                totalCount: null,
+                queryError: null,
+                issues: [
+                    {
+                        path: "excludedFromSync",
+                        nodeId: "list-tomb",
+                        code: "excludedFromSync",
+                        message: expect.any(String)
+                    }
+                ]
+            }
+        ]);
+        expect(buildNodeTypeCalls.expand).toEqual({});
+    });
+
+    it("applies a node's settings overrides to its generated URLs", async () => {
+        const { container } = await useHandler({
+            register: (c: Container) => {
+                c.register(TestOverrideListNodeType);
+            }
+        }).handle();
+        const menuId = await createMenuWithBaseUrl(container);
+
+        const result = await container.resolve(PreviewListNodesUseCase).execute({
+            menuId,
+            nodes: [
+                {
+                    ...listNode("list-over", { items: [item("a", "/a")] }),
+                    type: "testOverrideList",
+                    overrides: { baseUrl: "https://override.com" }
+                },
+                {
+                    ...listNode("list-plain", { items: [item("b", "/b")] }),
+                    type: "testOverrideList"
+                }
+            ]
+        });
+
+        expect(result.isOk()).toBe(true);
+        const [over, plain] = result.value!;
+        expect(over.nodes[0]).toMatchObject({ url: "https://override.com/a", path: "/a" });
+        expect(plain.nodes[0]).toMatchObject({ url: "https://example.com/b", path: "/b" });
+        expect(overrideListContexts).toHaveLength(1);
+        expect(overrideListContexts[0].settings("list-over").value("baseUrl")).toBe(
+            "https://override.com"
+        );
+        expect(overrideListContexts[0].settings("list-plain").value("baseUrl")).toBe(
+            "https://example.com"
+        );
     });
 
     it("fails with not found for an unknown menu", async () => {
