@@ -193,6 +193,12 @@ describe("RevisionsPresenter", () => {
         expect(row(2).unpublishDisabledReason).toBe(reason);
     });
 
+    it("disables unpublish while saving", async () => {
+        await setup({ saving: true });
+
+        expect(row(2).unpublishDisabledReason).toBe("Wait for the save to finish.");
+    });
+
     it("explains a missing unpublish permission", async () => {
         await setup({ canUnpublish: false });
 

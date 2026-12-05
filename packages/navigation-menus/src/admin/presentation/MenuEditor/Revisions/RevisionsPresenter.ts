@@ -161,6 +161,9 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
         if (editor.duplicating) {
             return DUPLICATING_REASON;
         }
+        if (editor.saving) {
+            return PUBLISH_SAVING_REASON;
+        }
         return null;
     }
 
