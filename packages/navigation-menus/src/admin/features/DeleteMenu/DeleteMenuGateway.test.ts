@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import {
+    NavigationMenuGatewayError,
+    TRANSPORT_ERROR_CODE
+} from "~/admin/domain/NavigationMenuGatewayError.js";
 import { DeleteMenuGateway as GatewayAbstraction } from "./abstractions.js";
 import { DeleteMenuGateway } from "./DeleteMenuGateway.js";
 
@@ -19,8 +22,6 @@ const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
     container.register(DeleteMenuGateway);
     return container.resolve(GatewayAbstraction);
 };
-
-const TRANSPORT_ERROR_CODE = "NavigationMenus/GatewayError";
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknown> => {
     try {

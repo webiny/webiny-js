@@ -1,5 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import {
+    NavigationMenuGatewayError,
+    TRANSPORT_ERROR_CODE
+} from "~/admin/domain/NavigationMenuGatewayError.js";
 import { DeleteMenuGateway as GatewayAbstraction } from "./abstractions.js";
 
 const DELETE_MENU = /* GraphQL */ `
@@ -28,13 +31,13 @@ interface DeleteMenuEnvelope {
     error: DeleteMenuErrorEnvelope | null;
 }
 
-interface DeleteMenuResponse {
-    navigationMenus: {
-        deleteMenu: DeleteMenuEnvelope;
-    };
+interface DeleteMenuNavigationMenus {
+    deleteMenu: DeleteMenuEnvelope;
 }
 
-const TRANSPORT_ERROR_CODE = "NavigationMenus/GatewayError";
+interface DeleteMenuResponse {
+    navigationMenus: DeleteMenuNavigationMenus;
+}
 
 class DeleteMenuGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}

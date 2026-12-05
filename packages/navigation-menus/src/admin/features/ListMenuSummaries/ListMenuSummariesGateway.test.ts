@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import {
+    NavigationMenuGatewayError,
+    TRANSPORT_ERROR_CODE
+} from "~/admin/domain/NavigationMenuGatewayError.js";
 import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
 import { ListMenuSummariesGateway as GatewayAbstraction } from "./abstractions.js";
 import { ListMenuSummariesGateway } from "./ListMenuSummariesGateway.js";
@@ -20,8 +23,6 @@ const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
     container.register(ListMenuSummariesGateway);
     return container.resolve(GatewayAbstraction);
 };
-
-const TRANSPORT_ERROR_CODE = "NavigationMenus/GatewayError";
 
 const createSummary = (): MenuSummary => ({
     menuId: "menu-1#0001",

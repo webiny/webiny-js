@@ -170,6 +170,25 @@ describe("GetCodeChangesUseCase", () => {
         expect(result.value!.changes).toEqual([{ part: "nodeFields", names: [] }]);
     });
 
+    it("lists the changes sorted by part", async () => {
+        const container = await setup();
+        await seedBuild(container, {
+            slug: "one",
+            tree: [node("node-one", "testLink", "model-a")],
+            edit: stored => ({
+                ...stored,
+                nodeFields: "before-the-field",
+                contributions: { ...stored.contributions, "testLink:models": "old" }
+            })
+        });
+
+        const result = await container.resolve(GetCodeChangesUseCase).execute();
+        expect(result.value!.changes).toEqual([
+            { part: "contributions", names: ["testLink:models"] },
+            { part: "nodeFields", names: [] }
+        ]);
+    });
+
     it("reports a type registered after the build only for the menu that uses it", async () => {
         const container = await setup();
         await seedBuild(container, { slug: "one", tree: [node("node-one")] });

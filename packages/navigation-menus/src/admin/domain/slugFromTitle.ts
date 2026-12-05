@@ -1,4 +1,4 @@
-const MAX_SLUG_LENGTH = 64;
+import { MAX_SLUG_LENGTH } from "~/shared/menuSlug.js";
 
 /** A menu identifier from a title: lowercase, other runs become "-", at most 64 characters. */
 export const slugFromTitle = (title: string): string => {
