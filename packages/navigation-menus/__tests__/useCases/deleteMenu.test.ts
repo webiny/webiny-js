@@ -72,7 +72,7 @@ interface ListLag {
 
 const listLag: ListLag = { hidden: [], stale: [] };
 
-class LaggingMenuSettingsRecordRepositoryImpl implements MenuSettingsRecordRepository.Interface {
+class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interface {
     constructor(private readonly decoratee: MenuSettingsRecordRepository.Interface) {}
     get(menuId: string) {
         return this.decoratee.get(menuId);
@@ -106,7 +106,7 @@ class LaggingMenuSettingsRecordRepositoryImpl implements MenuSettingsRecordRepos
 }
 
 const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createDecorator({
-    decorator: LaggingMenuSettingsRecordRepositoryImpl,
+    decorator: LaggingMenuSettingsRecords,
     dependencies: []
 });
 

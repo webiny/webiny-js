@@ -3,7 +3,7 @@ import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/event
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { MenuEditToken, NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
-import type { MenuWriteBase } from "~/api/features/WriteMenuBySystem/abstractions.js";
+import type { MenuWriteBase } from "~/api/domain/MenuWriteBase.js";
 import type {
     NavigationMenuChangedError,
     NavigationMenuNotAuthorizedError,
