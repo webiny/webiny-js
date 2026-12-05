@@ -6,6 +6,8 @@ export const NAVIGATION_SETTINGS_MODEL_ID = "navSettings";
 export const ENTRY_NOT_FOUND_CODE = "Cms/Entry/NotFound";
 export const MAX_NODE_DEPTH = 10;
 export const MAX_LIST_NODES = 20;
+/** Menus `listMenuSummaries` returns at most; more sets `truncated`. */
+export const MAX_MENU_SUMMARIES = 1000;
 /** Every node of a tree counts, tombstones too. */
 export const MAX_TOTAL_NODES = 2000;
 export const NODE_ID_PATTERN = /^[A-Za-z0-9_-]{6,40}$/;
