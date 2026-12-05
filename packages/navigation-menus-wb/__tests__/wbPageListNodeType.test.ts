@@ -323,7 +323,7 @@ describe("wbPageList node type", () => {
         };
 
         beforeEach(async () => {
-            await createLanguage(context, { name: "English", code: "en" });
+            await createLanguage(context, { name: "English", code: "en", isDefault: true });
             await createLanguage(context, { name: "German", code: "de" });
         });
 
@@ -369,6 +369,41 @@ describe("wbPageList node type", () => {
                     ],
                     folderId: "abc"
                 }
+            });
+        });
+
+        it("should drop the leading language code when mapping into the default language", async () => {
+            expect(await mapPath("/de/blog/", "en")).toEqual({
+                where: { path_startsWith: "/blog/" },
+                limit: 5
+            });
+            expect(await mapPath("/de", "en")).toEqual({
+                where: { path_startsWith: "/" },
+                limit: 5
+            });
+            expect(await mapPath("/blog/", "en")).toEqual({
+                where: { path_startsWith: "/blog/" },
+                limit: 5
+            });
+            expect(await mapPath("/blog/", "de")).toEqual({
+                where: { path_startsWith: "/de/blog/" },
+                limit: 5
+            });
+        });
+
+        it("should drop the language code in nested OR conditions for the default language", async () => {
+            const [mapping] = await getNodeType().mapToLanguage!(
+                [
+                    createNode("n1", {
+                        where: {
+                            OR: [{ path_startsWith: "/de/news/" }, { AND: [{ path: "/de/about" }] }]
+                        }
+                    })
+                ],
+                "en"
+            );
+            expect(mapping.data).toEqual({
+                where: { OR: [{ path_startsWith: "/news/" }, { AND: [{ path: "/about" }] }] }
             });
         });
 

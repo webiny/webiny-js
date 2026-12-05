@@ -8,6 +8,8 @@ export interface CreateLanguageParams {
     code: string;
     /** Defaults to true. */
     enabled?: boolean;
+    /** Defaults to false. */
+    isDefault?: boolean;
 }
 
 export const createLanguage = async (context: ApiCoreContext, values: CreateLanguageParams) => {
@@ -24,7 +26,7 @@ export const createLanguage = async (context: ApiCoreContext, values: CreateLang
             name: values.name,
             code: values.code,
             direction: "ltr",
-            isDefault: false,
+            isDefault: values.isDefault ?? false,
             enabled: values.enabled ?? true
         }
     });
