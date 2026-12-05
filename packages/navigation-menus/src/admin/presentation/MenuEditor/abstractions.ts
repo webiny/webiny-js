@@ -189,9 +189,10 @@ export interface IMenuEditorPresenter extends EditorHost {
     cancelDialog(): void;
     /** true = applied now; false = refused, no-op or waiting for the move-in-copy dialog. */
     moveNodeTo(id: string, to: NodePosition): boolean;
-    moveSelected(direction: MoveDirection): void;
-    /** Over the visible rows (open state and search filter respected). */
-    selectSibling(direction: SiblingDirection): void;
+    /** true = moved, or waiting for the move-in-copy dialog; false = nothing to do or refused. */
+    moveSelected(direction: MoveDirection): boolean;
+    /** Over the visible rows (open state and search filter respected); true when the selection changed. */
+    selectSibling(direction: SiblingDirection): boolean;
     setSearch(text: string): void;
     confirmMoveInCopy(dontAskAgain: boolean): void;
     addChildDisabledReason(id: string): string | null;

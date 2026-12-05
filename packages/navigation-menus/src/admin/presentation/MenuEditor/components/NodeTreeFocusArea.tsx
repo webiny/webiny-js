@@ -1,11 +1,24 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
+import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 
 export interface NodeTreeFocusAreaProps {
     presenter: IMenuEditorPresenter;
     children: React.ReactNode;
 }
+
+/** A row that can open: it has children or generated rows under it. */
+const hasChildRows = (presenter: IMenuEditorPresenter, id: string): boolean => {
+    const node = findNode(presenter.vm.tree, id);
+    if (!node) {
+        return false;
+    }
+    const rows = presenter.generated.vm.rows;
+    return (
+        node.children.length > 0 || (Object.hasOwn(rows, id) && rows[id].placement === "children")
+    );
+};
 
 /**
  * The tree's focus target (Decision 10): admin-ui `Tree` takes no aria-label and its rows take no
@@ -27,45 +40,32 @@ export const NodeTreeFocusArea = observer(
                 return;
             }
             const selectedId = vm.selectedId;
-            const canMove = !vm.readOnly && !vm.saving && vm.moveDisabledReason === null;
 
+            // Each key prevents the default only when it acts, so Tab can always leave the tree.
+            let acted = false;
             if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-                if (selectedId === null || !canMove) {
-                    return;
-                }
-                event.preventDefault();
-                presenter.moveSelected(event.key === "ArrowUp" ? "up" : "down");
-                return;
-            }
-            switch (event.key) {
-                case "ArrowUp":
-                case "ArrowDown":
-                    event.preventDefault();
-                    presenter.selectSibling(event.key === "ArrowUp" ? "previous" : "next");
-                    return;
-                case "ArrowLeft":
-                    if (selectedId === null || !vm.expandedIds.includes(selectedId)) {
-                        return;
-                    }
-                    event.preventDefault();
+                acted = presenter.moveSelected(event.key === "ArrowUp" ? "up" : "down");
+            } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                acted = presenter.selectSibling(event.key === "ArrowUp" ? "previous" : "next");
+            } else if (event.key === "ArrowLeft") {
+                if (selectedId !== null && vm.expandedIds.includes(selectedId)) {
                     presenter.setExpandedIds(vm.expandedIds.filter(id => id !== selectedId));
-                    return;
-                case "ArrowRight":
-                    if (selectedId === null || vm.expandedIds.includes(selectedId)) {
-                        return;
-                    }
-                    event.preventDefault();
+                    acted = true;
+                }
+            } else if (event.key === "ArrowRight") {
+                if (
+                    selectedId !== null &&
+                    !vm.expandedIds.includes(selectedId) &&
+                    hasChildRows(presenter, selectedId)
+                ) {
                     presenter.setExpandedIds([...vm.expandedIds, selectedId]);
-                    return;
-                case "Tab":
-                    if (selectedId === null || !canMove) {
-                        return;
-                    }
-                    event.preventDefault();
-                    presenter.moveSelected(event.shiftKey ? "outdent" : "indent");
-                    return;
-                default:
-                    return;
+                    acted = true;
+                }
+            } else if (event.key === "Tab") {
+                acted = presenter.moveSelected(event.shiftKey ? "outdent" : "indent");
+            }
+            if (acted) {
+                event.preventDefault();
             }
         };
 

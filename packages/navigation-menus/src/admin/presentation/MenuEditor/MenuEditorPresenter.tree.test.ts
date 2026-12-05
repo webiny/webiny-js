@@ -433,7 +433,7 @@ describe("MenuEditorPresenter tree commands", () => {
             expect(to).not.toBeNull();
             presenter.select(item.id);
 
-            presenter.moveSelected(item.direction);
+            expect(presenter.moveSelected(item.direction)).toBe(true);
 
             expect(presenter.vm.tree).toEqual(moveNode(before, item.id, to as NodePosition));
         });
@@ -454,7 +454,10 @@ describe("MenuEditorPresenter tree commands", () => {
             const before = presenter.vm.tree;
             presenter.select("a");
 
-            presenter.moveSelected("up");
+            expect(presenter.moveSelected("up")).toBe(false);
+            expect(presenter.moveSelected("outdent")).toBe(false);
+            presenter.select("b");
+            expect(presenter.moveSelected("indent")).toBe(false);
 
             expect(presenter.vm.tree).toBe(before);
         });
@@ -471,7 +474,8 @@ describe("MenuEditorPresenter tree commands", () => {
             await setup({ copy: true, tree: copyTree() });
             presenter.select("a");
 
-            presenter.moveSelected("down");
+            // Waiting for the dialog counts as acting.
+            expect(presenter.moveSelected("down")).toBe(true);
             expect(presenter.vm.dialog).toEqual({
                 kind: "moveInCopy",
                 nodeId: "a",
@@ -536,7 +540,7 @@ describe("MenuEditorPresenter tree commands", () => {
             expect(presenter.vm.expandedIds).toEqual(expect.arrayContaining(["a", "b"]));
             expect(presenter.vm.moveDisabledReason).toBe("Clear the search to move nodes.");
             expect(presenter.moveNodeTo("f", { parentId: null, index: 0 })).toBe(false);
-            presenter.moveSelected("down");
+            expect(presenter.moveSelected("down")).toBe(false);
             expect(presenter.vm.tree).toBe(before);
 
             presenter.setSearch("");
@@ -563,7 +567,7 @@ describe("MenuEditorPresenter tree commands", () => {
             presenter.setExpandedIds(["a"]);
             presenter.select("a");
 
-            presenter.selectSibling("next");
+            expect(presenter.selectSibling("next")).toBe(true);
             expect(presenter.vm.selectedId).toBe("b");
             presenter.selectSibling("next");
             expect(presenter.vm.selectedId).toBe("d");
@@ -582,7 +586,7 @@ describe("MenuEditorPresenter tree commands", () => {
             expect(presenter.vm.selectedId).toBe("b");
             presenter.selectSibling("next");
             expect(presenter.vm.selectedId).toBe("c");
-            presenter.selectSibling("next");
+            expect(presenter.selectSibling("next")).toBe(false);
             expect(presenter.vm.selectedId).toBe("c");
         });
     });
