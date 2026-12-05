@@ -1,0 +1,230 @@
+import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuListPresenter as Abstraction } from "./abstractions.js";
+import type {
+    IMenuListPresenter,
+    MenuDeleteBlockedCopy,
+    MenuDeleteDialogState,
+    MenuListRow,
+    MenuListViewModel
+} from "./abstractions.js";
+import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
+
+const HAS_COPIES = "NAVIGATION_MENU_HAS_COPIES";
+
+class MenuListPresenterImpl implements IMenuListPresenter {
+    private dataSource: MenuSummaryDataSource | null = null;
+    private deleteDialog: MenuDeleteDialogState | null = null;
+    private userExpanded: Record<string, boolean> = {};
+    /** Context groups the user collapsed; they stay collapsed until expanded again. */
+    private collapsed = new Set<string>();
+
+    constructor(
+        private readonly listPresenter: ListPresenter.Interface<MenuListRow>,
+        private readonly listMenuSummaries: ListMenuSummariesUseCase.Interface,
+        private readonly deleteMenu: DeleteMenuUseCase.Interface,
+        private readonly permissions: NavigationMenuPermissions.Interface,
+        private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
+    ) {
+        makeAutoObservable<
+            MenuListPresenterImpl,
+            | "dataSource"
+            | "listPresenter"
+            | "listMenuSummaries"
+            | "deleteMenu"
+            | "permissions"
+            | "listLanguages"
+        >(this, {
+            vm: computed,
+            dataSource: observableRef,
+            listPresenter: false,
+            listMenuSummaries: false,
+            deleteMenu: false,
+            permissions: false,
+            listLanguages: false
+        });
+    }
+
+    get vm(): MenuListViewModel {
+        const list = this.listPresenter.vm;
+        return {
+            list,
+            truncated: this.dataSource?.truncated ?? false,
+            languageOptions: this.dataSource?.languageOptions ?? [],
+            permissions: {
+                canRead: this.permissions.canRead("menu"),
+                canCreate: this.permissions.canCreate("menu"),
+                canDelete: this.permissions.canDelete("menu"),
+                canReadSettings: this.permissions.canRead("settings")
+            },
+            deleteDialog: this.deleteDialog,
+            expanded: this.expanded(list.rows)
+        };
+    }
+
+    get actions(): ListPresenter.Actions {
+        return this.listPresenter.actions;
+    }
+
+    init(): void {
+        const dataSource = new MenuSummaryDataSource(
+            this.listMenuSummaries,
+            this.permissions,
+            this.listLanguages
+        );
+        this.dataSource = dataSource;
+        this.listPresenter.init({
+            dataSource,
+            initialSort: { field: "title", direction: "ASC" },
+            itemLabel: { singular: "menu", plural: "menus" },
+            assistant: {
+                view: () => "Navigation menus",
+                rowTitle: row => row.title,
+                rowId: row => row.id
+            }
+        });
+    }
+
+    dispose(): void {
+        this.listPresenter.dispose();
+    }
+
+    async refresh(): Promise<void> {
+        await this.listPresenter.actions.refresh();
+    }
+
+    requestDelete(menuId: string): void {
+        const row = this.findRow(menuId);
+        if (!row || !row.canDelete) {
+            return;
+        }
+        if (row.summary.isRoot && row.summary.copyCount > 0) {
+            this.deleteDialog = {
+                kind: "blocked",
+                menuId,
+                title: row.title,
+                copies: this.blockedCopies(
+                    (this.dataSource?.summaries ?? [])
+                        .filter(summary => summary.rootMenuId === menuId)
+                        .map(summary => summary.menuId)
+                )
+            };
+            return;
+        }
+        this.deleteDialog = {
+            kind: "confirm",
+            menuId,
+            title: row.title,
+            deleting: false,
+            error: null
+        };
+    }
+
+    async confirmDelete(): Promise<void> {
+        const dialog = this.deleteDialog;
+        if (!dialog || dialog.kind !== "confirm" || dialog.deleting) {
+            return;
+        }
+        this.deleteDialog = { ...dialog, deleting: true, error: null };
+
+        try {
+            await this.deleteMenu.execute(dialog.menuId);
+        } catch (error) {
+            runInAction(() => {
+                if (error instanceof NavigationMenuGatewayError && error.code === HAS_COPIES) {
+                    const copyIds = error.data?.["copyIds"];
+                    this.deleteDialog = {
+                        kind: "blocked",
+                        menuId: dialog.menuId,
+                        title: dialog.title,
+                        copies: this.blockedCopies(
+                            Array.isArray(copyIds)
+                                ? copyIds.filter((id): id is string => typeof id === "string")
+                                : []
+                        )
+                    };
+                    return;
+                }
+                this.deleteDialog = {
+                    ...dialog,
+                    deleting: false,
+                    error: error instanceof Error ? error.message : String(error)
+                };
+            });
+            return;
+        }
+
+        runInAction(() => {
+            this.dataSource?.hide(dialog.menuId);
+            this.deleteDialog = null;
+        });
+        await this.listPresenter.actions.refresh();
+    }
+
+    closeDeleteDialog(): void {
+        this.deleteDialog = null;
+    }
+
+    setExpanded(expanded: Record<string, boolean>): void {
+        const current = this.expanded(this.listPresenter.vm.rows);
+        for (const id of Object.keys(current)) {
+            if (!expanded[id]) {
+                this.collapsed.add(id);
+            }
+        }
+        for (const id of Object.keys(expanded)) {
+            if (expanded[id]) {
+                this.collapsed.delete(id);
+            }
+        }
+        this.userExpanded = expanded;
+    }
+
+    private expanded(rows: MenuListRow[]): Record<string, boolean> {
+        const expanded: Record<string, boolean> = { ...this.userExpanded };
+        for (const row of rows) {
+            if (row.context && !this.collapsed.has(row.id)) {
+                expanded[row.id] = true;
+            }
+        }
+        return expanded;
+    }
+
+    private findRow(menuId: string): MenuListRow | undefined {
+        return this.listPresenter.vm.rows
+            .flatMap(row => [row, ...row.copies])
+            .find(row => row.id === menuId);
+    }
+
+    private blockedCopies(menuIds: string[]): MenuDeleteBlockedCopy[] {
+        const dataSource = this.dataSource;
+        const copies = menuIds.map(menuId => {
+            const summary = dataSource?.summaries.find(item => item.menuId === menuId);
+            if (!summary || !dataSource) {
+                return { menuId, title: menuId, languageLabel: "" };
+            }
+            return {
+                menuId,
+                title: summary.title,
+                languageLabel: dataSource.languageLabel(summary.language)
+            };
+        });
+        return copies.sort((a, b) => a.languageLabel.localeCompare(b.languageLabel));
+    }
+}
+
+export const MenuListPresenter = Abstraction.createImplementation({
+    implementation: MenuListPresenterImpl,
+    dependencies: [
+        ListPresenter,
+        ListMenuSummariesUseCase,
+        DeleteMenuUseCase,
+        NavigationMenuPermissions,
+        [ListLanguagesUseCase, { optional: true }]
+    ]
+});
