@@ -1,4 +1,11 @@
-import { makeAutoObservable, computed, observableRef, reaction, runInAction } from "mobx";
+import {
+    makeAutoObservable,
+    compareStructural,
+    computed,
+    observableRef,
+    reaction,
+    runInAction
+} from "mobx";
 import type { IReactionDisposer } from "mobx";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -66,6 +73,7 @@ import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import { RevisionsPresenter } from "./Revisions/abstractions.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { GeneratedRowsRefreshInput } from "./GeneratedRows/abstractions.js";
+import { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -124,6 +132,12 @@ const SAVED_TEXT = "Menu saved.";
 const PUBLISHED_TEXT = "Menu published.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
 const EDITS_COPIED_TEXT = "Edits copied.";
+// Placeholders (Decision 23).
+const typeChildrenRefusal = (typeLabel: string, children: number): string =>
+    `${typeLabel} nodes can't have children. Move or delete the ${children} nodes under it first.`;
+const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`;
+const changeTypeBody = (oldTypeLabel: string): string =>
+    `Its ${oldTypeLabel} settings are cleared.`;
 
 class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     notifier: EditorNotifier | null = null;
@@ -175,6 +189,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         public readonly build: BuildStatusPresenter.Interface,
         public readonly revisions: RevisionsPresenter.Interface,
         public readonly generated: GeneratedRowsPresenter.Interface,
+        public readonly nodeForm: NodeFormPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         makeAutoObservable<
@@ -239,6 +254,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             build: false,
             revisions: false,
             generated: false,
+            nodeForm: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -254,6 +270,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         });
         build.attach(this);
         revisions.attach(this);
+        nodeForm.attach(this);
     }
 
     get vm(): MenuEditorVm {
@@ -488,6 +505,56 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             return;
         }
         this.removeFromTree(dialog.nodeId);
+    }
+
+    changeNodeType(id: string, type: string): string | null {
+        if (this.editingBlocked()) {
+            return null;
+        }
+        const node = findNode(this.tree, id);
+        const nodeType = this.nodeTypes().find(item => item.type === type);
+        if (!node || !nodeType || node.type === type) {
+            return null;
+        }
+        const refusal = this.typeChangeRefusal(node, nodeType);
+        if (refusal !== null) {
+            return refusal;
+        }
+        const oldConfig = this.configs.find(item => item.type === node.type) ?? null;
+        const oldDefaultData = oldConfig?.defaultData?.() ?? {};
+        const loses =
+            !compareStructural(node.data, oldDefaultData) ||
+            node.overrides !== undefined ||
+            node.expandPlacement !== undefined;
+        if (loses) {
+            this.dialog = {
+                kind: "changeType",
+                nodeId: id,
+                type,
+                title: changeTypeTitle(nodeType.label),
+                body: changeTypeBody(this.typeLabel(node.type))
+            };
+            return null;
+        }
+        this.applyTypeChange(id, nodeType);
+        return null;
+    }
+
+    confirmTypeChange(): void {
+        const dialog = this.dialog;
+        if (dialog?.kind !== "changeType") {
+            return;
+        }
+        this.dialog = null;
+        if (this.editingBlocked()) {
+            return;
+        }
+        const node = findNode(this.tree, dialog.nodeId);
+        const nodeType = this.nodeTypes().find(item => item.type === dialog.type);
+        if (!node || !nodeType || this.typeChangeRefusal(node, nodeType) !== null) {
+            return;
+        }
+        this.applyTypeChange(node.id, nodeType);
     }
 
     cancelDialog(): void {
@@ -825,6 +892,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         this.buildEndReaction?.();
         this.buildEndReaction = null;
         this.build.dispose();
+        this.nodeForm.dispose();
     }
 
     /**
@@ -980,6 +1048,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         this.build.reset();
         this.revisions.reset();
         this.generated.reset();
+        this.nodeForm.reset();
         this.lastLoadInput = input;
         this.loading = true;
         this.loadError = null;
@@ -1204,6 +1273,30 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         }
     }
 
+    /** An unknown node can't be retyped; children need a type that holds them (Decision 23). */
+    private typeChangeRefusal(node: EditorNode, nodeType: EditorNodeType): string | null {
+        if (!this.kinds().isKnown(node.type)) {
+            return UNKNOWN_TYPE_REASON;
+        }
+        if (node.children.length > 0 && nodeType.expands) {
+            return typeChildrenRefusal(nodeType.label, node.children.length);
+        }
+        return null;
+    }
+
+    /**
+     * Sets the type with the new type's default data; `overrides` and `expandPlacement` go (the
+     * server rejects a leftover); title, visibility, open-in, extensions and children stay.
+     */
+    private applyTypeChange(id: string, nodeType: EditorNodeType): void {
+        this.updateNode(id, {
+            type: nodeType.type,
+            data: nodeType.config?.defaultData?.() ?? {},
+            overrides: undefined,
+            expandPlacement: undefined
+        });
+    }
+
     /** A selection inside the removed subtree moves to the removed node's parent. */
     private removeFromTree(id: string): void {
         const path = nodePath(this.tree, id);
@@ -1314,6 +1407,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         BuildStatusPresenter,
         RevisionsPresenter,
         GeneratedRowsPresenter,
+        NodeFormPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });
