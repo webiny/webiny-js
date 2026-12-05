@@ -21,6 +21,8 @@ import { UpdateMenuRepository, UpdateMenuUseCase } from "~/api/features/UpdateMe
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
+import { MAX_TOTAL_NODES } from "~/api/domain/constants.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 
 const rootTree: NavigationMenuNode[] = [
@@ -209,6 +211,21 @@ describe("Sync now and restore from source", () => {
         expect(restored.isFail()).toBe(true);
         expect(restored.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
         expect(JSON.stringify(restored.error)).toContain("nodes.node-aaaaaa");
+    });
+
+    it("refuses more node ids than a menu can hold", async () => {
+        const ctx = await setup();
+
+        const restored = await ctx.container.resolve(RestoreMenuNodesUseCase).execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: Array.from({ length: MAX_TOTAL_NODES + 1 }, (_, index) => `node-${index}xx`),
+            token: await tokenOf(ctx.container, ctx.copy.menuId)
+        });
+
+        expect(restored.isFail()).toBe(true);
+        expect(restored.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        const error = restored.error as NavigationMenuValidationError;
+        expect(error.data.issues.map(issue => issue.path)).toEqual(["nodeIds"]);
     });
 
     it("refuses to restore into a root", async () => {

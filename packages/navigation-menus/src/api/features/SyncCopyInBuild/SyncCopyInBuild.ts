@@ -13,6 +13,7 @@ import { SystemPublishMenuUseCase } from "~/api/features/SystemPublishMenu/abstr
 import { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { generateNodeId } from "~/api/domain/generateNodeId.js";
+import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import { isPublishPending } from "~/api/domain/isPublishPending.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
@@ -205,7 +206,8 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             });
         }
 
-        const publishing = isPublishingMode(record.syncMode);
+        const syncMode = record.syncMode ?? DEFAULT_SYNC_MODE;
+        const publishing = isPublishingMode(syncMode);
         const adoptRequestedAt = record.adoptRequestedAt;
         const adoptPending =
             publishing &&
@@ -329,7 +331,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         if (
             failure === null &&
             !editorChanged &&
-            shouldPublish(record.syncMode, written ?? latest, published, turn.state)
+            shouldPublish(syncMode, written ?? latest, published, turn.state)
         ) {
             const ownerBeforePublish = await this.owners.get(groupKey);
             if (ownerBeforePublish.isFail()) {
@@ -348,8 +350,9 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             } else {
                 const fresh = freshResult.value;
                 const stillCopy = !!fresh && !!fresh.source && fresh.groupId === groupKey;
+                const freshMode = fresh?.syncMode ?? DEFAULT_SYNC_MODE;
                 let target: NavigationMenu | null = written ?? latest;
-                if (stillCopy && !written && fresh.syncMode === "publishWhenTranslated") {
+                if (stillCopy && !written && freshMode === "publishWhenTranslated") {
                     const rereadResult = await this.latestMenus.execute([menuId]);
                     if (rereadResult.isFail()) {
                         failure = rereadResult.error.message;
@@ -364,7 +367,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 if (
                     stillCopy &&
                     target &&
-                    shouldPublish(fresh.syncMode, target, published, turn.state)
+                    shouldPublish(freshMode, target, published, turn.state)
                 ) {
                     changed = true;
                     turn.wrote = true;
