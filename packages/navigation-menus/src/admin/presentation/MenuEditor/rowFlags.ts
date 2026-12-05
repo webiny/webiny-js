@@ -41,17 +41,22 @@ const HIDDEN_TEXT = "Hidden";
 /** The tag of a generated row (Decision 15; the variant is a placeholder, designer question). */
 export const GENERATED_TAG: RowTag = { text: "Generated", variant: "neutral-light" };
 
-/** "Query invalid: <reason>"; a reason Decision 15 does not name shows "Query invalid" alone. */
+/**
+ * "Query invalid: <reason>"; a reason Decision 15 does not name shows "Query invalid" alone, and
+ * an empty field name leaves the field part out.
+ */
 const queryInvalidText = (reason: string | undefined, field: string | undefined): string => {
-    const name = field ?? "";
+    const name = field ? ` ${field}` : "";
     if (reason === "fieldRemoved") {
-        return `${QUERY_INVALID_TEXT}: field ${name} removed`;
+        return `${QUERY_INVALID_TEXT}: field${name} removed`;
     }
     if (reason === "fieldTypeChanged") {
-        return `${QUERY_INVALID_TEXT}: field ${name} changed type`;
+        return `${QUERY_INVALID_TEXT}: field${name} changed type`;
     }
     if (reason === "operatorNotAllowed") {
-        return `${QUERY_INVALID_TEXT}: operator not allowed on ${name}`;
+        return field
+            ? `${QUERY_INVALID_TEXT}: operator not allowed on ${field}`
+            : `${QUERY_INVALID_TEXT}: operator not allowed`;
     }
     return QUERY_INVALID_TEXT;
 };

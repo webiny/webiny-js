@@ -399,6 +399,38 @@ describe("NodeFormPanel", () => {
         expect(screen.getByText("Overrides are not allowed.")).toBeTruthy();
     });
 
+    it("lists a repeated other issue twice, without a key warning", async () => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const { presenter, updateMenu } = await renderPanels();
+        const overrides = {
+            path: "nodes.contact.overrides",
+            nodeId: "contact",
+            code: "invalid",
+            message: "Overrides are not allowed."
+        };
+        updateMenu.mockRejectedValueOnce(
+            new NavigationMenuGatewayError({
+                code: "NAVIGATION_MENU_VALIDATION_ERROR",
+                message: "Validation failed.",
+                data: { issues: [overrides, overrides] }
+            })
+        );
+        act(() => {
+            presenter.updateNode("legacy", { title: "Legacy links" });
+        });
+
+        await act(async () => {
+            await presenter.save();
+        });
+
+        expect(screen.getAllByText("Overrides are not allowed.")).toHaveLength(2);
+        const keyWarnings = consoleError.mock.calls.filter(call =>
+            String(call[0]).includes("same key")
+        );
+        expect(keyWarnings).toEqual([]);
+        consoleError.mockRestore();
+    });
+
     it("renders the custom fields from listNodeFields with the field count", async () => {
         const { presenter } = await renderPanels({ nodeFields: ONE_FIELD });
         selectNode(presenter, "contact");
