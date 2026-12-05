@@ -175,10 +175,21 @@ Task 7 (`GroupMembers`) 19/19, Task 8 (clone) 10/10, Task 19 (re-map, sync) 30/3
 
 `yarn check:test:types -p api-core --report cli` reports 17 errors in nine test files (`tenantIsolation`, `security/*`, `idp/*`, `ai/AiSdkTools`, `keyValueStore`). Plan 6 changed nothing under `packages/api-core`. Not fixed here.
 
+### Final review fixes (2026-12-05)
+
+Fixed after the whole-branch review (commits `8a719fc712`..`de4ce317ab`):
+
+- I1: duplicate writes the root, its record, then the group. The group holds the slug and makes the root a visible `duplicating` root, so it is written last: a failure before it leaves a half-written root that holds no slug (listed without a group, deletable); a failure after it is healed by Retry. The duplicate task does not create the root or its record: with this order they always exist when the group does.
+- I2: the sync step re-reads the owner record before creating a copy's sync state and before recording the source hash of a sync that changed nothing; not ours means released.
+- M1: `systemWatchIds` — a sync write of a copy without a build replaces the ids with the written tree's; the build of a copy also watches the copy's latest tree, so an unpublished synced draft (flagged `publishWhenTranslated`) keeps its ids.
+- M2 tombstones watch nothing; M3 `syncErrors` messages name the first five issues plus "(+N more)"; M7 `GetMenuCopies` reads its maps with `Object.hasOwn`; M8 one `DEFAULT_SYNC_MODE` (`domain/defaultSyncMode.ts`) used by clone, copy status and the sync step; M9 restore caps `nodeIds` at `MAX_TOTAL_NODES`; M12 duplicate needs read as well as create.
+- Parked fix-now: `TriggerGroupBuild` exhaustion error names the request menus (touched, deleted, sync maps); `MenuWriteBase` lives in `domain/MenuWriteBase.ts`; plan 6 test classes drop the `Impl` suffix (pre-existing ones from plans 1-5 stay).
+
+Final review plan-later items: M4, M5, M6, M10, M11, M13 (descriptions in the final review output).
+
 ### Parked minor items (plan-later)
 
-- `TriggerGroupBuild` exhaustion error text says "touched and deleted menus"; it now also covers sync maps.
 - Tests missing: undefined-key vs absent-key hash in `copyDomain`; `nodeTextHash` null vs absent translatable field hash differently; `duplicateMenuId` known-answer vector; `syncMode` trigger-failure log; stale unpublish leaving the mode; `publish` to `publishWhenTranslated` switch; `getMenuCopies` with `syncPending` true, `syncError` populated and tombstones excluded; diff edge cases (duplicate-linked, null mapping vs translated, linked under copy-only parent); loser `buildErrors` surviving cleanup; no owner write on a pass without stale entries; root-wins / menuId tiebreak; WB rewrite for `/design/` with a default target, undefined `defaultCode` and the title condition; e2e fr tombstone hold and WB Contact before-state; duplicate task retry failure asserts and the new root's settings.
-- Cleanups: `MenuLanguageMapper` double type lookup and non-null assertions; language codes compared case-sensitively (de vs DE) in the clone check; validator `maxDepth` / `maxListNodes` messages quote the constants after the raised limit; `translatableFieldIds` derivation duplicated in Create, Update and `PrepareMenuCopy`; `MenuWriteBase` imported by `UpdateMenu` from `WriteMenuBySystem` (move to domain); `GroupMembers` re-reads the group request per pass; a test class name ending in `Impl`; duplicate import in `BuildGroupTask.ts`; the loser's error is rewritten each pass and an unpublished loser keeps it; `doneMenuIds` edge on a demoted winner; `GetMenuCopies` uses a literal instead of `DEFAULT_SYNC_MODE`; diff and sync tie-break on `moved` with copy-only siblings (cosmetic).
+- Cleanups: `MenuLanguageMapper` double type lookup and non-null assertions; language codes compared case-sensitively (de vs DE) in the clone check; validator `maxDepth` / `maxListNodes` messages quote the constants after the raised limit; `translatableFieldIds` derivation duplicated in Create, Update and `PrepareMenuCopy`; `GroupMembers` re-reads the group request per pass; duplicate import in `BuildGroupTask.ts`; the loser's error is rewritten each pass and an unpublished loser keeps it; `doneMenuIds` edge on a demoted winner; diff and sync tie-break on `moved` with copy-only siblings (cosmetic).
 - Duplicate task: an orphan derived menu if the old copy is deleted between iterations; log the old menu id on failures; the duplicate test task-id reset is fragile.
 - Restore or update fails after a revision is written when the settings update fails; confirm it is consistent in the branch review.
