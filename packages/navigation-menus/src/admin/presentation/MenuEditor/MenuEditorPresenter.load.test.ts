@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
@@ -209,6 +210,14 @@ describe("MenuEditorPresenter load", () => {
             canUnpublish: vi.fn(() => true),
             canDelete: vi.fn(() => true)
         } as unknown as NavigationMenuPermissions.Interface);
+
+        container.registerInstance(LocalStorage, {
+            get: vi.fn(() => undefined),
+            set: vi.fn(),
+            remove: vi.fn(),
+            clear: vi.fn(),
+            keys: vi.fn(() => [])
+        } as unknown as LocalStorage.Interface);
 
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
