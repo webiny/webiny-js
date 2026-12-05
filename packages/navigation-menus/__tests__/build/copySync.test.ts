@@ -1400,6 +1400,12 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
 
         expect((await latestOf(ctx, copy.menuId)).id).toBe(written.id);
         expect((await stateOf(ctx, copy.menuId)).systemSavedOn).toBe(written.savedOn);
+        expect((await publishedOf(ctx, copy.menuId))?.id).toBe(written.id);
+
+        const healed = await stateOf(ctx, copy.menuId);
+        await build(ctx);
+
+        expect(await stateOf(ctx, copy.menuId)).toEqual(healed);
     });
 
     it("heals a pass stopped before the forced sync was recorded: the sync runs again and writes no revision", async () => {
