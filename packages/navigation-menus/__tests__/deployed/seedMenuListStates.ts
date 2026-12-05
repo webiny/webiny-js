@@ -232,7 +232,10 @@ const main = async (): Promise<void> => {
         title: `${prefix} Root with copies`,
         slug: `${prefix}-root`,
         language: ROOT_LANGUAGE,
-        tree: [externalNode("home", "Home", "/"), externalNode("about", "About", "/about")]
+        tree: [
+            externalNode("node-home", "Home", "/"),
+            externalNode("node-about", "About", "/about")
+        ]
     });
     for (const language of COPY_LANGUAGES) {
         await createCopy(root.menu.menuId, language);
@@ -243,7 +246,7 @@ const main = async (): Promise<void> => {
         title: `${prefix} Changes pending`,
         slug: `${prefix}-pending`,
         language: ROOT_LANGUAGE,
-        tree: [externalNode("home", "Home", "/")]
+        tree: [externalNode("node-home", "Home", "/")]
     });
     const pendingPublished = await publishMenu(pending);
     unwrap(
@@ -264,7 +267,7 @@ const main = async (): Promise<void> => {
     await createMenu({
         title: `${prefix} Languageless`,
         slug: `${prefix}-languageless`,
-        tree: [externalNode("home", "Home", "/")]
+        tree: [externalNode("node-home", "Home", "/")]
     });
 
     // 4. A plain draft.
@@ -280,7 +283,7 @@ const main = async (): Promise<void> => {
     // after you remove that field from the model in the Admin and the menu rebuilds.
     if (listModelId && listField) {
         const listNode: NavigationMenuNodeInput = {
-            id: "entries",
+            id: "node-entries",
             type: "cmsEntryList",
             title: "Entries",
             data: { modelId: listModelId, where: { [listField]: "seed" } },
