@@ -9,19 +9,17 @@ export interface MenuBuildCellProps {
 
 interface GroupFailuresProps {
     failures: MenuGroupBuildFailures | null;
-    className?: string;
 }
 
-/** The original's group summary (designer answer 7), not repeated on the copies. */
-const GroupFailures = ({ failures, className }: GroupFailuresProps) => {
+const groupFailuresText = (failures: MenuGroupBuildFailures): string =>
+    `${failures.failed} of ${failures.total} languages failed`;
+
+/** The original's group summary as a destructive tag (designer answer 7), not repeated on the copies. */
+const GroupFailures = ({ failures }: GroupFailuresProps) => {
     if (!failures) {
         return null;
     }
-    return (
-        <Text as={"div"} size={"sm"} className={className}>
-            {`${failures.failed} of ${failures.total} languages failed`}
-        </Text>
-    );
+    return <Tag variant={"destructive-light"} content={groupFailuresText(failures)} />;
 };
 
 /** A root kept as context: the same states as text, muted (designer answer 5). */
@@ -52,7 +50,11 @@ const ContextBuild = ({ row }: MenuBuildCellProps) => {
     return (
         <>
             <Text className={"text-neutral-strong"}>{text}</Text>
-            <GroupFailures failures={row.groupBuildFailures} className={"text-neutral-strong"} />
+            {row.groupBuildFailures ? (
+                <Text as={"div"} className={"text-neutral-strong"}>
+                    {groupFailuresText(row.groupBuildFailures)}
+                </Text>
+            ) : null}
         </>
     );
 };

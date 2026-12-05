@@ -15,6 +15,7 @@ import { MenuListTable } from "./MenuListTable.js";
 import { MenuListEmpty } from "./MenuListEmpty.js";
 import { DeleteMenuDialog } from "./DeleteMenuDialog.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
+import { DisabledWithReason } from "./DisabledWithReason.js";
 
 const NOT_ALLOWED_TO_CREATE = "You are not allowed to create menus.";
 const TRUNCATED = "Showing the first 1,000 menus. Search or filter to find the others.";
@@ -36,7 +37,7 @@ const NewMenuButton = observer(({ presenter }: PresenterProps) => {
     if (presenter.vm.permissions.canCreate) {
         return button;
     }
-    return <Tooltip content={NOT_ALLOWED_TO_CREATE} side={"bottom"} trigger={button} />;
+    return <DisabledWithReason reason={NOT_ALLOWED_TO_CREATE}>{button}</DisabledWithReason>;
 });
 
 const HeaderActions = observer(({ presenter }: PresenterProps) => {
@@ -70,10 +71,7 @@ const DeleteDialogs = observer(({ presenter }: PresenterProps) => {
     if (dialog.kind === "blocked") {
         return <DeleteMenuBlockedDialog presenter={presenter} dialog={dialog} />;
     }
-    const row = presenter.vm.list.rows
-        .flatMap(item => [item, ...item.copies])
-        .find(item => item.id === dialog.menuId);
-    return <DeleteMenuDialog presenter={presenter} dialog={dialog} identifier={row?.slug ?? ""} />;
+    return <DeleteMenuDialog presenter={presenter} dialog={dialog} />;
 });
 
 const MenuListViewInner = observer(() => {

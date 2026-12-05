@@ -62,6 +62,8 @@ export interface MenuDeleteConfirmState {
     kind: "confirm";
     menuId: string;
     title: string;
+    /** The identifier the confirm text names. */
+    slug: string;
     deleting: boolean;
     error: string | null;
 }
@@ -74,6 +76,9 @@ export interface MenuDeleteBlockedState {
 }
 
 export type MenuDeleteDialogState = MenuDeleteConfirmState | MenuDeleteBlockedState;
+
+/** The DataTable's expanded state: `true` expands every group, else a map of row ids. */
+export type MenuListExpanded = Record<string, boolean> | true;
 
 export interface MenuListPermissions {
     canRead: boolean;
@@ -103,7 +108,7 @@ export interface IMenuListPresenter {
     requestDelete(menuId: string): void;
     confirmDelete(): Promise<void>;
     closeDeleteDialog(): void;
-    setExpanded(expanded: Record<string, boolean>): void;
+    setExpanded(expanded: MenuListExpanded): void;
 }
 
 export const MenuListPresenter = createAbstraction<IMenuListPresenter>(
