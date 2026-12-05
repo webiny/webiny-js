@@ -441,4 +441,16 @@ describe("NodeFormPresenter", () => {
         expect(presenter.vm.customFieldsForm).toBeNull();
         expect(presenter.vm.typeChangeRefusal).toBeNull();
     });
+
+    it("builds the form again after a dispose and the next reset", () => {
+        presenter.dispose();
+        host.select("ext");
+        expect(presenter.vm.customFieldsForm).toBeNull();
+
+        presenter.reset();
+        host.select("about");
+        host.select("ext");
+
+        expect(presenter.vm.customFieldsForm?.field("description").getValue()).toBe("Old");
+    });
 });

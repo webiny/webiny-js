@@ -323,6 +323,20 @@ describe("BuildStatusPresenter", () => {
             expect(getMenuBuildStatus).not.toHaveBeenCalled();
         });
 
+        it("polls and reads again after a start that follows a dispose", async () => {
+            setup(createStatus({ building: true }));
+            presenter.start(startInput(createStatus({ building: true })));
+            presenter.dispose();
+            presenter.reset();
+            presenter.start(startInput(createStatus({ building: true })));
+
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+
+            await presenter.refresh();
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
+        });
+
         it("keeps polling after a failed read while building", async () => {
             setup();
             getMenuBuildStatus.mockImplementation(async () => {

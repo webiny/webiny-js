@@ -125,18 +125,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
 
     attach(host: EditorHost): void {
         this.host = host;
-        this.disposers.push(
-            reaction(
-                () => this.formKey(),
-                (key, previous) => this.buildForm(key, previous),
-                { equals: sameFormKey, fireImmediately: true }
-            ),
-            reaction(
-                () => this.issuesKey(),
-                key => this.showIssues(key),
-                { equals: sameIssuesKey, fireImmediately: true }
-            )
-        );
+        this.watch();
     }
 
     setType(type: string): void {
@@ -171,6 +160,10 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         this.typeChangeRefusal = null;
         this.lastWritten = null;
         this.errorsShown = false;
+        // A view mounted again (StrictMode, Fast Refresh) loads again on the same presenter.
+        if (this.host && this.disposers.length === 0) {
+            this.watch();
+        }
     }
 
     dispose(): void {
@@ -178,6 +171,22 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             dispose();
         }
         this.disposers = [];
+    }
+
+    /** The form and issue reactions; `reset` creates them again after a `dispose`. */
+    private watch(): void {
+        this.disposers.push(
+            reaction(
+                () => this.formKey(),
+                (key, previous) => this.buildForm(key, previous),
+                { equals: sameFormKey, fireImmediately: true }
+            ),
+            reaction(
+                () => this.issuesKey(),
+                key => this.showIssues(key),
+                { equals: sameIssuesKey, fireImmediately: true }
+            )
+        );
     }
 
     /** Title, data, open-in and visibility: not for an unknown type or a read-only editor. */
