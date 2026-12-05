@@ -18,7 +18,7 @@ const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
     groupId: "group-1",
     slug: "main",
     isRoot: true,
-    rootMenuId: null,
+    rootMenuId: "menu-1#0001",
     copyCount: 0,
     syncMode: null,
     publishedRevisionId: null,
@@ -35,7 +35,14 @@ const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
 });
 
 const createCopy = (overrides: ISummaryOverrides = {}): MenuSummary =>
-    createSummary({ isRoot: false, rootMenuId: "menu-1#0001", language: "de-DE", ...overrides });
+    createSummary({
+        menuId: "menu-2#0001",
+        title: "Hauptmenü",
+        isRoot: false,
+        rootMenuId: "menu-1#0001",
+        language: "de-DE",
+        ...overrides
+    });
 
 describe("menuStatusState", () => {
     it("returns draft, unpublished and published", () => {
@@ -45,15 +52,26 @@ describe("menuStatusState", () => {
     });
 
     it("returns changesPending over published", () => {
-        expect(menuStatusState(createSummary({ status: "published", changesPending: true }))).toBe(
-            "changesPending"
-        );
+        expect(
+            menuStatusState(
+                createSummary({
+                    status: "draft",
+                    publishedRevisionId: "menu-1#0001",
+                    changesPending: true
+                })
+            )
+        ).toBe("changesPending");
     });
 
     it("returns identifierInUse over changes pending", () => {
         expect(
             menuStatusState(
-                createSummary({ status: "published", changesPending: true, slugConflict: true })
+                createSummary({
+                    status: "draft",
+                    publishedRevisionId: "menu-1#0001",
+                    changesPending: true,
+                    slugConflict: true
+                })
             )
         ).toBe("identifierInUse");
     });
@@ -68,6 +86,12 @@ describe("menuStatusState", () => {
                 })
             )
         ).toBe("duplicating");
+    });
+
+    it("returns duplicating while the duplicate progress is not known", () => {
+        expect(menuStatusState(createSummary({ duplicating: true, duplicate: null }))).toBe(
+            "duplicating"
+        );
     });
 
     it("returns duplicationIncomplete for a stopped duplicate", () => {
@@ -98,6 +122,14 @@ describe("menuBuildState", () => {
             build: { ...failedBuild, building: true }
         });
         expect(menuBuildState(summary)).toEqual({ kind: "duplicating", created: 1, total: 3 });
+    });
+
+    it("returns duplicating with zero progress while the duplicate is not known", () => {
+        expect(menuBuildState(createSummary({ duplicating: true, duplicate: null }))).toEqual({
+            kind: "duplicating",
+            created: 0,
+            total: 0
+        });
     });
 
     it("returns building over failed", () => {
@@ -152,6 +184,14 @@ describe("menuTranslationState", () => {
         expect(menuTranslationState(createSummary())).toEqual({ kind: "noCopies" });
     });
 
+    it("returns notEditableYet over broken on a duplicating copy", () => {
+        const summary = createCopy({
+            duplicating: true,
+            issues: { broken: 2, urlNotBuilt: 0, unknownType: 0, queryInvalid: 0 }
+        });
+        expect(menuTranslationState(summary)).toEqual({ kind: "notEditableYet" });
+    });
+
     it("returns broken over progress", () => {
         const summary = createCopy({
             issues: { broken: 2, urlNotBuilt: 0, unknownType: 0, queryInvalid: 0 },
@@ -169,6 +209,33 @@ describe("menuTranslationState", () => {
             percent: 70,
             toTranslate: 12
         });
+    });
+
+    it("rounds the percent to the nearest whole number", () => {
+        expect(
+            menuTranslationState(
+                createCopy({
+                    translation: {
+                        nodes: 3,
+                        translated: 2,
+                        needsTranslation: 1,
+                        missingTranslation: 0
+                    }
+                })
+            )
+        ).toEqual({ kind: "progress", percent: 67, toTranslate: 1 });
+        expect(
+            menuTranslationState(
+                createCopy({
+                    translation: {
+                        nodes: 3,
+                        translated: 1,
+                        needsTranslation: 0,
+                        missingTranslation: 2
+                    }
+                })
+            )
+        ).toEqual({ kind: "progress", percent: 33, toTranslate: 2 });
     });
 
     it("returns upToDate when nothing is left or there are no nodes", () => {

@@ -83,6 +83,7 @@ const main = createSummary({
     language: "en-US",
     status: "published",
     groupId: "group-main",
+    rootMenuId: "main",
     copyCount: 2
 });
 const mainDe = createSummary({
@@ -93,8 +94,7 @@ const mainDe = createSummary({
     status: "published",
     groupId: "group-main",
     isRoot: false,
-    rootMenuId: "main",
-    copyCount: 2
+    rootMenuId: "main"
 });
 const mainFr = createSummary({
     menuId: "main-fr",
@@ -104,8 +104,7 @@ const mainFr = createSummary({
     status: "draft",
     groupId: "group-main",
     isRoot: false,
-    rootMenuId: "main",
-    copyCount: 2
+    rootMenuId: "main"
 });
 const footer = createSummary({ menuId: "footer", title: "Footer", slug: "footer" });
 

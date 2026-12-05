@@ -107,17 +107,18 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         if (!row || !row.canDelete) {
             return;
         }
-        if (row.summary.isRoot && row.summary.copyCount > 0) {
-            this.deleteDialog = {
-                kind: "blocked",
-                menuId,
-                title: row.title,
-                copies: this.blockedCopies(
-                    (this.dataSource?.summaries ?? [])
-                        .filter(summary => summary.rootMenuId === menuId)
-                        .map(summary => summary.menuId)
-                )
-            };
+        // The root row carries its own id as `rootMenuId`; it is not its own copy.
+        const copies =
+            row.summary.isRoot && row.summary.copyCount > 0
+                ? this.blockedCopies(
+                      (this.dataSource?.summaries ?? [])
+                          .filter(summary => !summary.isRoot && summary.rootMenuId === menuId)
+                          .map(summary => summary.menuId)
+                  )
+                : [];
+        // No copy loaded or left this session: confirm; the server still answers HAS_COPIES.
+        if (copies.length > 0) {
+            this.deleteDialog = { kind: "blocked", menuId, title: row.title, copies };
             return;
         }
         this.deleteDialog = {

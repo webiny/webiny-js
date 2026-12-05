@@ -79,32 +79,32 @@ const main = createSummary({
     language: "en-US",
     status: "published",
     groupId: "group-main",
+    rootMenuId: "main",
     copyCount: 2,
     savedOn: "2026-12-04T10:00:00.000Z"
 });
 const mainDe = createSummary({
     menuId: "main-de",
     title: "Hauptmenü",
-    slug: "haupt",
+    slug: "main",
     language: "de-DE",
-    status: "published",
+    status: "draft",
+    publishedRevisionId: "main-de#0001",
     changesPending: true,
     groupId: "group-main",
     isRoot: false,
     rootMenuId: "main",
-    copyCount: 2,
     modifiedBySync: true
 });
 const mainFr = createSummary({
     menuId: "main-fr",
     title: "Menu principal",
-    slug: "principal",
+    slug: "main",
     language: "fr-FR",
     status: "draft",
     groupId: "group-main",
     isRoot: false,
     rootMenuId: "main",
-    copyCount: 2,
     needsAttention: true
 });
 const sidebar = createSummary({
@@ -231,6 +231,7 @@ describe("MenuListPresenter", () => {
             const orphan = createSummary({
                 menuId: "orphan-de",
                 title: "Verwaist",
+                slug: "gone",
                 language: "de-DE",
                 groupId: "group-gone",
                 isRoot: false,
@@ -353,6 +354,29 @@ describe("MenuListPresenter", () => {
             await settle();
             await vi.waitFor(() => expect(presenter.vm.list.rows).toHaveLength(3));
             expect(listMenuSummaries).toHaveBeenCalledTimes(3);
+        });
+
+        it("keeps a menu with pending changes (draft status, published revision) out of Draft", async () => {
+            const pending = createSummary({
+                menuId: "pending",
+                title: "Pending",
+                slug: "pending",
+                status: "draft",
+                publishedRevisionId: "pending#0001",
+                changesPending: true
+            });
+            await setup({ summaries: [footer, pending] });
+            presenter.actions.filter.set("status", "draft");
+            await settle();
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "footer", context: false, copies: [] }
+            ]);
+
+            presenter.actions.filter.set("status", "changesPending");
+            await settle();
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "pending", context: false, copies: [] }
+            ]);
         });
 
         it("filters changes pending through a copy and hides the other copies", async () => {
@@ -480,7 +504,7 @@ describe("MenuListPresenter", () => {
     });
 
     describe("search, sort and loads", () => {
-        it("keeps the whole group when a copy's slug matches", async () => {
+        it("keeps the whole group when a copy's title matches", async () => {
             await setup();
             presenter.actions.search.set("HAUPT");
             await vi.waitFor(() => {
@@ -608,6 +632,40 @@ describe("MenuListPresenter", () => {
             });
             await presenter.confirmDelete();
             expect(deleteMenu).not.toHaveBeenCalled();
+        });
+
+        it("lists the copies, not the original that carries its own id as rootMenuId", async () => {
+            await setup({ summaries: [main, mainDe] });
+            presenter.requestDelete("main");
+
+            expect(presenter.vm.deleteDialog).toEqual({
+                kind: "blocked",
+                menuId: "main",
+                title: "Main menu",
+                copies: [{ menuId: "main-de", title: "Hauptmenü", languageLabel: "German" }]
+            });
+        });
+
+        it("confirms instead when no copy of the original is loaded or left", async () => {
+            await setup({ summaries: [main] });
+            presenter.requestDelete("main");
+            expect(presenter.vm.deleteDialog?.kind).toBe("confirm");
+
+            await setup();
+            presenter.requestDelete("main-de");
+            await presenter.confirmDelete();
+            presenter.requestDelete("main-fr");
+            await presenter.confirmDelete();
+
+            presenter.requestDelete("main");
+            expect(presenter.vm.deleteDialog).toEqual({
+                kind: "confirm",
+                menuId: "main",
+                title: "Main menu",
+                slug: "main",
+                deleting: false,
+                error: null
+            });
         });
 
         it("switches to the blocked dialog with the server's copy ids", async () => {
