@@ -643,3 +643,72 @@ export const GET_MENU_GROUP_DUPLICATE_STATUS = /* GraphQL */ `
         }
     }
 `;
+
+export const LIST_MENU_SUMMARIES = /* GraphQL */ `
+    query ListMenuSummaries {
+        navigationMenus {
+            listMenuSummaries {
+                data {
+                    items {
+                        menuId
+                        title
+                        language
+                        status
+                        version
+                        savedOn
+                        savedBy {
+                            id
+                            displayName
+                            type
+                        }
+                        modifiedBySync
+                        groupId
+                        slug
+                        isRoot
+                        rootMenuId
+                        copyCount
+                        syncMode
+                        publishedRevisionId
+                        changesPending
+                        slugConflict
+                        duplicating
+                        duplicate {
+                            created
+                            total
+                            running
+                        }
+                        build {
+                            building
+                            builtAt
+                            error {
+                                message
+                                at
+                            }
+                            failedLanguages
+                            languages
+                        }
+                        issues {
+                            broken
+                            urlNotBuilt
+                            unknownType
+                            queryInvalid
+                        }
+                        translation {
+                            nodes
+                            translated
+                            needsTranslation
+                            missingTranslation
+                        }
+                        syncError {
+                            message
+                            at
+                        }
+                        needsAttention
+                    }
+                    truncated
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
