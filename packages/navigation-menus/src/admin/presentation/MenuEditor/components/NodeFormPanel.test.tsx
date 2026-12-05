@@ -315,6 +315,7 @@ describe("NodeFormPanel", () => {
         expect(screen.getByText("About › Company")).toBeTruthy();
         expect(form().getAllByText("External link").length).toBeGreaterThan(0);
         expect(typeSelect().textContent).toContain("External link");
+        expect(form().queryByRole("button", { name: "Reset" })).toBeNull();
         expect(textInput(/URL/).value).toBe("https://partners.example.com");
         expect(textInput(/Title/).value).toBe("PLC partners");
         expect(form().getByRole("switch", { name: /Open in new tab/ })).toBeTruthy();

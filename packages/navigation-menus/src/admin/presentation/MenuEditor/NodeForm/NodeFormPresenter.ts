@@ -130,7 +130,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
 
     setType(type: string): void {
         const node = this.selectedNode();
-        if (!this.host || !node) {
+        if (!this.host || !node || !this.nodeType(type)) {
             return;
         }
         this.typeChangeRefusal = this.host.changeNodeType(node.id, type);
