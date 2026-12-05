@@ -3,7 +3,7 @@
 Spec: `docs/.bruno/specs/2026-12-02-navigation-menus-design.md`
 UI brief, answers, notes: `docs/.bruno/specs/2026-12-02-navigation-menus-ui-design-*.md`
 
-The spec is split into seven plans. Each plan ends with working, tested software. Later plans build on the interfaces of earlier ones; a plan is written in detail only when the plan before it is done or its interfaces are fixed.
+The spec is split into seven plans; plan 7 is split further into 7a–7e. Each plan ends with working, tested software. Later plans build on the interfaces of earlier ones; a plan is written in detail only when the plan before it is done or its interfaces are fixed.
 
 | # | Plan | Delivers | Spec sections | Depends on |
 |---|------|----------|---------------|------------|
@@ -13,9 +13,13 @@ The spec is split into seven plans. Each plan ends with working, tested software
 | 4 | Website Builder node types | Node type abstraction in `api-core` exercised by a second package; `wbPage`, `wbPageList`; `ListPublishedPagesByEntryIds`, `ListPublishedPages`, `ListPageTranslations`; page events → watch ids | 5.5, 5.7 (WB) | 3 |
 | 5 | CMS node types | `cmsEntry`, `cmsModel`, `cmsEntryList`; `describe` / `validate` for queries; CMS settings fields (URL templates per model); template placeholder list and preview endpoint; entry and model events → watch ids; fingerprint contribution | 5.5, 5.7 (CMS) | 2, 3 |
 | 6 | Language copies and lifecycle | Clone with preflight, sync, re-map, sync modes, stamps and pending publish, forced sync, tombstones and restore, mark as translated, "what changed" diff, Detach, "Duplicate as new menu", slug lock, blocked root delete | 5.3 (sync state), 5.9 | 3, 4 |
-| 7 | Admin UI | Menu list, menu editor (tree, node form, list node form), settings and menu settings, language copies, flags, build status, dialogs | 5.12, UI brief | 1–6 APIs; final designs |
+| 7a | Admin foundation and menu list | Admin wiring in `@webiny/navigation-menus`, nav entry and routes, permissions UI, admin extension point (registration only), menu list (grouped copies, status / build / translation columns, filters, search, empty state, open and delete, "New menu" dialog), and the API additions the admin needs: menu list summaries, code-change status, list-node preview | 5.5, 5.10–5.12 | 1–6 APIs |
+| 7b | Menu editor | Tree, node forms, core node types (`group`, `external`), save / publish, stale dialogs, build status, rebuild | 5.12, UI brief | 7a |
+| 7c | List node editors and bridge admins | List node forms, list preview UI, Website Builder and CMS bridge admin registrations | 5.5, 5.7, 5.12 | 7b |
+| 7d | Settings | Settings page, menu settings drawer, "Settings → Navigation" entry, code-changed banner | 5.8, 5.12 | 7b |
+| 7e | Language copies and lifecycle UI | Language copies drawer, duplicate, detach, retry and delete of a stopped duplicate, remaining row menu items | 5.9, 5.12 | 7b |
 
-Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. The branch is merged only when all seven plans are done, so the `navigationMenus` feature flag is on by default (opt-out, like `webhooks`) from plan 1 on. Plan 7 waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
+Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. The branch is merged only when all seven plans are done, so the `navigationMenus` feature flag is on by default (opt-out, like `webhooks`) from plan 1 on. Plan 7 (7a–7e) waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
 
 Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 
@@ -27,6 +31,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 4 (Website Builder node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-wb`. All bridge tests green on DynamoDB; `listPublishedPages` also on SQL. **Open:** OpenSearch was not run for any of it (no local OpenSearch). See "Notes from plan 4" below.
 - Plan 5 (CMS node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-cms` (commits `02ad32ecce`..`0bd685be17`, plus the task 17 docs commit). All bridge tests green on DynamoDB; `listPublishedCmsEntries` and the CMS end-to-end build test also pass on OpenSearch and SQL. OpenSearch now runs locally, so the open OpenSearch runs of plans 1, 3 and 4 can be done. See "Notes from plan 5" below.
 - Plan 6 (Language copies and lifecycle): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, 50 commits `5150f42aef`..`8bf3323fe3` (plus this docs commit). All 39 touched test files pass on DynamoDB; the OpenSearch runs are listed under "Notes from plan 6". See "Notes from plan 6 into plan 7" below.
+- Plan 7a (Admin foundation and menu list): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `ba39949cb7`..`HEAD` (31 commits up to `3c3c8c20df`, plus the docs commit). API tests green on DynamoDB; OpenSearch outcomes under "Notes from plan 7a". **Open:** Step 3 of Task 21 (deploy to dev, run the seed, browser check against the `MenuList` artboard) is still pending: it waits for this docs task and the final review fixes, so the screenshots show final code, and needs the user's dev API key. See "Notes from plan 7a into 7b–7e".
 
 ## Note: Website Builder page model and filtering (2026-12-03)
 
@@ -125,6 +130,71 @@ Answers file: `docs/.bruno/specs/2026-12-05-navigation-menus-7a-design-answers.m
 - 7e (answer 12): a stopped duplicate gets a ghost xsmall "Retry" button in its status cell next to the "Duplication incomplete" Tag (7a renders the Tag), and "Retry duplicate" as the first row menu item, followed by Delete; the row opens in the editor only after duplication finishes. admin-ui `Button` sizes are `sm`–`xl` (no xsmall): ask the designer in 7e.
 - 7b–7e (answer 1): row menu order Open; Menu settings (7d); Language copies, originals only (7e); Rebuild (7b); separator; Duplicate as new menu (7e); Detach, copies only (7e); separator; Delete (destructive, last). 7a ships Open and Delete; each plan adds its item in that place.
 - Plan later (answer 9): add a Navigation glyph to `@webiny/icons` (the DS icon set has "nav-action", the code set does not); until then the nav uses `account_tree`.
+
+## Notes from plan 7a into 7b–7e
+
+### API additions (all under `navigationMenus`, responses `{ data, error: NavigationMenuError }`)
+
+- `listMenuSummaries`: needs `canRead("menu")`. Returns `{ items, truncated }`, at most `MAX_MENU_SUMMARIES = 1000` menus, in seven batched storage calls whatever the menu count (plus one task read when a loaded group is duplicating). Per menu: `menuId`, `title`, `language`, `status`, `version`, `savedOn`, `savedBy`, `modifiedBySync`, `groupId`, `slug`, `isRoot`, `rootMenuId`, `copyCount` (roots only, may be low on OpenSearch), `syncMode`, `publishedRevisionId`, `changesPending`, `slugConflict`, `duplicating`, `duplicate { created, total, running }`, `build { building, builtAt, error, failedLanguages, languages }`, `issues`, `translation` (copies only), `syncError`, `needsAttention`. Search, filters, sort and grouping run in the admin over this set. A cut-off set shows a truncation `Alert`.
+- `previewListNodes(input: { menuId, language, nodes })`: needs `canEdit("menu")`, the same as saving, because it runs filtered reads through `expand`, which reads without authorization. 1 to `MAX_LIST_NODES` (20) unsaved list nodes; returns per node the generated nodes (title, URL or reason `noUrl` / `unsafeUrl`), `totalCount` (null when the type reports none), `queryError` and validator `issues`. One call serves the 7c form preview and the 7b tree's generated rows; a read-only user does not see generated rows in the tree. With `menuId` the saved menu settings apply and unsaved drawer edits are not seen: 7d adds an optional preview `settings` override if it needs one. The preview does not call `resolve`, so a list that is no longer live (for example a CMS model that is no longer navigation-eligible) shows 0 items without a `notLive` flag; 7c decides whether to add it. Its context construction (about 15 lines) duplicates `MenuBuilder`: extract it when either is touched next.
+- `getCodeChanges`: needs `canRead("settings")`. Returns `builtMenus`, `outdatedMenus`, `changes` (union per part, names merged and unique) and `truncated`. It scans one page of up to `MAX_CODE_CHANGE_SCAN = 500` builds. Known limit: node-type contributions (CMS model hashes) are compared over the keys stored in each build only, so a model that became used after the build shows up only after that menu rebuilds; node types and node fields are compared against the menu's published tree too.
+- `NavigationNodeExpansion.totalCount` (api-core, optional) is filled from the list meta by `wbPageList` and `cmsEntryList`.
+- Sync state gains `systemSavedOn`; a summary is `modifiedBySync` when it equals the latest revision's `savedOn`. Known limits (Decision 4): a draft-mode crash after the stamped write is not healed (`systemSavedOn` stays stale), and an editor save between a crash and the heal is recorded as a system write.
+
+### Measured cost
+
+- `listMenuSummaries`, 1000 menus x 200 nodes with builds: 741 ms, +125.6 MB heap (Task 4).
+- `getCodeChanges`, 500 builds x 200 nodes: 203 ms, +41.7 MB heap (Task 7).
+- No budget action was taken: caps stay at 1000 and 500. The measure files are skipped unless `NAV_MENUS_MEASURE` is set.
+
+### OpenSearch outcomes (`yarn test:os`, one file each)
+
+- Task 4, `listMenuSummaries.test.ts`: 10 of 10 pass on OpenSearch.
+- Tasks 9 and 10, the bridge list tests (`totalCount` in `navigation-menus-cms` and `navigation-menus-wb`): green on DynamoDB and OpenSearch.
+- The `copyCount` and OpenSearch index lag caveats (a copy listed before its root, a low `copyCount`) are covered by the server delete check; they are not test-measured on OpenSearch.
+
+### Admin contracts for 7b and 7d
+
+- `NavigationMenusConfig` (inside `@webiny/navigation-menus`, `src/admin/config`; nothing navigation-menus-related is in `app-admin`) exposes `NodeType` (`type`, `icon`, `description`) and `SettingsField` (`settingKey`, exact or with `*` segments), read with `useNavigationMenusConfig()`. 7a ships registration only. 7b adds the node form component prop (and the public export `src/exports/admin/navigation-menus.ts`); 7d adds the settings input component prop. Bridges register from their own `Admin.Extension` from 7c on and then depend on `@webiny/navigation-menus` at runtime.
+- `NavigationMenusWithConfig` renders no children until a registration flushes (shared `createConfigurableComponent` behavior). 7b mounts it around the editor only and ships the core node type registrations (`group`, `external`) from the package's own admin extension.
+- `Routes` (`src/admin/routes.ts`): `List` `/navigation/menus`, `Editor` `/navigation/menus/editor` (required `menuId`, optional `language`), `Settings` `/navigation/settings`. Editor and settings render a placeholder until 7b and 7d. The "New menu" dialog opens the editor with the new `menuId` after create, so 7b replaces the placeholder behind that route.
+- The "Settings → Navigation" nav entry (`parent="settings.system"`) lands with the settings screen in 7d.
+- 7d code-changed banner: wording and data come from `getCodeChanges`. Open question for the designer: whether the banner shows the deploy date and a "Rebuild all n menus" count (`outdatedMenus`).
+- 7e: Retry ("Retry" ghost button in the status cell next to the "Duplication incomplete" Tag, and "Retry duplicate" first in the row menu) and delete of a stopped duplicate. 7a renders only the Tag and already allows Delete on a stopped duplicate. The blocked-delete dialog's copy status line is parked for 7e.
+- Row menu order (designer answer 1): see "Designer answers for plan 7". 7a ships Open and Delete.
+- Gateways call the API through `MainGraphQLClient` (as `background-tasks` `UpdateBackgroundTaskSettingsGateway`) and throw `NavigationMenuGatewayError` carrying the API `code` and `data`; presenters branch on `code`. The SDK gets no admin methods. 7b to 7e follow this.
+- Admin test command: node `yarn test:ddb packages/navigation-menus/src/admin/<path>.test.ts`, jsdom `yarn test:ddb packages/navigation-menus/src/admin/<path>.test.tsx` (docblock `// @vitest-environment jsdom`); the package's unchanged `vitest.config.ts` works. The path is a substring filter, so a `.test.ts` and a `.test.tsx` never share a base name.
+- Deployed seed: `packages/navigation-menus/__tests__/deployed/seedMenuListStates.ts` with a README (run with `WEBINY_API_URL`, `WEBINY_API_KEY`, optional `--prefix`; no credentials in the repo). It seeds the states the public API reaches; a failed language, a duplicating group and a slug conflict are not seedable and are covered by tests.
+
+### Decisions 1–13 of the 7a plan
+
+Accepted as written: 1 (list data, cap 1000), 2 (needs attention), 3 (Building from the owner heartbeat), 4 (sync as last modifier, with the known limits above), 5 (code-change status), 6 (list preview, `canEdit("menu")`), 7 (`MainGraphQLClient`, gateway errors), 8 (extension point in `@webiny/navigation-menus`; spec 5.5 amended), 9 (routes and nav), 10 (list layout), 11 (delete), 12 (deployed seed), 13 (empty state and permissions wording).
+Changed or ruled during execution:
+- Decision 1 gained `duplicate.running` (Task 5, `BuildTaskStatus.listActive`) for the stopped-duplicate status; `listActive` returns a `Result` and the use case treats a duplicating group as running when the read fails.
+- Decision 2: "needs attention" for an original also counts a build failure in any group language, derived in the admin from `failedLanguages` (designer answer 8); a status filter filters by lifecycle only, attention is separate.
+- Decision 11: a stopped duplicate is deletable (designer answer 12, overriding the task brief).
+- The "New menu" dialog (designer answer 3) was added to 7a as Task 20.
+
+### Open designer questions (raised during 7a, to send through design-ask)
+
+- "Duplication incomplete" Tag variant; disabled Open tooltip text for duplicating rows.
+- Language filter label; blocked-dialog wording for one copy; expand toggle labels "Show / Hide language copies" (admin-ui `DataTable` hardcodes Expand / Collapse).
+- List load error state; filtered-empty state.
+- "New menu": wording for an invalid identifier, a failed identifier check and a failed create.
+- Is the "n copies" Tag kept (answer 10 is ambiguous)?
+- 7d: code-changed banner (deploy date, "Rebuild all n menus").
+- 7e: admin-ui `Button` has no xsmall size for Retry.
+
+### Parked minor items (final wave)
+
+- Summary helper tests: multi-category node issue case; token without `heartbeatAt`.
+- `BuildFingerprint`: `nodeFields` / `settings` checks repeated between `diff` and `diffStored`; a test for a changed hash of a used type.
+- `getCodeChanges`: `changes` order is not deterministic (sort by part); weak "one menu changed" fixture; no use-case-level subset-models test.
+- Row state helper tests: null duplicate, duplicating beats broken on a copy, rounding.
+- Blocked dialog with `copyCount > 0` but every copy hidden this session shows an empty list (fall back to confirm); an unknown copy id has an empty language label.
+- Menu list views: the disabled-reason `sr-only` span sits inside `role=menu` as a non-item child; `Tooltip` `side` prop lost; `ProgressBar` label "Translated" cannot be set.
+- "New menu": ignore close while creating; early return for an unchanged slug re-check; no retry after a failed check; silent language load failure; Enter to submit.
+- Branch-wide: non-exported `Impl` class suffix against the "no Impl suffix on classes" constraint; `TRANSPORT_ERROR_CODE` copied per gateway.
 
 ## Notes from plan 6 into plan 7
 
