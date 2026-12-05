@@ -238,6 +238,7 @@ describe("wbPageList node type", () => {
 
             expect(expansion.nodeId).toBe("n1");
             expect(expansion.error).toBeUndefined();
+            expect(expansion.totalCount).toBe(3);
             expect(expansion.nodes.map(node => node.title)).toEqual(["New", "Mid"]);
             expect(expansion.nodes[0]).toEqual({
                 key: expect.any(String),
@@ -288,6 +289,7 @@ describe("wbPageList node type", () => {
                     }
                 }
             ]);
+            expect(result[0]).not.toHaveProperty("totalCount");
             expect(storageCalls).toBe(0);
         });
 

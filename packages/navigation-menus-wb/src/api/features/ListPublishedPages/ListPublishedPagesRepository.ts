@@ -3,14 +3,14 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { CmsSortMapper, CmsWhereMapper } from "@webiny/api-headless-cms";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
-import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { mapPageListSort } from "~/api/domain/mapPageListSort.js";
 import { mapPageListWhere } from "~/api/domain/mapPageListWhere.js";
 import { toNavigationPage } from "~/api/domain/toNavigationPage.js";
 import {
     ListPublishedPagesRepository as RepositoryAbstraction,
-    type ListPublishedPagesInput
+    type ListPublishedPagesInput,
+    type ListPublishedPagesOutput
 } from "./abstractions.js";
 
 class ListPublishedPagesRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -24,7 +24,7 @@ class ListPublishedPagesRepositoryImpl implements RepositoryAbstraction.Interfac
 
     async execute(
         input: ListPublishedPagesInput
-    ): Promise<Result<NavigationPage[], WbNavigationPagesError>> {
+    ): Promise<Result<ListPublishedPagesOutput, WbNavigationPagesError>> {
         try {
             const model = await this.pageModelProvider.get();
             const where = this.whereMapper.map({
@@ -47,7 +47,10 @@ class ListPublishedPagesRepositoryImpl implements RepositoryAbstraction.Interfac
                 return Result.fail(new WbNavigationPagesError(result.error));
             }
 
-            return Result.ok(result.value.entries.map(toNavigationPage));
+            return Result.ok({
+                pages: result.value.entries.map(toNavigationPage),
+                totalCount: result.value.meta.totalCount
+            });
         } catch (error) {
             return Result.fail(new WbNavigationPagesError(error as Error));
         }
