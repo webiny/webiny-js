@@ -1,0 +1,228 @@
+import "@webiny/background-tasks/api/types.js";
+import { Result } from "@webiny/feature/api";
+import { forEachWithConcurrency } from "@webiny/utils";
+import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
+import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
+import { duplicateMenuId } from "~/api/domain/duplicateMenuId.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { DuplicateGroupTaskInput, DuplicateGroupTaskOutput } from "./types.js";
+
+type IRunParams = TaskHandler.RunParams<DuplicateGroupTaskInput, DuplicateGroupTaskOutput>;
+
+const SLICE_SIZE = 10;
+const CONCURRENCY = 5;
+
+/** A copy of the old group whose menu or record in the new group is missing. */
+interface IPendingCopy {
+    /** The copy's id in the new group. */
+    menuId: string;
+    oldRecord: NavigationMenuSettingsRecord;
+    oldMenu: NavigationMenu;
+    createMenu: boolean;
+    createRecord: boolean;
+}
+
+class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
+    DuplicateGroupTaskInput,
+    DuplicateGroupTaskOutput
+> {
+    public constructor(
+        private readonly groups: MenuGroupRepository.Interface,
+        private readonly groupMembers: GroupMembersRepository.Interface,
+        private readonly listLatestMenus: ListLatestMenusRepository.Interface,
+        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly createMenu: CreateMenuRepository.Interface,
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
+        private readonly logger: Logger.Interface
+    ) {}
+
+    public async run(params: IRunParams) {
+        const { input, controller } = params;
+        const { groupId } = input;
+
+        // Every storage failure continues: a rerun reads what exists and goes on from there.
+        const groupResult = await this.groups.get(groupId);
+        if (groupResult.isFail()) {
+            return controller.response.continue({ groupId });
+        }
+        const group = groupResult.value;
+        if (!group || !group.duplicating) {
+            return controller.response.done();
+        }
+
+        const membersResult = group.duplicateOf
+            ? await this.groupMembers.execute(group.duplicateOf)
+            : Result.ok<NavigationMenuSettingsRecord[]>([]);
+        if (membersResult.isFail()) {
+            return controller.response.continue({ groupId });
+        }
+        // The old root is the new group's root, written by the request.
+        const oldCopies = membersResult.value.filter(record => !!record.source);
+        const newIds = oldCopies.map(record => duplicateMenuId(record.menuId, groupId));
+
+        // One read of the old copies and their derived copies, one read of the derived records.
+        const menusResult =
+            oldCopies.length > 0
+                ? await this.listLatestMenus.execute([
+                      ...oldCopies.map(record => record.menuId),
+                      ...newIds
+                  ])
+                : Result.ok<NavigationMenu[]>([]);
+        if (menusResult.isFail()) {
+            return controller.response.continue({ groupId });
+        }
+        const recordsResult =
+            newIds.length > 0
+                ? await this.settingsRecords.getMany(newIds)
+                : Result.ok<NavigationMenuSettingsRecord[]>([]);
+        if (recordsResult.isFail()) {
+            return controller.response.continue({ groupId });
+        }
+
+        const menusById = new Map<string, NavigationMenu>();
+        for (const menu of menusResult.value) {
+            menusById.set(menu.menuId, menu);
+        }
+        const recordedIds = new Set(recordsResult.value.map(record => record.menuId));
+
+        const copyIds: string[] = [];
+        const pending: IPendingCopy[] = [];
+        for (const oldRecord of oldCopies) {
+            const oldMenu = menusById.get(oldRecord.menuId);
+            if (!oldMenu) {
+                // Deleted since the members were read.
+                continue;
+            }
+            const menuId = duplicateMenuId(oldRecord.menuId, groupId);
+            copyIds.push(menuId);
+            const createMenu = !menusById.has(menuId);
+            const createRecord = !recordedIds.has(menuId);
+            if (createMenu || createRecord) {
+                pending.push({ menuId, oldRecord, oldMenu, createMenu, createRecord });
+            }
+        }
+
+        for (let start = 0; start < pending.length; start += SLICE_SIZE) {
+            // The group is read again before each slice: a deleted group gets no more copies.
+            // oxlint-disable-next-line no-await-in-loop -- one read per slice of 10 copies.
+            const currentResult = await this.groups.get(groupId);
+            if (currentResult.isFail()) {
+                return controller.response.continue({ groupId });
+            }
+            if (!currentResult.value) {
+                return controller.response.done();
+            }
+
+            let failed = false;
+            // oxlint-disable-next-line no-await-in-loop -- the slices run one after another.
+            await forEachWithConcurrency(
+                pending.slice(start, start + SLICE_SIZE),
+                CONCURRENCY,
+                async copy => {
+                    if (copy.createMenu) {
+                        // The tree as it is: tombstones and sync fields stay; unpublished.
+                        const menuResult = await this.createMenu.execute({
+                            id: copy.menuId,
+                            title: copy.oldMenu.title,
+                            language: copy.oldMenu.language,
+                            tree: copy.oldMenu.tree,
+                            settings: copy.oldMenu.settings
+                        });
+                        if (menuResult.isFail()) {
+                            this.logger.error(
+                                { error: menuResult.error, groupId, menuId: copy.menuId },
+                                "Could not create a copy of a duplicated menu group."
+                            );
+                            failed = true;
+                            return;
+                        }
+                    }
+                    if (copy.createRecord) {
+                        const recordResult = await this.settingsRecords.create({
+                            menuId: copy.menuId,
+                            groupId,
+                            source: groupId,
+                            syncMode: copy.oldRecord.syncMode,
+                            editorWatchIds: copy.oldRecord.editorWatchIds
+                        });
+                        if (recordResult.isFail()) {
+                            this.logger.error(
+                                { error: recordResult.error, groupId, menuId: copy.menuId },
+                                "Could not create the settings record of a duplicated copy."
+                            );
+                            failed = true;
+                        }
+                    }
+                }
+            );
+            if (failed) {
+                return controller.response.continue({ groupId });
+            }
+            if (controller.runtime.isCloseToTimeout()) {
+                return controller.response.continue({ groupId });
+            }
+        }
+
+        const updatedResult = await this.groups.update(groupId, { duplicating: false });
+        if (updatedResult.isFail()) {
+            if (updatedResult.error instanceof NavigationMenuNotFoundError) {
+                return controller.response.done();
+            }
+            return controller.response.continue({ groupId });
+        }
+
+        // The group's records are written: a trigger failure is logged.
+        const triggered = await this.triggerGroupBuild.execute({
+            groupKeys: [groupId],
+            touchedMenuIds: copyIds
+        });
+        if (triggered.isFail()) {
+            this.logger.error(
+                { error: triggered.error, groupId },
+                "Could not trigger a build after a menu group was duplicated."
+            );
+        }
+
+        return controller.response.done();
+    }
+}
+
+const DuplicateGroupTaskHandler = TaskHandler.createImplementation({
+    implementation: DuplicateGroupTaskHandlerImpl,
+    dependencies: [
+        MenuGroupRepository,
+        GroupMembersRepository,
+        ListLatestMenusRepository,
+        MenuSettingsRecordRepository,
+        CreateMenuRepository,
+        TriggerGroupBuild,
+        Logger
+    ]
+});
+
+class DuplicateGroupTaskDefinition implements TaskDefinition.Interface {
+    public readonly id = NAVIGATION_MENUS_DUPLICATE_GROUP_TASK;
+    public readonly title = "Duplicate Navigation Menu Group";
+    public readonly maxIterations = 50;
+    public readonly isPrivate = true;
+    public readonly databaseLogs = false;
+    public readonly description =
+        "Create the language copies of a duplicated navigation menu group in the new group.";
+    public readonly selfCleanup = "always";
+
+    handler = DuplicateGroupTaskHandler;
+}
+
+export const DuplicateGroupTask = TaskDefinition.createImplementation({
+    implementation: DuplicateGroupTaskDefinition,
+    dependencies: []
+});
