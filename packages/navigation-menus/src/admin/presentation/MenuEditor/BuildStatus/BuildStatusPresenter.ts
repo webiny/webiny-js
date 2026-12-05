@@ -1,0 +1,246 @@
+import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import type { MenuBuildLanguage, MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { TextWithTime } from "~/admin/domain/TextWithTime.js";
+import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
+import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
+import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
+import type {
+    BuildLanguageLine,
+    BuildLanguageState,
+    BuildStatusKind,
+    BuildStatusStartInput,
+    BuildStatusVm,
+    IBuildStatusPresenter
+} from "./abstractions.js";
+import { buildStatusState } from "./buildStatusState.js";
+
+const POLL_INTERVAL_MS = 5000;
+// Decision 14; "Not built" and the permission reason are placeholders.
+const REBUILD_PERMISSION_REASON = "You are not allowed to rebuild menus.";
+const IDENTIFIER_IN_USE_TEXT = "Identifier in use";
+const STOPPED_TEXT = "Stopped · live menu not updated";
+const NOT_BUILT_TEXT = "Not built";
+const LIVE_BEFORE_TEXT = "Live · built ";
+const LABEL_SEPARATOR = ", ";
+
+const languageState = (language: MenuBuildLanguage): BuildLanguageState => {
+    if (language.error) {
+        return "failed";
+    }
+    return language.builtAt ? "live" : "notBuilt";
+};
+
+class BuildStatusPresenterImpl implements IBuildStatusPresenter {
+    private input: BuildStatusStartInput | null = null;
+    private status: MenuBuildStatus | null = null;
+    private detailsOpen = false;
+    private timer: ReturnType<typeof setTimeout> | null = null;
+    /** Each `start`, `reset` and `refresh` takes the next number; an older read is dropped. */
+    private sequence = 0;
+
+    constructor(
+        private readonly getMenuBuildStatus: GetMenuBuildStatusUseCase.Interface,
+        private readonly rebuildMenu: RebuildMenuUseCase.Interface,
+        private readonly stopMenuBuild: StopMenuBuildUseCase.Interface
+    ) {
+        makeAutoObservable<
+            BuildStatusPresenterImpl,
+            | "input"
+            | "status"
+            | "timer"
+            | "sequence"
+            | "getMenuBuildStatus"
+            | "rebuildMenu"
+            | "stopMenuBuild"
+        >(this, {
+            vm: computed,
+            input: observableRef,
+            status: observableRef,
+            timer: false,
+            sequence: false,
+            getMenuBuildStatus: false,
+            rebuildMenu: false,
+            stopMenuBuild: false
+        });
+    }
+
+    get vm(): BuildStatusVm {
+        const input = this.input;
+        const status = this.status;
+        const canEdit = input?.canEdit ?? false;
+        const permission = {
+            canRebuild: canEdit,
+            canStop: canEdit,
+            rebuildDisabledReason: input && !canEdit ? REBUILD_PERMISSION_REASON : null
+        };
+        if (!input || !status) {
+            return {
+                kind: "notBuilt",
+                tag: null,
+                building: false,
+                languages: [],
+                failedLabels: [],
+                liveCount: 0,
+                totalCount: 0,
+                detailsOpen: this.detailsOpen,
+                nodeIssues: {},
+                ...permission
+            };
+        }
+        const languages: BuildLanguageLine[] = status.languages.map(language => ({
+            menuId: language.menuId,
+            label: input.languageLabel(language.language),
+            state: languageState(language),
+            builtAt: language.builtAt,
+            errorMessage: language.error?.message ?? null
+        }));
+        const failedLabels = languages
+            .filter(line => line.state === "failed")
+            .map(line => line.label);
+        const totalCount = status.languages.filter(
+            language => language.builtAt !== null || language.error !== null
+        ).length;
+        const liveCount = status.languages.filter(
+            language => language.builtAt !== null && language.error === null
+        ).length;
+        const kind = buildStatusState(status, input.menuId);
+        return {
+            kind,
+            tag: this.tag(kind, status, input.menuId, failedLabels, liveCount, totalCount),
+            building: status.building,
+            languages,
+            failedLabels,
+            liveCount,
+            totalCount,
+            detailsOpen: this.detailsOpen,
+            nodeIssues: input.latest ? status.nodeIssues : {},
+            ...permission
+        };
+    }
+
+    start(input: BuildStatusStartInput): void {
+        this.clearTimer();
+        this.sequence += 1;
+        this.input = input;
+        this.status = input.status;
+        this.detailsOpen = false;
+        this.schedule();
+    }
+
+    async refresh(): Promise<void> {
+        const input = this.input;
+        if (!input) {
+            return;
+        }
+        this.clearTimer();
+        this.sequence += 1;
+        const sequence = this.sequence;
+        try {
+            const status = await this.getMenuBuildStatus.execute(input.menuId);
+            if (sequence !== this.sequence) {
+                return;
+            }
+            runInAction(() => {
+                this.status = status;
+            });
+        } catch {
+            // The last status stays; polling goes on while it says building.
+            if (sequence !== this.sequence) {
+                return;
+            }
+        }
+        this.schedule();
+    }
+
+    async rebuild(): Promise<void> {
+        const input = this.input;
+        if (!input?.canEdit) {
+            return;
+        }
+        await this.rebuildMenu.execute(input.menuId);
+        await this.refresh();
+    }
+
+    async stop(): Promise<void> {
+        const input = this.input;
+        if (!input?.canEdit) {
+            return;
+        }
+        await this.stopMenuBuild.execute(input.menuId);
+        await this.refresh();
+    }
+
+    openDetails(): void {
+        this.detailsOpen = true;
+    }
+
+    closeDetails(): void {
+        this.detailsOpen = false;
+    }
+
+    reset(): void {
+        this.clearTimer();
+        this.sequence += 1;
+        this.input = null;
+        this.status = null;
+        this.detailsOpen = false;
+    }
+
+    dispose(): void {
+        this.clearTimer();
+        // A read still running is dropped.
+        this.sequence += 1;
+    }
+
+    private schedule(): void {
+        if (!this.status?.building) {
+            return;
+        }
+        this.timer = setTimeout(() => {
+            this.timer = null;
+            void this.refresh();
+        }, POLL_INTERVAL_MS);
+    }
+
+    private clearTimer(): void {
+        if (this.timer !== null) {
+            clearTimeout(this.timer);
+            this.timer = null;
+        }
+    }
+
+    private tag(
+        kind: BuildStatusKind,
+        status: MenuBuildStatus,
+        menuId: string,
+        failedLabels: string[],
+        liveCount: number,
+        totalCount: number
+    ): TextWithTime | null {
+        const text = (before: string): TextWithTime => ({ before, time: null, after: "" });
+        switch (kind) {
+            case "building":
+                return null;
+            case "identifierInUse":
+                return text(IDENTIFIER_IN_USE_TEXT);
+            case "failed":
+                return text(
+                    `${failedLabels.join(LABEL_SEPARATOR)} failed · ${liveCount} of ${totalCount} live`
+                );
+            case "stopped":
+                return text(STOPPED_TEXT);
+            case "live": {
+                const own = status.languages.find(language => language.menuId === menuId);
+                return { before: LIVE_BEFORE_TEXT, time: own?.builtAt ?? null, after: "" };
+            }
+            case "notBuilt":
+                return text(NOT_BUILT_TEXT);
+        }
+    }
+}
+
+export const BuildStatusPresenter = Abstraction.createImplementation({
+    implementation: BuildStatusPresenterImpl,
+    dependencies: [GetMenuBuildStatusUseCase, RebuildMenuUseCase, StopMenuBuildUseCase]
+});

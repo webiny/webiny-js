@@ -4,6 +4,7 @@ import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
 import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
+import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
@@ -106,6 +107,8 @@ export interface MenuEditorVm {
     viewingRevision: ViewedRevision | null;
     dirty: boolean;
     saving: boolean;
+    /** Mirrors `build.vm.building`, for `EditorHost` consumers. */
+    building: boolean;
     tree: EditorNode[];
     selectedId: string | null;
     expandedIds: string[];
@@ -133,6 +136,7 @@ export interface MenuEditorVm {
 
 export interface IMenuEditorPresenter extends EditorHost {
     vm: MenuEditorVm;
+    readonly build: BuildStatusPresenter.Interface;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
     load(input: MenuEditorLoadInput): Promise<void>;
