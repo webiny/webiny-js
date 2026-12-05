@@ -1,0 +1,52 @@
+import React from "react";
+import { observer } from "mobx-react-lite";
+import { Alert, Button, Code, Dialog, Text } from "@webiny/admin-ui";
+import type { IMenuListPresenter, MenuDeleteConfirmState } from "../abstractions.js";
+
+export interface DeleteMenuDialogProps {
+    presenter: IMenuListPresenter;
+    dialog: MenuDeleteConfirmState;
+    identifier: string;
+}
+
+/** Delete a menu without copies (designer answer 11). */
+export const DeleteMenuDialog = observer(
+    ({ presenter, dialog, identifier }: DeleteMenuDialogProps) => {
+        return (
+            <Dialog
+                open={true}
+                onOpenChange={open => {
+                    if (!open) {
+                        presenter.closeDeleteDialog();
+                    }
+                }}
+                title={`Delete ${dialog.title}?`}
+                loading={dialog.deleting}
+                actions={
+                    <>
+                        <Dialog.CancelAction disabled={dialog.deleting} />
+                        <Button
+                            variant={"destructive"}
+                            text={"Delete menu"}
+                            disabled={dialog.deleting}
+                            onClick={() => void presenter.confirmDelete()}
+                        />
+                    </>
+                }
+            >
+                <Text as={"div"}>
+                    {
+                        "This permanently deletes the menu and all its revisions. If it's published, it's removed from the website, and anything that loads "
+                    }
+                    <Code>{identifier}</Code>
+                    {" gets no menu. This can't be undone."}
+                </Text>
+                {dialog.error ? (
+                    <Alert type={"danger"} variant={"subtle"}>
+                        {dialog.error}
+                    </Alert>
+                ) : null}
+            </Dialog>
+        );
+    }
+);
