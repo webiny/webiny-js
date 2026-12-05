@@ -17,8 +17,13 @@ const SLUG_TAKEN = "NAVIGATION_MENU_SLUG_TAKEN";
 const CHECK_DEBOUNCE_MS = 300;
 const SLUG_REGEX = new RegExp(SLUG_PATTERN);
 
+/** No check answer yet for the current identifier. */
+interface SlugCheckPending {
+    kind: "pending";
+}
+
 /** The outcome of the check for the current identifier; "pending" until it answers. */
-type SlugCheckState = NewMenuIdentifierState | { kind: "pending" };
+type SlugCheckState = NewMenuIdentifierState | SlugCheckPending;
 
 const isValidSlug = (identifier: string): boolean => {
     return (
