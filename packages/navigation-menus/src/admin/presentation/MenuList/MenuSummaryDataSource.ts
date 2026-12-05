@@ -233,7 +233,11 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
 const matchesStatus = (row: MenuListRow, status: MenuListFilters["status"]): boolean => {
     switch (status) {
         case "draft":
-            return row.summary.status === "draft" || row.summary.status === "unpublished";
+            // A menu with pending changes has a draft latest revision: it belongs to its own filter.
+            return (
+                (row.summary.status === "draft" || row.summary.status === "unpublished") &&
+                !row.summary.changesPending
+            );
         case "published":
             return row.summary.status === "published" && !row.summary.changesPending;
         case "changesPending":
