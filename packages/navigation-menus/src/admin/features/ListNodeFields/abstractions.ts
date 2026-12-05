@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { NodeFieldsData } from "~/admin/domain/NodeFieldsData.js";
+import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 
 export interface IListNodeFieldsGateway {
     execute(): Promise<NodeFieldsData>;

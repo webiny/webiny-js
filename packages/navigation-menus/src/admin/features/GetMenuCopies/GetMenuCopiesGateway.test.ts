@@ -5,7 +5,7 @@ import {
     NavigationMenuGatewayError,
     TRANSPORT_ERROR_CODE
 } from "~/admin/domain/NavigationMenuGatewayError.js";
-import type { MenuCopiesData } from "~/admin/domain/MenuCopiesData.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import { GetMenuCopiesGateway as GatewayAbstraction } from "./abstractions.js";
 import { GetMenuCopiesGateway } from "./GetMenuCopiesGateway.js";
 
