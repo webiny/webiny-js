@@ -1,0 +1,39 @@
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+
+const matches = (node: EditorNode, text: string, typeLabel: (type: string) => string): boolean => {
+    const url = node.data.url;
+    const values = [node.title ?? "", typeLabel(node.type), typeof url === "string" ? url : ""];
+    return values.some(value => value.toLowerCase().includes(text));
+};
+
+/**
+ * Ids of the nodes whose title, type label or `data.url` contains the text
+ * (case-insensitive), plus their ancestors, in display order. null for empty text.
+ */
+export const searchNodes = (
+    tree: EditorNode[],
+    text: string,
+    typeLabel: (type: string) => string
+): string[] | null => {
+    const needle = text.trim().toLowerCase();
+    if (!needle) {
+        return null;
+    }
+    const result: string[] = [];
+    const walk = (nodes: EditorNode[]): boolean => {
+        let found = false;
+        for (const node of nodes) {
+            const at = result.length;
+            result.push(node.id);
+            const childFound = walk(node.children);
+            if (childFound || matches(node, needle, typeLabel)) {
+                found = true;
+                continue;
+            }
+            result.splice(at, 1);
+        }
+        return found;
+    };
+    walk(tree);
+    return result;
+};
