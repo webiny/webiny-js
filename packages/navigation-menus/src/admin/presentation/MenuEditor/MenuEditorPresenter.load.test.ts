@@ -453,6 +453,7 @@ describe("MenuEditorPresenter load", () => {
 
         const list = presenter.vm.nodeTypes.find(item => item.type === "cmsList");
         expect(list?.config).toBeNull();
+        expect(list?.icon).toBeNull();
         expect(list?.description).toBeNull();
         expect(list?.expands).toBe(true);
         expect(list?.group).toBe("Headless CMS");
