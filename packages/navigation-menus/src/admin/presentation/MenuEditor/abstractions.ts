@@ -2,9 +2,12 @@ import type React from "react";
 import { createAbstraction } from "@webiny/feature/admin";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
+import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
+import type { NodeValidationIssues } from "./mapValidationIssues.js";
+import type { StaleSaveText } from "./staleSaveText.js";
 
 /** The editor route params. */
 export interface MenuEditorLoadInput {
@@ -67,8 +70,23 @@ export interface AddNodeDialogState {
     positionText: string;
 }
 
-/** Tasks 11, 13 and 15 add members. */
-export type EditorDialog = DeleteNodeDialogState | MoveInCopyDialogState | AddNodeDialogState;
+/** `error.data.cause` of `NAVIGATION_MENU_STALE`. */
+export type StaleCause = "sync" | "editor" | "publish";
+
+/** A save or publish the server refused as stale; closes only through `reload` (Decision 7). */
+export interface StaleDialogState {
+    kind: "stale";
+    cause: StaleCause;
+    text: StaleSaveText;
+    edits: UnsavedEdit[];
+}
+
+/** Tasks 13 and 15 add members. */
+export type EditorDialog =
+    | DeleteNodeDialogState
+    | MoveInCopyDialogState
+    | AddNodeDialogState
+    | StaleDialogState;
 
 export interface MenuEditorVm {
     loading: boolean;
@@ -99,6 +117,12 @@ export interface MenuEditorVm {
     filterIds: string[] | null;
     moveDisabledReason: string | null;
     dialog: EditorDialog | null;
+    /** Null when "Publish" is enabled (Decision 6). */
+    publishDisabledReason: string | null;
+    /** Validation issues by node id; editing a node clears its entry (Decision 9). */
+    nodeIssues: Record<string, NodeValidationIssues>;
+    /** Validation issues without a node, shown above the tree. */
+    generalIssues: string[];
     listNodeCount: number;
     listLimitReached: boolean;
     canEdit: boolean;
@@ -131,6 +155,14 @@ export interface IMenuEditorPresenter extends EditorHost {
     setSearch(text: string): void;
     confirmMoveInCopy(dontAskAgain: boolean): void;
     addChildDisabledReason(id: string): string | null;
+    /** true when saved or nothing to save; false when refused or failed. */
+    save(): Promise<boolean>;
+    /** Publishes the latest revision; saves first when dirty (Decision 6). */
+    publish(): Promise<void>;
+    /** Drops the edits, loads the menu again and closes the dialog. */
+    reload(): Promise<void>;
+    /** Puts the unsaved edits on the clipboard as text lines. */
+    copyUnsavedEdits(): Promise<void>;
     dispose(): void;
 }
 

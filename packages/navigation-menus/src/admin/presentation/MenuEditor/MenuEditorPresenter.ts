@@ -9,8 +9,10 @@ import type {
     MenuEditToken,
     MenuGroupData,
     MenuRecordData,
-    MenuRevisionData
+    MenuRevisionData,
+    MenuWriteResult
 } from "~/admin/domain/MenuDetails.js";
+import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import { canHaveChildren, canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
 import type {
     EditorNode,
@@ -24,6 +26,11 @@ import {
     moveUpPosition,
     outdentPosition
 } from "~/admin/domain/menuTree/movePositions.js";
+import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import {
+    describeUnsavedEdits,
+    unsavedEditsAsText
+} from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import { splitTombstones } from "~/admin/domain/menuTree/splitTombstones.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import {
@@ -48,6 +55,8 @@ import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstraction
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { generateNodeId, MAX_LIST_NODES, MAX_NODE_DEPTH } from "~/shared/menuTree.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import type {
@@ -61,13 +70,18 @@ import type {
     MenuEditorVm,
     MoveDirection,
     SiblingDirection,
+    StaleCause,
     ViewedRevision
 } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { createNodeKinds } from "./editorNodeKinds.js";
 import { editorStatus, revisionStatus } from "./editorStatus.js";
+import type { GatewayValidationIssue, NodeValidationIssues } from "./mapValidationIssues.js";
+import { mapValidationIssues } from "./mapValidationIssues.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { searchNodes } from "./searchNodes.js";
+import { staleSaveText } from "./staleSaveText.js";
+import { adoptsWriteMenu } from "./writeAdoption.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 // Placeholders (Decisions 10, 19, 20).
@@ -79,6 +93,21 @@ const TOP_LEVEL_TEXT = "Top level";
 const PATH_SEPARATOR = " › ";
 const DONT_ASK_AGAIN = "1";
 const EMPTY_NODE_FIELDS: NodeFieldsData = { fields: [], layout: [] };
+const VALIDATION_ERROR_CODE = "NAVIGATION_MENU_VALIDATION_ERROR";
+const STALE_ERROR_CODE = "NAVIGATION_MENU_STALE";
+const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
+// Decision 6; the texts other than the permission one are placeholders.
+const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
+const PUBLISH_REVISION_REASON = "Open the latest revision to publish.";
+const PUBLISH_DUPLICATING_REASON =
+    "This menu is being duplicated. You can edit it when duplication finishes.";
+const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
+const NOTHING_TO_PUBLISH_REASON = "Nothing to publish: the latest revision is live.";
+// Placeholders (Decisions 7, 9).
+const SAVED_TEXT = "Menu saved.";
+const PUBLISHED_TEXT = "Menu published.";
+const FIX_ERRORS_TEXT = "Fix the errors before saving.";
+const EDITS_COPIED_TEXT = "Edits copied.";
 
 class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     private notifier: EditorNotifier | null = null;
@@ -109,8 +138,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     private expandedIds: string[] = [];
     private search = "";
     private dialog: EditorDialog | null = null;
-    /** Validation issues by node id; Task 11 fills it, editing a node clears its entry. */
-    private nodeIssues: Record<string, unknown> = {};
+    /** Validation issues by node id; editing a node clears its entry (Decision 9). */
+    private nodeIssues: Record<string, NodeValidationIssues> = {};
+    private generalIssues: string[] = [];
 
     constructor(
         private readonly getMenu: GetMenuUseCase.Interface,
@@ -118,6 +148,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         private readonly listNodeFields: ListNodeFieldsUseCase.Interface,
         private readonly getMenuCopies: GetMenuCopiesUseCase.Interface,
         private readonly getMenuBuildStatus: GetMenuBuildStatusUseCase.Interface,
+        private readonly updateMenu: UpdateMenuUseCase.Interface,
+        private readonly publishMenu: PublishMenuUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly localStorage: LocalStorage.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
@@ -144,11 +176,14 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             | "expandedIds"
             | "dialog"
             | "nodeIssues"
+            | "generalIssues"
             | "getMenu"
             | "listNodeTypes"
             | "listNodeFields"
             | "getMenuCopies"
             | "getMenuBuildStatus"
+            | "updateMenu"
+            | "publishMenu"
             | "permissions"
             | "localStorage"
             | "listLanguages"
@@ -174,11 +209,14 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             expandedIds: observableRef,
             dialog: observableRef,
             nodeIssues: observableRef,
+            generalIssues: observableRef,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
             getMenuCopies: false,
             getMenuBuildStatus: false,
+            updateMenu: false,
+            publishMenu: false,
             permissions: false,
             localStorage: false,
             listLanguages: false
@@ -208,7 +246,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             readOnly: readOnlyReason !== null,
             readOnlyReason,
             viewingRevision: this.viewingRevision,
-            dirty: JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree),
+            dirty: this.isDirty(),
             saving: this.saving,
             tree: this.tree,
             selectedId: this.selectedId,
@@ -220,6 +258,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             filterIds: this.filterIds(),
             moveDisabledReason: this.searchActive() ? SEARCH_MOVE_REASON : null,
             dialog: this.dialog,
+            publishDisabledReason: this.publishDisabledReason(),
+            nodeIssues: this.nodeIssues,
+            generalIssues: this.generalIssues,
             listNodeCount,
             listLimitReached: listNodeCount >= MAX_LIST_NODES,
             canEdit: this.permissions.canEdit("menu"),
@@ -528,6 +569,97 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         return null;
     }
 
+    async save(): Promise<boolean> {
+        if (this.editingBlocked()) {
+            return false;
+        }
+        const token = this.token;
+        const menuId = this.lastLoadInput?.menuId;
+        if (!token || !menuId) {
+            return false;
+        }
+        if (!this.isDirty()) {
+            return true;
+        }
+        const sequence = this.loadSequence;
+        this.saving = true;
+        try {
+            const result = await this.updateMenu.execute({ menuId, token, tree: this.tree });
+            if (sequence !== this.loadSequence) {
+                return false;
+            }
+            runInAction(() => {
+                this.saving = false;
+                this.adoptSave(result);
+                this.nodeIssues = {};
+                this.generalIssues = [];
+            });
+            this.notifier?.success(SAVED_TEXT);
+            return true;
+        } catch (error) {
+            if (sequence !== this.loadSequence) {
+                return false;
+            }
+            runInAction(() => {
+                this.saving = false;
+                this.showWriteError(error);
+            });
+            return false;
+        }
+    }
+
+    async publish(): Promise<void> {
+        if (this.publishDisabledReason() !== null) {
+            return;
+        }
+        if (this.isDirty() && !(await this.save())) {
+            return;
+        }
+        const token = this.token;
+        if (!token || this.saving) {
+            return;
+        }
+        const sequence = this.loadSequence;
+        this.saving = true;
+        try {
+            const result = await this.publishMenu.execute(token.latestRevisionId, token);
+            if (sequence !== this.loadSequence) {
+                return;
+            }
+            runInAction(() => {
+                this.saving = false;
+                this.adoptPublish(result);
+            });
+            this.notifier?.success(PUBLISHED_TEXT);
+        } catch (error) {
+            if (sequence !== this.loadSequence) {
+                return;
+            }
+            runInAction(() => {
+                this.saving = false;
+                this.showWriteError(error);
+            });
+        }
+    }
+
+    async reload(): Promise<void> {
+        const input = this.lastLoadInput;
+        if (!input) {
+            return;
+        }
+        await this.load(input);
+    }
+
+    async copyUnsavedEdits(): Promise<void> {
+        const notifier = this.notifier;
+        if (!notifier) {
+            return;
+        }
+        const edits = this.dialog?.kind === "stale" ? this.dialog.edits : this.unsavedEdits();
+        await notifier.copyText(unsavedEditsAsText(edits));
+        notifier.success(EDITS_COPIED_TEXT);
+    }
+
     dispose(): void {
         // A load still running when the view goes away is dropped.
         this.loadSequence += 1;
@@ -556,11 +688,133 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         this.search = "";
         this.dialog = null;
         this.nodeIssues = {};
+        this.generalIssues = [];
     }
 
     /** Read-only or saving: the tree commands are off (Decision 17). */
     private editingBlocked(): boolean {
         return this.readOnlyReason() !== null || this.saving;
+    }
+
+    private isDirty(): boolean {
+        return JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree);
+    }
+
+    /** Decision 6; the building reason comes with the build status (Task 12). */
+    private publishDisabledReason(): string | null {
+        if (!this.permissions.canPublish("menu")) {
+            return PUBLISH_PERMISSION_REASON;
+        }
+        if (this.viewingRevision) {
+            return PUBLISH_REVISION_REASON;
+        }
+        if (this.group?.duplicating) {
+            return PUBLISH_DUPLICATING_REASON;
+        }
+        if (this.saving) {
+            return PUBLISH_SAVING_REASON;
+        }
+        const token = this.token;
+        if (token && !this.isDirty() && token.publishedRevisionId === token.latestRevisionId) {
+            return NOTHING_TO_PUBLISH_REASON;
+        }
+        return null;
+    }
+
+    /** A save replaces the working tree; selection and open state are kept by id (Decision 5). */
+    private adoptSave(result: MenuWriteResult): void {
+        const { tree, tombstones } = splitTombstones(result.menu.tree);
+        this.token = result.token;
+        if (adoptsWriteMenu(result)) {
+            this.menu = result.menu;
+        }
+        this.tree = tree;
+        this.loadedTree = tree;
+        this.tombstones = tombstones;
+        if (this.selectedId !== null && !findNode(tree, this.selectedId)) {
+            this.selectedId = null;
+        }
+        const expandedIds = this.expandedIds.filter(id => findNode(tree, id) !== null);
+        if (expandedIds.length !== this.expandedIds.length) {
+            this.expandedIds = expandedIds;
+        }
+    }
+
+    /** Publish keeps the working tree; the loaded tree follows only a write to the latest revision. */
+    private adoptPublish(result: MenuWriteResult): void {
+        this.token = result.token;
+        if (!adoptsWriteMenu(result)) {
+            return;
+        }
+        const { tree, tombstones } = splitTombstones(result.menu.tree);
+        this.menu = result.menu;
+        this.loadedTree = tree;
+        this.tombstones = tombstones;
+    }
+
+    /** Validation issues, the stale dialog or the message; the edits and the token stay. */
+    private showWriteError(error: unknown): void {
+        if (error instanceof NavigationMenuGatewayError && error.code === VALIDATION_ERROR_CODE) {
+            const issues = error.data?.issues;
+            const mapped = mapValidationIssues(
+                Array.isArray(issues) ? (issues as GatewayValidationIssue[]) : []
+            );
+            this.nodeIssues = mapped.byNode;
+            this.generalIssues = mapped.general;
+            const firstNode = this.firstNodeWithIssues();
+            if (firstNode !== null) {
+                this.select(firstNode);
+            }
+            this.notifier?.error(FIX_ERRORS_TEXT);
+            return;
+        }
+        if (error instanceof NavigationMenuGatewayError && error.code === STALE_ERROR_CODE) {
+            const data = error.data ?? {};
+            const cause = STALE_CAUSES.find(item => item === data.cause) ?? "editor";
+            const edits = this.unsavedEdits();
+            const isCopy = this.record !== null && this.record.source !== null;
+            this.dialog = {
+                kind: "stale",
+                cause,
+                text: staleSaveText({
+                    cause,
+                    savedBy: typeof data.savedBy === "string" ? data.savedBy : null,
+                    savedOn: typeof data.savedOn === "string" ? data.savedOn : null,
+                    sourceLanguageLabel: isCopy ? this.languageLabel(this.rootLanguage()) : null,
+                    editCount: edits.length
+                }),
+                edits
+            };
+            return;
+        }
+        this.notifier?.error(error instanceof Error ? error.message : String(error));
+    }
+
+    /** In tree order. */
+    private firstNodeWithIssues(): string | null {
+        const walk = (nodes: EditorNode[]): string | null => {
+            for (const item of nodes) {
+                if (Object.hasOwn(this.nodeIssues, item.id)) {
+                    return item.id;
+                }
+                const found = walk(item.children);
+                if (found !== null) {
+                    return found;
+                }
+            }
+            return null;
+        };
+        return walk(this.tree);
+    }
+
+    private unsavedEdits(): UnsavedEdit[] {
+        const fields = this.nodeFields.fields;
+        return describeUnsavedEdits({
+            loaded: this.loadedTree,
+            working: this.tree,
+            typeLabel: type => this.typeLabel(type),
+            fieldLabel: fieldId => fields.find(field => field.fieldId === fieldId)?.label ?? fieldId
+        });
     }
 
     private searchActive(): boolean {
@@ -719,6 +973,8 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         ListNodeFieldsUseCase,
         GetMenuCopiesUseCase,
         GetMenuBuildStatusUseCase,
+        UpdateMenuUseCase,
+        PublishMenuUseCase,
         NavigationMenuPermissions,
         LocalStorage,
         [ListLanguagesUseCase, { optional: true }]
