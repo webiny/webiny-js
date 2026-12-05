@@ -45,6 +45,7 @@ vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     tree?: EditorNode[];
