@@ -1,0 +1,17 @@
+import { createFeature } from "@webiny/feature/admin";
+import { DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteMenuUseCase } from "./DeleteMenuUseCase.js";
+import { DeleteMenuGateway } from "./DeleteMenuGateway.js";
+
+export const DeleteMenuFeature = createFeature({
+    name: "NavigationMenus/DeleteMenu",
+    register(container) {
+        container.register(DeleteMenuUseCase);
+        container.register(DeleteMenuGateway).inSingletonScope();
+    },
+    resolve(container) {
+        return {
+            useCase: container.resolve(UseCaseAbstraction)
+        };
+    }
+});
