@@ -45,6 +45,12 @@ vi.mock("@webiny/icons/visibility.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/visibility_off.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/drag_indicator.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_left.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/schedule.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/language.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 
 interface IGeneralIssuesState {
     generalIssues: string[];
@@ -433,6 +439,15 @@ describe("NodeTreePanel", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Show generated nodes" }));
         expect(screen.getByText("Article 1")).toBeTruthy();
+    });
+
+    it("shows the chevron only on rows with rows under them", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.setExpandedIds(["about", "company"]));
+
+        await screen.findByText("PLC partners");
+        expect(within(rowOf("Company")).getByText("Open / Close tree item")).toBeTruthy();
+        expect(within(rowOf("PLC partners")).queryByText("Open / Close tree item")).toBeNull();
     });
 
     it("shows the chevron and the generated count on a collapsed list node", async () => {
