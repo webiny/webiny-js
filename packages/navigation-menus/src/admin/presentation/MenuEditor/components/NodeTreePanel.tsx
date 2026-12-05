@@ -1,18 +1,23 @@
-import React, { useRef } from "react";
+import React, { useMemo, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import {
     Alert,
     Button,
+    Card,
     EmptyState,
+    Grid,
     Heading,
+    Icon,
     IconButton,
     Input,
+    Separator,
     Text,
     Tree,
     type DropOptions,
     type NodeDto
 } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
+import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as VisibilityIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as VisibilityOffIcon } from "@webiny/icons/visibility_off.svg";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
@@ -40,6 +45,15 @@ export interface NodeTreePanelProps {
 /** "<hand-made count> nodes · <generated count> generated" (Decision 15). */
 const countText = (nodes: number, generated: number): string =>
     generated > 0 ? `${nodes} nodes · ${generated} generated` : `${nodes} nodes`;
+
+/**
+ * Rows without rows under them: admin-ui `Tree` shows no collapse trigger on a locked row, so a
+ * leaf has no chevron (a row stays `droppable`, so a node still drops into it).
+ */
+const leafIds = (rows: Row[]): string[] => {
+    const parentIds = new Set(rows.map(row => row.parentId));
+    return rows.filter(row => !parentIds.has(row.id)).map(row => row.id);
+};
 
 const indexNodes = (tree: EditorNode[]): Map<string, EditorNode> => {
     const result = new Map<string, EditorNode>();
@@ -71,6 +85,9 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
         filterIds: vm.filterIds ? new Set(vm.filterIds) : null
     });
     const nodesById = indexNodes(vm.tree);
+    const leafKey = leafIds(rows).join("\n");
+    // A stable array while the leaves stay the same: a new one starts the `Tree` over.
+    const lockedIds = useMemo(() => (leafKey ? leafKey.split("\n") : []), [leafKey]);
     const canMove = !vm.readOnly && !vm.saving && vm.moveDisabledReason === null;
 
     const canDrag = (row: Row): boolean => canMove && row.data?.kind === "node";
@@ -100,6 +117,7 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     const addNodeButton = vm.readOnly ? null : (
         <Button
             variant={"secondary"}
+            size={"sm"}
             icon={<AddIcon />}
             text={ADD_NODE_TEXT}
             disabled={vm.saving}
@@ -109,39 +127,54 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
 
     const showGeneratedLabel = showGenerated ? "Hide generated nodes" : "Show generated nodes";
 
+    const toggleGenerated =
+        generated.vm.generatedCount > 0 ? (
+            <IconButton
+                icon={showGenerated ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                variant={"ghost"}
+                size={"sm"}
+                aria-label={showGeneratedLabel}
+                onClick={() => generated.setShowGenerated(!showGenerated)}
+            />
+        ) : null;
+    const hasActions = toggleGenerated !== null || addNodeButton !== null;
+
+    // The `ListView.Header` layout (`Main` artboard): title, count, then search and actions.
     return (
-        <>
-            <div>
-                <Heading level={6}>{"Nodes"}</Heading>
-                <Text size={"sm"} className={MUTED}>
-                    {countText(countNodes(vm.tree), generated.vm.generatedCount)}
-                </Text>
-            </div>
-            <div>
-                <Input
-                    value={vm.search}
-                    placeholder={SEARCH_PLACEHOLDER}
-                    aria-label={SEARCH_PLACEHOLDER}
-                    onChange={(value: string) => presenter.setSearch(value)}
-                />
-                {vm.moveDisabledReason ? (
-                    <Text size={"sm"} className={MUTED}>
-                        {vm.moveDisabledReason}
-                    </Text>
-                ) : null}
-            </div>
-            <div>
-                {generated.vm.generatedCount > 0 ? (
-                    <IconButton
-                        icon={showGenerated ? <VisibilityOffIcon /> : <VisibilityIcon />}
+        <Card
+            title={
+                <Heading level={4} as={"h2"}>
+                    {"Nodes"}
+                </Heading>
+            }
+            description={countText(countNodes(vm.tree), generated.vm.generatedCount)}
+            elevation={"none"}
+        >
+            <Grid gap={"small"}>
+                <Grid.Column span={hasActions ? 7 : 12} align={"middle"}>
+                    <Input
+                        value={vm.search}
+                        placeholder={SEARCH_PLACEHOLDER}
+                        aria-label={SEARCH_PLACEHOLDER}
                         variant={"ghost"}
-                        size={"sm"}
-                        aria-label={showGeneratedLabel}
-                        onClick={() => generated.setShowGenerated(!showGenerated)}
+                        size={"md"}
+                        startIcon={<Icon icon={<SearchIcon />} label={"Search"} />}
+                        onChange={(value: string) => presenter.setSearch(value)}
                     />
+                </Grid.Column>
+                {hasActions ? (
+                    <Grid.Column span={5} align={"middle"}>
+                        {toggleGenerated}
+                        {addNodeButton}
+                    </Grid.Column>
                 ) : null}
-                {addNodeButton}
-            </div>
+            </Grid>
+            {vm.moveDisabledReason ? (
+                <Text size={"sm"} className={MUTED}>
+                    {vm.moveDisabledReason}
+                </Text>
+            ) : null}
+            <Separator margin={"lg"} />
             {vm.generalIssues.length > 0 ? (
                 <Alert type={"danger"}>
                     {vm.generalIssues.map((issue, index) => (
@@ -165,6 +198,7 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                         autoExpandOnDragOver={false}
                         insertDroppableFirst={false}
                         defaultOpenNodeIds={vm.expandedIds}
+                        defaultLockedOpenNodeIds={lockedIds}
                         canDrag={canDrag}
                         canDrop={canDrop}
                         onDrop={onDrop}
@@ -189,6 +223,6 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                     />
                 </NodeTreeFocusArea>
             )}
-        </>
+        </Card>
     );
 });
