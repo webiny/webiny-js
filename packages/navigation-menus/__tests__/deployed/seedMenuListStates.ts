@@ -10,6 +10,7 @@ interface NavigationMenuNodeInput {
     title: string;
     data: Record<string, unknown>;
     extensions: Record<string, unknown>;
+    hidden?: boolean;
     children: NavigationMenuNodeInput[];
 }
 
@@ -196,6 +197,19 @@ const externalNode = (id: string, title: string, url: string): NavigationMenuNod
     children: []
 });
 
+const groupNode = (
+    id: string,
+    title: string,
+    children: NavigationMenuNodeInput[]
+): NavigationMenuNodeInput => ({
+    id,
+    type: "group",
+    title,
+    data: {},
+    extensions: {},
+    children
+});
+
 const createMenu = async (variables: CreateMenuVariables): Promise<WriteResult> => {
     const result = unwrap(
         `createMenu ${variables.slug}`,
@@ -302,6 +316,35 @@ const main = async (): Promise<void> => {
                 `into "Needs attention".`
         );
     }
+
+    // 6. The menu editor: groups four levels deep, external links, a hidden node, a collapsed
+    // group with three children, and an en -> de copy (its nodes are synced to the source by
+    // sourceNodeId, so moving one asks for confirmation).
+    const editorHidden = externalNode("node-editor-hidden", "Hidden link", "/internal");
+    editorHidden.hidden = true;
+    const editor = await createMenu({
+        title: `${prefix} Editor tree`,
+        slug: `${prefix}-editor-tree`,
+        language: ROOT_LANGUAGE,
+        tree: [
+            groupNode("node-editor-products", "Products & services", [
+                groupNode("node-editor-automation", "Automation", [
+                    groupNode("node-editor-featured", "Featured", [
+                        externalNode("node-editor-plc", "PLC Series 1500", "/products/plc-1500")
+                    ])
+                ]),
+                editorHidden
+            ]),
+            groupNode("node-editor-company", "Company", [
+                externalNode("node-editor-about", "About us", "/about"),
+                externalNode("node-editor-careers", "Careers", "/careers"),
+                externalNode("node-editor-contact", "Contact", "/contact")
+            ]),
+            externalNode("node-editor-home", "Home", "/")
+        ]
+    });
+    await publishMenu(editor);
+    await createCopy(editor.menu.menuId, "de");
 
     console.log("Done. Delete by prefix in the list: copies before roots.");
 };
