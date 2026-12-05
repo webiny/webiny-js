@@ -6,6 +6,8 @@ import { CompositionProvider } from "@webiny/app";
 import { NavigationMenusConfig, NavigationMenusWithConfig } from "./NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "./useNavigationMenusConfig.js";
 import type { NavigationMenusConfigData } from "./types.js";
+import { CoreNodeTypes } from "~/admin/nodeTypes/CoreNodeTypes.js";
+import { ExternalNodeForm } from "~/admin/nodeTypes/ExternalNodeForm.js";
 
 interface ProbeProps {
     onConfig: (config: NavigationMenusConfigData) => void;
@@ -120,5 +122,36 @@ describe("NavigationMenusConfig", () => {
             </NavigationMenusConfig>
         );
         expect(config.nodeTypes[0].icon).toEqual(icon);
+    });
+
+    it("passes form, titleRequired, linkless and defaultData through", async () => {
+        const Form = () => null;
+        const titleRequired = () => true;
+        const defaultData = () => ({ a: 1 });
+        const config = await renderConfig(
+            <NavigationMenusConfig>
+                <NavigationMenusConfig.NodeType
+                    type="custom"
+                    form={Form}
+                    titleRequired={titleRequired}
+                    linkless
+                    defaultData={defaultData}
+                />
+            </NavigationMenusConfig>
+        );
+        expect(config.nodeTypes[0].form).toBe(Form);
+        expect(config.nodeTypes[0].titleRequired).toBe(titleRequired);
+        expect(config.nodeTypes[0].linkless).toBe(true);
+        expect(config.nodeTypes[0].defaultData?.()).toEqual({ a: 1 });
+    });
+
+    it("registers the core group and external node types", async () => {
+        const config = await renderConfig(<CoreNodeTypes />);
+        const [group, external] = config.nodeTypes;
+        expect(config.nodeTypes.map(n => n.type)).toEqual(["group", "external"]);
+        expect(group.linkless).toBe(true);
+        expect(group.form).toBeUndefined();
+        expect(external.form).toBe(ExternalNodeForm);
+        expect(external.defaultData?.()).toEqual({ url: "" });
     });
 });
