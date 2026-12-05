@@ -1,4 +1,5 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable, computed, observableRef, reaction, runInAction } from "mobx";
+import type { IReactionDisposer } from "mobx";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -59,6 +60,7 @@ import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { generateNodeId, MAX_LIST_NODES, MAX_NODE_DEPTH } from "~/shared/menuTree.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
+import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -98,6 +100,7 @@ const STALE_ERROR_CODE = "NAVIGATION_MENU_STALE";
 const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
 // Decision 6; the texts other than the permission one are placeholders.
 const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
+const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
 const PUBLISH_REVISION_REASON = "Open the latest revision to publish.";
 const PUBLISH_DUPLICATING_REASON =
     "This menu is being duplicated. You can edit it when duplication finishes.";
@@ -127,7 +130,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     private serverNodeTypes: NodeTypeInfo[] = [];
     private nodeFields: NodeFieldsData = EMPTY_NODE_FIELDS;
     private copies: MenuCopiesData | null = null;
-    /** The first build status read; Task 12 starts the build status presenter with it. */
+    /** The first build status read; the build status presenter starts with it. */
     private buildStatus: MenuBuildStatus | null = null;
     private languages: LanguageDto[] | null = null;
     private tree: EditorNode[] = [];
@@ -141,6 +144,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     /** Validation issues by node id; editing a node clears its entry (Decision 9). */
     private nodeIssues: Record<string, NodeValidationIssues> = {};
     private generalIssues: string[] = [];
+    /** Watches the build end for the quiet reload (Decision 5); one per load. */
+    private buildEndReaction: IReactionDisposer | null = null;
 
     constructor(
         private readonly getMenu: GetMenuUseCase.Interface,
@@ -152,6 +157,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         private readonly publishMenu: PublishMenuUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly localStorage: LocalStorage.Interface,
+        public readonly build: BuildStatusPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         makeAutoObservable<
@@ -177,6 +183,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             | "dialog"
             | "nodeIssues"
             | "generalIssues"
+            | "buildEndReaction"
             | "getMenu"
             | "listNodeTypes"
             | "listNodeFields"
@@ -210,6 +217,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             dialog: observableRef,
             nodeIssues: observableRef,
             generalIssues: observableRef,
+            buildEndReaction: false,
+            build: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -248,6 +257,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             viewingRevision: this.viewingRevision,
             dirty: this.isDirty(),
             saving: this.saving,
+            building: this.build.vm.building,
             tree: this.tree,
             selectedId: this.selectedId,
             expandedIds: this.expandedIds,
@@ -326,7 +336,22 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.tombstones = tombstones;
                 this.selectedId = tree[0]?.id ?? null;
                 this.loading = false;
+                this.build.start({
+                    menuId: input.menuId,
+                    status: buildStatus,
+                    languageLabel: code => this.languageLabel(code),
+                    canEdit: this.permissions.canEdit("menu"),
+                    latest: !isRevisionView
+                });
             });
+            this.buildEndReaction = reaction(
+                () => this.build.vm.building,
+                (building, wasBuilding) => {
+                    if (wasBuilding && !building) {
+                        void this.quietReload();
+                    }
+                }
+            );
         } catch (error) {
             if (sequence !== this.loadSequence) {
                 return;
@@ -594,6 +619,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.nodeIssues = {};
                 this.generalIssues = [];
             });
+            void this.build.refresh();
             this.notifier?.success(SAVED_TEXT);
             return true;
         } catch (error) {
@@ -620,7 +646,10 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             return;
         }
         const sequence = this.loadSequence;
-        this.saving = true;
+        // After the save's `await`, so outside the action (MobX strict mode).
+        runInAction(() => {
+            this.saving = true;
+        });
         try {
             const result = await this.publishMenu.execute(token.latestRevisionId, token);
             if (sequence !== this.loadSequence) {
@@ -630,6 +659,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.saving = false;
                 this.adoptPublish(result);
             });
+            void this.build.refresh();
             this.notifier?.success(PUBLISHED_TEXT);
         } catch (error) {
             if (sequence !== this.loadSequence) {
@@ -663,9 +693,54 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     dispose(): void {
         // A load still running when the view goes away is dropped.
         this.loadSequence += 1;
+        this.buildEndReaction?.();
+        this.buildEndReaction = null;
+        this.build.dispose();
+    }
+
+    /**
+     * A build ended in a clean latest view: reads the latest revision without the loading
+     * overlay and adopts it as a save (Decision 5). The result is dropped when the editor
+     * changed meanwhile (an edit, a save, a dialog or a newer load); an error changes nothing.
+     */
+    private async quietReload(): Promise<void> {
+        const menuId = this.lastLoadInput?.menuId;
+        if (!menuId || this.viewingRevision || !this.canReloadQuietly()) {
+            return;
+        }
+        const sequence = this.loadSequence;
+        const tree = this.tree;
+        try {
+            const details = await this.getMenu.execute(menuId, "latest");
+            runInAction(() => {
+                if (
+                    sequence !== this.loadSequence ||
+                    this.tree !== tree ||
+                    !this.canReloadQuietly()
+                ) {
+                    return;
+                }
+                this.menu = details.menu;
+                this.group = details.group;
+                this.record = details.record;
+                this.token = details.token;
+                this.replaceTree(details.menu.tree);
+            });
+        } catch {
+            // The quiet reload is best effort; the editor keeps what it shows.
+        }
+    }
+
+    /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
+    private canReloadQuietly(): boolean {
+        return !this.isDirty() && !this.saving && this.dialog === null;
     }
 
     private reset(input: MenuEditorLoadInput): void {
+        // The reaction goes first, so the build reset below does not look like a build end.
+        this.buildEndReaction?.();
+        this.buildEndReaction = null;
+        this.build.reset();
         this.lastLoadInput = input;
         this.loading = true;
         this.loadError = null;
@@ -700,10 +775,13 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         return JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree);
     }
 
-    /** Decision 6; the building reason comes with the build status (Task 12). */
+    /** Decision 6. */
     private publishDisabledReason(): string | null {
         if (!this.permissions.canPublish("menu")) {
             return PUBLISH_PERMISSION_REASON;
+        }
+        if (this.build.vm.building) {
+            return PUBLISH_BUILDING_REASON;
         }
         if (this.viewingRevision) {
             return PUBLISH_REVISION_REASON;
@@ -723,11 +801,16 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
 
     /** A save replaces the working tree; selection and open state are kept by id (Decision 5). */
     private adoptSave(result: MenuWriteResult): void {
-        const { tree, tombstones } = splitTombstones(result.menu.tree);
         this.token = result.token;
         if (adoptsWriteMenu(result)) {
             this.menu = result.menu;
         }
+        this.replaceTree(result.menu.tree);
+    }
+
+    /** Working and loaded trees become the given one; selection and open state kept by id. */
+    private replaceTree(menuTree: EditorNode[]): void {
+        const { tree, tombstones } = splitTombstones(menuTree);
         this.tree = tree;
         this.loadedTree = tree;
         this.tombstones = tombstones;
@@ -977,6 +1060,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         PublishMenuUseCase,
         NavigationMenuPermissions,
         LocalStorage,
+        BuildStatusPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });
