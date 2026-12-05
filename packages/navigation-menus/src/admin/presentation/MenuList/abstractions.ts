@@ -43,6 +43,8 @@ export interface MenuListRow {
     canOpen: boolean;
     canDelete: boolean;
     deleteDisabledReason: string | null;
+    canRebuild: boolean;
+    rebuildDisabledReason: string | null;
     /** Roots only; [] on copies and orphan copies. */
     copies: MenuListRow[];
 }
@@ -97,6 +99,11 @@ export interface MenuListViewModel {
     expanded: Record<string, boolean>;
 }
 
+/** The outcome of a row "Rebuild": the error message, or `null` when the rebuild was requested. */
+export interface MenuRebuildResult {
+    error: string | null;
+}
+
 export interface IMenuListPresenter {
     vm: MenuListViewModel;
     /** The list presenter's own actions, passed to ListView as they are. */
@@ -108,6 +115,8 @@ export interface IMenuListPresenter {
     requestDelete(menuId: string): void;
     confirmDelete(): Promise<void>;
     closeDeleteDialog(): void;
+    /** Requests a rebuild of the menu and refreshes the list (build state). Never throws. */
+    rebuild(menuId: string): Promise<MenuRebuildResult>;
     setExpanded(expanded: MenuListExpanded): void;
 }
 
