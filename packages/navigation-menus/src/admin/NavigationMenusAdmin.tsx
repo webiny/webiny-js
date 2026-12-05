@@ -3,6 +3,7 @@ import { AdminConfig, RegisterFeature } from "@webiny/app-admin/exports/admin.js
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { NavigationMenuPermissionsFeature } from "./features/NavigationMenuPermissions/index.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA } from "~/admin/permissions.js";
+import { NavigationMenusRoutes } from "./NavigationMenusRoutes.js";
 
 const { Security } = AdminConfig;
 
@@ -19,6 +20,7 @@ export const NavigationMenusAdmin = () => {
                     schema={NAVIGATION_MENU_PERMISSIONS_SCHEMA}
                 />
             </AdminConfig>
+            <NavigationMenusRoutes />
         </>
     );
 };
