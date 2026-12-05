@@ -83,6 +83,10 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const groupId = mdbid();
 
+        // Write order: the root, its record, then the group. The group holds the slug and makes
+        // the root a visible `duplicating` root with Retry, so it is written last: a failure
+        // before it leaves a half-written root that holds no slug (listed without a group and
+        // deletable like a half-created menu); a failure after it is healed by Retry.
         const menuResult = await this.repository.execute({
             id: groupId,
             title,
@@ -94,6 +98,15 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(menuResult.error);
         }
 
+        const settingsResult = await this.settingsRecords.create({
+            menuId: groupId,
+            groupId,
+            editorWatchIds: collectWatchIds(oldRoot.tree, type => this.nodeTypes.get(type))
+        });
+        if (settingsResult.isFail()) {
+            return Result.fail(settingsResult.error);
+        }
+
         const groupResult = await this.groups.create({
             groupId,
             rootMenuId: groupId,
@@ -103,15 +116,6 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
         });
         if (groupResult.isFail()) {
             return Result.fail(groupResult.error);
-        }
-
-        const settingsResult = await this.settingsRecords.create({
-            menuId: groupId,
-            groupId,
-            editorWatchIds: collectWatchIds(oldRoot.tree, type => this.nodeTypes.get(type))
-        });
-        if (settingsResult.isFail()) {
-            return Result.fail(settingsResult.error);
         }
 
         // A trigger failure is returned: the visible `duplicating` root stays for Retry.
