@@ -73,7 +73,10 @@ describe("CreateMenuUseCase", () => {
         expect(group.value).toEqual({
             groupId: menu.menuId,
             rootMenuId: menu.menuId,
-            slug: "main-header"
+            slug: "main-header",
+            duplicating: false,
+            duplicateOf: undefined,
+            duplicateTaskId: undefined
         });
 
         const settings = container.resolve(MenuSettingsRecordRepository);
