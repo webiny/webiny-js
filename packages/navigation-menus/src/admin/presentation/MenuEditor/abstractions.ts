@@ -5,8 +5,10 @@ import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNod
 import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
+import type { RevisionsPresenter } from "./Revisions/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
+import type { ModeSwitchAction } from "./modeSwitchText.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
 import type { StaleSaveText } from "./staleSaveText.js";
 
@@ -82,12 +84,28 @@ export interface StaleDialogState {
     edits: UnsavedEdit[];
 }
 
-/** Tasks 13 and 15 add members. */
+/** Confirms an unpublish or rollback that switches a copy to Draft mode (Decision 12). */
+export interface ModeSwitchDialogState {
+    kind: "modeSwitch";
+    action: ModeSwitchAction;
+    title: string;
+    body: string;
+    confirmLabel: string;
+    /** The revision to roll back to; null for an unpublish. */
+    revisionId: string | null;
+    version: number | null;
+}
+
+/** Task 15 adds members. */
 export type EditorDialog =
     | DeleteNodeDialogState
     | MoveInCopyDialogState
     | AddNodeDialogState
-    | StaleDialogState;
+    | StaleDialogState
+    | ModeSwitchDialogState;
+
+/** `openLatest`: the view opens the route without `revision`. */
+export type RevisionDeleteOutcome = "deleted" | "openLatest" | "failed";
 
 export interface MenuEditorVm {
     loading: boolean;
@@ -137,6 +155,7 @@ export interface MenuEditorVm {
 export interface IMenuEditorPresenter extends EditorHost {
     vm: MenuEditorVm;
     readonly build: BuildStatusPresenter.Interface;
+    readonly revisions: RevisionsPresenter.Interface;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
     load(input: MenuEditorLoadInput): Promise<void>;
@@ -163,6 +182,17 @@ export interface IMenuEditorPresenter extends EditorHost {
     save(): Promise<boolean>;
     /** Publishes the latest revision; saves first when dirty (Decision 6). */
     publish(): Promise<void>;
+    /**
+     * The latest revision's id is `publish()` (Decision 6); an older one is a rollback, confirmed
+     * first through the mode switch dialog on a publishing copy (Decision 12).
+     */
+    publishRevision(revisionId: string, version: number): Promise<void>;
+    /** Unpublishes the published revision; a publishing copy confirms first (Decision 12). */
+    unpublish(): Promise<void>;
+    /** Runs the unpublish or rollback of the mode switch dialog. */
+    confirmModeSwitch(): Promise<void>;
+    /** After the view's confirm; never rejects, a failure goes to the revisions error. */
+    deleteRevision(revisionId: string): Promise<RevisionDeleteOutcome>;
     /** Drops the edits, loads the menu again and closes the dialog. */
     reload(): Promise<void>;
     /** Puts the unsaved edits on the clipboard as text lines. */
