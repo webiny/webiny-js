@@ -15,6 +15,7 @@ import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstraction
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
@@ -23,6 +24,7 @@ import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.j
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 
 interface IDeferred<T> {
@@ -52,7 +54,8 @@ const REBUILT_TREE: EditorNode[] = [node("a", [node("a1")]), node("b"), node("c"
 const NEWER_LOAD_TREE: EditorNode[] = [node("x")];
 
 const NODE_TYPES: NodeTypeInfo[] = [
-    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false }
+    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
+    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true }
 ];
 
 const BUILDING: MenuBuildStatus = {
@@ -112,6 +115,7 @@ const deferred = <T>(): IDeferred<T> => {
 
 describe("MenuEditorPresenter quiet reload", () => {
     let presenter: Abstraction.Interface;
+    let previewListNodes: Mock;
     let getMenu: Mock;
     let getMenuBuildStatus: Mock;
     let updateMenu: Mock;
@@ -179,7 +183,12 @@ describe("MenuEditorPresenter quiet reload", () => {
             execute: vi.fn(async () => [])
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(BuildStatusPresenter);
+        previewListNodes = vi.fn(async () => []);
+        container.registerInstance(PreviewListNodesUseCase, {
+            execute: previewListNodes
+        } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
+        container.register(GeneratedRowsPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         await presenter.load({ menuId: "main", revision: options.revision ?? null });
@@ -220,6 +229,18 @@ describe("MenuEditorPresenter quiet reload", () => {
         expect(presenter.vm.loading).toBe(false);
         expect(presenter.vm.selectedId).toBe("a1");
         expect(presenter.vm.expandedIds).toEqual(["a"]);
+    });
+
+    it("previews the list nodes of the adopted tree", async () => {
+        await setup();
+        expect(previewListNodes).not.toHaveBeenCalled();
+        const list: EditorNode = { ...node("news"), type: "testList" };
+        getMenu.mockResolvedValueOnce(createDetails([...LOADED_TREE, list]));
+
+        await pollBuildEnd();
+
+        expect(previewListNodes).toHaveBeenCalledTimes(1);
+        expect(previewListNodes).toHaveBeenCalledWith("main", [list]);
     });
 
     it("does not reload a dirty editor and keeps its edits", async () => {

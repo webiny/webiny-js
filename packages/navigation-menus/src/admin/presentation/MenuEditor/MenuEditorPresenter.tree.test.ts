@@ -26,6 +26,7 @@ import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstraction
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
@@ -36,6 +37,7 @@ import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { searchNodes } from "./searchNodes.js";
 
@@ -232,7 +234,11 @@ describe("MenuEditorPresenter tree commands", () => {
             execute: vi.fn(async () => [])
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(BuildStatusPresenter);
+        container.registerInstance(PreviewListNodesUseCase, {
+            execute: vi.fn(async () => [])
+        } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
+        container.register(GeneratedRowsPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         presenter.setNodeTypeConfigs(CONFIGS);

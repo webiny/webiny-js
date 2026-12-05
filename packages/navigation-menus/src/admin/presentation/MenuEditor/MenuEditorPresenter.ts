@@ -64,6 +64,8 @@ import { generateNodeId, MAX_LIST_NODES, MAX_NODE_DEPTH } from "~/shared/menuTre
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import { RevisionsPresenter } from "./Revisions/abstractions.js";
+import { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
+import type { GeneratedRowsRefreshInput } from "./GeneratedRows/abstractions.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -172,6 +174,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         private readonly localStorage: LocalStorage.Interface,
         public readonly build: BuildStatusPresenter.Interface,
         public readonly revisions: RevisionsPresenter.Interface,
+        public readonly generated: GeneratedRowsPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         makeAutoObservable<
@@ -235,6 +238,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             buildEndReaction: false,
             build: false,
             revisions: false,
+            generated: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -365,6 +369,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                     latest: !isRevisionView
                 });
             });
+            void this.generated.refresh(this.generatedRowsInput());
             this.buildEndReaction = reaction(
                 () => this.build.vm.building,
                 (building, wasBuilding) => {
@@ -641,6 +646,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.generalIssues = [];
             });
             void this.build.refresh();
+            void this.generated.refresh(this.generatedRowsInput());
             this.notifier?.success(SAVED_TEXT);
             return true;
         } catch (error) {
@@ -837,7 +843,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         const token = this.token;
         try {
             const details = await this.getMenu.execute(menuId, "latest");
-            runInAction(() => {
+            const adopted = runInAction(() => {
                 if (
                     sequence !== this.loadSequence ||
                     this.tree !== tree ||
@@ -845,17 +851,31 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                     this.token !== token ||
                     !this.canReloadQuietly()
                 ) {
-                    return;
+                    return false;
                 }
                 this.menu = details.menu;
                 this.group = details.group;
                 this.record = details.record;
                 this.token = details.token;
                 this.replaceTree(details.menu.tree);
+                return true;
             });
+            if (adopted) {
+                void this.generated.refresh(this.generatedRowsInput());
+            }
         } catch {
             // The quiet reload is best effort; the editor keeps what it shows.
         }
+    }
+
+    /** The list nodes of the working tree go to one preview call (Decision 15). */
+    private generatedRowsInput(): GeneratedRowsRefreshInput {
+        return {
+            menuId: this.lastLoadInput?.menuId ?? "",
+            tree: this.tree,
+            kinds: this.kinds(),
+            enabled: this.permissions.canEdit("menu")
+        };
     }
 
     private canUnpublish(): boolean {
@@ -959,6 +979,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         this.buildEndReaction = null;
         this.build.reset();
         this.revisions.reset();
+        this.generated.reset();
         this.lastLoadInput = input;
         this.loading = true;
         this.loadError = null;
@@ -1292,6 +1313,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         LocalStorage,
         BuildStatusPresenter,
         RevisionsPresenter,
+        GeneratedRowsPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });

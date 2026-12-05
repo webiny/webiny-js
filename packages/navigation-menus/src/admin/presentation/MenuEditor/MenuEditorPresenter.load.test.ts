@@ -22,6 +22,7 @@ import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstraction
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
@@ -30,6 +31,7 @@ import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { editorStatus } from "./editorStatus.js";
 
 interface IDeferred<T> {
@@ -163,6 +165,7 @@ const EMPTY_BUILD: MenuBuildStatus = {
 
 describe("MenuEditorPresenter load", () => {
     let presenter: Abstraction.Interface;
+    let previewListNodes: Mock;
     let getMenu: Mock;
     let listNodeTypes: Mock;
     let listNodeFields: Mock;
@@ -250,7 +253,12 @@ describe("MenuEditorPresenter load", () => {
             execute: vi.fn(async () => [])
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(BuildStatusPresenter);
+        previewListNodes = vi.fn(async () => []);
+        container.registerInstance(PreviewListNodesUseCase, {
+            execute: previewListNodes
+        } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
+        container.register(GeneratedRowsPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
     };
@@ -438,6 +446,24 @@ describe("MenuEditorPresenter load", () => {
 
         expect(presenter.vm.readOnly).toBe(true);
         expect(presenter.vm.readOnlyReason).toBe("duplicating");
+    });
+
+    it("previews the list nodes once after the load", async () => {
+        const list = node("news", [], { type: "cmsList" });
+        setup({ menus: { main: createDetails({ tree: [node("a"), list] }) } });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(previewListNodes).toHaveBeenCalledTimes(1);
+        expect(previewListNodes).toHaveBeenCalledWith("main", [list]);
+    });
+
+    it("makes no preview call without canEdit", async () => {
+        const list = node("news", [], { type: "cmsList" });
+        setup({ canEdit: false, menus: { main: createDetails({ tree: [list] }) } });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(previewListNodes).not.toHaveBeenCalled();
+        expect(presenter.generated.vm.rows).toEqual({});
     });
 
     it("keeps tombstones out of the tree", async () => {
