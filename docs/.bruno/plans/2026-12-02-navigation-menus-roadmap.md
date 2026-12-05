@@ -26,6 +26,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 3 (Build and website API): implemented on 2026-12-03, commits `0cf121b760`..`bd7cde21e6` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** the OpenSearch and SQL runs of the watch-id queries (`<field>_in`) were not done; Task 8's OpenSearch attempt failed in setup, likely because no local backend was running.
 - Plan 4 (Website Builder node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-wb`. All bridge tests green on DynamoDB; `listPublishedPages` also on SQL. **Open:** OpenSearch was not run for any of it (no local OpenSearch). See "Notes from plan 4" below.
 - Plan 5 (CMS node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-cms` (commits `02ad32ecce`..`0bd685be17`, plus the task 17 docs commit). All bridge tests green on DynamoDB; `listPublishedCmsEntries` and the CMS end-to-end build test also pass on OpenSearch and SQL. OpenSearch now runs locally, so the open OpenSearch runs of plans 1, 3 and 4 can be done. See "Notes from plan 5" below.
+- Plan 6 (Language copies and lifecycle): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, 50 commits `5150f42aef`..`8bf3323fe3` (plus this docs commit). All 39 touched test files pass on DynamoDB; the OpenSearch runs are listed under "Notes from plan 6". See "Notes from plan 6 into plan 7" below.
 
 ## Note: Website Builder page model and filtering (2026-12-03)
 
@@ -113,3 +114,71 @@ With a local OpenSearch available, the open OpenSearch runs from plans 1, 3 and 
 - Plan 3: the build reads `NavigationSettings` once per build through `GetNavigationSettingsRepository`. It calls `SettingsCascade.forMenu` once per menu and `forNode(menuResolved, node)` per node. A resolved value must pass `isSafeMenuUrl` before `buildMenuUrl`. Otherwise `javascript:x` becomes the harmless-looking path `/javascript:x` instead of "URL could not be built". The result must pass `isSafeMenuUrl` again. When `buildMenuUrl` returns `undefined`, the node has no URL. Use `value("baseUrl")` and `value("trailingSlash")`. Subscribe to `NavigationSettingsAfterUpdate` for "rebuild all". Its payload carries `settings` (after the write) and `original` (before it), so the handler can limit the rebuild to what changed. A no-op save (nothing given, or identical values) writes nothing and publishes no event.
 - Plan 5: CMS registers these `NavigationSettingsField`s: `cms.entryUrlTemplate`, `cms.modelUrlTemplate`, `cms.models.*.entryUrlTemplate` and `cms.models.*.modelUrlTemplate`. The schema is a string where `validateUrlTemplate(...).errors` is empty. `validate` checks the keys against the model for per-model keys, and returns warnings from `UrlTemplateKey.warning` and `uniquePerEntry`. CMS also sets `overridableSettings` on its node types. The template walk per level uses `NavigationResolvedSettings.levels`. Template field schemas must require a leading `/`, or deliberately allow only `http://` / `https://` besides it: `validateUrlTemplate` alone accepts `//host/{x}` and `javascript:{x}`, because it reads them as literal text. `overridableSettings.settingKey` is static per node type, so a node override uses one fixed key (for example `cms.entryUrlTemplate`), never a per-model key. To pick the template for a node, rank the fixed key against the per-model key (`cms.models.<modelId>.entryUrlTemplate`) by checking `source(key) === "node"` first. Default templates validate with `allowUnknownKeys: true`, entry templates with `requireUniqueKey: true`, and model templates with the keys `modelId` and `language` only. The placeholder list and the preview endpoint (template plus a real entry) belong to this plan. The preview also returns the template's warnings, because a save only returns warnings for the keys it changed.
 - Plan 7: a settings field has no admin input type in the API (`key`, `label`, `group`, `description`). The admin registry decides the input per key. Settings page sections come from `group`. Warning fix actions key off `code`.
+
+## Notes from plan 6 into plan 7
+
+### GraphQL operations (all under `navigationMenus`, responses `{ data, error: NavigationMenuError }`)
+
+Queries (permission `canRead`):
+- `previewMenuCopy(menuId, language)` returns `{ nodes, mapped, missingTranslation, needsTranslation, languageTaken }`: the clone preflight, a dry run of `mapToLanguage` (Task 9). The language check runs after mapping, so a mapper failure wins over "taken".
+- `getMenuCopies(menuId)` returns `{ rootMenuId, copies: [{ menuId, title, language, status, syncMode, sourceHasChanges, syncPending, syncRecommended, publishPending, flags: { nodes, needsTranslation, missingTranslation }, syncError }] }` (Task 23). `syncError` is a build error shape.
+- `getMenuSourceChanges(menuId)` returns `[{ kind, sourceNodeId, nodeId, title }]`, kinds added, moved, renamed, relinked and removed (Task 24).
+- `checkMenuSlug(slug, groupId?)` returns `{ available, takenBy: { groupId, rootMenuId, ... } }`, the as-you-type check (Task 25).
+- `getMenuGroupDuplicateStatus(groupId)` returns `{ duplicating, running, created, total }` (Task 29).
+
+Mutations:
+- `createMenuCopy(input: { menuId, language, syncMode? })` (`canCreate`; a publishing mode also needs `canPublish`; Task 8). Returns the write result.
+- `changeMenuSyncMode(menuId, syncMode)` (`canEdit`; `canPublish` for publishing modes; Task 20).
+- `syncMenuCopy(menuId)`, "Sync now" (`canEdit`; Task 21). Returns a boolean: the sync itself runs in the next build.
+- `restoreMenuNodes(menuId, nodeIds, token)` (`canEdit`; Task 21). Returns the write result and requests a forced sync.
+- `detachMenuCopy(menuId, slug)` (`canEdit`; Task 25) returns the new group.
+- `duplicateMenuGroup(menuId, slug, title)` and `retryMenuGroupDuplicate(groupId)` (`canCreate`; Tasks 29, 30).
+- `NavigationMenuGroup` and `NavigationMenuListItem` carry `duplicating: Boolean!`. A duplicating group refuses only a slug change (`NAVIGATION_MENU_DUPLICATING`, Decision 5); the admin makes everything else read-only.
+
+`syncModeChanged`: the write result of `publishMenu` and `unpublishMenu` sets `syncModeChanged: "draft"` when the request switched a publishing copy to `draft` (spec 5.9). The admin says so after the action.
+
+### Stale errors and sync errors
+
+- `NAVIGATION_MENU_STALE` carries `data: { cause, savedBy?, savedOn? }` with cause `sync`, `editor` or `publish`. The UI brief section 8 words only two of them; `publish` needs a third wording. **Question for the designer.**
+- Revisions written by the build task carry the task identity's `savedBy` (`Transformers/NavigationMenuTransformer/NavigationMenuTransformer.ts:30-34`). The admin must not show it as the last editor.
+- `getMenuCopies` drives the copies drawer and "n to translate". The menu list has no translation counts yet; add them there if the design wants them.
+- The brief's "Sync activity" tab has no API. **Goes to the designer.**
+- The client clears `needsTranslation`, `changedBySync` and `movedBySync` only with an explicit `false`; an omitted flag is kept. The UI must never put children under a tombstone (`excludedFromSync`): the merge drops them.
+- `getMenuSourceChanges` does not preview `missingTranslation` re-maps (the plan skipped them on purpose); a node may change in the next sync without being listed.
+- An untranslated `publish` copy keeps the old source title live (flagged `needsTranslation`) after a root rename, because the copy keeps its own text (spec 5.9). **Question for the designer** whether that is acceptable.
+- `wbPage.mapToLanguage` reads a list query (`navigation-menus-wb/src/api/features/ListPageTranslations/ListPageTranslationsRepository.ts:37-65`). On OpenSearch a build triggered by a translation's publish can miss it, so `missingTranslation` re-maps and `publishWhenTranslated` wait for the next build.
+- A sync result larger than `MAX_TOTAL_NODES` (2000, source plus copy-only nodes) fails validation on every pass and is recorded in `syncErrors`; the cap also applies to system writes.
+
+### Decisions 1-5 (accepted 2026-12-04)
+
+1. The server owns the sync fields on editor saves (`mergeEditorSyncFields`); the client can only clear the three flags, never set them; deleting a source-linked node leaves a tombstone, only restore removes it.
+2. Permissions: clone `canCreate`; mode switch, sync now, restore, detach `canEdit`; publishing modes also `canPublish`; duplicate and retry `canCreate`; new queries `canRead`. Sync writes are system writes.
+3. `sourceTitleBefore` comes from the source revision whose `menuTreeHash` equals `lastSyncedSourceHash`, read once per pass; none found means no "was" text.
+4. Page lists copied into the default language drop a leading language code instead of adding one. Limitation: a project whose original pages are not in the default language still needs a manual edit.
+5. A duplicating group blocks only its slug change.
+
+### Rulings made during execution
+
+- Clone and preview require `canRead` on the root (stricter than Decision 2; a create-only user cannot clone).
+- Create and update run a structural validator pass (shape, structural depth, duplicate ids, size cap) on the raw client tree before `mergeEditorSyncFields`; a tombstone with children is a shape issue in every mode. `MAX_TOTAL_NODES = 2000` is a hard cap, including system mode.
+- Tombstones keep the id-pattern check. Restore runs the structure validator on the resulting tree, with no merge.
+- The shared lookup `MenuSlugOwner` serves create, change slug, detach, slug check and duplicate. `PrepareMenuCopy` (read, map, clone) serves clone and preview. The sync step is split into `features/SyncCopyInBuild`.
+- `publishWhenTranslated` re-reads the copy's latest revision by id right before publishing, so a flagged draft is never published.
+- A node linked to the same source node twice keeps the first link; the duplicates stay copy-only. A source-ungrouped child under a tombstoned source still reports as renamed or relinked in the diff, because sync updates its content.
+- A system write never overwrites an editor save made after the pass read the copy (the write is checked against the base).
+
+### OpenSearch outcomes (`yarn test:os`, one file each)
+
+Task 7 (`GroupMembers`) 19/19, Task 8 (clone) 10/10, Task 19 (re-map, sync) 30/30, Task 20 (mode switches) 13/13, Task 25 (detach, slug) 9/9, Task 32 (end-to-end language copies) `navigation-menus` 1/1 and `navigation-menus-wb` 2/2. All pass. A double-submitted create, detach or duplicate with the same slug on OpenSearch stays deferred (see the plan 6 plan file).
+
+### Pre-existing, not plan 6
+
+`yarn check:test:types -p api-core --report cli` reports 17 errors in nine test files (`tenantIsolation`, `security/*`, `idp/*`, `ai/AiSdkTools`, `keyValueStore`). Plan 6 changed nothing under `packages/api-core`. Not fixed here.
+
+### Parked minor items (plan-later)
+
+- `TriggerGroupBuild` exhaustion error text says "touched and deleted menus"; it now also covers sync maps.
+- Tests missing: undefined-key vs absent-key hash in `copyDomain`; `nodeTextHash` null vs absent translatable field hash differently; `duplicateMenuId` known-answer vector; `syncMode` trigger-failure log; stale unpublish leaving the mode; `publish` to `publishWhenTranslated` switch; `getMenuCopies` with `syncPending` true, `syncError` populated and tombstones excluded; diff edge cases (duplicate-linked, null mapping vs translated, linked under copy-only parent); loser `buildErrors` surviving cleanup; no owner write on a pass without stale entries; root-wins / menuId tiebreak; WB rewrite for `/design/` with a default target, undefined `defaultCode` and the title condition; e2e fr tombstone hold and WB Contact before-state; duplicate task retry failure asserts and the new root's settings.
+- Cleanups: `MenuLanguageMapper` double type lookup and non-null assertions; language codes compared case-sensitively (de vs DE) in the clone check; validator `maxDepth` / `maxListNodes` messages quote the constants after the raised limit; `translatableFieldIds` derivation duplicated in Create, Update and `PrepareMenuCopy`; `MenuWriteBase` imported by `UpdateMenu` from `WriteMenuBySystem` (move to domain); `GroupMembers` re-reads the group request per pass; a test class name ending in `Impl`; duplicate import in `BuildGroupTask.ts`; the loser's error is rewritten each pass and an unpublished loser keeps it; `doneMenuIds` edge on a demoted winner; `GetMenuCopies` uses a literal instead of `DEFAULT_SYNC_MODE`; diff and sync tie-break on `moved` with copy-only siblings (cosmetic).
+- Duplicate task: an orphan derived menu if the old copy is deleted between iterations; log the old menu id on failures; the duplicate test task-id reset is fragile.
+- Restore or update fails after a revision is written when the settings update fails; confirm it is consistent in the branch review.
