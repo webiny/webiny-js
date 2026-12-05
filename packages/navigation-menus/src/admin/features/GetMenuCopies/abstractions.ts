@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { MenuCopiesData } from "~/admin/domain/MenuCopiesData.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 
 export interface IGetMenuCopiesGateway {
     execute(menuId: string): Promise<MenuCopiesData>;
