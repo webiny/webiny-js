@@ -1,0 +1,269 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
+import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
+import type { MenuEditorVm } from "../abstractions.js";
+import type { EditorHost } from "../EditorHost.js";
+import { RevisionsPresenter as Abstraction } from "./abstractions.js";
+import type { RevisionRow } from "./abstractions.js";
+import { RevisionsPresenter } from "./RevisionsPresenter.js";
+
+interface IFakeHost extends EditorHost {
+    vm: MenuEditorVm;
+}
+
+const SAVED_ON = "2026-12-04T10:00:00.000Z";
+
+const item = (version: number, status: string): MenuRevisionItem => ({
+    id: `main#000${version}`,
+    version,
+    status,
+    savedOn: SAVED_ON,
+    savedBy: { id: "u1", displayName: "Ana Horvat", type: "admin" }
+});
+
+/** Revision 3 is the latest draft, 2 the published one, 1 unpublished. */
+const ITEMS: MenuRevisionItem[] = [item(3, "draft"), item(2, "published"), item(1, "unpublished")];
+
+const createHostVm = (overrides: Partial<MenuEditorVm> = {}): MenuEditorVm =>
+    ({
+        menuId: "main",
+        latestRevisionId: "main#0003",
+        publishedRevisionId: "main#0002",
+        viewingRevision: null,
+        dirty: false,
+        saving: false,
+        building: false,
+        publishDisabledReason: null,
+        canPublish: true,
+        canUnpublish: true,
+        canDelete: true,
+        ...overrides
+    }) as unknown as MenuEditorVm;
+
+describe("RevisionsPresenter", () => {
+    let presenter: Abstraction.Interface;
+    let listMenuRevisions: Mock;
+    let host: IFakeHost;
+
+    const setup = async (
+        overrides: Partial<MenuEditorVm> = {},
+        items: MenuRevisionItem[] = ITEMS
+    ): Promise<void> => {
+        const container = new Container();
+        listMenuRevisions = vi.fn(async () => items);
+        container.registerInstance(ListMenuRevisionsUseCase, {
+            execute: listMenuRevisions
+        } as unknown as ListMenuRevisionsUseCase.Interface);
+        container.register(RevisionsPresenter);
+        presenter = container.resolve(Abstraction);
+        host = { vm: createHostVm(overrides), notifier: null, updateNode: vi.fn() };
+        presenter.attach(host);
+        await presenter.show();
+    };
+
+    const row = (version: number): RevisionRow => {
+        const found = presenter.vm.rows.find(item => item.version === version);
+        if (!found) {
+            throw new Error(`No row for revision ${version}.`);
+        }
+        return found;
+    };
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("lists the revisions with their status texts", async () => {
+        await setup();
+
+        expect(listMenuRevisions).toHaveBeenCalledWith("main");
+        expect(presenter.vm.open).toBe(true);
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.rows).toEqual([
+            {
+                id: "main#0003",
+                version: 3,
+                status: "draft",
+                statusText: "Draft",
+                savedBy: "Ana Horvat",
+                savedOn: SAVED_ON,
+                isLatest: true,
+                isViewed: true,
+                publishVisible: true,
+                publishDisabledReason: null,
+                unpublishVisible: false,
+                unpublishDisabledReason: null,
+                deleteDisabledReason: null
+            },
+            {
+                id: "main#0002",
+                version: 2,
+                status: "published",
+                statusText: "Published",
+                savedBy: "Ana Horvat",
+                savedOn: SAVED_ON,
+                isLatest: false,
+                isViewed: false,
+                publishVisible: false,
+                publishDisabledReason: null,
+                unpublishVisible: true,
+                unpublishDisabledReason: null,
+                deleteDisabledReason: "The published revision can't be deleted. Unpublish it first."
+            },
+            {
+                id: "main#0001",
+                version: 1,
+                status: "unpublished",
+                statusText: "Unpublished",
+                savedBy: "Ana Horvat",
+                savedOn: SAVED_ON,
+                isLatest: false,
+                isViewed: false,
+                publishVisible: true,
+                publishDisabledReason: null,
+                unpublishVisible: false,
+                unpublishDisabledReason: null,
+                deleteDisabledReason: null
+            }
+        ]);
+    });
+
+    it("shows a missing savedBy as null", async () => {
+        await setup({}, [{ ...item(3, "draft"), savedBy: null }, item(2, "published")]);
+
+        expect(row(3).savedBy).toBeNull();
+    });
+
+    it("marks the viewed revision in a revision view", async () => {
+        await setup({ viewingRevision: { id: "main#0001", version: 1, status: "unpublished" } });
+
+        expect(row(1).isViewed).toBe(true);
+        expect(row(3).isViewed).toBe(false);
+    });
+
+    it("hides publish on the published revision and shows unpublish only there", async () => {
+        await setup();
+
+        expect(presenter.vm.rows.map(item => item.publishVisible)).toEqual([true, false, true]);
+        expect(presenter.vm.rows.map(item => item.unpublishVisible)).toEqual([false, true, false]);
+    });
+
+    describe("publish disabled reasons", () => {
+        it("takes the editor's reason on the latest revision", async () => {
+            await setup({ publishDisabledReason: "Open the latest revision to publish." });
+
+            expect(row(3).publishDisabledReason).toBe("Open the latest revision to publish.");
+            expect(row(1).publishDisabledReason).toBeNull();
+        });
+
+        it("explains a missing permission on an older revision", async () => {
+            await setup({ canPublish: false });
+
+            expect(row(1).publishDisabledReason).toBe("You are not allowed to publish menus.");
+        });
+
+        it("is disabled on an older revision while building", async () => {
+            await setup({ building: true });
+
+            expect(row(1).publishDisabledReason).toBe(
+                "A build is running. Publish when it finishes."
+            );
+        });
+
+        it("is disabled on an older revision while saving", async () => {
+            await setup({ saving: true });
+
+            expect(row(1).publishDisabledReason).toBe("Wait for the save to finish.");
+        });
+    });
+
+    it("explains a missing unpublish permission", async () => {
+        await setup({ canUnpublish: false });
+
+        expect(row(2).unpublishDisabledReason).toBe("You are not allowed to unpublish menus.");
+    });
+
+    describe("delete disabled reasons", () => {
+        it("refuses the only revision", async () => {
+            await setup({ publishedRevisionId: null }, [item(3, "draft")]);
+
+            expect(row(3).deleteDisabledReason).toBe(
+                "This is the only revision. Delete the menu instead."
+            );
+        });
+
+        it("refuses the latest revision only while the editor is dirty", async () => {
+            await setup();
+            expect(row(3).deleteDisabledReason).toBeNull();
+
+            host.vm = createHostVm({ dirty: true });
+
+            expect(row(3).deleteDisabledReason).toBe(
+                "Save or discard your changes before deleting the latest revision."
+            );
+            expect(row(1).deleteDisabledReason).toBeNull();
+        });
+
+        it("refuses every revision without the delete permission", async () => {
+            await setup({ canDelete: false });
+
+            expect(presenter.vm.rows.map(item => item.deleteDisabledReason)).toEqual([
+                "You are not allowed to delete menu revisions.",
+                "You are not allowed to delete menu revisions.",
+                "You are not allowed to delete menu revisions."
+            ]);
+        });
+    });
+
+    describe("reload", () => {
+        it("makes no call when closed", async () => {
+            await setup();
+            presenter.hide();
+            listMenuRevisions.mockClear();
+
+            await presenter.reload();
+
+            expect(listMenuRevisions).not.toHaveBeenCalled();
+        });
+
+        it("reads the revisions again when open", async () => {
+            await setup();
+            listMenuRevisions.mockResolvedValueOnce([item(4, "draft"), ...ITEMS]);
+
+            await presenter.reload();
+
+            expect(presenter.vm.rows.map(item => item.version)).toEqual([4, 3, 2, 1]);
+        });
+
+        it("shows a read error and does not reject", async () => {
+            await setup();
+            listMenuRevisions.mockRejectedValueOnce(new Error("Network down."));
+
+            await presenter.reload();
+
+            expect(presenter.vm.error).toBe("Network down.");
+            expect(presenter.vm.loading).toBe(false);
+        });
+    });
+
+    it("sets and clears the error", async () => {
+        await setup();
+
+        presenter.setError("Could not delete.");
+        expect(presenter.vm.error).toBe("Could not delete.");
+
+        presenter.setError(null);
+        expect(presenter.vm.error).toBeNull();
+    });
+
+    it("reset closes the drawer and clears the rows", async () => {
+        await setup();
+        presenter.setError("Could not delete.");
+
+        presenter.reset();
+
+        expect(presenter.vm).toEqual({ open: false, loading: false, rows: [], error: null });
+    });
+});

@@ -13,7 +13,10 @@ import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
+import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
+import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
@@ -26,6 +29,7 @@ import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { editorStatus } from "./editorStatus.js";
 
 interface IDeferred<T> {
@@ -236,7 +240,17 @@ describe("MenuEditorPresenter load", () => {
         container.registerInstance(StopMenuBuildUseCase, {
             execute: vi.fn(async () => true)
         } as unknown as StopMenuBuildUseCase.Interface);
+        container.registerInstance(UnpublishMenuUseCase, {
+            execute: vi.fn()
+        } as unknown as UnpublishMenuUseCase.Interface);
+        container.registerInstance(DeleteMenuRevisionUseCase, {
+            execute: vi.fn()
+        } as unknown as DeleteMenuRevisionUseCase.Interface);
+        container.registerInstance(ListMenuRevisionsUseCase, {
+            execute: vi.fn(async () => [])
+        } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(BuildStatusPresenter);
+        container.register(RevisionsPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
     };
