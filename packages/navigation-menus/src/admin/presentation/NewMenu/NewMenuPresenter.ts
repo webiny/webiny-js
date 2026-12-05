@@ -1,6 +1,6 @@
 import { makeAutoObservable, computed, runInAction } from "mobx";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import { SLUG_PATTERN } from "~/api/domain/constants.js";
+import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
 import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import { slugFromTitle } from "~/admin/domain/slugFromTitle.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
@@ -16,8 +16,6 @@ import type {
 const SLUG_TAKEN = "NAVIGATION_MENU_SLUG_TAKEN";
 const CHECK_DEBOUNCE_MS = 300;
 const SLUG_REGEX = new RegExp(SLUG_PATTERN);
-const MIN_SLUG_LENGTH = 2;
-const MAX_SLUG_LENGTH = 64;
 
 /** The outcome of the check for the current identifier; "pending" until it answers. */
 type SlugCheckState = NewMenuIdentifierState | { kind: "pending" };

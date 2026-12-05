@@ -8,7 +8,10 @@ import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-ad
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import {
+    NavigationMenuGatewayError,
+    TRANSPORT_ERROR_CODE
+} from "~/admin/domain/NavigationMenuGatewayError.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
@@ -696,7 +699,7 @@ describe("MenuListPresenter", () => {
             await setup();
             deleteMenu.mockRejectedValueOnce(
                 new NavigationMenuGatewayError({
-                    code: "NavigationMenus/GatewayError",
+                    code: TRANSPORT_ERROR_CODE,
                     message: "Network down.",
                     data: null
                 })

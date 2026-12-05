@@ -11,7 +11,6 @@ export const MAX_MENU_SUMMARIES = 1000;
 /** Every node of a tree counts, tombstones too. */
 export const MAX_TOTAL_NODES = 2000;
 export const NODE_ID_PATTERN = /^[A-Za-z0-9_-]{6,40}$/;
-export const SLUG_PATTERN = "^[a-z0-9]+(?:-[a-z0-9]+)*$";
 export const NAVIGATION_MENU_BUILD_MODEL_ID = "navMenuBuild";
 export const NAVIGATION_MENU_GROUP_REQUEST_MODEL_ID = "navMenuGroupRequest";
 export const NAVIGATION_MENU_GROUP_OWNER_MODEL_ID = "navMenuGroupOwner";
