@@ -1,18 +1,13 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { MenuWriteBase } from "~/api/domain/MenuWriteBase.js";
 import type {
     NavigationMenuChangedError,
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError,
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
-
-/** The latest revision the tree was computed from. */
-export interface MenuWriteBase {
-    revisionId: string;
-    savedOn: string;
-}
 
 export interface SystemMenuWriteContent {
     tree: NavigationMenuNode[];

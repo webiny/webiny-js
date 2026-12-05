@@ -208,7 +208,7 @@ export const TestExtraNodeType = NavigationNodeType.createImplementation({
 });
 
 /** Language aware; maps `data.pageId` through `testPageTranslations`. */
-class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
+class TestPageType implements NavigationNodeType.Interface {
     public readonly type = "testPage";
     public readonly label = "Test page";
     public readonly languageAware = true;
@@ -248,12 +248,12 @@ class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
 }
 
 export const TestPageNodeType = NavigationNodeType.createImplementation({
-    implementation: TestPageNodeTypeImpl,
+    implementation: TestPageType,
     dependencies: []
 });
 
 /** Data must be `{ url: string }`. */
-class TestStrictNodeTypeImpl implements NavigationNodeType.Interface {
+class TestStrictType implements NavigationNodeType.Interface {
     public readonly type = "testStrict";
     public readonly label = "Test strict";
     public readonly languageAware = false;
@@ -279,6 +279,6 @@ class TestStrictNodeTypeImpl implements NavigationNodeType.Interface {
 }
 
 export const TestStrictNodeType = NavigationNodeType.createImplementation({
-    implementation: TestStrictNodeTypeImpl,
+    implementation: TestStrictType,
     dependencies: []
 });

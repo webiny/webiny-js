@@ -22,6 +22,6 @@ export const NAVIGATION_MENUS_BUILD_TASK = "navigationMenusBuildGroup";
 export const NAVIGATION_MENUS_REBUILD_ALL_TASK = "navigationMenusRebuildAll";
 /** A touched menu older than this is dropped from the group request when it is next updated. */
 export const TOUCHED_MENU_TTL_MS = 60 * 60 * 1000;
-/** Attempts to store a trigger's touched and deleted menus when racing writes drop them. */
+/** Attempts to store a trigger's request menus (touched, deleted, sync maps) when racing writes drop them. */
 export const REQUEST_PATCH_ATTEMPTS = 3;
 export const NAVIGATION_MENUS_DUPLICATE_GROUP_TASK = "navigationMenusDuplicateGroup";
