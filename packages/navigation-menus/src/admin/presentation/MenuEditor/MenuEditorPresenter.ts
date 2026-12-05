@@ -361,6 +361,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         if (this.dialog?.kind === "addNode") {
             this.dialog = null;
         }
+        // The new node has no title yet, so a search would hide it.
+        this.search = "";
         this.select(node.id);
     }
 
