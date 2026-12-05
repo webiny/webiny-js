@@ -59,7 +59,12 @@ describe("RevisionsPresenter", () => {
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(RevisionsPresenter);
         presenter = container.resolve(Abstraction);
-        host = { vm: createHostVm(overrides), notifier: null, updateNode: vi.fn() };
+        host = {
+            vm: createHostVm(overrides),
+            notifier: null,
+            updateNode: vi.fn(),
+            changeNodeType: vi.fn(() => null)
+        };
         presenter.attach(host);
         await presenter.show();
     };

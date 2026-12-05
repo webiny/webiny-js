@@ -9,4 +9,6 @@ export interface EditorHost {
     readonly notifier: EditorNotifier | null;
     /** Clears the node's validation issues; the sync flags stay (the server owns them). */
     updateNode(id: string, patch: EditorNodePatch): void;
+    /** Null when applied or waiting for the change type dialog; else why it is refused (Decision 23). */
+    changeNodeType(id: string, type: string): string | null;
 }

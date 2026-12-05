@@ -1,0 +1,67 @@
+import type React from "react";
+import { createAbstraction } from "@webiny/feature/admin";
+import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { EditorHost } from "../EditorHost.js";
+import type { NodeValidationIssues } from "../mapValidationIssues.js";
+
+/** A "Node type" option; `group` is the group label (Decision 20). */
+export interface NodeTypeOption {
+    value: string;
+    label: string;
+    group: string;
+}
+
+/**
+ * `unknown`: the server does not list the type (Decision 8); `readOnly`: the editor is read-only or
+ * saving (Decision 17); `noForm`: the server lists the type, the admin has no registration
+ * (Decision 4); `editable`: anything else.
+ */
+export type NodeFormKind = "editable" | "noForm" | "unknown" | "readOnly";
+
+export interface NodeFormVm {
+    /** The selected node; null without a selection. */
+    node: EditorNode | null;
+    kind: NodeFormKind;
+    typeLabel: string;
+    /** The registration's icon; null without one (the view shows the generic icon). */
+    typeIcon: React.ReactElement | null;
+    /** Ancestor titles joined with " › ". */
+    breadcrumb: string;
+    /** Every server type, grouped (Decision 20); the unknown type is not listed. */
+    typeOptions: NodeTypeOption[];
+    /** Why the last type change was refused (Decision 23). */
+    typeChangeRefusal: string | null;
+    titleRequired: boolean;
+    showOpenIn: boolean;
+    issues: NodeValidationIssues;
+    /** Null when there are no custom fields or the type is unknown. */
+    customFieldsForm: IFormModel | null;
+    customFieldsCount: number;
+}
+
+export interface INodeFormPresenter {
+    vm: NodeFormVm;
+    /** Called by the editor presenter's constructor; follows the host's selection (Decision 22). */
+    attach(host: EditorHost): void;
+    /** Through `host.changeNodeType`; a refusal lands in `typeChangeRefusal`. */
+    setType(type: string): void;
+    setTitle(title: string): void;
+    setData(data: Record<string, unknown>): void;
+    /** On: `openIn: "blank"`; off: `openIn` removed. */
+    setOpenInNewTab(on: boolean): void;
+    /** Off: `hidden: true`; on: `hidden` removed. */
+    setVisible(visible: boolean): void;
+    /** Drops the form and the refusal (called by the editor load). */
+    reset(): void;
+    dispose(): void;
+}
+
+export const NodeFormPresenter = createAbstraction<INodeFormPresenter>(
+    "NavigationMenus/NodeFormPresenter"
+);
+
+export namespace NodeFormPresenter {
+    export type Interface = INodeFormPresenter;
+    export type ViewModel = NodeFormVm;
+}
