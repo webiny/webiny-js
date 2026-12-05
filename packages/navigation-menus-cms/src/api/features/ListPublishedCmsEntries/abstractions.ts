@@ -11,11 +11,16 @@ export interface ListPublishedCmsEntriesInput {
     limit: number;
 }
 
+export interface ListPublishedCmsEntriesOutput {
+    entries: NavigationCmsEntry[];
+    totalCount: number;
+}
+
 export interface IListPublishedCmsEntriesRepository {
     /** Published, not deleted entries matching the query, in one storage call. */
     execute(
         input: ListPublishedCmsEntriesInput
-    ): Promise<Result<NavigationCmsEntry[], CmsNavigationEntriesError>>;
+    ): Promise<Result<ListPublishedCmsEntriesOutput, CmsNavigationEntriesError>>;
 }
 
 export const ListPublishedCmsEntriesRepository =
@@ -31,7 +36,7 @@ export interface IListPublishedCmsEntriesUseCase {
     /** Internal: no permission check and no query check, callers check the query. */
     execute(
         input: ListPublishedCmsEntriesInput
-    ): Promise<Result<NavigationCmsEntry[], CmsNavigationEntriesError>>;
+    ): Promise<Result<ListPublishedCmsEntriesOutput, CmsNavigationEntriesError>>;
 }
 
 export const ListPublishedCmsEntriesUseCase = createAbstraction<IListPublishedCmsEntriesUseCase>(
