@@ -239,6 +239,15 @@ const rowOf = (text: string): HTMLElement => {
 
 const treeArea = (): HTMLElement => screen.getByRole("group", { name: "Main menu nodes" });
 
+/** A keydown on the tree wrapper itself; returns the event to read `defaultPrevented`. */
+const pressOnTree = (key: string, shiftKey = false): KeyboardEvent => {
+    const event = new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true });
+    act(() => {
+        treeArea().dispatchEvent(event);
+    });
+    return event;
+};
+
 const dragHandles = (): HTMLElement[] => screen.queryAllByText("Drag to reorder");
 
 const openNodeActions = async (): Promise<HTMLElement[]> => {
@@ -451,15 +460,35 @@ describe("NodeTreePanel", () => {
         });
         expect(presenter.vm.selectedId).toBe("about");
 
-        const event = new KeyboardEvent("keydown", {
-            key: "ArrowDown",
-            bubbles: true,
-            cancelable: true
-        });
-        act(() => {
-            treeArea().dispatchEvent(event);
-        });
+        const event = pressOnTree("ArrowDown");
         expect(presenter.vm.selectedId).toBe("news");
         expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("lets Tab through when the selected node cannot indent or outdent", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.select("company"));
+        const before = presenter.vm.tree;
+
+        // The first child: no previous sibling to indent into.
+        expect(pressOnTree("Tab").defaultPrevented).toBe(false);
+        expect(presenter.vm.tree).toBe(before);
+
+        act(() => presenter.select("about"));
+        // A top level node has nothing to outdent from.
+        expect(pressOnTree("Tab", true).defaultPrevented).toBe(false);
+        expect(presenter.vm.tree).toBe(before);
+
+        act(() => presenter.select("news"));
+        expect(pressOnTree("Tab").defaultPrevented).toBe(true);
+        expect(presenter.vm.tree.map(item => item.id)).toEqual(["about", "legacy", "contact"]);
+    });
+
+    it("lets ArrowDown through on the last row", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.select("contact"));
+
+        expect(pressOnTree("ArrowDown").defaultPrevented).toBe(false);
+        expect(presenter.vm.selectedId).toBe("contact");
     });
 });
