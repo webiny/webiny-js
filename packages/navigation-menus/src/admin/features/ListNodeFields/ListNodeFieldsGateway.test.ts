@@ -5,7 +5,7 @@ import {
     NavigationMenuGatewayError,
     TRANSPORT_ERROR_CODE
 } from "~/admin/domain/NavigationMenuGatewayError.js";
-import type { NodeFieldsData } from "~/admin/domain/NodeFieldsData.js";
+import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { ListNodeFieldsGateway as GatewayAbstraction } from "./abstractions.js";
 import { ListNodeFieldsGateway } from "./ListNodeFieldsGateway.js";
 
