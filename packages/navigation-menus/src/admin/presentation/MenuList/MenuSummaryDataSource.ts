@@ -15,6 +15,7 @@ import { menuTranslationState } from "./menuTranslationState.js";
 const ANY_LANGUAGE_LABEL = "Any language";
 const NO_LANGUAGE_LABEL = "No language";
 const NOT_ALLOWED_TO_DELETE = "You are not allowed to delete menus.";
+const NOT_ALLOWED_TO_REBUILD = "You are not allowed to rebuild menus.";
 const BEING_DUPLICATED = "This menu is being duplicated.";
 
 /**
@@ -210,6 +211,12 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
               ? BEING_DUPLICATED
               : null;
 
+        const rebuildDisabledReason = !this.permissions.canEdit("menu")
+            ? NOT_ALLOWED_TO_REBUILD
+            : summary.duplicating && summary.duplicate?.running !== false
+              ? BEING_DUPLICATED
+              : null;
+
         return {
             id: summary.menuId,
             title: summary.title,
@@ -231,6 +238,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             canOpen: !summary.duplicating,
             canDelete: deleteDisabledReason === null,
             deleteDisabledReason,
+            canRebuild: rebuildDisabledReason === null,
+            rebuildDisabledReason,
             copies
         };
     }
