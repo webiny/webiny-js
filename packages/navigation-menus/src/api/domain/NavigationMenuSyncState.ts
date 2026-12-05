@@ -5,6 +5,8 @@ export interface NavigationMenuSyncState {
     pendingStamp?: string;
     nextStamp?: string;
     adoptHandledAt?: string;
+    /** The `savedOn` of the last revision the system wrote. */
+    systemSavedOn?: string;
 }
 
 /** undefined = not updated, null = clear. */
@@ -14,6 +16,7 @@ export interface NavigationMenuSyncStatePatch {
     pendingStamp?: string | null;
     nextStamp?: string | null;
     adoptHandledAt?: string | null;
+    systemSavedOn?: string | null;
 }
 
 export interface NavigationMenuSyncStateValues {
@@ -23,6 +26,7 @@ export interface NavigationMenuSyncStateValues {
     pendingStamp?: string | null;
     nextStamp?: string | null;
     adoptHandledAt?: string | null;
+    systemSavedOn?: string | null;
 }
 
 /** The already merged form the transformer writes; undefined = skip, null = clear. */
@@ -33,4 +37,5 @@ export interface NavigationMenuSyncStateStorageInput {
     pendingStamp?: string | null;
     nextStamp?: string | null;
     adoptHandledAt?: string | null;
+    systemSavedOn?: string | null;
 }

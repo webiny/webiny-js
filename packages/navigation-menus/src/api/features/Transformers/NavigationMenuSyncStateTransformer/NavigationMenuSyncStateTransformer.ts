@@ -14,7 +14,8 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
             lastSyncedSourceHash: entry.values.lastSyncedSourceHash || undefined,
             pendingStamp: entry.values.pendingStamp || undefined,
             nextStamp: entry.values.nextStamp || undefined,
-            adoptHandledAt: entry.values.adoptHandledAt || undefined
+            adoptHandledAt: entry.values.adoptHandledAt || undefined,
+            systemSavedOn: entry.values.systemSavedOn || undefined
         };
     }
 
@@ -38,6 +39,9 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
         }
         if (record.adoptHandledAt !== undefined) {
             values.adoptHandledAt = record.adoptHandledAt;
+        }
+        if (record.systemSavedOn !== undefined) {
+            values.systemSavedOn = record.systemSavedOn;
         }
 
         return values;

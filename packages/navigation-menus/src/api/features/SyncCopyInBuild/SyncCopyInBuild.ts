@@ -288,7 +288,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
 
             // (3) The stamp is pending, the adopt and the sync handled.
             if (written) {
-                const doneResult = await this.syncStates.update(menuId, done);
+                const doneResult = await this.syncStates.update(menuId, {
+                    ...done,
+                    systemSavedOn: written.savedOn
+                });
                 if (doneResult.isFail()) {
                     failure = doneResult.error.message;
                 } else {
@@ -322,6 +325,40 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
             if (failure === null) {
                 handledAt = plan.forcedAt;
+            }
+        }
+
+        // A stamp written without its step (3) update: the stamp is recorded as pending and the
+        // revision's `savedOn` as the last system write.
+        if (
+            turn.state &&
+            failure === null &&
+            !written &&
+            !editorChanged &&
+            latest.systemStamp &&
+            latest.systemStamp === turn.state.nextStamp
+        ) {
+            const ownerBeforeHeal = await this.owners.get(groupKey);
+            if (ownerBeforeHeal.isFail()) {
+                return input.wroteBefore || turn.wrote
+                    ? Result.ok({ ...turn, status: "continue" })
+                    : Result.fail(ownerBeforeHeal.error);
+            }
+            if (ownerBeforeHeal.value?.ownerToken !== ownerToken) {
+                return Result.ok({ ...turn, status: "released" });
+            }
+            turn.owner = ownerBeforeHeal.value;
+            changed = true;
+            turn.wrote = true;
+            const healResult = await this.syncStates.update(menuId, {
+                pendingStamp: latest.systemStamp,
+                nextStamp: null,
+                systemSavedOn: latest.savedOn
+            });
+            if (healResult.isFail()) {
+                failure = healResult.error.message;
+            } else {
+                turn.state = healResult.value;
             }
         }
 
