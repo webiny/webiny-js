@@ -26,6 +26,8 @@ interface ISetupOptions {
     host?: Partial<MenuEditorVm>;
     outcome?: RevisionDeleteOutcome;
     listError?: Error;
+    /** `deleteRevision` puts this error on the drawer and resolves "failed", as the editor does. */
+    deleteError?: string;
 }
 
 const SAVED_ON = "2026-12-04T10:00:00.000Z";
@@ -105,7 +107,13 @@ const setup = async (options: ISetupOptions = {}) => {
 
     const publishRevision = vi.fn(async () => undefined);
     const unpublish = vi.fn(async () => undefined);
-    const deleteRevision = vi.fn(async () => options.outcome ?? "deleted");
+    const deleteRevision = vi.fn(async (): Promise<RevisionDeleteOutcome> => {
+        if (options.deleteError) {
+            revisions.setError(options.deleteError);
+            return "failed";
+        }
+        return options.outcome ?? "deleted";
+    });
     const presenter = {
         vm,
         revisions,
@@ -237,6 +245,21 @@ describe("RevisionsDrawer", () => {
         await vi.waitFor(() =>
             expect(goToRoute).toHaveBeenCalledWith(Routes.Editor, { menuId: "main" })
         );
+    });
+
+    it("shows a failed delete as an alert and stays on the editor", async () => {
+        const { deleteRevision, goToRoute } = await setup({
+            deleteError: "Revision 1 could not be deleted."
+        });
+
+        clickItem(await openMenu(1), "Delete");
+        const dialog = await screen.findByRole("dialog", { name: "Delete revision 1?" });
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete revision" }));
+
+        expect(await screen.findByText("Revision 1 could not be deleted.")).toBeTruthy();
+        expect(deleteRevision).toHaveBeenCalledWith("main#0001");
+        expect(screen.queryByRole("dialog", { name: "Delete revision 1?" })).toBeNull();
+        expect(goToRoute).not.toHaveBeenCalled();
     });
 
     it("shows an error as an alert", async () => {
