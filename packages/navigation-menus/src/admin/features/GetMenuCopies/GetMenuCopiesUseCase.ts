@@ -1,4 +1,4 @@
-import type { MenuCopiesData } from "~/admin/domain/MenuCopiesData.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import {
     GetMenuCopiesGateway,
     GetMenuCopiesUseCase as UseCaseAbstraction

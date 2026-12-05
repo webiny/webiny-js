@@ -1,4 +1,4 @@
-import type { NodeFieldsData } from "~/admin/domain/NodeFieldsData.js";
+import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import {
     ListNodeFieldsGateway,
     ListNodeFieldsUseCase as UseCaseAbstraction
