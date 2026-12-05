@@ -1,5 +1,7 @@
 import React from "react";
-import { AdminConfig, AdminLayout, useRouter } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin/exports/admin.js";
+import { AdminLayout } from "@webiny/app-admin/exports/admin/ui.js";
+import { useRouter } from "@webiny/app/exports/admin/router.js";
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { HasPermission } from "./presentation/security/HasPermission.js";
 import { PlaceholderView } from "./presentation/Placeholder/components/PlaceholderView.js";

@@ -1,4 +1,4 @@
-import { Route } from "@webiny/app-admin";
+import { Route } from "@webiny/app/exports/admin/router.js";
 
 export const Routes = {
     List: new Route({

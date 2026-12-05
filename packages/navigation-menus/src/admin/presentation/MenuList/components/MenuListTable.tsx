@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { Code, DataTable, Tag, Text } from "@webiny/admin-ui";
+import { Code, DataTable, Text } from "@webiny/admin-ui";
 import type { DataTableColumns, OnDataTableExpandedChange } from "@webiny/admin-ui";
 import { useListViewTableProps } from "@webiny/app-admin/components/ListView/index.js";
 import type { IMenuListPresenter, MenuListRow } from "../abstractions.js";
@@ -22,28 +22,14 @@ const MUTED = "text-neutral-strong";
 
 const getSubRows = (row: MenuListTableRow): MenuListTableRow[] => row.copies;
 
-const copiesLabel = (count: number): string => (count === 1 ? "1 copy" : `${count} copies`);
-
 interface TitleCellProps {
     row: MenuListRow;
 }
 
 const TitleCell = ({ row }: TitleCellProps) => {
     const title = row.summary.isRoot ? <strong>{row.title}</strong> : row.title;
-    return (
-        <>
-            <Text className={row.context ? MUTED : undefined}>{title}</Text>
-            {row.summary.isRoot && row.summary.copyCount > 0 ? (
-                <>
-                    {" "}
-                    <Tag
-                        variant={"neutral-base-outline"}
-                        content={copiesLabel(row.summary.copyCount)}
-                    />
-                </>
-            ) : null}
-        </>
-    );
+    // The copies count is not shown (designer answer 10).
+    return <Text className={row.context ? MUTED : undefined}>{title}</Text>;
 };
 
 export interface MenuListTableProps {
