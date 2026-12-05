@@ -495,6 +495,7 @@ describe("MenuEditorView", () => {
         expect(screen.getByRole("button", { name: "Revisions" })).toBeTruthy();
         expect(screen.getByRole("button", { name: "Back to menus" })).toBeTruthy();
 
+        expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
         await openLanguageOptions();
         expect(screen.getByRole("option", { name: "English (US) · original" })).toBeTruthy();
         expect(screen.getByRole("option", { name: "Deutsch · copy" })).toBeTruthy();

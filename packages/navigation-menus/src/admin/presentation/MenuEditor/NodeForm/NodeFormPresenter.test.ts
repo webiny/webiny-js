@@ -431,6 +431,15 @@ describe("NodeFormPresenter", () => {
         expect(presenter.vm.typeChangeRefusal).toBeNull();
     });
 
+    it("ignores an empty or unknown type value", () => {
+        host.select("about");
+
+        presenter.setType("");
+        presenter.setType("nope");
+
+        expect(host.changeNodeType).not.toHaveBeenCalled();
+    });
+
     it("drops the form and the refusal on reset", () => {
         host.select("ext");
         host.changeNodeType.mockReturnValueOnce("Refused.");
