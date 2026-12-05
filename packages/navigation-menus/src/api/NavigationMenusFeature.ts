@@ -66,6 +66,7 @@ import { MenuGroupSlugLockFeature } from "./features/MenuGroupSlugLock/feature.j
 import { GetNavigationSettingsFeature } from "./features/GetNavigationSettings/feature.js";
 import { UpdateNavigationSettingsFeature } from "./features/UpdateNavigationSettings/feature.js";
 import { GetMenuEffectiveSettingsFeature } from "./features/GetMenuEffectiveSettings/feature.js";
+import { PreviewListNodesFeature } from "./features/PreviewListNodes/feature.js";
 import { NavigationSettingsModel } from "./models/NavigationSettingsModel.js";
 import { GetWebsiteMenuFeature } from "./features/GetWebsiteMenu/feature.js";
 import { NavigationMenuModel } from "./models/NavigationMenuModel.js";
@@ -169,6 +170,7 @@ export const NavigationMenusFeature = createFeature({
         GetNavigationSettingsFeature.register(container);
         UpdateNavigationSettingsFeature.register(container);
         GetMenuEffectiveSettingsFeature.register(container);
+        PreviewListNodesFeature.register(container);
         GetWebsiteMenuFeature.register(container);
         container.register(NavigationMenuSchema);
         container.register(NavigationNodeTypesSchema);

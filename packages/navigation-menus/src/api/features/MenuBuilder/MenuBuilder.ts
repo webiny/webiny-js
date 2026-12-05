@@ -10,6 +10,7 @@ import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.j
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
 import type { ResolvedNodeUrl } from "~/api/domain/nodeUrl.js";
+import { uniqueGeneratedNodes } from "~/api/domain/uniqueGeneratedNodes.js";
 import type { NavigationNodeIssue, ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import { MenuBuilder as BuilderAbstraction } from "./abstractions.js";
 
@@ -164,13 +165,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         }
         const result: ResolvedNavigationNode[] = [];
         let notBuilt = 0;
-        const seenKeys = new Set<string>();
-        for (const generated of expansion.nodes) {
-            // Node ids must be unique: an empty or repeated key is skipped, the first one wins.
-            if (!generated.key || seenKeys.has(generated.key)) {
-                continue;
-            }
-            seenKeys.add(generated.key);
+        for (const generated of uniqueGeneratedNodes(expansion.nodes)) {
             for (const watchId of generated.watchIds) {
                 state.generatedWatchIds.add(watchId);
             }
