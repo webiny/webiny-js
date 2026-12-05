@@ -1,0 +1,17 @@
+import { createFeature } from "@webiny/feature/admin";
+import { PublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PublishMenuUseCase } from "./PublishMenuUseCase.js";
+import { PublishMenuGateway } from "./PublishMenuGateway.js";
+
+export const PublishMenuFeature = createFeature({
+    name: "NavigationMenus/PublishMenu",
+    register(container) {
+        container.register(PublishMenuUseCase);
+        container.register(PublishMenuGateway).inSingletonScope();
+    },
+    resolve(container) {
+        return {
+            useCase: container.resolve(UseCaseAbstraction)
+        };
+    }
+});

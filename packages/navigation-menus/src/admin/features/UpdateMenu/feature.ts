@@ -1,0 +1,17 @@
+import { createFeature } from "@webiny/feature/admin";
+import { UpdateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateMenuUseCase } from "./UpdateMenuUseCase.js";
+import { UpdateMenuGateway } from "./UpdateMenuGateway.js";
+
+export const UpdateMenuFeature = createFeature({
+    name: "NavigationMenus/UpdateMenu",
+    register(container) {
+        container.register(UpdateMenuUseCase);
+        container.register(UpdateMenuGateway).inSingletonScope();
+    },
+    resolve(container) {
+        return {
+            useCase: container.resolve(UseCaseAbstraction)
+        };
+    }
+});
