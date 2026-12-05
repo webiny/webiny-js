@@ -1,5 +1,5 @@
 import React from "react";
-import { Loader, Tag, Text, TimeAgo } from "@webiny/admin-ui";
+import { Tag, Text, TimeAgo } from "@webiny/admin-ui";
 import type { MenuListRow } from "../abstractions.js";
 import type { MenuGroupBuildFailures } from "../menuBuildState.js";
 
@@ -67,11 +67,17 @@ export const MenuBuildCell = ({ row }: MenuBuildCellProps) => {
     const build = row.build;
     let state: React.ReactNode;
     switch (build.kind) {
+        // A one-line Tag keeps the row height (Loader stacks its text); placeholder for the designer.
         case "duplicating":
-            state = <Loader size={"xs"} text={`Duplicating… ${build.created} of ${build.total}`} />;
+            state = (
+                <Tag
+                    variant={"neutral-muted"}
+                    content={`Duplicating… ${build.created} of ${build.total}`}
+                />
+            );
             break;
         case "building":
-            state = <Loader size={"xs"} text={"Building…"} />;
+            state = <Tag variant={"neutral-muted"} content={"Building…"} />;
             break;
         case "failed":
             state = <Tag variant={"destructive-light"} content={"Build failed"} />;
