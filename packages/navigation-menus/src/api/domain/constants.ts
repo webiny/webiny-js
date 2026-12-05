@@ -27,3 +27,5 @@ export const TOUCHED_MENU_TTL_MS = 60 * 60 * 1000;
 /** Attempts to store a trigger's request menus (touched, deleted, sync maps) when racing writes drop them. */
 export const REQUEST_PATCH_ATTEMPTS = 3;
 export const NAVIGATION_MENUS_DUPLICATE_GROUP_TASK = "navigationMenusDuplicateGroup";
+/** Builds `getCodeChanges` scans at most; more sets `truncated`. */
+export const MAX_CODE_CHANGE_SCAN = 500;
