@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/api";
 import { GetTaskUseCase, ListTasksUseCase } from "@webiny/background-tasks/api";
 import { BuildTaskStatus as BuildTaskStatusAbstraction } from "./abstractions.js";
 
@@ -19,17 +20,16 @@ class BuildTaskStatusImpl implements BuildTaskStatusAbstraction.Interface {
         return status === "pending" || status === "running";
     }
 
-    public async listActive(taskIds: string[]): Promise<Set<string>> {
+    public async listActive(taskIds: string[]): Promise<Result<Set<string>, Error>> {
         if (taskIds.length === 0) {
-            return new Set();
+            return Result.ok(new Set<string>());
         }
         const result = await this.listTasks.execute({
             where: { id_in: taskIds },
             limit: taskIds.length
         });
         if (result.isFail()) {
-            // A read error shows the duplicate as stopped; the retry use case re-checks with isActive.
-            return new Set();
+            return Result.fail(result.error);
         }
         const active = new Set<string>();
         for (const task of result.value.items) {
@@ -38,7 +38,7 @@ class BuildTaskStatusImpl implements BuildTaskStatusAbstraction.Interface {
                 active.add(task.id);
             }
         }
-        return active;
+        return Result.ok(active);
     }
 }
 
