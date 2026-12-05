@@ -24,6 +24,7 @@ export const StaleSaveDialog = observer(({ presenter, dialog }: StaleSaveDialogP
     return (
         <Dialog
             open={true}
+            size={"lg"}
             dismissible={false}
             showCloseButton={false}
             title={dialog.text.title}

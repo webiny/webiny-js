@@ -51,14 +51,18 @@ const LanguageLineText = ({ line }: LanguageLineTextProps) => {
     return <>{TAGS.notBuilt}</>;
 };
 
-/** The build status per group language (Decision 14); "Rebuild menu" closes it and rebuilds. */
+/**
+ * The build status per group language (Decision 14); "Rebuild menu" (tertiary, as in the `States`
+ * artboard section 7) closes it and rebuilds.
+ */
 export const BuildDetailsDialog = observer(({ presenter }: BuildDetailsDialogProps) => {
     const { build } = presenter;
     const { vm } = build;
 
     const rebuild = (
         <Button
-            variant={"primary"}
+            variant={"tertiary"}
+            size={"sm"}
             text={REBUILD_TEXT}
             disabled={!vm.canRebuild}
             onClick={() => {
@@ -100,7 +104,9 @@ export const BuildDetailsDialog = observer(({ presenter }: BuildDetailsDialogPro
                 ))}
             </List>
             {vm.failedLabels.length > 0 ? (
-                <Text as={"div"}>{explanationText(vm.failedLabels)}</Text>
+                <Text as={"div"} size={"sm"}>
+                    {explanationText(vm.failedLabels)}
+                </Text>
             ) : null}
         </Dialog>
     );
