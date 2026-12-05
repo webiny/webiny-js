@@ -32,6 +32,7 @@ import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstraction
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
@@ -44,6 +45,7 @@ import type { GatewayValidationIssue } from "./mapValidationIssues.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { staleSaveText } from "./staleSaveText.js";
 import { adoptsWriteMenu } from "./writeAdoption.js";
 
@@ -109,6 +111,7 @@ const createTree = (): EditorNode[] => [
 
 const NODE_TYPES: NodeTypeInfo[] = [
     { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
+    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true },
     {
         type: "external",
         label: "External link",
@@ -216,6 +219,7 @@ const staleError = (data: Record<string, unknown>): NavigationMenuGatewayError =
 
 describe("MenuEditorPresenter save and publish", () => {
     let presenter: Abstraction.Interface;
+    let previewListNodes: Mock;
     let getMenu: Mock;
     let updateMenu: Mock;
     let publishMenu: Mock;
@@ -286,7 +290,12 @@ describe("MenuEditorPresenter save and publish", () => {
             execute: vi.fn(async () => [])
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(BuildStatusPresenter);
+        previewListNodes = vi.fn(async () => []);
+        container.registerInstance(PreviewListNodesUseCase, {
+            execute: previewListNodes
+        } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
+        container.register(GeneratedRowsPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         notifier = {
@@ -317,6 +326,20 @@ describe("MenuEditorPresenter save and publish", () => {
     });
 
     describe("save", () => {
+        it("previews the list nodes again after the save", async () => {
+            await setup({ tree: [node("a"), node("news", [], { type: "testList" })] });
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            echoSave({ savedOn: SAVED_ON });
+
+            presenter.updateNode("a", { title: "Start" });
+            await presenter.save();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+            const [menuId, nodes] = previewListNodes.mock.calls[1] as [string, EditorNode[]];
+            expect(menuId).toBe("main");
+            expect(nodes.map(item => item.id)).toEqual(["news"]);
+        });
+
         it("sends the token and the tree without tombstones and keeps the tombstone list", async () => {
             const tombstone = node("t", [], { excludedFromSync: true, sourceNodeId: "src-t" });
             await setup({ copy: true, tree: [node("a"), tombstone, node("e")] });

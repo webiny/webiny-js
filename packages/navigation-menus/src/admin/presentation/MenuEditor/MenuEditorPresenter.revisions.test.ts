@@ -25,6 +25,7 @@ import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abs
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
@@ -37,6 +38,7 @@ import type { EditorNotifier } from "./EditorNotifier.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 
 interface ISetupOptions {
     tree?: EditorNode[];
@@ -293,7 +295,11 @@ describe("MenuEditorPresenter revisions", () => {
             execute: vi.fn(async () => true)
         } as unknown as StopMenuBuildUseCase.Interface);
         container.register(BuildStatusPresenter);
+        container.registerInstance(PreviewListNodesUseCase, {
+            execute: vi.fn(async () => [])
+        } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
+        container.register(GeneratedRowsPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         notifier = {
