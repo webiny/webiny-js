@@ -34,7 +34,7 @@ const languageState = (language: MenuBuildLanguage): BuildLanguageState => {
 
 class BuildStatusPresenterImpl implements IBuildStatusPresenter {
     private host: EditorHost | null = null;
-    /** Set by `dispose`: no read and no polling after it. */
+    /** Set by `dispose`, cleared by `start`: no read and no polling in between. */
     private disposed = false;
     private input: BuildStatusStartInput | null = null;
     private status: MenuBuildStatus | null = null;
@@ -132,6 +132,8 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
     }
 
     start(input: BuildStatusStartInput): void {
+        // A view mounted again (StrictMode, Fast Refresh) loads again on the same presenter.
+        this.disposed = false;
         this.clearTimer();
         this.sequence += 1;
         this.input = input;
