@@ -9,7 +9,8 @@ const isSaveKey = (event: KeyboardEvent): boolean =>
     (event.ctrlKey || event.metaKey) &&
     !event.altKey &&
     !event.shiftKey &&
-    event.key.toLowerCase() === "s";
+    // `code` is the physical key, so a non-Latin layout (Cyrillic, Greek) saves too.
+    (event.key.toLowerCase() === "s" || event.code === "KeyS");
 
 /**
  * `mod+s` saves (Decision 10). Its own `keydown` listener on `window`, not `useHotkeys`: that runs

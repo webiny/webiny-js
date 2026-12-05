@@ -17,6 +17,7 @@ import { NavigationMenusConfig } from "~/admin/config/NavigationMenusConfig.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -53,6 +54,8 @@ vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     menuId?: string;
@@ -63,6 +66,7 @@ interface ISetupOptions {
     /** The original's language; null for a language-less menu. */
     language?: string | null;
     copies?: MenuCopiesData;
+    revisions?: MenuRevisionItem[];
 }
 
 interface ITestDialog {
@@ -346,7 +350,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         execute: vi.fn()
     } as unknown as DeleteMenuRevisionUseCase.Interface);
     container.registerInstance(ListMenuRevisionsUseCase, {
-        execute: vi.fn(async () => [])
+        execute: vi.fn(async () => options.revisions ?? [])
     } as unknown as ListMenuRevisionsUseCase.Interface);
     const rebuildMenu = vi.fn(async () => true);
     container.registerInstance(RebuildMenuUseCase, {
@@ -530,6 +534,38 @@ describe("MenuEditorView", () => {
         await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(2));
     });
 
+    it("Ctrl+S saves by the physical key on a non-Latin layout", async () => {
+        const { presenter, updateMenu } = await renderView();
+
+        makeDirty(presenter());
+        const event = press("ы", { ctrlKey: true, code: "KeyS" });
+
+        expect(event.defaultPrevented).toBe(true);
+        await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(1));
+    });
+
+    it("raises the browser's leave prompt on tab close only while dirty", async () => {
+        const { presenter } = await renderView();
+        const unload = (): Event => {
+            const event = new Event("beforeunload", { cancelable: true });
+            act(() => {
+                window.dispatchEvent(event);
+            });
+            return event;
+        };
+
+        expect(unload().defaultPrevented).toBe(false);
+
+        makeDirty(presenter());
+        expect(unload().defaultPrevented).toBe(true);
+
+        act(() => {
+            void presenter().save();
+        });
+        await waitFor(() => expect(presenter().vm.dirty).toBe(false));
+        expect(unload().defaultPrevented).toBe(false);
+    });
+
     it("Ctrl+S still saves below a higher hotkey layer, whose own key still works", async () => {
         const { presenter, updateMenu, paletteKey } = await renderView({ withHotkeyLayer: true });
 
@@ -673,6 +709,38 @@ describe("MenuEditorView", () => {
         fireEvent.click(screen.getByRole("button", { name: "Stay" }));
         expect(screen.queryByText("Leave without saving?")).toBeNull();
         expect(router.navigations).toEqual([]);
+    });
+
+    it("asks before opening a revision from the drawer while dirty; Stay keeps the route", async () => {
+        const revisions: MenuRevisionItem[] = [2, 1].map(version => ({
+            id: `main#000${version}`,
+            version,
+            status: "draft",
+            savedOn: "2026-12-04T10:00:00.000Z",
+            savedBy: null
+        }));
+        const { presenter, router } = await renderView({ revisions });
+
+        makeDirty(presenter());
+        fireEvent.click(screen.getByRole("button", { name: "Revisions" }));
+        await screen.findByText("Revision 1");
+        const triggers = screen.getAllByRole("button", { name: "Revision actions" });
+        fireEvent.keyDown(triggers[1], { key: "Enter" });
+        const open = (await screen.findAllByRole("menuitem")).find(
+            element => element.textContent === "Open"
+        );
+        fireEvent.click(within(open as HTMLElement).getByText("Open"));
+
+        expect(router.goToRoute).toHaveBeenCalledWith(Routes.Editor, {
+            menuId: "main",
+            revision: "main#0001"
+        });
+        expect(await screen.findByText("Leave without saving?")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Stay", hidden: true }));
+        expect(screen.queryByText("Leave without saving?")).toBeNull();
+        expect(router.navigations).toEqual([]);
+        expect(presenter().vm.dirty).toBe(true);
     });
 
     it("switches the language without asking while clean", async () => {
