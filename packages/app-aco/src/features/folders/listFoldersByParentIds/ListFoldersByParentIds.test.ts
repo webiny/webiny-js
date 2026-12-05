@@ -269,4 +269,74 @@ describe("ListFoldersByParentIds", () => {
         expect(spy).toHaveBeenCalledTimes(1);
         expect(foldersCache.hasItems()).toBe(false);
     });
+
+    it("should not fetch the same `parentIds` twice while a request is in flight", async () => {
+        const gateway = new ListFoldersByParentIdsMockGateway([
+            { id: "folder-1", title: "Folder 1", slug: "folder-1", parentId: "folder-0", type }
+        ]);
+        const spy = vi.spyOn(gateway, "execute");
+
+        const { useCase, foldersCache } = setupTest(gateway);
+
+        // Fire overlapping calls, as quick repeated selects/expands do. Each caller
+        // must only finish once the folders are in the cache.
+        const seenByCaller = await Promise.all(
+            [1, 2, 3].map(() =>
+                useCase.execute(["folder-0"]).then(result => ({
+                    ok: result.isOk(),
+                    count: foldersCache.count()
+                }))
+            )
+        );
+
+        expect(seenByCaller).toEqual([
+            { ok: true, count: 1 },
+            { ok: true, count: 1 },
+            { ok: true, count: 1 }
+        ]);
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spy).toHaveBeenCalledWith(type, ["folder-0"]);
+    });
+
+    it("should give overlapping callers the in-flight request's failure", async () => {
+        const gateway = new ListFoldersByParentIdsMockGateway([]);
+        const spy = vi
+            .spyOn(gateway, "execute")
+            .mockRejectedValueOnce(
+                new GatewayError({ code: "Gateway/Network/Error", message: "Network down" })
+            );
+
+        const { useCase } = setupTest(gateway);
+
+        const [first, second] = await Promise.all([
+            useCase.execute(["folder-0"]),
+            useCase.execute(["folder-0"])
+        ]);
+
+        expect(first.isFail()).toBe(true);
+        expect(second.isFail()).toBe(true);
+        expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it("should fetch `parentIds` again after a failed request", async () => {
+        const gateway = new ListFoldersByParentIdsMockGateway([
+            { id: "folder-1", title: "Folder 1", slug: "folder-1", parentId: "folder-0", type }
+        ]);
+        const spy = vi
+            .spyOn(gateway, "execute")
+            .mockRejectedValueOnce(
+                new GatewayError({ code: "Gateway/Network/Error", message: "Network down" })
+            );
+
+        const { useCase, foldersCache } = setupTest(gateway);
+
+        const failed = await useCase.execute(["folder-0"]);
+        expect(failed.isFail()).toBe(true);
+
+        const retried = await useCase.execute(["folder-0"]);
+        expect(retried.isOk()).toBe(true);
+
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(foldersCache.count()).toEqual(1);
+    });
 });
