@@ -1,14 +1,21 @@
 import React from "react";
 import { AdminConfig } from "@webiny/app-admin/exports/admin.js";
 import { AdminLayout } from "@webiny/app-admin/exports/admin/ui.js";
-import { useRouter } from "@webiny/app/exports/admin/router.js";
+import { useRoute, useRouter } from "@webiny/app/exports/admin/router.js";
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { HasPermission } from "./presentation/security/HasPermission.js";
 import { PlaceholderView } from "./presentation/Placeholder/components/PlaceholderView.js";
 import { MenuListView } from "./presentation/MenuList/components/MenuListView.js";
+import { MenuEditorView } from "./presentation/MenuEditor/components/MenuEditorView.js";
 import { Routes } from "./routes.js";
 
 const { Menu, Route } = AdminConfig;
+
+/** The editor's route params; the view loads again on every change of them (Decision 22). */
+const MenuEditorRoute = () => {
+    const { route } = useRoute(Routes.Editor);
+    return <MenuEditorView menuId={route.params.menuId} revision={route.params.revision ?? null} />;
+};
 
 // Shared leading breadcrumb for all navigation menu routes.
 const NavigationBreadcrumbsRoot = () => (
@@ -36,7 +43,7 @@ export const NavigationMenusRoutes = () => {
                         <AdminLayout title="Menu">
                             <NavigationBreadcrumbsRoot />
                             <AdminConfig.Breadcrumb name="navigation.editor" label="Menu" />
-                            <PlaceholderView title="Menu editor" />
+                            <MenuEditorRoute />
                         </AdminLayout>
                     }
                 />
