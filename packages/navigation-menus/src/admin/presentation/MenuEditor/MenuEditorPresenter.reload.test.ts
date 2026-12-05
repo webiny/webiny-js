@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails, MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
@@ -25,6 +26,8 @@ import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
+import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 
 interface IDeferred<T> {
@@ -189,6 +192,8 @@ describe("MenuEditorPresenter quiet reload", () => {
         } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
         container.register(GeneratedRowsPresenter);
+        container.registerInstance(FormModelFactory, createTestFormModelFactory());
+        container.register(NodeFormPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         await presenter.load({ menuId: "main", revision: options.revision ?? null });

@@ -7,6 +7,7 @@ import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import type { RevisionsPresenter } from "./Revisions/abstractions.js";
 import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
+import type { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
@@ -97,13 +98,22 @@ export interface ModeSwitchDialogState {
     version: number | null;
 }
 
-/** Task 15 adds members. */
+/** Confirms a type change that clears the node's settings (Decision 23). */
+export interface ChangeTypeDialogState {
+    kind: "changeType";
+    nodeId: string;
+    type: string;
+    title: string;
+    body: string;
+}
+
 export type EditorDialog =
     | DeleteNodeDialogState
     | MoveInCopyDialogState
     | AddNodeDialogState
     | StaleDialogState
-    | ModeSwitchDialogState;
+    | ModeSwitchDialogState
+    | ChangeTypeDialogState;
 
 /** `openLatest`: the view opens the route without `revision`. */
 export type RevisionDeleteOutcome = "deleted" | "openLatest" | "failed";
@@ -160,6 +170,7 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly build: BuildStatusPresenter.Interface;
     readonly revisions: RevisionsPresenter.Interface;
     readonly generated: GeneratedRowsPresenter.Interface;
+    readonly nodeForm: NodeFormPresenter.Interface;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
     load(input: MenuEditorLoadInput): Promise<void>;
@@ -173,6 +184,8 @@ export interface IMenuEditorPresenter extends EditorHost {
     /** A node with children asks first through the delete dialog. */
     deleteNode(id: string): void;
     confirmDeleteNode(): void;
+    /** Applies the type change of the change type dialog. */
+    confirmTypeChange(): void;
     cancelDialog(): void;
     /** true = applied now; false = refused, no-op or waiting for the move-in-copy dialog. */
     moveNodeTo(id: string, to: NodePosition): boolean;
