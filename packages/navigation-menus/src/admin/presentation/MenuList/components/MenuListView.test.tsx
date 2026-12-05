@@ -1,0 +1,309 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
+import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractions.js";
+import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
+import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
+import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
+import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuListView } from "./MenuListView.js";
+
+/* No SVG transform in the test runner. */
+vi.mock("@webiny/icons/account_tree.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/edit.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/delete.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+
+interface ISummaryOverrides extends Partial<MenuSummary> {}
+
+interface IRenderOptions {
+    summaries: MenuSummary[];
+    truncated?: boolean;
+    canDelete?: boolean;
+    deleteError?: Error;
+}
+
+const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
+    menuId: "menu",
+    title: "Menu",
+    language: null,
+    status: "draft",
+    version: 1,
+    savedOn: "2026-12-01T10:00:00.000Z",
+    savedBy: { id: "user-1", displayName: "Jane", type: "admin" },
+    modifiedBySync: false,
+    groupId: "",
+    slug: "menu",
+    isRoot: true,
+    rootMenuId: null,
+    copyCount: 0,
+    syncMode: null,
+    publishedRevisionId: null,
+    changesPending: false,
+    slugConflict: false,
+    duplicating: false,
+    duplicate: null,
+    build: { building: false, builtAt: null, error: null, failedLanguages: 0, languages: 1 },
+    issues: { broken: 0, urlNotBuilt: 0, unknownType: 0, queryInvalid: 0 },
+    translation: null,
+    syncError: null,
+    needsAttention: false,
+    ...overrides
+});
+
+const main = createSummary({
+    menuId: "main",
+    title: "Main menu",
+    slug: "main",
+    language: "en-US",
+    status: "published",
+    groupId: "group-main",
+    copyCount: 2
+});
+const mainDe = createSummary({
+    menuId: "main-de",
+    title: "Hauptmenü",
+    slug: "main",
+    language: "de-DE",
+    status: "published",
+    groupId: "group-main",
+    isRoot: false,
+    rootMenuId: "main",
+    copyCount: 2
+});
+const mainFr = createSummary({
+    menuId: "main-fr",
+    title: "Menu principal",
+    slug: "main",
+    language: "fr-FR",
+    status: "draft",
+    groupId: "group-main",
+    isRoot: false,
+    rootMenuId: "main",
+    copyCount: 2
+});
+const footer = createSummary({ menuId: "footer", title: "Footer", slug: "footer" });
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+const renderView = async (options: IRenderOptions): Promise<void> => {
+    const container = new Container();
+    const list: MenuSummaryList = {
+        items: options.summaries,
+        truncated: options.truncated ?? false
+    };
+    container.registerInstance(ListMenuSummariesUseCase, {
+        execute: vi.fn(async () => list)
+    } as unknown as ListMenuSummariesUseCase.Interface);
+    container.registerInstance(DeleteMenuUseCase, {
+        execute: vi.fn(async () => {
+            if (options.deleteError) {
+                throw options.deleteError;
+            }
+        })
+    } as unknown as DeleteMenuUseCase.Interface);
+    const canDelete = options.canDelete ?? true;
+    container.registerInstance(NavigationMenuPermissions, {
+        canRead: vi.fn(() => true),
+        canCreate: vi.fn(() => true),
+        canEdit: vi.fn(() => true),
+        canDelete: vi.fn(() => canDelete)
+    } as unknown as NavigationMenuPermissions.Interface);
+    container.registerInstance(RouterPresenter, {
+        goToRoute: vi.fn(),
+        goBack: vi.fn(),
+        getLink: vi.fn(() => "/navigation/menus/editor"),
+        addTransitionGuard: vi.fn(),
+        isTransitionBlocked: vi.fn(() => false),
+        unblockTransition: vi.fn(),
+        confirmTransition: vi.fn(),
+        cancelTransition: vi.fn(),
+        bootstrap: vi.fn()
+    } as unknown as RouterPresenter.Interface);
+    container.registerInstance(RouteElementRegistry, {
+        register: vi.fn()
+    } as unknown as RouteElementRegistry.Interface);
+    container.register(AssistantPageContext).inSingletonScope();
+    container.register(ListPresenter);
+
+    render(
+        <AdminUiProvider>
+            <DiContainerProvider container={container}>
+                <MenuListView />
+            </DiContainerProvider>
+        </AdminUiProvider>
+    );
+
+    await screen.findAllByRole("row");
+    await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
+};
+
+const rowOf = (title: string): HTMLElement => {
+    const row = screen.getByText(title).closest("tr");
+    if (!row) {
+        throw new Error(`Row ${title} not found.`);
+    }
+    return row;
+};
+
+const openRowMenu = async (title: string): Promise<HTMLElement[]> => {
+    const trigger = within(rowOf(title)).getByRole("button", { name: "Menu actions" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    await screen.findByRole("menu");
+    return screen.getAllByRole("menuitem");
+};
+
+describe("MenuListView", () => {
+    it("shows a root collapsed and its two copies after the expand toggle", async () => {
+        await renderView({ summaries: [main, mainDe, mainFr] });
+
+        expect(screen.getByText("Main menu")).toBeTruthy();
+        expect(screen.getByText("2 copies")).toBeTruthy();
+        expect(screen.queryByText("Hauptmenü")).toBeNull();
+
+        act(() => {
+            screen.getByRole("button", { name: "Expand row" }).click();
+        });
+
+        expect(screen.getByText("Hauptmenü")).toBeTruthy();
+        expect(screen.getByText("Menu principal")).toBeTruthy();
+    });
+
+    it("shows the truncation alert above the table", async () => {
+        await renderView({ summaries: [footer], truncated: true });
+
+        expect(
+            screen.getByText("Showing the first 1,000 menus. Search or filter to find the others.")
+        ).toBeTruthy();
+    });
+
+    it("keeps the original as muted context without a status tag when a filter matches only a copy", async () => {
+        await renderView({ summaries: [main, mainDe, mainFr] });
+
+        act(() => {
+            screen.getByRole("radio", { name: "Draft" }).click();
+        });
+
+        await waitFor(() => expect(screen.getByText("Menu principal")).toBeTruthy());
+        expect(screen.queryByText("Hauptmenü")).toBeNull();
+
+        const root = rowOf("Main menu");
+        expect(screen.getByText("Main menu").closest(".text-neutral-strong")).not.toBeNull();
+        expect(within(root).queryByText("Published")).toBeNull();
+        expect(within(rowOf("Menu principal")).getByText("Draft")).toBeTruthy();
+    });
+
+    it("lists Open, then Delete in the row menu", async () => {
+        await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+
+        expect(items.map(item => item.textContent)).toEqual(["Open", "Delete"]);
+    });
+
+    it("disables Delete without the permission and explains why in a tooltip", async () => {
+        await renderView({ summaries: [footer], canDelete: false });
+
+        const items = await openRowMenu("Footer");
+        const deleteItem = items[1];
+        expect(deleteItem.getAttribute("aria-disabled")).toBe("true");
+
+        const trigger = deleteItem.parentElement;
+        if (!trigger) {
+            throw new Error("Tooltip trigger not found.");
+        }
+        fireEvent.focus(trigger);
+
+        const tooltip = await screen.findByRole("tooltip");
+        expect(tooltip.textContent).toContain("You are not allowed to delete menus.");
+    });
+
+    it("asks to confirm a delete with the designer's wording", async () => {
+        await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Delete"));
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Delete Footer?")).toBeTruthy();
+        expect(dialog.textContent).toContain(
+            "This permanently deletes the menu and all its revisions. If it's published, it's removed from the website, and anything that loads footer gets no menu. This can't be undone."
+        );
+        expect(within(dialog).getByText("footer").tagName).toBe("CODE");
+        expect(within(dialog).getByRole("button", { name: "Delete menu" })).toBeTruthy();
+    });
+
+    it("opens the blocked dialog for an original with copies", async () => {
+        await renderView({ summaries: [main, mainDe, mainFr] });
+
+        const items = await openRowMenu("Main menu");
+        fireEvent.click(within(items[1]).getByText("Delete"));
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Main menu can't be deleted yet")).toBeTruthy();
+        expect(within(dialog).getByText("Hauptmenü · de-DE")).toBeTruthy();
+        expect(within(dialog).getByText("Menu principal · fr-FR")).toBeTruthy();
+        const button = within(dialog).getByRole("button", { name: "Delete menu" });
+        expect(button.hasAttribute("disabled")).toBe(true);
+    });
+
+    it("names a copy the list didn't load by its menu id in the blocked dialog", async () => {
+        await renderView({
+            summaries: [footer],
+            deleteError: new NavigationMenuGatewayError({
+                code: "NAVIGATION_MENU_HAS_COPIES",
+                message: "Menu has copies.",
+                data: { copyIds: ["ghost-copy"] }
+            })
+        });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Delete"));
+        const confirm = await screen.findByRole("dialog");
+        fireEvent.click(within(confirm).getByRole("button", { name: "Delete menu" }));
+
+        const dialog = await screen.findByText("Footer can't be deleted yet");
+        const blocked = dialog.closest("[role=dialog]") as HTMLElement;
+        const listItems = within(blocked).getAllByRole("listitem");
+        expect(listItems.map(item => item.textContent)).toEqual(["ghost-copy"]);
+    });
+
+    it("shows a stopped duplicate as Duplication incomplete", async () => {
+        await renderView({
+            summaries: [
+                createSummary({
+                    menuId: "copy",
+                    title: "Copy of main",
+                    slug: "copy-of-main",
+                    duplicating: true,
+                    duplicate: { created: 1, total: 3, running: false }
+                })
+            ]
+        });
+
+        expect(within(rowOf("Copy of main")).getByText("Duplication incomplete")).toBeTruthy();
+    });
+});

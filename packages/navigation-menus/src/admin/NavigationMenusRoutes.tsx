@@ -3,6 +3,7 @@ import { AdminConfig, AdminLayout, useRouter } from "@webiny/app-admin";
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { HasPermission } from "./presentation/security/HasPermission.js";
 import { PlaceholderView } from "./presentation/Placeholder/components/PlaceholderView.js";
+import { MenuListView } from "./presentation/MenuList/components/MenuListView.js";
 import { Routes } from "./routes.js";
 
 const { Menu, Route } = AdminConfig;
@@ -23,7 +24,7 @@ export const NavigationMenusRoutes = () => {
                     element={
                         <AdminLayout title="Menus">
                             <NavigationBreadcrumbsRoot />
-                            <PlaceholderView title="Menus" />
+                            <MenuListView />
                         </AdminLayout>
                     }
                 />
