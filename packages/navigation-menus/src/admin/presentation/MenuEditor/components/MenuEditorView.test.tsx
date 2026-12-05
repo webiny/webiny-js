@@ -579,6 +579,48 @@ describe("MenuEditorView", () => {
         await waitFor(() => expect(rebuildMenu).toHaveBeenCalledWith("main"));
     });
 
+    it("Alt+ArrowUp on the tree moves the selected node up", async () => {
+        const { presenter } = await renderView();
+
+        pressOnTree("ArrowDown");
+        expect(presenter().vm.selectedId).toBe("contact");
+
+        const event = pressOnTree("ArrowUp", { altKey: true });
+        expect(event.defaultPrevented).toBe(true);
+        expect(presenter().vm.tree.map(item => item.id)).toEqual(["contact", "about", "legal"]);
+        expect(presenter().vm.selectedId).toBe("contact");
+        expect(presenter().vm.dirty).toBe(true);
+    });
+
+    it("keys typed in the search input do not move or reselect nodes", async () => {
+        const { presenter } = await renderView();
+
+        pressOnTree("ArrowDown");
+        expect(presenter().vm.selectedId).toBe("contact");
+
+        const search = screen.getByRole("textbox", { name: "Search titles, targets, URLs" });
+        const keys: KeyboardEventInit[] = [
+            { key: "ArrowDown" },
+            { key: "Tab" },
+            { key: "ArrowUp", altKey: true }
+        ];
+        for (const init of keys) {
+            const event = new KeyboardEvent("keydown", {
+                bubbles: true,
+                cancelable: true,
+                ...init
+            });
+            act(() => {
+                search.dispatchEvent(event);
+            });
+            expect(event.defaultPrevented).toBe(false);
+        }
+
+        expect(presenter().vm.selectedId).toBe("contact");
+        expect(presenter().vm.tree.map(item => item.id)).toEqual(["about", "contact", "legal"]);
+        expect(presenter().vm.dirty).toBe(false);
+    });
+
     it("tree keys and Ctrl+S do nothing while a dialog is open", async () => {
         const { presenter, updateMenu } = await renderView();
 
