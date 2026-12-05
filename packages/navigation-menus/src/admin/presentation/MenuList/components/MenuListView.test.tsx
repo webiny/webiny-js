@@ -16,6 +16,7 @@ import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuListView } from "./MenuListView.js";
 
@@ -26,6 +27,7 @@ vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/edit.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/delete.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
@@ -37,6 +39,8 @@ interface IRenderOptions {
     summaries: MenuSummary[];
     truncated?: boolean;
     canDelete?: boolean;
+    canEdit?: boolean;
+    rebuildError?: Error;
     deleteError?: Error;
     canCreate?: boolean;
     slugCheck?: MenuSlugCheck;
@@ -46,6 +50,7 @@ interface IRenderResult {
     goToRoute: ReturnType<typeof vi.fn>;
     createMenu: ReturnType<typeof vi.fn>;
     checkMenuSlug: ReturnType<typeof vi.fn>;
+    rebuildMenu: ReturnType<typeof vi.fn>;
 }
 
 const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
@@ -136,6 +141,15 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
             }
         })
     } as unknown as DeleteMenuUseCase.Interface);
+    const rebuildMenu = vi.fn(async () => {
+        if (options.rebuildError) {
+            throw options.rebuildError;
+        }
+        return true;
+    });
+    container.registerInstance(RebuildMenuUseCase, {
+        execute: rebuildMenu
+    } as unknown as RebuildMenuUseCase.Interface);
     const createMenu = vi.fn(async () => "new-menu#0001");
     container.registerInstance(CreateMenuUseCase, {
         execute: createMenu
@@ -152,7 +166,7 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
     container.registerInstance(NavigationMenuPermissions, {
         canRead: vi.fn(() => true),
         canCreate: vi.fn(() => canCreate),
-        canEdit: vi.fn(() => true),
+        canEdit: vi.fn(() => options.canEdit ?? true),
         canDelete: vi.fn(() => canDelete)
     } as unknown as NavigationMenuPermissions.Interface);
     container.registerInstance(RouterPresenter, {
@@ -182,7 +196,7 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
 
     await screen.findAllByRole("row");
     await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
-    return { goToRoute, createMenu, checkMenuSlug };
+    return { goToRoute, createMenu, checkMenuSlug, rebuildMenu };
 };
 
 const rowOf = (title: string): HTMLElement => {
@@ -246,19 +260,49 @@ describe("MenuListView", () => {
         expect(within(rowOf("Menu principal")).getByText("Draft")).toBeTruthy();
     });
 
-    it("lists Open, then Delete in the row menu", async () => {
+    it("lists Open, Rebuild, then Delete in the row menu", async () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
 
-        expect(items.map(item => item.textContent)).toEqual(["Open", "Delete"]);
+        expect(items.map(item => item.textContent)).toEqual(["Open", "Rebuild", "Delete"]);
+    });
+
+    it("rebuilds from the row menu and shows the toast", async () => {
+        const { rebuildMenu } = await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Rebuild"));
+
+        await waitFor(() => expect(rebuildMenu).toHaveBeenCalledWith("footer"));
+        expect(await screen.findByText("Rebuild started.")).toBeTruthy();
+    });
+
+    it("shows the error of a failing rebuild", async () => {
+        await renderView({ summaries: [footer], rebuildError: new Error("Build queue is down.") });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Rebuild"));
+
+        expect(await screen.findByText("Build queue is down.")).toBeTruthy();
+    });
+
+    it("disables Rebuild without the edit permission and describes why", async () => {
+        const { rebuildMenu } = await renderView({ summaries: [footer], canEdit: false });
+
+        const items = await openRowMenu("Footer");
+
+        expect(items[1].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[1])).toBe("You are not allowed to rebuild menus.");
+        fireEvent.click(items[1]);
+        expect(rebuildMenu).not.toHaveBeenCalled();
     });
 
     it("disables Delete without the permission and describes why", async () => {
         await renderView({ summaries: [footer], canDelete: false });
 
         const items = await openRowMenu("Footer");
-        const deleteItem = items[1];
+        const deleteItem = items[2];
         expect(deleteItem.getAttribute("aria-disabled")).toBe("true");
 
         expect(describedReason(deleteItem)).toBe("You are not allowed to delete menus.");
@@ -268,7 +312,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[1]).getByText("Delete"));
+        fireEvent.click(within(items[2]).getByText("Delete"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Delete Footer?")).toBeTruthy();
@@ -283,7 +327,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
 
         const items = await openRowMenu("Main menu");
-        fireEvent.click(within(items[1]).getByText("Delete"));
+        fireEvent.click(within(items[2]).getByText("Delete"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Main menu can't be deleted yet")).toBeTruthy();
@@ -311,7 +355,7 @@ describe("MenuListView", () => {
         });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[1]).getByText("Delete"));
+        fireEvent.click(within(items[2]).getByText("Delete"));
         const confirm = await screen.findByRole("dialog");
         fireEvent.click(within(confirm).getByRole("button", { name: "Delete menu" }));
 

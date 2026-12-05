@@ -6,6 +6,19 @@ import { ListMenuSummariesFeature } from "./features/ListMenuSummaries/index.js"
 import { DeleteMenuFeature } from "./features/DeleteMenu/index.js";
 import { CreateMenuFeature } from "./features/CreateMenu/index.js";
 import { CheckMenuSlugFeature } from "./features/CheckMenuSlug/index.js";
+import { GetMenuFeature } from "./features/GetMenu/index.js";
+import { UpdateMenuFeature } from "./features/UpdateMenu/index.js";
+import { PublishMenuFeature } from "./features/PublishMenu/index.js";
+import { UnpublishMenuFeature } from "./features/UnpublishMenu/index.js";
+import { ListMenuRevisionsFeature } from "./features/ListMenuRevisions/index.js";
+import { DeleteMenuRevisionFeature } from "./features/DeleteMenuRevision/index.js";
+import { GetMenuBuildStatusFeature } from "./features/GetMenuBuildStatus/index.js";
+import { RebuildMenuFeature } from "./features/RebuildMenu/index.js";
+import { StopMenuBuildFeature } from "./features/StopMenuBuild/index.js";
+import { ListNodeTypesFeature } from "./features/ListNodeTypes/index.js";
+import { ListNodeFieldsFeature } from "./features/ListNodeFields/index.js";
+import { PreviewListNodesFeature } from "./features/PreviewListNodes/index.js";
+import { GetMenuCopiesFeature } from "./features/GetMenuCopies/index.js";
 import { MenuListPresenterFeature } from "./presentation/MenuList/index.js";
 import { NewMenuPresenterFeature } from "./presentation/NewMenu/index.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA } from "~/admin/permissions.js";
@@ -22,6 +35,19 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={DeleteMenuFeature} />
             <RegisterFeature feature={CreateMenuFeature} />
             <RegisterFeature feature={CheckMenuSlugFeature} />
+            <RegisterFeature feature={GetMenuFeature} />
+            <RegisterFeature feature={UpdateMenuFeature} />
+            <RegisterFeature feature={PublishMenuFeature} />
+            <RegisterFeature feature={UnpublishMenuFeature} />
+            <RegisterFeature feature={ListMenuRevisionsFeature} />
+            <RegisterFeature feature={DeleteMenuRevisionFeature} />
+            <RegisterFeature feature={GetMenuBuildStatusFeature} />
+            <RegisterFeature feature={RebuildMenuFeature} />
+            <RegisterFeature feature={StopMenuBuildFeature} />
+            <RegisterFeature feature={ListNodeTypesFeature} />
+            <RegisterFeature feature={ListNodeFieldsFeature} />
+            <RegisterFeature feature={PreviewListNodesFeature} />
+            <RegisterFeature feature={GetMenuCopiesFeature} />
             <RegisterFeature feature={MenuListPresenterFeature} />
             <RegisterFeature feature={NewMenuPresenterFeature} />
             <AdminConfig>

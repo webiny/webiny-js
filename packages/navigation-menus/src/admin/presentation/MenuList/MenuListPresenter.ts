@@ -4,6 +4,7 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
 import type {
@@ -12,7 +13,8 @@ import type {
     MenuDeleteDialogState,
     MenuListExpanded,
     MenuListRow,
-    MenuListViewModel
+    MenuListViewModel,
+    MenuRebuildResult
 } from "./abstractions.js";
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
 
@@ -29,6 +31,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         private readonly listPresenter: ListPresenter.Interface<MenuListRow>,
         private readonly listMenuSummaries: ListMenuSummariesUseCase.Interface,
         private readonly deleteMenu: DeleteMenuUseCase.Interface,
+        private readonly rebuildMenu: RebuildMenuUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
@@ -38,6 +41,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             | "listPresenter"
             | "listMenuSummaries"
             | "deleteMenu"
+            | "rebuildMenu"
             | "permissions"
             | "listLanguages"
         >(this, {
@@ -46,6 +50,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             listPresenter: false,
             listMenuSummaries: false,
             deleteMenu: false,
+            rebuildMenu: false,
             permissions: false,
             listLanguages: false
         });
@@ -176,6 +181,21 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         this.deleteDialog = null;
     }
 
+    async rebuild(menuId: string): Promise<MenuRebuildResult> {
+        const row = this.findRow(menuId);
+        if (!row || !row.canRebuild) {
+            return { error: row?.rebuildDisabledReason ?? null };
+        }
+        let error: string | null = null;
+        try {
+            await this.rebuildMenu.execute(menuId);
+        } catch (e) {
+            error = e instanceof Error ? e.message : String(e);
+        }
+        await this.listPresenter.actions.refresh();
+        return { error };
+    }
+
     setExpanded(next: MenuListExpanded): void {
         const expanded = next === true ? this.allGroupsExpanded() : next;
         const current = this.expanded(this.listPresenter.vm.rows);
@@ -242,6 +262,7 @@ export const MenuListPresenter = Abstraction.createImplementation({
         ListPresenter,
         ListMenuSummariesUseCase,
         DeleteMenuUseCase,
+        RebuildMenuUseCase,
         NavigationMenuPermissions,
         [ListLanguagesUseCase, { optional: true }]
     ]

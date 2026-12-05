@@ -14,6 +14,7 @@ import {
 } from "~/admin/domain/NavigationMenuGatewayError.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuListPresenter as Abstraction, NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
@@ -26,6 +27,7 @@ interface ISetupOptions {
     truncated?: boolean;
     languages?: LanguageDto[] | Error | null;
     canDelete?: boolean;
+    canEdit?: boolean;
 }
 
 interface IRowShape {
@@ -142,6 +144,7 @@ describe("MenuListPresenter", () => {
     let listMenuSummaries: Mock;
     let listLanguages: Mock;
     let deleteMenu: Mock;
+    let rebuildMenu: Mock;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -158,6 +161,11 @@ describe("MenuListPresenter", () => {
         container.registerInstance(DeleteMenuUseCase, {
             execute: deleteMenu
         } as unknown as DeleteMenuUseCase.Interface);
+
+        rebuildMenu = vi.fn(async () => true);
+        container.registerInstance(RebuildMenuUseCase, {
+            execute: rebuildMenu
+        } as unknown as RebuildMenuUseCase.Interface);
 
         const languages = options.languages === undefined ? LANGUAGES : options.languages;
         listLanguages = vi.fn(async () => {
@@ -176,7 +184,7 @@ describe("MenuListPresenter", () => {
         container.registerInstance(NavigationMenuPermissions, {
             canRead: vi.fn(() => true),
             canCreate: vi.fn(() => true),
-            canEdit: vi.fn(() => true),
+            canEdit: vi.fn(() => options.canEdit ?? true),
             canDelete: vi.fn(() => canDelete)
         } as unknown as NavigationMenuPermissions.Interface);
 
@@ -818,6 +826,61 @@ describe("MenuListPresenter", () => {
             presenter.dispose();
             expect(presenter.vm.deleteDialog).toBeNull();
             expect(presenter.vm.expanded).toEqual({ main: true });
+        });
+    });
+
+    describe("rebuild", () => {
+        it("calls the use case, refreshes the list and returns no error", async () => {
+            await setup({ summaries: [footer] });
+            const loads = listMenuSummaries.mock.calls.length;
+
+            const result = await presenter.rebuild("footer");
+
+            expect(rebuildMenu).toHaveBeenCalledWith("footer");
+            expect(result).toEqual({ error: null });
+            await vi.waitFor(() =>
+                expect(listMenuSummaries.mock.calls.length).toBeGreaterThan(loads)
+            );
+        });
+
+        it("returns the message of a failing rebuild and still refreshes", async () => {
+            await setup({ summaries: [footer] });
+            const loads = listMenuSummaries.mock.calls.length;
+            rebuildMenu.mockRejectedValueOnce(new Error("Rebuild failed."));
+
+            const result = await presenter.rebuild("footer");
+
+            expect(result).toEqual({ error: "Rebuild failed." });
+            await vi.waitFor(() =>
+                expect(listMenuSummaries.mock.calls.length).toBeGreaterThan(loads)
+            );
+        });
+
+        it("explains why a row cannot be rebuilt without the edit permission", async () => {
+            await setup({ summaries: [footer], canEdit: false });
+
+            const row = rowById("footer");
+            expect(row.canRebuild).toBe(false);
+            expect(row.rebuildDisabledReason).toBe("You are not allowed to rebuild menus.");
+            await presenter.rebuild("footer");
+            expect(rebuildMenu).not.toHaveBeenCalled();
+        });
+
+        it("explains why a duplicating row cannot be rebuilt", async () => {
+            await setup({
+                summaries: [createSummary({ menuId: "dup", title: "Dup", duplicating: true })]
+            });
+
+            const row = rowById("dup");
+            expect(row.canRebuild).toBe(false);
+            expect(row.rebuildDisabledReason).toBe("This menu is being duplicated.");
+        });
+
+        it("allows a rebuild on a menu that can be rebuilt", async () => {
+            await setup({ summaries: [footer] });
+
+            expect(rowById("footer").canRebuild).toBe(true);
+            expect(rowById("footer").rebuildDisabledReason).toBeNull();
         });
     });
 });
