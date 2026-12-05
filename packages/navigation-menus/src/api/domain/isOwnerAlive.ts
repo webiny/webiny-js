@@ -1,6 +1,6 @@
 import type { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import type { NavigationMenuGroupOwner } from "./NavigationMenuGroupOwner.js";
-import { OWNER_STALE_AFTER_MS } from "./constants.js";
+import { isOwnerHeartbeatFresh } from "./isOwnerHeartbeatFresh.js";
 
 /**
  * An owner is alive when its token is set, its heartbeat is younger than `OWNER_STALE_AFTER_MS`
@@ -11,11 +11,7 @@ export const isOwnerAlive = async (
     buildTaskStatus: BuildTaskStatus.Interface,
     now: Date
 ): Promise<boolean> => {
-    if (!owner || !owner.ownerToken || !owner.heartbeatAt) {
-        return false;
-    }
-    const age = now.getTime() - new Date(owner.heartbeatAt).getTime();
-    if (!(age < OWNER_STALE_AFTER_MS)) {
+    if (!owner || !isOwnerHeartbeatFresh(owner, now)) {
         return false;
     }
     if (!owner.buildTaskId) {
