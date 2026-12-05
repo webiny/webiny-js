@@ -27,6 +27,8 @@ export interface SyncGroupCopiesOutput {
     published: NavigationMenu[];
     /** Published by the step in this call. */
     publishedMenuIds: string[];
+    /** The copies' latest revisions, after the step's writes. */
+    latest: NavigationMenu[];
     states: NavigationMenuSyncState[];
 }
 

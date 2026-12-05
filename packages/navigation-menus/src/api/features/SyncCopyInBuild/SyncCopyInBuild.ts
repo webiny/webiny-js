@@ -131,6 +131,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             status: "done",
             owner: input.owner,
             state: input.state,
+            latest,
             published: null,
             wrote: false
         };
@@ -146,6 +147,16 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
 
         // A copy the task sees for the first time gets its sync state.
         if (!turn.state) {
+            const ownerBeforeState = await this.owners.get(groupKey);
+            if (ownerBeforeState.isFail()) {
+                return input.wroteBefore
+                    ? Result.ok({ ...turn, status: "continue" })
+                    : Result.fail(ownerBeforeState.error);
+            }
+            if (ownerBeforeState.value?.ownerToken !== ownerToken) {
+                return Result.ok({ ...turn, status: "released" });
+            }
+            turn.owner = ownerBeforeState.value;
             const createdResult = await this.syncStates.update(menuId, {
                 lastSyncedSourceHash: record.clonedSourceHash
             });
@@ -212,9 +223,11 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 adoptRequestedAt: adoptPending ? adoptRequestedAt : undefined,
                 sourceHash: plan?.source.hash,
                 tree,
+                // A built copy keeps watching its built tree until the next build; without a
+                // build the written tree is all there is to watch.
                 systemWatchIds: tree
                     ? unique([
-                          ...turn.state.systemWatchIds,
+                          ...(input.hasBuild ? turn.state.systemWatchIds : []),
                           ...collectWatchIds(tree, type => this.nodeTypes.get(type))
                       ])
                     : []
@@ -267,6 +280,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 } else {
                     changed = true;
                     written = writeResult.value;
+                    turn.latest = writeResult.value;
                 }
             }
 
@@ -283,6 +297,16 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         } else if (turn.state && failure === null && plan && change) {
             // A sync that changed nothing records the source it saw.
             if (plan.source.hash !== turn.state.lastSyncedSourceHash) {
+                const ownerBeforeHash = await this.owners.get(groupKey);
+                if (ownerBeforeHash.isFail()) {
+                    return input.wroteBefore || turn.wrote
+                        ? Result.ok({ ...turn, status: "continue" })
+                        : Result.fail(ownerBeforeHash.error);
+                }
+                if (ownerBeforeHash.value?.ownerToken !== ownerToken) {
+                    return Result.ok({ ...turn, status: "released" });
+                }
+                turn.owner = ownerBeforeHash.value;
                 changed = true;
                 turn.wrote = true;
                 const hashResult = await this.syncStates.update(menuId, {
@@ -332,6 +356,9 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                         target = null;
                     } else {
                         target = rereadResult.value[0] ?? null;
+                        if (target) {
+                            turn.latest = target;
+                        }
                     }
                 }
                 if (
