@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Dialog, Icon, Input, List, Separator } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
+import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { AddNodeDialogState, EditorNodeType, IMenuEditorPresenter } from "../abstractions.js";
 import { groupNodeTypes } from "../nodeTypeGroups.js";
@@ -66,7 +67,10 @@ const NodeTypeItem = observer(({ presenter, dialog, nodeType }: NodeTypeItemProp
     );
 });
 
-/** Picks the type of the node to add (Decision 20); a click adds it and closes the dialog. */
+/**
+ * Picks the type of the node to add (Decision 20); a click adds it and closes the dialog. The
+ * `ChooseType` artboard has no close button: Escape and the overlay close it.
+ */
 export const AddNodeDialog = observer(({ presenter, dialog }: AddNodeDialogProps) => {
     const [search, setSearch] = useState("");
     const { vm } = presenter;
@@ -85,6 +89,7 @@ export const AddNodeDialog = observer(({ presenter, dialog }: AddNodeDialogProps
                 }
             }}
             size={"lg"}
+            showCloseButton={false}
             title={TITLE}
             description={dialog.positionText}
         >
@@ -92,11 +97,14 @@ export const AddNodeDialog = observer(({ presenter, dialog }: AddNodeDialogProps
                 value={search}
                 placeholder={placeholder}
                 aria-label={placeholder}
+                startIcon={<Icon icon={<SearchIcon />} label={"Search"} />}
                 onChange={(value: string) => setSearch(value)}
             />
             {groups.map(group => (
                 <React.Fragment key={group.label}>
-                    <Separator labelPosition={"start"}>{group.label}</Separator>
+                    <Separator variant={"strong"} labelPosition={"start"}>
+                        {group.label}
+                    </Separator>
                     <List>
                         {group.types.map(nodeType => (
                             <NodeTypeItem
