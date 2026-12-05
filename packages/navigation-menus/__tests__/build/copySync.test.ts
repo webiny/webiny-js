@@ -563,6 +563,45 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
         expect((await publishedOf(ctx, copy.menuId))?.id).toBe(latest.id);
     });
 
+    it("records the last system write of a synced `draft` copy and not an editor save after it", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        await publishRootChange(ctx);
+        await build(ctx);
+
+        const synced = await latestOf(ctx, copy.menuId);
+        expect(synced.tree).toHaveLength(3);
+        expect((await stateOf(ctx, copy.menuId)).systemSavedOn).toBe(synced.savedOn);
+
+        await saveTree(ctx, copy.menuId, withoutFlags(synced.tree));
+
+        const edited = await latestOf(ctx, copy.menuId);
+        expect(edited.savedOn).not.toBe(synced.savedOn);
+        expect((await stateOf(ctx, copy.menuId)).systemSavedOn).toBe(synced.savedOn);
+    });
+
+    it("records the stamp-only write of an adopt as the last system write", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        await publishLatest(ctx.container, copy.menuId);
+        const before = await latestOf(ctx, copy.menuId);
+        const stateBefore = await stateOf(ctx, copy.menuId);
+
+        await ctx.records.update(copy.menuId, {
+            syncMode: "publish",
+            adoptRequestedAt: new Date().toISOString()
+        });
+        await build(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.version).toBe(before.version + 1);
+        const state = await stateOf(ctx, copy.menuId);
+        expect(state.systemSavedOn).toBe(latest.savedOn);
+        expect(state.systemSavedOn).not.toBe(stateBefore.systemSavedOn);
+    });
+
     it("adds no group request with a system publish", async () => {
         const ctx = await setup();
         const copy = await createClone(ctx, "publish");
@@ -1343,6 +1382,24 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
             await rootSourceHash(ctx)
         );
         expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
+    });
+
+    it("sets the last system write from the latest revision when its state update was lost", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publish");
+        await build(ctx);
+        await publishRootChange(ctx);
+        syncStateFailures.pendingOnce = true;
+        await build(ctx);
+
+        const written = await latestOf(ctx, copy.menuId);
+        expect(written.tree).toHaveLength(3);
+        expect((await stateOf(ctx, copy.menuId)).systemSavedOn).not.toBe(written.savedOn);
+
+        await build(ctx);
+
+        expect((await latestOf(ctx, copy.menuId)).id).toBe(written.id);
+        expect((await stateOf(ctx, copy.menuId)).systemSavedOn).toBe(written.savedOn);
     });
 
     it("heals a pass stopped before the forced sync was recorded: the sync runs again and writes no revision", async () => {

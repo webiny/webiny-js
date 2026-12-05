@@ -170,7 +170,9 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 adoptHandledAt:
                     patch.adoptHandledAt === undefined
                         ? stored?.adoptHandledAt
-                        : patch.adoptHandledAt
+                        : patch.adoptHandledAt,
+                systemSavedOn:
+                    patch.systemSavedOn === undefined ? stored?.systemSavedOn : patch.systemSavedOn
             });
 
             if (!entryResult.isOk()) {
