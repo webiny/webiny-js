@@ -1,0 +1,247 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
+import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractions.js";
+import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
+import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
+import { Routes } from "~/admin/routes.js";
+import type { IMenuEditorPresenter, MenuEditorVm, RevisionDeleteOutcome } from "../abstractions.js";
+import type { EditorHost } from "../EditorHost.js";
+import { RevisionsPresenter as Abstraction } from "../Revisions/abstractions.js";
+import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
+import { RevisionsDrawer } from "./RevisionsDrawer.js";
+
+/* No SVG transform in the test runner. */
+vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+
+interface ISetupOptions {
+    host?: Partial<MenuEditorVm>;
+    outcome?: RevisionDeleteOutcome;
+    listError?: Error;
+}
+
+const SAVED_ON = "2026-12-04T10:00:00.000Z";
+
+const item = (version: number, status: string, savedBy: boolean): MenuRevisionItem => ({
+    id: `main#000${version}`,
+    version,
+    status,
+    savedOn: SAVED_ON,
+    savedBy: savedBy ? { id: "u1", displayName: "Ana Horvat", type: "admin" } : null
+});
+
+/** Revision 3 is the latest draft, 2 the published one, 1 unpublished. */
+const ITEMS: MenuRevisionItem[] = [
+    item(3, "draft", true),
+    item(2, "published", true),
+    item(1, "unpublished", false)
+];
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+const setup = async (options: ISetupOptions = {}) => {
+    const container = new Container();
+    container.registerInstance(ListMenuRevisionsUseCase, {
+        execute: vi.fn(async () => {
+            if (options.listError) {
+                throw options.listError;
+            }
+            return ITEMS;
+        })
+    } as unknown as ListMenuRevisionsUseCase.Interface);
+    container.register(RevisionsPresenter);
+    const revisions = container.resolve(Abstraction);
+    const vm = {
+        menuId: "main",
+        latestRevisionId: "main#0003",
+        publishedRevisionId: "main#0002",
+        viewingRevision: null,
+        dirty: false,
+        saving: false,
+        building: false,
+        duplicating: false,
+        publishDisabledReason: null,
+        canPublish: true,
+        canUnpublish: true,
+        canDelete: true,
+        ...options.host
+    } as unknown as MenuEditorVm;
+    revisions.attach({ vm } as unknown as EditorHost);
+
+    const goToRoute = vi.fn();
+    container.registerInstance(RouterPresenter, {
+        goToRoute,
+        goBack: vi.fn(),
+        getLink: vi.fn(() => "/navigation/menus/editor"),
+        addTransitionGuard: vi.fn(),
+        isTransitionBlocked: vi.fn(() => false),
+        unblockTransition: vi.fn(),
+        confirmTransition: vi.fn(),
+        cancelTransition: vi.fn(),
+        bootstrap: vi.fn()
+    } as unknown as RouterPresenter.Interface);
+
+    container.registerInstance(RouteElementRegistry, {
+        register: vi.fn()
+    } as unknown as RouteElementRegistry.Interface);
+
+    const publishRevision = vi.fn(async () => undefined);
+    const unpublish = vi.fn(async () => undefined);
+    const deleteRevision = vi.fn(async () => options.outcome ?? "deleted");
+    const presenter = {
+        vm,
+        revisions,
+        publishRevision,
+        unpublish,
+        deleteRevision
+    } as unknown as IMenuEditorPresenter;
+
+    await revisions.show();
+    render(
+        <AdminUiProvider>
+            <DiContainerProvider container={container}>
+                <RevisionsDrawer presenter={presenter} />
+            </DiContainerProvider>
+        </AdminUiProvider>
+    );
+    return { goToRoute, publishRevision, unpublish, deleteRevision };
+};
+
+const openMenu = async (version: number): Promise<HTMLElement[]> => {
+    const triggers = screen.getAllByRole("button", { name: "Revision actions" });
+    // Rows are listed latest first: revision 3, 2, 1.
+    fireEvent.keyDown(triggers[3 - version], { key: "Enter" });
+    await screen.findByRole("menu");
+    return screen.getAllByRole("menuitem");
+};
+
+const itemNamed = (items: HTMLElement[], name: string): HTMLElement => {
+    const found = items.find(element => element.textContent === name);
+    if (!found) {
+        throw new Error(`No menu item ${name}.`);
+    }
+    return found;
+};
+
+const clickItem = (items: HTMLElement[], name: string): void => {
+    fireEvent.click(within(itemNamed(items, name)).getByText(name));
+};
+
+const describedReason = (element: HTMLElement): string | null => {
+    const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+    return id ? (document.getElementById(id)?.textContent ?? null) : null;
+};
+
+describe("RevisionsDrawer", () => {
+    it("lists the revisions with their tags and saved text", async () => {
+        await setup();
+
+        expect(screen.getByText("Revision 3")).toBeTruthy();
+        expect(screen.getByText("Revision 2")).toBeTruthy();
+        expect(screen.getByText("Revision 1")).toBeTruthy();
+        expect(screen.getByText("Published")).toBeTruthy();
+        expect(screen.getByText("Draft")).toBeTruthy();
+        expect(screen.getByText("Unpublished")).toBeTruthy();
+        expect(
+            screen.getAllByText(
+                (_, element) =>
+                    element?.children.length === 1 &&
+                    /^Ana Horvat · /.test(element.textContent ?? "")
+            )
+        ).toHaveLength(2);
+    });
+
+    it("offers Unpublish and a disabled Delete with its reason on the published row", async () => {
+        const { unpublish } = await setup();
+
+        const items = await openMenu(2);
+        expect(items.map(element => element.textContent)).toEqual(["Open", "Unpublish", "Delete"]);
+        expect(describedReason(itemNamed(items, "Delete"))).toBe(
+            "The published revision can't be deleted. Unpublish it first."
+        );
+        clickItem(items, "Unpublish");
+        expect(unpublish).toHaveBeenCalledTimes(1);
+    });
+
+    it("disables Delete on the latest row while the editor is dirty", async () => {
+        await setup({ host: { dirty: true } });
+
+        const items = await openMenu(3);
+        expect(describedReason(itemNamed(items, "Delete"))).toBe(
+            "Save or discard your changes before deleting the latest revision."
+        );
+    });
+
+    it("opens an older revision with `revision` and the latest without", async () => {
+        const { goToRoute } = await setup();
+
+        clickItem(await openMenu(1), "Open");
+        expect(goToRoute).toHaveBeenLastCalledWith(Routes.Editor, {
+            menuId: "main",
+            revision: "main#0001"
+        });
+    });
+
+    it("opens the latest revision without `revision`", async () => {
+        const { goToRoute } = await setup();
+
+        clickItem(await openMenu(3), "Open");
+        expect(goToRoute).toHaveBeenLastCalledWith(Routes.Editor, { menuId: "main" });
+    });
+
+    it("publishes a revision through the editor", async () => {
+        const { publishRevision } = await setup();
+
+        clickItem(await openMenu(1), "Publish");
+        expect(publishRevision).toHaveBeenCalledWith("main#0001", 1);
+    });
+
+    it("confirms before deleting a revision", async () => {
+        const { deleteRevision, goToRoute } = await setup();
+
+        clickItem(await openMenu(1), "Delete");
+        const dialog = await screen.findByRole("dialog", { name: "Delete revision 1?" });
+        expect(deleteRevision).not.toHaveBeenCalled();
+        expect(within(dialog).getByText("This can't be undone.")).toBeTruthy();
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete revision" }));
+
+        expect(deleteRevision).toHaveBeenCalledWith("main#0001");
+        expect(goToRoute).not.toHaveBeenCalled();
+    });
+
+    it("opens the latest revision after deleting the viewed one", async () => {
+        const { goToRoute } = await setup({ outcome: "openLatest" });
+
+        clickItem(await openMenu(1), "Delete");
+        const dialog = await screen.findByRole("dialog", { name: "Delete revision 1?" });
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete revision" }));
+
+        await vi.waitFor(() =>
+            expect(goToRoute).toHaveBeenCalledWith(Routes.Editor, { menuId: "main" })
+        );
+    });
+
+    it("shows an error as an alert", async () => {
+        await setup({ listError: new Error("Revisions failed.") });
+
+        expect(await screen.findByText("Revisions failed.")).toBeTruthy();
+    });
+});
