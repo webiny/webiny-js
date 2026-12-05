@@ -1,7 +1,7 @@
 import type React from "react";
 import { createAbstraction } from "@webiny/feature/admin";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
-import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
@@ -39,6 +39,37 @@ export interface LanguageSwitchOption {
 
 export type EditorReadOnlyReason = "permission" | "revision" | "duplicating";
 
+export type MoveDirection = "up" | "down" | "indent" | "outdent";
+
+export type SiblingDirection = "previous" | "next";
+
+/** Confirms the delete of a node with children (Decision 19). */
+export interface DeleteNodeDialogState {
+    kind: "deleteNode";
+    nodeId: string;
+    title: string;
+    descendants: number;
+}
+
+/** Asks before moving a synced node of a copy (Decision 10). */
+export interface MoveInCopyDialogState {
+    kind: "moveInCopy";
+    nodeId: string;
+    to: NodePosition;
+    title: string;
+    sourceLanguageLabel: string;
+}
+
+/** "Top level" or "Child of <path joined by ' › '>" (Decision 20). */
+export interface AddNodeDialogState {
+    kind: "addNode";
+    parentId: string | null;
+    positionText: string;
+}
+
+/** Tasks 11, 13 and 15 add members. */
+export type EditorDialog = DeleteNodeDialogState | MoveInCopyDialogState | AddNodeDialogState;
+
 export interface MenuEditorVm {
     loading: boolean;
     loadError: string | null;
@@ -63,6 +94,13 @@ export interface MenuEditorVm {
     nodeTypes: EditorNodeType[];
     nodeFields: NodeFieldsData;
     languageOptions: LanguageSwitchOption[];
+    search: string;
+    /** Matches plus their ancestors; null without a search. */
+    filterIds: string[] | null;
+    moveDisabledReason: string | null;
+    dialog: EditorDialog | null;
+    listNodeCount: number;
+    listLimitReached: boolean;
     canEdit: boolean;
     canPublish: boolean;
     canUnpublish: boolean;
@@ -77,6 +115,22 @@ export interface IMenuEditorPresenter extends EditorHost {
     /** Opens the node's ancestors. */
     select(nodeId: string | null): void;
     setExpandedIds(ids: string[]): void;
+    /** Opens the add node dialog; it closes when a node is added. */
+    openAddNode(parentId: string | null): void;
+    /** Adds the last child of the parent (null: the top level), selects it and opens its ancestors. */
+    addNode(type: string, parentId: string | null): void;
+    /** A node with children asks first through the delete dialog. */
+    deleteNode(id: string): void;
+    confirmDeleteNode(): void;
+    cancelDialog(): void;
+    /** true = applied now; false = refused, no-op or waiting for the move-in-copy dialog. */
+    moveNodeTo(id: string, to: NodePosition): boolean;
+    moveSelected(direction: MoveDirection): void;
+    /** Over the visible rows (open state and search filter respected). */
+    selectSibling(direction: SiblingDirection): void;
+    setSearch(text: string): void;
+    confirmMoveInCopy(dontAskAgain: boolean): void;
+    addChildDisabledReason(id: string): string | null;
     dispose(): void;
 }
 
