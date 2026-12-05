@@ -1,7 +1,6 @@
 import React from "react";
-import { AdminConfig } from "@webiny/app-admin/exports/admin.js";
-import { RegisterFeature } from "@webiny/app-admin/exports/admin.js";
-import { ReactComponent as NavigationIcon } from "@webiny/icons/navigation.svg";
+import { AdminConfig, RegisterFeature } from "@webiny/app-admin/exports/admin.js";
+import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { NavigationMenuPermissionsFeature } from "./features/NavigationMenuPermissions/index.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA } from "~/admin/permissions.js";
 
