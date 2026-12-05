@@ -386,6 +386,32 @@ describe("MenuListView", () => {
         expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(2);
     });
 
+    it("shows building and duplicating as one-line text, without the stacked loader", async () => {
+        await renderView({
+            summaries: [
+                createSummary({
+                    menuId: "building",
+                    title: "Building menu",
+                    slug: "building",
+                    build: { ...footer.build, building: true }
+                }),
+                createSummary({
+                    menuId: "copy",
+                    title: "Copy of main",
+                    slug: "copy-of-main",
+                    duplicating: true,
+                    duplicate: { created: 1, total: 3, running: true }
+                })
+            ]
+        });
+
+        const building = within(rowOf("Building menu")).getByText("Building…");
+        const duplicating = within(rowOf("Copy of main")).getByText("Duplicating… 1 of 3");
+        // The Loader puts its text under a spinner (an svg circle) in the same wrapper.
+        expect(building.parentElement?.querySelector("circle")).toBeNull();
+        expect(duplicating.parentElement?.querySelector("circle")).toBeNull();
+    });
+
     it("shows a stopped duplicate as Duplication incomplete", async () => {
         await renderView({
             summaries: [
