@@ -127,6 +127,8 @@ export interface MenuEditorVm {
     saving: boolean;
     /** Mirrors `build.vm.building`, for `EditorHost` consumers. */
     building: boolean;
+    /** The group is being duplicated: no edit, publish, rollback or unpublish (Decision 17). */
+    duplicating: boolean;
     tree: EditorNode[];
     selectedId: string | null;
     expandedIds: string[];

@@ -6,9 +6,11 @@ import type { EditorHost } from "../EditorHost.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
 import type { IRevisionsPresenter, RevisionRow, RevisionsVm } from "./abstractions.js";
 
-// Decision 6 texts of the editor's "Publish"; the others are placeholders (Decision 11).
+// Decision 6 and 17 texts of the editor's "Publish"; the others are placeholders (Decision 11).
 const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
 const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
+const DUPLICATING_REASON =
+    "This menu is being duplicated. You can edit it when duplication finishes.";
 const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const UNPUBLISH_PERMISSION_REASON = "You are not allowed to unpublish menus.";
 const DELETE_PERMISSION_REASON = "You are not allowed to delete menu revisions.";
@@ -131,7 +133,7 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
                 ? editor.publishDisabledReason
                 : this.rollbackDisabledReason(editor),
             unpublishVisible: isPublished,
-            unpublishDisabledReason: editor.canUnpublish ? null : UNPUBLISH_PERMISSION_REASON,
+            unpublishDisabledReason: this.unpublishDisabledReason(editor),
             deleteDisabledReason: this.deleteDisabledReason(isLatest, isPublished, editor)
         };
     }
@@ -143,8 +145,21 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
         if (editor.building) {
             return PUBLISH_BUILDING_REASON;
         }
+        if (editor.duplicating) {
+            return DUPLICATING_REASON;
+        }
         if (editor.saving) {
             return PUBLISH_SAVING_REASON;
+        }
+        return null;
+    }
+
+    private unpublishDisabledReason(editor: MenuEditorVm): string | null {
+        if (!editor.canUnpublish) {
+            return UNPUBLISH_PERMISSION_REASON;
+        }
+        if (editor.duplicating) {
+            return DUPLICATING_REASON;
         }
         return null;
     }
