@@ -74,4 +74,29 @@ describe("SyncStateRepository.update", () => {
             adoptHandledAt: undefined
         });
     });
+
+    it("stores a patch with only systemSavedOn and keeps the watch ids, null clears it", async () => {
+        const syncStates = await setup();
+        await syncStates.update("menu-dddddd", { systemWatchIds: ["wbPage:4"] });
+
+        const saved = await syncStates.update("menu-dddddd", {
+            systemSavedOn: "2026-01-01T00:00:00.000Z"
+        });
+
+        expect(saved.isOk()).toBe(true);
+        const stored = await syncStates.getMany(["menu-dddddd"]);
+        expect(stored.value?.[0]).toMatchObject({
+            systemWatchIds: ["wbPage:4"],
+            systemSavedOn: "2026-01-01T00:00:00.000Z"
+        });
+
+        await syncStates.update("menu-dddddd", { pendingStamp: "stamp-1" });
+        const kept = await syncStates.getMany(["menu-dddddd"]);
+        expect(kept.value?.[0].systemSavedOn).toBe("2026-01-01T00:00:00.000Z");
+
+        await syncStates.update("menu-dddddd", { systemSavedOn: null });
+        const cleared = await syncStates.getMany(["menu-dddddd"]);
+        expect(cleared.value?.[0].systemSavedOn).toBeUndefined();
+        expect(cleared.value?.[0].systemWatchIds).toEqual(["wbPage:4"]);
+    });
 });

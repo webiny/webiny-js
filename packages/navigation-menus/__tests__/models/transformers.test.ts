@@ -199,7 +199,8 @@ describe("NavigationMenuSyncStateTransformer", () => {
             lastSyncedSourceHash: "hash",
             pendingStamp: "p1",
             nextStamp: "n1",
-            adoptHandledAt: "2026-01-01T00:00:00.000Z"
+            adoptHandledAt: "2026-01-01T00:00:00.000Z",
+            systemSavedOn: "2026-01-02T00:00:00.000Z"
         };
         const values = syncStates.toStorage(state);
         expect(
@@ -221,16 +222,23 @@ describe("NavigationMenuSyncStateTransformer", () => {
             lastSyncedSourceHash: undefined,
             pendingStamp: undefined,
             nextStamp: undefined,
-            adoptHandledAt: undefined
+            adoptHandledAt: undefined,
+            systemSavedOn: undefined
         });
     });
 
     it("clears on null and skips undefined", () => {
         expect(
-            syncStates.toStorage({ menuId: "a", pendingStamp: null, nextStamp: undefined })
+            syncStates.toStorage({
+                menuId: "a",
+                pendingStamp: null,
+                nextStamp: undefined,
+                systemSavedOn: null
+            })
         ).toEqual({
             menuId: "a",
-            pendingStamp: null
+            pendingStamp: null,
+            systemSavedOn: null
         });
     });
 });
