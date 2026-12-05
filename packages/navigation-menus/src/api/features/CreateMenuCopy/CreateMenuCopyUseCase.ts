@@ -20,9 +20,7 @@ import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
-import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
-
-const DEFAULT_SYNC_MODE: NavigationMenuSyncMode = "publishWhenTranslated";
+import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 
 class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

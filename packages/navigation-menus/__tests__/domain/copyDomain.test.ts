@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type {
+    INavigationNodeType,
+    NavigationMenuNode
+} from "@webiny/api-core/features/navigationMenus/index.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
@@ -7,6 +10,10 @@ import { isPublishPending } from "~/api/domain/isPublishPending.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import { generateNodeId } from "~/api/domain/generateNodeId.js";
 import { toSourceTree } from "~/api/domain/sourceTree.js";
+import { collectWatchIds } from "~/api/domain/watchIds.js";
+import { syncErrorMessage } from "~/api/domain/syncErrorMessage.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import { NODE_ID_PATTERN } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
@@ -112,5 +119,33 @@ describe("copy domain helpers", () => {
             node("t", [node("t1")], { excludedFromSync: true })
         ];
         expect(toSourceTree(tree)).toEqual([node("a", [node("a1")])]);
+    });
+
+    it("collectWatchIds skips tombstones", () => {
+        const watching = {
+            watchIds: (item: NavigationMenuNode) => [`w:${item.id}`]
+        } as unknown as INavigationNodeType;
+        const tree = [
+            node("a", [node("a1")]),
+            node("t", [], { excludedFromSync: true, sourceNodeId: "t" })
+        ];
+        expect(collectWatchIds(tree, () => watching)).toEqual(["w:a", "w:a1"]);
+    });
+
+    it("syncErrorMessage names the first five issues and counts the rest", () => {
+        const issues: NavigationMenuValidationIssue[] = Array.from({ length: 8 }, (_, index) => ({
+            path: `nodes.n${index}`,
+            nodeId: `n${index}`,
+            code: "invalid",
+            message: "Invalid."
+        }));
+        expect(syncErrorMessage(new NavigationMenuValidationError(issues))).toBe(
+            "Node n0: invalid; Node n1: invalid; Node n2: invalid; Node n3: invalid; " +
+                "Node n4: invalid (+3 more)"
+        );
+        expect(syncErrorMessage(new NavigationMenuValidationError(issues.slice(0, 5)))).toBe(
+            "Node n0: invalid; Node n1: invalid; Node n2: invalid; Node n3: invalid; " +
+                "Node n4: invalid"
+        );
     });
 });
