@@ -78,6 +78,22 @@ describe("copy domain helpers", () => {
         ];
         expect(countTranslationFlags(tree)).toEqual({
             nodes: 2,
+            translated: 0,
+            needsTranslation: 1,
+            missingTranslation: 1
+        });
+    });
+
+    it("countTranslationFlags counts a node with both flags once as not translated", () => {
+        const tree = [
+            node("a", [node("a1"), node("a2")], {
+                needsTranslation: true,
+                missingTranslation: true
+            })
+        ];
+        expect(countTranslationFlags(tree)).toEqual({
+            nodes: 3,
+            translated: 2,
             needsTranslation: 1,
             missingTranslation: 1
         });
