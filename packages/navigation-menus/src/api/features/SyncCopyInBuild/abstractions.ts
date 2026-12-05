@@ -44,6 +44,8 @@ export interface SyncCopyInBuildInput {
     remap: CopyRemapPlan | null;
     /** The step already wrote in this call: from here on the turn never fails. */
     wroteBefore: boolean;
+    /** The copy has a build: its sync state watches the built tree's ids. */
+    hasBuild: boolean;
 }
 
 export interface SyncCopyInBuildOutput {
@@ -55,6 +57,8 @@ export interface SyncCopyInBuildOutput {
     status: "done" | "changed" | "released" | "continue";
     owner: NavigationMenuGroupOwner;
     state: NavigationMenuSyncState | null;
+    /** The copy's latest revision after the turn. */
+    latest: NavigationMenu;
     /** Set when the turn published the copy. */
     published: NavigationMenu | null;
     /** A system write or publish happened in this turn. */

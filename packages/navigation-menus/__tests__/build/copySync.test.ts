@@ -805,6 +805,45 @@ describe("SyncGroupCopies: sync and forced sync", () => {
         expect(published.tree).toHaveLength(2);
     });
 
+    it("keeps watching a live copy's unpublished synced draft after the build in the same pass", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publishWhenTranslated");
+        await build(ctx);
+        await saveTree(ctx, copy.menuId, withoutFlags((await latestOf(ctx, copy.menuId)).tree));
+        await runLastTask(ctx);
+        expect(await publishedOf(ctx, copy.menuId)).not.toBeNull();
+
+        await publishRootChange(ctx);
+        await build(ctx);
+
+        // The draft with "Contact" is flagged and not published; the build keeps its ids.
+        expect((await publishedOf(ctx, copy.menuId))!.tree).toHaveLength(2);
+        const state = await stateOf(ctx, copy.menuId);
+        expect(state.systemWatchIds).toEqual(
+            expect.arrayContaining(["testPage:page-1-de", "testLink:home", "testLink:contact"])
+        );
+    });
+
+    it("replaces the watch ids of a copy without a build with the tree the sync wrote", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        await publishRootChange(ctx);
+        await build(ctx);
+        expect((await stateOf(ctx, copy.menuId)).systemWatchIds).toContain("testLink:contact");
+
+        // "Contact" removed from the root again.
+        await saveTree(ctx, ctx.root.menuId, rootTree);
+        await publishLatest(ctx.container, ctx.root.menuId);
+        await build(ctx);
+
+        expect((await latestOf(ctx, copy.menuId)).tree).toHaveLength(2);
+        expect(await copyBuildOf(ctx)).toBeNull();
+        const state = await stateOf(ctx, copy.menuId);
+        expect(state.systemWatchIds).not.toContain("testLink:contact");
+        expect(state.systemWatchIds).toContain("testLink:home");
+    });
+
     it("leaves a `manual` copy alone until a sync is requested, then syncs it into its draft", async () => {
         const ctx = await setup();
         const copy = await createClone(ctx, "manual");
@@ -1206,6 +1245,38 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
         const owner = (await ctx.owners.get(ctx.groupId)).value!;
         expect(owner.syncHandledAt[copy.menuId]).toBe(requestedAt);
         expect(owner.syncErrors).toEqual({});
+    });
+
+    it("does not create the sync state of a new copy once the owner record is not ours", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        latestHooks.beforeNext = async () => {
+            await ctx.owners.update(ctx.groupId, { ownerToken: "someone-else" });
+        };
+
+        await build(ctx);
+
+        expect(await stateOf(ctx, copy.menuId)).toBeUndefined();
+        expect((await ctx.owners.get(ctx.groupId)).value!.ownerToken).toBe("someone-else");
+    });
+
+    it("does not record the source hash of a sync that changed nothing once the owner record is not ours", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "draft");
+        await build(ctx);
+        const before = await latestOf(ctx, copy.menuId);
+        await ctx.syncStates.update(copy.menuId, { lastSyncedSourceHash: "stale-hash" });
+        writeFailures.calls = 0;
+        latestHooks.beforeNext = async () => {
+            await ctx.owners.update(ctx.groupId, { ownerToken: "someone-else" });
+        };
+
+        await build(ctx);
+
+        expect(writeFailures.calls).toBe(0);
+        expect((await latestOf(ctx, copy.menuId)).savedOn).toBe(before.savedOn);
+        expect((await stateOf(ctx, copy.menuId)).lastSyncedSourceHash).toBe("stale-hash");
+        expect((await ctx.owners.get(ctx.groupId)).value!.ownerToken).toBe("someone-else");
     });
 
     it("heals a pass stopped after the next stamp: the earlier pending publish survives, the next pass syncs and publishes", async () => {
