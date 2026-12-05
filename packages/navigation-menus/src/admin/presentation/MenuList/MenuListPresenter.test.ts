@@ -292,6 +292,24 @@ describe("MenuListPresenter", () => {
             expect(listLanguages).toHaveBeenCalledTimes(1);
         });
 
+        it("offers the codes menus use that the language list lacks, after the known ones", async () => {
+            await setup({ languages: [] });
+            expect(presenter.vm.languageOptions).toEqual([
+                { code: "de-DE", label: "de-DE" },
+                { code: "en-US", label: "en-US" },
+                { code: "fr-FR", label: "fr-FR" },
+                { code: NO_LANGUAGE_FILTER, label: "No language" }
+            ]);
+
+            await setup({ languages: [LANGUAGES[1]] });
+            expect(presenter.vm.languageOptions).toEqual([
+                { code: "de-DE", label: "German" },
+                { code: "en-US", label: "en-US" },
+                { code: "fr-FR", label: "fr-FR" },
+                { code: NO_LANGUAGE_FILTER, label: "No language" }
+            ]);
+        });
+
         it("passes the truncation flag through", async () => {
             await setup({ truncated: true });
             expect(presenter.vm.truncated).toBe(true);
