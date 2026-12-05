@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { TextWithTime } from "~/admin/domain/TextWithTime.js";
+import type { EditorHost } from "../EditorHost.js";
 
 export type BuildStatusKind =
     | "building"
@@ -52,16 +53,21 @@ export interface BuildStatusStartInput {
 
 export interface IBuildStatusPresenter {
     vm: BuildStatusVm;
+    /** Called by the editor presenter's constructor (Decision 22). */
+    attach(host: EditorHost): void;
     /** Takes the load's status and polls every 5 s while building. */
     start(input: BuildStatusStartInput): void;
     /** Reads the status again; an error keeps the last status. */
     refresh(): Promise<void>;
+    /** Never rejects: an error goes to the host's notifier. */
     rebuild(): Promise<void>;
+    /** Never rejects: an error goes to the host's notifier. */
     stop(): Promise<void>;
     openDetails(): void;
     closeDetails(): void;
     /** Stops polling and clears the view model (called by the editor load). */
     reset(): void;
+    /** Stops polling for good; a rebuild or stop still running reads nothing after it. */
     dispose(): void;
 }
 

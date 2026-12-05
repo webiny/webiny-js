@@ -308,6 +308,25 @@ describe("MenuEditorPresenter quiet reload", () => {
             expect(presenter.vm.tree[1].title).toBe("Contact");
         });
 
+        it("when a publish adopted a newer token meanwhile", async () => {
+            await holdRead();
+            publishMenu.mockImplementationOnce(async () => ({
+                menu: createDetails(LOADED_TREE).menu,
+                token: createToken({ publishedRevisionId: "main#0002" }),
+                syncModeChanged: null
+            }));
+            await presenter.publish();
+            expect(publishMenu).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.publishedRevisionId).toBe("main#0002");
+
+            read.resolve(createDetails(REBUILT_TREE));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(ids()).toEqual(["a", "b"]);
+            expect(presenter.vm.publishedRevisionId).toBe("main#0002");
+            expect(presenter.vm.status).toBe("published");
+        });
+
         it("when a newer load started meanwhile", async () => {
             await holdRead();
             getMenu.mockResolvedValueOnce(createDetails(NEWER_LOAD_TREE));
