@@ -191,6 +191,8 @@ Final review plan-later items:
 - M6: `DuplicateGroupTask` re-reads the group once per slice of 10 (a storage call in a loop outside the accepted exception). The final `groups.update` already handles a deleted group, so the per-slice read could go.
 - M10: a half-done detach (group created, settings update failed) followed by a delete of the copy instead of a retry leaves group `<menuId>` holding its slug. A sweep in "Rebuild all" would clean it.
 - M11: duplicate publishes no `NavigationMenuAfterCreateEvent` for the new root or the task-created copies, unlike create and clone. Confirm no listener depends on it.
+- `UpdateMenuUseCase` compares `record.syncMode === "publishWhenTranslated"` without `DEFAULT_SYNC_MODE`, while the sync step treats a missing mode as the default (no current path creates a copy without a mode).
+- `CreateMenuUseCase` (pre-plan-6) writes menu, group, record: a record failure leaves a group holding the slug with a root that has no record. Duplicate now writes menu, record, group; align create the same way.
 - M13: `MenuRevisionTrees.findByTreeHashes` reads and hashes every root revision when the wanted revision was deleted; one storage call but unbounded CPU on long-lived roots.
 
 ### Parked minor items (plan-later)
