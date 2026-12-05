@@ -181,7 +181,6 @@ Changed or ruled during execution:
 - Language filter label; blocked-dialog wording for one copy; expand toggle labels "Show / Hide language copies" (admin-ui `DataTable` hardcodes Expand / Collapse).
 - List load error state; filtered-empty state.
 - "New menu": wording for an invalid identifier, a failed identifier check and a failed create.
-- Is the "n copies" Tag kept (answer 10 is ambiguous)?
 - 7d: code-changed banner (deploy date, "Rebuild all n menus").
 - 7e: admin-ui `Button` has no xsmall size for Retry.
 
