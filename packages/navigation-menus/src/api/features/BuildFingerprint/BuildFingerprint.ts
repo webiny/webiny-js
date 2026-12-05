@@ -27,6 +27,14 @@ const collectNodesByType = (
     }
 };
 
+/** A key missing from either side is a change. */
+const sameValue = (
+    stored: Record<string, string>,
+    current: Record<string, string>,
+    key: string
+): boolean =>
+    Object.hasOwn(stored, key) && Object.hasOwn(current, key) && stored[key] === current[key];
+
 const changedKeys = (stored: Record<string, string>, current: Record<string, string>): string[] => {
     const keys = new Set([...Object.keys(stored), ...Object.keys(current)]);
     return [...keys].filter(key => stored[key] !== current[key]).sort();
@@ -42,15 +50,29 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
     public async compute(menu: NavigationMenu): Promise<NavigationBuildFingerprint> {
         const used = new Map<string, NavigationMenuNode[]>();
         collectNodesByType(menu.tree, used);
+        const current = await this.computeCurrent([menu]);
 
         // Only the types the menu uses: a type added elsewhere does not change this menu. A used
         // type that is no longer registered is left out, so a diff lists it as removed.
         const nodeTypes: Record<string, string> = {};
         for (const type of used.keys()) {
-            const nodeType = this.nodeTypes.get(type);
-            if (!nodeType) {
-                continue;
+            if (Object.hasOwn(current.nodeTypes, type)) {
+                nodeTypes[type] = current.nodeTypes[type];
             }
+        }
+
+        return { ...current, nodeTypes };
+    }
+
+    public async computeCurrent(menus: NavigationMenu[]): Promise<NavigationBuildFingerprint> {
+        const used = new Map<string, NavigationMenuNode[]>();
+        for (const menu of menus) {
+            collectNodesByType(menu.tree, used);
+        }
+
+        // Every registered type, so each menu's diff can look up the types its own tree uses.
+        const nodeTypes: Record<string, string> = {};
+        for (const nodeType of this.nodeTypes.list()) {
             nodeTypes[nodeType.type] = hash({
                 type: nodeType.type,
                 expands: nodeType.expands,
@@ -59,6 +81,7 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             });
         }
 
+        // One `fingerprint` call per type, over the nodes of all menus.
         const contributions: Record<string, string> = {};
         for (const [type, nodes] of used) {
             const nodeType = this.nodeTypes.get(type);
@@ -103,6 +126,46 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             changes.push({ part: "settings", names: [] });
         }
         const contributions = changedKeys(stored.contributions, current.contributions);
+        if (contributions.length > 0) {
+            changes.push({ part: "contributions", names: contributions });
+        }
+        return changes;
+    }
+
+    public diffStored(
+        stored: NavigationBuildFingerprint,
+        current: NavigationBuildFingerprint,
+        menu: NavigationMenu
+    ): FingerprintChange[] {
+        const used = new Map<string, NavigationMenuNode[]>();
+        collectNodesByType(menu.tree, used);
+
+        // The stored types plus the registered types the menu uses: a type missing at build
+        // time and registered again is a change, a type only other menus use is not.
+        const nodeTypeKeys = new Set(Object.keys(stored.nodeTypes));
+        for (const type of used.keys()) {
+            if (Object.hasOwn(current.nodeTypes, type)) {
+                nodeTypeKeys.add(type);
+            }
+        }
+
+        const changes: FingerprintChange[] = [];
+        const nodeTypes = [...nodeTypeKeys]
+            .filter(key => !sameValue(stored.nodeTypes, current.nodeTypes, key))
+            .sort();
+        if (nodeTypes.length > 0) {
+            changes.push({ part: "nodeTypes", names: nodeTypes });
+        }
+        if (stored.nodeFields !== current.nodeFields) {
+            changes.push({ part: "nodeFields", names: [] });
+        }
+        if (stored.settings !== current.settings) {
+            changes.push({ part: "settings", names: [] });
+        }
+        // Stored keys only: the current contributions cover the models of every menu.
+        const contributions = Object.keys(stored.contributions)
+            .filter(key => !sameValue(stored.contributions, current.contributions, key))
+            .sort();
         if (contributions.length > 0) {
             changes.push({ part: "contributions", names: contributions });
         }
