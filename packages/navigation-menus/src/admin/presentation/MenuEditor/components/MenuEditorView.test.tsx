@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CompositionProvider, DiContainerProvider } from "@webiny/app";
@@ -430,7 +430,9 @@ const press = (key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent =>
 
 const pressSave = (): KeyboardEvent => press("s", { ctrlKey: true });
 
-const treeArea = (): HTMLElement => screen.getByRole("group", { name: "Main menu nodes" });
+/* `hidden`: an open dialog marks the rest of the page `aria-hidden`. */
+const treeArea = (): HTMLElement =>
+    screen.getByRole("group", { name: "Main menu nodes", hidden: true });
 
 const pressOnTree = (key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent => {
     const event = new KeyboardEvent("keydown", {
@@ -634,6 +636,7 @@ describe("MenuEditorView", () => {
         makeDirty(presenter());
         fireEvent.click(screen.getByRole("button", { name: "Add node" }));
         expect(presenter().vm.dialog?.kind).toBe("addNode");
+        expect(within(screen.getByRole("dialog")).getByText("Add node")).toBeTruthy();
 
         const treeEvent = pressOnTree("ArrowDown");
         expect(treeEvent.defaultPrevented).toBe(false);

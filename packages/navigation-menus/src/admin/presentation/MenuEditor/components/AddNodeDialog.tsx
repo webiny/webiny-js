@@ -1,0 +1,114 @@
+import React, { useState } from "react";
+import { observer } from "mobx-react-lite";
+import { Dialog, Icon, Input, List, Separator } from "@webiny/admin-ui";
+import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
+import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
+import { MAX_LIST_NODES } from "~/shared/menuTree.js";
+import type { AddNodeDialogState, EditorNodeType, IMenuEditorPresenter } from "../abstractions.js";
+import { groupNodeTypes } from "../nodeTypeGroups.js";
+import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+
+// Decision 20.
+const TITLE = "Add node";
+const TURNED_OFF_TEXT = "Turned off";
+
+const searchPlaceholder = (count: number): string => `Search ${count} types`;
+
+const listLimitText = (count: number): string =>
+    `Unavailable: this menu has ${count} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
+
+export interface AddNodeDialogProps {
+    presenter: IMenuEditorPresenter;
+    dialog: AddNodeDialogState;
+}
+
+interface NodeTypeItemProps {
+    presenter: IMenuEditorPresenter;
+    dialog: AddNodeDialogState;
+    nodeType: EditorNodeType;
+}
+
+const NodeTypeItem = observer(({ presenter, dialog, nodeType }: NodeTypeItemProps) => {
+    const { vm } = presenter;
+    const icon = <List.Item.Icon label={nodeType.label} icon={nodeType.icon ?? <CategoryIcon />} />;
+
+    if (nodeType.expands && vm.listLimitReached) {
+        return (
+            <List.Item
+                title={nodeType.label}
+                icon={icon}
+                description={listLimitText(vm.listNodeCount)}
+                disabled={true}
+                aria-disabled={true}
+                actions={
+                    <DisabledWithReason reason={TURNED_OFF_TEXT}>
+                        <Icon label={TURNED_OFF_TEXT} icon={<InfoIcon />} />
+                    </DisabledWithReason>
+                }
+            />
+        );
+    }
+
+    const add = (): void => presenter.addNode(nodeType.type, dialog.parentId);
+    return (
+        <List.Item
+            title={nodeType.label}
+            icon={icon}
+            description={nodeType.description ?? undefined}
+            onClick={add}
+            onKeyDown={event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    add();
+                }
+            }}
+        />
+    );
+});
+
+/** Picks the type of the node to add (Decision 20); a click adds it and closes the dialog. */
+export const AddNodeDialog = observer(({ presenter, dialog }: AddNodeDialogProps) => {
+    const [search, setSearch] = useState("");
+    const { vm } = presenter;
+    const query = search.trim().toLowerCase();
+    const groups = groupNodeTypes(
+        vm.nodeTypes.filter(nodeType => nodeType.label.toLowerCase().includes(query))
+    );
+    const placeholder = searchPlaceholder(vm.nodeTypes.length);
+
+    return (
+        <Dialog
+            open={true}
+            onOpenChange={open => {
+                if (!open) {
+                    presenter.cancelDialog();
+                }
+            }}
+            size={"lg"}
+            title={TITLE}
+            description={dialog.positionText}
+        >
+            <Input
+                value={search}
+                placeholder={placeholder}
+                aria-label={placeholder}
+                onChange={(value: string) => setSearch(value)}
+            />
+            {groups.map(group => (
+                <React.Fragment key={group.label}>
+                    <Separator labelPosition={"start"}>{group.label}</Separator>
+                    <List>
+                        {group.types.map(nodeType => (
+                            <NodeTypeItem
+                                key={nodeType.type}
+                                presenter={presenter}
+                                dialog={dialog}
+                                nodeType={nodeType}
+                            />
+                        ))}
+                    </List>
+                </React.Fragment>
+            ))}
+        </Dialog>
+    );
+});
