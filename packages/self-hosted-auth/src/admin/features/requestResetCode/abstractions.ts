@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { MailerNotConfiguredError, TooManyResetRequestsError } from "~/admin/domain/errors.js";
 
 export interface IRequestResetCodeParams {
@@ -10,7 +10,7 @@ export interface IRequestResetCodeParams {
 export interface IRequestResetCodeErrors {
     mailerNotConfigured: MailerNotConfiguredError;
     tooManyRequests: TooManyResetRequestsError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IRequestResetCodeErrors[keyof IRequestResetCodeErrors];

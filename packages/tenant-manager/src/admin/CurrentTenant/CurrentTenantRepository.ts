@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { TenantNotFoundError } from "~/admin/domain/errors.js";
 import {
     CurrentTenantRepository as RepositoryAbstraction,
@@ -33,7 +33,7 @@ class CurrentTenantRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             tenant = await this.gateway.getTenant();
         } catch (error) {
-            return this.fail(GatewayError.from(error));
+            return this.fail(DomainError.from(error));
         }
 
         if (!tenant) {

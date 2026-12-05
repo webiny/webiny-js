@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     TenantModelNotFoundError,
@@ -17,7 +18,7 @@ export interface IDisableTenantErrors {
     notChild: TenantNotChildError;
     persistence: TenantPersistenceError;
     modelNotFound: TenantModelNotFoundError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDisableTenantErrors[keyof IDisableTenantErrors];
@@ -43,7 +44,7 @@ export interface IDisableTenantRepositoryErrors {
     notChild: TenantNotChildError;
     persistence: TenantPersistenceError;
     modelNotFound: TenantModelNotFoundError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IDisableTenantRepositoryErrors[keyof IDisableTenantRepositoryErrors];

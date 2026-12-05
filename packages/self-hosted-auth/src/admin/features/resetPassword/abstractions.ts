@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { InvalidResetCodeError, WeakPasswordError } from "~/admin/domain/errors.js";
 
 export interface IResetPasswordParams {
@@ -12,7 +12,7 @@ export interface IResetPasswordParams {
 export interface IResetPasswordErrors {
     invalidResetCode: InvalidResetCodeError;
     weakPassword: WeakPasswordError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IResetPasswordErrors[keyof IResetPasswordErrors];

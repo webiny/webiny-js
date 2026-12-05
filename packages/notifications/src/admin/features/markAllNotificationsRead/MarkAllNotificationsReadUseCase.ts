@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { NotificationsGateway } from "~/admin/features/api/abstractions.js";
 import { MarkAllNotificationsReadUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -14,7 +14,7 @@ class MarkAllNotificationsReadUseCaseImpl implements UseCaseAbstraction.Interfac
         try {
             return Result.ok(await this.gateway.markAllRead());
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

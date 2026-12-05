@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { NotificationNotAuthorizedError } from "~/admin/domain/errors.js";
 import type { NotificationsGateway } from "~/admin/features/api/abstractions.js";
 
@@ -8,7 +8,7 @@ export type IListNotificationsParams = NotificationsGateway.ListParams;
 
 export interface IListNotificationsErrors {
     notAuthorized: NotificationNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListNotificationsErrors[keyof IListNotificationsErrors];

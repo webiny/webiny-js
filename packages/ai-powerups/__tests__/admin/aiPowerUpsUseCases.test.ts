@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -73,7 +74,8 @@ describe("AI Power-Ups admin use cases", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Validation failed.");
         if (!error.is("AiPowerUps/Settings/ValidationError")) {
             throw new Error("Expected the validation error.");
@@ -155,7 +157,8 @@ describe("AI Power-Ups admin use cases", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("AiPowerUps/RevisionComparison/Failed")).toBe(true);
         expect(result.error.message).toBe("Revision not found.");
     });

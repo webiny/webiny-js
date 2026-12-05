@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -77,7 +78,8 @@ describe("Notification use cases", () => {
         const result = await list.execute({});
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Notifications/Notification/NotAuthorized")).toBe(true);
         expect(result.error.message).toBe(notAuthorized.message);
     });
@@ -88,7 +90,7 @@ describe("Notification use cases", () => {
         const result = await counts.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 
@@ -127,7 +129,8 @@ describe("Notification use cases", () => {
         const result = await markRead.execute({ id: "n-2" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         if (result.error.is("Notifications/Notification/NotFound")) {
             expect(result.error.data.id).toBe("n-2");
         } else {

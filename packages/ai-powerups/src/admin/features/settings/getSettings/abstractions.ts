@@ -1,12 +1,13 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstractions.js";
 
 // Use Case
 
 export interface IGetSettingsErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetSettingsErrors[keyof IGetSettingsErrors];
@@ -27,7 +28,7 @@ export namespace GetSettingsUseCase {
 // Repository
 
 export interface IGetSettingsRepositoryErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IGetSettingsRepositoryErrors[keyof IGetSettingsRepositoryErrors];

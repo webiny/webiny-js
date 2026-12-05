@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstractions.js";
 import type { SettingsValidationError } from "~/admin/domain/errors.js";
@@ -8,7 +9,7 @@ import type { SettingsValidationError } from "~/admin/domain/errors.js";
 
 export interface IUpdateSettingsErrors {
     validation: SettingsValidationError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IUpdateSettingsErrors[keyof IUpdateSettingsErrors];
@@ -30,7 +31,7 @@ export namespace UpdateSettingsUseCase {
 
 export interface IUpdateSettingsRepositoryErrors {
     validation: SettingsValidationError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IUpdateSettingsRepositoryErrors[keyof IUpdateSettingsRepositoryErrors];

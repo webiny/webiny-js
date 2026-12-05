@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -89,7 +90,8 @@ describe("Transport settings", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Settings validation failed.");
         if (!error.is("Mailer/Settings/Validation")) {
             throw new Error("Expected the validation error.");

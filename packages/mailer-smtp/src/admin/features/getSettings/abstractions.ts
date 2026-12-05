@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     MailerSettingsNotAuthorizedError,
@@ -30,7 +31,7 @@ export namespace GetSettingsGateway {
 export interface IGetSettingsRepositoryErrors {
     notAuthorized: MailerSettingsNotAuthorizedError;
     unknownTransport: UnknownTransportSettingsError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IGetSettingsRepositoryErrors[keyof IGetSettingsRepositoryErrors];
@@ -60,7 +61,7 @@ export namespace GetSettingsRepository {
 export interface IGetSettingsErrors {
     notAuthorized: MailerSettingsNotAuthorizedError;
     unknownTransport: UnknownTransportSettingsError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetSettingsErrors[keyof IGetSettingsErrors];

@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     ListCapabilitiesRepository as RepoAbstraction,
     ListCapabilitiesGateway
@@ -19,7 +19,7 @@ class ListCapabilitiesRepositoryImpl implements RepoAbstraction.Interface {
         try {
             capabilities = await this.gateway.execute();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         runInAction(() => {

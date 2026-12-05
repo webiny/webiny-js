@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     MailerSettingsLockedByCodeError,
@@ -34,7 +35,7 @@ export interface ISaveSettingsErrors {
     notAuthorized: MailerSettingsNotAuthorizedError;
     lockedByCode: MailerSettingsLockedByCodeError;
     unknownTransport: UnknownTransportSettingsError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ISaveSettingsErrors[keyof ISaveSettingsErrors];

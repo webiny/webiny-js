@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { NotificationsGateway } from "~/admin/features/api/abstractions.js";
 import { GetNotificationCountsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -14,7 +14,7 @@ class GetNotificationCountsUseCaseImpl implements UseCaseAbstraction.Interface {
         try {
             return Result.ok(await this.gateway.counts());
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

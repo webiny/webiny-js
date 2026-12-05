@@ -6,8 +6,7 @@ import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { TestMailGuard } from "@webiny/app-mailer";
@@ -149,7 +148,7 @@ describe("SmtpSettingsPresenter", () => {
     it("shows an error notification when the settings fail to load", async () => {
         const { presenter, notifications } = setup(async () =>
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Mailer/Settings/NotAuthorized",
                     message: "Not allowed to read the mailer settings."
                 })
@@ -166,7 +165,7 @@ describe("SmtpSettingsPresenter", () => {
     });
 
     it("rejects with the API's error when the save is refused, and stops saving", async () => {
-        const refused = new GatewayError({
+        const refused = new DomainError({
             code: "Mailer/Settings/LockedByCode",
             message: "Mailer settings are managed by code and cannot be saved via the API."
         });

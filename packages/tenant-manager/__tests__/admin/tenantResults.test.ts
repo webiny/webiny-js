@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -89,7 +90,8 @@ describe("Tenant Manager — disabling and enabling a tenant", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error!;
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(error.is("TenantManager/Tenant/NotChild")).toBe(true);
         expect(error.is("TenantManager/Tenant/NotFound")).toBe(false);
         expect(error.message).toBe('Tenant "acme" is not below the current tenant!');
@@ -97,13 +99,13 @@ describe("Tenant Manager — disabling and enabling a tenant", () => {
         expect(statusOf("acme")).toBe("enabled");
     });
 
-    it("returns a client failure as a GatewayError with the default code", async () => {
+    it("returns a client failure as a DomainError with the default code", async () => {
         const { container, statusOf } = setup({ error: new Error("Network error: offline") });
 
         const result = await container.resolve(EnableTenantUseCase).execute("beta");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error!.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error!.message).toBe("Network error: offline");
         expect(statusOf("beta")).toBe("disabled");
     });

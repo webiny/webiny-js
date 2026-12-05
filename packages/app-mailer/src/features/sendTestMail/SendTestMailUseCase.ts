@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { SendTestMailUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { SendTestMailGateway } from "./abstractions.js";
 
@@ -15,7 +15,7 @@ class SendTestMailUseCaseImpl implements UseCaseAbstraction.Interface {
             await this.gateway.execute(to);
             return Result.ok();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

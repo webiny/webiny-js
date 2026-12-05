@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Container, Result } from "@webiny/feature/admin";
+import { Container, DomainError, Result } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { LogInUseCase } from "@webiny/app-admin/features/security/LogIn/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
@@ -226,7 +226,7 @@ describe("SelfHostedAuthPresenter", () => {
         });
         logIn.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Security/Identity/NotAuthenticated",
                     message: "Not authenticated!"
                 })

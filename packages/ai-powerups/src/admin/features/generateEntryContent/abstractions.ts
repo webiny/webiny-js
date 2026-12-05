@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     AiCapabilityDisabledError,
@@ -23,7 +24,7 @@ export interface IGenerateEntryContentErrors {
     capabilityDisabled: AiCapabilityDisabledError;
     capabilityNotConfigured: AiCapabilityNotConfiguredError;
     modelNotAvailable: AiModelNotAvailableError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGenerateEntryContentErrors[keyof IGenerateEntryContentErrors];

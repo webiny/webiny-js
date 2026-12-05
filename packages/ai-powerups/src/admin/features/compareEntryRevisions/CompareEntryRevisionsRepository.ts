@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { CompareRevisionsError } from "~/admin/domain/errors.js";
 import {
     CompareEntryRevisionsRepository as RepositoryAbstraction,
@@ -15,7 +15,7 @@ class CompareEntryRevisionsRepositoryImpl implements RepositoryAbstraction.Inter
         try {
             comparison = await this.gateway.execute(params);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!comparison) {

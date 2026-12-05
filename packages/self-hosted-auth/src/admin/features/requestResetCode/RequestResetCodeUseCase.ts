@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { SelfHostedAuthGateway } from "~/admin/gateways/SelfHostedAuthGateway.js";
 import { RequestResetCodeUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -15,7 +15,7 @@ class RequestResetCodeUseCaseImpl implements UseCaseAbstraction.Interface {
             await this.gateway.requestResetCode(params);
             return Result.ok();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

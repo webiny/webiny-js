@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { NotificationNotFoundError } from "~/admin/domain/errors.js";
 import { NotificationsGateway } from "~/admin/features/api/abstractions.js";
 import { ArchiveNotificationUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -19,7 +19,7 @@ class ArchiveNotificationUseCaseImpl implements UseCaseAbstraction.Interface {
             }
             return Result.ok(notification);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

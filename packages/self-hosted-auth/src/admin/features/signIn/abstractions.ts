@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { InvalidCredentialsError } from "~/admin/domain/errors.js";
 import type { SelfHostedAuthGateway } from "~/admin/gateways/SelfHostedAuthGateway.js";
 
@@ -11,7 +11,7 @@ export interface ISignInParams {
 
 export interface ISignInErrors {
     invalidCredentials: InvalidCredentialsError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ISignInErrors[keyof ISignInErrors];

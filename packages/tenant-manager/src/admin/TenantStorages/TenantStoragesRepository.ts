@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { TenantStoragesNotFoundError } from "~/admin/domain/errors.js";
 import {
     TenantStoragesRepository as RepositoryAbstraction,
@@ -52,7 +52,7 @@ class TenantStoragesRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             data = await this.gateway.listStorages();
         } catch (error) {
-            return this.fail(GatewayError.from(error));
+            return this.fail(DomainError.from(error));
         }
 
         if (!data) {

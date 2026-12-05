@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { SaveSettingsUseCase as UseCaseAbstraction, SaveSettingsGateway } from "./abstractions.js";
 import { GetSettingsRepository } from "~/admin/features/getSettings/abstractions.js";
 
@@ -19,7 +19,7 @@ class SaveSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
             this.settingsRepository.updateSettings(saved);
             return Result.ok(saved);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

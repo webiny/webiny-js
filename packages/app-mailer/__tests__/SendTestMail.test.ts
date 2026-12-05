@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -41,7 +42,8 @@ describe("SendTestMailUseCase", () => {
         const result = await useCase.execute("admin@webiny.com");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Mailer/SendTestMail/NotConfigured")).toBe(true);
         expect(result.error.message).toBe(
             "No mail transport is configured, so there is nothing to test."

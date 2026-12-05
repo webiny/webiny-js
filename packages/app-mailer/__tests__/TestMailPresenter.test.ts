@@ -2,8 +2,7 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
 import { SendTestMailUseCase } from "~/features/sendTestMail/abstractions.js";
 import { TestMailGuard } from "~/presentation/testMail/abstractions.js";
@@ -23,7 +22,7 @@ const createDeferred = (): Deferred => {
     const deferred = {} as Deferred;
     deferred.promise = new Promise(resolve => {
         deferred.resolve = () => resolve(Result.ok());
-        deferred.reject = error => resolve(Result.fail(GatewayError.from(error)));
+        deferred.reject = error => resolve(Result.fail(DomainError.from(error)));
     });
     return deferred;
 };

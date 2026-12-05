@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Container } from "@webiny/feature/admin";
+import { Container, DomainError } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { SelfHostedAuthGatewayFeature } from "~/admin/gateways/SelfHostedAuthGateway.js";
 import { SelfHostedAuthUseCasesFeature } from "~/admin/features/feature.js";
@@ -64,7 +64,8 @@ describe("Self-hosted auth use cases", () => {
         const result = await setup().signIn.execute(credentials);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("SelfHostedAuth/Credentials/Invalid")).toBe(true);
         expect(result.error.message).toBe("Invalid credentials.");
     });
@@ -102,7 +103,7 @@ describe("Self-hosted auth use cases", () => {
         const result = await setup().requestResetCode.execute({ email: credentials.email });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error.message).toBe("Failed to fetch");
     });
 

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     TenantNotAuthorizedError,
@@ -43,7 +44,7 @@ export interface ITenantStoragesRepositoryErrors {
     notFound: TenantStoragesNotFoundError;
     notAuthorized: TenantNotAuthorizedError;
     storagesDisabled: TenantStoragesDisabledError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = ITenantStoragesRepositoryErrors[keyof ITenantStoragesRepositoryErrors];

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 
 export type AiModel = {
@@ -14,7 +15,7 @@ export type AiModel = {
 // Use Case
 
 export interface IListModelsErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListModelsErrors[keyof IListModelsErrors];
@@ -35,7 +36,7 @@ export namespace ListModelsUseCase {
 // Repository
 
 export interface IListModelsRepositoryErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListModelsRepositoryErrors[keyof IListModelsRepositoryErrors];

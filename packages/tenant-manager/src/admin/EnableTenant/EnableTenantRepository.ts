@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     EnableTenantRepository as RepositoryAbstraction,
     EnableTenantGateway
@@ -17,7 +17,7 @@ class EnableTenantRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             await this.gateway.enableTenant(tenantId);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         const cache = this.cacheProvider.get(TENANT_MODEL_ID);

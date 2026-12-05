@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     GetSettingsRepository as RepositoryAbstraction,
     GetSettingsGateway
@@ -37,7 +37,7 @@ class GetSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
             this.cache.set(data);
             return Result.ok(data);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

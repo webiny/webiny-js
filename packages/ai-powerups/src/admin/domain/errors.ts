@@ -3,7 +3,7 @@ import type { OutputErrors } from "@webiny/utils/createZodError.js";
 
 /*
  * AI Power-Ups errors, with the same codes and data as the API's. An error the API returns arrives
- * as a `GatewayError` with one of these codes: the classes describe its type, and `error.is(code)`
+ * as a `DomainError` with one of these codes: the classes describe its type, and `error.is(code)`
  * recognizes it. The admin raises an error itself as an instance of its class.
  */
 

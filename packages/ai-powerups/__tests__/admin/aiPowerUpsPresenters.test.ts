@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin";
 import { RevisionsListPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { GetSettingsUseCase } from "~/admin/features/settings/getSettings/abstractions.js";
@@ -52,7 +51,7 @@ describe("AiPowerUpsSettingsPresenter", () => {
         const presenter = createSettingsPresenter(
             async () =>
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         code: "Security/Identity/NotAuthorized",
                         message: "Not authorized!"
                     })
@@ -72,7 +71,7 @@ describe("AiPowerUpsSettingsPresenter", () => {
             async () => Result.ok(settings),
             async () =>
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         code: "AiPowerUps/Settings/ValidationError",
                         message: "Validation failed.",
                         data: {
@@ -98,7 +97,7 @@ describe("AiPowerUpsSettingsPresenter", () => {
     it("shows the API's message when saving fails for another reason", async () => {
         const presenter = createSettingsPresenter(
             async () => Result.ok(settings),
-            async () => Result.fail(new GatewayError({ message: "Network error: Failed to fetch" }))
+            async () => Result.fail(new DomainError({ message: "Network error: Failed to fetch" }))
         );
         await presenter.init();
 
@@ -134,7 +133,7 @@ describe("CmsCompareEntryRevisionsPresenter", () => {
     it("shows the API's message when the comparison fails", async () => {
         const presenter = createComparePresenter(async () =>
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "AiPowerUps/RevisionComparison/Failed",
                     message: "Revision not found."
                 })

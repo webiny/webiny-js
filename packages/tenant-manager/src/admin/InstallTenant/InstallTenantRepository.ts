@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     InstallTenantRepository as RepositoryAbstraction,
     InstallTenantGateway
@@ -23,7 +23,7 @@ class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             await this.gateway.installTenant(tenantId);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         const cache = this.cacheProvider.get(TENANT_MODEL_ID);
