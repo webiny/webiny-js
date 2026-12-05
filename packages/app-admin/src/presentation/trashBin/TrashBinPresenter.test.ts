@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -122,19 +123,22 @@ describe("TrashBinPresenter.deleteItem", () => {
 
         const error = await presenter.actions.deleteItem("a").catch(ex => ex);
 
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect(error.reason).toBeInstanceOf(GatewayError);
         expect(error.is("Cms/Entry/NotAuthorized")).toBe(true);
         expect(error.data).toEqual({ reason: "rwd" });
         expect(dataSource.rows.map(row => row.id)).toEqual(["a", "b"]);
     });
 
-    it("turns a plain error thrown by an app's gateway into a GatewayError", async () => {
-        const { presenter } = await setup({ deleteError: new Error("Network down") });
+    it("turns a plain error thrown by an app's gateway into a DomainError", async () => {
+        const thrown = new Error("Network down");
+        const { presenter } = await setup({ deleteError: thrown });
 
         const error = await presenter.actions.deleteItem("a").catch(ex => ex);
 
-        expect(error).toBeInstanceOf(GatewayError);
-        expect(error.code).toBe("Gateway/Error");
+        expect(error).toBeInstanceOf(DomainError);
+        expect(error.reason).toBe(thrown);
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.message).toBe("Network down");
     });
 });
@@ -164,7 +168,7 @@ describe("TrashBinPresenter.restoreItem", () => {
 describe("TrashBinPresenter bulk actions", () => {
     it("rejects with the gateway's error when a bulk delete fails", async () => {
         const { presenter, bulkActionGateway } = await setup({
-            bulkError: new GatewayError({ code: "Gateway/Error", message: "Could not start." })
+            bulkError: new GatewayError({ code: "Core/Error/Unknown", message: "Could not start." })
         });
 
         const error = await presenter.actions

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Folder } from "~/domain/folder/Folder.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
@@ -13,7 +14,7 @@ export interface IGetFolderErrors {
     notFound: FolderNotFoundError;
     notAuthorized: FolderNotAuthorizedError;
     persistence: FolderPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetFolderErrors[keyof IGetFolderErrors];
@@ -36,7 +37,7 @@ export interface IGetFolderRepositoryErrors {
     notFound: FolderNotFoundError;
     notAuthorized: FolderNotAuthorizedError;
     persistence: FolderPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IGetFolderRepositoryErrors[keyof IGetFolderRepositoryErrors];

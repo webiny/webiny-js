@@ -82,7 +82,7 @@ describe("BulkActionGateway", () => {
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Bulk action failed.");
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
     });
 
     it("turns a client failure into a GatewayError with the original message", async () => {
@@ -92,7 +92,7 @@ describe("BulkActionGateway", () => {
         const error = await gateway.execute({ model, action: "MoveToTrash" }).catch(e => e);
 
         expect(error).toBeInstanceOf(GatewayError);
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.message).toBe("Network down");
     });
 });

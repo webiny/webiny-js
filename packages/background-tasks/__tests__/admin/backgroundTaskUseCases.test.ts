@@ -104,7 +104,7 @@ describe("background tasks use cases", () => {
         const result = await useCase.execute({});
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Gateway/Error")).toBe(true);
+        expect(result.error.is("Core/Error/Unknown")).toBe(true);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 

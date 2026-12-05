@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import type { FolderNotFoundError } from "~/domain/folder/errors.js";
@@ -17,7 +18,7 @@ export interface ILoadFolderHierarchyErrors {
     notFound: FolderNotFoundError;
     notAuthorized: FolderNotAuthorizedError;
     persistence: FolderPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ILoadFolderHierarchyErrors[keyof ILoadFolderHierarchyErrors];
@@ -42,7 +43,7 @@ export interface ILoadFolderHierarchyRepositoryErrors {
     notFound: FolderNotFoundError;
     notAuthorized: FolderNotAuthorizedError;
     persistence: FolderPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError =

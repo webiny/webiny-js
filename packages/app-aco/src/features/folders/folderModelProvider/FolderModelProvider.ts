@@ -7,13 +7,14 @@ class FolderModelProviderImpl implements Provider.Interface {
     constructor(private repository: GetFolderModelRepository.Interface) {}
 
     /**
-     * Throws the repository's `GatewayError` when the model can't be loaded. Gateways call it
-     * inside `unwrapGraphQLResponse`, so what it throws stays a `GatewayError`.
+     * Throws a `GatewayError` when the model can't be loaded: gateways call it inside
+     * `unwrapGraphQLResponse`, so it rethrows what the model's gateway threw (the repository's
+     * `DomainError` keeps it as `reason`).
      */
     async getModel(): Promise<CmsModel> {
         const result = await this.repository.load();
         if (result.isFail()) {
-            throw result.error;
+            throw GatewayError.from(result.error.reason ?? result.error);
         }
 
         const model = this.repository.getModel();

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
@@ -180,7 +181,8 @@ describe("GetFolderHierarchy", () => {
         const result = await useCase.execute("folder-0");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.code).toBe("Aco/Folder/NotAuthorizedError");
         expect(result.error.message).toBe("Gateway error");
         expect(result.error.data).toEqual({ reason: "test" });

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -84,7 +85,14 @@ describe("Folder errors", () => {
         const result = await createFolder.execute(createParams);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        // The repository wraps the gateway's error: same code, message and data, original as `reason`.
+        expect(result.error).toBeInstanceOf(DomainError);
+        const reason = (result.error as DomainError).reason;
+        expect(reason).toBeInstanceOf(GatewayError);
+        expect(reason).toMatchObject({
+            code: "Aco/Folder/ValidationError",
+            data: { slug: "documents" }
+        });
         expect(result.error.code).toBe("Aco/Folder/ValidationError");
         expect(result.error.message).toBe(
             'Folder with slug "documents" already exists at this level.'
@@ -119,7 +127,7 @@ describe("Folder errors", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error.is("CUSTOM_FOLDER_RULE")).toBe(true);
         if (result.error.is("CUSTOM_FOLDER_RULE")) {
-            expectTypeOf(result.error).toExtend<GatewayError>();
+            expectTypeOf(result.error).toExtend<DomainError>();
             expect(result.error.data).toEqual({ issues });
         }
     });
@@ -130,8 +138,9 @@ describe("Folder errors", () => {
         const result = await createFolder.execute(createParams);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.code).toBe("Gateway/Error");
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+        expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 
@@ -187,7 +196,8 @@ describe("Folder errors", () => {
         const result = await getFolder.execute("folder-2");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         if (result.error.is("Aco/Folder/NotFound")) {
             expectTypeOf(result.error.data.folder.id).toEqualTypeOf<string>();
             expect(result.error.data.folder.id).toBe("folder-2");

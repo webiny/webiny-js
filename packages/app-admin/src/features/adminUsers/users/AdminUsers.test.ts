@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -72,7 +73,8 @@ describe("Admin users", () => {
         const result = await createUser.execute({ data: { email: user.email } });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.code).toBe("Cognito/Account/ExistsInOtherTenant");
         expect(result.error.message).toBe("This email already has an account in another tenant.");
         expect(result.error.data).toEqual({ email: user.email });
@@ -120,8 +122,9 @@ describe("Admin users", () => {
         const result = await listUsers.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.code).toBe("Gateway/Error");
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+        expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 

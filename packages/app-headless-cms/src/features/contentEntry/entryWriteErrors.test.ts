@@ -146,7 +146,7 @@ describe("content entry write errors", () => {
         const result = await useCase.execute({ model, revisionId: "entry-1#0001" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("Gateway/Error");
+        expect(result.error!.code).toBe("Core/Error/Unknown");
         expect(result.error!.message).toBe("Network down");
         expect(getCache().getItems()).toEqual([]);
     });

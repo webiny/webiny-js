@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { AssumedPermissionsGrantNothingError } from "~/domain/assumePermissions/errors.js";
 
@@ -51,7 +52,7 @@ export interface IAssumePermissionsOptions {
 
 export interface IAssumePermissionsErrors {
     grantsNothing: AssumedPermissionsGrantNothingError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type AssumePermissionsError = IAssumePermissionsErrors[keyof IAssumePermissionsErrors];
@@ -116,7 +117,7 @@ export interface IAssumableTargets {
 }
 
 export interface IListAssumableTargetsErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type ListAssumableTargetsError = IListAssumableTargetsErrors[keyof IListAssumableTargetsErrors];

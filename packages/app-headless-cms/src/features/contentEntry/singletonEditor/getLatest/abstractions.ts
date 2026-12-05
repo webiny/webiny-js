@@ -1,12 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
 import type { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 
 export interface IGetLatestSingletonEntryErrors {
     notFound: EntryNotFoundError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetLatestSingletonEntryErrors[keyof IGetLatestSingletonEntryErrors];

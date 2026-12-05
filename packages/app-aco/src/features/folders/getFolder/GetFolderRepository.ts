@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { Folder } from "~/domain/folder/Folder.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { FolderNotFoundError } from "~/domain/folder/errors.js";
@@ -18,8 +18,7 @@ class GetFolderRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             dto = await this.gateway.execute(id);
         } catch (error) {
-            const gatewayError = GatewayError.from(error);
-            return Result.fail(gatewayError);
+            return Result.fail(DomainError.from(error));
         }
 
         if (!dto) {

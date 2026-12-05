@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ListAssumableTargetsGateway } from "./abstractions.js";
 import { ListAssumableTargetsUseCase as Abstraction } from "./abstractions.js";
 
@@ -23,7 +23,7 @@ class ListAssumableTargetsUseCaseImpl implements Abstraction.Interface {
         try {
             dto = await this.gateway.execute(params);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         const roles = dto.roles.map(toRole);

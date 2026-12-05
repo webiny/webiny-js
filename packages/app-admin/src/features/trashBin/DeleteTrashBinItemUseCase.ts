@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     DeleteTrashBinItemUseCase as UseCaseAbstraction,
     TrashBinDeleteGateway
@@ -12,7 +12,7 @@ class DeleteTrashBinItemUseCaseImpl implements UseCaseAbstraction.Interface {
         try {
             return Result.ok(await this.gateway.execute(id));
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

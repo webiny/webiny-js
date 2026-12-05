@@ -106,7 +106,7 @@ describe("Transport settings", () => {
         const result = await getTransportSettings.execute("Acme/HttpTransport");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Gateway/Error")).toBe(true);
+        expect(result.error.is("Core/Error/Unknown")).toBe(true);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 });

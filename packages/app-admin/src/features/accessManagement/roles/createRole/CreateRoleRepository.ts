@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import type { Role } from "../../types.js";
 import { RolesListCache } from "../listRoles/abstractions.js";
 import {
@@ -19,7 +19,7 @@ class CreateRoleRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             role = await this.gateway.execute(data);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.addItems([role]);

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { TeamNotAuthorizedError, TeamNotFoundError } from "~/domain/team/errors.js";
 import type { Team } from "../../types.js";
@@ -9,7 +10,7 @@ import type { Team } from "../../types.js";
 export interface IGetTeamErrors {
     notFound: TeamNotFoundError;
     notAuthorized: TeamNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetTeamErrors[keyof IGetTeamErrors];
@@ -31,7 +32,7 @@ export namespace GetTeamUseCase {
 export interface IGetTeamRepositoryErrors {
     notFound: TeamNotFoundError;
     notAuthorized: TeamNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IGetTeamRepositoryErrors[keyof IGetTeamRepositoryErrors];

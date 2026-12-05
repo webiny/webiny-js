@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { AiChatNotFoundError } from "~/domain/aiChat/errors.js";
 import type { AdminAssistantMessage } from "~/features/adminAssistant/abstractions.js";
@@ -59,7 +60,7 @@ export namespace AiChatsGateway {
  */
 export interface IAiChatsRepositoryErrors {
     notFound: AiChatNotFoundError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IAiChatsRepositoryErrors[keyof IAiChatsRepositoryErrors];
@@ -75,13 +76,13 @@ export interface IAiChatsRepository {
      * Read the first page again, dropping what was read before. A failure also sets `error`; a
      * read that a newer one replaced resolves `ok` without touching the list.
      */
-    load(): Promise<Result<void, GatewayError>>;
+    load(): Promise<Result<void, DomainError>>;
     /** Read the page after the last one read. Does nothing on the last page. */
-    loadMore(): Promise<Result<void, GatewayError>>;
+    loadMore(): Promise<Result<void, DomainError>>;
     get(id: string): Promise<Result<AiChat, RepositoryError>>;
     /** A chat the server saved: updated in the list, or put first if it is new. */
     remember(chat: AiChatSummary): void;
-    delete(id: string): Promise<Result<void, GatewayError>>;
+    delete(id: string): Promise<Result<void, DomainError>>;
 }
 
 export const AiChatsRepository = createAbstraction<IAiChatsRepository>("AiChatsRepository");

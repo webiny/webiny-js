@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/admin";
 
 /*
- * Security errors. The ones the API returns use api-core's codes: they arrive as a `GatewayError`
+ * Security errors. The ones the API returns use api-core's codes: they arrive as a `DomainError`
  * with that code, the classes describe their type, and `error.is(code)` recognizes them. The admin
  * raises the others itself, as instances of their class.
  */

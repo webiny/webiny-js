@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 
 /*
@@ -123,7 +124,7 @@ export namespace TrashBinBulkActionGateway {
 // ---------------------------------------------------------------------------
 
 export interface ITrashBinErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type TrashBinError = ITrashBinErrors[keyof ITrashBinErrors];

@@ -1,7 +1,7 @@
+import type { DomainError } from "@webiny/feature/admin";
 import { LoginTenantResolver as Abstraction } from "./abstractions.js";
 import { TenantContext } from "~/features/tenancy/abstractions.js";
 import type { Tenant } from "~/features/tenancy/abstractions.js";
-import type { GatewayError } from "@webiny/app/errors/index.js";
 
 const ROOT_TENANT = "root";
 
@@ -28,7 +28,7 @@ class LoginTenantResolverImpl implements Abstraction.Interface {
         return { type: "noTenantAccess" };
     }
 
-    async resolveError(error: GatewayError): Promise<Abstraction.Resolution> {
+    async resolveError(error: DomainError): Promise<Abstraction.Resolution> {
         if (error.is("Security/Identity/NotAuthorized")) {
             return { type: "noTenantAccess" };
         }

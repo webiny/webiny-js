@@ -1,9 +1,9 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Identity } from "~/domain/Identity.js";
 import { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import { IdentityContext as IdentityContextImpl } from "~/features/security/IdentityContext/IdentityContext.js";
@@ -117,7 +117,7 @@ describe("AssumePermissionsUseCase", () => {
 
     it("fails with the login's error, and puts the previous selection back", async () => {
         const { useCase, stored } = setup(null, () =>
-            Result.fail(new GatewayError({ code: "Some/Code", message: "Login broke." }))
+            Result.fail(new DomainError({ code: "Some/Code", message: "Login broke." }))
         );
 
         const result = await useCase.execute({ type: "role", id: "editor", name: "Editor" });

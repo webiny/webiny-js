@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { RoleNotFoundError } from "~/domain/role/errors.js";
 import type { Role } from "../../types.js";
 import { GetRoleRepository as RepositoryAbstraction, GetRoleGateway } from "./abstractions.js";
@@ -12,7 +12,7 @@ class GetRoleRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             role = await this.gateway.execute(id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!role) {

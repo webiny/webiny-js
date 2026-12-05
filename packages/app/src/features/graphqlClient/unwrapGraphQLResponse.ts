@@ -33,7 +33,7 @@ const DEFAULT_MESSAGE = "The operation failed.";
  * - Anything else the callback throws becomes a `GatewayError`: the first GraphQL error's message
  *   and `extensions.code` when it carries GraphQL `errors` as its `cause`, otherwise its own
  *   `code`, `message` and `data` (for example a non-200 response's `{ code, message }`), and
- *   `"Gateway/Error"` when it has no code.
+ *   `"Core/Error/Unknown"` when it has no code.
  * - An envelope with an `error` becomes a `GatewayError` with exactly the envelope's `code`,
  *   `message` and `data`.
  * - Otherwise the envelope's `data` is returned as it is, `null` included. Turning `null` into a

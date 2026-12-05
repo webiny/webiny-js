@@ -120,7 +120,7 @@ describe("content entry read errors", () => {
 
         expect(result.isFail()).toBe(true);
         if (result.isFail()) {
-            expect(result.error.is("Gateway/Error")).toBe(true);
+            expect(result.error.is("Core/Error/Unknown")).toBe(true);
             expect(result.error.message).toBe("Network error: offline");
         }
     });

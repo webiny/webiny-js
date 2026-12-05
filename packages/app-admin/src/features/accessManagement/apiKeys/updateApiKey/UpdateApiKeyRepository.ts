@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import type { ApiKey } from "../../types.js";
 import { ApiKeysListCache } from "../listApiKeys/abstractions.js";
 import {
@@ -19,7 +19,7 @@ class UpdateApiKeyRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             apiKey = await this.gateway.execute(id, data);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.updateItems(item => (item.id === apiKey.id ? apiKey : item));

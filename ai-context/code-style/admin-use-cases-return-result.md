@@ -1,9 +1,10 @@
-# Admin Use Cases Return `Result`; Gateways Throw `GatewayError`
+# Admin Use Cases Return `Result`; Gateways Throw `GatewayError`; Repositories Wrap It in `DomainError`
 
 Admin use cases and repositories follow the API's pattern: `execute` returns
 `Promise<Result<T, E>>`, and `E` is a union of errors that extend `BaseError` with a `code`. The
 gateway plays the part of the API's storage layer: it returns plain values and throws, and the only
-thing it throws is a `GatewayError`.
+thing it throws is a `GatewayError`. The repository wraps that with `DomainError.from(error)`, so
+nothing above the repository depends on the gateway layer.
 
 ```ts
 // Bad — the gateway drops the API's code and data, and the error escapes through the use case.
@@ -25,14 +26,14 @@ async execute(id: string): GetFolderGateway.Return {
   });
 }
 
-// ...and the repository returns it, unchanged, as the failed Result.
+// ...and the repository wraps it in a DomainError (same code, message and data; the original as
+// `reason`) and returns that as the failed Result.
 async execute(id: string): GetFolderRepository.Return {
   let dto: FolderDto | null;
   try {
     dto = await this.gateway.execute(id);
   } catch (error) {
-    const gatewayError = GatewayError.from(error);
-    return Result.fail(gatewayError);
+    return Result.fail(DomainError.from(error));
   }
 
   if (!dto) {
@@ -44,17 +45,21 @@ async execute(id: string): GetFolderRepository.Return {
 ```
 
 - **Layers.** Gateway: returns values, throws `GatewayError` only (usually through
-  `unwrapGraphQLResponse`). Repository: catches it and returns `Result.fail(error)`, updates its
-  cache only on success. Use case: returns `Result`. A use case that calls a gateway directly does
+  `unwrapGraphQLResponse`). Repository: catches it and returns `Result.fail(DomainError.from(error))`,
+  updates its cache only on success. Nothing above the repository (use case, presenter, hook,
+  decorator, errors interface) imports `GatewayError`. Use case: returns `Result`. A use case that calls a gateway directly does
   the repository's job itself.
 - **Don't rename errors.** The API's codes are already namespaced by domain (`Aco/Folder/NotFound`).
-  A repository returns the gateway's error as it is; it never changes the `code` or drops `data`.
+  `DomainError.from` keeps the gateway error's `code`, `message` and `data` as they are; a repository
+  never changes the `code` or drops `data`. It is also the one place a repository could later map a
+  code onto a specific domain class, without changing any public type.
 - **Domain error classes use the API's codes.** Declare them in the domain's `errors.ts`
   (`FolderNotFoundError` with `code = "Aco/Folder/NotFound"`) and list them in the feature's
-  `IXxxErrors` interface, together with `gateway: GatewayError`. Export the errors interface of every
+  `IXxxErrors` interface, together with `domain: DomainError` for any code the feature doesn't declare. Export the errors interface of every
   exported use case, so an extension can add its own errors with module augmentation.
 - **Read errors with `error.is(code)`**, never `instanceof`: an error the API sent is a
-  `GatewayError` at runtime, whatever class describes its code.
+  `DomainError` at runtime, whatever class describes its code. What the gateway threw is
+  `error.reason`.
 - **A missing record is a failure.** No `Result.ok(null)`: a lookup that finds nothing fails with the
   domain's NotFound error.
 - **No `try/catch` around a use case.** Presenters, hooks and components check `result.isFail()`.

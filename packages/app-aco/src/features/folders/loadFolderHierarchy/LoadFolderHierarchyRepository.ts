@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { Folder } from "~/domain/folder/Folder.js";
 import { LoadFolderHierarchyRepository as RepositoryAbstraction } from "./abstractions.js";
 import { LoadFolderHierarchyGateway } from "./abstractions.js";
@@ -46,8 +46,7 @@ class LoadFolderHierarchyRepositoryImpl implements RepositoryAbstraction.Interfa
         try {
             response = await this.gateway.execute(this.foldersContext.type, id);
         } catch (error) {
-            const gatewayError = GatewayError.from(error);
-            return Result.fail(gatewayError);
+            return Result.fail(DomainError.from(error));
         }
 
         const { parents = [], siblings = [] } = response;

@@ -82,7 +82,7 @@ describe("PermanentlyDeleteEntryGateway", () => {
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Could not permanently delete the entry.");
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.data).toBeUndefined();
     });
 
@@ -106,7 +106,7 @@ describe("PermanentlyDeleteEntryGateway", () => {
         const error = await gateway.execute({ model, id: "entry-1" }).catch(e => e);
 
         expect(error).toBeInstanceOf(GatewayError);
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.message).toBe("Network down");
     });
 });

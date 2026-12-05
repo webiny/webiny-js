@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { UserNotFoundError } from "~/domain/adminUser/errors.js";
 import { GetUserGateway, GetUserUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
@@ -11,7 +11,7 @@ class GetUserUseCaseImpl implements UseCaseAbstraction.Interface {
         try {
             user = await this.gateway.execute(params);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!user) {

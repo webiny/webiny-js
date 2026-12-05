@@ -1,12 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { TeamNotAuthorizedError, TeamNotFoundError } from "~/domain/team/errors.js";
 
 export interface IRefreshTeamInCacheRepositoryErrors {
     notFound: TeamNotFoundError;
     notAuthorized: TeamNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError =

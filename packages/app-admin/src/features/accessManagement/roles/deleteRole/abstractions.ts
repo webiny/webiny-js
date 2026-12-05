@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     CannotDeletePluginRolesError,
@@ -17,7 +18,7 @@ export interface IDeleteRoleErrors {
     cannotDeletePlugin: CannotDeletePluginRolesError;
     cannotDeleteSystem: CannotDeleteSystemRolesError;
     storage: RoleStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDeleteRoleErrors[keyof IDeleteRoleErrors];
@@ -44,7 +45,7 @@ export interface IDeleteRoleRepositoryErrors {
     cannotDeletePlugin: CannotDeletePluginRolesError;
     cannotDeleteSystem: CannotDeleteSystemRolesError;
     storage: RoleStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IDeleteRoleRepositoryErrors[keyof IDeleteRoleRepositoryErrors];

@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { ICreateUserGatewayResult } from "./CreateUserGateway.js";
 import type {
     UserAccountInOtherTenantError,
@@ -22,7 +22,7 @@ export interface ICreateUserErrors {
     validation: UserValidationError;
     notAuthorized: UserNotAuthorizedError;
     persistence: UserPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICreateUserErrors[keyof ICreateUserErrors];

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Identity } from "~/domain/Identity.js";
 import type {
@@ -24,7 +25,7 @@ export interface ICreateRoleErrors {
     exists: RoleExistsError;
     notAuthorized: RoleNotAuthorizedError;
     storage: RoleStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICreateRoleErrors[keyof ICreateRoleErrors];
@@ -51,7 +52,7 @@ export interface ICreateRoleRepositoryErrors {
     exists: RoleExistsError;
     notAuthorized: RoleNotAuthorizedError;
     storage: RoleStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = ICreateRoleRepositoryErrors[keyof ICreateRoleRepositoryErrors];

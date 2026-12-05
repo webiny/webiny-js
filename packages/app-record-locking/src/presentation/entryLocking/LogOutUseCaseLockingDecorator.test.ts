@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { LogOutUseCase } from "@webiny/app-admin/features/security/LogOut/abstractions.js";
 import { RecordLockingPresenter } from "./abstractions.js";
 import { LogOutUseCaseLockingDecorator } from "./LogOutUseCaseLockingDecorator.js";
@@ -55,7 +55,7 @@ describe("LogOutUseCaseLockingDecorator", () => {
     });
 
     it("should return the log out's failed Result unchanged", async () => {
-        const error = new GatewayError({ message: "Sign out failed." });
+        const error = new DomainError({ message: "Sign out failed." });
         const { calls, useCase } = createUseCase(async () => {}, Result.fail(error));
 
         const result = await useCase.execute();

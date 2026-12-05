@@ -86,7 +86,7 @@ describe("GetModelUseCase", () => {
         expect(result.error.data).toEqual({ modelId: "article" });
     });
 
-    it("fails with Gateway/Error when the client throws an error without a code", async () => {
+    it("fails with Core/Error/Unknown when the client throws an error without a code", async () => {
         const { client, resolve } = setup();
         client.execute.mockRejectedValue(new Error("Network error: offline"));
 
@@ -96,7 +96,7 @@ describe("GetModelUseCase", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.code).toBe("Gateway/Error");
+        expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Network error: offline");
     });
 });
@@ -325,7 +325,7 @@ describe("ValidateImportUseCase and ImportModelsUseCase", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.code).toBe("Gateway/Error");
+        expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Could not validate import structure.");
     });
 
@@ -355,7 +355,7 @@ describe("ValidateImportUseCase and ImportModelsUseCase", () => {
             await resolve<ImportModelsUseCase.Interface>(ImportModelsUseCase).execute(data);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Gateway/Error");
+        expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Could not import structure.");
     });
 });

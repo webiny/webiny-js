@@ -1,12 +1,13 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderModelDto } from "./FolderModelDto.js";
 
 // Repository
 
 export interface IGetFolderModelRepositoryErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IGetFolderModelRepositoryErrors[keyof IGetFolderModelRepositoryErrors];

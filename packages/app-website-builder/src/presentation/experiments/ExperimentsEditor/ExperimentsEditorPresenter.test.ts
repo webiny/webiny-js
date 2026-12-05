@@ -57,7 +57,7 @@ describe("ExperimentsEditorPresenter", () => {
         const presenter = createPresenter(query => {
             if (query.includes("ListVariants")) {
                 return {
-                    websiteBuilder: { listVariants: errorEnvelope("Gateway/Error", "Down.") }
+                    websiteBuilder: { listVariants: errorEnvelope("Core/Error/Unknown", "Down.") }
                 };
             }
             return { websiteBuilder: { deleteExperiment: { data: true, error: null } } };

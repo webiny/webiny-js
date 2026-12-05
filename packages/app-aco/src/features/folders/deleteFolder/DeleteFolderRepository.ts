@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { DeleteFolderGateway } from "./abstractions.js";
 import { DeleteFolderRepository as RepositoryAbstraction } from "./abstractions.js";
 import { FoldersCache } from "~/features/folders/abstractions.js";
@@ -14,8 +14,7 @@ class DeleteFolderRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             await this.gateway.execute(id);
         } catch (error) {
-            const gatewayError = GatewayError.from(error);
-            return Result.fail(gatewayError);
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.removeItems(f => f.id === id);

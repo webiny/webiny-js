@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     CannotUpdatePluginTeamsError,
@@ -26,7 +27,7 @@ export interface IUpdateTeamErrors {
     cannotUpdatePlugin: CannotUpdatePluginTeamsError;
     cannotUpdateSystem: CannotUpdateSystemTeamsError;
     storage: TeamStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IUpdateTeamErrors[keyof IUpdateTeamErrors];
@@ -55,7 +56,7 @@ export interface IUpdateTeamRepositoryErrors {
     cannotUpdatePlugin: CannotUpdatePluginTeamsError;
     cannotUpdateSystem: CannotUpdateSystemTeamsError;
     storage: TeamStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IUpdateTeamRepositoryErrors[keyof IUpdateTeamRepositoryErrors];

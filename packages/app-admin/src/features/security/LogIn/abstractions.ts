@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     IdentityNotAuthenticatedError,
@@ -33,7 +34,7 @@ export interface ILogInErrors {
     tenantSelectionFailed: TenantSelectionFailedError;
     /** The identity has no permissions on the current tenant. */
     noPermissions: NoPermissionsError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ILogInErrors[keyof ILogInErrors];
@@ -78,7 +79,7 @@ export type LogInStep<TIdentity> =
     | { step: "selectTenant"; tenants: Tenant[] };
 
 export interface ILogInRepositoryErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = ILogInRepositoryErrors[keyof ILogInRepositoryErrors];

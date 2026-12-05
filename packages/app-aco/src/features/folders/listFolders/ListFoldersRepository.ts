@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { Folder } from "~/domain/folder/Folder.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { ListFoldersRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -19,8 +19,7 @@ class ListFoldersRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             items = await this.gateway.execute(this.foldersContext.type);
         } catch (error) {
-            const gatewayError = GatewayError.from(error);
-            return Result.fail(gatewayError);
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.clear();

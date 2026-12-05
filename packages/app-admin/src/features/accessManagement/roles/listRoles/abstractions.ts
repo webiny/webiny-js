@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { IListCache } from "~/features/listCache/index.js";
 import type { RoleNotAuthorizedError } from "~/domain/role/errors.js";
@@ -21,7 +22,7 @@ export interface IListRolesGatewayResult {
 
 export interface IListRolesErrors {
     notAuthorized: RoleNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListRolesErrors[keyof IListRolesErrors];
@@ -44,7 +45,7 @@ export namespace ListRolesUseCase {
 
 export interface IListRolesRepositoryErrors {
     notAuthorized: RoleNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListRolesRepositoryErrors[keyof IListRolesRepositoryErrors];

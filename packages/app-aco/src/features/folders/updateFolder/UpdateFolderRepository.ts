@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { Folder } from "~/domain/folder/Folder.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { FoldersCache } from "../abstractions.js";
@@ -24,8 +24,7 @@ class UpdateFolderRepositoryImpl implements RepositoryAbstraction.Interface {
                 permissions: folder.permissions
             });
         } catch (error) {
-            const gatewayError = GatewayError.from(error);
-            return Result.fail(gatewayError);
+            return Result.fail(DomainError.from(error));
         }
 
         const updated = Folder.create(result);

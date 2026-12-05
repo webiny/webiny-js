@@ -68,7 +68,7 @@ describe("unwrapGraphQLResponse", () => {
             })
         );
 
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.message).toBe("Cannot query field.");
         expect(error.data).toEqual({ errors });
     });
@@ -81,7 +81,7 @@ describe("unwrapGraphQLResponse", () => {
         );
 
         expect(error).toBeInstanceOf(GatewayError);
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.message).toBe("Network error: Failed to fetch");
         expect(error.data).toBeUndefined();
     });

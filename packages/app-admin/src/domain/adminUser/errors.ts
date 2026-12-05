@@ -3,7 +3,7 @@ import { BaseError } from "@webiny/feature/admin";
 /*
  * Admin user errors, with the same codes as api-core's user errors (and the identity provider's,
  * for an account that exists in another tenant). An error the API returns arrives as a
- * `GatewayError` with one of these codes: the classes describe its type, and `error.is(code)`
+ * `DomainError` with one of these codes: the classes describe its type, and `error.is(code)`
  * recognizes it. The admin raises an error itself as an instance of its class.
  */
 

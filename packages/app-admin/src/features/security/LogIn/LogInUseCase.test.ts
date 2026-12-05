@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -231,7 +232,8 @@ describe("LogIn feature: tenant resolution", () => {
         const result = await login();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Tenancy/Tenant/Disabled")).toBe(true);
         expect(currentTenant()).toBe("root");
     });
@@ -250,7 +252,8 @@ describe("LogIn feature: tenant resolution", () => {
         const result = await login();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("SOMETHING")).toBe(true);
         expect(result.error.message).toBe("Something broke.");
         expect(result.error.data).toEqual({ reason: "broken" });
@@ -262,7 +265,7 @@ describe("LogIn feature: tenant resolution", () => {
         const result = await login();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Gateway/Error")).toBe(true);
+        expect(result.error.is("Core/Error/Unknown")).toBe(true);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 

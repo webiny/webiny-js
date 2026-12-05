@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { FolderTreePresenter as Abstraction } from "./abstractions.js";
 import { FolderTreePresenterFeature } from "./feature.js";
@@ -879,7 +879,7 @@ describe("FolderTreePresenter", () => {
 
     describe("failed use cases", () => {
         const duplicateSlug = () =>
-            new GatewayError({
+            new DomainError({
                 code: "Aco/Folder/ValidationError",
                 message: 'Folder with slug "documents" already exists at this level.'
             });
@@ -934,7 +934,7 @@ describe("FolderTreePresenter", () => {
 
             deleteFolderUseCase.execute.mockResolvedValueOnce(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         code: "Aco/Folder/NotEmpty",
                         message: "Folder is not empty."
                     })
@@ -958,7 +958,7 @@ describe("FolderTreePresenter", () => {
 
             updateFolderUseCase.execute.mockResolvedValueOnce(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         code: "Aco/Folder/CannotMoveToNewParent",
                         message: "Cannot move folder to a new parent."
                     })
@@ -980,7 +980,7 @@ describe("FolderTreePresenter", () => {
             });
 
             container.listFolders.execute.mockResolvedValueOnce(
-                Result.fail(new GatewayError({ message: "Network error: Failed to fetch" }))
+                Result.fail(new DomainError({ message: "Network error: Failed to fetch" }))
             );
             container.updateFolderUseCase.execute.mockResolvedValueOnce(
                 Result.ok(createFolder({ id: "x", title: "X", slug: "x", parentId: null }))

@@ -1,9 +1,9 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { NoPermissionsError } from "~/domain/security/errors.js";
 import { Identity } from "~/domain/Identity.js";
 import { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
@@ -132,7 +132,7 @@ describe("LogInUseCaseDecorator", () => {
         container.register(IdentityContextImpl).inSingletonScope();
         container.registerInstance(LogInUseCase, {
             execute: async (): LogInUseCase.Return => {
-                return Result.fail(new GatewayError({ message: "Network down" }));
+                return Result.fail(new DomainError({ message: "Network down" }));
             }
         });
         container.registerDecorator(LogInUseCaseDecorator);

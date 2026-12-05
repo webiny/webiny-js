@@ -71,7 +71,7 @@ describe("ListAuditLogs", () => {
         expect(result.error.data).toEqual({ reason: "al" });
     });
 
-    it("fails with Gateway/Error when the client throws", async () => {
+    it("fails with Core/Error/Unknown when the client throws", async () => {
         const useCase = createUseCase(() => {
             throw new Error("Network error: offline");
         });
@@ -79,7 +79,7 @@ describe("ListAuditLogs", () => {
         const result = await useCase.execute({ where: {} });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Gateway/Error")).toBe(true);
+        expect(result.error.is("Core/Error/Unknown")).toBe(true);
         expect(result.error.message).toBe("Network error: offline");
     });
 });

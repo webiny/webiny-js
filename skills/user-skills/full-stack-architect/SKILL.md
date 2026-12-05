@@ -175,7 +175,7 @@ A shared value object must not import from `api/` or `admin/`, or anything that 
 
 ## Errors Across API and Admin
 
-Both sides use the same `Result` pattern: use cases and repositories return `Result<T, E>`, and errors extend `BaseError` with a namespaced `code` (`MyExtension/Thing/NotFound`). An API error reaches the Admin **unchanged**: the GraphQL response carries its `code`, `message` and `data`, the Admin gateway throws it as a `GatewayError` with exactly those, and the Admin repository returns it as the failed `Result`. Nothing renames the code in between.
+Both sides use the same `Result` pattern: use cases and repositories return `Result<T, E>`, and errors extend `BaseError` with a namespaced `code` (`MyExtension/Thing/NotFound`). An API error reaches the Admin **unchanged**: the GraphQL response carries its `code`, `message` and `data`, the Admin gateway throws it as a `GatewayError` with exactly those, and the Admin repository wraps that with `DomainError.from(error)` (same `code`, `message` and `data`, the `GatewayError` as `reason`) and returns it as the failed `Result`. Nothing renames the code in between.
 
 So the code and the shape of its `data` are a contract between the two sides. Put them in `shared/`, and give each side its own error class with that code:
 
@@ -201,7 +201,7 @@ export class ThingNotFoundError extends BaseError<ThingNotFoundData> {
 }
 ```
 
-On the Admin side, callers narrow with `result.error.is("MyExtension/Thing/NotFound")`, never `instanceof`: an error the API sent is a `GatewayError` at runtime, and the class only gives it a type. When your API extension refuses an operation of a core feature (for example a page publish), the Admin side adds its error class to that core use case's errors interface with a module augmentation. See **webiny-admin-architect** for the gateway, repository and augmentation details.
+On the Admin side, callers narrow with `result.error.is("MyExtension/Thing/NotFound")`, never `instanceof`: an error the API sent is a `DomainError` at runtime, and the class only gives it a type. When your API extension refuses an operation of a core feature (for example a page publish), the Admin side adds its error class to that core use case's errors interface with a module augmentation. See **webiny-admin-architect** for the gateway, repository and augmentation details.
 
 ## Build Parameters
 
@@ -269,7 +269,7 @@ BuildParam declare:     <Api.BuildParam paramName="KEY" value={prop} />
 BuildParam read (API):  buildParams.get<T>("KEY") via DI (→ webiny-api-architect)
 BuildParam read (Admin): useBuildParams().get<T>("KEY") (→ webiny-admin-architect)
 Errors:                 Result<T, E> on both sides; API code + data reach Admin unchanged
-                        (GatewayError); Admin narrows with result.error.is("<code>")
+                        (DomainError); Admin narrows with result.error.is("<code>")
 Import extensions:      Always use .js extensions in import paths (ESM)
 ```
 

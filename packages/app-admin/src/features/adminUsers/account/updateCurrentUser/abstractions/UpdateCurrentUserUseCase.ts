@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type {
     UserEmailTakenError,
     UserNotFoundError,
@@ -18,7 +18,7 @@ export interface IUpdateCurrentUserErrors {
     emailTaken: UserEmailTakenError;
     validation: UserValidationError;
     persistence: UserPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IUpdateCurrentUserErrors[keyof IUpdateCurrentUserErrors];

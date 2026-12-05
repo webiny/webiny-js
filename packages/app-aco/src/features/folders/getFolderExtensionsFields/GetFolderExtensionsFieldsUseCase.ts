@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { FolderModelProvider } from "~/features/folders/abstractions.js";
 import { GetFolderExtensionsFieldsUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -16,8 +16,7 @@ class GetFolderExtensionsFieldsUseCaseImpl implements UseCaseAbstraction.Interfa
         try {
             model = await this.modelProvider.getModel();
         } catch (error) {
-            const gatewayError = GatewayError.from(error);
-            return Result.fail(gatewayError);
+            return Result.fail(DomainError.from(error));
         }
 
         const extensionsField = model.fields.find(f => f.fieldId === "extensions");

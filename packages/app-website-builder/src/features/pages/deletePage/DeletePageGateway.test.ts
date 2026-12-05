@@ -99,7 +99,7 @@ describe("DeletePageGateway", () => {
         const error = await gateway.execute("page-1#0001", false).catch(e => e);
 
         expect(error).toBeInstanceOf(GatewayError);
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.message).toBe("Network down");
     });
 

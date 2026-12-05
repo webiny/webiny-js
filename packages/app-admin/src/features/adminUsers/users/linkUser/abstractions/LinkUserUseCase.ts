@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { ILinkUserGatewayParams, ILinkUserGatewayResult } from "./LinkUserGateway.js";
 import type {
     UserEmailTakenError,
@@ -19,7 +19,7 @@ export interface ILinkUserErrors {
     validation: UserValidationError;
     notAuthorized: UserNotAuthorizedError;
     persistence: UserPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ILinkUserErrors[keyof ILinkUserErrors];

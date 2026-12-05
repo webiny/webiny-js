@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { UserNotFoundError } from "~/domain/adminUser/errors.js";
 import type { IGetCurrentUserGatewayResult } from "./GetCurrentUserGateway.js";
 
@@ -8,7 +8,7 @@ export type IGetCurrentUserUseCaseResult = IGetCurrentUserGatewayResult;
 
 export interface IGetCurrentUserErrors {
     notFound: UserNotFoundError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetCurrentUserErrors[keyof IGetCurrentUserErrors];

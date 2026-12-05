@@ -48,7 +48,7 @@ describe("GetFrontendSettingsRepository (admin)", () => {
         const failed = await repository.execute();
         expect(failed.isFail()).toBe(true);
         expect(failed.error.message).toBe("Network error");
-        expect(failed.error.is("Gateway/Error")).toBe(true);
+        expect(failed.error.is("Core/Error/Unknown")).toBe(true);
         expect(settingsCache.has(CACHE_KEY)).toBe(false);
 
         fail = false;

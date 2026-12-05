@@ -123,7 +123,7 @@ describe("CmsContentReviewsPresenter", () => {
         expect(notifications.error).toHaveBeenCalledWith(FAILURE);
         expect(consoleError).toHaveBeenCalledWith(
             "[CmsContentReviewsPresenter] Could not load the content types.",
-            expect.objectContaining({ code: "Gateway/Error", message: error.message })
+            expect.objectContaining({ code: "Core/Error/Unknown", message: error.message })
         );
     });
 

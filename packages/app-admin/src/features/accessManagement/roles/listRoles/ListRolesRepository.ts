@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     ListRolesRepository as RepositoryAbstraction,
     ListRolesGateway,
@@ -18,7 +18,7 @@ class ListRolesRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             result = await this.gateway.execute();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.setItems(result.data);

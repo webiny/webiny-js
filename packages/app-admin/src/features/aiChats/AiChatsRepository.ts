@@ -1,6 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { AiChatNotFoundError } from "~/domain/aiChat/errors.js";
 import { AiChatsGateway } from "./abstractions.js";
 import { AiChatsRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -30,11 +30,11 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
         return this.cursor !== null;
     }
 
-    load(): Promise<Result<void, GatewayError>> {
+    load(): Promise<Result<void, DomainError>> {
         return this.read(undefined, true);
     }
 
-    async loadMore(): Promise<Result<void, GatewayError>> {
+    async loadMore(): Promise<Result<void, DomainError>> {
         if (this.cursor === null || this.loading) {
             return Result.ok();
         }
@@ -46,7 +46,7 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             chat = await this.gateway.get(id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!chat) {
@@ -69,11 +69,11 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
         this.chats = this.chats.map(existing => (existing.id === chat.id ? chat : existing));
     }
 
-    async delete(id: string): Promise<Result<void, GatewayError>> {
+    async delete(id: string): Promise<Result<void, DomainError>> {
         try {
             await this.gateway.delete(id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.remove(id);
@@ -88,18 +88,18 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
     private async read(
         after: string | undefined,
         replace: boolean
-    ): Promise<Result<void, GatewayError>> {
+    ): Promise<Result<void, DomainError>> {
         const read = this.startReading();
 
         let page: AiChatsPage;
         try {
             page = await this.gateway.list(after);
         } catch (error) {
-            const gatewayError = GatewayError.from(error);
+            const domainError = DomainError.from(error);
             if (read === this.reads) {
-                this.failReading(gatewayError.message);
+                this.failReading(domainError.message);
             }
-            return Result.fail(gatewayError);
+            return Result.fail(domainError);
         }
 
         if (read === this.reads) {

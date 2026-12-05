@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ApiKeyNotFoundError } from "~/domain/apiKey/errors.js";
 import type { ApiKey } from "../../types.js";
 import { GetApiKeyRepository as RepositoryAbstraction, GetApiKeyGateway } from "./abstractions.js";
@@ -12,7 +12,7 @@ class GetApiKeyRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             apiKey = await this.gateway.execute(id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!apiKey) {

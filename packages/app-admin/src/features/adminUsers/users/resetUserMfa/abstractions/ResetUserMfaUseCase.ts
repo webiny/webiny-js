@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { UserNotAuthorizedError, UserNotFoundError } from "~/domain/adminUser/errors.js";
 
 export interface IResetUserMfaUseCaseParams {
@@ -10,7 +10,7 @@ export interface IResetUserMfaUseCaseParams {
 export interface IResetUserMfaErrors {
     notFound: UserNotFoundError;
     notAuthorized: UserNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IResetUserMfaErrors[keyof IResetUserMfaErrors];

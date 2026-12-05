@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { type FolderPermission } from "@webiny/shared-aco/flp/flp.types.js";
@@ -450,7 +451,8 @@ describe("UpdateFolder", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.code).toBe("Aco/Folder/NotAuthorizedError");
         expect(result.error.message).toBe("Gateway error");
         expect(result.error.data).toEqual({ reason: "test" });

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
@@ -202,7 +203,8 @@ describe("singleton editor gateways", () => {
             const result = await useCase.execute(singletonModel);
 
             expect(result.isFail()).toBe(true);
-            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
             expect(result.error.code).toBe("BOOM");
             expect(result.error.is("BOOM")).toBe(true);
         });

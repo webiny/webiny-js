@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -188,7 +189,8 @@ describe("AiChatsRepository errors", () => {
         const result = await repository.get("c1");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("AiPowerUps/AiChat/NotFound")).toBe(true);
         if (result.error.is("AiPowerUps/AiChat/NotFound")) {
             expect(result.error.data.id).toBe("c1");
@@ -230,7 +232,7 @@ describe("AiChatsRepository errors", () => {
         const result = await repository.delete("1");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Gateway/Error")).toBe(true);
+        expect(result.error.is("Core/Error/Unknown")).toBe(true);
         expect(result.error.message).toBe("Network error: Failed to fetch");
         expect(repository.chats.map(chat => chat.id)).toEqual(["1"]);
     });

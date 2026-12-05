@@ -36,7 +36,7 @@ describe("Global component use cases", () => {
             .resolve(ListGlobalComponentsUseCase)
             .execute({ language: "en" });
 
-        expect(result.isFail() && result.error.is("Gateway/Error")).toBe(true);
+        expect(result.isFail() && result.error.is("Core/Error/Unknown")).toBe(true);
     });
 
     it("fails with the API's error code and data when saving fails", async () => {

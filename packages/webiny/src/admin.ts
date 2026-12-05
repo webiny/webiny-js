@@ -65,8 +65,10 @@ export {
     createAbstraction,
     Result,
     ResultAsync,
-    BaseError
+    BaseError,
+    DomainError
 } from "@webiny/feature/admin/index.js";
+export type { DomainErrorData, DomainErrorInput } from "@webiny/feature/admin/index.js";
 export { usePreviewDomain } from "@webiny/frontend-settings/admin/usePreviewDomain.js";
 export { PreviewDomainMenu } from "@webiny/frontend-settings/admin/presentation/PreviewDomainMenu.js";
 export { FrontendPermissions } from "@webiny/frontend-settings/admin/features/permissions/abstractions.js";

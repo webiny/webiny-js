@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -48,7 +49,8 @@ describe("ListCustomIconsUseCase", () => {
         const result = await useCase.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Security/NotAuthorized")).toBe(true);
         expect(result.error.message).toBe("Not authorized!");
         expect(result.error.data).toEqual({ reason: "fm" });
@@ -62,7 +64,7 @@ describe("ListCustomIconsUseCase", () => {
         const result = await useCase.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Gateway/Error")).toBe(true);
+        expect(result.error.is("Core/Error/Unknown")).toBe(true);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 });

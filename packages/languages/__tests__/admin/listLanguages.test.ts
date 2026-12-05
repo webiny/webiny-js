@@ -74,7 +74,7 @@ describe("ListLanguages", () => {
 
         const first = await useCase.execute();
         expect(first.isFail()).toBe(true);
-        expect(first.error.is("Gateway/Error")).toBe(true);
+        expect(first.error.is("Core/Error/Unknown")).toBe(true);
         expect(first.error.message).toBe("Network error: offline");
 
         const second = await useCase.execute();

@@ -96,7 +96,7 @@ describe("DeleteEntryGateway", () => {
         const error = await gateway.execute({ model, id: "entry-1#0001" }).catch(e => e);
 
         expect(error).toBeInstanceOf(GatewayError);
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.message).toBe("Network down");
     });
 });

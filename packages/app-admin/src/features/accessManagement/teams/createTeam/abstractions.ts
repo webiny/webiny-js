@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     TeamExistsError,
@@ -23,7 +24,7 @@ export interface ICreateTeamErrors {
     exists: TeamExistsError;
     notAuthorized: TeamNotAuthorizedError;
     storage: TeamStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICreateTeamErrors[keyof ICreateTeamErrors];
@@ -50,7 +51,7 @@ export interface ICreateTeamRepositoryErrors {
     exists: TeamExistsError;
     notAuthorized: TeamNotAuthorizedError;
     storage: TeamStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = ICreateTeamRepositoryErrors[keyof ICreateTeamRepositoryErrors];

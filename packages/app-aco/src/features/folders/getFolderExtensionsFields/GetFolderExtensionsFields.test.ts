@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
@@ -209,7 +210,8 @@ describe("GetFolderExtensionsFields", () => {
         const result = await useCase.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBe(modelError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(modelError);
         expect(result.error.is("Security/NotAuthorized")).toBe(true);
     });
 });

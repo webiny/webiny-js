@@ -42,7 +42,7 @@ describe("Experiments use cases through the GraphQL gateway", () => {
         }
     });
 
-    it("fail with Gateway/Error when the client throws", async () => {
+    it("fail with Core/Error/Unknown when the client throws", async () => {
         const { container, client } = createContainer(null);
         client.execute.mockRejectedValue(new Error("Network error: failed to fetch"));
 
@@ -50,7 +50,7 @@ describe("Experiments use cases through the GraphQL gateway", () => {
 
         expect(result.isFail()).toBe(true);
         if (result.isFail()) {
-            expect(result.error.is("Gateway/Error")).toBe(true);
+            expect(result.error.is("Core/Error/Unknown")).toBe(true);
             expect(result.error.message).toBe("Network error: failed to fetch");
         }
     });

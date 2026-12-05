@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     ApiKeyNotAuthorizedError,
@@ -13,7 +14,7 @@ export interface IDeleteApiKeyErrors {
     notFound: ApiKeyNotFoundError;
     notAuthorized: ApiKeyNotAuthorizedError;
     persistence: ApiKeyPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDeleteApiKeyErrors[keyof IDeleteApiKeyErrors];
@@ -38,7 +39,7 @@ export interface IDeleteApiKeyRepositoryErrors {
     notFound: ApiKeyNotFoundError;
     notAuthorized: ApiKeyNotAuthorizedError;
     persistence: ApiKeyPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IDeleteApiKeyRepositoryErrors[keyof IDeleteApiKeyRepositoryErrors];

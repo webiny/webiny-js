@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -115,7 +116,8 @@ describe("Access management errors", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error!;
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(error.code).toBe("Security/Role/AlreadyExists");
         expect(error.message).toBe('Role with slug "editor" already exists.');
         expect(error.is("Security/Role/AlreadyExists")).toBe(true);
@@ -240,7 +242,7 @@ describe("Access management errors", () => {
         expect(result.error!.is("Security/ApiKey/NotFound")).toBe(true);
     });
 
-    it("fails with Gateway/Error and the original message when the request itself fails", async () => {
+    it("fails with Core/Error/Unknown and the original message when the request itself fails", async () => {
         const { createApiKey } = setup({ error: new Error("Network error: Failed to fetch") });
 
         const result = await createApiKey.execute({
@@ -251,8 +253,9 @@ describe("Access management errors", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error!.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+        expect(result.error!.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error!.message).toBe("Network error: Failed to fetch");
     });
 

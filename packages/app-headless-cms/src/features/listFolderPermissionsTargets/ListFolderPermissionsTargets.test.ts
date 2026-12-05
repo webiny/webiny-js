@@ -45,14 +45,14 @@ describe("ListFolderPermissionsTargetsUseCase", () => {
         expect(result.error.message).toBe("Not authorized!");
     });
 
-    it("fails with Gateway/Error when the client throws", async () => {
+    it("fails with Core/Error/Unknown when the client throws", async () => {
         const { client, useCase } = setup();
         client.execute.mockRejectedValue(new Error("Network error: offline"));
 
         const result = await useCase.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Gateway/Error");
+        expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Network error: offline");
     });
 });

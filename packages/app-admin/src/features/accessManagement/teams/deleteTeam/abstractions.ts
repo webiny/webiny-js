@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     CannotDeletePluginTeamsError,
@@ -17,7 +18,7 @@ export interface IDeleteTeamErrors {
     cannotDeletePlugin: CannotDeletePluginTeamsError;
     cannotDeleteSystem: CannotDeleteSystemTeamsError;
     storage: TeamStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDeleteTeamErrors[keyof IDeleteTeamErrors];
@@ -44,7 +45,7 @@ export interface IDeleteTeamRepositoryErrors {
     cannotDeletePlugin: CannotDeletePluginTeamsError;
     cannotDeleteSystem: CannotDeleteSystemTeamsError;
     storage: TeamStorageError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IDeleteTeamRepositoryErrors[keyof IDeleteTeamRepositoryErrors];

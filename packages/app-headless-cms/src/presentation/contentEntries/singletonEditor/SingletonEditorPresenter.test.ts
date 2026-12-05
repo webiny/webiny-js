@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { RouterRepository } from "@webiny/app/features/router/abstractions.js";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
 import { Routes } from "~/routes.js";
@@ -59,7 +59,7 @@ describe("SingletonEditorPresenter", () => {
 
     it("exposes the error message when the API can't be reached", async () => {
         const { presenter, replaceRoute } = setup(
-            Result.fail(new GatewayError({ message: "Network error: Network down" }))
+            Result.fail(new DomainError({ message: "Network error: Network down" }))
         );
 
         await presenter.init(MODEL, undefined);
@@ -71,7 +71,7 @@ describe("SingletonEditorPresenter", () => {
 
     it("ignores a failure from a stale fetch", async () => {
         const { presenter } = setup(
-            Result.fail(new GatewayError({ message: "Network error: Network down" }))
+            Result.fail(new DomainError({ message: "Network error: Network down" }))
         );
 
         const first = presenter.init(MODEL, undefined);
@@ -117,7 +117,7 @@ describe("SingletonEditorPresenter", () => {
     it("exposes the error message when the fetch fails", async () => {
         const { presenter, replaceRoute } = setup(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Cms/Entry/NotAuthorized",
                     message: "Not authorized!"
                 })

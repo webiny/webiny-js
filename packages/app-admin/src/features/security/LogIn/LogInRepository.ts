@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { LogInRepository as Abstraction } from "./abstractions.js";
 import { LogInGateway } from "./abstractions.js";
 import { IdentityMapper } from "./abstractions.js";
@@ -15,7 +15,7 @@ class LogInRepositoryImpl implements Abstraction.Interface {
         try {
             step = await this.gateway.execute();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (step.step === "selectTenant") {

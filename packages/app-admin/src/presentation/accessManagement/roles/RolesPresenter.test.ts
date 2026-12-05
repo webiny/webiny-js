@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -19,7 +20,6 @@ import { GetRoleUseCase } from "~/features/accessManagement/roles/getRole/abstra
 import { CreateRoleUseCase } from "~/features/accessManagement/roles/createRole/abstractions.js";
 import { UpdateRoleUseCase } from "~/features/accessManagement/roles/updateRole/abstractions.js";
 import { DeleteRoleUseCase } from "~/features/accessManagement/roles/deleteRole/abstractions.js";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { RoleNotFoundError } from "~/domain/role/errors.js";
 import { RolesPresenter as Abstraction } from "./abstractions.js";
 import { RolesPresenter } from "./RolesPresenter.js";
@@ -175,7 +175,7 @@ describe("RolesPresenter", () => {
     });
 
     it("rejects with the API's error when deleting a role fails, and keeps the role open", async () => {
-        const error = new GatewayError({
+        const error = new DomainError({
             code: "Security/Role/CannotDeleteSystemRole",
             message: "Cannot delete system roles."
         });

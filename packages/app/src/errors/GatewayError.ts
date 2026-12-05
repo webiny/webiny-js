@@ -1,4 +1,5 @@
 import { BaseError } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 
 export type GatewayErrorData = Record<string, any> | undefined;
 
@@ -22,13 +23,14 @@ const DEFAULT_MESSAGE = "The operation failed.";
  * The only error a gateway throws. A gateway can talk to anything (the API, an upload, local
  * storage), so this error says nothing about the transport: it carries the source's own `code`,
  * `message` and `data`, unchanged. A failure that comes with no code of its own gets
- * `GatewayError.DEFAULT_CODE`.
+ * `GatewayError.DEFAULT_CODE`, which is the domain layer's default code: the repository wraps this
+ * error with `DomainError.from(error)`, which keeps the code.
  *
  * `code` is typed `string & {}`, so in a union with domain errors their literal codes still
  * autocomplete in `error.is(...)` and `error.code === ...`.
  */
 export class GatewayError extends BaseError<GatewayErrorData> {
-    public static readonly DEFAULT_CODE = "Gateway/Error";
+    public static readonly DEFAULT_CODE = DomainError.DEFAULT_CODE;
 
     public readonly code: string & {};
 

@@ -109,7 +109,7 @@ describe("DashboardLayoutRepository", () => {
     });
 
     it("restores the previous cache entry when the save fails", async () => {
-        const error = new GatewayError({ code: "Gateway/Error", message: "Network down." });
+        const error = new GatewayError({ code: "Core/Error/Unknown", message: "Network down." });
         const previous: DashboardLayoutData = { columns: [["x"]], hidden: [], columnCount: 1 };
         const { repository, storage } = setup(null, error);
         storage.set("dashboard:root:user-1", { version: 1, layout: previous });
@@ -122,7 +122,7 @@ describe("DashboardLayoutRepository", () => {
     });
 
     it("leaves no cache entry when the first save fails", async () => {
-        const error = new GatewayError({ code: "Gateway/Error", message: "Network down." });
+        const error = new GatewayError({ code: "Core/Error/Unknown", message: "Network down." });
         const { repository, storage } = setup(null, error);
 
         const result = await repository.save("user-1", LAYOUT);

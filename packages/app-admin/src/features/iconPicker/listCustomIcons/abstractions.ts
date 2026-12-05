@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 
 export interface ICustomIcon {
@@ -11,7 +12,7 @@ export interface ICustomIcon {
 // Use Case
 
 export interface IListCustomIconsErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListCustomIconsErrors[keyof IListCustomIconsErrors];

@@ -63,7 +63,7 @@ describe("GatewayError", () => {
     it("uses the default code when the source gave none", () => {
         const error = new GatewayError({ message: "Something broke.", code: null, data: null });
 
-        expect(error.code).toBe("Gateway/Error");
+        expect(error.code).toBe("Core/Error/Unknown");
         expect(error.code).toBe(GatewayError.DEFAULT_CODE);
         expect(error.data).toBeUndefined();
     });

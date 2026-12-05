@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/admin";
 
 /*
- * AI chat errors, with ai-powerups' codes. An error the API returns arrives as a `GatewayError`
+ * AI chat errors, with ai-powerups' codes. An error the API returns arrives as a `DomainError`
  * with one of these codes; the admin raises one itself as an instance of its class.
  */
 

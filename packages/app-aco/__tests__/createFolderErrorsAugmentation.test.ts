@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { expectTypeOf } from "vitest";
 import { BaseError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CreateFolderUseCase } from "~/features/folders/createFolder/abstractions.js";
 
 interface NamingIssue {
@@ -37,9 +37,9 @@ describe("CreateFolderUseCase errors, augmented by an extension", () => {
     });
 
     it("narrows the extension's code to its class, with typed data", () => {
-        // At runtime the API's error arrives as a GatewayError with the extension's code.
+        // At runtime the API's error arrives as a DomainError with the extension's code.
         const result = failWith(
-            new GatewayError({
+            new DomainError({
                 code: "TEST_FOLDER_NAMING_RULE",
                 message: "The folder name breaks a naming rule.",
                 data: { issues: [{ rule: "lowercase", details: ["Use lowercase."] }] }

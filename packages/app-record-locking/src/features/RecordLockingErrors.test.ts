@@ -181,7 +181,7 @@ describe("Record locking use cases", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(GatewayError);
-        expect(result.error.code).toBe("Gateway/Error");
+        expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Network error: offline");
     });
 

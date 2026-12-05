@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { GetLatestSingletonEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -17,8 +17,7 @@ class GetLatestSingletonEntryUseCaseImpl implements UseCaseAbstraction.Interface
         try {
             entry = await this.gateway.execute(model);
         } catch (error) {
-            const gatewayError = GatewayError.from(error);
-            return Result.fail(gatewayError);
+            return Result.fail(DomainError.from(error));
         }
 
         if (!entry) {

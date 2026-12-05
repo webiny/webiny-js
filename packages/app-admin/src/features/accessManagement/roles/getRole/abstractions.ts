@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { RoleNotAuthorizedError, RoleNotFoundError } from "~/domain/role/errors.js";
 import type { Role } from "../../types.js";
@@ -9,7 +10,7 @@ import type { Role } from "../../types.js";
 export interface IGetRoleErrors {
     notFound: RoleNotFoundError;
     notAuthorized: RoleNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetRoleErrors[keyof IGetRoleErrors];
@@ -31,7 +32,7 @@ export namespace GetRoleUseCase {
 export interface IGetRoleRepositoryErrors {
     notFound: RoleNotFoundError;
     notAuthorized: RoleNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IGetRoleRepositoryErrors[keyof IGetRoleRepositoryErrors];

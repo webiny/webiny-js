@@ -73,7 +73,7 @@ describe("Webhooks admin use cases", () => {
         }
     });
 
-    it("fails with Gateway/Error when the client throws an error with no code", async () => {
+    it("fails with Core/Error/Unknown when the client throws an error with no code", async () => {
         const container = withGraphQL(() => {
             throw new Error("Network error: Failed to fetch");
         });

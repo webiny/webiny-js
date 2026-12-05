@@ -116,7 +116,7 @@ describe("dashboard layout use cases", () => {
         expect(error.data.message).toBe("columnCount must be between 2 and 4.");
     });
 
-    it("SaveDashboardLayout fails with Gateway/Error when the client throws", async () => {
+    it("SaveDashboardLayout fails with Core/Error/Unknown when the client throws", async () => {
         const { save } = setup(() => {
             throw new Error("Network error: offline");
         });
@@ -124,7 +124,7 @@ describe("dashboard layout use cases", () => {
         const result = await save.execute("user-1", LAYOUT);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.is("Gateway/Error")).toBe(true);
+        expect(result.error.is("Core/Error/Unknown")).toBe(true);
         expect(result.error.message).toBe("Network error: offline");
     });
 });
