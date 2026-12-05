@@ -9,6 +9,8 @@ import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { Routes } from "~/admin/routes.js";
 import { MenuListPresenterFeature } from "../feature.js";
+import { NewMenuPresenterFeature } from "../../NewMenu/feature.js";
+import { NewMenuDialog } from "../../NewMenu/components/NewMenuDialog.js";
 import type { IMenuListPresenter } from "../abstractions.js";
 import { MenuListFilters } from "./MenuListFilters.js";
 import { MenuListTable } from "./MenuListTable.js";
@@ -24,14 +26,19 @@ interface PresenterProps {
     presenter: IMenuListPresenter;
 }
 
-/** "New menu": the Task 20 dialog opens from here; disabled with the reason without `canCreate`. */
-const NewMenuButton = observer(({ presenter }: PresenterProps) => {
+interface NewMenuButtonProps extends PresenterProps {
+    onNewMenu: () => void;
+}
+
+/** "New menu" opens the dialog; disabled with the reason without `canCreate`. */
+const NewMenuButton = observer(({ presenter, onNewMenu }: NewMenuButtonProps) => {
     const button = (
         <Button
             variant={"primary"}
             text={"New menu"}
             icon={<AddIcon />}
             disabled={!presenter.vm.permissions.canCreate}
+            onClick={onNewMenu}
         />
     );
     if (presenter.vm.permissions.canCreate) {
@@ -40,7 +47,7 @@ const NewMenuButton = observer(({ presenter }: PresenterProps) => {
     return <DisabledWithReason reason={NOT_ALLOWED_TO_CREATE}>{button}</DisabledWithReason>;
 });
 
-const HeaderActions = observer(({ presenter }: PresenterProps) => {
+const HeaderActions = observer(({ presenter, onNewMenu }: NewMenuButtonProps) => {
     const { goToRoute } = useRouter();
     return (
         <>
@@ -58,7 +65,7 @@ const HeaderActions = observer(({ presenter }: PresenterProps) => {
                     }
                 />
             ) : null}
-            <NewMenuButton presenter={presenter} />
+            <NewMenuButton presenter={presenter} onNewMenu={onNewMenu} />
         </>
     );
 });
@@ -76,6 +83,9 @@ const DeleteDialogs = observer(({ presenter }: PresenterProps) => {
 
 const MenuListViewInner = observer(() => {
     const { presenter } = useFeature(MenuListPresenterFeature);
+    const { presenter: newMenu } = useFeature(NewMenuPresenterFeature);
+    const { goToRoute } = useRouter();
+    const onNewMenu = () => newMenu.open();
 
     useEffect(() => {
         presenter.init();
@@ -95,7 +105,7 @@ const MenuListViewInner = observer(() => {
                     <ListView.Header
                         title={{ icon: <NavigationIcon />, text: "Menus" }}
                         search={{ placeholder: "Search menus" }}
-                        actions={<HeaderActions presenter={presenter} />}
+                        actions={<HeaderActions presenter={presenter} onNewMenu={onNewMenu} />}
                     />
                 }
                 filters={<MenuListFilters languageOptions={vm.languageOptions} />}
@@ -103,7 +113,14 @@ const MenuListViewInner = observer(() => {
                     <ListView.Content
                         empty={
                             vm.list.emptyWithFilters ? undefined : (
-                                <MenuListEmpty newMenu={<NewMenuButton presenter={presenter} />} />
+                                <MenuListEmpty
+                                    newMenu={
+                                        <NewMenuButton
+                                            presenter={presenter}
+                                            onNewMenu={onNewMenu}
+                                        />
+                                    }
+                                />
                             )
                         }
                     >
@@ -122,6 +139,10 @@ const MenuListViewInner = observer(() => {
                 }
             />
             <DeleteDialogs presenter={presenter} />
+            <NewMenuDialog
+                presenter={newMenu}
+                onCreated={menuId => goToRoute(Routes.Editor, { menuId })}
+            />
         </>
     );
 });
@@ -133,6 +154,7 @@ export const MenuListView = () => {
     const scopedContainer = useMemo(() => {
         const child = container.createChildContainer();
         MenuListPresenterFeature.register(child);
+        NewMenuPresenterFeature.register(child);
         return child;
     }, [container]);
 

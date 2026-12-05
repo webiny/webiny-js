@@ -13,6 +13,9 @@ import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js
 import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuListView } from "./MenuListView.js";
 
@@ -35,6 +38,14 @@ interface IRenderOptions {
     truncated?: boolean;
     canDelete?: boolean;
     deleteError?: Error;
+    canCreate?: boolean;
+    slugCheck?: MenuSlugCheck;
+}
+
+interface IRenderResult {
+    goToRoute: ReturnType<typeof vi.fn>;
+    createMenu: ReturnType<typeof vi.fn>;
+    checkMenuSlug: ReturnType<typeof vi.fn>;
 }
 
 const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
@@ -110,7 +121,7 @@ afterEach(() => {
     cleanup();
 });
 
-const renderView = async (options: IRenderOptions): Promise<void> => {
+const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
     const container = new Container();
     const list: MenuSummaryList = {
         items: options.summaries,
@@ -126,15 +137,27 @@ const renderView = async (options: IRenderOptions): Promise<void> => {
             }
         })
     } as unknown as DeleteMenuUseCase.Interface);
+    const createMenu = vi.fn(async () => "new-menu#0001");
+    container.registerInstance(CreateMenuUseCase, {
+        execute: createMenu
+    } as unknown as CreateMenuUseCase.Interface);
+    const checkMenuSlug = vi.fn(
+        async () => options.slugCheck ?? { available: true, takenByTitle: null }
+    );
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: checkMenuSlug
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    const goToRoute = vi.fn();
+    const canCreate = options.canCreate ?? true;
     const canDelete = options.canDelete ?? true;
     container.registerInstance(NavigationMenuPermissions, {
         canRead: vi.fn(() => true),
-        canCreate: vi.fn(() => true),
+        canCreate: vi.fn(() => canCreate),
         canEdit: vi.fn(() => true),
         canDelete: vi.fn(() => canDelete)
     } as unknown as NavigationMenuPermissions.Interface);
     container.registerInstance(RouterPresenter, {
-        goToRoute: vi.fn(),
+        goToRoute,
         goBack: vi.fn(),
         getLink: vi.fn(() => "/navigation/menus/editor"),
         addTransitionGuard: vi.fn(),
@@ -160,6 +183,7 @@ const renderView = async (options: IRenderOptions): Promise<void> => {
 
     await screen.findAllByRole("row");
     await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
+    return { goToRoute, createMenu, checkMenuSlug };
 };
 
 const rowOf = (title: string): HTMLElement => {
@@ -312,5 +336,79 @@ describe("MenuListView", () => {
         });
 
         expect(within(rowOf("Copy of main")).getByText("Duplication incomplete")).toBeTruthy();
+    });
+
+    it("opens the New menu dialog with the designer's wording", async () => {
+        await renderView({ summaries: [footer] });
+
+        fireEvent.click(screen.getByRole("button", { name: "New menu" }));
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("New menu")).toBeTruthy();
+        expect(
+            within(dialog).getByText("The website loads a menu by its identifier.")
+        ).toBeTruthy();
+        expect(
+            within(dialog).getByText("Pick a language if you'll make language copies later.")
+        ).toBeTruthy();
+        expect(within(dialog).getByText("Any language")).toBeTruthy();
+        expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeTruthy();
+        const create = within(dialog).getByRole("button", { name: "Create menu" });
+        expect(create.hasAttribute("disabled")).toBe(true);
+    });
+
+    it("fills the identifier from the title, checks it and creates the menu", async () => {
+        const { createMenu, goToRoute } = await renderView({ summaries: [footer] });
+        fireEvent.click(screen.getByRole("button", { name: "New menu" }));
+        const dialog = await screen.findByRole("dialog");
+
+        fireEvent.change(within(dialog).getByLabelText(/Title/), {
+            target: { value: "Main menu" }
+        });
+
+        expect((within(dialog).getByLabelText(/Identifier/) as HTMLInputElement).value).toBe(
+            "main-menu"
+        );
+        await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
+        const create = within(dialog).getByRole("button", { name: "Create menu" });
+        expect(create.hasAttribute("disabled")).toBe(false);
+
+        fireEvent.click(create);
+
+        await waitFor(() => expect(goToRoute).toHaveBeenCalledTimes(1));
+        expect(createMenu).toHaveBeenCalledWith({
+            title: "Main menu",
+            slug: "main-menu",
+            language: null
+        });
+        expect(goToRoute.mock.calls[0][1]).toEqual({ menuId: "new-menu#0001" });
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("names the menu that already uses the identifier and keeps Create menu off", async () => {
+        await renderView({
+            summaries: [footer],
+            slugCheck: { available: false, takenByTitle: "Main menu" }
+        });
+        fireEvent.click(screen.getByRole("button", { name: "New menu" }));
+        const dialog = await screen.findByRole("dialog");
+
+        fireEvent.change(within(dialog).getByLabelText(/Title/), { target: { value: "Main" } });
+
+        await waitFor(() =>
+            expect(within(dialog).getByText("Main menu already uses this identifier.")).toBeTruthy()
+        );
+        expect(
+            within(dialog).getByRole("button", { name: "Create menu" }).hasAttribute("disabled")
+        ).toBe(true);
+    });
+
+    it("disables New menu with the reason without the create permission", async () => {
+        await renderView({ summaries: [footer], canCreate: false });
+
+        const button = screen.getByRole("button", { name: "New menu" });
+
+        expect(button.hasAttribute("disabled")).toBe(true);
+        expect(describedReason(button)).toBe("You are not allowed to create menus.");
     });
 });
