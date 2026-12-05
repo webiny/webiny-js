@@ -108,7 +108,7 @@ Revisioned content is kept apart from system state: published revisions are lock
 - `pendingStamp` (text, optional) — `systemStamp` of the task's last completed write into this copy in a publishing mode
 - `nextStamp` (text, optional) — stamp of a write in progress (5.9 write order)
 - `adoptHandledAt` (datetime, optional)
-- `systemWatchIds` (text, list) — watch ids of the published revision and of the generated nodes in the last build (5.5), plus the watch ids of a tree the sync step wrote (a system-written draft), which stay until that menu's next build replaces them
+- `systemWatchIds` (text, list) — watch ids of the published revision and of the generated nodes in the last build (5.5), plus, for a language copy, the watch ids of its latest revision (a system-written draft stays watched until it is published); a sync write of a copy that has no build yet replaces the ids with the written tree's
 
 Sync failures are recorded on the owner record in `syncErrors` (copy id → message and time, next to `buildErrors`), cleared by the next successful sync of that copy. Trigger calls that fail after a request has already written its records are logged, not returned as errors: the writes stand and the next trigger repairs the build.
 

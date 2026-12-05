@@ -185,7 +185,13 @@ Fixed after the whole-branch review (commits `8a719fc712`..`de4ce317ab`):
 - M2 tombstones watch nothing; M3 `syncErrors` messages name the first five issues plus "(+N more)"; M7 `GetMenuCopies` reads its maps with `Object.hasOwn`; M8 one `DEFAULT_SYNC_MODE` (`domain/defaultSyncMode.ts`) used by clone, copy status and the sync step; M9 restore caps `nodeIds` at `MAX_TOTAL_NODES`; M12 duplicate needs read as well as create.
 - Parked fix-now: `TriggerGroupBuild` exhaustion error names the request menus (touched, deleted, sync maps); `MenuWriteBase` lives in `domain/MenuWriteBase.ts`; plan 6 test classes drop the `Impl` suffix (pre-existing ones from plans 1-5 stay).
 
-Final review plan-later items: M4, M5, M6, M10, M11, M13 (descriptions in the final review output).
+Final review plan-later items:
+- M4: `duplicating` can stick. The duplicate request's `duplicateTaskId` write and the task's `duplicating: false` write are racing read-merge-writes on the group record; for a group with no copies the request can overwrite the task's clear. Retry heals it.
+- M5: an editor unpublish or rollback of a copy in a publishing mode switches it to `draft` before the repository call; if that call fails, the copy stays published in `draft` mode and the client never sees `syncModeChanged`. Revert the mode on failure, or accept.
+- M6: `DuplicateGroupTask` re-reads the group once per slice of 10 (a storage call in a loop outside the accepted exception). The final `groups.update` already handles a deleted group, so the per-slice read could go.
+- M10: a half-done detach (group created, settings update failed) followed by a delete of the copy instead of a retry leaves group `<menuId>` holding its slug. A sweep in "Rebuild all" would clean it.
+- M11: duplicate publishes no `NavigationMenuAfterCreateEvent` for the new root or the task-created copies, unlike create and clone. Confirm no listener depends on it.
+- M13: `MenuRevisionTrees.findByTreeHashes` reads and hashes every root revision when the wanted revision was deleted; one storage call but unbounded CPU on long-lived roots.
 
 ### Parked minor items (plan-later)
 
