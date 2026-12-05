@@ -676,6 +676,51 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(notifier.success).toHaveBeenCalledWith("Edits copied.");
         });
 
+        it("shows an error and keeps the dialog when the clipboard refuses the copy", async () => {
+            await setup();
+            updateMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            notifier.copyText.mockRejectedValueOnce(new Error("Write permission denied."));
+
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+            const dialog = presenter.vm.dialog;
+
+            await expect(presenter.copyUnsavedEdits()).resolves.toBeUndefined();
+
+            expect(notifier.error).toHaveBeenCalledWith("Couldn't copy your edits.");
+            expect(notifier.success).not.toHaveBeenCalledWith("Edits copied.");
+            expect(presenter.vm.dialog).toBe(dialog);
+            expect(presenter.vm.dialog?.kind).toBe("stale");
+        });
+
+        it("shows an error when the clipboard is missing and the copy throws at once", async () => {
+            await setup();
+            updateMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            notifier.copyText.mockImplementationOnce(() => {
+                throw new TypeError("navigator.clipboard is undefined");
+            });
+
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+
+            await expect(presenter.copyUnsavedEdits()).resolves.toBeUndefined();
+
+            expect(notifier.error).toHaveBeenCalledWith("Couldn't copy your edits.");
+            expect(presenter.vm.dialog?.kind).toBe("stale");
+        });
+
+        it("closes the build details when the stale dialog opens", async () => {
+            await setup();
+            updateMenu.mockRejectedValueOnce(staleError({ cause: "editor" }));
+            presenter.build.openDetails();
+
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+
+            expect(presenter.vm.dialog?.kind).toBe("stale");
+            expect(presenter.build.vm.detailsOpen).toBe(false);
+        });
+
         it("reloads, drops the edits and closes the dialog", async () => {
             await setup();
             updateMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
