@@ -27,6 +27,8 @@ export interface MenuSummaryDuplicate {
     created: number;
     /** Listed menus of the group it duplicates, never below `created`. */
     total: number;
+    /** The duplicate task is pending or running; false means the duplicate stopped. */
+    running: boolean;
 }
 
 export interface NavigationMenuSummary {

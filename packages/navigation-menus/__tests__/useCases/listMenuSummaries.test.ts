@@ -17,7 +17,8 @@ import {
     resetBuildNodeTypeCalls
 } from "~tests/helpers/buildNodeTypes.js";
 import { publishLatest, tokenOf } from "~tests/helpers/menus.js";
-import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import { runBuildTask, NoopTaskService, FakeBuildTaskStatus } from "~/testing/index.js";
+import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
@@ -155,7 +156,8 @@ const setup = async (tree: NavigationMenuNode[] = rootTree) => {
         owners: container.resolve(GroupOwnerRepository),
         latestMenus: container.resolve(ListLatestMenusRepository),
         trigger: container.resolve(TriggerGroupBuild),
-        tasks: container.resolve(TaskService) as unknown as NoopTaskService
+        tasks: container.resolve(TaskService) as unknown as NoopTaskService,
+        taskStatus: container.resolve(BuildTaskStatus) as unknown as FakeBuildTaskStatus
     };
 };
 
@@ -332,10 +334,49 @@ describe("ListMenuSummariesUseCase", () => {
             slug: "main-two",
             isRoot: true,
             duplicating: true,
-            duplicate: { created: 1, total: 2 }
+            duplicate: { created: 1, total: 2, running: false }
         });
         expect(rowOf(items, ctx.root.menuId).duplicating).toBe(false);
         expect(rowOf(items, ctx.root.menuId).duplicate).toBeUndefined();
+    });
+
+    it("reports a duplicate as running while its task is active and not once it stopped", async () => {
+        const ctx = await setup([link("node-aaaaaa", "Home", "/home")]);
+        const duplicated = await ctx.container
+            .resolve(DuplicateMenuGroupUseCase)
+            .execute({ menuId: ctx.root.menuId, slug: "main-two", title: "Main two" });
+        const groupId = duplicated.value!.groupId;
+
+        ctx.taskStatus.active.set("task-1", true);
+        expect(rowOf((await summaries(ctx)).items, groupId).duplicate?.running).toBe(true);
+
+        ctx.taskStatus.active.set("task-1", false);
+        expect(rowOf((await summaries(ctx)).items, groupId).duplicate?.running).toBe(false);
+    });
+
+    it("reads no task without a duplicating group and one batched read for several", async () => {
+        const ctx = await setup([link("node-aaaaaa", "Home", "/home")]);
+        await summaries(ctx);
+        expect(ctx.taskStatus.listActiveCalls).toEqual([]);
+
+        const duplicate = ctx.container.resolve(DuplicateMenuGroupUseCase);
+        const first = await duplicate.execute({
+            menuId: ctx.root.menuId,
+            slug: "main-two",
+            title: "Main two"
+        });
+        const second = await duplicate.execute({
+            menuId: ctx.root.menuId,
+            slug: "main-three",
+            title: "Main three"
+        });
+        ctx.taskStatus.active.set("task-1", true);
+
+        const { items } = await summaries(ctx);
+        expect(ctx.taskStatus.listActiveCalls).toHaveLength(1);
+        expect(ctx.taskStatus.listActiveCalls[0]).toHaveLength(2);
+        expect(rowOf(items, first.value!.groupId).duplicate?.running).toBe(true);
+        expect(rowOf(items, second.value!.groupId).duplicate?.running).toBe(false);
     });
 
     it("floors the duplicate total at the created count when the source group is not listed", async () => {
@@ -350,7 +391,7 @@ describe("ListMenuSummariesUseCase", () => {
         const { items } = await summaries(ctx);
         expect(items).toHaveLength(1);
         const { duplicate } = rowOf(items, groupId);
-        expect(duplicate).toEqual({ created: 1, total: 1 });
+        expect(duplicate).toEqual({ created: 1, total: 1, running: false });
     });
 
     it("marks a copy last written by the sync as modified by sync, and not after an editor save", async () => {

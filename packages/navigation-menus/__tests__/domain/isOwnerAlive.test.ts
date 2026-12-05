@@ -18,7 +18,10 @@ const ownerOf = (patch: Partial<NavigationMenuGroupOwner>): NavigationMenuGroupO
     ...patch
 });
 
-const status = (active: boolean) => ({ isActive: async () => active });
+const status = (active: boolean) => ({
+    isActive: async () => active,
+    listActive: async () => new Set<string>()
+});
 
 describe("isOwnerAlive", () => {
     it("is not alive without an owner or a token", async () => {

@@ -7,6 +7,7 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { MAX_MENU_SUMMARIES } from "~/api/domain/constants.js";
@@ -25,7 +26,8 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly syncStates: SyncStateRepository.Interface,
         private readonly groups: MenuGroupRepository.Interface,
         private readonly owners: GroupOwnerRepository.Interface,
-        private readonly builds: MenuBuildRepository.Interface
+        private readonly builds: MenuBuildRepository.Interface,
+        private readonly buildTaskStatus: BuildTaskStatus.Interface
     ) {}
 
     async execute(): Promise<Result<UseCaseAbstraction.Output, UseCaseAbstraction.Error>> {
@@ -78,6 +80,19 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
             members.push(record.menuId);
             membersByGroupId.set(record.groupId, members);
         }
+
+        // One task read, only when a listed group is duplicating.
+        const duplicateTaskIds = [
+            ...new Set(
+                groupsResult.value.flatMap(group =>
+                    group.duplicating && group.duplicateTaskId ? [group.duplicateTaskId] : []
+                )
+            )
+        ];
+        const activeTaskIds =
+            duplicateTaskIds.length > 0
+                ? await this.buildTaskStatus.listActive(duplicateTaskIds)
+                : new Set<string>();
 
         const buildKeys = new Map<string, NavigationMenuBuildKey>();
         for (const { menu } of items) {
@@ -177,7 +192,11 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
                     ? (membersByGroupId.get(group.duplicateOf)?.length ?? 0)
                     : 0;
                 // The source group may not be in the listed set.
-                summary.duplicate = { created, total: Math.max(total, created) };
+                summary.duplicate = {
+                    created,
+                    total: Math.max(total, created),
+                    running: !!group.duplicateTaskId && activeTaskIds.has(group.duplicateTaskId)
+                };
             }
             if (translation) {
                 summary.translation = translation;
@@ -201,6 +220,7 @@ export const ListMenuSummariesUseCase = UseCaseAbstraction.createImplementation(
         SyncStateRepository,
         MenuGroupRepository,
         GroupOwnerRepository,
-        MenuBuildRepository
+        MenuBuildRepository,
+        BuildTaskStatus
     ]
 });

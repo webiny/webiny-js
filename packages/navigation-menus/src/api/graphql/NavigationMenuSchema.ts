@@ -11,6 +11,7 @@ import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import type { GetMenuInput } from "~/api/features/GetMenu/abstractions.js";
 import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
 import type { ListMenusInput } from "~/api/features/ListMenus/abstractions.js";
+import { ListMenuSummariesUseCase } from "~/api/features/ListMenuSummaries/abstractions.js";
 import { ListMenuRevisionsUseCase } from "~/api/features/ListMenuRevisions/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions.js";
@@ -297,6 +298,71 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationMenuSummaryBuild {
+                building: Boolean!
+                builtAt: String
+                error: NavigationMenuBuildError
+                failedLanguages: Int!
+                languages: Int!
+            }
+
+            type NavigationMenuSummaryDuplicate {
+                created: Int!
+                total: Int!
+                running: Boolean!
+            }
+
+            type NavigationMenuSummaryIssues {
+                broken: Int!
+                urlNotBuilt: Int!
+                unknownType: Int!
+                queryInvalid: Int!
+            }
+
+            type NavigationMenuSummaryTranslation {
+                nodes: Int!
+                translated: Int!
+                needsTranslation: Int!
+                missingTranslation: Int!
+            }
+
+            type NavigationMenuSummary {
+                menuId: ID!
+                title: String!
+                language: String
+                status: String!
+                version: Int!
+                savedOn: String!
+                savedBy: NavigationMenuIdentity!
+                modifiedBySync: Boolean!
+                groupId: String!
+                slug: String!
+                isRoot: Boolean!
+                rootMenuId: String
+                copyCount: Int!
+                syncMode: String
+                publishedRevisionId: String
+                changesPending: Boolean!
+                slugConflict: Boolean!
+                duplicating: Boolean!
+                duplicate: NavigationMenuSummaryDuplicate
+                build: NavigationMenuSummaryBuild!
+                issues: NavigationMenuSummaryIssues!
+                translation: NavigationMenuSummaryTranslation
+                syncError: NavigationMenuBuildError
+                needsAttention: Boolean!
+            }
+
+            type NavigationMenuSummaryList {
+                items: [NavigationMenuSummary!]!
+                truncated: Boolean!
+            }
+
+            type NavigationMenuSummaryListResponse {
+                data: NavigationMenuSummaryList
+                error: NavigationMenuError
+            }
+
             type NavigationMenuBooleanResponse {
                 data: Boolean
                 error: NavigationMenuError
@@ -331,6 +397,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                     limit: Int
                     after: String
                 ): NavigationMenuListResponse!
+                listMenuSummaries: NavigationMenuSummaryListResponse!
                 listMenuRevisions(menuId: ID!): NavigationMenuRevisionListResponse!
                 previewMenuCopy(menuId: ID!, language: String!): NavigationMenuCopyPreviewResponse!
                 getMenuCopies(menuId: ID!): NavigationMenuCopiesResponse!
@@ -415,6 +482,20 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                         return new ListErrorResponse(result.error);
                     }
                     return new ListResponse(result.value.items, result.value.meta);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "NavigationMenusQuery.listMenuSummaries",
+            dependencies: [ListMenuSummariesUseCase],
+            resolver: (listMenuSummaries: ListMenuSummariesUseCase.Interface) => {
+                return async () => {
+                    const result = await listMenuSummaries.execute();
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
                 };
             }
         });
