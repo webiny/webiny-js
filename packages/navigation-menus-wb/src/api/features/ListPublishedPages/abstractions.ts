@@ -8,11 +8,16 @@ export interface ListPublishedPagesInput extends PageListQuery {
     language?: string;
 }
 
+export interface ListPublishedPagesOutput {
+    pages: NavigationPage[];
+    totalCount: number;
+}
+
 export interface IListPublishedPagesRepository {
     /** Published, not deleted pages matching the query, in one storage call. */
     execute(
         input: ListPublishedPagesInput
-    ): Promise<Result<NavigationPage[], WbNavigationPagesError>>;
+    ): Promise<Result<ListPublishedPagesOutput, WbNavigationPagesError>>;
 }
 
 export const ListPublishedPagesRepository = createAbstraction<IListPublishedPagesRepository>(
@@ -27,7 +32,7 @@ export interface IListPublishedPagesUseCase {
     /** Internal: no permission check. */
     execute(
         input: ListPublishedPagesInput
-    ): Promise<Result<NavigationPage[], WbNavigationPagesError>>;
+    ): Promise<Result<ListPublishedPagesOutput, WbNavigationPagesError>>;
 }
 
 export const ListPublishedPagesUseCase = createAbstraction<IListPublishedPagesUseCase>(

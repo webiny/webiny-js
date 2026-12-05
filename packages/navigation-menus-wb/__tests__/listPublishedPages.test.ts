@@ -79,7 +79,7 @@ describe("ListPublishedPagesUseCase", () => {
         return page;
     };
 
-    const list = async (input: Partial<ListPublishedPagesInput> = {}) => {
+    const listOutput = async (input: Partial<ListPublishedPagesInput> = {}) => {
         const result = await context.container
             .resolve(ListPublishedPagesUseCase)
             .execute({ sort: ["publishedOn_DESC"], limit: 10, ...input });
@@ -87,6 +87,11 @@ describe("ListPublishedPagesUseCase", () => {
             throw result.error;
         }
         return result.value;
+    };
+
+    const list = async (input: Partial<ListPublishedPagesInput> = {}) => {
+        const output = await listOutput(input);
+        return output.pages;
     };
 
     const listPaths = async (where?: PageListWhere, language?: string) => {
@@ -228,6 +233,18 @@ describe("ListPublishedPagesUseCase", () => {
         expect(lastLimit).toBe(2);
     });
 
+    it("should report the match count beyond the limit", async () => {
+        await createPublished({ title: "Blog A", path: "/blog/a" });
+        await createPublished({ title: "Blog B", path: "/blog/b" });
+        await createPublished({ title: "Blog C", path: "/blog/c" });
+        await createPublished({ title: "Other", path: "/other" });
+
+        const output = await listOutput({ where: { path_startsWith: "/blog/" }, limit: 1 });
+
+        expect(output.pages).toHaveLength(1);
+        expect(output.totalCount).toBe(3);
+    });
+
     it("should map root entry id and title", async () => {
         const page = await createPublished({ title: "Page A", path: "/page-a" });
 
@@ -254,8 +271,8 @@ describe("ListPublishedPagesUseCase", () => {
             .execute({ sort: ["publishedOn_DESC"], limit: 10 });
 
         expect(result.isOk()).toBe(true);
-        expect(result.value).toHaveLength(1);
-        expect(result.value?.[0].path).toBe("/page-a");
+        expect(result.value?.pages).toHaveLength(1);
+        expect(result.value?.pages[0].path).toBe("/page-a");
     });
 
     it("should make one storage call", async () => {

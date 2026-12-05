@@ -118,7 +118,8 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
 
             expansions.set(node.id, {
                 nodeId: node.id,
-                nodes: result.value.map(page => ({
+                totalCount: result.value.totalCount,
+                nodes: result.value.pages.map(page => ({
                     key: page.entryId,
                     type: "wbPage",
                     title: page.title,
