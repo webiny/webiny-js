@@ -2,6 +2,9 @@ import React from "react";
 import { AdminConfig, RegisterFeature } from "@webiny/app-admin/exports/admin.js";
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { NavigationMenuPermissionsFeature } from "./features/NavigationMenuPermissions/index.js";
+import { ListMenuSummariesFeature } from "./features/ListMenuSummaries/index.js";
+import { DeleteMenuFeature } from "./features/DeleteMenu/index.js";
+import { MenuListPresenterFeature } from "./presentation/MenuList/index.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA } from "~/admin/permissions.js";
 import { NavigationMenusRoutes } from "./NavigationMenusRoutes.js";
 
@@ -11,6 +14,9 @@ export const NavigationMenusAdmin = () => {
     return (
         <>
             <RegisterFeature feature={NavigationMenuPermissionsFeature} />
+            <RegisterFeature feature={ListMenuSummariesFeature} />
+            <RegisterFeature feature={DeleteMenuFeature} />
+            <RegisterFeature feature={MenuListPresenterFeature} />
             <AdminConfig>
                 <Security.Permissions
                     name="navigationMenus"
