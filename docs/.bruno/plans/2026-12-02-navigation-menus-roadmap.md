@@ -32,6 +32,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 5 (CMS node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-cms` (commits `02ad32ecce`..`0bd685be17`, plus the task 17 docs commit). All bridge tests green on DynamoDB; `listPublishedCmsEntries` and the CMS end-to-end build test also pass on OpenSearch and SQL. OpenSearch now runs locally, so the open OpenSearch runs of plans 1, 3 and 4 can be done. See "Notes from plan 5" below.
 - Plan 6 (Language copies and lifecycle): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, 50 commits `5150f42aef`..`8bf3323fe3` (plus this docs commit). All 39 touched test files pass on DynamoDB; the OpenSearch runs are listed under "Notes from plan 6". See "Notes from plan 6 into plan 7" below.
 - Plan 7a (Admin foundation and menu list): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `ba39949cb7`..`HEAD` (31 commits up to `3c3c8c20df`, plus the docs commit). API tests green on DynamoDB; OpenSearch outcomes under "Notes from plan 7a". Task 21 Step 3 done on 2026-12-05 (dev deploy, seed, browser check), see "Dev check (2026-12-05)" below. **Open:** the comparison with the rendered `MenuList` artboard (needs the canvas share key); the empty state and "no nav entry without access" were not checked on dev (no empty tenant, no restricted user), only in tests. See "Notes from plan 7a into 7b–7e".
+- Plan 7b (Menu editor): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `035df40e8f`..HEAD (plus the docs commit). **Open:** the dev deploy and browser check (Task 22 Steps 2–3), after the final review. See "Notes from plan 7b into 7c–7e".
 
 ## Note: Website Builder page model and filtering (2026-12-03)
 
@@ -130,6 +131,79 @@ Answers file: `docs/.bruno/specs/2026-12-05-navigation-menus-7a-design-answers.m
 - 7e (answer 12): a stopped duplicate gets a ghost xsmall "Retry" button in its status cell next to the "Duplication incomplete" Tag (7a renders the Tag), and "Retry duplicate" as the first row menu item, followed by Delete; the row opens in the editor only after duplication finishes. admin-ui `Button` sizes are `sm`–`xl` (no xsmall): ask the designer in 7e.
 - 7b–7e (answer 1): row menu order Open; Menu settings (7d); Language copies, originals only (7e); Rebuild (7b); separator; Duplicate as new menu (7e); Detach, copies only (7e); separator; Delete (destructive, last). 7a ships Open and Delete; each plan adds its item in that place.
 - Plan later (answer 9): add a Navigation glyph to `@webiny/icons` (the DS icon set has "nav-action", the code set does not); until then the nav uses `account_tree`.
+
+## Notes from plan 7b into 7c–7e
+
+### The `NodeType` registry contract (plan 7b Decision 4)
+
+- `NavigationMenusConfig.NodeType` now takes `type`, `icon`, `description` (7a) and `form`, `titleRequired`, `linkless`, `defaultData`. `form` is a `React.ComponentType<NodeDataFormProps>` for the node's `data`. `titleRequired(node)` defaults to `() => true` once a type is registered. `linkless` defaults to `false` and hides "Open in new tab". `defaultData()` defaults to `() => ({})`; changing a node's type resets `data` to the new type's `defaultData()`.
+- `NodeDataFormProps` is the form's whole contract: the `node`, its `data`, `onChange`, `errors` (keyed by the `data.<x>` issue path tail; keys may be nested paths such as `where.x`, so pass whole keys) and `readOnly`. Check `src/admin/config` for the exact shape before writing a bridge form.
+- Children are allowed unless the server type `expands` or the type is unknown. A type the server lists but the admin has no registration for (a bridge whose admin lands in 7c) is listed in "Add node" and the "Node type" select with the server label, the generic `category.svg` icon and no description. Its node shows "This node type has no form in the admin yet." and stays editable otherwise; Title is not marked required.
+- Core registrations (`group`, `external`) are rendered by the package's own admin extension (`CoreNodeTypes`).
+- User decision (2026-12-05): the public admin export and the public name of the editor node type come in 7c. 7b creates no `src/exports/admin` file and changes nothing outside `packages/navigation-menus`. 7c adds `src/exports/admin/navigation-menus.ts`, the `packages/webiny` admin entry and `exports`, both tsconfigs and `dependency-versions/references.json`, as `b55910194c` did for the API, plus an export test of the value keys. It exports `NodeTypeConfig`, `NodeDataFormProps` and the editor node type. `EditorNode` is the internal name; api-core has `NavigationMenuNode` for the same shape, and 7c decides the public name.
+- `previewListNodes` returns `totalCount`; 7b keeps it in the DTO unused, for 7c's form preview ("12 of 17 matching").
+
+### Generated rows
+
+- The editor calls `previewListNodes` once for all list nodes of the working tree (first `MAX_LIST_NODES` in display order), only with `canEdit("menu")`. Refresh points: load, after each adopted save, after a quiet reload. Not on every edit, so a list node edited in the form shows stale generated rows until the next save. 7c's form preview covers the live case.
+- Previews also run in a revision view with `canEdit`, so they show that revision's generated rows (intended).
+- A preview of a list node whose query is no longer valid shows a "Query invalid" Tag from `queryError`.
+
+### Revisions
+
+- Older revisions open read-only (`revision=<id>` route param). There is no branch-from-revision operation: to go back, roll back (Publish on an older revision) and edit the latest. Spec 5.12 says so in one line.
+- The toolbar status Tag shows the viewed revision's own status. Publish and unpublish use the latest revision's token. A rollback or unpublish of a copy in sync mode `publish` or `publishWhenTranslated` confirms first and switches the copy to Draft mode.
+- Deleting the latest revision reloads the editor with the current route params.
+- A revision written by sync carries the triggering user as `savedBy`, so 7b cannot tell it from an editor save. 7e needs a source for it (a marker on the revision or the sync state) to word those rows in the drawer.
+
+### For 7d
+
+- Menu title editing moves to 7d: `setTitle`, the "Menu title" item of the unsaved-edit list and `title` in the save input. 7b never edits or sends the menu title.
+- 7d may add an optional `settings` override to `previewListNodes` (see the 7a notes).
+
+### For 7e
+
+- The copy editor needs: the kept `tombstones` of the editor state for "Deleted in this copy" and restore; a source for sync-written revisions (above); the toolbar sync mode `Select` and "Sync now"; the progress strip, flagged filter, bulk and per-node "Mark as translated", and the "Moved by sync" dismiss. 7b shows the flags read-only.
+- The mode-switch toast has an action "Change mode" that lands with the copies drawer.
+- The "Rebuild" row action of the menu list is in place (7b), so 7e's items go around it as in answer 1.
+
+### Code size
+
+- `MenuEditorPresenter.ts` is about 1,000+ lines (about 1,066 after Task 12). The sub-presenters (build, revisions, generated, node form) already left it; split the node command and dialog parts when it is touched next.
+
+### Open designer questions (raised during 7b, to send through design-ask)
+
+Texts marked "placeholder" in the 7b plan (Decisions 4, 6–20, 23 and Tasks 8, 11–13, 15–21) are collected here by group; every one is a stated guess until the designer answers. Named: "Move up", "Move down", "Indent", "Outdent", "Revision <version>", "Revision actions", the revision action labels and delete reasons (the dirty latest included), "Not built", "Any language · original", "You are not allowed to rebuild menus.", "Clear the search to move nodes.", "Nothing to publish: the latest revision is live.", "Open the latest revision to publish.", "This node type has no form in the admin yet.", the type-change refusal title and body, the "Generated" Tag (`neutral-light`), the singular "Your 1 unsaved edit is listed below so you can redo it.", the "This menu changed" variant.
+
+1. Rejected action with no unsaved edits (publish, unpublish, rollback, delete): title and body. The singular "1 unsaved edit" sentence.
+2. Type change: the text that says what is lost, and its actions.
+3. Collapsed list node: Tag "<n> generated" as on "News". "Show all (n)" on the fifth generated row (artboard) or as its own row (plan).
+4. Unknown-type row: admin-ui `Tree` has no error row; the text for 0 children. The Tag variants `neutral-ghost-muted` and `neutral-outline` are not in admin-ui: which existing ones.
+5. Language in sentences: the artboards say "English" and "the German website" beside "Deutsch (de-DE)" in titles; the languages API has one `name` and a `code`.
+6. Unpublish and rollback of an original: no confirmation is designed; one click removes or replaces the live menu.
+7. Revisions drawer: no artboard. Row content, status wording, a revision written by sync (not detectable from `savedBy`), the actions and their order.
+8. Tab / Shift+Tab as indent / outdent takes over focus movement inside the tree: how the keyboard user leaves the tree.
+9. Drag and keyboard moves while the search filter is on: off with a reason (plan), or allowed.
+10. Build status after a reload when the last build was stopped or did not finish: "Stopped · live menu not updated" for both (plan, from `outdated`), or a second wording.
+11. "<live> of <total> live" when a language was never published (plan: excluded from `total`).
+
+Also from the rulings:
+
+- Breadcrumb placement: muted `Text` at the top of the form content (`SimpleFormHeader` has no description prop); the artboard puts it in the header.
+- "Turned off" tooltip on disabled "Add node" list items: a disabled `List.Item` blocks hover, so the reason stays in the description and the tooltip is missing.
+- Build progress count: the artboard's "3 of 5 languages" has no API data; shown without the count.
+- The "change position" link of the "Add node" dialog is left out.
+- Per-node "Changed by" footer of the node form: not built.
+- Empty tree state (a menu with no nodes) and preview error state (the preview call fails): no design.
+- Publish saves first when the editor is dirty, one click, and publishes the saved revision.
+- A stale `sync` rejection has no time (the error does not carry one), so the artboard's "30 s ago" is dropped.
+- No success toast after unpublish or rollback; the text is the designer's.
+- No required marker on custom fields (Decision 9: the client carries the `required` marker only).
+- A revision written by sync cannot be detected (see Revisions).
+
+### Parked minor items (7b)
+
+- Per-task review minors are in `.superpowers/sdd/2026-12-05-navigation-menus-7b-menu-editor/task-*-review.md` (local, not tracked): for example the form rebuilt twice on save, "1 nodes" in the Decision 19 text, stale and build details stacking in one dialog, the language `Select` without an accessible name, a rebuild of a vanished list row toasting success.
 
 ## Notes from plan 7a into 7b–7e
 
