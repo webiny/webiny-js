@@ -67,8 +67,13 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             return;
         }
 
-        await super.query({ ...rest, filters: undefined });
         this._lastQuery = params;
+        try {
+            await super.query({ ...rest, filters: undefined });
+        } catch (error) {
+            this._lastQuery = null;
+            throw error;
+        }
     }
 
     get truncated(): boolean {
@@ -100,6 +105,10 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     /** Hides a deleted menu for the session: a refresh may still return it (OpenSearch lag). */
     hide(menuId: string): void {
         this._hidden.add(menuId);
+    }
+
+    isHidden(menuId: string): boolean {
+        return this._hidden.has(menuId);
     }
 
     /** Roots (and orphan copies) with all their copies, before filters. */
@@ -190,7 +199,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         const groupBuildFailures = menuGroupBuildFailures(summary);
         const deleteDisabledReason = !this.permissions.canDelete("menu")
             ? NOT_ALLOWED_TO_DELETE
-            : summary.duplicating
+            : summary.duplicating && summary.duplicate?.running !== false
               ? BEING_DUPLICATED
               : null;
 
@@ -220,14 +229,15 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     }
 }
 
+/** By lifecycle, not by the shown status: slug conflicts and duplicates stay in their lifecycle filter. */
 const matchesStatus = (row: MenuListRow, status: MenuListFilters["status"]): boolean => {
     switch (status) {
         case "draft":
-            return row.status === "draft" || row.status === "unpublished";
+            return row.summary.status === "draft" || row.summary.status === "unpublished";
         case "published":
-            return row.status === "published";
+            return row.summary.status === "published" && !row.summary.changesPending;
         case "changesPending":
-            return row.status === "changesPending";
+            return row.summary.changesPending;
         case "needsAttention":
             return row.needsAttention;
         default:
