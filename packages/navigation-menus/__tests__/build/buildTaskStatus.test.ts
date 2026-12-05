@@ -67,15 +67,17 @@ describe("BuildTaskStatus", () => {
             })
         );
         const active = await status.listActive(["task-1", "task-2", "task-3"]);
-        expect([...active].sort()).toEqual(["task-1", "task-3"]);
+        expect([...active.value!].sort()).toEqual(["task-1", "task-3"]);
         expect(listCalls).toHaveLength(1);
         expect(listCalls[0].where).toEqual({ id_in: ["task-1", "task-2", "task-3"] });
     });
 
-    it("reads no tasks for an empty list and treats a read error as none active", async () => {
+    it("reads no tasks for an empty list and fails on a read error", async () => {
         const failing = createStatus(task("pending"), Result.fail(new Error("boom")));
-        expect((await failing.status.listActive([])).size).toBe(0);
+        expect((await failing.status.listActive([])).value!.size).toBe(0);
         expect(failing.listCalls).toHaveLength(0);
-        expect((await failing.status.listActive(["task-1"])).size).toBe(0);
+        const failed = await failing.status.listActive(["task-1"]);
+        expect(failed.isFail()).toBe(true);
+        expect(failed.error!.message).toBe("boom");
     });
 });

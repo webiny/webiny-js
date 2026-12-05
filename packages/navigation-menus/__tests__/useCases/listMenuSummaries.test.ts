@@ -354,6 +354,18 @@ describe("ListMenuSummariesUseCase", () => {
         expect(rowOf((await summaries(ctx)).items, groupId).duplicate?.running).toBe(false);
     });
 
+    it("shows a duplicate as running when the task read fails, and still lists", async () => {
+        const ctx = await setup([link("node-aaaaaa", "Home", "/home")]);
+        const duplicated = await ctx.container
+            .resolve(DuplicateMenuGroupUseCase)
+            .execute({ menuId: ctx.root.menuId, slug: "main-two", title: "Main two" });
+        ctx.taskStatus.listActiveError = new Error("boom");
+
+        const { items } = await summaries(ctx);
+        expect(items).toHaveLength(2);
+        expect(rowOf(items, duplicated.value!.groupId).duplicate?.running).toBe(true);
+    });
+
     it("reads no task without a duplicating group and one batched read for several", async () => {
         const ctx = await setup([link("node-aaaaaa", "Home", "/home")]);
         await summaries(ctx);

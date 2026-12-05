@@ -8,6 +8,7 @@ import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { MAX_MENU_SUMMARIES } from "~/api/domain/constants.js";
@@ -27,7 +28,8 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly groups: MenuGroupRepository.Interface,
         private readonly owners: GroupOwnerRepository.Interface,
         private readonly builds: MenuBuildRepository.Interface,
-        private readonly buildTaskStatus: BuildTaskStatus.Interface
+        private readonly buildTaskStatus: BuildTaskStatus.Interface,
+        private readonly logger: Logger.Interface
     ) {}
 
     async execute(): Promise<Result<UseCaseAbstraction.Output, UseCaseAbstraction.Error>> {
@@ -89,10 +91,16 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
                 )
             )
         ];
-        const activeTaskIds =
+        const activeResult =
             duplicateTaskIds.length > 0
                 ? await this.buildTaskStatus.listActive(duplicateTaskIds)
-                : new Set<string>();
+                : Result.ok(new Set<string>());
+        if (activeResult.isFail()) {
+            this.logger.error(
+                { error: activeResult.error, taskIds: duplicateTaskIds },
+                "Could not read the duplicate tasks; duplicates show as running."
+            );
+        }
 
         const buildKeys = new Map<string, NavigationMenuBuildKey>();
         for (const { menu } of items) {
@@ -195,7 +203,10 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
                 summary.duplicate = {
                     created,
                     total: Math.max(total, created),
-                    running: !!group.duplicateTaskId && activeTaskIds.has(group.duplicateTaskId)
+                    // A failed task read keeps a live duplicate from showing as stopped.
+                    running:
+                        !!group.duplicateTaskId &&
+                        (activeResult.isFail() || activeResult.value.has(group.duplicateTaskId))
                 };
             }
             if (translation) {
@@ -221,6 +232,7 @@ export const ListMenuSummariesUseCase = UseCaseAbstraction.createImplementation(
         MenuGroupRepository,
         GroupOwnerRepository,
         MenuBuildRepository,
-        BuildTaskStatus
+        BuildTaskStatus,
+        Logger
     ]
 });
