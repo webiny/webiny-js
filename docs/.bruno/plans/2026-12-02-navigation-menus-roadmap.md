@@ -31,7 +31,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 4 (Website Builder node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-wb`. All bridge tests green on DynamoDB; `listPublishedPages` also on SQL. **Open:** OpenSearch was not run for any of it (no local OpenSearch). See "Notes from plan 4" below.
 - Plan 5 (CMS node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-cms` (commits `02ad32ecce`..`0bd685be17`, plus the task 17 docs commit). All bridge tests green on DynamoDB; `listPublishedCmsEntries` and the CMS end-to-end build test also pass on OpenSearch and SQL. OpenSearch now runs locally, so the open OpenSearch runs of plans 1, 3 and 4 can be done. See "Notes from plan 5" below.
 - Plan 6 (Language copies and lifecycle): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, 50 commits `5150f42aef`..`8bf3323fe3` (plus this docs commit). All 39 touched test files pass on DynamoDB; the OpenSearch runs are listed under "Notes from plan 6". See "Notes from plan 6 into plan 7" below.
-- Plan 7a (Admin foundation and menu list): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `ba39949cb7`..`HEAD` (31 commits up to `3c3c8c20df`, plus the docs commit). API tests green on DynamoDB; OpenSearch outcomes under "Notes from plan 7a". **Open:** Step 3 of Task 21 (deploy to dev, run the seed, browser check against the `MenuList` artboard) is still pending: it waits for this docs task and the final review fixes, so the screenshots show final code, and needs the user's dev API key. See "Notes from plan 7a into 7b–7e".
+- Plan 7a (Admin foundation and menu list): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `ba39949cb7`..`HEAD` (31 commits up to `3c3c8c20df`, plus the docs commit). API tests green on DynamoDB; OpenSearch outcomes under "Notes from plan 7a". Task 21 Step 3 done on 2026-12-05 (dev deploy, seed, browser check), see "Dev check (2026-12-05)" below. **Open:** the comparison with the rendered `MenuList` artboard (needs the canvas share key); the empty state and "no nav entry without access" were not checked on dev (no empty tenant, no restricted user), only in tests. See "Notes from plan 7a into 7b–7e".
 
 ## Note: Website Builder page model and filtering (2026-12-03)
 
@@ -183,6 +183,12 @@ Changed or ruled during execution:
 - "New menu": wording for an invalid identifier, a failed identifier check and a failed create.
 - 7d: code-changed banner (deploy date, "Rebuild all n menus").
 - 7e: admin-ui `Button` has no xsmall size for Retry.
+
+- From the dev check: a search with no match shows an empty table and the footer only (no "no results" message); the delete confirmation for a copy shows the original's title (copies share it) and no language; the generic permissions renderer says "Publishing-related actions that can be performed on entries." for menus.
+
+### Dev check (2026-12-05)
+
+Deployed API and Admin to dev, seeded with prefix `seed7a`, checked in the browser: nav entry, list in the admin layout, group expand / collapse, status filters (Draft, Published, Changes pending, Needs attention), language filters (a copy-only match keeps its original as muted context), search by slug and title, New menu dialog (identifier follows the title, taken / Available, Create opens the editor placeholder), delete of a copy (stays gone after a reload), the blocked dialog on the original, the permissions section. Fixed on the way: seed node ids shorter than 6 characters; language filter options empty when the language list loads empty (dev has no languages; codes menus use are now always offered); Status filter cut off (app-admin `Filters` entries take an optional `span`); Status column too narrow for "Changes pending"; permission entity titles "Menus" and "Settings" (were "menu" and "settings").
 
 ### Parked minor items (final wave)
 

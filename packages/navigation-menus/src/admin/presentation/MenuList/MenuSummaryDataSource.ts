@@ -86,13 +86,20 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     }
 
     get languageOptions(): MenuLanguageOption[] {
-        const known: MenuLanguageOption[] = this._languages
-            ? this._languages.map(language => ({ code: language.code, label: language.name }))
-            : [...new Set(this._summaries.map(summary => summary.language))]
-                  .filter((code): code is string => !!code)
-                  .sort()
-                  .map(code => ({ code, label: code }));
-        return [...known, { code: NO_LANGUAGE_FILTER, label: NO_LANGUAGE_LABEL }];
+        // Known languages first, then any code a menu uses that the language list lacks
+        // (the list failed, is empty, or no longer has that language).
+        const known: MenuLanguageOption[] = (this._languages ?? []).map(language => ({
+            code: language.code,
+            label: language.name
+        }));
+        const knownCodes = new Set(known.map(option => option.code));
+        const unknown: MenuLanguageOption[] = [
+            ...new Set(this._summaries.map(summary => summary.language))
+        ]
+            .filter((code): code is string => !!code && !knownCodes.has(code))
+            .sort()
+            .map(code => ({ code, label: code }));
+        return [...known, ...unknown, { code: NO_LANGUAGE_FILTER, label: NO_LANGUAGE_LABEL }];
     }
 
     languageLabel(language: string | null): string {

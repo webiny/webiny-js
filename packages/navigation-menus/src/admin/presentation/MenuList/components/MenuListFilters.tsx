@@ -65,7 +65,8 @@ export const MenuListFilters = observer(({ languageOptions }: MenuListFiltersPro
     return (
         <ListView.Filters
             filters={[
-                { name: "status", element: <StatusFilter /> },
+                // Five segments do not fit one grid column.
+                { name: "status", element: <StatusFilter />, span: 2 },
                 { name: "language", element: <LanguageFilter options={languageOptions} /> }
             ]}
         />
