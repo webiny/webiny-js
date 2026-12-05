@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type {
+    NavigationMenuNode,
+    NavigationResolvedSettings
+} from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
 import {
@@ -11,6 +14,7 @@ import {
 } from "~tests/helpers/buildNodeTypes.js";
 import type { TestListItem } from "~tests/helpers/buildNodeTypes.js";
 import { MenuBuilder } from "~/api/features/MenuBuilder/abstractions.js";
+import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
 
@@ -167,9 +171,7 @@ describe("MenuBuilder", () => {
 
     it("removes a group with only a hidden child", async () => {
         const result = await build([
-            group("group-1", [
-                node("link-1", "testLink", { url: "/a" }, [], { hidden: true })
-            ])
+            group("group-1", [node("link-1", "testLink", { url: "/a" }, [], { hidden: true })])
         ]);
         expect(result.nodes).toEqual([]);
         expect(result.nodeIssues).toEqual({});
@@ -187,13 +189,11 @@ describe("MenuBuilder", () => {
 
     it("puts generated nodes under a list node in children placement", async () => {
         const result = await build([
-            node(
-                "list-1",
-                "testList",
-                { items: [item("x", "/x"), item("y", "/y")] },
-                [],
-                { title: "List", openIn: "blank", expandPlacement: "children" }
-            )
+            node("list-1", "testList", { items: [item("x", "/x"), item("y", "/y")] }, [], {
+                title: "List",
+                openIn: "blank",
+                expandPlacement: "children"
+            })
         ]);
         expect(result.nodes).toHaveLength(1);
         const list = result.nodes[0];
@@ -363,5 +363,40 @@ describe("MenuBuilder", () => {
             })
         ]);
         expect([...result.generatedWatchIds].sort()).toEqual(["w1", "w2", "w3", "w4"]);
+    });
+
+    it("carries a reported match count on the expansion without changing the built nodes", async () => {
+        const items = [item("a", "/a"), item("b", "/b")];
+        const withCount = node("list-1", "testList", { items, totalCount: 7 }, [], {
+            title: "L1"
+        });
+        const withoutCount = node("list-1", "testList", { items }, [], { title: "L1" });
+
+        const { container } = await useHandler({
+            register: c => {
+                c.register(TestTemplateSettingsField);
+                c.register(TestLinkNodeType);
+                c.register(TestListNodeType);
+            }
+        }).handle();
+        const registry = container.resolve(NodeTypeRegistry) as NodeTypeRegistry.Interface;
+        const emptySettings: NavigationResolvedSettings = {
+            levels: [],
+            value: () => undefined,
+            source: () => undefined
+        };
+        const listType = registry.get("testList")!;
+        const [counted] = await listType.expand!([withCount], { settings: () => emptySettings });
+        const [uncounted] = await listType.expand!([withoutCount], {
+            settings: () => emptySettings
+        });
+
+        expect(counted.totalCount).toBe(7);
+        expect(counted.nodes).toHaveLength(2);
+        expect(uncounted).not.toHaveProperty("totalCount");
+
+        const built = await build([withCount]);
+        const builtWithout = await build([withoutCount]);
+        expect(built.nodes).toEqual(builtWithout.nodes);
     });
 });

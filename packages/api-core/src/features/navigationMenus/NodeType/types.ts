@@ -55,6 +55,8 @@ export interface NavigationNodeExpansion {
     nodeId: string;
     nodes: NavigationGeneratedNode[];
     error?: NavigationNodeQueryError;
+    /** How many items match the query, beyond `limit`; omitted when the type cannot tell. Read by the admin preview only. */
+    totalCount?: number;
 }
 
 export interface NavigationNodeDataIssue {
