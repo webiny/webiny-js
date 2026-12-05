@@ -21,6 +21,7 @@ export const LanguageSwitcher = observer(({ presenter }: LanguageSwitcherProps) 
     return (
         <Select
             variant={"ghost"}
+            displayResetAction={false}
             value={current?.menuId}
             options={vm.languageOptions.map(option => ({
                 label: option.label,

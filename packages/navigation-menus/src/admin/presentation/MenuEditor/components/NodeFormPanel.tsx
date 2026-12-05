@@ -95,6 +95,7 @@ const HeaderActions = observer(({ presenter, node }: NodeFormProps) => {
 const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
     <Select
         label={"Node type"}
+        displayResetAction={false}
         value={node.type}
         options={groupOptions(vm.typeOptions)}
         description={providedBy(vm.typeOptions, node.type)}
