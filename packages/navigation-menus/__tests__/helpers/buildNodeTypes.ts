@@ -166,6 +166,10 @@ class TestListNodeTypeImpl implements NavigationNodeType.Interface {
                 url: item.url,
                 watchIds: item.watchIds
             }));
+            const totalCount = node.data.totalCount;
+            if (typeof totalCount === "number") {
+                return { nodeId: node.id, nodes: generated, totalCount };
+            }
             return { nodeId: node.id, nodes: generated };
         });
     }
