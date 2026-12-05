@@ -600,3 +600,46 @@ export const GET_MENU_EFFECTIVE_SETTINGS = /* GraphQL */ `
         }
     }
 `;
+
+export const DUPLICATE_MENU_GROUP = /* GraphQL */ `
+    mutation DuplicateMenuGroup($menuId: ID!, $slug: String!, $title: String!) {
+        navigationMenus {
+            duplicateMenuGroup(menuId: $menuId, slug: $slug, title: $title) {
+                data {
+                    groupId
+                    rootMenuId
+                    slug
+                    duplicating
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const RETRY_MENU_GROUP_DUPLICATE = /* GraphQL */ `
+    mutation RetryMenuGroupDuplicate($groupId: ID!) {
+        navigationMenus {
+            retryMenuGroupDuplicate(groupId: $groupId) {
+                data
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+export const GET_MENU_GROUP_DUPLICATE_STATUS = /* GraphQL */ `
+    query GetMenuGroupDuplicateStatus($groupId: ID!) {
+        navigationMenus {
+            getMenuGroupDuplicateStatus(groupId: $groupId) {
+                data {
+                    duplicating
+                    running
+                    created
+                    total
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
