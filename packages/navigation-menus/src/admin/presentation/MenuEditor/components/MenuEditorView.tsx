@@ -10,6 +10,7 @@ import { Routes } from "~/admin/routes.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { EditorToolbar } from "./EditorToolbar.js";
+import { NodeFormPanel } from "./NodeFormPanel.js";
 import { NodeTreePanel } from "./NodeTreePanel.js";
 import { useEditorHotkeys } from "./useEditorHotkeys.js";
 import { useEditorLeaveGuard } from "./useEditorLeaveGuard.js";
@@ -114,8 +115,9 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
                 <LeftPanel span={5}>
                     <NodeTreePanel presenter={presenter} />
                 </LeftPanel>
-                {/* The node form (Task 18) mounts here. */}
-                <RightPanel span={7}>{null}</RightPanel>
+                <RightPanel span={7}>
+                    <NodeFormPanel presenter={presenter} />
+                </RightPanel>
             </SplitView>
         </>
     );
