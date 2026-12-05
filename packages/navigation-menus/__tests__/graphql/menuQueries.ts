@@ -712,3 +712,22 @@ export const LIST_MENU_SUMMARIES = /* GraphQL */ `
         }
     }
 `;
+
+export const GET_CODE_CHANGES = /* GraphQL */ `
+    query GetCodeChanges {
+        navigationMenus {
+            getCodeChanges {
+                data {
+                    builtMenus
+                    outdatedMenus
+                    changes {
+                        part
+                        names
+                    }
+                    truncated
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;

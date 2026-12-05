@@ -29,6 +29,7 @@ import { RebuildAllMenusFeature } from "./features/RebuildAllMenus/feature.js";
 import { RebuildMenuFeature } from "./features/RebuildMenu/feature.js";
 import { StopMenuBuildFeature } from "./features/StopMenuBuild/feature.js";
 import { GetMenuBuildStatusFeature } from "./features/GetMenuBuildStatus/feature.js";
+import { GetCodeChangesFeature } from "./features/GetCodeChanges/feature.js";
 import { ListLatestMenusFeature } from "./features/ListLatestMenus/feature.js";
 import { CreateMenuFeature } from "./features/CreateMenu/feature.js";
 import { CreateMenuCopyFeature } from "./features/CreateMenuCopy/feature.js";
@@ -133,6 +134,7 @@ export const NavigationMenusFeature = createFeature({
         RebuildMenuFeature.register(container);
         StopMenuBuildFeature.register(container);
         GetMenuBuildStatusFeature.register(container);
+        GetCodeChangesFeature.register(container);
         CreateMenuFeature.register(container);
         CreateMenuCopyFeature.register(container);
         PrepareMenuCopyFeature.register(container);
