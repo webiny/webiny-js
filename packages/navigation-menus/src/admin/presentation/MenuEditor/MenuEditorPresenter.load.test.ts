@@ -1,0 +1,526 @@
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { NodeTypeConfig } from "~/admin/config/types.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuDetails, MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
+import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
+import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
+import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
+import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
+import { editorStatus } from "./editorStatus.js";
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve(value: T): void;
+}
+
+interface IDetailsOverrides {
+    menuId?: string;
+    title?: string;
+    language?: string | null;
+    status?: string;
+    version?: number;
+    revisionId?: string;
+    tree?: EditorNode[];
+    source?: string | null;
+    syncMode?: string | null;
+    rootMenuId?: string;
+    duplicating?: boolean;
+    token?: Partial<MenuEditToken>;
+}
+
+interface ISetupOptions {
+    menus?: Record<string, MenuDetails | Error>;
+    copies?: MenuCopiesData;
+    build?: MenuBuildStatus;
+    canEdit?: boolean;
+}
+
+const node = (
+    id: string,
+    children: EditorNode[] = [],
+    extra: Partial<EditorNode> = {}
+): EditorNode => ({
+    id,
+    type: "group",
+    title: id,
+    data: {},
+    extensions: {},
+    children,
+    ...extra
+});
+
+const createDetails = (overrides: IDetailsOverrides = {}): MenuDetails => {
+    const menuId = overrides.menuId ?? "main";
+    const revisionId = overrides.revisionId ?? `${menuId}#0002`;
+    return {
+        menu: {
+            id: revisionId,
+            menuId,
+            version: overrides.version ?? 2,
+            status: overrides.status ?? "draft",
+            locked: false,
+            title: overrides.title ?? "Main menu",
+            language: overrides.language === undefined ? "en-US" : overrides.language,
+            tree: overrides.tree ?? [node("a", [node("a1", [node("a1x")])]), node("b")],
+            savedOn: "2026-12-04T10:00:00.000Z",
+            savedBy: null
+        },
+        group: {
+            groupId: "group-main",
+            rootMenuId: overrides.rootMenuId ?? menuId,
+            slug: "main",
+            duplicating: overrides.duplicating ?? false
+        },
+        record: {
+            menuId,
+            groupId: "group-main",
+            source: overrides.source ?? null,
+            syncMode: overrides.syncMode ?? null
+        },
+        publishedRevisionId: null,
+        token: {
+            systemStamp: null,
+            savedOn: "2026-12-04T10:00:00.000Z",
+            latestRevisionId: `${menuId}#0002`,
+            publishedRevisionId: null,
+            ...overrides.token
+        }
+    };
+};
+
+const createToken = (overrides: Partial<MenuEditToken>): MenuEditToken => ({
+    systemStamp: null,
+    savedOn: "2026-12-04T10:00:00.000Z",
+    latestRevisionId: "main#0002",
+    publishedRevisionId: null,
+    ...overrides
+});
+
+const deferred = <T>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
+
+const NODE_TYPES: NodeTypeInfo[] = [
+    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
+    {
+        type: "external",
+        label: "External link",
+        group: "Basic",
+        languageAware: false,
+        expands: false
+    },
+    {
+        type: "cmsList",
+        label: "Entry list",
+        group: "Headless CMS",
+        languageAware: true,
+        expands: true
+    }
+];
+
+const NODE_FIELDS: NodeFieldsData = { fields: [], layout: [] };
+
+const LANGUAGES: LanguageDto[] = [
+    { id: "1", code: "en-US", name: "English (US)" },
+    { id: "2", code: "de-DE", name: "Deutsch (de-DE)" }
+];
+
+const EMPTY_BUILD: MenuBuildStatus = {
+    building: false,
+    outdated: false,
+    slugConflict: false,
+    languages: [],
+    nodeIssues: {}
+};
+
+describe("MenuEditorPresenter load", () => {
+    let presenter: Abstraction.Interface;
+    let getMenu: Mock;
+    let listNodeTypes: Mock;
+    let listNodeFields: Mock;
+    let getMenuCopies: Mock;
+    let getMenuBuildStatus: Mock;
+    let listLanguages: Mock;
+
+    const setup = (options: ISetupOptions = {}): void => {
+        const container = new Container();
+        const menus = options.menus ?? { main: createDetails() };
+
+        getMenu = vi.fn(async (menuId: string) => {
+            const details = menus[menuId];
+            if (details instanceof Error) {
+                throw details;
+            }
+            return details;
+        });
+        container.registerInstance(GetMenuUseCase, {
+            execute: getMenu
+        } as unknown as GetMenuUseCase.Interface);
+
+        listNodeTypes = vi.fn(async () => NODE_TYPES);
+        container.registerInstance(ListNodeTypesUseCase, {
+            execute: listNodeTypes
+        } as unknown as ListNodeTypesUseCase.Interface);
+
+        listNodeFields = vi.fn(async () => NODE_FIELDS);
+        container.registerInstance(ListNodeFieldsUseCase, {
+            execute: listNodeFields
+        } as unknown as ListNodeFieldsUseCase.Interface);
+
+        const copies = options.copies ?? { rootMenuId: "main", copies: [] };
+        getMenuCopies = vi.fn(async () => copies);
+        container.registerInstance(GetMenuCopiesUseCase, {
+            execute: getMenuCopies
+        } as unknown as GetMenuCopiesUseCase.Interface);
+
+        const build = options.build ?? EMPTY_BUILD;
+        getMenuBuildStatus = vi.fn(async () => build);
+        container.registerInstance(GetMenuBuildStatusUseCase, {
+            execute: getMenuBuildStatus
+        } as unknown as GetMenuBuildStatusUseCase.Interface);
+
+        listLanguages = vi.fn(async () => LANGUAGES);
+        container.registerInstance(ListLanguagesUseCase, {
+            execute: listLanguages
+        } as unknown as ListLanguagesUseCase.Interface);
+
+        const canEdit = options.canEdit ?? true;
+        container.registerInstance(NavigationMenuPermissions, {
+            canEdit: vi.fn(() => canEdit),
+            canPublish: vi.fn(() => true),
+            canUnpublish: vi.fn(() => true),
+            canDelete: vi.fn(() => true)
+        } as unknown as NavigationMenuPermissions.Interface);
+
+        container.register(MenuEditorPresenter);
+        presenter = container.resolve(Abstraction);
+    };
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("fills the view model and calls each use case once", async () => {
+        setup();
+        await presenter.load({ menuId: "main", revision: null });
+
+        const vm = presenter.vm;
+        expect(vm.loading).toBe(false);
+        expect(vm.loadError).toBeNull();
+        expect(vm.menuId).toBe("main");
+        expect(vm.title).toBe("Main menu");
+        expect(vm.language).toBe("en-US");
+        expect(vm.languageLabel).toBe("English (US)");
+        expect(vm.isCopy).toBe(false);
+        expect(vm.sourceLanguageLabel).toBeNull();
+        expect(vm.latestRevisionId).toBe("main#0002");
+        expect(vm.publishedRevisionId).toBeNull();
+        expect(vm.readOnly).toBe(false);
+        expect(vm.readOnlyReason).toBeNull();
+        expect(vm.viewingRevision).toBeNull();
+        expect(vm.dirty).toBe(false);
+        expect(vm.saving).toBe(false);
+        expect(vm.tree.map(item => item.id)).toEqual(["a", "b"]);
+        expect(vm.selectedId).toBe("a");
+        expect(vm.nodeFields).toEqual(NODE_FIELDS);
+        expect(vm.nodeTypes.map(item => item.type)).toEqual(["group", "external", "cmsList"]);
+        expect(vm.canEdit).toBe(true);
+        expect(vm.canPublish).toBe(true);
+        expect(vm.canUnpublish).toBe(true);
+        expect(vm.canDelete).toBe(true);
+
+        expect(getMenu).toHaveBeenCalledTimes(1);
+        expect(getMenu).toHaveBeenCalledWith("main", "latest");
+        expect(listNodeTypes).toHaveBeenCalledTimes(1);
+        expect(listNodeFields).toHaveBeenCalledTimes(1);
+        expect(getMenuCopies).toHaveBeenCalledTimes(1);
+        expect(getMenuCopies).toHaveBeenCalledWith("main");
+        expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+        expect(getMenuBuildStatus).toHaveBeenCalledWith("main");
+        expect(listLanguages).toHaveBeenCalledTimes(1);
+    });
+
+    it("describes a copy with its original and the language options", async () => {
+        setup({
+            menus: {
+                "main-de": createDetails({
+                    menuId: "main-de",
+                    title: "Hauptmenü",
+                    language: "de-DE",
+                    source: "main",
+                    syncMode: "draft",
+                    rootMenuId: "main"
+                })
+            },
+            copies: {
+                rootMenuId: "main",
+                copies: [
+                    {
+                        menuId: "main-de",
+                        title: "Hauptmenü",
+                        language: "de-DE",
+                        status: "draft",
+                        syncMode: "draft"
+                    }
+                ]
+            },
+            build: {
+                ...EMPTY_BUILD,
+                languages: [
+                    { menuId: "main-de", language: "de-DE", builtAt: null, error: null },
+                    { menuId: "main", language: "en-US", builtAt: null, error: null }
+                ]
+            }
+        });
+        await presenter.load({ menuId: "main-de", revision: null });
+
+        const vm = presenter.vm;
+        expect(getMenuCopies).toHaveBeenCalledWith("main-de");
+        expect(vm.isCopy).toBe(true);
+        expect(vm.syncMode).toBe("draft");
+        expect(vm.languageLabel).toBe("Deutsch (de-DE)");
+        expect(vm.sourceLanguageLabel).toBe("English (US)");
+        expect(vm.languageOptions).toEqual([
+            { menuId: "main", label: "English (US) · original", current: false },
+            { menuId: "main-de", label: "Deutsch (de-DE) · copy", current: true }
+        ]);
+    });
+
+    it("labels a language-less original", async () => {
+        setup({
+            menus: { main: createDetails({ language: null }) },
+            build: {
+                ...EMPTY_BUILD,
+                languages: [{ menuId: "main", language: null, builtAt: null, error: null }]
+            }
+        });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(presenter.vm.languageOptions).toEqual([
+            { menuId: "main", label: "Any language · original", current: true }
+        ]);
+    });
+
+    describe("editorStatus", () => {
+        it("is published when the published revision is the latest", () => {
+            const token = createToken({ publishedRevisionId: "main#0002" });
+            expect(editorStatus(token, "published")).toBe("published");
+        });
+
+        it("is changesPending when the published revision is not the latest", () => {
+            const token = createToken({ publishedRevisionId: "main#0001" });
+            expect(editorStatus(token, "draft")).toBe("changesPending");
+        });
+
+        it("is unpublished when nothing is published and the latest was unpublished", () => {
+            expect(editorStatus(createToken({}), "unpublished")).toBe("unpublished");
+        });
+
+        it("is draft when nothing is published", () => {
+            expect(editorStatus(createToken({}), "draft")).toBe("draft");
+        });
+    });
+
+    it("takes the status from the token in the latest view", async () => {
+        setup({
+            menus: {
+                main: createDetails({
+                    status: "draft",
+                    token: { publishedRevisionId: "main#0001" }
+                })
+            }
+        });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(presenter.vm.status).toBe("changesPending");
+        expect(presenter.vm.publishedRevisionId).toBe("main#0001");
+    });
+
+    it("opens an older revision read-only with its own status", async () => {
+        setup({
+            menus: {
+                main: createDetails({
+                    revisionId: "main#0001",
+                    version: 1,
+                    status: "published",
+                    token: { publishedRevisionId: "main#0001" }
+                })
+            }
+        });
+        await presenter.load({ menuId: "main", revision: "main#0001" });
+
+        const vm = presenter.vm;
+        expect(getMenu).toHaveBeenCalledWith("main", "main#0001");
+        expect(vm.viewingRevision).toEqual({ id: "main#0001", version: 1, status: "published" });
+        expect(vm.status).toBe("published");
+        expect(vm.readOnly).toBe(true);
+        expect(vm.readOnlyReason).toBe("revision");
+    });
+
+    it("treats the latest revision id in the route as the latest view", async () => {
+        setup();
+        await presenter.load({ menuId: "main", revision: "main#0002" });
+
+        expect(presenter.vm.viewingRevision).toBeNull();
+        expect(presenter.vm.readOnly).toBe(false);
+    });
+
+    it("is read-only without canEdit", async () => {
+        setup({ canEdit: false });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(presenter.vm.readOnly).toBe(true);
+        expect(presenter.vm.readOnlyReason).toBe("permission");
+    });
+
+    it("is read-only while the group is duplicating", async () => {
+        setup({ menus: { main: createDetails({ duplicating: true }) } });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(presenter.vm.readOnly).toBe(true);
+        expect(presenter.vm.readOnlyReason).toBe("duplicating");
+    });
+
+    it("keeps tombstones out of the tree", async () => {
+        const tombstone = node("gone", [node("gone-child")], { excludedFromSync: true });
+        setup({
+            menus: {
+                main: createDetails({ tree: [node("a", [tombstone, node("a1")]), node("b")] })
+            }
+        });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(presenter.vm.tree[0].children.map(item => item.id)).toEqual(["a1"]);
+        expect(presenter.vm.dirty).toBe(false);
+        expect(JSON.stringify(presenter.vm.tree)).not.toContain("gone");
+    });
+
+    it("selects a node and opens its ancestors", async () => {
+        setup();
+        await presenter.load({ menuId: "main", revision: null });
+
+        presenter.setExpandedIds(["b"]);
+        presenter.select("a1x");
+
+        expect(presenter.vm.selectedId).toBe("a1x");
+        expect([...presenter.vm.expandedIds].sort()).toEqual(["a", "a1", "b"]);
+
+        presenter.select(null);
+        expect(presenter.vm.selectedId).toBeNull();
+    });
+
+    it("replaces the open list", async () => {
+        setup();
+        await presenter.load({ menuId: "main", revision: null });
+
+        presenter.setExpandedIds(["a", "a1"]);
+        presenter.setExpandedIds(["b"]);
+
+        expect(presenter.vm.expandedIds).toEqual(["b"]);
+    });
+
+    it("merges node type registrations given after load", async () => {
+        setup();
+        await presenter.load({ menuId: "main", revision: null });
+
+        const icon = React.createElement("span");
+        const config: NodeTypeConfig = { type: "external", icon, description: "Any URL." };
+        presenter.setNodeTypeConfigs([config]);
+
+        const external = presenter.vm.nodeTypes.find(item => item.type === "external");
+        expect(external?.label).toBe("External link");
+        expect(external?.icon).toBe(icon);
+        expect(external?.description).toBe("Any URL.");
+        expect(external?.config).toBe(config);
+
+        const list = presenter.vm.nodeTypes.find(item => item.type === "cmsList");
+        expect(list?.config).toBeNull();
+        expect(list?.description).toBeNull();
+        expect(list?.expands).toBe(true);
+        expect(list?.group).toBe("Headless CMS");
+    });
+
+    it("resets the state when another menu loads", async () => {
+        const other = deferred<MenuDetails>();
+        setup({
+            menus: {
+                main: createDetails(),
+                footer: createDetails({ menuId: "footer", title: "Footer" })
+            }
+        });
+        await presenter.load({ menuId: "main", revision: null });
+        presenter.select("a1x");
+
+        getMenu.mockImplementationOnce(() => other.promise);
+        const loading = presenter.load({ menuId: "footer", revision: null });
+
+        expect(presenter.vm.loading).toBe(true);
+        expect(presenter.vm.menuId).toBe("footer");
+        expect(presenter.vm.selectedId).toBeNull();
+        expect(presenter.vm.expandedIds).toEqual([]);
+        expect(presenter.vm.tree).toEqual([]);
+
+        other.resolve(createDetails({ menuId: "footer", title: "Footer", tree: [node("f")] }));
+        await loading;
+
+        expect(presenter.vm.title).toBe("Footer");
+        expect(presenter.vm.selectedId).toBe("f");
+    });
+
+    it("drops the result of a load a newer load superseded", async () => {
+        const slow = deferred<MenuDetails>();
+        setup({
+            menus: {
+                main: createDetails(),
+                footer: createDetails({ menuId: "footer", title: "Footer", tree: [node("f")] })
+            }
+        });
+
+        getMenu.mockImplementationOnce(() => slow.promise);
+        const first = presenter.load({ menuId: "main", revision: null });
+        await presenter.load({ menuId: "footer", revision: null });
+
+        slow.resolve(createDetails());
+        await first;
+
+        expect(presenter.vm.menuId).toBe("footer");
+        expect(presenter.vm.title).toBe("Footer");
+        expect(presenter.vm.selectedId).toBe("f");
+        expect(presenter.vm.loading).toBe(false);
+    });
+
+    it("shows a gateway error", async () => {
+        setup({
+            menus: {
+                main: new NavigationMenuGatewayError({
+                    code: "NOT_FOUND",
+                    message: "Menu not found.",
+                    data: null
+                })
+            }
+        });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.loadError).toBe("Menu not found.");
+        expect(presenter.vm.tree).toEqual([]);
+    });
+});
