@@ -159,6 +159,7 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
             throw result.error;
         }
         const codes = result.value.map(item => item.code);
+        const defaultCode = result.value.find(item => item.isDefault)?.code;
 
         return parsedNodes.map(({ node, parsed }) => {
             if (!parsed.success || !parsed.data.where) {
@@ -167,7 +168,8 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
             const where = rewritePageListWherePaths({
                 where: parsed.data.where,
                 language,
-                codes
+                codes,
+                defaultCode
             });
             return { nodeId: node.id, data: { ...node.data, where } };
         });

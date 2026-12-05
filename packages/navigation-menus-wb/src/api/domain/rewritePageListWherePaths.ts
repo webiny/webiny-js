@@ -7,16 +7,31 @@ export interface RewritePageListWherePathsInput {
     language: string;
     /** Codes of the enabled languages. */
     codes: string[];
+    /** Code of the default language. Mapping into it removes a leading language code. */
+    defaultCode?: string;
 }
 
 export const rewritePageListWherePaths = ({
     where,
     language,
-    codes
+    codes,
+    defaultCode
 }: RewritePageListWherePathsInput): PageListWhere => {
     const rewriteValue = (value: string): string => {
         if (!codes.includes(language)) {
             return value;
+        }
+        if (language === defaultCode) {
+            // The default language has no prefix: remove a leading supported code.
+            const segments = value.split("/").filter(Boolean);
+            if (segments.length === 0 || !codes.includes(segments[0])) {
+                return value;
+            }
+            const rest = segments.slice(1).join("/");
+            if (!rest) {
+                return "/";
+            }
+            return value.endsWith("/") ? `/${rest}/` : `/${rest}`;
         }
         const path = PagePath.create(value).setLanguageCode(language, codes).toString();
         // `setLanguageCode` drops the trailing slash when it replaces a code. The bare root has no
