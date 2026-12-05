@@ -558,6 +558,14 @@ describe("MenuListPresenter", () => {
             presenter.setExpanded({ main: true });
             expect(presenter.vm.expanded).toEqual({ main: true });
         });
+
+        it("expands every group with copies for `true`", async () => {
+            await setup();
+
+            presenter.setExpanded(true);
+
+            expect(presenter.vm.expanded).toEqual({ main: true });
+        });
     });
 
     describe("delete", () => {
@@ -568,6 +576,7 @@ describe("MenuListPresenter", () => {
                 kind: "confirm",
                 menuId: "footer",
                 title: "Footer",
+                slug: "footer",
                 deleting: false,
                 error: null
             });
@@ -641,6 +650,7 @@ describe("MenuListPresenter", () => {
                 kind: "confirm",
                 menuId: "footer",
                 title: "Footer",
+                slug: "footer",
                 deleting: false,
                 error: "Network down."
             });

@@ -1,11 +1,7 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { Code, DataTable, Tag, Text } from "@webiny/admin-ui";
-import type {
-    DataTableColumns,
-    DataTableExpanded,
-    OnDataTableExpandedChange
-} from "@webiny/admin-ui";
+import type { DataTableColumns, OnDataTableExpandedChange } from "@webiny/admin-ui";
 import { useListViewTableProps } from "@webiny/app-admin/components/ListView/index.js";
 import type { IMenuListPresenter, MenuListRow } from "../abstractions.js";
 import { MenuStatusCell } from "./MenuStatusCell.js";
@@ -40,7 +36,10 @@ const TitleCell = ({ row }: TitleCellProps) => {
             {row.summary.isRoot && row.summary.copyCount > 0 ? (
                 <>
                     {" "}
-                    <Tag variant={"neutral-light"} content={copiesLabel(row.summary.copyCount)} />
+                    <Tag
+                        variant={"neutral-base-outline"}
+                        content={copiesLabel(row.summary.copyCount)}
+                    />
                 </>
             ) : null}
         </>
@@ -115,19 +114,7 @@ export const MenuListTable = observer(({ presenter }: MenuListTableProps) => {
     );
 
     const onExpandedChange: OnDataTableExpandedChange = updater => {
-        const next: DataTableExpanded =
-            typeof updater === "function" ? updater(vm.expanded) : updater;
-        if (next !== true) {
-            presenter.setExpanded(next);
-            return;
-        }
-        const all: Record<string, boolean> = {};
-        for (const row of vm.list.rows) {
-            if (row.copies.length > 0) {
-                all[row.id] = true;
-            }
-        }
-        presenter.setExpanded(all);
+        presenter.setExpanded(typeof updater === "function" ? updater(vm.expanded) : updater);
     };
 
     return (
