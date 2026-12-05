@@ -113,7 +113,7 @@ const FIX_ERRORS_TEXT = "Fix the errors before saving.";
 const EDITS_COPIED_TEXT = "Edits copied.";
 
 class MenuEditorPresenterImpl implements IMenuEditorPresenter {
-    private notifier: EditorNotifier | null = null;
+    notifier: EditorNotifier | null = null;
     private configs: NodeTypeConfig[] = [];
     /** Task 13 reloads with it. */
     private lastLoadInput: MenuEditorLoadInput | null = null;
@@ -162,7 +162,6 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     ) {
         makeAutoObservable<
             MenuEditorPresenterImpl,
-            | "notifier"
             | "configs"
             | "lastLoadInput"
             | "loadSequence"
@@ -230,6 +229,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             localStorage: false,
             listLanguages: false
         });
+        build.attach(this);
     }
 
     get vm(): MenuEditorVm {
@@ -701,7 +701,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     /**
      * A build ended in a clean latest view: reads the latest revision without the loading
      * overlay and adopts it as a save (Decision 5). The result is dropped when the editor
-     * changed meanwhile (an edit, a save, a dialog or a newer load); an error changes nothing.
+     * changed meanwhile (an edit, a save, a publish, a dialog or a newer load); an error
+     * changes nothing.
      */
     private async quietReload(): Promise<void> {
         const menuId = this.lastLoadInput?.menuId;
@@ -710,12 +711,15 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         }
         const sequence = this.loadSequence;
         const tree = this.tree;
+        const token = this.token;
         try {
             const details = await this.getMenu.execute(menuId, "latest");
             runInAction(() => {
                 if (
                     sequence !== this.loadSequence ||
                     this.tree !== tree ||
+                    // A publish adopted a newer token meanwhile; the read must not roll it back.
+                    this.token !== token ||
                     !this.canReloadQuietly()
                 ) {
                     return;

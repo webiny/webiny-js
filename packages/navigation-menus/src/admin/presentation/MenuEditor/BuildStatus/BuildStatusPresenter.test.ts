@@ -9,6 +9,28 @@ import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type { BuildStatusStartInput } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatusPresenter.js";
 import { buildStatusState } from "./buildStatusState.js";
+import type { EditorHost } from "../EditorHost.js";
+import type { EditorNotifier } from "../EditorNotifier.js";
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve(value: T): void;
+}
+
+interface INotifierMocks extends EditorNotifier {
+    success: Mock;
+    error: Mock;
+    info: Mock;
+    copyText: Mock;
+}
+
+const deferred = <T>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
 
 const BUILT_AT = "2026-12-04T10:00:00.000Z";
 
@@ -87,6 +109,7 @@ describe("BuildStatusPresenter", () => {
     let getMenuBuildStatus: Mock;
     let rebuildMenu: Mock;
     let stopMenuBuild: Mock;
+    let notifier: INotifierMocks;
 
     const setup = (next: MenuBuildStatus = createStatus()): void => {
         const container = new Container();
@@ -104,6 +127,13 @@ describe("BuildStatusPresenter", () => {
         } as unknown as StopMenuBuildUseCase.Interface);
         container.register(BuildStatusPresenter);
         presenter = container.resolve(Abstraction);
+        notifier = {
+            success: vi.fn(),
+            error: vi.fn(),
+            info: vi.fn(),
+            copyText: vi.fn(async () => undefined)
+        };
+        presenter.attach({ vm: null, notifier, updateNode: vi.fn() } as unknown as EditorHost);
     };
 
     beforeEach(() => {
@@ -352,6 +382,43 @@ describe("BuildStatusPresenter", () => {
             await presenter.stop();
             expect(rebuildMenu).not.toHaveBeenCalled();
             expect(stopMenuBuild).not.toHaveBeenCalled();
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("sends a rebuild error to the notifier, resolves and still reads the status", async () => {
+            setup();
+            rebuildMenu.mockRejectedValueOnce(new Error("Build queue unavailable."));
+            presenter.start(startInput(createStatus()));
+
+            await expect(presenter.rebuild()).resolves.toBeUndefined();
+
+            expect(notifier.error).toHaveBeenCalledWith("Build queue unavailable.");
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+        });
+
+        it("sends a stop error to the notifier and resolves", async () => {
+            setup(createStatus({ building: true }));
+            stopMenuBuild.mockRejectedValueOnce(new Error("Stop failed."));
+            presenter.start(startInput(createStatus({ building: true })));
+
+            await expect(presenter.stop()).resolves.toBeUndefined();
+
+            expect(notifier.error).toHaveBeenCalledWith("Stop failed.");
+            expect(presenter.vm.building).toBe(true);
+        });
+
+        it("does not read or poll after dispose when a rebuild was running", async () => {
+            setup(createStatus({ building: true }));
+            const write = deferred<boolean>();
+            rebuildMenu.mockReturnValueOnce(write.promise);
+            presenter.start(startInput(createStatus()));
+
+            const rebuilding = presenter.rebuild();
+            presenter.dispose();
+            write.resolve(true);
+            await rebuilding;
+            await vi.advanceTimersByTimeAsync(20000);
+
             expect(getMenuBuildStatus).not.toHaveBeenCalled();
         });
 

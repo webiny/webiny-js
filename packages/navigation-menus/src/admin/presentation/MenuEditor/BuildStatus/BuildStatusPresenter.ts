@@ -4,6 +4,7 @@ import type { TextWithTime } from "~/admin/domain/TextWithTime.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
+import type { EditorHost } from "../EditorHost.js";
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type {
     BuildLanguageLine,
@@ -32,6 +33,9 @@ const languageState = (language: MenuBuildLanguage): BuildLanguageState => {
 };
 
 class BuildStatusPresenterImpl implements IBuildStatusPresenter {
+    private host: EditorHost | null = null;
+    /** Set by `dispose`: no read and no polling after it. */
+    private disposed = false;
     private input: BuildStatusStartInput | null = null;
     private status: MenuBuildStatus | null = null;
     private detailsOpen = false;
@@ -46,6 +50,8 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
     ) {
         makeAutoObservable<
             BuildStatusPresenterImpl,
+            | "host"
+            | "disposed"
             | "input"
             | "status"
             | "timer"
@@ -55,6 +61,8 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
             | "stopMenuBuild"
         >(this, {
             vm: computed,
+            host: false,
+            disposed: false,
             input: observableRef,
             status: observableRef,
             timer: false,
@@ -119,6 +127,10 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         };
     }
 
+    attach(host: EditorHost): void {
+        this.host = host;
+    }
+
     start(input: BuildStatusStartInput): void {
         this.clearTimer();
         this.sequence += 1;
@@ -130,7 +142,7 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
 
     async refresh(): Promise<void> {
         const input = this.input;
-        if (!input) {
+        if (!input || this.disposed) {
             return;
         }
         this.clearTimer();
@@ -158,7 +170,11 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         if (!input?.canEdit) {
             return;
         }
-        await this.rebuildMenu.execute(input.menuId);
+        try {
+            await this.rebuildMenu.execute(input.menuId);
+        } catch (error) {
+            this.host?.notifier?.error(error instanceof Error ? error.message : String(error));
+        }
         await this.refresh();
     }
 
@@ -167,7 +183,11 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         if (!input?.canEdit) {
             return;
         }
-        await this.stopMenuBuild.execute(input.menuId);
+        try {
+            await this.stopMenuBuild.execute(input.menuId);
+        } catch (error) {
+            this.host?.notifier?.error(error instanceof Error ? error.message : String(error));
+        }
         await this.refresh();
     }
 
@@ -188,13 +208,14 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
     }
 
     dispose(): void {
+        this.disposed = true;
         this.clearTimer();
         // A read still running is dropped.
         this.sequence += 1;
     }
 
     private schedule(): void {
-        if (!this.status?.building) {
+        if (this.disposed || !this.status?.building) {
             return;
         }
         this.timer = setTimeout(() => {
