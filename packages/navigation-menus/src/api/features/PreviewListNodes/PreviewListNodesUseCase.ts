@@ -55,7 +55,13 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         if (!parsed.success) {
             return Result.fail(new NavigationMenuValidationError(parsed.error));
         }
-        const nodes = parsed.data.nodes as NavigationMenuNode[];
+        // Children are cleared once: validation, grouping and `expand` all see the same nodes.
+        const nodes: NavigationMenuNode[] = (parsed.data.nodes as NavigationMenuNode[]).map(
+            node => ({
+                ...node,
+                children: []
+            })
+        );
 
         let language = parsed.data.language ?? undefined;
         let menuSettings: NavigationSettingsValues = {};
@@ -68,12 +74,13 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             menuSettings = menuResult.value.menu.settings;
         }
 
-        const validatorIssues = await this.validator.execute({
-            tree: nodes.map(node => ({ ...node, children: [] })),
-            mode: "editor"
-        });
-        // A node without an id cannot carry its issues, so the whole request is invalid.
-        if (validatorIssues.some(issue => issue.nodeId === undefined)) {
+        const validatorIssues = await this.validator.execute({ tree: nodes, mode: "editor" });
+        // A node without a valid shape cannot be read or reported per node, so the whole request is invalid.
+        if (
+            validatorIssues.some(
+                issue => issue.nodeId === undefined || issue.code === "invalidShape"
+            )
+        ) {
             return Result.fail(new NavigationMenuValidationError(validatorIssues));
         }
         const issuesByNode = new Map<string, NavigationMenuValidationIssue[]>();
@@ -85,7 +92,15 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         const byType = new Map<string, NodesOfType>();
         for (const node of nodes) {
             const issues = issuesByNode.get(node.id) ?? [];
-            if (issues.some(issue => issue.code === "invalidShape")) {
+            // The build never expands a tombstone, and the validator does not check its data.
+            if (node.excludedFromSync) {
+                issues.push({
+                    path: "excludedFromSync",
+                    nodeId: node.id,
+                    code: "excludedFromSync",
+                    message: "A node excluded from sync is not built."
+                });
+                issuesByNode.set(node.id, issues);
                 continue;
             }
             const nodeType = this.nodeTypes.get(node.type);

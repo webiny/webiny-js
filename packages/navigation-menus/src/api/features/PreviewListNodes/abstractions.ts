@@ -11,6 +11,10 @@ import type {
     NavigationMenuValidationIssue
 } from "~/api/domain/errors.js";
 
+/**
+ * Hidden nodes are previewed (the preview shows what the node would generate once shown).
+ * Nodes excluded from sync (tombstones) are not expanded and carry an `excludedFromSync` issue.
+ */
 export interface PreviewListNodesInput {
     /** With a menu id, the menu's latest saved settings and language apply; `language` is ignored. */
     menuId?: string;
