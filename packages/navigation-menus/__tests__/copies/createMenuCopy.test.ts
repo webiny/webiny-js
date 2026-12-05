@@ -69,7 +69,7 @@ interface ListLag {
 
 const listLag: ListLag = { hidden: [] };
 
-class LaggingMenuSettingsRecordRepositoryImpl implements MenuSettingsRecordRepository.Interface {
+class LaggingMenuSettingsRecords implements MenuSettingsRecordRepository.Interface {
     constructor(private readonly decoratee: MenuSettingsRecordRepository.Interface) {}
     get(menuId: string) {
         return this.decoratee.get(menuId);
@@ -102,7 +102,7 @@ class LaggingMenuSettingsRecordRepositoryImpl implements MenuSettingsRecordRepos
 }
 
 const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createDecorator({
-    decorator: LaggingMenuSettingsRecordRepositoryImpl,
+    decorator: LaggingMenuSettingsRecords,
     dependencies: []
 });
 
@@ -124,13 +124,13 @@ const countLatestMenus = async (container: Container): Promise<number> => {
 const setup = async (lagging = false) => {
     listLag.hidden = [];
     const created: NavigationMenu[] = [];
-    class AfterCreateHandlerImpl implements NavigationMenuAfterCreateEventHandler.Interface {
+    class RecordingAfterCreateHandler implements NavigationMenuAfterCreateEventHandler.Interface {
         async handle(event: NavigationMenuAfterCreateEventHandler.Event) {
             created.push(event.payload.menu);
         }
     }
     const AfterCreateHandler = NavigationMenuAfterCreateEventHandler.createImplementation({
-        implementation: AfterCreateHandlerImpl,
+        implementation: RecordingAfterCreateHandler,
         dependencies: []
     });
     const { container } = await useHandler({
