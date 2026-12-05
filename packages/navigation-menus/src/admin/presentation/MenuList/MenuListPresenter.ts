@@ -92,6 +92,9 @@ class MenuListPresenterImpl implements IMenuListPresenter {
 
     dispose(): void {
         this.listPresenter.dispose();
+        this.deleteDialog = null;
+        this.userExpanded = {};
+        this.collapsed = new Set<string>();
     }
 
     async refresh(): Promise<void> {
@@ -203,7 +206,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
 
     private blockedCopies(menuIds: string[]): MenuDeleteBlockedCopy[] {
         const dataSource = this.dataSource;
-        const copies = menuIds.map(menuId => {
+        const visibleIds = menuIds.filter(menuId => !dataSource?.isHidden(menuId));
+        const copies = visibleIds.map(menuId => {
             const summary = dataSource?.summaries.find(item => item.menuId === menuId);
             if (!summary || !dataSource) {
                 return { menuId, title: menuId, languageLabel: "" };

@@ -308,15 +308,51 @@ describe("MenuListPresenter", () => {
             expect(presenter.vm.expanded).toEqual({ main: true });
         });
 
-        it("filters published menus without pending changes", async () => {
+        it("filters published menus without pending changes, a slug conflict included", async () => {
             await setup();
             presenter.actions.filter.set("status", "published");
             await settle();
 
             expect(shape(presenter.vm.list.rows)).toEqual([
-                { id: "main", context: false, copies: [] }
+                { id: "main", context: false, copies: [] },
+                { id: "sidebar", context: false, copies: [] }
             ]);
+            expect(rowById("sidebar").status).toBe("identifierInUse");
             expect(presenter.vm.expanded).toEqual({});
+        });
+
+        it("keeps a duplicating menu in its lifecycle filter", async () => {
+            const duplicating = createSummary({
+                menuId: "copying",
+                title: "Copying",
+                status: "published",
+                duplicating: true,
+                duplicate: { created: 1, total: 3, running: true }
+            });
+            await setup({ summaries: [footer, duplicating] });
+            presenter.actions.filter.set("status", "published");
+            await settle();
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "copying", context: false, copies: [] }
+            ]);
+
+            presenter.actions.filter.set("status", "draft");
+            await settle();
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "footer", context: false, copies: [] }
+            ]);
+        });
+
+        it("loads again on a filter change after a failed refresh", async () => {
+            await setup();
+            listMenuSummaries.mockRejectedValueOnce(new Error("Network down."));
+            await presenter.refresh();
+            expect(presenter.vm.list.error?.message).toBe("Network down.");
+
+            presenter.actions.filter.set("status", "draft");
+            await settle();
+            await vi.waitFor(() => expect(presenter.vm.list.rows).toHaveLength(3));
+            expect(listMenuSummaries).toHaveBeenCalledTimes(3);
         });
 
         it("filters changes pending through a copy and hides the other copies", async () => {
@@ -647,6 +683,52 @@ describe("MenuListPresenter", () => {
 
             presenter.requestDelete("copying");
             expect(presenter.vm.deleteDialog).toBeNull();
+        });
+
+        it("lets a stopped duplicate be deleted, but not opened", async () => {
+            const stopped = createSummary({
+                menuId: "stopped",
+                title: "Stopped",
+                duplicating: true,
+                duplicate: { created: 1, total: 3, running: false }
+            });
+            await setup({ summaries: [stopped] });
+
+            const row = rowById("stopped");
+            expect(row.status).toBe("duplicationIncomplete");
+            expect(row.canOpen).toBe(false);
+            expect(row.canDelete).toBe(true);
+            expect(row.deleteDisabledReason).toBeNull();
+
+            presenter.requestDelete("stopped");
+            expect(presenter.vm.deleteDialog?.kind).toBe("confirm");
+        });
+
+        it("leaves copies deleted this session out of the blocked dialog", async () => {
+            await setup();
+            presenter.requestDelete("main-de");
+            await presenter.confirmDelete();
+
+            presenter.requestDelete("main");
+            expect(presenter.vm.deleteDialog).toEqual({
+                kind: "blocked",
+                menuId: "main",
+                title: "Main menu",
+                copies: [{ menuId: "main-fr", title: "Menu principal", languageLabel: "French" }]
+            });
+        });
+
+        it("resets the dialog and the expanded state on dispose", async () => {
+            await setup();
+            presenter.actions.filter.set("status", "changesPending");
+            await settle();
+            presenter.setExpanded({ footer: true });
+            presenter.requestDelete("main-de");
+            expect(presenter.vm.deleteDialog?.kind).toBe("confirm");
+
+            presenter.dispose();
+            expect(presenter.vm.deleteDialog).toBeNull();
+            expect(presenter.vm.expanded).toEqual({ main: true });
         });
     });
 });
