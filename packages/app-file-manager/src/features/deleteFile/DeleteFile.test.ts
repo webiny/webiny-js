@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
@@ -150,7 +151,7 @@ describe("DeleteFile Feature", () => {
         }
     });
 
-    it("should fail with a GatewayError when the gateway breaks its contract", async () => {
+    it("should fail with a DomainError when the gateway breaks its contract", async () => {
         mockGateway.execute.mockRejectedValue(new Error("Delete failed"));
 
         const useCase = container.resolve(UseCaseAbstraction);
@@ -158,8 +159,9 @@ describe("DeleteFile Feature", () => {
 
         expect(result.isFail()).toBe(true);
         if (result.isFail()) {
-            expect(result.error).toBeInstanceOf(GatewayError);
-            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(Error);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
             expect(result.error.message).toBe("Delete failed");
         }
     });

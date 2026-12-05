@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     CheckLockStatusUseCase as UseCaseAbstraction,
     CheckLockStatusGateway
@@ -16,7 +16,7 @@ class CheckLockStatusUseCaseImpl implements UseCaseAbstraction.Interface {
             }
             return Result.ok({ locked: true, lockRecord });
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

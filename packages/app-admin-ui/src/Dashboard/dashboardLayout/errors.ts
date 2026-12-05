@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/admin";
 
 /*
  * Dashboard errors. The ones the API returns use the API's codes (`@webiny/api-dashboard`
- * `domain/errors.ts`): they arrive as a `GatewayError` with that code, the classes describe their
+ * `domain/errors.ts`): they arrive as a `DomainError` with that code, the classes describe their
  * type, and `error.is(code)` recognizes them. The admin raises `DashboardLayoutNotFoundError`
  * itself.
  */

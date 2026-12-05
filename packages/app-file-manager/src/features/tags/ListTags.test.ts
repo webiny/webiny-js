@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     ListTagsUseCase as UseCaseAbstraction,
     ListTagsRepository as RepositoryAbstraction,
@@ -147,7 +147,7 @@ describe("ListTags Feature", () => {
     // Gateway error propagation.
     // -----------------------------------------------------------------------
 
-    it("should fail with a GatewayError when the gateway fails", async () => {
+    it("should fail with a DomainError when the gateway fails", async () => {
         mockGateway.execute.mockRejectedValue(new Error("Network error"));
 
         const useCase = container.resolve(UseCaseAbstraction);
@@ -155,8 +155,9 @@ describe("ListTags Feature", () => {
 
         expect(result.isFail()).toBe(true);
         if (result.isFail()) {
-            expect(result.error).toBeInstanceOf(GatewayError);
-            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(Error);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
             expect(result.error.message).toBe("Network error");
         }
     });

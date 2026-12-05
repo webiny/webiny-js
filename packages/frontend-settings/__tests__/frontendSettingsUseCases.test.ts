@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -40,7 +41,8 @@ describe("frontend settings use cases (admin)", () => {
         const result = await useCase.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Security/Identity/NotAuthorized")).toBe(true);
         expect(result.error.message).toBe("Not authorized!");
         expect(settingsCache.has(CACHE_KEY)).toBe(false);

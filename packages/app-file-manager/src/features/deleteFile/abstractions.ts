@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { FileNotAuthorizedError, FileNotFoundError } from "~/domain/file/errors.js";
 
@@ -26,7 +27,7 @@ export namespace DeleteFileGateway {
 export interface IDeleteFileRepositoryErrors {
     notFound: FileNotFoundError;
     notAuthorized: FileNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IDeleteFileRepositoryErrors[keyof IDeleteFileRepositoryErrors];
@@ -53,7 +54,7 @@ export interface DeleteFileUseCaseParams {
 export interface IDeleteFileErrors {
     notFound: FileNotFoundError;
     notAuthorized: FileNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDeleteFileErrors[keyof IDeleteFileErrors];

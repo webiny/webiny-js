@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { CollaborationGateway } from "~/admin/features/api/abstractions.js";
 import { DeleteMessageUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -15,7 +15,7 @@ class DeleteMessageUseCaseImpl implements UseCaseAbstraction.Interface {
             await this.gateway.deleteMessage(params.threadId, params.messageId);
             return Result.ok();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

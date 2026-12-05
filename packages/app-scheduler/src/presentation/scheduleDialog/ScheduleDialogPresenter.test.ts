@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DateFormatter } from "@webiny/app-admin";
@@ -69,7 +70,8 @@ describe("ScheduleDialogPresenter", () => {
 
             const error = await presenter.schedule(scheduleParams(actionType)).catch(e => e);
 
-            expect(error).toBeInstanceOf(GatewayError);
+            expect(error).toBeInstanceOf(DomainError);
+            expect(error.reason).toBeInstanceOf(GatewayError);
             expect(error.code).toBe("Scheduler/ScheduledAction/InvalidDate");
             expect(error.message).toBe("Cannot schedule in the past");
             expect(error.data).toEqual({ scheduleFor: "2020-01-01T10:00:00.000Z" });

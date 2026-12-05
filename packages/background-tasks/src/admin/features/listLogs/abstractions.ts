@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { BackgroundTaskNotAuthorizedError } from "~/admin/domain/errors.js";
 import type { TaskLog } from "~/admin/shared/types.js";
@@ -26,7 +27,7 @@ export interface IListLogsOutput {
 
 export interface IListLogsErrors {
     notAuthorized: BackgroundTaskNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListLogsErrors[keyof IListLogsErrors];

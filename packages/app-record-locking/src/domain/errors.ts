@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/admin";
 
 /*
  * Record locking errors, with the same codes and data as api-record-locking's errors. An error
- * the API returns arrives as a `GatewayError` with one of these codes: the classes describe its
+ * the API returns arrives as a `DomainError` with one of these codes: the classes describe its
  * type, and `error.is(code)` recognizes it.
  */
 

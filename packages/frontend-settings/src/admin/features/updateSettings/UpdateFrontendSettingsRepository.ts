@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     UpdateFrontendSettingsRepository as RepositoryAbstraction,
     UpdateFrontendSettingsGateway
@@ -15,7 +15,7 @@ class UpdateFrontendSettingsRepositoryImpl implements RepositoryAbstraction.Inte
             settingsCache.delete(CACHE_KEY);
             return Result.ok(result);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { CollabThreadNotFoundError } from "~/admin/domain/errors.js";
 import { CollaborationGateway } from "~/admin/features/api/abstractions.js";
 import { ReplyToThreadUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -23,7 +23,7 @@ class ReplyToThreadUseCaseImpl implements UseCaseAbstraction.Interface {
             }
             return Result.ok(value);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     UpdateBackgroundTaskSettingsGateway,
     UpdateBackgroundTaskSettingsUseCase as UseCaseAbstraction
@@ -16,7 +16,7 @@ class UpdateBackgroundTaskSettingsUseCaseImpl implements UseCaseAbstraction.Inte
         try {
             return Result.ok(await this.gateway.execute(input));
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

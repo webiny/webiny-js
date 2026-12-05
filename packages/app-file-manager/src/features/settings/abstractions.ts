@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     SettingsNotAuthorizedError,
@@ -43,7 +44,7 @@ export namespace SaveSettingsGateway {
 export interface IGetSettingsRepositoryErrors {
     notFound: SettingsNotFoundError;
     notAuthorized: SettingsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IGetSettingsRepositoryErrors[keyof IGetSettingsRepositoryErrors];
@@ -52,7 +53,7 @@ export interface ISaveSettingsRepositoryErrors {
     notFound: SettingsNotFoundError;
     notAuthorized: SettingsNotAuthorizedError;
     validation: SettingsValidationError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type SaveRepositoryError = ISaveSettingsRepositoryErrors[keyof ISaveSettingsRepositoryErrors];
@@ -79,7 +80,7 @@ export namespace GetSettingsRepository {
 export interface IGetSettingsErrors {
     notFound: SettingsNotFoundError;
     notAuthorized: SettingsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetSettingsErrors[keyof IGetSettingsErrors];

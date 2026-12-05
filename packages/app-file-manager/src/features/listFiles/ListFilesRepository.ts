@@ -1,6 +1,6 @@
 import { runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { FilesListCache } from "../shared/abstractions.js";
 import {
     ListFilesRepository as RepositoryAbstraction,
@@ -20,7 +20,7 @@ class ListFilesRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             result = await this.gateway.execute(params);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         runInAction(() => {

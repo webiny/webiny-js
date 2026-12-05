@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result as SdkResult, ApiError, NetworkError } from "@webiny/sdk";
@@ -64,7 +65,8 @@ describe("Webhooks admin use cases", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(error.code).toBe("Webhooks/Webhook/PersistenceError");
         expect(error.message).toBe("Could not read webhooks.");
         expect(error.is("Webhooks/Webhook/PersistenceError")).toBe(true);
@@ -82,7 +84,7 @@ describe("Webhooks admin use cases", () => {
         const result = await ListWebhooksFeature.resolve(container).useCase.execute({});
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 
@@ -126,7 +128,8 @@ describe("Webhooks admin use cases", () => {
         const result = await GetWebhookFeature.resolve(container).useCase.execute("w1");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
         expect(result.error.message).toBe('Webhook "w1" was not found.');
         expect(result.error.is("Webhooks/Webhook/NotFound")).toBe(true);

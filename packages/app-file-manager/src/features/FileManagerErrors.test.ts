@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -88,7 +89,8 @@ describe("File Manager errors", () => {
 
         expect(result.isFail()).toBe(true);
         if (result.isFail()) {
-            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
             expect(result.error.is("FileManager/File/NotFoundError")).toBe(true);
             expect(result.error.message).toBe('File with ID "file-1" not found.');
         }
@@ -115,7 +117,7 @@ describe("File Manager errors", () => {
 
         expect(result.isFail()).toBe(true);
         if (result.isFail()) {
-            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
             expect(result.error.message).toBe("Something broke.");
         }
     });
@@ -185,7 +187,7 @@ describe("File Manager errors", () => {
 
         expect(result.isFail()).toBe(true);
         if (result.isFail()) {
-            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
             expect(result.error.message).toBe("Network error: offline");
         }
     });

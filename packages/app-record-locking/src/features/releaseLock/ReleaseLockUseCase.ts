@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ReleaseLockUseCase as UseCaseAbstraction, ReleaseLockGateway } from "./abstractions.js";
 
 class ReleaseLockUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -10,7 +10,7 @@ class ReleaseLockUseCaseImpl implements UseCaseAbstraction.Interface {
             const lockRecord = await this.gateway.execute(params);
             return Result.ok(lockRecord);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     FrontendSettingsNotAuthorizedError,
@@ -15,7 +16,7 @@ export type FrontendSettingsInput = {
 export interface IUpdateFrontendSettingsErrors {
     invalidDomain: InvalidFrontendDomainError;
     notAuthorized: FrontendSettingsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IUpdateFrontendSettingsErrors[keyof IUpdateFrontendSettingsErrors];
@@ -40,7 +41,7 @@ export namespace UpdateFrontendSettingsUseCase {
 export interface IUpdateFrontendSettingsRepositoryErrors {
     invalidDomain: InvalidFrontendDomainError;
     notAuthorized: FrontendSettingsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError =

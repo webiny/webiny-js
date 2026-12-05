@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { WebhookNotAuthorizedError } from "~/admin/domain/errors.js";
 import type { WebhookSettings } from "~/admin/shared/types.js";
@@ -25,7 +26,7 @@ export namespace GetWebhookSettingsGateway {
 
 export interface IGetWebhookSettingsErrors {
     notAuthorized: WebhookNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetWebhookSettingsErrors[keyof IGetWebhookSettingsErrors];

@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ListAuditLogsGateway } from "./abstractions/index.js";
 import { ListAuditLogsRepository as RepositoryAbstraction } from "./abstractions/index.js";
 import { listAuditLogsSchema } from "~/hooks/schema.js";
@@ -13,7 +13,7 @@ class ListAuditLogsRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             response = await this.gateway.execute(params);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         const parsed = listAuditLogsSchema.safeParse(response.data);

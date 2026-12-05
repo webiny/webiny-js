@@ -6,7 +6,7 @@ import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/abstractions.js";
 import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
@@ -98,7 +98,7 @@ describe("WebhookDeliveriesPagePresenter", () => {
 
     it("tells the assistant nothing while the page shows a load error", async () => {
         listWebhooks.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down" }))
+            Result.fail(new DomainError({ message: "Network down" }))
         );
 
         await presenter.init("webhook-1");
@@ -113,7 +113,7 @@ describe("WebhookDeliveriesPagePresenter", () => {
             () =>
                 new Promise(resolve => {
                     failFirst = () =>
-                        resolve(Result.fail(new GatewayError({ message: "Network down" })));
+                        resolve(Result.fail(new DomainError({ message: "Network down" })));
                 })
         );
 

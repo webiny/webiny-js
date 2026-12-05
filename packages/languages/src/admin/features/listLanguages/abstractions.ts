@@ -1,6 +1,7 @@
 import { IListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { LanguagePersistenceError } from "~/admin/domain/errors.js";
 
@@ -32,7 +33,7 @@ export namespace LanguagesCache {
 //
 export interface IListLanguagesErrors {
     persistence: LanguagePersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListLanguagesErrors[keyof IListLanguagesErrors];
@@ -56,7 +57,7 @@ export namespace ListLanguagesUseCase {
 //
 export interface IListLanguagesRepositoryErrors {
     persistence: LanguagePersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListLanguagesRepositoryErrors[keyof IListLanguagesRepositoryErrors];

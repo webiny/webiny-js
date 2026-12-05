@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { SchedulerNotAuthorizedError } from "~/domain/errors.js";
 import type { SchedulerEntry, SchedulerMetaResponse, ScheduleActionType } from "~/types.js";
@@ -38,7 +39,7 @@ export type IListScheduledActionsResult = IListScheduledActionsGatewayExecuteRes
 
 export interface IListScheduledActionsErrors {
     notAuthorized: SchedulerNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListScheduledActionsErrors[keyof IListScheduledActionsErrors];

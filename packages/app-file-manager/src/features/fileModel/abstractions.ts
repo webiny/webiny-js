@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import type { FileModelNotFoundError } from "~/domain/fileModel/errors.js";
@@ -17,7 +18,7 @@ export namespace FileModelProvider {
 
 export interface IGetFileModelRepositoryErrors {
     notFound: FileModelNotFoundError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IGetFileModelRepositoryErrors[keyof IGetFileModelRepositoryErrors];

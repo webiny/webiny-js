@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -71,7 +72,8 @@ describe("background tasks use cases", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Cannot abort a task that is not pending or running!");
         if (!error.is("BackgroundTasks/Task/Abort")) {
             throw new Error("Expected the abort error.");

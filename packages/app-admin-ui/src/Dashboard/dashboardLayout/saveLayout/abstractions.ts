@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { DashboardLayoutData } from "../types.js";
 import type {
     DashboardNotAuthenticatedError,
@@ -12,7 +12,7 @@ export interface ISaveDashboardLayoutErrors {
     notAuthenticated: DashboardNotAuthenticatedError;
     validation: DashboardValidationError;
     persistence: DashboardPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type SaveError = ISaveDashboardLayoutErrors[keyof ISaveDashboardLayoutErrors];

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { IRecordLockingLockRecord } from "~/types.js";
 import type {
@@ -19,7 +20,7 @@ export interface IForceUnlockErrors {
     notFound: LockRecordNotFoundError;
     unlock: UnlockEntryError;
     persistence: LockRecordPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IForceUnlockErrors[keyof IForceUnlockErrors];

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { FmTagsListWhereInput } from "@webiny/sdk";
 import type { FileNotAuthorizedError } from "~/domain/file/errors.js";
@@ -29,7 +30,7 @@ export namespace ListTagsGateway {
 // Repository — manages cached tag list state and delegates I/O to the gateway.
 export interface IListTagsRepositoryErrors {
     notAuthorized: FileNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListTagsRepositoryErrors[keyof IListTagsRepositoryErrors];
@@ -58,7 +59,7 @@ export type ListTagsUseCaseResult = FmTag[];
 
 export interface IListTagsErrors {
     notAuthorized: FileNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListTagsErrors[keyof IListTagsErrors];

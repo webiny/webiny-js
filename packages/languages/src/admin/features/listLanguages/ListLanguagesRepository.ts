@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     ListLanguagesRepository as RepositoryAbstraction,
     ListLanguagesGateway,
@@ -42,7 +42,7 @@ class ListLanguagesRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             languages = await this.gateway.execute();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         const sorted = languages.sort((a, b) => a.name.localeCompare(b.name));

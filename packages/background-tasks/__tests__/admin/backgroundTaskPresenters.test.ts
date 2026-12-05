@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ListPresenterFeature } from "@webiny/app-admin/presentation/listPresenter/feature.js";
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
 import { TaskExecutionsPresenterFeature } from "~/admin/presentation/TaskExecutions/feature.js";
@@ -17,7 +17,7 @@ import { TaskPermissions } from "~/admin/features/permissions/abstractions.js";
 import { TaskNotFoundError } from "~/admin/domain/errors.js";
 import type { Task } from "~/admin/shared/types.js";
 
-const notAuthorized = new GatewayError({
+const notAuthorized = new DomainError({
     code: "BackgroundTasks/Task/NotAuthorized",
     message: "Not authorized!"
 });

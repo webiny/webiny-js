@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { AcquireLockUseCase } from "~/features/acquireLock/abstractions.js";
 import { CheckLockStatusUseCase } from "~/features/checkLockStatus/abstractions.js";
@@ -89,7 +89,7 @@ describe("RecordLockingPresenter", () => {
         it("should show the error status when checking the lock fails", async () => {
             checkStatus.mockResolvedValueOnce(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         code: "Security/Identity/NotAuthorized",
                         message: "Not authorized!"
                     })
@@ -105,7 +105,7 @@ describe("RecordLockingPresenter", () => {
         it("should show the error status when acquiring the lock fails", async () => {
             acquire.mockResolvedValueOnce(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         code: "RecordLocking/Entry/AlreadyLockedError",
                         message: "Entry is already locked for editing.",
                         data: { id: "entry-1", type: "cms" }
@@ -121,7 +121,7 @@ describe("RecordLockingPresenter", () => {
 
         it("should reject release() with the use case's error", async () => {
             await presenter.init("entry-1", "cms");
-            const error = new GatewayError({
+            const error = new DomainError({
                 code: "RecordLocking/Entry/UnlockError",
                 message: "Could not unlock entry."
             });
@@ -134,7 +134,7 @@ describe("RecordLockingPresenter", () => {
             checkStatus.mockResolvedValueOnce(Result.ok({ locked: true, lockRecord: LOCK_RECORD }));
             await presenter.init("entry-1", "cms");
             forceUnlock.mockResolvedValueOnce(
-                Result.fail(new GatewayError({ message: "Failed to force unlock" }))
+                Result.fail(new DomainError({ message: "Failed to force unlock" }))
             );
 
             await expect(presenter.forceUnlock()).resolves.toBe(false);

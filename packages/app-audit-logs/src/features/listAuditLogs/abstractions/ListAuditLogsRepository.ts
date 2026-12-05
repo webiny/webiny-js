@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { AuditLogPersistenceError, AuditLogsNotAuthorizedError } from "~/domain/errors.js";
 import type { IAuditLog, IAuditLogsMeta } from "~/types.js";
 
@@ -19,7 +19,7 @@ export interface IListAuditLogsRepositoryOutput {
 export interface IListAuditLogsRepositoryErrors {
     notAuthorized: AuditLogsNotAuthorizedError;
     persistence: AuditLogPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListAuditLogsRepositoryErrors[keyof IListAuditLogsRepositoryErrors];

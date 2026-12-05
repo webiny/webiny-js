@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { SettingsNotFoundError } from "~/domain/settings/errors.js";
 import type { FmSettings, FmSettingsInput } from "../shared/types.js";
 import {
@@ -24,7 +24,7 @@ class GetSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             settings = await this.gateway.execute();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!settings) {
@@ -39,7 +39,7 @@ class GetSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             settings = await this.saveGateway.execute(data);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!settings) {

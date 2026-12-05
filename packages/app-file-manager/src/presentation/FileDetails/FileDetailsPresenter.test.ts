@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { GetFileUseCase } from "../../features/getFile/abstractions.js";
 import { UpdateFileUseCase } from "../../features/updateFile/abstractions.js";
@@ -350,7 +350,7 @@ describe("FileDetailsPresenter", () => {
         (mockForm.submit as Mock).mockResolvedValue({ name: "updated.jpg", tags: [] });
         (mocks.updateFileUseCase.execute as Mock).mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "FileManager/File/NotAuthorizedError",
                     message: "Not authorized."
                 })
@@ -366,7 +366,7 @@ describe("FileDetailsPresenter", () => {
 
     it("should keep the previous file when loading fails", async () => {
         (mocks.getFileUseCase.execute as Mock).mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network error" }))
+            Result.fail(new DomainError({ message: "Network error" }))
         );
 
         await presenter.loadFile("file-1");

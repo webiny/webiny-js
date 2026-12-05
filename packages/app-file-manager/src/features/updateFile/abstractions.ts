@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { FileNotAuthorizedError, FileNotFoundError } from "~/domain/file/errors.js";
 import type { FmFile } from "../shared/types.js";
@@ -38,7 +39,7 @@ export namespace UpdateFileGateway {
 export interface IUpdateFileRepositoryErrors {
     notFound: FileNotFoundError;
     notAuthorized: FileNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IUpdateFileRepositoryErrors[keyof IUpdateFileRepositoryErrors];
@@ -66,7 +67,7 @@ export interface UpdateFileUseCaseParams {
 export interface IUpdateFileErrors {
     notFound: FileNotFoundError;
     notAuthorized: FileNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IUpdateFileErrors[keyof IUpdateFileErrors];

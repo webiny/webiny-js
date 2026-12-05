@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { FileModelNotFoundError } from "~/domain/fileModel/errors.js";
 import {
@@ -25,7 +25,7 @@ class GetFileModelRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             model = await this.gateway.execute();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!model) {

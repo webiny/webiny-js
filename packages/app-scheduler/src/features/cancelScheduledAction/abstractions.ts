@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { ScheduledActionNotFoundError, SchedulerNotAuthorizedError } from "~/domain/errors.js";
 
@@ -16,7 +17,7 @@ export interface ICancelScheduledActionParams {
 export interface ICancelScheduledActionErrors {
     notFound: ScheduledActionNotFoundError;
     notAuthorized: SchedulerNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICancelScheduledActionErrors[keyof ICancelScheduledActionErrors];

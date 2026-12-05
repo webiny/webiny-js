@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -55,7 +56,8 @@ describe("ListLanguages", () => {
         const result = await useCase.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Languages/Language/PersistenceError")).toBe(true);
         expect(result.error.message).toBe("Languages storage is unavailable.");
         expect(result.error.data).toEqual({ table: "languages" });

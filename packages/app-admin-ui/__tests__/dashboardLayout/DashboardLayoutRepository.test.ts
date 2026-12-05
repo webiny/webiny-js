@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { LocalStorage } from "@webiny/app/exports/admin/local-storage.js";
 import { TenantContext } from "@webiny/app-admin/exports/admin/tenancy.js";
@@ -83,7 +84,7 @@ describe("DashboardLayoutRepository", () => {
         expect(repository.getCached("user-1")).toBeNull();
     });
 
-    it("fails with the gateway's error and keeps the cache when the fetch fails", async () => {
+    it("fails with the gateway's error as a DomainError and keeps the cache when the fetch fails", async () => {
         const error = new GatewayError({
             code: "Security/Identity/NotAuthenticated",
             message: "Only a signed-in identity has a dashboard."
@@ -94,7 +95,8 @@ describe("DashboardLayoutRepository", () => {
         const result = await repository.fetch("user-1");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBe(error);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
         expect(result.error.is("Security/Identity/NotAuthenticated")).toBe(true);
         expect(repository.getCached("user-1")).toEqual(LAYOUT);
     });
@@ -117,7 +119,8 @@ describe("DashboardLayoutRepository", () => {
         const result = await repository.save("user-1", LAYOUT);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBe(error);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
         expect(repository.getCached("user-1")).toEqual(previous);
     });
 

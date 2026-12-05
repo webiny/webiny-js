@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { TaskNotFoundError } from "~/admin/domain/errors.js";
 import type { Task } from "~/admin/shared/types.js";
 import { GetTaskGateway, GetTaskUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -16,7 +16,7 @@ class GetTaskUseCaseImpl implements UseCaseAbstraction.Interface {
         try {
             task = await this.gateway.execute(id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!task) {

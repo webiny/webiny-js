@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { DashboardLayoutData } from "../types.js";
 import type {
@@ -30,7 +31,7 @@ export interface IFetchDashboardLayoutRepositoryErrors {
     notFound: DashboardLayoutNotFoundError;
     notAuthenticated: DashboardNotAuthenticatedError;
     persistence: DashboardPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type FetchError =
@@ -40,7 +41,7 @@ export interface ISaveDashboardLayoutRepositoryErrors {
     notAuthenticated: DashboardNotAuthenticatedError;
     validation: DashboardValidationError;
     persistence: DashboardPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type SaveError = ISaveDashboardLayoutRepositoryErrors[keyof ISaveDashboardLayoutRepositoryErrors];

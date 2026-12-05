@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { CollabThreadNotAuthorizedError } from "~/admin/domain/errors.js";
 import type { CollaborationGateway } from "~/admin/features/api/abstractions.js";
 import type { ListThreadsWhere } from "~/admin/types.js";
@@ -12,7 +12,7 @@ export interface IListThreadsParams {
 
 export interface IListThreadsErrors {
     notAuthorized: CollabThreadNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListThreadsErrors[keyof IListThreadsErrors];

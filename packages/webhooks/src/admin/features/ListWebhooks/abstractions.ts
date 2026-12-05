@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { WebhookNotAuthorizedError, WebhookPersistenceError } from "~/admin/domain/errors.js";
 import type { Webhook } from "~/admin/shared/types.js";
@@ -43,7 +44,7 @@ export namespace ListWebhooksGateway {
 export interface IListWebhooksRepositoryErrors {
     notAuthorized: WebhookNotAuthorizedError;
     persistence: WebhookPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListWebhooksRepositoryErrors[keyof IListWebhooksRepositoryErrors];
@@ -67,7 +68,7 @@ export namespace ListWebhooksRepository {
 export interface IListWebhooksErrors {
     notAuthorized: WebhookNotAuthorizedError;
     persistence: WebhookPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListWebhooksErrors[keyof IListWebhooksErrors];

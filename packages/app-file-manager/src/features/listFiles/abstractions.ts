@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { FmListMeta } from "@webiny/sdk";
 import type { FileNotAuthorizedError } from "~/domain/file/errors.js";
@@ -36,7 +37,7 @@ export namespace ListFilesGateway {
 // Repository — manages cached file list state and delegates I/O to the gateway.
 export interface IListFilesRepositoryErrors {
     notAuthorized: FileNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListFilesRepositoryErrors[keyof IListFilesRepositoryErrors];
@@ -72,7 +73,7 @@ export interface ListFilesUseCaseResult {
 
 export interface IListFilesErrors {
     notAuthorized: FileNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListFilesErrors[keyof IListFilesErrors];

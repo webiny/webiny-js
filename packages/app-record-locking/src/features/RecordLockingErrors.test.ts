@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -68,7 +69,8 @@ describe("Record locking use cases", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(error.message).toBe("Entry is already locked for editing.");
         expect(error.is("RecordLocking/Entry/AlreadyLockedError")).toBe(true);
         if (error.is("RecordLocking/Entry/AlreadyLockedError")) {
@@ -170,7 +172,7 @@ describe("Record locking use cases", () => {
         const result = await releaseLock.execute(params);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error.message).toBe("Failed to release lock");
     });
 
@@ -180,7 +182,8 @@ describe("Record locking use cases", () => {
         const result = await listLockRecords.execute({ where: { id_in: ["entry-1"] } });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Network error: offline");
     });

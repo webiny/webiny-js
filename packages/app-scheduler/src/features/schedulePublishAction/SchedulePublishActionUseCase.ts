@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     SchedulePublishActionUseCase as UseCaseAbstraction,
     SchedulePublishActionGateway
@@ -17,7 +17,7 @@ class SchedulePublishActionUseCaseImpl implements UseCaseAbstraction.Interface {
             const { item } = await this.gateway.execute(params);
             return Result.ok(item);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

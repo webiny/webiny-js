@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/admin";
 
 /*
  * Audit log errors, with the same codes as the API's (`@webiny/api-audit-logs` `domain/errors.ts`,
- * and api-core's `NotAuthorizedError`). An error the API returns arrives as a `GatewayError` with
+ * and api-core's `NotAuthorizedError`). An error the API returns arrives as a `DomainError` with
  * one of these codes: the classes describe its type, and `error.is(code)` recognizes it.
  */
 

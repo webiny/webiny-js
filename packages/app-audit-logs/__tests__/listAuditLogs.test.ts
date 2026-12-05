@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -65,7 +66,8 @@ describe("ListAuditLogs", () => {
         const result = await useCase.execute({ where: {} });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.message).toBe("Not authorized!");
         expect(result.error.is("Security/Identity/NotAuthorized")).toBe(true);
         expect(result.error.data).toEqual({ reason: "al" });

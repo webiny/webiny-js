@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { LocalStorage } from "@webiny/app/exports/admin/local-storage.js";
@@ -85,7 +86,8 @@ describe("dashboard layout use cases", () => {
         const result = await fetch.execute("user-1");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Security/Identity/NotAuthenticated")).toBe(true);
         expect(result.error.message).toBe("Only a signed-in identity has a dashboard.");
         expect(result.error.data).toEqual({ identity: null });

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     WebhookDeliveryNotFoundError,
@@ -32,7 +33,7 @@ export interface IResendWebhookDeliveryErrors {
     notQueued: WebhookDeliveryNotQueuedError;
     notAuthorized: WebhookNotAuthorizedError;
     persistence: WebhookPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IResendWebhookDeliveryErrors[keyof IResendWebhookDeliveryErrors];

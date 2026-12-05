@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type {
     CollabThreadNotAuthorizedError,
     CollabThreadNotFoundError,
@@ -18,7 +18,7 @@ export interface IReplyToThreadErrors {
     notFound: CollabThreadNotFoundError;
     validation: CollabThreadValidationError;
     notAuthorized: CollabThreadNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IReplyToThreadErrors[keyof IReplyToThreadErrors];

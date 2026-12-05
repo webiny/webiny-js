@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     GetFrontendSettingsRepository as RepositoryAbstraction,
     GetFrontendSettingsGateway
@@ -42,7 +42,7 @@ class GetFrontendSettingsRepositoryImpl implements RepositoryAbstraction.Interfa
             stored = await this.gateway.execute();
         } catch (error) {
             // A failed request is not cached, so a retry can still load the settings.
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         const settings = stored ?? { ...DEFAULT_SETTINGS };

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -76,7 +77,8 @@ describe("Scheduler errors", () => {
         const result = await schedulePublish.execute(scheduleParams);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.message).toBe("Cannot schedule in the past");
         expect(result.error.is("Scheduler/ScheduledAction/InvalidDate")).toBe(true);
         if (result.error.is("Scheduler/ScheduledAction/InvalidDate")) {
@@ -102,7 +104,7 @@ describe("Scheduler errors", () => {
         const result = await schedulePublish.execute(scheduleParams);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 

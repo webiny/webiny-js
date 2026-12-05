@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import type { FmTag } from "../shared/types.js";
 import {
     ListTagsRepository as RepositoryAbstraction,
@@ -21,7 +21,7 @@ class ListTagsRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             tags = await this.gateway.execute(params);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         runInAction(() => {

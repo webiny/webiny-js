@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     BackgroundTaskNotAuthorizedError,
@@ -16,7 +17,7 @@ export interface UpdateBackgroundTaskSettingsInput {
 export interface IUpdateBackgroundTaskSettingsErrors {
     validation: BackgroundTaskValidationError;
     notAuthorized: BackgroundTaskNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IUpdateBackgroundTaskSettingsErrors[keyof IUpdateBackgroundTaskSettingsErrors];

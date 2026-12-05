@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -96,7 +97,8 @@ describe("Collaboration use cases", () => {
         const result = await listThreads.execute({ where });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Collaboration/Thread/NotAuthorized")).toBe(true);
         expect(result.error.message).toBe(notAuthorized.message);
     });
@@ -107,7 +109,7 @@ describe("Collaboration use cases", () => {
         const result = await listThreads.execute({ where });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 

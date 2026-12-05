@@ -1,10 +1,10 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { CollabUser } from "~/admin/types.js";
 
 export interface IListMentionableUsersErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListMentionableUsersErrors[keyof IListMentionableUsersErrors];

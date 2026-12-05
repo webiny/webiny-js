@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { FrontendSettingsNotAuthorizedError } from "~/admin/domain/errors.js";
 import type { IFrontendSettings } from "~/shared/types.js";
@@ -8,7 +9,7 @@ import type { IFrontendSettings } from "~/shared/types.js";
 
 export interface IGetFrontendSettingsErrors {
     notAuthorized: FrontendSettingsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetFrontendSettingsErrors[keyof IGetFrontendSettingsErrors];
@@ -31,7 +32,7 @@ export namespace GetFrontendSettingsUseCase {
 
 export interface IGetFrontendSettingsRepositoryErrors {
     notAuthorized: FrontendSettingsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError =

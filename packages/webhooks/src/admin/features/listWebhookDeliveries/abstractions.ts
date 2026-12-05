@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { WebhookNotAuthorizedError, WebhookPersistenceError } from "~/admin/domain/errors.js";
 import type { WebhookDelivery } from "~/admin/shared/types.js";
@@ -48,7 +49,7 @@ export namespace ListWebhookDeliveriesGateway {
 export interface IListWebhookDeliveriesErrors {
     notAuthorized: WebhookNotAuthorizedError;
     persistence: WebhookPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListWebhookDeliveriesErrors[keyof IListWebhookDeliveriesErrors];

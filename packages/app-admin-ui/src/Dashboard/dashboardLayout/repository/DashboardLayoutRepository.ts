@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { LocalStorage } from "@webiny/app/exports/admin/local-storage.js";
 import { TenantContext } from "@webiny/app-admin/exports/admin/tenancy.js";
 import { DashboardLayoutRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -36,7 +36,7 @@ class DashboardLayoutRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             layout = await this.gateway.get();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.writeCache(userId, layout);
@@ -62,7 +62,7 @@ class DashboardLayoutRepositoryImpl implements RepositoryAbstraction.Interface {
             } else {
                 this.localStorage.set<CachedLayout>(key, previous);
             }
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
         return Result.ok();
     }

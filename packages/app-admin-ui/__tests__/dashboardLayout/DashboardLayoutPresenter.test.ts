@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { DashboardLayoutNotFoundError } from "~/Dashboard/dashboardLayout/errors.js";
 import { GetCachedDashboardLayoutUseCase } from "~/Dashboard/dashboardLayout/loadLayout/abstractions.js";
 import { FetchDashboardLayoutUseCase } from "~/Dashboard/dashboardLayout/loadLayout/abstractions.js";
@@ -34,7 +34,7 @@ function createControlledSaves() {
     };
 
     // Finishes the oldest save in flight, successfully unless `error` is given.
-    const finishNext = async (error?: GatewayError): Promise<void> => {
+    const finishNext = async (error?: DomainError): Promise<void> => {
         const resolve = resolvers.shift();
         resolve?.(error ? Result.fail(error) : Result.ok());
         // Let the presenter's queue pick up the next save.
@@ -57,9 +57,9 @@ function createControlledFetches() {
     };
 
     // Answers the oldest fetch: a layout, `null` for "nothing stored", or a gateway error.
-    const answerNext = async (layout: DashboardLayoutData | null | GatewayError): Promise<void> => {
+    const answerNext = async (layout: DashboardLayoutData | null | DomainError): Promise<void> => {
         const resolve = resolvers.shift();
-        if (layout instanceof GatewayError) {
+        if (layout instanceof DomainError) {
             resolve?.(Result.fail(layout));
         } else if (layout === null) {
             resolve?.(Result.fail(new DashboardLayoutNotFoundError()));
@@ -259,7 +259,7 @@ describe("DashboardLayoutPresenter", () => {
         presenter.init("user-1", WIDGETS);
 
         await fetches.answerNext(
-            new GatewayError({
+            new DomainError({
                 code: "Dashboard/Layout/PersistenceError",
                 message: "Storage is down."
             })
@@ -275,7 +275,7 @@ describe("DashboardLayoutPresenter", () => {
 
         presenter.setColumnCount(3);
         presenter.setColumnCount(4);
-        await saves.finishNext(new GatewayError({ message: "Network error: offline" }));
+        await saves.finishNext(new DomainError({ message: "Network error: offline" }));
 
         expect(saves.calls).toHaveLength(2);
         expect(saves.calls[1].columnCount).toBe(4);
