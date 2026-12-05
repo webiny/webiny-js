@@ -132,6 +132,7 @@ const SAVED_TEXT = "Menu saved.";
 const PUBLISHED_TEXT = "Menu published.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
 const EDITS_COPIED_TEXT = "Edits copied.";
+const EDITS_NOT_COPIED_TEXT = "Couldn't copy your edits.";
 // Placeholders (Decision 23).
 const typeChildrenRefusal = (typeLabel: string, children: number): string =>
     `${typeLabel} nodes can't have children. Move or delete the ${children} nodes under it first.`;
@@ -892,7 +893,13 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             return;
         }
         const edits = this.dialog?.kind === "stale" ? this.dialog.edits : this.unsavedEdits();
-        await notifier.copyText(unsavedEditsAsText(edits));
+        try {
+            await notifier.copyText(unsavedEditsAsText(edits));
+        } catch {
+            // A denied or missing clipboard; the stale dialog stays open, so the edits stay listed.
+            notifier.error(EDITS_NOT_COPIED_TEXT);
+            return;
+        }
         notifier.success(EDITS_COPIED_TEXT);
     }
 
@@ -1022,6 +1029,10 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             runInAction(() => {
                 this.saving = false;
                 this.adoptPublish(result);
+                // The next unpublish or rollback of this copy must not offer the switch again.
+                if (result.syncModeChanged && this.record) {
+                    this.record = { ...this.record, syncMode: result.syncModeChanged };
+                }
             });
             void this.build.refresh();
             void this.revisions.reload();
@@ -1184,6 +1195,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             const cause = STALE_CAUSES.find(item => item === data.cause) ?? "editor";
             const edits = this.unsavedEdits();
             const isCopy = this.record !== null && this.record.source !== null;
+            // The stale dialog can't be dismissed, so nothing may stack on it.
+            this.build.closeDetails();
             this.dialog = {
                 kind: "stale",
                 cause,

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { runInAction } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -10,6 +11,7 @@ import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type {
     MenuDetails,
     MenuEditToken,
+    MenuGroupData,
     MenuRevisionData,
     MenuWriteResult
 } from "~/admin/domain/MenuDetails.js";
@@ -68,6 +70,10 @@ interface IDetailsOverrides {
 
 interface ILoadedTreeState {
     loadedTree: EditorNode[];
+}
+
+interface IGroupState {
+    group: MenuGroupData | null;
 }
 
 interface INotifierMocks extends EditorNotifier {
@@ -621,6 +627,86 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.tree).toBe(viewed);
             expect(presenter.vm.dirty).toBe(false);
             expect(presenter.vm.publishedRevisionId).toBeNull();
+        });
+
+        it("takes the Draft mode from the result, so a rollback after an unpublish asks nothing", async () => {
+            await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
+            unpublishMenu.mockResolvedValue(
+                writeResult(
+                    "main-de",
+                    createTree(),
+                    { publishedRevisionId: null },
+                    { status: "unpublished" },
+                    "draft"
+                )
+            );
+            publishMenu.mockResolvedValue(
+                writeResult(
+                    "main-de",
+                    createTree(),
+                    { publishedRevisionId: "main-de#0005" },
+                    { id: "main-de#0005", version: 5, status: "published" }
+                )
+            );
+
+            await presenter.unpublish();
+            await presenter.confirmModeSwitch();
+
+            expect(presenter.vm.syncMode).toBe("draft");
+
+            await presenter.publishRevision("main-de#0005", 5);
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(publishMenu).toHaveBeenCalledWith(
+                "main-de#0005",
+                createToken("main-de", { publishedRevisionId: null })
+            );
+            expect(notifier.info).toHaveBeenCalledTimes(1);
+        });
+
+        it("takes the Draft mode from a rollback, so the next unpublish asks nothing", async () => {
+            await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
+            publishMenu.mockResolvedValue(
+                writeResult(
+                    "main-de",
+                    createTree(),
+                    { publishedRevisionId: "main-de#0005" },
+                    { id: "main-de#0005", version: 5, status: "published" },
+                    "draft"
+                )
+            );
+            unpublishMenu.mockResolvedValue(
+                writeResult(
+                    "main-de",
+                    createTree(),
+                    { publishedRevisionId: null },
+                    { id: "main-de#0005", version: 5, status: "unpublished" }
+                )
+            );
+
+            await presenter.publishRevision("main-de#0005", 5);
+            await presenter.confirmModeSwitch();
+            await presenter.unpublish();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(unpublishMenu).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.syncMode).toBe("draft");
+        });
+
+        it("makes no call when the group starts duplicating behind the mode switch dialog", async () => {
+            await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
+
+            await presenter.publishRevision("main-de#0005", 5);
+            expect(presenter.vm.dialog?.kind).toBe("modeSwitch");
+            runInAction(() => {
+                const state = presenter as unknown as IGroupState;
+                state.group = state.group ? { ...state.group, duplicating: true } : null;
+            });
+
+            await presenter.confirmModeSwitch();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(publishMenu).not.toHaveBeenCalled();
         });
 
         it("refuses a rollback while the group is duplicating", async () => {
