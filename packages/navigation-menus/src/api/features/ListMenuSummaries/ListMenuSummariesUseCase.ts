@@ -79,15 +79,16 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
             membersByGroupId.set(record.groupId, members);
         }
 
-        const buildKeys: NavigationMenuBuildKey[] = [];
+        const buildKeys = new Map<string, NavigationMenuBuildKey>();
         for (const { menu } of items) {
             const record = recordsByMenuId.get(menu.menuId);
             const group = record ? groupsById.get(record.groupId) : undefined;
             if (group) {
-                buildKeys.push({ slug: group.slug, language: menu.language });
+                const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
+                buildKeys.set(buildKeyRecordId(key), key);
             }
         }
-        const buildsResult = await this.builds.getMany(buildKeys);
+        const buildsResult = await this.builds.getMany([...buildKeys.values()]);
         if (buildsResult.isFail()) {
             return Result.fail(buildsResult.error);
         }
