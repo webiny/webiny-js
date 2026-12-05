@@ -42,6 +42,7 @@ interface ISetupOptions {
     tree?: EditorNode[];
     copy?: boolean;
     syncMode?: string;
+    duplicating?: boolean;
     publishedRevisionId?: string | null;
     /** Opens this older revision instead of the latest. */
     revision?: string;
@@ -158,7 +159,12 @@ const createDetails = (
             ...menu,
             ...overrides.menu
         }),
-        group: { groupId: "group-main", rootMenuId: "main", slug: "main", duplicating: false },
+        group: {
+            groupId: "group-main",
+            rootMenuId: "main",
+            slug: "main",
+            duplicating: options.duplicating ?? false
+        },
         record: {
             menuId,
             groupId: "group-main",
@@ -444,6 +450,15 @@ describe("MenuEditorPresenter revisions", () => {
             expect(unpublishMenu).not.toHaveBeenCalled();
         });
 
+        it("is refused while the group is duplicating", async () => {
+            await setup({ publishedRevisionId: "main#0006", duplicating: true });
+
+            await presenter.unpublish();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(unpublishMenu).not.toHaveBeenCalled();
+        });
+
         it("opens the stale dialog without edits from a clean editor", async () => {
             await setup({ publishedRevisionId: "main#0006" });
             unpublishMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
@@ -595,6 +610,15 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.tree).toBe(viewed);
             expect(presenter.vm.dirty).toBe(false);
             expect(presenter.vm.publishedRevisionId).toBeNull();
+        });
+
+        it("refuses a rollback while the group is duplicating", async () => {
+            await setup({ publishedRevisionId: "main#0006", duplicating: true });
+
+            await presenter.publishRevision("main#0005", 5);
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(publishMenu).not.toHaveBeenCalled();
         });
 
         it("refuses the published revision", async () => {

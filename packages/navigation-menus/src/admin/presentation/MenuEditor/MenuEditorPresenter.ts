@@ -278,6 +278,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             dirty: this.isDirty(),
             saving: this.saving,
             building: this.build.vm.building,
+            duplicating: this.group?.duplicating ?? false,
             tree: this.tree,
             selectedId: this.selectedId,
             expandedIds: this.expandedIds,
@@ -740,7 +741,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         }
         const token = this.token;
         const revisionId = dialog.revisionId;
-        if (!token || revisionId === null || this.saving) {
+        if (!token || revisionId === null || this.saving || this.group?.duplicating) {
             return;
         }
         await this.writeRevision("rollback", dialog.version, () =>
@@ -863,6 +864,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             token !== null &&
             token.publishedRevisionId !== null &&
             this.permissions.canUnpublish("menu") &&
+            !this.group?.duplicating &&
             !this.saving
         );
     }

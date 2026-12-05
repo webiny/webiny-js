@@ -35,6 +35,7 @@ const createHostVm = (overrides: Partial<MenuEditorVm> = {}): MenuEditorVm =>
         dirty: false,
         saving: false,
         building: false,
+        duplicating: false,
         publishDisabledReason: null,
         canPublish: true,
         canUnpublish: true,
@@ -177,6 +178,14 @@ describe("RevisionsPresenter", () => {
 
             expect(row(1).publishDisabledReason).toBe("Wait for the save to finish.");
         });
+    });
+
+    it("disables rollback and unpublish while the group is duplicating", async () => {
+        await setup({ duplicating: true });
+
+        const reason = "This menu is being duplicated. You can edit it when duplication finishes.";
+        expect(row(1).publishDisabledReason).toBe(reason);
+        expect(row(2).unpublishDisabledReason).toBe(reason);
     });
 
     it("explains a missing unpublish permission", async () => {
