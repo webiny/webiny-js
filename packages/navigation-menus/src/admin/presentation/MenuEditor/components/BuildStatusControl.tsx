@@ -24,13 +24,14 @@ const TAG_VARIANTS: Record<TagKind, TagProps["variant"]> = {
 };
 
 /*
- * "Rebuild" per status (Decision 14): tertiary next to a failure, ghost when built; stopped and
- * never built name no variant, so they keep the ghost one. An identifier in use has no rebuild.
+ * "Rebuild" per status (Decision 14; `States` artboard section 7): tertiary after a failure or a
+ * stop, ghost when built; never built names no variant, so it keeps the ghost one. An identifier
+ * in use has no rebuild.
  */
 const REBUILD_VARIANTS: Record<TagKind, ButtonProps["variant"] | null> = {
     identifierInUse: null,
     failed: "tertiary",
-    stopped: "ghost",
+    stopped: "tertiary",
     live: "ghost",
     notBuilt: "ghost"
 };
@@ -64,6 +65,7 @@ export const BuildStatusControl = observer(({ presenter }: BuildStatusControlPro
                 <BuildAction enabled={vm.canStop} reason={vm.rebuildDisabledReason}>
                     <Button
                         variant={"ghost"}
+                        size={"sm"}
                         text={STOP_TEXT}
                         disabled={!vm.canStop}
                         onClick={() => void build.stop()}
@@ -97,6 +99,7 @@ export const BuildStatusControl = observer(({ presenter }: BuildStatusControlPro
                 <BuildAction enabled={vm.canRebuild} reason={vm.rebuildDisabledReason}>
                     <Button
                         variant={rebuildVariant}
+                        size={"sm"}
                         text={REBUILD_TEXT}
                         disabled={!vm.canRebuild}
                         onClick={() => void build.rebuild()}
