@@ -56,11 +56,14 @@ import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstraction
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
+import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { generateNodeId, MAX_LIST_NODES, MAX_NODE_DEPTH } from "~/shared/menuTree.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
+import { RevisionsPresenter } from "./Revisions/abstractions.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -71,6 +74,7 @@ import type {
     MenuEditorLoadInput,
     MenuEditorVm,
     MoveDirection,
+    RevisionDeleteOutcome,
     SiblingDirection,
     StaleCause,
     ViewedRevision
@@ -80,6 +84,13 @@ import { createNodeKinds } from "./editorNodeKinds.js";
 import { editorStatus, revisionStatus } from "./editorStatus.js";
 import type { GatewayValidationIssue, NodeValidationIssues } from "./mapValidationIssues.js";
 import { mapValidationIssues } from "./mapValidationIssues.js";
+import type { ModeSwitchAction } from "./modeSwitchText.js";
+import {
+    modeSwitchText,
+    switchesToDraft,
+    SYNC_MODE_DRAFT_TITLE,
+    syncModeDraftMessage
+} from "./modeSwitchText.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { searchNodes } from "./searchNodes.js";
 import { staleSaveText } from "./staleSaveText.js";
@@ -115,7 +126,7 @@ const EDITS_COPIED_TEXT = "Edits copied.";
 class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     notifier: EditorNotifier | null = null;
     private configs: NodeTypeConfig[] = [];
-    /** Task 13 reloads with it. */
+    /** The route params of the last `load`; a delete of the latest revision loads them again. */
     private lastLoadInput: MenuEditorLoadInput | null = null;
     /** Each `load` takes the next number; a result of an older number is dropped. */
     private loadSequence = 0;
@@ -155,9 +166,12 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         private readonly getMenuBuildStatus: GetMenuBuildStatusUseCase.Interface,
         private readonly updateMenu: UpdateMenuUseCase.Interface,
         private readonly publishMenu: PublishMenuUseCase.Interface,
+        private readonly unpublishMenu: UnpublishMenuUseCase.Interface,
+        private readonly deleteMenuRevision: DeleteMenuRevisionUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly localStorage: LocalStorage.Interface,
         public readonly build: BuildStatusPresenter.Interface,
+        public readonly revisions: RevisionsPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         makeAutoObservable<
@@ -190,6 +204,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             | "getMenuBuildStatus"
             | "updateMenu"
             | "publishMenu"
+            | "unpublishMenu"
+            | "deleteMenuRevision"
             | "permissions"
             | "localStorage"
             | "listLanguages"
@@ -218,6 +234,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             generalIssues: observableRef,
             buildEndReaction: false,
             build: false,
+            revisions: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -225,11 +242,14 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             getMenuBuildStatus: false,
             updateMenu: false,
             publishMenu: false,
+            unpublishMenu: false,
+            deleteMenuRevision: false,
             permissions: false,
             localStorage: false,
             listLanguages: false
         });
         build.attach(this);
+        revisions.attach(this);
     }
 
     get vm(): MenuEditorVm {
@@ -660,6 +680,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.adoptPublish(result);
             });
             void this.build.refresh();
+            void this.revisions.reload();
             this.notifier?.success(PUBLISHED_TEXT);
         } catch (error) {
             if (sequence !== this.loadSequence) {
@@ -670,6 +691,107 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.showWriteError(error);
             });
         }
+    }
+
+    async publishRevision(revisionId: string, version: number): Promise<void> {
+        const token = this.token;
+        if (!token) {
+            return;
+        }
+        if (revisionId === token.latestRevisionId) {
+            await this.publish();
+            return;
+        }
+        const row = this.revisions.vm.rows.find(item => item.id === revisionId);
+        if (!row || !row.publishVisible || row.publishDisabledReason !== null || this.saving) {
+            return;
+        }
+        if (this.switchesToDraft()) {
+            this.openModeSwitch("rollback", revisionId, version);
+            return;
+        }
+        await this.writeRevision("rollback", version, () =>
+            this.publishMenu.execute(revisionId, token)
+        );
+    }
+
+    async unpublish(): Promise<void> {
+        if (!this.canUnpublish()) {
+            return;
+        }
+        if (this.switchesToDraft()) {
+            this.openModeSwitch("unpublish", null, null);
+            return;
+        }
+        await this.runUnpublish();
+    }
+
+    async confirmModeSwitch(): Promise<void> {
+        const dialog = this.dialog;
+        if (dialog?.kind !== "modeSwitch") {
+            return;
+        }
+        this.dialog = null;
+        if (dialog.action === "unpublish") {
+            if (this.canUnpublish()) {
+                await this.runUnpublish();
+            }
+            return;
+        }
+        const token = this.token;
+        const revisionId = dialog.revisionId;
+        if (!token || revisionId === null || this.saving) {
+            return;
+        }
+        await this.writeRevision("rollback", dialog.version, () =>
+            this.publishMenu.execute(revisionId, token)
+        );
+    }
+
+    async deleteRevision(revisionId: string): Promise<RevisionDeleteOutcome> {
+        const input = this.lastLoadInput;
+        const row = this.revisions.vm.rows.find(item => item.id === revisionId);
+        if (!input || !row || row.deleteDisabledReason !== null || this.saving) {
+            return "failed";
+        }
+        const sequence = this.loadSequence;
+        const wasLatest = row.isLatest;
+        const wasViewed = this.viewingRevision?.id === revisionId;
+        const drawerOpen = this.revisions.vm.open;
+        this.saving = true;
+        this.revisions.setError(null);
+        try {
+            await this.deleteMenuRevision.execute(revisionId);
+        } catch (error) {
+            if (sequence !== this.loadSequence) {
+                return "failed";
+            }
+            runInAction(() => {
+                this.saving = false;
+            });
+            await this.revisions.reload();
+            // A delete sends no token, so it is never stale (Decision 11).
+            this.revisions.setError(error instanceof Error ? error.message : String(error));
+            void this.build.refresh();
+            return "failed";
+        }
+        if (sequence !== this.loadSequence) {
+            return "deleted";
+        }
+        runInAction(() => {
+            this.saving = false;
+        });
+        if (!wasViewed && wasLatest) {
+            // The load reads the build status again and resets the drawer, so it opens again.
+            await this.load(input);
+            if (drawerOpen && sequence + 1 === this.loadSequence) {
+                await this.revisions.show();
+            }
+            return "deleted";
+        }
+        void this.build.refresh();
+        void this.revisions.reload();
+        return wasViewed ? "openLatest" : "deleted";
     }
 
     async reload(): Promise<void> {
@@ -735,6 +857,95 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         }
     }
 
+    private canUnpublish(): boolean {
+        const token = this.token;
+        return (
+            token !== null &&
+            token.publishedRevisionId !== null &&
+            this.permissions.canUnpublish("menu") &&
+            !this.saving
+        );
+    }
+
+    private async runUnpublish(): Promise<void> {
+        const token = this.token;
+        const menuId = this.lastLoadInput?.menuId;
+        if (!token || !menuId) {
+            return;
+        }
+        await this.writeRevision("unpublish", null, () =>
+            this.unpublishMenu.execute(menuId, token)
+        );
+    }
+
+    /** A copy in a publishing sync mode switches to Draft mode on unpublish and rollback. */
+    private switchesToDraft(): boolean {
+        const record = this.record;
+        return record !== null && record.source !== null && switchesToDraft(record.syncMode);
+    }
+
+    private openModeSwitch(
+        action: ModeSwitchAction,
+        revisionId: string | null,
+        version: number | null
+    ): void {
+        const text = modeSwitchText({
+            action,
+            languageLabel: this.languageLabel(this.menu?.language ?? null),
+            sourceLanguageLabel: this.languageLabel(this.rootLanguage()),
+            syncMode: this.record?.syncMode ?? "",
+            version
+        });
+        this.dialog = { kind: "modeSwitch", action, ...text, revisionId, version };
+    }
+
+    /**
+     * An unpublish or a rollback: adopts the result as a publish (Decision 5), shows the sync mode
+     * toast (Decision 12) or the write error (a stale token opens the stale dialog).
+     */
+    private async writeRevision(
+        action: ModeSwitchAction,
+        version: number | null,
+        write: () => Promise<MenuWriteResult>
+    ): Promise<void> {
+        const sequence = this.loadSequence;
+        // Callers may have awaited before, so outside the action (MobX strict mode).
+        runInAction(() => {
+            this.saving = true;
+            this.revisions.setError(null);
+        });
+        try {
+            const result = await write();
+            if (sequence !== this.loadSequence) {
+                return;
+            }
+            runInAction(() => {
+                this.saving = false;
+                this.adoptPublish(result);
+            });
+            void this.build.refresh();
+            void this.revisions.reload();
+            if (result.syncModeChanged === "draft") {
+                this.notifier?.info(
+                    SYNC_MODE_DRAFT_TITLE,
+                    syncModeDraftMessage(
+                        action,
+                        version,
+                        this.languageLabel(this.menu?.language ?? null)
+                    )
+                );
+            }
+        } catch (error) {
+            if (sequence !== this.loadSequence) {
+                return;
+            }
+            runInAction(() => {
+                this.saving = false;
+                this.showWriteError(error);
+            });
+        }
+    }
+
     /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
     private canReloadQuietly(): boolean {
         return !this.isDirty() && !this.saving && this.dialog === null;
@@ -745,6 +956,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         this.buildEndReaction?.();
         this.buildEndReaction = null;
         this.build.reset();
+        this.revisions.reset();
         this.lastLoadInput = input;
         this.loading = true;
         this.loadError = null;
@@ -827,9 +1039,19 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         }
     }
 
-    /** Publish keeps the working tree; the loaded tree follows only a write to the latest revision. */
+    /**
+     * Publish, rollback and unpublish keep the working tree; the loaded tree follows only a write
+     * to the latest revision, and never in a revision view (its tree is the viewed revision's).
+     */
     private adoptPublish(result: MenuWriteResult): void {
         this.token = result.token;
+        const viewing = this.viewingRevision;
+        if (viewing) {
+            if (result.menu.id === viewing.id) {
+                this.viewingRevision = { ...viewing, status: result.menu.status };
+            }
+            return;
+        }
         if (!adoptsWriteMenu(result)) {
             return;
         }
@@ -1062,9 +1284,12 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         GetMenuBuildStatusUseCase,
         UpdateMenuUseCase,
         PublishMenuUseCase,
+        UnpublishMenuUseCase,
+        DeleteMenuRevisionUseCase,
         NavigationMenuPermissions,
         LocalStorage,
         BuildStatusPresenter,
+        RevisionsPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });
