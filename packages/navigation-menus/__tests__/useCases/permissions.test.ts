@@ -18,6 +18,7 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetCodeChangesUseCase } from "~/api/features/GetCodeChanges/abstractions.js";
 import { ListMenuSummariesUseCase } from "~/api/features/ListMenuSummaries/abstractions.js";
+import { PreviewListNodesUseCase } from "~/api/features/PreviewListNodes/abstractions.js";
 
 const resolve = async (permissions?: SecurityPermission[]) => {
     const { container } = await useHandler({ permissions }).handle();
@@ -373,6 +374,39 @@ describe("GetCodeChangesUseCase permissions", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "rwd" }]
         }).handle();
         const result = await container.resolve(GetCodeChangesUseCase).execute();
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+describe("PreviewListNodesUseCase permissions", () => {
+    const input: PreviewListNodesUseCase.Input = {
+        nodes: [
+            {
+                id: "list-one",
+                type: "testList",
+                title: "List",
+                data: {},
+                extensions: {},
+                children: []
+            }
+        ]
+    };
+
+    it("is not authorized without menu access", async () => {
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.settings", rwd: "rwd" }]
+        }).handle();
+        const result = await container.resolve(PreviewListNodesUseCase).execute(input);
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
+    it("is not authorized with read-only menu access", async () => {
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r" }]
+        }).handle();
+        const result = await container.resolve(PreviewListNodesUseCase).execute(input);
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
     });

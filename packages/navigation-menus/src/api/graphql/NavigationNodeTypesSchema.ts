@@ -5,6 +5,7 @@ import { ErrorResponse } from "@webiny/api-graphql";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+import { PreviewListNodesUseCase } from "~/api/features/PreviewListNodes/abstractions.js";
 import {
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError
@@ -17,6 +18,10 @@ interface DescribeNodeTypeArgs {
 
 interface DescribeNodeTypeResolverParams {
     args: DescribeNodeTypeArgs;
+}
+
+interface PreviewListNodesArgs {
+    input: PreviewListNodesUseCase.Input;
 }
 
 class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
@@ -55,10 +60,53 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            input NavigationListNodesPreviewInput {
+                menuId: ID
+                language: String
+                nodes: [JSON!]!
+            }
+
+            type NavigationListPreviewNode {
+                key: String!
+                title: String!
+                url: String
+                path: String
+                reason: String
+            }
+
+            type NavigationNodeQueryError {
+                code: String!
+                field: String!
+                message: String!
+            }
+
+            type NavigationMenuValidationIssue {
+                path: String!
+                nodeId: String
+                code: String!
+                message: String!
+            }
+
+            type NavigationListNodePreview {
+                nodeId: String!
+                nodes: [NavigationListPreviewNode!]!
+                totalCount: Int
+                queryError: NavigationNodeQueryError
+                issues: [NavigationMenuValidationIssue!]!
+            }
+
+            type NavigationListNodePreviewResponse {
+                data: [NavigationListNodePreview!]
+                error: NavigationMenuError
+            }
+
             extend type NavigationMenusQuery {
                 listNodeTypes: NavigationNodeTypeListResponse!
                 describeNodeType(type: String!, input: JSON): NavigationNodeTypeDescriptionResponse!
                 listNodeFields: NavigationNodeFieldListResponse!
+                previewListNodes(
+                    input: NavigationListNodesPreviewInput!
+                ): NavigationListNodePreviewResponse!
             }
         `);
 
@@ -129,6 +177,20 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                         fields: nodeFields.list(),
                         layout: nodeFields.layout()
                     });
+                };
+            }
+        });
+
+        builder.addResolver<PreviewListNodesArgs>({
+            path: "NavigationMenusQuery.previewListNodes",
+            dependencies: [PreviewListNodesUseCase],
+            resolver: (previewListNodes: PreviewListNodesUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await previewListNodes.execute(args.input);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
                 };
             }
         });

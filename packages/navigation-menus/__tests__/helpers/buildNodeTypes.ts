@@ -14,6 +14,8 @@ export interface BuildNodeTypeCalls {
     expand: Record<string, string[][]>;
     fingerprint: Record<string, string[][]>;
     mapToLanguage: Record<string, string[][]>;
+    /** The context of each `expand` call, at the same index as its node ids in `expand`. */
+    expandContexts: Record<string, NavigationNodeTypeContext[]>;
 }
 
 /** Node ids of every call, per type. Reset with `resetBuildNodeTypeCalls()`. */
@@ -21,7 +23,8 @@ export const buildNodeTypeCalls: BuildNodeTypeCalls = {
     resolve: {},
     expand: {},
     fingerprint: {},
-    mapToLanguage: {}
+    mapToLanguage: {},
+    expandContexts: {}
 };
 
 export interface BuildFingerprintFailure {
@@ -55,6 +58,7 @@ export const resetBuildNodeTypeCalls = (): void => {
     buildNodeTypeCalls.resolve = {};
     buildNodeTypeCalls.expand = {};
     buildNodeTypeCalls.fingerprint = {};
+    buildNodeTypeCalls.expandContexts = {};
 };
 
 const record = (
@@ -126,7 +130,7 @@ export interface TestListItem {
     watchIds: string[];
 }
 
-/** Expands `data.items`; returns `data.error` as a query error. */
+/** Expands `data.items`; returns `data.error` as a query error; throws when a node has `data.fail`. */
 class TestListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testList";
     public readonly label = "Test list";
@@ -151,8 +155,18 @@ class TestListNodeTypeImpl implements NavigationNodeType.Interface {
         return nodes.map(node => ({ nodeId: node.id, live: node.data.live !== false }));
     }
 
-    public async expand(nodes: NavigationMenuNode[]): Promise<NavigationNodeExpansion[]> {
+    public async expand(
+        nodes: NavigationMenuNode[],
+        context: NavigationNodeTypeContext
+    ): Promise<NavigationNodeExpansion[]> {
         record(buildNodeTypeCalls.expand, this.type, nodes);
+        buildNodeTypeCalls.expandContexts[this.type] = [
+            ...(buildNodeTypeCalls.expandContexts[this.type] ?? []),
+            context
+        ];
+        if (nodes.some(node => node.data.fail === true)) {
+            throw new Error("List read failed.");
+        }
         return nodes.map(node => {
             const error = node.data.error as NavigationNodeQueryError | undefined;
             if (error) {
