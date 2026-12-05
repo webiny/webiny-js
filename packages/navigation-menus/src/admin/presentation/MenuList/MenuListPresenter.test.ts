@@ -1,0 +1,652 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
+import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/abstractions.js";
+import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
+import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuListPresenter as Abstraction, NO_LANGUAGE_FILTER } from "./abstractions.js";
+import type { MenuListRow } from "./abstractions.js";
+import { MenuListPresenter } from "./MenuListPresenter.js";
+
+interface ISummaryOverrides extends Partial<MenuSummary> {}
+
+interface ISetupOptions {
+    summaries?: MenuSummary[];
+    truncated?: boolean;
+    languages?: LanguageDto[] | Error | null;
+    canDelete?: boolean;
+}
+
+interface IRowShape {
+    id: string;
+    context: boolean;
+    copies: string[];
+}
+
+const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
+    menuId: "menu",
+    title: "Menu",
+    language: null,
+    status: "draft",
+    version: 1,
+    savedOn: "2026-12-01T10:00:00.000Z",
+    savedBy: { id: "user-1", displayName: "Jane", type: "admin" },
+    modifiedBySync: false,
+    groupId: "",
+    slug: "menu",
+    isRoot: true,
+    rootMenuId: null,
+    copyCount: 0,
+    syncMode: null,
+    publishedRevisionId: null,
+    changesPending: false,
+    slugConflict: false,
+    duplicating: false,
+    duplicate: null,
+    build: { building: false, builtAt: null, error: null, failedLanguages: 0, languages: 1 },
+    issues: { broken: 0, urlNotBuilt: 0, unknownType: 0, queryInvalid: 0 },
+    translation: null,
+    syncError: null,
+    needsAttention: false,
+    ...overrides
+});
+
+const footer = createSummary({
+    menuId: "footer",
+    title: "Footer",
+    slug: "footer",
+    savedOn: "2026-12-03T10:00:00.000Z"
+});
+const header = createSummary({
+    menuId: "header",
+    title: "Header",
+    slug: "header",
+    status: "unpublished",
+    savedOn: "2026-12-01T10:00:00.000Z"
+});
+const main = createSummary({
+    menuId: "main",
+    title: "Main menu",
+    slug: "main",
+    language: "en-US",
+    status: "published",
+    groupId: "group-main",
+    copyCount: 2,
+    savedOn: "2026-12-04T10:00:00.000Z"
+});
+const mainDe = createSummary({
+    menuId: "main-de",
+    title: "Hauptmenü",
+    slug: "haupt",
+    language: "de-DE",
+    status: "published",
+    changesPending: true,
+    groupId: "group-main",
+    isRoot: false,
+    rootMenuId: "main",
+    copyCount: 2,
+    modifiedBySync: true
+});
+const mainFr = createSummary({
+    menuId: "main-fr",
+    title: "Menu principal",
+    slug: "principal",
+    language: "fr-FR",
+    status: "draft",
+    groupId: "group-main",
+    isRoot: false,
+    rootMenuId: "main",
+    copyCount: 2,
+    needsAttention: true
+});
+const sidebar = createSummary({
+    menuId: "sidebar",
+    title: "Sidebar",
+    slug: "sidebar",
+    language: "en-US",
+    status: "published",
+    slugConflict: true,
+    needsAttention: true,
+    savedOn: "2026-12-02T10:00:00.000Z"
+});
+
+const SUMMARIES = [mainFr, sidebar, footer, mainDe, header, main];
+
+const LANGUAGES: LanguageDto[] = [
+    { id: "1", code: "en-US", name: "English" },
+    { id: "2", code: "de-DE", name: "German" },
+    { id: "3", code: "fr-FR", name: "French" }
+];
+
+const shape = (rows: MenuListRow[]): IRowShape[] =>
+    rows.map(row => ({
+        id: row.id,
+        context: row.context,
+        copies: row.copies.map(copy => copy.id)
+    }));
+
+describe("MenuListPresenter", () => {
+    let presenter: Abstraction.Interface;
+    let pageContext: AssistantPageContext.Interface;
+    let listMenuSummaries: Mock;
+    let listLanguages: Mock;
+    let deleteMenu: Mock;
+
+    const setup = async (options: ISetupOptions = {}): Promise<void> => {
+        const container = new Container();
+        const list: MenuSummaryList = {
+            items: options.summaries ?? SUMMARIES,
+            truncated: options.truncated ?? false
+        };
+        listMenuSummaries = vi.fn(async () => list);
+        container.registerInstance(ListMenuSummariesUseCase, {
+            execute: listMenuSummaries
+        } as unknown as ListMenuSummariesUseCase.Interface);
+
+        deleteMenu = vi.fn(async () => undefined);
+        container.registerInstance(DeleteMenuUseCase, {
+            execute: deleteMenu
+        } as unknown as DeleteMenuUseCase.Interface);
+
+        const languages = options.languages === undefined ? LANGUAGES : options.languages;
+        listLanguages = vi.fn(async () => {
+            if (languages instanceof Error) {
+                throw languages;
+            }
+            return languages;
+        });
+        if (languages !== null) {
+            container.registerInstance(ListLanguagesUseCase, {
+                execute: listLanguages
+            } as unknown as ListLanguagesUseCase.Interface);
+        }
+
+        const canDelete = options.canDelete ?? true;
+        container.registerInstance(NavigationMenuPermissions, {
+            canRead: vi.fn(() => true),
+            canCreate: vi.fn(() => true),
+            canEdit: vi.fn(() => true),
+            canDelete: vi.fn(() => canDelete)
+        } as unknown as NavigationMenuPermissions.Interface);
+
+        container.register(AssistantPageContextImpl).inSingletonScope();
+        container.register(ListPresenter);
+        container.register(MenuListPresenter).inSingletonScope();
+
+        presenter = container.resolve(Abstraction);
+        pageContext = container.resolve(AssistantPageContext);
+        presenter.init();
+        await waitForLoad();
+    };
+
+    const waitForLoad = async (): Promise<void> => {
+        await vi.waitFor(() => {
+            expect(presenter.vm.list.appliedQuery).not.toBeNull();
+            expect(presenter.vm.list.pagination.loading).toBe(false);
+        });
+    };
+
+    const settle = async (): Promise<void> => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        await waitForLoad();
+    };
+
+    const rowById = (id: string): MenuListRow => {
+        const rows = presenter.vm.list.rows.flatMap(row => [row, ...row.copies]);
+        const row = rows.find(item => item.id === id);
+        if (!row) {
+            throw new Error(`Row ${id} not found.`);
+        }
+        return row;
+    };
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    describe("grouping", () => {
+        it("groups copies under their original, sorted by language label, sorted by title", async () => {
+            await setup();
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "footer", context: false, copies: [] },
+                { id: "header", context: false, copies: [] },
+                { id: "main", context: false, copies: ["main-fr", "main-de"] },
+                { id: "sidebar", context: false, copies: [] }
+            ]);
+            expect(presenter.vm.list.pagination.totalCount).toBe(4);
+            expect(presenter.vm.list.sort).toEqual({ field: "title", direction: "ASC" });
+            expect(presenter.vm.expanded).toEqual({});
+        });
+
+        it("lists a copy whose original is not loaded as a top-level row", async () => {
+            const orphan = createSummary({
+                menuId: "orphan-de",
+                title: "Verwaist",
+                language: "de-DE",
+                groupId: "group-gone",
+                isRoot: false,
+                rootMenuId: "gone"
+            });
+            await setup({ summaries: [footer, orphan] });
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "footer", context: false, copies: [] },
+                { id: "orphan-de", context: false, copies: [] }
+            ]);
+            expect(presenter.vm.list.pagination.totalCount).toBe(2);
+        });
+
+        it("builds the row states", async () => {
+            await setup();
+
+            const row = rowById("main-de");
+            expect(row.languageLabel).toBe("German");
+            expect(row.status).toBe("changesPending");
+            expect(row.translation).toEqual({ kind: "upToDate" });
+            expect(row.modified).toEqual({
+                bySync: true,
+                name: "Jane",
+                savedOn: "2026-12-01T10:00:00.000Z"
+            });
+            expect(row.canOpen).toBe(true);
+            expect(row.canDelete).toBe(true);
+            expect(row.deleteDisabledReason).toBeNull();
+            expect(rowById("footer").languageLabel).toBe("Any language");
+            expect(rowById("main").needsAttention).toBe(false);
+            expect(rowById("main-fr").needsAttention).toBe(true);
+        });
+
+        it("reads the language names once and keeps codes when they fail or are not available", async () => {
+            await setup({ languages: new Error("No languages.") });
+            expect(rowById("main-de").languageLabel).toBe("de-DE");
+            expect(presenter.vm.list.rows[2].copies.map(copy => copy.id)).toEqual([
+                "main-de",
+                "main-fr"
+            ]);
+
+            await setup({ languages: null });
+            expect(rowById("main-fr").languageLabel).toBe("fr-FR");
+            expect(presenter.vm.languageOptions).toEqual([
+                { code: "de-DE", label: "de-DE" },
+                { code: "en-US", label: "en-US" },
+                { code: "fr-FR", label: "fr-FR" },
+                { code: NO_LANGUAGE_FILTER, label: "No language" }
+            ]);
+
+            await setup();
+            await presenter.refresh();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            expect(listLanguages).toHaveBeenCalledTimes(1);
+        });
+
+        it("passes the truncation flag through", async () => {
+            await setup({ truncated: true });
+            expect(presenter.vm.truncated).toBe(true);
+        });
+    });
+
+    describe("filters", () => {
+        it("counts unpublished as draft and keeps an original as context for a copy match", async () => {
+            await setup();
+            presenter.actions.filter.set("status", "draft");
+            await settle();
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "footer", context: false, copies: [] },
+                { id: "header", context: false, copies: [] },
+                { id: "main", context: true, copies: ["main-fr"] }
+            ]);
+            expect(presenter.vm.expanded).toEqual({ main: true });
+        });
+
+        it("filters published menus without pending changes", async () => {
+            await setup();
+            presenter.actions.filter.set("status", "published");
+            await settle();
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "main", context: false, copies: [] }
+            ]);
+            expect(presenter.vm.expanded).toEqual({});
+        });
+
+        it("filters changes pending through a copy and hides the other copies", async () => {
+            await setup();
+            presenter.actions.filter.set("status", "changesPending");
+            await settle();
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "main", context: true, copies: ["main-de"] }
+            ]);
+            expect(presenter.vm.expanded).toEqual({ main: true });
+        });
+
+        it("filters menus that need attention", async () => {
+            await setup();
+            presenter.actions.filter.set("status", "needsAttention");
+            await settle();
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "main", context: true, copies: ["main-fr"] },
+                { id: "sidebar", context: false, copies: [] }
+            ]);
+        });
+
+        it("counts a failed language of the group as attention on the original", async () => {
+            const failing = createSummary({
+                ...main,
+                build: {
+                    building: false,
+                    builtAt: null,
+                    error: null,
+                    failedLanguages: 1,
+                    languages: 3
+                }
+            });
+            await setup({ summaries: [failing, mainDe, mainFr] });
+            presenter.actions.filter.set("status", "needsAttention");
+            await settle();
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "main", context: false, copies: ["main-fr"] }
+            ]);
+            expect(rowById("main").needsAttention).toBe(true);
+            expect(rowById("main").groupBuildFailures).toEqual({ failed: 1, total: 3 });
+        });
+
+        it("filters by language, keeping groups with a member in it", async () => {
+            await setup();
+            presenter.actions.filter.set("language", "de-DE");
+            await settle();
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "main", context: true, copies: ["main-de"] }
+            ]);
+
+            presenter.actions.filter.set("language", "en-US");
+            await settle();
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "main", context: false, copies: [] },
+                { id: "sidebar", context: false, copies: [] }
+            ]);
+        });
+
+        it("keeps only language-less menus under No language, the last option", async () => {
+            await setup();
+            expect(presenter.vm.languageOptions).toEqual([
+                { code: "en-US", label: "English" },
+                { code: "de-DE", label: "German" },
+                { code: "fr-FR", label: "French" },
+                { code: NO_LANGUAGE_FILTER, label: "No language" }
+            ]);
+
+            presenter.actions.filter.set("language", NO_LANGUAGE_FILTER);
+            await settle();
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "footer", context: false, copies: [] },
+                { id: "header", context: false, copies: [] }
+            ]);
+        });
+
+        it("combines status and language filters", async () => {
+            await setup();
+            presenter.actions.filter.set("status", "draft");
+            presenter.actions.filter.set("language", "fr-FR");
+            await settle();
+
+            expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "main", context: true, copies: ["main-fr"] }
+            ]);
+        });
+
+        it("clears the status key for all, so the list is not empty with filters", async () => {
+            await setup({ summaries: [] });
+            expect(presenter.vm.list.empty).toBe(true);
+            expect(presenter.vm.list.emptyWithFilters).toBe(false);
+
+            presenter.actions.filter.set("status", "draft");
+            await settle();
+            expect(presenter.vm.list.emptyWithFilters).toBe(true);
+
+            presenter.actions.filter.clear("status");
+            await settle();
+            expect(presenter.vm.list.filters).toEqual({});
+            expect(presenter.vm.list.empty).toBe(true);
+            expect(presenter.vm.list.emptyWithFilters).toBe(false);
+        });
+
+        it("reports empty with filters when a filter matches nothing", async () => {
+            await setup();
+            presenter.actions.filter.set("language", "it-IT");
+            await settle();
+
+            expect(presenter.vm.list.rows).toEqual([]);
+            expect(presenter.vm.list.empty).toBe(true);
+            expect(presenter.vm.list.emptyWithFilters).toBe(true);
+        });
+
+        it("treats status all as no filter", async () => {
+            await setup();
+            presenter.actions.filter.set("status", "all");
+            await settle();
+
+            expect(presenter.vm.list.rows).toHaveLength(4);
+        });
+    });
+
+    describe("search, sort and loads", () => {
+        it("keeps the whole group when a copy's slug matches", async () => {
+            await setup();
+            presenter.actions.search.set("HAUPT");
+            await vi.waitFor(() => {
+                expect(shape(presenter.vm.list.rows)).toEqual([
+                    { id: "main", context: false, copies: ["main-fr", "main-de"] }
+                ]);
+            });
+        });
+
+        it("sorts by savedOn descending", async () => {
+            await setup();
+            presenter.actions.sort.set("savedOn", "DESC");
+            await settle();
+
+            expect(presenter.vm.list.rows.map(row => row.id)).toEqual([
+                "main",
+                "footer",
+                "sidebar",
+                "header"
+            ]);
+        });
+
+        it("loads once across search, filter and sort, and again on refresh", async () => {
+            await setup();
+            presenter.actions.search.set("main");
+            await vi.waitFor(() => expect(presenter.vm.list.rows).toHaveLength(1));
+            presenter.actions.filter.set("status", "draft");
+            await settle();
+            presenter.actions.sort.set("savedOn", "DESC");
+            await settle();
+            presenter.actions.filter.clear("status");
+            await settle();
+            presenter.actions.search.clear();
+            await settle();
+            expect(presenter.vm.list.rows).toHaveLength(4);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+
+            await presenter.refresh();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+
+            presenter.actions.filter.set("status", "draft");
+            await settle();
+            await presenter.actions.refresh();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(3);
+            expect(presenter.vm.list.rows).toHaveLength(3);
+        });
+
+        it("tells the assistant the menus on screen", async () => {
+            await setup();
+            await vi.waitFor(() => {
+                expect(pageContext.get()?.view).toBe("Navigation menus");
+            });
+            expect(pageContext.get()?.details["visibleRows"]).toEqual([
+                { id: "footer", title: "Footer" },
+                { id: "header", title: "Header" },
+                { id: "main", title: "Main menu" },
+                { id: "sidebar", title: "Sidebar" }
+            ]);
+
+            presenter.dispose();
+            expect(pageContext.get()).toBeNull();
+        });
+    });
+
+    describe("expanded", () => {
+        it("lets a context group be collapsed and expanded again", async () => {
+            await setup();
+            presenter.actions.filter.set("status", "changesPending");
+            await settle();
+            expect(presenter.vm.expanded).toEqual({ main: true });
+
+            presenter.setExpanded({});
+            expect(presenter.vm.expanded).toEqual({});
+
+            presenter.setExpanded({ main: true });
+            expect(presenter.vm.expanded).toEqual({ main: true });
+        });
+    });
+
+    describe("delete", () => {
+        it("confirms, deletes, closes, and keeps the row hidden after the refresh", async () => {
+            await setup();
+            presenter.requestDelete("footer");
+            expect(presenter.vm.deleteDialog).toEqual({
+                kind: "confirm",
+                menuId: "footer",
+                title: "Footer",
+                deleting: false,
+                error: null
+            });
+
+            await presenter.confirmDelete();
+
+            expect(deleteMenu).toHaveBeenCalledWith("footer");
+            expect(presenter.vm.deleteDialog).toBeNull();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.list.rows.map(row => row.id)).toEqual([
+                "header",
+                "main",
+                "sidebar"
+            ]);
+        });
+
+        it("opens the blocked dialog for an original with copies without a request", async () => {
+            await setup();
+            presenter.requestDelete("main");
+
+            expect(presenter.vm.deleteDialog).toEqual({
+                kind: "blocked",
+                menuId: "main",
+                title: "Main menu",
+                copies: [
+                    { menuId: "main-fr", title: "Menu principal", languageLabel: "French" },
+                    { menuId: "main-de", title: "Hauptmenü", languageLabel: "German" }
+                ]
+            });
+            await presenter.confirmDelete();
+            expect(deleteMenu).not.toHaveBeenCalled();
+        });
+
+        it("switches to the blocked dialog with the server's copy ids", async () => {
+            await setup();
+            deleteMenu.mockRejectedValueOnce(
+                new NavigationMenuGatewayError({
+                    code: "NAVIGATION_MENU_HAS_COPIES",
+                    message: "The menu has copies.",
+                    data: { copyIds: ["copy-new", "main-de"] }
+                })
+            );
+            presenter.requestDelete("footer");
+            await presenter.confirmDelete();
+
+            expect(presenter.vm.deleteDialog).toEqual({
+                kind: "blocked",
+                menuId: "footer",
+                title: "Footer",
+                copies: [
+                    { menuId: "copy-new", title: "copy-new", languageLabel: "" },
+                    { menuId: "main-de", title: "Hauptmenü", languageLabel: "German" }
+                ]
+            });
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps the dialog open with the error on another failure", async () => {
+            await setup();
+            deleteMenu.mockRejectedValueOnce(
+                new NavigationMenuGatewayError({
+                    code: "NavigationMenus/GatewayError",
+                    message: "Network down.",
+                    data: null
+                })
+            );
+            presenter.requestDelete("footer");
+            await presenter.confirmDelete();
+
+            expect(presenter.vm.deleteDialog).toEqual({
+                kind: "confirm",
+                menuId: "footer",
+                title: "Footer",
+                deleting: false,
+                error: "Network down."
+            });
+            expect(presenter.vm.list.rows).toHaveLength(4);
+
+            presenter.closeDeleteDialog();
+            expect(presenter.vm.deleteDialog).toBeNull();
+        });
+
+        it("disables delete without the permission", async () => {
+            await setup({ canDelete: false });
+
+            const row = rowById("footer");
+            expect(row.canDelete).toBe(false);
+            expect(row.deleteDisabledReason).toBe("You are not allowed to delete menus.");
+            expect(presenter.vm.permissions).toEqual({
+                canRead: true,
+                canCreate: true,
+                canDelete: false,
+                canReadSettings: true
+            });
+
+            presenter.requestDelete("footer");
+            expect(presenter.vm.deleteDialog).toBeNull();
+        });
+
+        it("disables open and delete while the group is duplicating", async () => {
+            const duplicating = createSummary({
+                menuId: "copying",
+                title: "Copying",
+                duplicating: true,
+                duplicate: { created: 1, total: 3, running: true }
+            });
+            await setup({ summaries: [duplicating] });
+
+            const row = rowById("copying");
+            expect(row.canOpen).toBe(false);
+            expect(row.canDelete).toBe(false);
+            expect(row.deleteDisabledReason).toBe("This menu is being duplicated.");
+
+            presenter.requestDelete("copying");
+            expect(presenter.vm.deleteDialog).toBeNull();
+        });
+    });
+});
