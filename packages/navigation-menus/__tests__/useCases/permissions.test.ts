@@ -7,6 +7,9 @@ import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.
 import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
+import { DuplicateMenuGroupUseCase } from "~/api/features/DuplicateMenuGroup/abstractions.js";
+import { RetryMenuGroupDuplicateUseCase } from "~/api/features/RetryMenuGroupDuplicate/abstractions.js";
+import { GetMenuGroupDuplicateStatusUseCase } from "~/api/features/GetMenuGroupDuplicateStatus/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/api/features/CheckMenuSlug/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
@@ -289,6 +292,51 @@ describe("CheckMenuSlugUseCase permissions", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
         }).handle();
         const result = await container.resolve(CheckMenuSlugUseCase).execute({ slug: "main" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+describe("Duplicate menu group permissions", () => {
+    const setupRoot = async () => {
+        const { container: admin } = await useHandler().handle();
+        return (
+            await admin
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Main", slug: "main", language: "en" })
+        ).value!.menu;
+    };
+
+    it("duplicate is not authorized without create", async () => {
+        const root = await setupRoot();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r", pw: "pu" }]
+        }).handle();
+        const result = await container
+            .resolve(DuplicateMenuGroupUseCase)
+            .execute({ menuId: root.menuId, slug: "main-two", title: "Main two" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
+    it("retry is not authorized without create", async () => {
+        const root = await setupRoot();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "r", pw: "pu" }]
+        }).handle();
+        const result = await container.resolve(RetryMenuGroupDuplicateUseCase).execute(root.menuId);
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
+    it("status is not authorized without read", async () => {
+        const root = await setupRoot();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
+        }).handle();
+        const result = await container
+            .resolve(GetMenuGroupDuplicateStatusUseCase)
+            .execute(root.menuId);
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
     });
