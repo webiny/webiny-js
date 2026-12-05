@@ -115,6 +115,17 @@ With a local OpenSearch available, the open OpenSearch runs from plans 1, 3 and 
 - Plan 5: CMS registers these `NavigationSettingsField`s: `cms.entryUrlTemplate`, `cms.modelUrlTemplate`, `cms.models.*.entryUrlTemplate` and `cms.models.*.modelUrlTemplate`. The schema is a string where `validateUrlTemplate(...).errors` is empty. `validate` checks the keys against the model for per-model keys, and returns warnings from `UrlTemplateKey.warning` and `uniquePerEntry`. CMS also sets `overridableSettings` on its node types. The template walk per level uses `NavigationResolvedSettings.levels`. Template field schemas must require a leading `/`, or deliberately allow only `http://` / `https://` besides it: `validateUrlTemplate` alone accepts `//host/{x}` and `javascript:{x}`, because it reads them as literal text. `overridableSettings.settingKey` is static per node type, so a node override uses one fixed key (for example `cms.entryUrlTemplate`), never a per-model key. To pick the template for a node, rank the fixed key against the per-model key (`cms.models.<modelId>.entryUrlTemplate`) by checking `source(key) === "node"` first. Default templates validate with `allowUnknownKeys: true`, entry templates with `requireUniqueKey: true`, and model templates with the keys `modelId` and `language` only. The placeholder list and the preview endpoint (template plus a real entry) belong to this plan. The preview also returns the template's warnings, because a save only returns warnings for the keys it changed.
 - Plan 7: a settings field has no admin input type in the API (`key`, `label`, `group`, `description`). The admin registry decides the input per key. Settings page sections come from `group`. Warning fix actions key off `code`.
 
+## Designer answers for plan 7 (2026-12-05)
+
+Answers file: `docs/.bruno/specs/2026-12-05-navigation-menus-7a-design-answers.md`. Answers 1–13 and the list parts of 12 and 16 are applied in plan 7a.
+
+- 7b (answer 14): rejected save, third cause (`NAVIGATION_MENU_STALE` cause `publish`), same dialog: title "Your changes weren't saved"; body "This menu was published or unpublished after you opened it. Reload to get its current state. Your unsaved edits are listed below so you can redo them."; actions Copy my edits / **Reload menu**.
+- 7e (answer 15): no "Sync activity" tab; the Language copies drawer has no tabs and shows the copies list directly.
+- 7e (answer 16): in the Language copies drawer a live publish-mode copy with untranslated titles shows a warning Tag "Live with n untranslated titles" on its line (7a renders the list's "n to translate"). It counts toward "Needs attention" only with missing translations.
+- 7e (answer 12): a stopped duplicate gets a ghost xsmall "Retry" button in its status cell next to the "Duplication incomplete" Tag (7a renders the Tag), and "Retry duplicate" as the first row menu item, followed by Delete; the row opens in the editor only after duplication finishes. admin-ui `Button` sizes are `sm`–`xl` (no xsmall): ask the designer in 7e.
+- 7b–7e (answer 1): row menu order Open; Menu settings (7d); Language copies, originals only (7e); Rebuild (7b); separator; Duplicate as new menu (7e); Detach, copies only (7e); separator; Delete (destructive, last). 7a ships Open and Delete; each plan adds its item in that place.
+- Plan later (answer 9): add a Navigation glyph to `@webiny/icons` (the DS icon set has "nav-action", the code set does not); until then the nav uses `account_tree`.
+
 ## Notes from plan 6 into plan 7
 
 ### GraphQL operations (all under `navigationMenus`, responses `{ data, error: NavigationMenuError }`)
@@ -139,13 +150,13 @@ Mutations:
 
 ### Stale errors and sync errors
 
-- `NAVIGATION_MENU_STALE` carries `data: { cause, savedBy?, savedOn? }` with cause `sync`, `editor` or `publish`. The UI brief section 8 words only two of them; `publish` needs a third wording. **Question for the designer.**
+- `NAVIGATION_MENU_STALE` carries `data: { cause, savedBy?, savedOn? }` with cause `sync`, `editor` or `publish`. The UI brief section 8 words only two of them; `publish` needs a third wording. Answered 2026-12-05 (designer answer 14): see "Designer answers for plan 7".
 - Revisions written by the build task carry the task identity's `savedBy` (`Transformers/NavigationMenuTransformer/NavigationMenuTransformer.ts:30-34`). The admin must not show it as the last editor.
 - `getMenuCopies` drives the copies drawer and "n to translate". The menu list has no translation counts yet; add them there if the design wants them.
-- The brief's "Sync activity" tab has no API. **Goes to the designer.**
+- The brief's "Sync activity" tab has no API. Answered 2026-12-05 (designer answer 15): the tab is dropped.
 - The client clears `needsTranslation`, `changedBySync` and `movedBySync` only with an explicit `false`; an omitted flag is kept. The UI must never put children under a tombstone (`excludedFromSync`): the merge drops them.
 - `getMenuSourceChanges` does not preview `missingTranslation` re-maps (the plan skipped them on purpose); a node may change in the next sync without being listed.
-- An untranslated `publish` copy keeps the old source title live (flagged `needsTranslation`) after a root rename, because the copy keeps its own text (spec 5.9). **Question for the designer** whether that is acceptable.
+- An untranslated `publish` copy keeps the old source title live (flagged `needsTranslation`) after a root rename, because the copy keeps its own text (spec 5.9). Answered 2026-12-05 (designer answer 16): acceptable, made visible.
 - `wbPage.mapToLanguage` reads a list query (`navigation-menus-wb/src/api/features/ListPageTranslations/ListPageTranslationsRepository.ts:37-65`). On OpenSearch a build triggered by a translation's publish can miss it, so `missingTranslation` re-maps and `publishWhenTranslated` wait for the next build.
 - A sync result larger than `MAX_TOTAL_NODES` (2000, source plus copy-only nodes) fails validation on every pass and is recorded in `syncErrors`; the cap also applies to system writes.
 
