@@ -1,10 +1,11 @@
 import React from "react";
-import { DropdownMenu, IconButton, Tooltip } from "@webiny/admin-ui";
+import { DropdownMenu, IconButton } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { Routes } from "~/admin/routes.js";
+import { DisabledWithReason } from "./DisabledWithReason.js";
 import type { IMenuListPresenter, MenuListRow } from "../abstractions.js";
 
 /** Placeholder until the designer gives the wording (design-ask). */
@@ -57,11 +58,13 @@ export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
             {row.canOpen ? (
                 open
             ) : (
-                <Tooltip content={CANNOT_OPEN_WHILE_DUPLICATING} side={"left"} trigger={open} />
+                <DisabledWithReason reason={CANNOT_OPEN_WHILE_DUPLICATING}>
+                    {open}
+                </DisabledWithReason>
             )}
             <DropdownMenu.Separator />
             {row.deleteDisabledReason ? (
-                <Tooltip content={row.deleteDisabledReason} side={"left"} trigger={remove} />
+                <DisabledWithReason reason={row.deleteDisabledReason}>{remove}</DisabledWithReason>
             ) : (
                 remove
             )}

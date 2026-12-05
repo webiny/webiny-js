@@ -25,6 +25,7 @@ vi.mock("@webiny/icons/edit.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/delete.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}
@@ -169,6 +170,12 @@ const rowOf = (title: string): HTMLElement => {
     return row;
 };
 
+/** The reason a disabled action gives to assistive technology (`aria-describedby`). */
+const describedReason = (element: HTMLElement): string | null => {
+    const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+    return id ? (document.getElementById(id)?.textContent ?? null) : null;
+};
+
 const openRowMenu = async (title: string): Promise<HTMLElement[]> => {
     const trigger = within(rowOf(title)).getByRole("button", { name: "Menu actions" });
     fireEvent.keyDown(trigger, { key: "Enter" });
@@ -224,21 +231,14 @@ describe("MenuListView", () => {
         expect(items.map(item => item.textContent)).toEqual(["Open", "Delete"]);
     });
 
-    it("disables Delete without the permission and explains why in a tooltip", async () => {
+    it("disables Delete without the permission and describes why", async () => {
         await renderView({ summaries: [footer], canDelete: false });
 
         const items = await openRowMenu("Footer");
         const deleteItem = items[1];
         expect(deleteItem.getAttribute("aria-disabled")).toBe("true");
 
-        const trigger = deleteItem.parentElement;
-        if (!trigger) {
-            throw new Error("Tooltip trigger not found.");
-        }
-        fireEvent.focus(trigger);
-
-        const tooltip = await screen.findByRole("tooltip");
-        expect(tooltip.textContent).toContain("You are not allowed to delete menus.");
+        expect(describedReason(deleteItem)).toBe("You are not allowed to delete menus.");
     });
 
     it("asks to confirm a delete with the designer's wording", async () => {
@@ -264,10 +264,17 @@ describe("MenuListView", () => {
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Main menu can't be deleted yet")).toBeTruthy();
-        expect(within(dialog).getByText("Hauptmenü · de-DE")).toBeTruthy();
-        expect(within(dialog).getByText("Menu principal · fr-FR")).toBeTruthy();
+        expect(dialog.textContent).toContain(
+            "It's the original of 2 language copies. Delete each copy, or detach it to keep it as its own menu. Then delete Main menu."
+        );
+        expect(within(dialog).getByText("Hauptmenü")).toBeTruthy();
+        expect(within(dialog).getByText("de-DE")).toBeTruthy();
+        expect(within(dialog).getByText("Menu principal")).toBeTruthy();
+        expect(within(dialog).getByText("fr-FR")).toBeTruthy();
+        expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
         const button = within(dialog).getByRole("button", { name: "Delete menu" });
         expect(button.hasAttribute("disabled")).toBe(true);
+        expect(describedReason(button)).toBe("Delete stays off until no copies are left.");
     });
 
     it("names a copy the list didn't load by its menu id in the blocked dialog", async () => {
@@ -287,8 +294,8 @@ describe("MenuListView", () => {
 
         const dialog = await screen.findByText("Footer can't be deleted yet");
         const blocked = dialog.closest("[role=dialog]") as HTMLElement;
-        const listItems = within(blocked).getAllByRole("listitem");
-        expect(listItems.map(item => item.textContent)).toEqual(["ghost-copy"]);
+        // Title and language label both fall back to the id: never an empty label.
+        expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(2);
     });
 
     it("shows a stopped duplicate as Duplication incomplete", async () => {
