@@ -20,9 +20,12 @@ import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstracti
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
+import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
+import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { editorStatus } from "./editorStatus.js";
 
 interface IDeferred<T> {
@@ -227,6 +230,13 @@ describe("MenuEditorPresenter load", () => {
             keys: vi.fn(() => [])
         } as unknown as LocalStorage.Interface);
 
+        container.registerInstance(RebuildMenuUseCase, {
+            execute: vi.fn(async () => true)
+        } as unknown as RebuildMenuUseCase.Interface);
+        container.registerInstance(StopMenuBuildUseCase, {
+            execute: vi.fn(async () => true)
+        } as unknown as StopMenuBuildUseCase.Interface);
+        container.register(BuildStatusPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
     };

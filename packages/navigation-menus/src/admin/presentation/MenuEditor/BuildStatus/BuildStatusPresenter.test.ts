@@ -1,0 +1,389 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import type { MenuBuildLanguage, MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
+import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
+import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
+import type { BuildStatusStartInput } from "./abstractions.js";
+import { BuildStatusPresenter } from "./BuildStatusPresenter.js";
+import { buildStatusState } from "./buildStatusState.js";
+
+const BUILT_AT = "2026-12-04T10:00:00.000Z";
+
+const LABELS: Record<string, string> = {
+    "en-US": "English (US)",
+    "de-DE": "Deutsch",
+    "fr-FR": "Français"
+};
+
+const languageLabel = (code: string | null): string =>
+    code === null ? "Any language" : Object.hasOwn(LABELS, code) ? LABELS[code] : code;
+
+const language = (
+    menuId: string,
+    code: string | null,
+    overrides: Partial<MenuBuildLanguage> = {}
+): MenuBuildLanguage => ({
+    menuId,
+    language: code,
+    builtAt: null,
+    error: null,
+    ...overrides
+});
+
+const createStatus = (overrides: Partial<MenuBuildStatus> = {}): MenuBuildStatus => ({
+    building: false,
+    outdated: false,
+    slugConflict: false,
+    languages: [language("main", "en-US", { builtAt: BUILT_AT })],
+    nodeIssues: {},
+    ...overrides
+});
+
+const startInput = (
+    status: MenuBuildStatus,
+    overrides: Partial<BuildStatusStartInput> = {}
+): BuildStatusStartInput => ({
+    menuId: "main",
+    status,
+    languageLabel,
+    canEdit: true,
+    latest: true,
+    ...overrides
+});
+
+describe("buildStatusState", () => {
+    it("follows the Decision 14 priority", () => {
+        const failed = language("main-de", "de-DE", { error: { message: "x", at: BUILT_AT } });
+        expect(
+            buildStatusState(
+                createStatus({ building: true, slugConflict: true, outdated: true }),
+                "main"
+            )
+        ).toBe("building");
+        expect(
+            buildStatusState(
+                createStatus({
+                    slugConflict: true,
+                    outdated: true,
+                    languages: [failed]
+                }),
+                "main"
+            )
+        ).toBe("identifierInUse");
+        expect(
+            buildStatusState(createStatus({ outdated: true, languages: [failed] }), "main")
+        ).toBe("failed");
+        expect(buildStatusState(createStatus({ outdated: true }), "main")).toBe("stopped");
+        expect(buildStatusState(createStatus(), "main")).toBe("live");
+        expect(buildStatusState(createStatus(), "main-de")).toBe("notBuilt");
+    });
+});
+
+describe("BuildStatusPresenter", () => {
+    let presenter: Abstraction.Interface;
+    let getMenuBuildStatus: Mock;
+    let rebuildMenu: Mock;
+    let stopMenuBuild: Mock;
+
+    const setup = (next: MenuBuildStatus = createStatus()): void => {
+        const container = new Container();
+        getMenuBuildStatus = vi.fn(async () => next);
+        container.registerInstance(GetMenuBuildStatusUseCase, {
+            execute: getMenuBuildStatus
+        } as unknown as GetMenuBuildStatusUseCase.Interface);
+        rebuildMenu = vi.fn(async () => true);
+        container.registerInstance(RebuildMenuUseCase, {
+            execute: rebuildMenu
+        } as unknown as RebuildMenuUseCase.Interface);
+        stopMenuBuild = vi.fn(async () => true);
+        container.registerInstance(StopMenuBuildUseCase, {
+            execute: stopMenuBuild
+        } as unknown as StopMenuBuildUseCase.Interface);
+        container.register(BuildStatusPresenter);
+        presenter = container.resolve(Abstraction);
+    };
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    describe("kinds and tags", () => {
+        it("shows the build time when live", () => {
+            setup();
+            presenter.start(startInput(createStatus()));
+
+            expect(presenter.vm.kind).toBe("live");
+            expect(presenter.vm.building).toBe(false);
+            expect(presenter.vm.tag).toEqual({
+                before: "Live · built ",
+                time: BUILT_AT,
+                after: ""
+            });
+        });
+
+        it("has no tag while building", () => {
+            setup();
+            presenter.start(startInput(createStatus({ building: true })));
+
+            expect(presenter.vm.kind).toBe("building");
+            expect(presenter.vm.building).toBe(true);
+            expect(presenter.vm.tag).toBeNull();
+        });
+
+        it("shows the identifier in use", () => {
+            setup();
+            presenter.start(startInput(createStatus({ slugConflict: true })));
+
+            expect(presenter.vm.kind).toBe("identifierInUse");
+            expect(presenter.vm.tag).toEqual({
+                before: "Identifier in use",
+                time: null,
+                after: ""
+            });
+        });
+
+        it("shows a stopped build and keeps it after a fresh start", () => {
+            setup();
+            const status = createStatus({ outdated: true });
+            presenter.start(startInput(status));
+            expect(presenter.vm.kind).toBe("stopped");
+            expect(presenter.vm.tag).toEqual({
+                before: "Stopped · live menu not updated",
+                time: null,
+                after: ""
+            });
+
+            presenter.reset();
+            presenter.start(startInput(status));
+            expect(presenter.vm.kind).toBe("stopped");
+        });
+
+        it("shows a menu that was never built", () => {
+            setup();
+            presenter.start(startInput(createStatus({ languages: [language("main", "en-US")] })));
+
+            expect(presenter.vm.kind).toBe("notBuilt");
+            expect(presenter.vm.tag).toEqual({ before: "Not built", time: null, after: "" });
+        });
+
+        it("lists failed languages by label and counts only built or failed languages", () => {
+            setup();
+            const error = { message: "Timed out.", at: BUILT_AT };
+            presenter.start(
+                startInput(
+                    createStatus({
+                        languages: [
+                            language("main", "en-US", { builtAt: BUILT_AT }),
+                            language("main-de", "de-DE", { builtAt: BUILT_AT }),
+                            language("main-fr", "fr-FR", { builtAt: BUILT_AT, error }),
+                            language("main-it", "it-IT")
+                        ]
+                    })
+                )
+            );
+
+            const vm = presenter.vm;
+            expect(vm.kind).toBe("failed");
+            expect(vm.failedLabels).toEqual(["Français"]);
+            expect(vm.liveCount).toBe(2);
+            expect(vm.totalCount).toBe(3);
+            expect(vm.tag).toEqual({
+                before: "Français failed · 2 of 3 live",
+                time: null,
+                after: ""
+            });
+            expect(vm.languages).toEqual([
+                {
+                    menuId: "main",
+                    label: "English (US)",
+                    state: "live",
+                    builtAt: BUILT_AT,
+                    errorMessage: null
+                },
+                {
+                    menuId: "main-de",
+                    label: "Deutsch",
+                    state: "live",
+                    builtAt: BUILT_AT,
+                    errorMessage: null
+                },
+                {
+                    menuId: "main-fr",
+                    label: "Français",
+                    state: "failed",
+                    builtAt: BUILT_AT,
+                    errorMessage: "Timed out."
+                },
+                {
+                    menuId: "main-it",
+                    label: "it-IT",
+                    state: "notBuilt",
+                    builtAt: null,
+                    errorMessage: null
+                }
+            ]);
+        });
+
+        it("is empty after reset", () => {
+            setup();
+            presenter.start(startInput(createStatus({ building: true })));
+            presenter.reset();
+
+            expect(presenter.vm.building).toBe(false);
+            expect(presenter.vm.tag).toBeNull();
+            expect(presenter.vm.languages).toEqual([]);
+        });
+    });
+
+    describe("polling", () => {
+        it("reads again after 5 s while building and stops when not building", async () => {
+            setup(createStatus({ building: true }));
+            presenter.start(startInput(createStatus({ building: true })));
+
+            await vi.advanceTimersByTimeAsync(4999);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(0);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            expect(getMenuBuildStatus).toHaveBeenCalledWith("main");
+
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
+
+            getMenuBuildStatus.mockImplementation(async () => createStatus());
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(3);
+            expect(presenter.vm.building).toBe(false);
+            expect(presenter.vm.kind).toBe("live");
+
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(3);
+        });
+
+        it("does not poll when not building", async () => {
+            setup();
+            presenter.start(startInput(createStatus()));
+
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("stops after reset", async () => {
+            setup(createStatus({ building: true }));
+            presenter.start(startInput(createStatus({ building: true })));
+            presenter.reset();
+
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("stops after dispose", async () => {
+            setup(createStatus({ building: true }));
+            presenter.start(startInput(createStatus({ building: true })));
+            presenter.dispose();
+
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("keeps polling after a failed read while building", async () => {
+            setup();
+            getMenuBuildStatus.mockImplementation(async () => {
+                throw new Error("Network error.");
+            });
+            presenter.start(startInput(createStatus({ building: true })));
+
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.building).toBe(true);
+
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe("rebuild and stop", () => {
+        it("rebuilds then reads the status", async () => {
+            setup(createStatus({ building: true }));
+            presenter.start(startInput(createStatus()));
+
+            await presenter.rebuild();
+
+            expect(rebuildMenu).toHaveBeenCalledWith("main");
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            expect(rebuildMenu.mock.invocationCallOrder[0]).toBeLessThan(
+                getMenuBuildStatus.mock.invocationCallOrder[0]
+            );
+            expect(presenter.vm.building).toBe(true);
+        });
+
+        it("stops then reads the status", async () => {
+            setup(createStatus({ outdated: true }));
+            presenter.start(startInput(createStatus({ building: true })));
+
+            await presenter.stop();
+
+            expect(stopMenuBuild).toHaveBeenCalledWith("main");
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            expect(stopMenuBuild.mock.invocationCallOrder[0]).toBeLessThan(
+                getMenuBuildStatus.mock.invocationCallOrder[0]
+            );
+            expect(presenter.vm.kind).toBe("stopped");
+        });
+
+        it("is refused without canEdit", async () => {
+            setup();
+            presenter.start(startInput(createStatus(), { canEdit: false }));
+
+            expect(presenter.vm.canRebuild).toBe(false);
+            expect(presenter.vm.canStop).toBe(false);
+            expect(presenter.vm.rebuildDisabledReason).toBe(
+                "You are not allowed to rebuild menus."
+            );
+
+            await presenter.rebuild();
+            await presenter.stop();
+            expect(rebuildMenu).not.toHaveBeenCalled();
+            expect(stopMenuBuild).not.toHaveBeenCalled();
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("is allowed with canEdit", () => {
+            setup();
+            presenter.start(startInput(createStatus()));
+
+            expect(presenter.vm.canRebuild).toBe(true);
+            expect(presenter.vm.canStop).toBe(true);
+            expect(presenter.vm.rebuildDisabledReason).toBeNull();
+        });
+    });
+
+    describe("details and node issues", () => {
+        it("opens and closes the details", () => {
+            setup();
+            presenter.start(startInput(createStatus()));
+
+            presenter.openDetails();
+            expect(presenter.vm.detailsOpen).toBe(true);
+            presenter.closeDetails();
+            expect(presenter.vm.detailsOpen).toBe(false);
+        });
+
+        it("shows node issues only for the latest revision", () => {
+            setup();
+            const nodeIssues = { a: [{ code: "notLive" }] };
+            presenter.start(startInput(createStatus({ nodeIssues })));
+            expect(presenter.vm.nodeIssues).toEqual(nodeIssues);
+
+            presenter.start(startInput(createStatus({ nodeIssues }), { latest: false }));
+            expect(presenter.vm.nodeIssues).toEqual({});
+        });
+    });
+});
