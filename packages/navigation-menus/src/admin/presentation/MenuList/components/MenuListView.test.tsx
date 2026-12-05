@@ -384,6 +384,28 @@ describe("MenuListView", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
+    it("creates the menu on Enter only once Create menu is enabled", async () => {
+        const { createMenu, goToRoute } = await renderView({ summaries: [footer] });
+        fireEvent.click(screen.getByRole("button", { name: "New menu" }));
+        const dialog = await screen.findByRole("dialog");
+        const title = within(dialog).getByLabelText(/Title/);
+
+        fireEvent.change(title, { target: { value: "Main menu" } });
+        fireEvent.keyDown(title, { key: "Enter" });
+        expect(createMenu).not.toHaveBeenCalled();
+
+        await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
+        fireEvent.keyDown(within(dialog).getByLabelText(/Identifier/), { key: "Enter" });
+
+        await waitFor(() => expect(goToRoute).toHaveBeenCalledTimes(1));
+        expect(createMenu).toHaveBeenCalledTimes(1);
+        expect(createMenu).toHaveBeenCalledWith({
+            title: "Main menu",
+            slug: "main-menu",
+            language: null
+        });
+    });
+
     it("names the menu that already uses the identifier and keeps Create menu off", async () => {
         await renderView({
             summaries: [footer],

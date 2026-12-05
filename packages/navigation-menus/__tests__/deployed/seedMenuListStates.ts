@@ -41,9 +41,14 @@ interface GraphQLEnvelope {
     errors?: GraphQLError[];
 }
 
+interface WriteError {
+    code: string;
+    message: string;
+}
+
 interface WriteResponse {
     data: WriteResult | null;
-    error: { code: string; message: string } | null;
+    error: WriteError | null;
 }
 
 interface CreateMenuVariables {
@@ -138,11 +143,12 @@ const readOptions = (): Options => {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(prefix)) {
         fail(`Invalid --prefix "${prefix}": use lowercase letters, digits and dashes.`);
     }
-    return {
-        prefix,
-        listModelId: valueOf("--list-model"),
-        listField: valueOf("--list-field")
-    };
+    const listModelId = valueOf("--list-model");
+    const listField = valueOf("--list-field");
+    if (!listModelId !== !listField) {
+        fail("Pass --list-model and --list-field together, or neither.");
+    }
+    return { prefix, listModelId, listField };
 };
 
 const apiUrl = process.env.WEBINY_API_URL;

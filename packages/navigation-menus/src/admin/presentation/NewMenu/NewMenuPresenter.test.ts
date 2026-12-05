@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
@@ -342,6 +341,33 @@ describe("NewMenuPresenter", () => {
         expect(presenter.vm.open).toBe(true);
         expect(presenter.vm.creating).toBe(false);
         expect(presenter.vm.error).toBe("Boom");
+    });
+
+    it("ignores a close while creating and closes once the menu is created", async () => {
+        let finish: (menuId: string) => void = () => undefined;
+        const create = vi.fn(
+            () =>
+                new Promise<string>(resolve => {
+                    finish = resolve;
+                })
+        );
+        const { presenter } = setup({ create });
+        presenter.open();
+        presenter.setTitle("Main menu");
+        await settle();
+
+        const submitted = presenter.submit();
+        expect(presenter.vm.creating).toBe(true);
+
+        presenter.close();
+        expect(presenter.vm.open).toBe(true);
+        expect(presenter.vm.title).toBe("Main menu");
+        expect(presenter.vm.creating).toBe(true);
+
+        finish("menu-1#0001");
+        await expect(submitted).resolves.toBe("menu-1#0001");
+        expect(presenter.vm.open).toBe(false);
+        expect(presenter.vm.creating).toBe(false);
     });
 
     it("clears the pending check on close and resets on the next open", async () => {

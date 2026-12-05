@@ -40,11 +40,13 @@ Find each one in the list by the prefix (search box).
 
 The API rejects an invalid entry list query on save (the tree validator calls the node type's
 `validate`), so a script cannot create one directly. Pass an existing navigation-enabled CMS
-model and one of its fields:
+model and one of its text fields (the list filters on it with a text value):
 
 ```bash
 ... seedMenuListStates.ts --list-model <modelId> --list-field <fieldId>
 ```
+
+Give both flags or neither: one alone stops the script with a message.
 
 The script publishes a menu with an entry list filtered by that field. Remove the field from the
 model in the Admin; the menu rebuilds and the row turns "Needs attention".

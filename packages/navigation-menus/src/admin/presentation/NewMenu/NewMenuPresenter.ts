@@ -96,6 +96,10 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
     }
 
     close(): void {
+        // A close while creating is ignored: no reset mid-create.
+        if (this.creating) {
+            return;
+        }
         this.reset();
         this.isOpen = false;
     }
@@ -131,6 +135,7 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
                 language: this.language
             });
             runInAction(() => {
+                this.creating = false;
                 this.close();
             });
             return menuId;
