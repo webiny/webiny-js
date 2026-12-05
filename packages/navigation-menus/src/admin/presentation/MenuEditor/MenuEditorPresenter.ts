@@ -592,18 +592,24 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         return true;
     }
 
-    moveSelected(direction: MoveDirection): void {
+    moveSelected(direction: MoveDirection): boolean {
         const id = this.selectedId;
         if (id === null || this.editingBlocked() || this.searchActive()) {
-            return;
+            return false;
         }
         const to = this.movePosition(id, direction);
-        if (to) {
-            this.moveNodeTo(id, to);
+        if (!to) {
+            return false;
         }
+        const dialogBefore = this.dialog;
+        if (this.moveNodeTo(id, to)) {
+            return true;
+        }
+        // Waiting for the move-in-copy dialog counts as acting.
+        return this.dialog !== dialogBefore && this.dialog?.kind === "moveInCopy";
     }
 
-    selectSibling(direction: SiblingDirection): void {
+    selectSibling(direction: SiblingDirection): boolean {
         const filterIds = this.filterIds();
         const order = visibleOrder(
             this.tree,
@@ -611,18 +617,19 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             filterIds ? new Set(filterIds) : null
         );
         if (order.length === 0) {
-            return;
+            return false;
         }
         const index = this.selectedId === null ? -1 : order.indexOf(this.selectedId);
         if (index === -1) {
             this.select(direction === "next" ? order[0] : order[order.length - 1]);
-            return;
+            return true;
         }
         const next = direction === "next" ? index + 1 : index - 1;
         if (next < 0 || next >= order.length) {
-            return;
+            return false;
         }
         this.select(order[next]);
+        return true;
     }
 
     setSearch(text: string): void {
