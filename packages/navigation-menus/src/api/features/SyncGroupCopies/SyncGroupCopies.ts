@@ -19,6 +19,8 @@ interface IProgress {
     publishedById: Map<string, NavigationMenu>;
     publishedMenuIds: string[];
     statesById: Map<string, NavigationMenuSyncState>;
+    /** The copies' latest revisions. */
+    latestById: Map<string, NavigationMenu>;
     /** A system write or publish happened: from here on the step never fails. */
     wrote: boolean;
 }
@@ -44,6 +46,7 @@ const output = (status: IStatus, progress: IProgress): SyncGroupCopiesAbstractio
     status,
     published: Array.from(progress.publishedById.values()),
     publishedMenuIds: progress.publishedMenuIds,
+    latest: Array.from(progress.latestById.values()),
     states: Array.from(progress.statesById.values())
 });
 
@@ -62,6 +65,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             publishedById: new Map(input.published.map(menu => [menu.menuId, menu])),
             publishedMenuIds: [],
             statesById: new Map(input.states.map(state => [state.menuId, state])),
+            latestById: new Map(),
             wrote: false
         };
 
@@ -77,6 +81,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             return Result.fail(latestResult.error);
         }
         const latestById = new Map(latestResult.value.map(menu => [menu.menuId, menu]));
+        progress.latestById = new Map(latestById);
 
         // Sources with a published revision; a copy whose source has none does not sync.
         const sourcesById = new Map<string, SyncCopyInBuild.Source>();
@@ -173,7 +178,8 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                       }
                     : null,
                 remap: remapById.get(menuId) ?? null,
-                wroteBefore: progress.wrote
+                wroteBefore: progress.wrote,
+                hasBuild: input.builds.some(build => build.menuId === menuId)
             });
             if (turnResult.isFail()) {
                 return Result.fail(turnResult.error);
@@ -181,6 +187,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             const turn = turnResult.value;
             progress.wrote = progress.wrote || turn.wrote;
             owner = turn.owner;
+            progress.latestById.set(menuId, turn.latest);
             if (turn.state) {
                 progress.statesById.set(menuId, turn.state);
             }

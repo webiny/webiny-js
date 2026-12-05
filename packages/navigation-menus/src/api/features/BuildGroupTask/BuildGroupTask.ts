@@ -71,6 +71,8 @@ interface IBuildMenusParams extends IPassParams {
     settings: NavigationSettings;
     published: NavigationMenu[];
     statesById: Map<string, NavigationMenuSyncState>;
+    /** The copies' latest revisions after the sync step. */
+    copyLatestById: Map<string, NavigationMenu>;
 }
 
 interface ICleanUpParams extends IPassParams {
@@ -496,7 +498,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             group,
             settings: settingsResult.value,
             published,
-            statesById
+            statesById,
+            copyLatestById: new Map(sync.latest.map(menu => [menu.menuId, menu]))
         });
         if (built.status !== "finished") {
             return built;
@@ -540,10 +543,16 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 if (savedResult.isFail()) {
                     failure = savedResult.error.message;
                 } else {
+                    // A copy also watches its latest tree, so a system-written draft that is
+                    // not published yet (flags of `publishWhenTranslated`) keeps its watch ids.
+                    const copyLatest = params.copyLatestById.get(menu.menuId);
                     const stateResult = await this.syncStates.update(menu.menuId, {
                         systemWatchIds: unique([
                             ...collectWatchIds(menu.tree, type => this.nodeTypes.get(type)),
-                            ...output.generatedWatchIds
+                            ...output.generatedWatchIds,
+                            ...(copyLatest
+                                ? collectWatchIds(copyLatest.tree, type => this.nodeTypes.get(type))
+                                : [])
                         ])
                     });
                     if (stateResult.isFail()) {
