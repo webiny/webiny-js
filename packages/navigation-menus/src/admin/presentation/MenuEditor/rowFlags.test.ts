@@ -111,6 +111,24 @@ describe("rowFlags", () => {
         ).toEqual(["Query invalid: operator not allowed on Tags"]);
     });
 
+    it("leaves the field part out of a query reason without a field name", () => {
+        const tags = rowFlags(
+            input({
+                issues: [
+                    { code: "queryInvalid", reason: "fieldRemoved", field: "" },
+                    { code: "queryInvalid", reason: "fieldTypeChanged" },
+                    { code: "queryInvalid", reason: "operatorNotAllowed", field: "" }
+                ]
+            })
+        );
+
+        expect(texts(tags)).toEqual([
+            "Query invalid: field removed",
+            "Query invalid: field changed type",
+            "Query invalid: operator not allowed"
+        ]);
+    });
+
     it("shows the same query reason once when the build and the preview both report it", () => {
         const tags = rowFlags(
             input({

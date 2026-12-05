@@ -144,8 +144,8 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
             </div>
             {vm.generalIssues.length > 0 ? (
                 <Alert type={"danger"}>
-                    {vm.generalIssues.map(issue => (
-                        <div key={issue}>{issue}</div>
+                    {vm.generalIssues.map((issue, index) => (
+                        <div key={`${index}-${issue}`}>{issue}</div>
                     ))}
                 </Alert>
             ) : null}

@@ -212,8 +212,8 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
                 ) : null}
                 {vm.issues.other.length > 0 ? (
                     <Alert type={"danger"}>
-                        {vm.issues.other.map(issue => (
-                            <div key={issue}>{issue}</div>
+                        {vm.issues.other.map((issue, index) => (
+                            <div key={`${index}-${issue}`}>{issue}</div>
                         ))}
                     </Alert>
                 ) : null}
