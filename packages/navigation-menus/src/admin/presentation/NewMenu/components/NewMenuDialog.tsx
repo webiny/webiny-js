@@ -77,12 +77,14 @@ export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogPr
                 required={true}
                 value={vm.title}
                 onChange={value => presenter.setTitle(value)}
+                onEnter={() => void submit()}
             />
             <Input
                 label={"Identifier"}
                 required={true}
                 value={vm.identifier}
                 onChange={value => presenter.setIdentifier(value)}
+                onEnter={() => void submit()}
                 note={feedback.note}
                 validation={
                     feedback.message ? { isValid: false, message: feedback.message } : undefined
