@@ -24,6 +24,7 @@ import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { ListMenusRepository } from "~/api/features/ListMenus/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
@@ -349,8 +350,7 @@ describe("ListMenuSummariesUseCase", () => {
         const { items } = await summaries(ctx);
         expect(items).toHaveLength(1);
         const { duplicate } = rowOf(items, groupId);
-        expect(duplicate!.created).toBe(1);
-        expect(duplicate!.total).toBeGreaterThanOrEqual(duplicate!.created);
+        expect(duplicate).toEqual({ created: 1, total: 1 });
     });
 
     it("marks a copy last written by the sync as modified by sync, and not after an editor save", async () => {
@@ -422,13 +422,61 @@ describe("ListMenuSummariesUseCase", () => {
 
     it("reads storage seven times whatever the number of menus", async () => {
         const { ctx } = await setupGroup();
-        await ctx.container.resolve(CreateMenuUseCase).execute({ title: "Footer", slug: "footer" });
+        const create = ctx.container.resolve(CreateMenuUseCase);
+        await create.execute({ title: "Footer", slug: "footer" });
+        const expected = [
+            "get:navMenuBuild",
+            "get:navMenuGroup",
+            "get:navMenuGroupOwner",
+            "get:navMenuSettings",
+            "get:navMenuSyncState",
+            "list:navMenu",
+            "list:navMenu"
+        ];
 
-        storageCalls.recording = true;
-        await summaries(ctx);
-        storageCalls.recording = false;
+        const record = async (menus: number) => {
+            storageCalls.calls = [];
+            storageCalls.recording = true;
+            const { items } = await summaries(ctx);
+            storageCalls.recording = false;
+            expect(items).toHaveLength(menus);
+            expect([...storageCalls.calls].sort()).toEqual(expected);
+        };
 
-        expect(storageCalls.calls).toHaveLength(7);
-        expect(storageCalls.calls.filter(call => call === "list:navMenu")).toHaveLength(2);
+        await record(3);
+        await create.execute({ title: "Mobile", slug: "mobile" });
+        await create.execute({ title: "Sidebar", slug: "sidebar" });
+        await create.execute({ title: "Legal", slug: "legal" });
+        await record(6);
+    });
+
+    it("lists a root whose settings record is missing as a standalone row", async () => {
+        const ctx = await setup([link("node-aaaaaa", "Home", "/home")]);
+        const footer = (
+            await ctx.container
+                .resolve(CreateMenuUseCase)
+                .execute({ title: "Footer", slug: "footer" })
+        ).value!.menu;
+        const deleted = await ctx.container
+            .resolve(MenuSettingsRecordRepository)
+            .delete(footer.menuId);
+        expect(deleted.isOk()).toBe(true);
+        expect(
+            (await ctx.container.resolve(MenuGroupRepository).get(footer.menuId)).value
+        ).not.toBeNull();
+
+        const row = rowOf((await summaries(ctx)).items, footer.menuId);
+        expect(row).toMatchObject({
+            groupId: "",
+            slug: "",
+            isRoot: false,
+            rootMenuId: null,
+            copyCount: 0,
+            duplicating: false,
+            slugConflict: false,
+            build: { building: false, failedLanguages: 0, languages: 0 }
+        });
+        expect(row.build.builtAt).toBeUndefined();
+        expect(row.duplicate).toBeUndefined();
     });
 });
