@@ -24,3 +24,4 @@ export const NAVIGATION_MENUS_REBUILD_ALL_TASK = "navigationMenusRebuildAll";
 export const TOUCHED_MENU_TTL_MS = 60 * 60 * 1000;
 /** Attempts to store a trigger's touched and deleted menus when racing writes drop them. */
 export const REQUEST_PATCH_ATTEMPTS = 3;
+export const NAVIGATION_MENUS_DUPLICATE_GROUP_TASK = "navigationMenusDuplicateGroup";
