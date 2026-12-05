@@ -42,6 +42,7 @@ import { WriteMenuBySystemFeature } from "./features/WriteMenuBySystem/feature.j
 import { SystemPublishMenuFeature } from "./features/SystemPublishMenu/feature.js";
 import { UnpublishMenuFeature } from "./features/UnpublishMenu/feature.js";
 import { ListMenusFeature } from "./features/ListMenus/feature.js";
+import { ListMenuSummariesFeature } from "./features/ListMenuSummaries/feature.js";
 import { ListMenuRevisionsFeature } from "./features/ListMenuRevisions/feature.js";
 import { DeleteMenuFeature } from "./features/DeleteMenu/feature.js";
 import { DeleteMenuRevisionFeature } from "./features/DeleteMenuRevision/feature.js";
@@ -144,6 +145,7 @@ export const NavigationMenusFeature = createFeature({
         SystemPublishMenuFeature.register(container);
         UnpublishMenuFeature.register(container);
         ListMenusFeature.register(container);
+        ListMenuSummariesFeature.register(container);
         ListMenuRevisionsFeature.register(container);
         DeleteMenuFeature.register(container);
         DeleteMenuRevisionFeature.register(container);
