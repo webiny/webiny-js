@@ -123,7 +123,9 @@ describe("build records", () => {
             groupKey: "group-aaaa",
             requestId: "req-1",
             deletedMenuIds: { m1: "2026-12-03T10:00:00.000Z" },
-            touchedMenuIds: {}
+            touchedMenuIds: {},
+            syncRequestedAt: {},
+            syncSuggestedAt: {}
         });
 
         // Touched menus older than an hour are pruned: use a recent time.
@@ -139,7 +141,9 @@ describe("build records", () => {
                 m1: "2026-12-03T10:00:00.000Z",
                 m2: "2026-12-03T11:00:00.000Z"
             },
-            touchedMenuIds: { m3: touchedAt }
+            touchedMenuIds: { m3: touchedAt },
+            syncRequestedAt: {},
+            syncSuggestedAt: {}
         });
     });
 
@@ -171,7 +175,9 @@ describe("build records", () => {
             buildErrors: {
                 m1: { message: "boom", at: "2026-12-03T10:00:00.000Z" },
                 m2: { message: "bang", at: "2026-12-03T10:01:00.000Z" }
-            }
+            },
+            syncHandledAt: {},
+            syncErrors: {}
         });
 
         await owners.update(REBUILD_ALL_GROUP_KEY, { buildErrors: { m1: null } });
