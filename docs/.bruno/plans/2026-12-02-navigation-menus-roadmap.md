@@ -154,6 +154,7 @@ Answers file: `docs/.bruno/specs/2026-12-05-navigation-menus-7a-design-answers.m
 - Older revisions open read-only (`revision=<id>` route param). There is no branch-from-revision operation: to go back, roll back (Publish on an older revision) and edit the latest. Spec 5.12 says so in one line.
 - The toolbar status Tag shows the viewed revision's own status. Publish and unpublish use the latest revision's token. A rollback or unpublish of a copy in sync mode `publish` or `publishWhenTranslated` confirms first and switches the copy to Draft mode.
 - Deleting the latest revision reloads the editor with the current route params.
+- Quiet reload (user decision, plan 7b Decision 5): when the build status turns from building to not building, the editor of the latest revision reads the latest revision again with one `getMenu`, without the loading overlay and without a dialog. It runs only when the editor is clean, no save, publish, rollback or unpublish is running and no dialog is open; a revision view and a dirty editor are never reloaded. The same conditions are checked again when the read returns, and the result is dropped when the token changed meanwhile (a publish adopted a newer one), the working tree changed or a newer load started. An adopted result replaces menu, group, record, token and both trees as a save does (selection and open state kept by id), then the generated rows are previewed again. A failed read changes nothing. An open revisions drawer is not read again (final review M3, parked).
 - A revision written by sync carries the triggering user as `savedBy`, so 7b cannot tell it from an editor save. 7e needs a source for it (a marker on the revision or the sync state) to word those rows in the drawer.
 
 ### For 7d
@@ -169,7 +170,7 @@ Answers file: `docs/.bruno/specs/2026-12-05-navigation-menus-7a-design-answers.m
 
 ### Code size
 
-- `MenuEditorPresenter.ts` is about 1,000+ lines (about 1,066 after Task 12). The sub-presenters (build, revisions, generated, node form) already left it; split the node command and dialog parts when it is touched next.
+- `MenuEditorPresenter.ts` is 1,443 lines after the 7b final fix wave (1,430 at the end of Task 23). The sub-presenters (build, revisions, generated, node form) already left it; the quiet reload and the revision writes (`publishRevision`, `unpublish`, `confirmModeSwitch`, `deleteRevision`, `writeRevision`) are separable collaborators, and the node command and dialog parts can follow. Plan the split before 7c–7e add to the file.
 
 ### Open designer questions (raised during 7b, to send through design-ask)
 
