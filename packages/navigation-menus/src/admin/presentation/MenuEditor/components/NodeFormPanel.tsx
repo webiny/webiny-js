@@ -3,7 +3,10 @@ import { observer } from "mobx-react-lite";
 import {
     Alert,
     Button,
+    Card,
     EmptyState,
+    Grid,
+    Heading,
     Input,
     Select,
     Separator,
@@ -12,13 +15,9 @@ import {
     Text,
     type SelectOptionDto
 } from "@webiny/admin-ui";
+import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
-import {
-    SimpleForm,
-    SimpleFormContent,
-    SimpleFormFooter,
-    SimpleFormHeader
-} from "@webiny/app-admin/components/SimpleForm/index.js";
+import { SimpleForm } from "@webiny/app-admin/components/SimpleForm/index.js";
 import { FormView } from "@webiny/app-admin/features/formModel/index.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
@@ -75,6 +74,8 @@ const HeaderActions = observer(({ presenter, node }: NodeFormProps) => {
     const addChild = (
         <Button
             variant={"tertiary"}
+            size={"sm"}
+            icon={<AddIcon />}
             text={ADD_CHILD_TEXT}
             disabled={addChildReason !== null}
             onClick={() => presenter.openAddNode(node.id)}
@@ -87,7 +88,7 @@ const HeaderActions = observer(({ presenter, node }: NodeFormProps) => {
             ) : (
                 addChild
             )}
-            <NodeActionsMenu presenter={presenter} nodeId={node.id} />
+            <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />
         </>
     );
 });
@@ -99,6 +100,7 @@ const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
         value={node.type}
         options={groupOptions(vm.typeOptions)}
         description={providedBy(vm.typeOptions, node.type)}
+        startIcon={vm.typeIcon ?? <CategoryIcon />}
         validation={
             vm.typeChangeRefusal ? { isValid: false, message: vm.typeChangeRefusal } : undefined
         }
@@ -124,39 +126,47 @@ const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
     );
 });
 
+/** The fields of every node type, as `Grid` columns: the switches side by side (`Main` artboard). */
 const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
     const { nodeForm } = presenter;
     const readOnly = vm.kind === "readOnly";
     return (
         <>
-            <Input
-                label={"Title"}
-                required={vm.titleRequired}
-                value={node.title ?? ""}
-                onChange={(title: string) => nodeForm.setTitle(title)}
-                validation={
-                    vm.issues.title ? { isValid: false, message: vm.issues.title } : undefined
-                }
-                disabled={readOnly}
-            />
-            {vm.showOpenIn ? (
-                <Switch
-                    label={"Open in new tab"}
-                    description={"Off for links inside the site"}
-                    checked={node.openIn === "blank"}
-                    onChange={(on: boolean) => nodeForm.setOpenInNewTab(on)}
+            <Grid.Column span={12}>
+                <Input
+                    label={"Title"}
+                    required={vm.titleRequired}
+                    value={node.title ?? ""}
+                    onChange={(title: string) => nodeForm.setTitle(title)}
+                    validation={
+                        vm.issues.title ? { isValid: false, message: vm.issues.title } : undefined
+                    }
                     disabled={readOnly}
                 />
+            </Grid.Column>
+            {vm.showOpenIn ? (
+                <Grid.Column span={6}>
+                    <Switch
+                        label={"Open in new tab"}
+                        description={"Off for links inside the site"}
+                        checked={node.openIn === "blank"}
+                        onChange={(on: boolean) => nodeForm.setOpenInNewTab(on)}
+                        disabled={readOnly}
+                    />
+                </Grid.Column>
             ) : null}
-            <Switch
-                label={"Visible"}
-                description={"Shown on the website"}
-                checked={!node.hidden}
-                onChange={(visible: boolean) => nodeForm.setVisible(visible)}
-                disabled={readOnly}
-            />
+            <Grid.Column span={6}>
+                <Switch
+                    label={"Visible"}
+                    description={"Shown on the website"}
+                    variant={"branded"}
+                    checked={!node.hidden}
+                    onChange={(visible: boolean) => nodeForm.setVisible(visible)}
+                    disabled={readOnly}
+                />
+            </Grid.Column>
             {vm.customFieldsForm ? (
-                <>
+                <Grid.Column span={12}>
                     <Separator variant={"accent"} labelPosition={"start"}>
                         {"Custom fields"}
                     </Separator>
@@ -164,7 +174,7 @@ const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
                         {customFieldsText(vm.customFieldsCount)}
                     </Text>
                     <FormView name={CUSTOM_FIELDS_FORM_NAME} form={vm.customFieldsForm.vm} />
-                </>
+                </Grid.Column>
             ) : null}
         </>
     );
@@ -172,16 +182,44 @@ const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
 
 const NodeFormFields = observer((props: NodeFormProps) => {
     const { vm } = props;
+    const issues =
+        vm.issues.other.length > 0 ? (
+            <Grid.Column span={12}>
+                <Alert type={"danger"}>
+                    {vm.issues.other.map((issue, index) => (
+                        <div key={`${index}-${issue}`}>{issue}</div>
+                    ))}
+                </Alert>
+            </Grid.Column>
+        ) : null;
     if (vm.kind === "unknown") {
-        return <Alert type={"warning"}>{UNKNOWN_TEXT}</Alert>;
+        return (
+            <Grid>
+                {issues}
+                <Grid.Column span={12}>
+                    <Alert type={"warning"}>{UNKNOWN_TEXT}</Alert>
+                </Grid.Column>
+            </Grid>
+        );
     }
     return (
-        <>
-            {vm.kind === "noForm" ? <Alert type={"info"}>{NO_FORM_TEXT}</Alert> : null}
-            <TypeSelect {...props} />
-            {vm.kind === "noForm" ? null : <DataForm {...props} />}
+        <Grid>
+            {issues}
+            {vm.kind === "noForm" ? (
+                <Grid.Column span={12}>
+                    <Alert type={"info"}>{NO_FORM_TEXT}</Alert>
+                </Grid.Column>
+            ) : null}
+            <Grid.Column span={6}>
+                <TypeSelect {...props} />
+            </Grid.Column>
+            {vm.kind === "noForm" ? null : (
+                <Grid.Column span={12}>
+                    <DataForm {...props} />
+                </Grid.Column>
+            )}
             <CommonFields {...props} />
-        </>
+        </Grid>
     );
 });
 
@@ -198,31 +236,26 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     const title = node.title || vm.typeLabel;
     const formProps: NodeFormProps = { presenter, node, vm };
 
+    // `Card` takes the header the artboard draws: icon, title and type tag on one line, the
+    // breadcrumb under them, the actions on the right. The node id sits under the card.
     return (
         <SimpleForm size={"lg"}>
-            <SimpleFormHeader title={title} icon={vm.typeIcon ?? <CategoryIcon />}>
-                <Tag content={vm.typeLabel} variant={"neutral-muted"} />
-                {presenter.vm.readOnly ? null : <HeaderActions {...formProps} />}
-            </SimpleFormHeader>
-            <SimpleFormContent>
-                {/* `SimpleFormHeader` takes no description: the breadcrumb leads the content. */}
-                {vm.breadcrumb ? (
-                    <Text size={"sm"} className={MUTED}>
-                        {vm.breadcrumb}
-                    </Text>
-                ) : null}
-                {vm.issues.other.length > 0 ? (
-                    <Alert type={"danger"}>
-                        {vm.issues.other.map((issue, index) => (
-                            <div key={`${index}-${issue}`}>{issue}</div>
-                        ))}
-                    </Alert>
-                ) : null}
+            <Card
+                icon={<Card.Icon icon={vm.typeIcon ?? <CategoryIcon />} label={vm.typeLabel} />}
+                title={
+                    <>
+                        <Heading level={4}>{title}</Heading>
+                        <Tag content={vm.typeLabel} variant={"neutral-muted"} />
+                    </>
+                }
+                description={vm.breadcrumb || undefined}
+                actions={presenter.vm.readOnly ? undefined : <HeaderActions {...formProps} />}
+                actionsPosition={"header"}
+                elevation={"small"}
+            >
                 <NodeFormFields {...formProps} />
-            </SimpleFormContent>
-            <SimpleFormFooter>
-                <Text size={"sm"}>{`Node ${node.id}`}</Text>
-            </SimpleFormFooter>
+            </Card>
+            <Text size={"sm"} className={MUTED}>{`Node ${node.id}`}</Text>
         </SimpleForm>
     );
 });
