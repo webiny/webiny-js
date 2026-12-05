@@ -20,13 +20,24 @@ export const useIntegrationsDialog = () => {
     const showIntegrationsDialog = () => {
         dialogs.showDialog({
             title: `Website Builder Integrations`,
-            formData: () => getSettings.execute(),
+            formData: async () => {
+                const result = await getSettings.execute();
+                if (result.isFail()) {
+                    // The dialog's `formData` rejects on failure.
+                    throw result.error;
+                }
+                return result.value;
+            },
             description: "Configure your website builder integrations here.",
             acceptLabel: noIntegrations ? null : "Save Settings",
             cancelLabel: noIntegrations ? "Close" : "Cancel",
             content: <IntegrationsSettings manifests={manifests} />,
             onAccept: async data => {
-                await updateSettings.execute(data);
+                const result = await updateSettings.execute(data);
+                if (result.isFail()) {
+                    // The dialog shows a rejected `onAccept`'s message, as before.
+                    throw result.error;
+                }
                 showSuccessToast({
                     title: "Success!",
                     description: "Integrations settings were saved successfully.",

@@ -1,4 +1,13 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    ModelCannotDeleteCodeModelError,
+    ModelCannotDeleteHasEntriesError,
+    ModelCannotDeleteHasEntriesInTrashError,
+    ModelNotAuthorizedError,
+    ModelNotFoundError
+} from "~/domain/contentModel/errors.js";
 
 export interface DeleteModelResult {
     id: string;
@@ -6,6 +15,8 @@ export interface DeleteModelResult {
     deleted: number;
     total: number;
 }
+
+// Gateway
 
 export interface IDeleteModelGateway {
     execute(modelId: string, confirmation: string): Promise<DeleteModelResult>;
@@ -15,10 +26,29 @@ export const DeleteModelGateway = createAbstraction<IDeleteModelGateway>("Delete
 
 export namespace DeleteModelGateway {
     export type Interface = IDeleteModelGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<DeleteModelResult>;
 }
 
+// Repository
+
+export interface IDeleteModelRepositoryErrors {
+    notFound: ModelNotFoundError;
+    notAuthorized: ModelNotAuthorizedError;
+    cannotDeleteCodeModel: ModelCannotDeleteCodeModelError;
+    hasEntries: ModelCannotDeleteHasEntriesError;
+    hasEntriesInTrash: ModelCannotDeleteHasEntriesInTrashError;
+    gateway: GatewayError;
+}
+
+type RepositoryError = IDeleteModelRepositoryErrors[keyof IDeleteModelRepositoryErrors];
+
 export interface IDeleteModelRepository {
-    execute(modelId: string, confirmation: string): Promise<DeleteModelResult>;
+    execute(
+        modelId: string,
+        confirmation: string
+    ): Promise<Result<DeleteModelResult, RepositoryError>>;
 }
 
 export const DeleteModelRepository =
@@ -26,15 +56,39 @@ export const DeleteModelRepository =
 
 export namespace DeleteModelRepository {
     export type Interface = IDeleteModelRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<DeleteModelResult, RepositoryError>>;
 }
 
+// UseCase
+
+/*
+ * A backend extension can refuse the delete with its own code (for example the workflows'
+ * `Workflows/Model/BoundToWorkflow`). It arrives as a `GatewayError` with that code and data.
+ */
+export interface IDeleteModelErrors {
+    notFound: ModelNotFoundError;
+    notAuthorized: ModelNotAuthorizedError;
+    cannotDeleteCodeModel: ModelCannotDeleteCodeModelError;
+    hasEntries: ModelCannotDeleteHasEntriesError;
+    hasEntriesInTrash: ModelCannotDeleteHasEntriesInTrashError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = IDeleteModelErrors[keyof IDeleteModelErrors];
+
 export interface IDeleteModelUseCase {
-    execute(modelId: string, confirmation: string): Promise<DeleteModelResult>;
+    execute(
+        modelId: string,
+        confirmation: string
+    ): Promise<Result<DeleteModelResult, UseCaseError>>;
 }
 
 export const DeleteModelUseCase = createAbstraction<IDeleteModelUseCase>("DeleteModelUseCase");
 
 export namespace DeleteModelUseCase {
     export type Interface = IDeleteModelUseCase;
-    export type Result = DeleteModelResult;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<DeleteModelResult, UseCaseError>>;
+    export type Value = DeleteModelResult;
 }

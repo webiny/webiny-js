@@ -21,6 +21,7 @@ import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/g
 import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
 import { CmsReviewScheduleEntryAction } from "./CmsReviewScheduleEntryAction.js";
 import { MODEL } from "~/testing/models.js";
+import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
 
 interface FakeActionProps {
     name: string;
@@ -63,7 +64,7 @@ function createEntry(reviewState: ReviewStateValue | null, status: string): CmsC
 function renderActions(entry: CmsContentEntry, workflow: ReviewWorkflow | null) {
     const container = new Container();
     const execute = vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>();
-    execute.mockResolvedValue(workflow);
+    execute.mockResolvedValue(boundWorkflowResult(workflow));
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
 

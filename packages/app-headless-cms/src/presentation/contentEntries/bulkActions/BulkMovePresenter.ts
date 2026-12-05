@@ -30,13 +30,27 @@ class BulkMovePresenterImpl implements Abstraction.Interface {
 
     private async moveItem(item: CmsContentEntry, report: Report, folderId: string): Promise<void> {
         const model = this.modelAccessor.getModel();
-        await this.moveEntryUseCase.execute({ model, id: item.id, folderId });
-        report.success({ title: item.meta.title, message: "Entry successfully moved." });
+        const result = await this.moveEntryUseCase.execute({ model, id: item.id, folderId });
+        if (result.isFail()) {
+            report.error({
+                id: item.id,
+                title: item.meta.title,
+                message: result.error.message,
+                error: result.error
+            });
+            return;
+        }
+
+        report.success({
+            id: item.id,
+            title: item.meta.title,
+            message: "Entry successfully moved."
+        });
     }
 
     private async moveBulk(items: CmsContentEntry[], folderId: string): Promise<void> {
         const model = this.modelAccessor.getModel();
-        await this.bulkActionUseCase.execute({
+        const result = await this.bulkActionUseCase.execute({
             model,
             action: "MoveToFolder",
             where: {
@@ -45,6 +59,9 @@ class BulkMovePresenterImpl implements Abstraction.Interface {
             },
             data: { folderId }
         });
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 }
 

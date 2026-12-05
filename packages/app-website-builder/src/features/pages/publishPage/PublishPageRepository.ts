@@ -1,8 +1,12 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     PublishPageRepository as RepositoryAbstraction,
     PublishPageGateway
 } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
+import { PageNotFoundError } from "~/domain/Page/errors.js";
+import type { PageGatewayDto } from "~/features/pages/getPage/PageGatewayDto.js";
 import { PageRevision } from "~/domain/PageRevision/PageRevision.js";
 import { WbPageStatus } from "~/constants.js";
 import {
@@ -19,8 +23,18 @@ class PublishPageRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: PublishPageGateway.Interface
     ) {}
 
-    async execute(page: Page) {
-        const result = await this.gateway.execute(page.id);
+    async execute(page: Page): RepositoryAbstraction.Return {
+        let result: PageGatewayDto | null;
+        try {
+            result = await this.gateway.execute(page.id);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
+
+        if (!result) {
+            return Result.fail(new PageNotFoundError(page.id));
+        }
+
         const publishedPage = Page.create(result);
 
         this.listCache.updateItems(existingPage => {
@@ -54,6 +68,8 @@ class PublishPageRepositoryImpl implements RepositoryAbstraction.Interface {
 
             return revision;
         });
+
+        return Result.ok(publishedPage);
     }
 }
 

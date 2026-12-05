@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { DeleteFolderGateway as GatewayAbstraction } from "./abstractions.js";
 import type { AcoError } from "~/types.js";
 
@@ -33,25 +35,23 @@ export const DELETE_FOLDER = /* GraphQL */ `
 class DeleteFolderGqlGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(id: string) {
-        const response = await this.client.execute<DeleteFolderResponse, DeleteFolderVariables>({
-            query: DELETE_FOLDER,
-            variables: {
-                id
-            }
+    async execute(id: string): GatewayAbstraction.Return {
+        const deleted = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteFolderResponse, DeleteFolderVariables>(
+                {
+                    query: DELETE_FOLDER,
+                    variables: {
+                        id
+                    }
+                }
+            );
+
+            return response.aco.deleteFolder;
         });
 
-        if (!response) {
-            throw new Error("Network error while deleting folder");
+        if (!deleted) {
+            throw new GatewayError({ message: "Could not delete folder." });
         }
-
-        const { data, error } = response.aco.deleteFolder;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not delete folder");
-        }
-
-        return;
     }
 }
 

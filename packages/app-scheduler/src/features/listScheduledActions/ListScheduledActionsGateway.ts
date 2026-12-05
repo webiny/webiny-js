@@ -1,6 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import zod from "zod";
-import { createZodError } from "@webiny/utils/createZodError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { validateGatewayResponse } from "~/features/validateGatewayResponse.js";
 import { schedulerEntrySchema } from "~/domain/schedulerEntry.js";
 import { SCHEDULER_ENTRY_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
 import {
@@ -67,36 +68,27 @@ class ListScheduledActionsGatewayImpl implements GatewayAbstraction.Interface {
     async execute(
         params: IListScheduledActionsGatewayExecuteParams
     ): Promise<IListScheduledActionsGatewayExecuteResponse> {
-        const response = await this.client.execute<ListScheduledActionsResponse>({
-            query: LIST_SCHEDULED_ACTIONS_QUERY,
-            variables: {
-                namespace: params.namespace,
-                where: params.where,
-                limit: params.limit,
-                after: params.after,
-                sort: params.sort
-            }
+        const result = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListScheduledActionsResponse>({
+                query: LIST_SCHEDULED_ACTIONS_QUERY,
+                variables: {
+                    namespace: params.namespace,
+                    where: params.where,
+                    limit: params.limit,
+                    after: params.after,
+                    sort: params.sort
+                }
+            });
+            const { data, meta, error } = response.scheduler.listScheduledActions;
+            // `meta` sits next to `data`, so it travels inside the returned data.
+            return { data: { data, meta }, error };
         });
 
-        const result = response?.scheduler?.listScheduledActions;
-        if (!result) {
-            throw new Error("Network error while listing scheduled actions.");
-        }
-
-        if (!result.data || !result.meta) {
-            throw new Error(result.error?.message || "Could not list schedule actions.");
-        }
-
-        const validated = await schema.safeParseAsync(result);
-        if (!validated.success) {
-            const err = createZodError(validated.error);
-            console.error(err);
-            throw err;
-        }
+        const validated = await validateGatewayResponse(schema, result);
 
         return {
-            items: validated.data.data,
-            meta: validated.data.meta
+            items: validated.data,
+            meta: validated.meta
         };
     }
 }

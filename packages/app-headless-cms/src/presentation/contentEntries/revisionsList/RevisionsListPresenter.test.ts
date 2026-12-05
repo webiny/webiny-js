@@ -4,6 +4,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { EntryActionCancelledError } from "~/domain/contentEntry/errors.js";
 import type { CmsContentEntry, CmsContentEntryRevision, CmsModel } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { CmsModelContext as CmsModelContextImpl } from "~/features/contentEntry/CmsModelContext.js";
@@ -151,7 +154,7 @@ describe("RevisionsListPresenter", () => {
     describe("init", () => {
         it("should load revisions and set them on the vm", async () => {
             const revisions = [createRevisionDto("abc", 2), createRevisionDto("abc", 1)];
-            ctx.listRevisions.execute.mockResolvedValue(revisions);
+            ctx.listRevisions.execute.mockResolvedValue(Result.ok(revisions));
 
             await ctx.presenter.init("abc");
 
@@ -164,7 +167,9 @@ describe("RevisionsListPresenter", () => {
         });
 
         it("should handle errors silently", async () => {
-            ctx.listRevisions.execute.mockRejectedValue(new Error("Network error"));
+            ctx.listRevisions.execute.mockResolvedValue(
+                Result.fail(new GatewayError({ message: "Network error" }))
+            );
 
             await ctx.presenter.init("abc");
 
@@ -180,9 +185,9 @@ describe("RevisionsListPresenter", () => {
             const newEntry = createEntryDto("abc", 2);
 
             ctx.listRevisions.execute
-                .mockResolvedValueOnce(initialRevisions)
-                .mockResolvedValueOnce(updatedRevisions);
-            ctx.createRevisionFrom.execute.mockResolvedValue(newEntry);
+                .mockResolvedValueOnce(Result.ok(initialRevisions))
+                .mockResolvedValueOnce(Result.ok(updatedRevisions));
+            ctx.createRevisionFrom.execute.mockResolvedValue(Result.ok(newEntry));
 
             await ctx.presenter.init("abc");
             expect(ctx.presenter.vm.revisions).toHaveLength(1);
@@ -197,8 +202,10 @@ describe("RevisionsListPresenter", () => {
 
         it("should not refresh on failure", async () => {
             const initialRevisions = [createRevisionDto("abc", 1)];
-            ctx.listRevisions.execute.mockResolvedValue(initialRevisions);
-            ctx.createRevisionFrom.execute.mockRejectedValue(new Error("fail"));
+            ctx.listRevisions.execute.mockResolvedValue(Result.ok(initialRevisions));
+            ctx.createRevisionFrom.execute.mockResolvedValue(
+                Result.fail(new GatewayError({ message: "fail" }))
+            );
 
             await ctx.presenter.init("abc");
 
@@ -216,11 +223,11 @@ describe("RevisionsListPresenter", () => {
             const updatedRevisions = [createRevisionDto("abc", 1)];
 
             ctx.listRevisions.execute
-                .mockResolvedValueOnce(initialRevisions)
-                .mockResolvedValueOnce(updatedRevisions);
+                .mockResolvedValueOnce(Result.ok(initialRevisions))
+                .mockResolvedValueOnce(Result.ok(updatedRevisions));
             // The real dialog resolves with undefined (onConfirm is called with no data).
             ctx.confirmation.confirm.mockResolvedValue(undefined);
-            ctx.deleteEntryRevision.execute.mockResolvedValue(true);
+            ctx.deleteEntryRevision.execute.mockResolvedValue(Result.ok());
 
             await ctx.presenter.init("abc");
             expect(ctx.presenter.vm.revisions).toHaveLength(2);
@@ -235,7 +242,7 @@ describe("RevisionsListPresenter", () => {
 
         it("should not refresh when confirmation is declined", async () => {
             const initialRevisions = [createRevisionDto("abc", 2), createRevisionDto("abc", 1)];
-            ctx.listRevisions.execute.mockResolvedValue(initialRevisions);
+            ctx.listRevisions.execute.mockResolvedValue(Result.ok(initialRevisions));
             ctx.confirmation.confirm.mockResolvedValue(false);
 
             await ctx.presenter.init("abc");
@@ -249,9 +256,11 @@ describe("RevisionsListPresenter", () => {
 
         it("should not refresh on failure", async () => {
             const initialRevisions = [createRevisionDto("abc", 2), createRevisionDto("abc", 1)];
-            ctx.listRevisions.execute.mockResolvedValue(initialRevisions);
+            ctx.listRevisions.execute.mockResolvedValue(Result.ok(initialRevisions));
             ctx.confirmation.confirm.mockResolvedValue(undefined);
-            ctx.deleteEntryRevision.execute.mockRejectedValue(new Error("fail"));
+            ctx.deleteEntryRevision.execute.mockResolvedValue(
+                Result.fail(new GatewayError({ message: "fail" }))
+            );
 
             await ctx.presenter.init("abc");
 
@@ -262,11 +271,13 @@ describe("RevisionsListPresenter", () => {
             expect(ctx.presenter.vm.loading).toBe(false);
         });
 
-        it("should not refresh when the use case returns false (warning dismissed)", async () => {
+        it("should not refresh when the use case was cancelled (warning dismissed)", async () => {
             const initialRevisions = [createRevisionDto("abc", 2), createRevisionDto("abc", 1)];
-            ctx.listRevisions.execute.mockResolvedValue(initialRevisions);
+            ctx.listRevisions.execute.mockResolvedValue(Result.ok(initialRevisions));
             ctx.confirmation.confirm.mockResolvedValue(undefined);
-            ctx.deleteEntryRevision.execute.mockResolvedValue(false);
+            ctx.deleteEntryRevision.execute.mockResolvedValue(
+                Result.fail(new EntryActionCancelledError())
+            );
 
             await ctx.presenter.init("abc");
 
@@ -281,9 +292,9 @@ describe("RevisionsListPresenter", () => {
 
     describe("unpublishRevision", () => {
         it("reports an unpublished revision and refreshes the list", async () => {
-            ctx.listRevisions.execute.mockResolvedValue([createRevisionDto("abc", 1)]);
+            ctx.listRevisions.execute.mockResolvedValue(Result.ok([createRevisionDto("abc", 1)]));
             ctx.confirmation.confirm.mockResolvedValue(undefined);
-            ctx.unpublishEntry.execute.mockResolvedValue(undefined);
+            ctx.unpublishEntry.execute.mockResolvedValue(Result.ok());
             await ctx.presenter.init("abc");
 
             const result = await ctx.presenter.unpublishRevision("abc#0001");
@@ -303,7 +314,9 @@ describe("RevisionsListPresenter", () => {
 
         it("reports the message of a failed unpublish", async () => {
             ctx.confirmation.confirm.mockResolvedValue(undefined);
-            ctx.unpublishEntry.execute.mockRejectedValue(new Error("Workflow is running."));
+            ctx.unpublishEntry.execute.mockResolvedValue(
+                Result.fail(new GatewayError({ message: "Workflow is running." }))
+            );
 
             const result = await ctx.presenter.unpublishRevision("abc#0001");
 
@@ -315,7 +328,7 @@ describe("RevisionsListPresenter", () => {
     describe("dispose", () => {
         it("should clear all state", async () => {
             const revisions = [createRevisionDto("abc", 1)];
-            ctx.listRevisions.execute.mockResolvedValue(revisions);
+            ctx.listRevisions.execute.mockResolvedValue(Result.ok(revisions));
 
             await ctx.presenter.init("abc");
             ctx.presenter.show();
@@ -335,10 +348,12 @@ describe("RevisionsListPresenter", () => {
             presenter: Abstraction.Interface,
             listRevisions: TestSetup["listRevisions"]
         ) => {
-            listRevisions.execute.mockResolvedValue([
-                createRevisionDto("abc", 2, "draft"),
-                createRevisionDto("abc", 1, "published")
-            ]);
+            listRevisions.execute.mockResolvedValue(
+                Result.ok([
+                    createRevisionDto("abc", 2, "draft"),
+                    createRevisionDto("abc", 1, "published")
+                ])
+            );
             await presenter.init("abc");
             return presenter.vm.items.map(item => ({
                 version: item.revision.meta.version,

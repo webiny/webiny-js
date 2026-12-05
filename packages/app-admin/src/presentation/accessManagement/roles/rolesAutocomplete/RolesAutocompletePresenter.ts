@@ -35,8 +35,11 @@ class RolesAutocompletePresenterImpl implements IRolesAutocompletePresenter {
         this._initialized = true;
 
         const result = await this.listRolesUseCase.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
         runInAction(() => {
-            this._options = result.data.map(role => ({
+            this._options = result.value.data.map(role => ({
                 label: role.name,
                 value: role.id
             }));

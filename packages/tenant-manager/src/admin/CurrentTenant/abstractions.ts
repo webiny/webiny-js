@@ -1,4 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    TenantModelNotFoundError,
+    TenantNotAuthorizedError,
+    TenantNotFoundError,
+    TenantPersistenceError
+} from "~/admin/domain/errors.js";
 import type { Tenant } from "../../shared/Tenant.js";
 
 // Presenter
@@ -22,10 +30,23 @@ export namespace CurrentTenantPresenter {
 }
 
 // Repository
+export interface ICurrentTenantRepositoryErrors {
+    notFound: TenantNotFoundError;
+    notAuthorized: TenantNotAuthorizedError;
+    persistence: TenantPersistenceError;
+    modelNotFound: TenantModelNotFoundError;
+    gateway: GatewayError;
+}
+
+type RepositoryError = ICurrentTenantRepositoryErrors[keyof ICurrentTenantRepositoryErrors];
+
 export interface ICurrentTenantRepository {
+    /** The loaded tenant; `undefined` until `loadTenant` succeeds. */
     getTenant(): Tenant | undefined;
-    getError(): Error | undefined;
-    loadTenant(): Promise<void>;
+    /** Why the last `loadTenant` failed. */
+    getError(): RepositoryError | undefined;
+    /** Loads the current tenant, once: later calls answer with the loaded one. */
+    loadTenant(): Promise<Result<Tenant, RepositoryError>>;
 }
 
 export const CurrentTenantRepository =
@@ -33,11 +54,14 @@ export const CurrentTenantRepository =
 
 export namespace CurrentTenantRepository {
     export type Interface = ICurrentTenantRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<Tenant, RepositoryError>>;
 }
 
 // Gateway
 export interface ICurrentTenantGateway {
-    getTenant(): Promise<Tenant>;
+    /** Resolves to `null` when the API returns no tenant and no error. */
+    getTenant(): Promise<Tenant | null>;
 }
 
 export const CurrentTenantGateway =
@@ -45,4 +69,7 @@ export const CurrentTenantGateway =
 
 export namespace CurrentTenantGateway {
     export type Interface = ICurrentTenantGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<Tenant | null>;
 }

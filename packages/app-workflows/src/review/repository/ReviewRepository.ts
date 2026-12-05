@@ -1,3 +1,7 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { ReviewStepRunGoneError } from "~/domain/review/errors.js";
+import { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import type { ReviewListPage } from "~/review/domain/ReviewListPage.js";
 import type { BlockingReview } from "~/review/domain/types.js";
@@ -39,15 +43,22 @@ const mapWorkflows = (dtos: WorkflowDto[]): ReviewWorkflow[] => {
  * Maps the routing gateway's DTOs to the domain and caches the workflow list per app (R350). The
  * cache holds the load's promise, so concurrent and later reads of one app share one request. A
  * failed load is forgotten only while it is still the cached one, so a load dropped by
- * `invalidateWorkflows` that settles later never touches the newer one.
+ * `invalidateWorkflows` that settles later never touches the newer one. What the gateway throws is
+ * the failed `Result`, unchanged.
  */
 class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     private workflows = new Map<WorkflowAppKind, Promise<ReviewWorkflow[]>>();
 
     constructor(private gateway: ReviewGateway.Interface) {}
 
-    async listWorkflows(namespace: string): Promise<ReviewWorkflow[]> {
-        const app = this.gateway.getApp(namespace);
+    async listWorkflows(namespace: string): RepositoryAbstraction.Return<ReviewWorkflow[]> {
+        let app: WorkflowAppKind;
+        try {
+            app = this.gateway.getApp(namespace);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
+
         let loading = this.workflows.get(app);
         if (!loading) {
             loading = this.gateway.listWorkflows(app).then(mapWorkflows);
@@ -55,12 +66,12 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
         }
 
         try {
-            return await loading;
+            return Result.ok(await loading);
         } catch (error) {
             if (this.workflows.get(app) === loading) {
                 this.workflows.delete(app);
             }
-            throw error;
+            return Result.fail(GatewayError.from(error));
         }
     }
 
@@ -68,93 +79,123 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
         this.workflows.delete(app);
     }
 
-    async getTargetReview(params: ReviewTarget): Promise<ReviewWithFlags | null> {
-        const dto = await this.gateway.getTargetReview(params);
-        if (!dto) {
-            return null;
+    async getTargetReview(
+        params: ReviewTarget
+    ): RepositoryAbstraction.Return<ReviewWithFlags, TargetReviewNotFoundError> {
+        const result = await this.call(() => this.gateway.getTargetReview(params));
+        if (result.isFail()) {
+            return Result.fail(result.error);
         }
-        return mapReviewWithFlags(dto);
+        if (!result.value) {
+            return Result.fail(new TargetReviewNotFoundError(params));
+        }
+        return Result.ok(mapReviewWithFlags(result.value));
     }
 
-    async getReview(params: GetReviewGatewayParams): Promise<ReviewWithFlags> {
-        const dto = await this.gateway.getReview(params);
-        return mapReviewWithFlags(dto);
+    getReview(params: GetReviewGatewayParams): RepositoryAbstraction.Return<ReviewWithFlags> {
+        return this.call(async () => mapReviewWithFlags(await this.gateway.getReview(params)));
     }
 
-    async listStepCandidates(params: ListStepCandidatesParams): Promise<StepCandidate[]> {
-        const dtos = await this.gateway.listStepCandidates(params);
-        return dtos.map(mapStepCandidate);
+    listStepCandidates(
+        params: ListStepCandidatesParams
+    ): RepositoryAbstraction.Return<StepCandidate[]> {
+        return this.call(async () => {
+            const dtos = await this.gateway.listStepCandidates(params);
+            return dtos.map(mapStepCandidate);
+        });
     }
 
-    async listReviewStepCandidates(
+    listReviewStepCandidates(
         params: ListReviewStepCandidatesGatewayParams
-    ): Promise<StepCandidate[]> {
-        const dtos = await this.gateway.listReviewStepCandidates(params);
-        return dtos.map(mapStepCandidate);
+    ): RepositoryAbstraction.Return<StepCandidate[]> {
+        return this.call(async () => {
+            const dtos = await this.gateway.listReviewStepCandidates(params);
+            return dtos.map(mapStepCandidate);
+        });
     }
 
-    async getStepRun(params: GetStepRunGatewayParams): Promise<ReviewStepRunInfo | null> {
-        const dto = await this.gateway.getStepRun(params);
-        if (!dto) {
-            return null;
+    async getStepRun(
+        params: GetStepRunGatewayParams
+    ): RepositoryAbstraction.Return<ReviewStepRunInfo, ReviewStepRunGoneError> {
+        const result = await this.call(() => this.gateway.getStepRun(params));
+        if (result.isFail()) {
+            return Result.fail(result.error);
         }
-        return mapStepRunInfo(dto);
+        if (!result.value) {
+            return Result.fail(
+                new ReviewStepRunGoneError({
+                    reviewId: params.reviewId,
+                    stepId: params.stepId,
+                    taskId: params.taskId
+                })
+            );
+        }
+        return Result.ok(mapStepRunInfo(result.value));
     }
 
-    async listReviews(params: ListReviewsGatewayParams): Promise<ReviewListPage> {
-        const result = await this.gateway.listReviews(params);
-        const items = result.data.map(mapReviewWithFlags);
-        return { items, meta: result.meta ?? { cursor: null, hasMoreItems: false } };
+    listReviews(params: ListReviewsGatewayParams): RepositoryAbstraction.Return<ReviewListPage> {
+        return this.call(async () => {
+            const result = await this.gateway.listReviews(params);
+            const items = result.data.map(mapReviewWithFlags);
+            return { items, meta: result.meta ?? { cursor: null, hasMoreItems: false } };
+        });
     }
 
-    async requestReview(params: RequestReviewParams): Promise<Review> {
-        const dto = await this.gateway.requestReview(params);
-        return mapReview(dto);
+    requestReview(params: RequestReviewParams): RepositoryAbstraction.Return<Review> {
+        return this.call(async () => mapReview(await this.gateway.requestReview(params)));
     }
 
-    async startStep(params: ReviewStepGatewayParams): Promise<Review> {
-        const dto = await this.gateway.startStep(params);
-        return mapReview(dto);
+    startStep(params: ReviewStepGatewayParams): RepositoryAbstraction.Return<Review> {
+        return this.call(async () => mapReview(await this.gateway.startStep(params)));
     }
 
-    async takeOverStep(params: TakeOverReviewGatewayParams): Promise<Review> {
-        const dto = await this.gateway.takeOverStep(params);
-        return mapReview(dto);
+    takeOverStep(params: TakeOverReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+        return this.call(async () => mapReview(await this.gateway.takeOverStep(params)));
     }
 
-    async reassignStep(params: ReassignReviewGatewayParams): Promise<Review> {
-        const dto = await this.gateway.reassignStep(params);
-        return mapReview(dto);
+    reassignStep(params: ReassignReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+        return this.call(async () => mapReview(await this.gateway.reassignStep(params)));
     }
 
-    async approveStep(params: ApproveReviewGatewayParams): Promise<Review> {
-        const dto = await this.gateway.approveStep(params);
-        return mapReview(dto);
+    approveStep(params: ApproveReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+        return this.call(async () => mapReview(await this.gateway.approveStep(params)));
     }
 
-    async rejectStep(params: RejectReviewGatewayParams): Promise<Review> {
-        const dto = await this.gateway.rejectStep(params);
-        return mapReview(dto);
+    rejectStep(params: RejectReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+        return this.call(async () => mapReview(await this.gateway.rejectStep(params)));
     }
 
-    async cancelReview(params: CancelReviewGatewayParams): Promise<Review> {
-        const dto = await this.gateway.cancelReview(params);
-        return mapReview(dto);
+    cancelReview(params: CancelReviewGatewayParams): RepositoryAbstraction.Return<Review> {
+        return this.call(async () => mapReview(await this.gateway.cancelReview(params)));
     }
 
-    async restartStep(params: ReviewStepGatewayParams): Promise<Review> {
-        const dto = await this.gateway.restartStep(params);
-        return mapReview(dto);
+    restartStep(params: ReviewStepGatewayParams): RepositoryAbstraction.Return<Review> {
+        return this.call(async () => mapReview(await this.gateway.restartStep(params)));
     }
 
-    async cancelForDelete(params: CancelForDeleteParams): Promise<Review[]> {
-        const dtos = await this.gateway.cancelForDelete(params);
-        return dtos.map(mapReview);
+    cancelForDelete(params: CancelForDeleteParams): RepositoryAbstraction.Return<Review[]> {
+        return this.call(async () => {
+            const dtos = await this.gateway.cancelForDelete(params);
+            return dtos.map(mapReview);
+        });
     }
 
-    async listBlockingReviews(params: ListBlockingReviewsParams): Promise<BlockingReview[]> {
-        const dtos = await this.gateway.listBlockingReviews(params);
-        return dtos.map(mapBlockingReview);
+    listBlockingReviews(
+        params: ListBlockingReviewsParams
+    ): RepositoryAbstraction.Return<BlockingReview[]> {
+        return this.call(async () => {
+            const dtos = await this.gateway.listBlockingReviews(params);
+            return dtos.map(mapBlockingReview);
+        });
+    }
+
+    // What the gateway throws is the failed `Result`, unchanged.
+    private async call<T>(run: () => Promise<T>): RepositoryAbstraction.Return<T> {
+        try {
+            return Result.ok(await run());
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
     }
 }
 

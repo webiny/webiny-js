@@ -1,5 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import { createFeature } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 
 const LOGIN_MUTATION = /* GraphQL */ `
     mutation SelfHostedAuthLogin($email: String!, $password: String!) {
@@ -11,6 +14,7 @@ const LOGIN_MUTATION = /* GraphQL */ `
             error {
                 code
                 message
+                data
             }
         }
     }
@@ -23,6 +27,7 @@ const REQUEST_RESET_MUTATION = /* GraphQL */ `
             error {
                 code
                 message
+                data
             }
         }
     }
@@ -35,37 +40,28 @@ const RESET_MUTATION = /* GraphQL */ `
             error {
                 code
                 message
+                data
             }
         }
     }
 `;
-
-export interface GatewayError {
-    code: string;
-    message: string;
-}
-
-/** What every one of these mutations returns: the payload, or the error the API chose to name. */
-export interface GatewayResult<TData> {
-    data: TData | null;
-    error: GatewayError | null;
-}
 
 export interface IssuedToken {
     token: string;
     expiresIn: number;
 }
 
+/**
+ * Every failure, an error the API answered with or a request that never got an answer, is thrown as
+ * a `GatewayError` with the API's own code, message and data.
+ */
 export interface ISelfHostedAuthGateway {
-    signIn(params: { email: string; password: string }): Promise<GatewayResult<IssuedToken>>;
+    /** `null` when the API answered with neither a token nor an error. */
+    signIn(params: { email: string; password: string }): Promise<IssuedToken | null>;
 
-    requestResetCode(params: { email: string }): Promise<GatewayResult<boolean>>;
+    requestResetCode(params: { email: string }): Promise<void>;
 
-    resetPassword(params: {
-        email: string;
-        code: string;
-        password: string;
-    }): Promise<GatewayResult<boolean>>;
+    resetPassword(params: { email: string; code: string; password: string }): Promise<void>;
 }
 
 /**
@@ -82,7 +78,7 @@ export const SelfHostedAuthGateway =
 
 export namespace SelfHostedAuthGateway {
     export type Interface = ISelfHostedAuthGateway;
-    export type Result<TData> = GatewayResult<TData>;
+    // Thrown, never returned: the use cases turn it into a failed `Result`.
     export type Error = GatewayError;
     export type Token = IssuedToken;
 }
@@ -99,38 +95,42 @@ class FetchSelfHostedAuthGateway implements ISelfHostedAuthGateway {
     }
 
     async requestResetCode(params: { email: string }) {
-        return this.mutate<boolean>(REQUEST_RESET_MUTATION, params);
+        await this.mutate<boolean>(REQUEST_RESET_MUTATION, params);
     }
 
     async resetPassword(params: { email: string; code: string; password: string }) {
-        return this.mutate<boolean>(RESET_MUTATION, params);
+        await this.mutate<boolean>(RESET_MUTATION, params);
     }
 
     private async mutate<TData>(
         query: string,
         variables: Record<string, unknown>
-    ): Promise<GatewayResult<TData>> {
-        const response = await fetch(this.config.graphqlUrl, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ query, variables })
+    ): Promise<TData | null> {
+        return unwrapGraphQLResponse(async () => {
+            const response = await fetch(this.config.graphqlUrl, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ query, variables })
+            });
+
+            const body = await response.json();
+
+            if (body?.errors?.length) {
+                throw new Error("GraphQL errors", { cause: body.errors });
+            }
+
+            // One mutation per document, so whatever field came back is the one that was asked for.
+            const payloads: GraphQLResponseEnvelope<TData | null>[] = Object.values(
+                body?.data ?? {}
+            );
+            const payload = payloads[0];
+
+            if (!payload) {
+                throw new GatewayError({ message: "The API returned an unexpected response." });
+            }
+
+            return payload;
         });
-
-        const body = await response.json();
-
-        if (body?.errors?.length) {
-            throw new Error(body.errors[0].message);
-        }
-
-        // One mutation per document, so whatever field came back is the one that was asked for.
-        const payloads: GatewayResult<TData>[] = Object.values(body?.data ?? {});
-        const payload = payloads[0];
-
-        if (!payload) {
-            throw new Error("The API returned an unexpected response.");
-        }
-
-        return payload;
     }
 }
 

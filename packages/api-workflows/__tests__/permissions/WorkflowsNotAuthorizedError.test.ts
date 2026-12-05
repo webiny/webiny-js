@@ -5,7 +5,7 @@ describe("WorkflowsNotAuthorizedError", () => {
     it("carries the refused action", () => {
         const error = new WorkflowsNotAuthorizedError({ action: "cancel" });
 
-        expect(error.code).toBe("Workflows/NotAuthorized");
+        expect(error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(error.data).toEqual({ action: "cancel" });
         expect(error.message).toContain("cancel");
     });

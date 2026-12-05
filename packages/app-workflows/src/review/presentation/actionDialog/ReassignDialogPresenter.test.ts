@@ -1,13 +1,13 @@
 import { beforeEach } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import type { Mock } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
 import type { StepCandidate } from "~/review/domain/types.js";
@@ -70,8 +70,8 @@ const createSetup = (): Setup => {
     const review = createReview({ currentStepId: "step-1", steps: [step] });
     const flags = createFlags({ canReassign: true });
     const loaded = createReviewWithFlags(review, flags);
-    fakes.getReview.execute.mockResolvedValue(loaded);
-    fakes.listReviewStepCandidates.execute.mockResolvedValue(CANDIDATES);
+    fakes.getReview.execute.mockResolvedValue(Result.ok(loaded));
+    fakes.listReviewStepCandidates.execute.mockResolvedValue(Result.ok(CANDIDATES));
     registerReviewUseCaseFakes(container, fakes);
     container.registerInstance(ReviewToasts, toasts);
     ReviewerPickerPresenterFeature.register(container);
@@ -172,15 +172,17 @@ describe("ReassignDialogPresenter", () => {
     });
 
     it("shows only the message and Close when nobody is eligible (QBZ-34)", async () => {
-        setup.listReviewStepCandidates.execute.mockResolvedValue([
-            {
-                id: "user-2",
-                displayName: "Luka Perić",
-                teamNames: [],
-                excluded: false,
-                excludedReason: null
-            }
-        ]);
+        setup.listReviewStepCandidates.execute.mockResolvedValue(
+            Result.ok([
+                {
+                    id: "user-2",
+                    displayName: "Luka Perić",
+                    teamNames: [],
+                    excluded: false,
+                    excludedReason: null
+                }
+            ])
+        );
 
         await setup.presenter.init(setup.params());
 
@@ -218,12 +220,14 @@ describe("ReassignDialogPresenter", () => {
     });
 
     it("treats TargetSync as a success: the toast with the warning and onDone, no error (R266)", async () => {
-        setup.reassignReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "The review was saved, but updating its content failed.",
-                code: ReviewErrorCode.TargetSync,
-                data: { review: {}, cause: "Sync failed." }
-            })
+        setup.reassignReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "The review was saved, but updating its content failed.",
+                    code: "Workflows/Review/TargetSync",
+                    data: { review: {}, cause: "Sync failed." }
+                })
+            )
         );
         await setup.presenter.init(setup.params());
         setup.presenter.getPickerPresenter().select("user-3");
@@ -244,11 +248,13 @@ describe("ReassignDialogPresenter", () => {
     });
 
     it("collapses to Close on a conflict and names who acted (R220)", async () => {
-        setup.reassignReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotReassignable
-            })
+        setup.reassignReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotReassignable"
+                })
+            )
         );
         await setup.presenter.init(setup.params());
         setup.presenter.getPickerPresenter().select("user-3");
@@ -265,11 +271,13 @@ describe("ReassignDialogPresenter", () => {
 
     it("calls onConflict once after the re-read, on a conflict only (F1)", async () => {
         const onConflict = vi.fn();
-        setup.reassignReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotReassignable
-            })
+        setup.reassignReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotReassignable"
+                })
+            )
         );
         await setup.presenter.init({ ...setup.params(), onConflict });
         setup.presenter.getPickerPresenter().select("user-3");
@@ -287,8 +295,10 @@ describe("ReassignDialogPresenter", () => {
         await setup.presenter.submit();
 
         const other = createSetup();
-        other.reassignReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        other.reassignReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await other.presenter.init({ ...other.params(), onConflict });
         other.presenter.getPickerPresenter().select("user-3");
@@ -298,11 +308,13 @@ describe("ReassignDialogPresenter", () => {
     });
 
     it("ends the conflict with the list note when listRefreshed (R220)", async () => {
-        setup.reassignReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotReassignable
-            })
+        setup.reassignReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotReassignable"
+                })
+            )
         );
         await setup.presenter.init({ ...setup.params(), listRefreshed: true });
         setup.presenter.getPickerPresenter().select("user-3");
@@ -313,27 +325,31 @@ describe("ReassignDialogPresenter", () => {
     });
 
     it("maps an initial NotAuthorized or NotFound read to the same messages as submit (F3)", async () => {
-        setup.getReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params());
         expect(setup.presenter.vm.status).toBe("failed");
         expect(setup.presenter.vm.dialogError).toBe(NO_ACCESS_MESSAGE);
 
         const missing = createSetup();
-        missing.getReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Gone.", code: ReviewErrorCode.NotFound })
+        missing.getReview.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
         );
         await missing.presenter.init(missing.params());
         expect(missing.presenter.vm.dialogError).toBe("This review no longer exists.");
     });
 
     it("shows a Validation message as the field error and a transport error as the dialog error", async () => {
-        setup.reassignReviewStep.execute.mockRejectedValueOnce(
-            new GraphQLOperationError({
-                message: "Pick someone else.",
-                code: ReviewErrorCode.Validation
-            })
+        setup.reassignReviewStep.execute.mockResolvedValueOnce(
+            Result.fail(
+                new GatewayError({
+                    message: "Pick someone else.",
+                    code: "Workflows/Review/Validation"
+                })
+            )
         );
         await setup.presenter.init(setup.params());
         setup.presenter.getPickerPresenter().select("user-3");
@@ -341,16 +357,20 @@ describe("ReassignDialogPresenter", () => {
         await setup.presenter.submit();
         expect(setup.presenter.vm.fieldError).toBe("Pick someone else.");
 
-        setup.reassignReviewStep.execute.mockRejectedValueOnce(
-            new GraphQLOperationError({
-                message: "This content is locked by another review.",
-                code: "Workflows/Review/TargetLocked"
-            })
+        setup.reassignReviewStep.execute.mockResolvedValueOnce(
+            Result.fail(
+                new GatewayError({
+                    message: "This content is locked by another review.",
+                    code: "Workflows/Review/TargetLocked"
+                })
+            )
         );
         await setup.presenter.submit();
         expect(setup.presenter.vm.dialogError).toBe("This content is locked by another review.");
 
-        setup.reassignReviewStep.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.reassignReviewStep.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
         await setup.presenter.submit();
         expect(setup.presenter.vm.dialogError).toBe(
             "The server did not respond, so nothing was changed. Try again."
@@ -360,14 +380,16 @@ describe("ReassignDialogPresenter", () => {
     });
 
     it("keeps the picker shown while a Retry is loading", async () => {
-        setup.listReviewStepCandidates.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.listReviewStepCandidates.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
         await setup.presenter.init(setup.params());
         expect(setup.presenter.vm.showPicker).toBe(true);
 
         let release: (value: StepCandidate[]) => void = () => undefined;
         setup.listReviewStepCandidates.execute.mockReturnValue(
-            new Promise<StepCandidate[]>(resolve => {
-                release = resolve;
+            new Promise(resolve => {
+                release = candidates => resolve(Result.ok(candidates));
             })
         );
         const pending = setup.presenter.getPickerPresenter().retry();
@@ -396,7 +418,9 @@ describe("ReassignDialogPresenter", () => {
     });
 
     it("fails the load with a dialog error", async () => {
-        setup.getReview.execute.mockRejectedValue(new Error("Network."));
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
 
         await setup.presenter.init(setup.params());
 
@@ -427,7 +451,7 @@ describe("ReassignDialogPresenter", () => {
         let release: () => void = () => undefined;
         setup.reassignReviewStep.execute.mockReturnValue(
             new Promise(resolve => {
-                release = () => resolve(createReview());
+                release = () => resolve(Result.ok(createReview()));
             })
         );
         await setup.presenter.init(setup.params());
@@ -443,8 +467,10 @@ describe("ReassignDialogPresenter", () => {
     });
 
     it("shows the shared no-access message for NotAuthorized", async () => {
-        setup.reassignReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.reassignReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params());
         setup.presenter.getPickerPresenter().select("user-3");

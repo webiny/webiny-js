@@ -1,7 +1,7 @@
 ---
 name: webiny-admin-cms-catalog
 description: >
-  admin/cms — 56 abstractions.
+  admin/cms — 65 abstractions.
 ---
 
 # admin/cms
@@ -11,6 +11,9 @@ description: >
 1. Find the abstraction you need below
 2. You MUST read the source file to get the exact interface and types!
 3. Import: `import { Name } from "<importPath>";`
+4. Use cases and repositories return `Promise<Result<T, E>>`: check `result.isFail()`, then narrow `result.error` with `result.error.is("<code>")`. Domain error classes use the backend's codes, and a missing record fails with its domain's NotFound error (never `Result.ok(null)`)
+5. Gateways throw only `GatewayError` (GraphQL gateways use `unwrapGraphQLResponse`), and repositories return it unchanged as the failed `Result`. `Result`, `BaseError`, `GatewayError` and `unwrapGraphQLResponse` come from `webiny/admin`
+6. See the `webiny-admin-architect` skill for implementation patterns
 
 ## Abstractions
 
@@ -32,6 +35,12 @@ description: >
 **Kind:** type
 **Import:** `import type { CmsContentEntry } from "webiny/admin/cms"`
 **Source:** `@webiny/app-headless-cms-common/types/index.ts`
+
+---
+
+**Name:** `CmsFieldRenderer`
+**Import:** `import { CmsFieldRenderer } from "webiny/admin/cms/field-renderers/index"`
+**Source:** `@webiny/app-headless-cms/presentation/fieldRenderers/abstractions.ts`
 
 ---
 
@@ -162,6 +171,53 @@ description: >
 
 ---
 
+**Name:** `EntryAlreadyExistsError`
+**Import:** `import { EntryAlreadyExistsError } from "webiny/admin/cms/entry/list"`
+**Source:** `@webiny/app-headless-cms/domain/contentEntry/errors.ts`
+
+---
+
+**Name:** `EntryInvalidField`
+**Kind:** type
+**Import:** `import type { EntryInvalidField } from "webiny/admin/cms/entry/list"`
+**Source:** `@webiny/app-headless-cms/domain/contentEntry/errors.ts`
+**Description:** One field the API rejected. `parents` is the path to a nested field: the parent `fieldId`, the
+item index for list fields, and the template's `gqlTypeName` for dynamic zones.
+
+---
+
+**Name:** `EntryLockedError`
+**Import:** `import { EntryLockedError } from "webiny/admin/cms/entry/list"`
+**Source:** `@webiny/app-headless-cms/domain/contentEntry/errors.ts`
+
+---
+
+**Name:** `EntryNotAuthorizedError`
+**Import:** `import { EntryNotAuthorizedError } from "webiny/admin/cms/entry/list"`
+**Source:** `@webiny/app-headless-cms/domain/contentEntry/errors.ts`
+
+---
+
+**Name:** `EntryNotFoundError`
+**Import:** `import { EntryNotFoundError } from "webiny/admin/cms/entry/list"`
+**Source:** `@webiny/app-headless-cms/domain/contentEntry/errors.ts`
+
+---
+
+**Name:** `EntryPersistenceError`
+**Import:** `import { EntryPersistenceError } from "webiny/admin/cms/entry/list"`
+**Source:** `@webiny/app-headless-cms/domain/contentEntry/errors.ts`
+
+---
+
+**Name:** `EntryValidationError`
+**Import:** `import { EntryValidationError } from "webiny/admin/cms/entry/list"`
+**Source:** `@webiny/app-headless-cms/domain/contentEntry/errors.ts`
+**Description:** The API rejected the entry's values. Its `data` is the list of rejected fields, as the API sends
+it (empty when the whole entry was rejected, for example "Model does not support publishing.").
+
+---
+
 **Name:** `GetEntryGraphQLFieldSelection`
 **Import:** `import { GetEntryGraphQLFieldSelection } from "webiny/admin/cms/entry/list"`
 **Source:** `@webiny/app-headless-cms/features/contentEntry/getEntry/abstractions.ts`
@@ -171,6 +227,16 @@ description: >
 **Name:** `getNodeFromSelection`
 **Import:** `import { getNodeFromSelection } from "webiny/admin/cms/lexical"`
 **Source:** `@webiny/lexical-editor/exports/admin/ui/lexical.ts`
+
+---
+
+**Name:** `IBulkActionErrors`
+**Kind:** type
+**Import:** `import type { IBulkActionErrors } from "webiny/admin/cms/entry/list"`
+**Source:** `@webiny/app-headless-cms/features/contentEntry/bulkAction/abstractions.ts`
+**Description:** The errors running a bulk action can fail with. An extension whose API-side bulk action returns
+its own error code can add that error here through module augmentation of
+`webiny/admin/cms/entry/list`.
 
 ---
 

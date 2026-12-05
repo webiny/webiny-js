@@ -1,27 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-
-export interface IListModelsUseCase {
-    execute(): Promise<void>;
-}
-
-export const ListModelsUseCase = createAbstraction<IListModelsUseCase>(
-    "AiPowerUps/ListModelsUseCase"
-);
-export namespace ListModelsUseCase {
-    export type Interface = IListModelsUseCase;
-}
-
-export interface IListModelsRepository {
-    execute(): Promise<void>;
-    getModels(): AiModel[];
-}
-
-export const ListModelsRepository = createAbstraction<IListModelsRepository>(
-    "AiPowerUps/ListModelsRepository"
-);
-export namespace ListModelsRepository {
-    export type Interface = IListModelsRepository;
-}
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 
 export type AiModel = {
     providerId: string;
@@ -32,6 +11,52 @@ export type AiModel = {
     endOfLife: Date | undefined;
 };
 
+// Use Case
+
+export interface IListModelsErrors {
+    gateway: GatewayError;
+}
+
+type UseCaseError = IListModelsErrors[keyof IListModelsErrors];
+
+export interface IListModelsUseCase {
+    execute(): Promise<Result<void, UseCaseError>>;
+}
+
+export const ListModelsUseCase = createAbstraction<IListModelsUseCase>(
+    "AiPowerUps/ListModelsUseCase"
+);
+export namespace ListModelsUseCase {
+    export type Interface = IListModelsUseCase;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<void, UseCaseError>>;
+}
+
+// Repository
+
+export interface IListModelsRepositoryErrors {
+    gateway: GatewayError;
+}
+
+type RepositoryError = IListModelsRepositoryErrors[keyof IListModelsRepositoryErrors];
+
+export interface IListModelsRepository {
+    /** Loads the models into the repository; read them with `getModels()`. */
+    execute(): Promise<Result<void, RepositoryError>>;
+    getModels(): AiModel[];
+}
+
+export const ListModelsRepository = createAbstraction<IListModelsRepository>(
+    "AiPowerUps/ListModelsRepository"
+);
+export namespace ListModelsRepository {
+    export type Interface = IListModelsRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<void, RepositoryError>>;
+}
+
+// Gateway
+
 export interface IListModelsGateway {
     execute(): Promise<AiModel[]>;
 }
@@ -41,4 +66,7 @@ export const ListModelsGateway = createAbstraction<IListModelsGateway>(
 );
 export namespace ListModelsGateway {
     export type Interface = IListModelsGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<AiModel[]>;
 }

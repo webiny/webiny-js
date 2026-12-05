@@ -1,11 +1,20 @@
-import { ImportModelsUseCase as UseCaseAbstraction, ImportModelsGateway } from "./abstractions.js";
-import type { ImportStructureVariables } from "~/presentation/importContentModels/graphql.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import {
+    ImportModelsUseCase as UseCaseAbstraction,
+    ImportModelsGateway,
+    type ImportModelsData
+} from "./abstractions.js";
 
 class ImportModelsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ImportModelsGateway.Interface) {}
 
-    async execute(data: ImportStructureVariables["data"]) {
-        return this.gateway.execute(data);
+    async execute(data: ImportModelsData): UseCaseAbstraction.Return {
+        try {
+            return Result.ok(await this.gateway.execute(data));
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
     }
 }
 

@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     DeletePageRevisionGateway,
     DeletePageRevisionRepository as RepositoryAbstraction
@@ -11,10 +13,16 @@ class DeletePageRevisionRepositoryImpl implements RepositoryAbstraction.Interfac
         private readonly gateway: DeletePageRevisionGateway.Interface
     ) {}
 
-    async execute(page: Page) {
-        await this.gateway.execute(page.id);
+    async execute(page: Page): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(page.id);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
 
         this.revisionsCache.removeItems(revision => revision.id === page.id);
+
+        return Result.ok();
     }
 }
 

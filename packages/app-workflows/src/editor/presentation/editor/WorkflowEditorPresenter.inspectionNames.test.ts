@@ -1,6 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WorkflowUserSummary } from "~/editor/domain/types.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import type { EditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -22,7 +24,7 @@ const answerUsers = (setup: EditorPresenterSetup, directory: WorkflowUserSummary
         const ids = params.ids ?? [];
         const users = directory.filter(user => ids.includes(user.id));
         const missingIds = ids.filter(id => !directory.some(user => user.id === id));
-        return { users, missingIds };
+        return Result.ok({ users, missingIds });
     });
 };
 
@@ -30,16 +32,18 @@ const answerUsers = (setup: EditorPresenterSetup, directory: WorkflowUserSummary
 const openedSetup = async (): Promise<EditorPresenterSetup> => {
     const setup = createEditorPresenterSetup();
     setup.getWorkflow.execute.mockResolvedValue(
-        createEditorWorkflow({
-            steps: [
-                createRoutingStep([
-                    createStoredRule({ id: "r1", target: { type: "user", id: "user-1" } })
-                ])
-            ]
-        })
+        Result.ok(
+            createEditorWorkflow({
+                steps: [
+                    createRoutingStep([
+                        createStoredRule({ id: "r1", target: { type: "user", id: "user-1" } })
+                    ])
+                ]
+            })
+        )
     );
     setup.app.listFolders.mockResolvedValue([]);
-    setup.folderExists.execute.mockResolvedValue(true);
+    setup.folderExists.execute.mockResolvedValue(Result.ok(true));
     answerUsers(setup, DIRECTORY);
     setup.listWorkflowTeams.execute.mockImplementation(async params => {
         const ids = params.ids ?? [];
@@ -47,10 +51,10 @@ const openedSetup = async (): Promise<EditorPresenterSetup> => {
             createWorkflowTeamSummary({ id: "team-1", name: "Editors" }),
             createWorkflowTeamSummary({ id: "team-9", name: "Marketing" })
         ];
-        return {
+        return Result.ok({
             teams: known.filter(team => ids.includes(team.id)),
             missingIds: ids.filter(id => !known.some(team => team.id === id))
-        };
+        });
     });
     await setup.presenter.init(setup.params);
     setup.listWorkflowUsers.execute.mockClear();
@@ -105,11 +109,11 @@ describe("WorkflowEditorPresenter: inspection names (R301, Review Focus 7)", () 
         expect(names.teams.get("team-9")).toBe("Marketing");
     });
 
-    it("leaves the ids unnamed when a lookup throws synchronously", async () => {
+    it("leaves the ids unnamed when a lookup fails", async () => {
         const setup = await openedSetup();
-        setup.listWorkflowUsers.execute.mockImplementation(() => {
-            throw new Error("sync");
-        });
+        setup.listWorkflowUsers.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
 
         const names = await setup.presenter.resolveInspectionNames(
             createTestInspection({
@@ -161,7 +165,9 @@ describe("WorkflowEditorPresenter: inspection names (R301, Review Focus 7)", () 
 
     it("resolves with what is known when a lookup fails, and does not throw", async () => {
         const setup = await openedSetup();
-        setup.listWorkflowUsers.execute.mockRejectedValue(new Error("down"));
+        setup.listWorkflowUsers.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
 
         const names = await setup.presenter.resolveInspectionNames(
             createTestInspection({
@@ -178,7 +184,9 @@ describe("WorkflowEditorPresenter: inspection names (R301, Review Focus 7)", () 
 
     it("resolves with the users when the team lookup fails", async () => {
         const setup = await openedSetup();
-        setup.listWorkflowTeams.execute.mockRejectedValue(new Error("down"));
+        setup.listWorkflowTeams.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
 
         const names = await setup.presenter.resolveInspectionNames(
             createTestInspection({

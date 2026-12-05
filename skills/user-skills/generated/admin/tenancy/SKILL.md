@@ -1,7 +1,7 @@
 ---
 name: webiny-admin-tenancy-catalog
 description: >
-  admin/tenancy — 9 abstractions.
+  admin/tenancy — 16 abstractions.
 ---
 
 # admin/tenancy
@@ -11,8 +11,25 @@ description: >
 1. Find the abstraction you need below
 2. You MUST read the source file to get the exact interface and types!
 3. Import: `import { Name } from "<importPath>";`
+4. Use cases and repositories return `Promise<Result<T, E>>`: check `result.isFail()`, then narrow `result.error` with `result.error.is("<code>")`. Domain error classes use the backend's codes, and a missing record fails with its domain's NotFound error (never `Result.ok(null)`)
+5. Gateways throw only `GatewayError` (GraphQL gateways use `unwrapGraphQLResponse`), and repositories return it unchanged as the failed `Result`. `Result`, `BaseError`, `GatewayError` and `unwrapGraphQLResponse` come from `webiny/admin`
+6. See the `webiny-admin-architect` skill for implementation patterns
 
 ## Abstractions
+
+---
+
+**Name:** `IDisableTenantErrors`
+**Kind:** type
+**Import:** `import type { IDisableTenantErrors } from "webiny/admin/tenancy"`
+**Source:** `@webiny/tenant-manager/admin/DisableTenant/abstractions.ts`
+
+---
+
+**Name:** `IEnableTenantErrors`
+**Kind:** type
+**Import:** `import type { IEnableTenantErrors } from "webiny/admin/tenancy"`
+**Source:** `@webiny/tenant-manager/admin/EnableTenant/abstractions.ts`
 
 ---
 
@@ -44,6 +61,36 @@ description: >
 **Kind:** type
 **Import:** `import type { TenantEntry } from "webiny/admin/tenancy"`
 **Source:** `@webiny/tenant-manager/admin/types.ts`
+
+---
+
+**Name:** `TenantModelNotFoundError`
+**Import:** `import { TenantModelNotFoundError } from "webiny/admin/tenancy"`
+**Source:** `@webiny/tenant-manager/admin/domain/errors.ts`
+
+---
+
+**Name:** `TenantNotAuthorizedError`
+**Import:** `import { TenantNotAuthorizedError } from "webiny/admin/tenancy"`
+**Source:** `@webiny/tenant-manager/admin/domain/errors.ts`
+
+---
+
+**Name:** `TenantNotChildError`
+**Import:** `import { TenantNotChildError } from "webiny/admin/tenancy"`
+**Source:** `@webiny/tenant-manager/admin/domain/errors.ts`
+
+---
+
+**Name:** `TenantNotFoundError`
+**Import:** `import { TenantNotFoundError } from "webiny/admin/tenancy"`
+**Source:** `@webiny/tenant-manager/admin/domain/errors.ts`
+
+---
+
+**Name:** `TenantPersistenceError`
+**Import:** `import { TenantPersistenceError } from "webiny/admin/tenancy"`
+**Source:** `@webiny/tenant-manager/admin/domain/errors.ts`
 
 ---
 

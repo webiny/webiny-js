@@ -3,6 +3,7 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
 import type { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
@@ -35,14 +36,17 @@ const NAMES: Record<string, string> = {
 };
 
 // Answers an ids lookup the server's way: a named id is found, every other id is missing.
-const answerLookup = async (params: ListWorkflowUsersUseCase.Params): Promise<WorkflowUserList> => {
+const answerLookup = async (
+    params: ListWorkflowUsersUseCase.Params
+): ListWorkflowUsersUseCase.Return => {
     const ids = params.ids ?? [];
     const found = ids.filter(id => NAMES[id] !== undefined);
     const users = found.map(id => {
         return createWorkflowUserSummary({ id, displayName: NAMES[id], teamIds: [] });
     });
     const missingIds = ids.filter(id => NAMES[id] === undefined);
-    return { users, missingIds };
+    const list: WorkflowUserList = { users, missingIds };
+    return Result.ok(list);
 };
 
 // A loaded page whose name lookup finds Ana and Ben and reports every other user as deleted.
@@ -88,7 +92,7 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
         const setup = createExclusionsPageSetup(createThree());
         setup.listWorkflowUsers.execute.mockImplementation(async params => {
             const answered = await answerLookup(params);
-            const users = answered.users.map(user => {
+            const users = answered.value.users.map(user => {
                 if (user.id !== "user-ana") {
                     return user;
                 }
@@ -100,7 +104,7 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
                     ]
                 };
             });
-            return { ...answered, users };
+            return Result.ok({ ...answered.value, users });
         });
         await setup.presenter.init({ canManage: true, timeZone: ZAGREB });
 

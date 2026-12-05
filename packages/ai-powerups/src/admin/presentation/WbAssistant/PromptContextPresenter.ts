@@ -55,7 +55,12 @@ class PromptContextPresenterImpl implements Abstraction.Interface {
     }
 
     async load(): Promise<void> {
-        const settings = await this.getSettings.execute();
+        const result = await this.getSettings.execute();
+        if (result.isFail()) {
+            // No settings means no projects or personas to offer; the chips stay empty.
+            return;
+        }
+        const settings = result.value;
         runInAction(() => {
             this.settings = settings;
         });

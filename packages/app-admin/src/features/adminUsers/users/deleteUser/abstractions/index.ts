@@ -5,6 +5,7 @@ export {
 } from "./DeleteUserGateway.js";
 export {
     DeleteUserUseCase,
+    type IDeleteUserErrors,
     type IDeleteUserUseCase,
     type IDeleteUserUseCaseParams
 } from "./DeleteUserUseCase.js";

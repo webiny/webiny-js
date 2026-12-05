@@ -1,3 +1,7 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { TeamNotFoundError } from "~/domain/team/errors.js";
+import type { Team } from "../../types.js";
 import { GetTeamGateway } from "../getTeam/abstractions.js";
 import { TeamsListCache } from "../listTeams/abstractions.js";
 import { RefreshTeamInCacheRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -13,15 +17,26 @@ class RefreshTeamInCacheRepositoryImpl implements RepositoryAbstraction.Interfac
         private cache: TeamsListCache.Interface
     ) {}
 
-    async execute(id: string): Promise<void> {
-        const team = await this.gateway.execute(id);
-
-        if (this.cache.getItem(item => item.id === id)) {
-            this.cache.updateItems(item => (item.id === id ? team : item));
-            return;
+    async execute(id: string): RepositoryAbstraction.Return {
+        let team: Team | null;
+        try {
+            team = await this.gateway.execute(id);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
         }
 
-        this.cache.addItems([team]);
+        if (!team) {
+            return Result.fail(new TeamNotFoundError());
+        }
+
+        const found = team;
+        if (this.cache.getItem(item => item.id === id)) {
+            this.cache.updateItems(item => (item.id === id ? found : item));
+            return Result.ok();
+        }
+
+        this.cache.addItems([found]);
+        return Result.ok();
     }
 }
 

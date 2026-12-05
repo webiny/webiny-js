@@ -9,8 +9,12 @@ export const useEcommerceApiProvider = () => {
 
     if (!ecommerceApiProvider) {
         ecommerceApiProvider = new EcommerceApiProvider(async (name: string) => {
-            const settings = await getSettings.execute();
-            return settings[name];
+            const result = await getSettings.execute();
+            if (result.isFail()) {
+                // The provider's callback rejects on failure.
+                throw result.error;
+            }
+            return result.value[name];
         });
     }
 

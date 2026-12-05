@@ -1,4 +1,6 @@
 import { runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { FilesListCache } from "../shared/abstractions.js";
 import {
     DeleteFileRepository as RepositoryAbstraction,
@@ -12,14 +14,18 @@ class DeleteFileRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: FilesListCache.Interface
     ) {}
 
-    async execute(params: DeleteFileGatewayParams): Promise<boolean> {
-        const result = await this.gateway.execute(params);
+    async execute(params: DeleteFileGatewayParams): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
 
         runInAction(() => {
             this.cache.removeItems(item => item.id === params.id);
         });
 
-        return result;
+        return Result.ok();
     }
 }
 

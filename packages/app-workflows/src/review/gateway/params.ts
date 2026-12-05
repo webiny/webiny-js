@@ -10,8 +10,8 @@ import type { ReviewStepRef } from "~/review/appGateway/IReviewAppGateway.js";
 import type { TakeOverReviewParams } from "~/review/appGateway/IReviewAppGateway.js";
 
 /*
- * The parameters of the routing gateway (R347): the app gateway's parameters plus the namespace
- * (or the app) that picks the app gateway. The repository and the use cases build on these.
+ * The parameters of the routing gateway (R347): the app gateway's parameters plus the namespace (or
+ * the app) that picks the app gateway. The repository and the use cases build on these.
  */
 export interface GetReviewGatewayParams {
     namespace: string;

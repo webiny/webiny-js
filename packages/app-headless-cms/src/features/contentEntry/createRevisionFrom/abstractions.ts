@@ -1,5 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type {
+    EntryNotAuthorizedError,
+    EntryNotFoundError,
+    EntryValidationError
+} from "~/domain/contentEntry/errors.js";
 
 export interface ICreateRevisionFromParams {
     model: CmsModel;
@@ -8,8 +15,11 @@ export interface ICreateRevisionFromParams {
     options?: { skipValidation?: boolean };
 }
 
+// Gateway
+
 export interface ICreateRevisionFromGateway {
-    execute(params: ICreateRevisionFromParams): Promise<CmsContentEntry>;
+    // `null` when the API answers with no entry and no error.
+    execute(params: ICreateRevisionFromParams): Promise<CmsContentEntry | null>;
 }
 
 export const CreateRevisionFromGateway = createAbstraction<ICreateRevisionFromGateway>(
@@ -18,10 +28,26 @@ export const CreateRevisionFromGateway = createAbstraction<ICreateRevisionFromGa
 
 export namespace CreateRevisionFromGateway {
     export type Interface = ICreateRevisionFromGateway;
+    export type Params = ICreateRevisionFromParams;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<CmsContentEntry | null>;
 }
 
+// Repository
+
+export interface ICreateRevisionFromRepositoryErrors {
+    validation: EntryValidationError;
+    notFound: EntryNotFoundError;
+    notAuthorized: EntryNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type RepositoryError =
+    ICreateRevisionFromRepositoryErrors[keyof ICreateRevisionFromRepositoryErrors];
+
 export interface ICreateRevisionFromRepository {
-    execute(params: ICreateRevisionFromParams): Promise<CmsContentEntry>;
+    execute(params: ICreateRevisionFromParams): Promise<Result<CmsContentEntry, RepositoryError>>;
 }
 
 export const CreateRevisionFromRepository = createAbstraction<ICreateRevisionFromRepository>(
@@ -30,10 +56,24 @@ export const CreateRevisionFromRepository = createAbstraction<ICreateRevisionFro
 
 export namespace CreateRevisionFromRepository {
     export type Interface = ICreateRevisionFromRepository;
+    export type Params = ICreateRevisionFromParams;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<CmsContentEntry, RepositoryError>>;
 }
 
+// UseCase
+
+export interface ICreateRevisionFromErrors {
+    validation: EntryValidationError;
+    notFound: EntryNotFoundError;
+    notAuthorized: EntryNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = ICreateRevisionFromErrors[keyof ICreateRevisionFromErrors];
+
 export interface ICreateRevisionFromUseCase {
-    execute(params: ICreateRevisionFromParams): Promise<CmsContentEntry>;
+    execute(params: ICreateRevisionFromParams): Promise<Result<CmsContentEntry, UseCaseError>>;
 }
 
 export const CreateRevisionFromUseCase = createAbstraction<ICreateRevisionFromUseCase>(
@@ -42,4 +82,7 @@ export const CreateRevisionFromUseCase = createAbstraction<ICreateRevisionFromUs
 
 export namespace CreateRevisionFromUseCase {
     export type Interface = ICreateRevisionFromUseCase;
+    export type Params = ICreateRevisionFromParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<CmsContentEntry, UseCaseError>>;
 }

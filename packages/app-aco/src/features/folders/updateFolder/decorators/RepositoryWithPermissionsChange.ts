@@ -13,21 +13,24 @@ class UpdateFolderRepositoryWithPermissionsChangeImpl implements RepositoryAbstr
         private decoratee: RepositoryAbstraction.Interface
     ) {}
 
-    async execute(folder: Folder) {
+    async execute(folder: Folder): RepositoryAbstraction.Return {
         const folderPermissions = [...folder.permissions];
         const cachedFolderPermissions = this.cache.getItem(f => f.id === folder.id)?.permissions;
 
         // Let's run the original use case and update the folder.
-        await this.decoratee.execute(folder);
+        const result = await this.decoratee.execute(folder);
+        if (result.isFail()) {
+            return result;
+        }
 
         if (!cachedFolderPermissions) {
             // If the folder is not in the cache, we can't proceed to update its children permissions.
-            return;
+            return result;
         }
 
         if (isEqual(cachedFolderPermissions, folderPermissions)) {
             // If the permissions are the same, we don't need to update anything.
-            return;
+            return result;
         }
 
         // If the permissions have changed, we need to update the folder and its children.
@@ -37,6 +40,8 @@ class UpdateFolderRepositoryWithPermissionsChangeImpl implements RepositoryAbstr
 
         // Now we need to update the permissions of all the folder's descendants.
         updateDescendantPermissions(this.cache, updatedFolder);
+
+        return result;
     }
 }
 

@@ -1,5 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import { AdminUsersError } from "../shared/AdminUsersError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     LinkUserGateway as GatewayAbstraction,
     type ILinkUserGatewayParams,
@@ -33,25 +34,27 @@ type LinkUserResponse = {
     adminUsers: {
         user:
             | { data: ILinkUserGatewayResult; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+            | { data: null; error: { code: string; message: string; data: any } | null };
     };
 };
 
 class LinkUserGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(params: ILinkUserGatewayParams): Promise<ILinkUserGatewayResult> {
-        const response = await this.client.execute<LinkUserResponse>({
-            query: LINK_USER,
-            variables: { data: params.data }
+    async execute(params: ILinkUserGatewayParams): GatewayAbstraction.Return {
+        const user = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<LinkUserResponse>({
+                query: LINK_USER,
+                variables: { data: params.data }
+            });
+            return response.adminUsers.user;
         });
 
-        const envelope = response.adminUsers.user;
-        if (envelope.error) {
-            throw new AdminUsersError(envelope.error);
+        if (!user) {
+            throw new GatewayError({ message: "Could not link user." });
         }
 
-        return envelope.data;
+        return user;
     }
 }
 

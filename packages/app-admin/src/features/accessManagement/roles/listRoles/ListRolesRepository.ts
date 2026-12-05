@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     ListRolesRepository as RepositoryAbstraction,
     ListRolesGateway,
@@ -11,10 +13,16 @@ class ListRolesRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: RolesListCache.Interface
     ) {}
 
-    async execute(): Promise<IListRolesGatewayResult> {
-        const result = await this.gateway.execute();
+    async execute(): RepositoryAbstraction.Return {
+        let result: IListRolesGatewayResult;
+        try {
+            result = await this.gateway.execute();
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
+
         this.cache.setItems(result.data);
-        return result;
+        return Result.ok(result);
     }
 }
 

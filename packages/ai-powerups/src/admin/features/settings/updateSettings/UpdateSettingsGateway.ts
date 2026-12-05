@@ -1,7 +1,8 @@
-import { UpdateSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { UpdateSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstractions.js";
-import { SettingsValidationError, SettingsUpdateError } from "~/admin/domain/errors.js";
 
 const UPDATE_SETTINGS = /* GraphQL */ `
     mutation UpdateAiPowerUpsSettings($input: JSON!) {
@@ -20,38 +21,23 @@ const UPDATE_SETTINGS = /* GraphQL */ `
 
 type UpdateSettingsResponse = {
     aiPowerUps: {
-        updateSettings:
-            | { data: IAiPowerUpsSettings; error: null }
-            | {
-                  data: null;
-                  error: {
-                      code: string;
-                      message: string;
-                      data: Record<string, any> | null;
-                  };
-              };
+        updateSettings: GraphQLResponseEnvelope<IAiPowerUpsSettings | null>;
     };
 };
 
 class UpdateSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(data: IAiPowerUpsSettings): Promise<IAiPowerUpsSettings> {
-        const response = await this.client.execute<UpdateSettingsResponse>({
-            query: UPDATE_SETTINGS,
-            variables: { input: data }
+    async execute(data: IAiPowerUpsSettings): GatewayAbstraction.Return {
+        const settings = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateSettingsResponse>({
+                query: UPDATE_SETTINGS,
+                variables: { input: data }
+            });
+            return response.aiPowerUps.updateSettings;
         });
 
-        const envelope = response.aiPowerUps.updateSettings;
-
-        if (envelope.error) {
-            if (envelope.error.data?.invalidFields) {
-                throw new SettingsValidationError(envelope.error.data.invalidFields);
-            }
-            throw new SettingsUpdateError(envelope.error.message);
-        }
-
-        return envelope.data ?? ({} as IAiPowerUpsSettings);
+        return settings ?? ({} as IAiPowerUpsSettings);
     }
 }
 

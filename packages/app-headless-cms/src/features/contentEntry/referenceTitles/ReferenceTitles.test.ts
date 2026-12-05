@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     GetContentEntriesGateway,
     GetContentEntriesUseCase
@@ -39,10 +41,10 @@ const createContainer = () => {
     const container = new Container();
     container.registerInstance(GetContentEntriesGateway, { execute: gateway });
     container.registerInstance(GetContentEntriesUseCase, {
-        execute: async () => ({ latest: [entries[0]], published: [] })
+        execute: async () => Result.ok({ latest: [entries[0]], published: [] })
     });
     container.registerInstance(SearchContentEntriesUseCase, {
-        execute: async () => ({ data: [entries[1]] })
+        execute: async () => Result.ok({ data: [entries[1]] })
     });
     ReferenceTitlesFeature.register(container);
     return { container, gateway, titles: container.resolve(Abstraction) };
@@ -117,5 +119,27 @@ describe("ReferenceTitles", () => {
         expect(titles.getTitle({ modelId: "location", id: "lincoln#0001" })).toBe("Lincoln Park");
         await tick();
         expect(gateway).not.toHaveBeenCalled();
+    });
+
+    it("remembers nothing when the reference inputs fail to load", async () => {
+        const container = new Container();
+        container.registerInstance(GetContentEntriesGateway, {
+            execute: async () => ({ latest: [], published: [] })
+        });
+        container.registerInstance(GetContentEntriesUseCase, {
+            execute: async () => Result.fail(new GatewayError({ message: "Down" }))
+        });
+        container.registerInstance(SearchContentEntriesUseCase, {
+            execute: async () => Result.fail(new GatewayError({ message: "Down" }))
+        });
+        ReferenceTitlesFeature.register(container);
+        const failingTitles = container.resolve(Abstraction);
+
+        const result = await container
+            .resolve(SearchContentEntriesUseCase)
+            .execute({ modelIds: ["location"] });
+
+        expect(result.isFail()).toBe(true);
+        expect(failingTitles.getTitle({ modelId: "location", id: "lincoln#0001" })).toBeUndefined();
     });
 });

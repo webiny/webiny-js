@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import type { BlockingReviewDto } from "./dto.js";
 import type { ReviewDto } from "./dto.js";
@@ -24,11 +25,11 @@ import type { ReviewStepGatewayParams } from "./params.js";
 import type { TakeOverReviewGatewayParams } from "./params.js";
 
 /*
- * The app-neutral review gateway (R347). It routes each call to the app gateway that serves it
- * and unwraps the envelope (R346): it returns DTOs and throws a `GraphQLOperationError` for an
- * error envelope or missing data (`getTargetReview` and `getStepRun` answer `null` as a value).
- * A transport `Error`, and a plain `Error` of an app gateway, pass as is. A namespace or an app
- * nobody claims throws a plain `Error` (R361).
+ * The app-neutral review gateway (R347). It routes each call to the app gateway that serves it and
+ * unwraps the envelope (R346): it returns DTOs and throws only `GatewayError`, with the API's code,
+ * message and data, for an error envelope, a missing answer, a failure of the app gateway, and a
+ * namespace or app nobody claims (R361). `getTargetReview` and `getStepRun` answer `null` as a
+ * value.
  */
 export interface IReviewGateway {
     // The app of the gateway that claims the namespace; the workflow cache key (R350).
@@ -58,4 +59,5 @@ export const ReviewGateway = createAbstraction<IReviewGateway>("Workflows/Review
 
 export namespace ReviewGateway {
     export type Interface = IReviewGateway;
+    export type Error = GatewayError;
 }

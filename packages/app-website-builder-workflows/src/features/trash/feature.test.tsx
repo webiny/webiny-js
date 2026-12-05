@@ -10,6 +10,8 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstra
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
 import { FeatureFlags } from "@webiny/feature-flags";
 import { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
+import { Result } from "@webiny/feature/admin";
+import type { BaseError } from "@webiny/feature/admin";
 import { DeletePageUseCase } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
 import { DeletePageRevisionUseCase } from "@webiny/app-website-builder/features/pages/deletePageRevision/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-website-builder/presentation/pages/bulkActions/abstractions.js";
@@ -71,15 +73,17 @@ describe("WebsiteBuilderWorkflows (composition root)", () => {
             loadFlags: async () => undefined
         };
         const guard = {
-            run: vi.fn(async <TResult,>(params: ActiveReviewGuard.Params<TResult>) =>
-                params.action()
+            runResult: vi.fn(
+                async (
+                    params: ActiveReviewGuard.ResultParams<void, BaseError<any>, BaseError<any>>
+                ) => params.action()
             ),
             runBulk: vi.fn(async <TItem,>(params: ActiveReviewGuard.BulkParams<TItem>) =>
                 params.run(params.items, false)
             )
         };
-        const deletePage = { execute: vi.fn(async () => true) };
-        const deleteRevision = { execute: vi.fn(async () => true) };
+        const deletePage = { execute: vi.fn(async () => Result.ok()) };
+        const deleteRevision = { execute: vi.fn(async () => Result.ok()) };
         const bulk = {
             vm: { processing: false, results: [] },
             execute: vi.fn(async () => undefined)
@@ -116,7 +120,7 @@ describe("WebsiteBuilderWorkflows (composition root)", () => {
         );
         await exercise(container);
 
-        expect(guard.run).toHaveBeenCalledTimes(2);
+        expect(guard.runResult).toHaveBeenCalledTimes(2);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
         expect(deletePage.execute).toHaveBeenCalledTimes(1);
         expect(deleteRevision.execute).toHaveBeenCalledTimes(1);
@@ -132,7 +136,7 @@ describe("WebsiteBuilderWorkflows (composition root)", () => {
         );
         await exercise(container);
 
-        expect(guard.run).not.toHaveBeenCalled();
+        expect(guard.runResult).not.toHaveBeenCalled();
         expect(guard.runBulk).not.toHaveBeenCalled();
         expect(deletePage.execute).toHaveBeenCalledTimes(1);
         expect(deleteRevision.execute).toHaveBeenCalledTimes(1);
@@ -143,8 +147,10 @@ describe("WebsiteBuilderWorkflows (composition root)", () => {
 describe("WbReviewTrashFeature", () => {
     function setup() {
         const guard = {
-            run: vi.fn(async <TResult,>(params: ActiveReviewGuard.Params<TResult>) =>
-                params.action()
+            runResult: vi.fn(
+                async (
+                    params: ActiveReviewGuard.ResultParams<void, BaseError<any>, BaseError<any>>
+                ) => params.action()
             ),
             runBulk: vi.fn(async <TItem,>(params: ActiveReviewGuard.BulkParams<TItem>) =>
                 params.run(params.items, false)
@@ -157,8 +163,10 @@ describe("WbReviewTrashFeature", () => {
             guard as unknown as ActiveReviewGuard.Interface
         );
         registerTrashUseCaseFakes(container, useCases);
-        container.registerInstance(DeletePageUseCase, { execute: vi.fn(async () => true) });
-        container.registerInstance(DeletePageRevisionUseCase, { execute: vi.fn(async () => true) });
+        container.registerInstance(DeletePageUseCase, { execute: vi.fn(async () => Result.ok()) });
+        container.registerInstance(DeletePageRevisionUseCase, {
+            execute: vi.fn(async () => Result.ok())
+        });
         container.registerInstance(BulkDeletePresenter, {
             vm: { processing: false, results: [] },
             execute: vi.fn(async () => undefined)
@@ -178,9 +186,12 @@ describe("WbReviewTrashFeature", () => {
             .resolve(BulkDeletePresenter)
             .execute([Page.create({ id: "p1#0001", entryId: "p1" })]);
 
-        expect(guard.run).toHaveBeenCalledTimes(2);
-        expect(guard.run.mock.calls.map(call => call[0].revisionId)).toEqual([null, "page-1#0002"]);
-        expect(guard.run.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
+        expect(guard.runResult).toHaveBeenCalledTimes(2);
+        expect(guard.runResult.mock.calls.map(call => call[0].revisionId)).toEqual([
+            null,
+            "page-1#0002"
+        ]);
+        expect(guard.runResult.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
     });
 });

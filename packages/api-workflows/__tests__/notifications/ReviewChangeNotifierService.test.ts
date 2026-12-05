@@ -266,7 +266,7 @@ describe("ReviewChangeNotifierService (R253, R254, D149)", () => {
             expect(loggedErrors).toHaveLength(1);
             expect(loggedErrors[0].message).toBe(WEBSOCKET_TEXT);
             expect(loggedErrors[0].fields).toMatchObject({
-                errorCode: "Websocket/Service",
+                errorCode: "Websocket/Service/Error",
                 errorName: "Error",
                 recipientId: ANNA
             });

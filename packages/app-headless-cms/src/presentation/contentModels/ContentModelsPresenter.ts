@@ -42,16 +42,29 @@ class ContentModelsPresenterImpl implements Abstraction.Interface {
         this.listPresenter.dispose();
     }
 
-    async deleteModel(modelId: string, confirmation: string) {
+    deleteModel(modelId: string, confirmation: string): DeleteModelUseCase.Return {
         return this.deleteModelUseCase.execute(modelId, confirmation);
     }
 
     async cancelDelete(modelId: string) {
-        return this.cancelDeleteModelUseCase.execute(modelId);
+        const result = await this.cancelDeleteModelUseCase.execute(modelId);
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
+    /**
+     * Resolves `null` when the API's export can't be read, and rejects on any other failure.
+     */
     async exportModels(modelIds?: string[]): Promise<Abstraction.ExportModelResponse | null> {
-        return await this.exportModelsUseCase.execute(modelIds);
+        const result = await this.exportModelsUseCase.execute(modelIds);
+        if (result.isFail()) {
+            if (result.error.is("Cms/Model/ExportInvalid")) {
+                return null;
+            }
+            throw result.error;
+        }
+        return result.value;
     }
 }
 

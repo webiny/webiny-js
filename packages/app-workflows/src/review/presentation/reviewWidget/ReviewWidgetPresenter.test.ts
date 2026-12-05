@@ -3,6 +3,8 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import { ReviewActivity as ReviewActivityAbstraction } from "~/review/activity/abstractions.js";
@@ -10,7 +12,6 @@ import { ReviewActivity } from "~/review/activity/ReviewActivity.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { REVIEW_WIDGET_PAGE_SIZE } from "~/review/domain/constants.js";
 import type { ReviewWithFlags } from "~/review/domain/types.js";
-import type { ReviewListPage } from "~/review/domain/ReviewListPage.js";
 import { ListReviewsUseCase } from "~/review/useCases/listReviews/abstractions.js";
 import type { IReviewRowProvider } from "~/review/presentation/reviewList/abstractions.js";
 import { createReviewListItem } from "~/review/testing/createReviewListItem.js";
@@ -32,8 +33,10 @@ const createDeferred = <T>(): Deferred<T> => {
     return { promise, resolve };
 };
 
-const page = (items: ReviewWithFlags[]): ReviewListPage => {
-    return { items, meta: { cursor: null, hasMoreItems: false } };
+type ListResult = Awaited<ListReviewsUseCase.Return>;
+
+const page = (items: ReviewWithFlags[]): ListResult => {
+    return Result.ok({ items, meta: { cursor: null, hasMoreItems: false } });
 };
 
 const rowProvider: IReviewRowProvider = {
@@ -231,7 +234,9 @@ describe("ReviewWidgetPresenter", () => {
 
     it("fails, then retries with a skeleton through refresh", async () => {
         const { presenter, listReviews, params } = setup("forMe");
-        listReviews.execute.mockRejectedValueOnce(new Error("network"));
+        listReviews.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "network" }))
+        );
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
 
         await presenter.init(params);
@@ -276,7 +281,7 @@ describe("ReviewWidgetPresenter", () => {
 
     it("queues a signal that arrives while loading and refreshes once after the load (R210)", async () => {
         const { presenter, activity, listReviews, params } = setup("forMe");
-        const first = createDeferred<ReviewListPage>();
+        const first = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(first.promise);
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
 
@@ -321,7 +326,7 @@ describe("ReviewWidgetPresenter", () => {
         );
         await presenter.init(params);
 
-        const pending = createDeferred<ReviewListPage>();
+        const pending = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(pending.promise);
         activity.notify({
             namespace: "cms.article",
@@ -342,7 +347,7 @@ describe("ReviewWidgetPresenter", () => {
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
         await presenter.init(params);
 
-        const pending = createDeferred<ReviewListPage>();
+        const pending = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(pending.promise);
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
         activity.notify({
@@ -376,7 +381,7 @@ describe("ReviewWidgetPresenter", () => {
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
         await presenter.init(params);
 
-        const stale = createDeferred<ReviewListPage>();
+        const stale = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(stale.promise);
         activity.notify({
             namespace: "cms.article",
@@ -417,7 +422,7 @@ describe("ReviewWidgetPresenter", () => {
 
     it("unsubscribes on dispose and ignores a late response", async () => {
         const { presenter, activity, listReviews, params } = setup("forMe");
-        const pending = createDeferred<ReviewListPage>();
+        const pending = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(pending.promise);
 
         const initializing = presenter.init(params);

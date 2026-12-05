@@ -1,7 +1,31 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    TenantInstallationError,
+    TenantModelNotFoundError,
+    TenantNotAuthorizedError,
+    TenantNotFoundError,
+    TenantPersistenceError,
+    TenantStorageNotAvailableError
+} from "~/admin/domain/errors.js";
+
+// Use Case
+
+export interface IInstallTenantErrors {
+    notFound: TenantNotFoundError;
+    notAuthorized: TenantNotAuthorizedError;
+    installation: TenantInstallationError;
+    storageNotAvailable: TenantStorageNotAvailableError;
+    persistence: TenantPersistenceError;
+    modelNotFound: TenantModelNotFoundError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = IInstallTenantErrors[keyof IInstallTenantErrors];
 
 export interface IInstallTenantUseCase {
-    execute(tenantId: string): Promise<void>;
+    execute(tenantId: string): Promise<Result<void, UseCaseError>>;
 }
 
 export const InstallTenantUseCase =
@@ -9,10 +33,26 @@ export const InstallTenantUseCase =
 
 export namespace InstallTenantUseCase {
     export type Interface = IInstallTenantUseCase;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<void, UseCaseError>>;
 }
 
+// Repository
+
+export interface IInstallTenantRepositoryErrors {
+    notFound: TenantNotFoundError;
+    notAuthorized: TenantNotAuthorizedError;
+    installation: TenantInstallationError;
+    storageNotAvailable: TenantStorageNotAvailableError;
+    persistence: TenantPersistenceError;
+    modelNotFound: TenantModelNotFoundError;
+    gateway: GatewayError;
+}
+
+type RepositoryError = IInstallTenantRepositoryErrors[keyof IInstallTenantRepositoryErrors];
+
 export interface IInstallTenantRepository {
-    execute(tenantId: string): Promise<void>;
+    execute(tenantId: string): Promise<Result<void, RepositoryError>>;
 }
 
 export const InstallTenantRepository =
@@ -20,10 +60,14 @@ export const InstallTenantRepository =
 
 export namespace InstallTenantRepository {
     export type Interface = IInstallTenantRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<void, RepositoryError>>;
 }
 
+// Gateway
+
 export interface IInstallTenantGateway {
-    installTenant(tenantId: string): Promise<boolean>;
+    installTenant(tenantId: string): Promise<void>;
 }
 
 export const InstallTenantGateway =
@@ -31,4 +75,7 @@ export const InstallTenantGateway =
 
 export namespace InstallTenantGateway {
     export type Interface = IInstallTenantGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<void>;
 }

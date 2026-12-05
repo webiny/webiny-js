@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { ApiKey } from "../../types.js";
 import { GetApiKeyGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -18,6 +20,7 @@ const GET_API_KEY = /* GraphQL */ `
                 error {
                     code
                     message
+                    data
                 }
             }
         }
@@ -26,33 +29,21 @@ const GET_API_KEY = /* GraphQL */ `
 
 interface GetApiKeyResponse {
     security: {
-        apiKey: {
-            data: ApiKey | null;
-            error: { code: string; message: string } | null;
-        };
+        apiKey: GraphQLResponseEnvelope<ApiKey | null>;
     };
 }
 
 class GetApiKeyGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(id: string): Promise<ApiKey> {
-        const response = await this.client.execute<GetApiKeyResponse>({
-            query: GET_API_KEY,
-            variables: { id }
+    async execute(id: string): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetApiKeyResponse>({
+                query: GET_API_KEY,
+                variables: { id }
+            });
+            return response.security.apiKey;
         });
-
-        const { data, error } = response.security.apiKey;
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
-        if (!data) {
-            throw new Error("API key not found.");
-        }
-
-        return data;
     }
 }
 

@@ -1,5 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Page } from "~/domain/Page/Page.js";
+import type {
+    PageActionCancelledError,
+    PageNotAuthorizedError,
+    PageNotFoundError
+} from "~/domain/Page/errors.js";
 
 //
 // Params
@@ -11,11 +18,18 @@ export interface DeletePageRevisionParams {
 //
 // UseCase
 //
+export interface IDeletePageRevisionErrors {
+    notFound: PageNotFoundError;
+    notAuthorized: PageNotAuthorizedError;
+    // A decorator's confirmation dialog was dismissed (for example the workflows review warning).
+    cancelled: PageActionCancelledError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = IDeletePageRevisionErrors[keyof IDeletePageRevisionErrors];
+
 export interface IDeletePageRevisionUseCase {
-    /*
-     * Resolves false when the delete was not carried out (a decorator's warning was dismissed).
-     */
-    execute(params: DeletePageRevisionParams): Promise<boolean>;
+    execute(params: DeletePageRevisionParams): Promise<Result<void, UseCaseError>>;
 }
 
 export const DeletePageRevisionUseCase = createAbstraction<IDeletePageRevisionUseCase>(
@@ -25,13 +39,24 @@ export const DeletePageRevisionUseCase = createAbstraction<IDeletePageRevisionUs
 export namespace DeletePageRevisionUseCase {
     export type Interface = IDeletePageRevisionUseCase;
     export type Params = DeletePageRevisionParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<void, UseCaseError>>;
 }
 
 //
 // Repository
 //
+export interface IDeletePageRevisionRepositoryErrors {
+    notFound: PageNotFoundError;
+    notAuthorized: PageNotAuthorizedError;
+    gateway: GatewayError;
+}
+
+type RepositoryError =
+    IDeletePageRevisionRepositoryErrors[keyof IDeletePageRevisionRepositoryErrors];
+
 export interface IDeletePageRevisionRepository {
-    execute(page: Page): Promise<void>;
+    execute(page: Page): Promise<Result<void, RepositoryError>>;
 }
 
 export const DeletePageRevisionRepository = createAbstraction<IDeletePageRevisionRepository>(
@@ -40,12 +65,17 @@ export const DeletePageRevisionRepository = createAbstraction<IDeletePageRevisio
 
 export namespace DeletePageRevisionRepository {
     export type Interface = IDeletePageRevisionRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<void, RepositoryError>>;
 }
 
 //
 // Gateway
 //
 export interface IDeletePageRevisionGateway {
+    /**
+     * Throws `GatewayError` on any failure.
+     */
     execute(id: string): Promise<void>;
 }
 
@@ -55,4 +85,7 @@ export const DeletePageRevisionGateway = createAbstraction<IDeletePageRevisionGa
 
 export namespace DeletePageRevisionGateway {
     export type Interface = IDeletePageRevisionGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<void>;
 }

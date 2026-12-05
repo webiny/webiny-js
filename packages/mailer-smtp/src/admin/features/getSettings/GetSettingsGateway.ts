@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { MailerSettings } from "~/admin/types.js";
 import { GetSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -26,32 +28,20 @@ const GET_SETTINGS = /* GraphQL */ `
 
 interface GetSettingsResponse {
     mailer: {
-        getSettings: {
-            data: MailerSettings | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        getSettings: GraphQLResponseEnvelope<MailerSettings | null>;
     };
 }
 
 class GetSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<MailerSettings> {
-        const response = await this.client.execute<GetSettingsResponse>({
-            query: GET_SETTINGS
+    async execute(): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetSettingsResponse>({
+                query: GET_SETTINGS
+            });
+            return response.mailer.getSettings;
         });
-
-        const { data, error } = response.mailer.getSettings;
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
-        if (!data) {
-            throw new Error("No mailer settings data returned.");
-        }
-
-        return data;
     }
 }
 

@@ -1,4 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { Role } from "../../types.js";
 import { UpdateRoleGateway as GatewayAbstraction, type IUpdateRoleData } from "./abstractions.js";
 
@@ -28,30 +31,24 @@ const UPDATE_ROLE = /* GraphQL */ `
 
 interface UpdateRoleResponse {
     security: {
-        role: {
-            data: Role | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        role: GraphQLResponseEnvelope<Role | null>;
     };
 }
 
 class UpdateRoleGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(id: string, data: IUpdateRoleData): Promise<Role> {
-        const response = await this.client.execute<UpdateRoleResponse>({
-            query: UPDATE_ROLE,
-            variables: { id, data }
+    async execute(id: string, data: IUpdateRoleData): GatewayAbstraction.Return {
+        const role = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateRoleResponse>({
+                query: UPDATE_ROLE,
+                variables: { id, data }
+            });
+            return response.security.role;
         });
 
-        const { data: role, error } = response.security.role;
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
         if (!role) {
-            throw new Error("Failed to update role.");
+            throw new GatewayError({ message: "Failed to update role." });
         }
 
         return role;

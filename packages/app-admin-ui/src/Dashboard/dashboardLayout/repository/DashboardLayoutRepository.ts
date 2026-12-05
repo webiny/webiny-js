@@ -1,8 +1,11 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { LocalStorage } from "@webiny/app/exports/admin/local-storage.js";
 import { TenantContext } from "@webiny/app-admin/exports/admin/tenancy.js";
 import { DashboardLayoutRepository as RepositoryAbstraction } from "./abstractions.js";
 import { DashboardLayoutGateway } from "./abstractions.js";
 import type { DashboardLayoutData } from "../types.js";
+import { DashboardLayoutNotFoundError } from "../errors.js";
 
 // Bump when the cached shape changes; older entries are then ignored and replaced on the next fetch.
 const CACHE_VERSION = 1;
@@ -28,16 +31,40 @@ class DashboardLayoutRepositoryImpl implements RepositoryAbstraction.Interface {
         return cached.layout;
     }
 
-    async fetch(userId: string): Promise<DashboardLayoutData | null> {
-        const layout = await this.gateway.get();
+    async fetch(userId: string): RepositoryAbstraction.FetchReturn {
+        let layout: DashboardLayoutData | null;
+        try {
+            layout = await this.gateway.get();
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
+
         this.writeCache(userId, layout);
-        return layout;
+
+        if (!layout) {
+            return Result.fail(new DashboardLayoutNotFoundError());
+        }
+
+        return Result.ok(layout);
     }
 
-    async save(userId: string, layout: DashboardLayoutData): Promise<void> {
+    async save(userId: string, layout: DashboardLayoutData): RepositoryAbstraction.SaveReturn {
         // Cache first, so a reload shows the change even while the request is still in flight.
+        // If the API rejects the layout, the previous cache entry is put back.
+        const key = this.cacheKey(userId);
+        const previous = this.localStorage.get<CachedLayout>(key);
         this.writeCache(userId, layout);
-        await this.gateway.save(layout);
+        try {
+            await this.gateway.save(layout);
+        } catch (error) {
+            if (previous === undefined || previous === null) {
+                this.localStorage.remove(key);
+            } else {
+                this.localStorage.set<CachedLayout>(key, previous);
+            }
+            return Result.fail(GatewayError.from(error));
+        }
+        return Result.ok();
     }
 
     private writeCache(userId: string, layout: DashboardLayoutData | null): void {

@@ -1,16 +1,15 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Folder } from "~/domain/folder/Folder.js";
-import {
-    LoadFolderHierarchyRepository as RepositoryAbstraction,
-    LoadFolderHierarchyGateway
-} from "./abstractions.js";
-import {
-    FoldersCache,
-    LoadedFoldersCache,
-    FoldersContext
-} from "~/features/folders/abstractions.js";
+import { LoadFolderHierarchyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { LoadFolderHierarchyGateway } from "./abstractions.js";
+import type { LoadFolderHierarchyGatewayResponse } from "./abstractions.js";
+import { FoldersCache } from "~/features/folders/abstractions.js";
+import { LoadedFoldersCache } from "~/features/folders/abstractions.js";
+import { FoldersContext } from "~/features/folders/abstractions.js";
 
 class LoadFolderHierarchyRepositoryImpl implements RepositoryAbstraction.Interface {
-    private pendingPromises = new Map<string, Promise<void>>();
+    private pendingPromises = new Map<string, RepositoryAbstraction.Return>();
 
     constructor(
         private cache: FoldersCache.Interface,
@@ -19,7 +18,7 @@ class LoadFolderHierarchyRepositoryImpl implements RepositoryAbstraction.Interfa
         private foldersContext: FoldersContext.Interface
     ) {}
 
-    async execute(id: string) {
+    async execute(id: string): RepositoryAbstraction.Return {
         // Return pending promise if one exists
         const pendingPromise = this.pendingPromises.get(id);
         if (pendingPromise) {
@@ -37,13 +36,19 @@ class LoadFolderHierarchyRepositoryImpl implements RepositoryAbstraction.Interfa
         return promise;
     }
 
-    private async loadFolders(id: string) {
+    private async loadFolders(id: string): RepositoryAbstraction.Return {
         const existingCache = this.loadedCache.getItem(item => item === id);
         if (existingCache) {
-            return;
+            return Result.ok();
         }
 
-        const response = await this.gateway.execute(this.foldersContext.type, id);
+        let response: LoadFolderHierarchyGatewayResponse;
+        try {
+            response = await this.gateway.execute(this.foldersContext.type, id);
+        } catch (error) {
+            const gatewayError = GatewayError.from(error);
+            return Result.fail(gatewayError);
+        }
 
         const { parents = [], siblings = [] } = response;
 
@@ -52,6 +57,7 @@ class LoadFolderHierarchyRepositoryImpl implements RepositoryAbstraction.Interfa
         }
 
         this.cache.addItems([...parents, ...siblings].map(item => Folder.create(item)));
+        return Result.ok();
     }
 }
 

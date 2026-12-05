@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Tenant } from "~/features/tenancy/abstractions.js";
-import type { LogInError } from "~/features/security/LogIn/index.js";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 
 export type LoginTenantResolution =
     /** Log in again on this tenant. */
@@ -21,7 +21,7 @@ export interface ILoginTenantResolver {
     /**
      * Decide what to do when `security.login` fails on the current tenant.
      */
-    resolveError(error: LogInError): Promise<LoginTenantResolution>;
+    resolveError(error: GatewayError): Promise<LoginTenantResolution>;
 }
 
 /** Decide which tenant to log into when the user can't log into the current one. */

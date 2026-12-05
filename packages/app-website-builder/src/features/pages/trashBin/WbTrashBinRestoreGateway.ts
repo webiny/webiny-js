@@ -1,16 +1,18 @@
 import type {
     ITrashBinRestoreGateway,
     TrashBinItem
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import { TrashBinRestoreGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+} from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { TrashBinRestoreGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { TRASH_PAGE_FIELDS, toTrashBinItem, type TrashPageDto } from "./shared.js";
 
 interface RestorePageResponse {
     websiteBuilder: {
         restorePage: {
             data: TrashPageDto | null;
-            error: { code: string; message: string } | null;
+            error: { code: string; message: string; data: unknown } | null;
         };
     };
 }
@@ -19,8 +21,9 @@ class WbTrashBinRestoreGatewayImpl implements ITrashBinRestoreGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): Promise<TrashBinItem> {
-        const response = await this.client.execute<RestorePageResponse>({
-            query: `
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<RestorePageResponse>({
+                query: `
                 mutation WbRestorePage($id: ID!) {
                     websiteBuilder {
                         restorePage(id: $id) {
@@ -30,18 +33,20 @@ class WbTrashBinRestoreGatewayImpl implements ITrashBinRestoreGateway {
                             error {
                                 code
                                 message
+                                data
                             }
                         }
                     }
                 }
             `,
-            variables: { id }
+                variables: { id }
+            });
+
+            return response.websiteBuilder.restorePage;
         });
 
-        const { data, error } = response.websiteBuilder.restorePage;
-
-        if (error || !data) {
-            throw new Error(error?.message || "Could not restore the page.");
+        if (!data) {
+            throw new GatewayError({ message: "Could not restore the page." });
         }
 
         return toTrashBinItem(data);

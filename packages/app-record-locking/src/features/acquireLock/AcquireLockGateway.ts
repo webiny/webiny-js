@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { LOCK_RECORD_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
 import {
     AcquireLockGateway as GatewayAbstraction,
@@ -33,16 +35,18 @@ const ACQUIRE_LOCK_MUTATION = /* GraphQL */ `
 class AcquireLockGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: IAcquireLockParams) {
-        const response = await this.client.execute<AcquireLockResponse>({
-            query: ACQUIRE_LOCK_MUTATION,
-            variables: { id: params.id, type: params.type }
+    async execute(params: IAcquireLockParams): GatewayAbstraction.Return {
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<AcquireLockResponse>({
+                query: ACQUIRE_LOCK_MUTATION,
+                variables: { id: params.id, type: params.type }
+            });
+
+            return response.recordLocking.updateEntryLock;
         });
 
-        const { data, error } = response.recordLocking.updateEntryLock;
-
         if (!data) {
-            throw new Error(error?.message || "Failed to acquire lock");
+            throw new GatewayError({ message: "Failed to acquire lock" });
         }
 
         return data;

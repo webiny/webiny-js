@@ -18,7 +18,8 @@ import {
 } from "./abstractions.js";
 import { TRASH_ENTRY_DIALOG } from "~/presentation/contentEntries/list/ContentEntriesPresenter.js";
 import { CreateRevisionFromUseCase } from "~/features/contentEntry/createRevisionFrom/abstractions.js";
-import { toFormErrors } from "./toFormErrors.js";
+import { toFormErrors, type SaveEntryError } from "./toFormErrors.js";
+import type { Result } from "@webiny/feature/admin";
 
 interface PublishEntryDialogData {
     revisionDescription: string;
@@ -168,24 +169,31 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
         });
 
         try {
-            let savedEntry: CmsContentEntry;
+            let result: Result<CmsContentEntry, SaveEntryError>;
             if (entry) {
                 /**
                  * In case the entry already exists, and it is NOT locked, we will update the existing revision.
                  * If it is locked, we will create a new revision from the existing one, and then update that new revision.
                  */
-                savedEntry = await this.saveEntry({ model, entry, data, skipValidation });
+                result = await this.saveEntry({ model, entry, data, skipValidation });
             } else {
                 const createData: Record<string, unknown> = { values: data };
                 if (folderId) {
                     createData.wbyAco_location = { folderId };
                 }
 
-                savedEntry = await this.createEntryUseCase.execute({
+                result = await this.createEntryUseCase.execute({
                     model,
                     data: createData,
                     options: { skipValidation }
                 });
+            }
+
+            if (result.isFail()) {
+                if (isCurrent()) {
+                    form.setErrors(toFormErrors(result.error, model));
+                }
+                return false;
             }
 
             /*
@@ -197,6 +205,8 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
                 return false;
             }
 
+            const savedEntry = result.value;
+
             runInAction(() => {
                 this.entry = savedEntry;
                 form.setData(savedEntry.values);
@@ -204,11 +214,6 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
             });
 
             return true;
-        } catch (error) {
-            if (isCurrent()) {
-                form.setErrors(toFormErrors(error, model));
-            }
-            return false;
         } finally {
             runInAction(() => {
                 // Opening another entry sets its own loading message. Don't clear that one.
@@ -239,25 +244,31 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
 
         try {
             if (result.revisionDescription) {
-                await this.updateRevisionDescriptionUseCase.execute({
+                const descriptionResult = await this.updateRevisionDescriptionUseCase.execute({
                     model: this.model,
                     id: this.entry.id,
                     revisionDescription: result.revisionDescription
                 });
+
+                if (descriptionResult.isFail()) {
+                    return false;
+                }
             }
 
-            const entry = await this.publishEntryUseCase.execute({
+            const publishResult = await this.publishEntryUseCase.execute({
                 model: this.model,
                 revisionId: this.entry.id
             });
 
+            if (publishResult.isFail()) {
+                return false;
+            }
+
             runInAction(() => {
-                this.entry = entry;
+                this.entry = publishResult.value;
             });
 
             return true;
-        } catch {
-            return false;
         } finally {
             runInAction(() => {
                 this.loading = null;
@@ -273,18 +284,20 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
         this.loading = "Unpublishing...";
 
         try {
-            const entry = await this.unpublishEntryUseCase.execute({
+            const result = await this.unpublishEntryUseCase.execute({
                 model: this.model,
                 revisionId: this.entry.id
             });
 
+            if (result.isFail()) {
+                return false;
+            }
+
             runInAction(() => {
-                this.entry = entry;
+                this.entry = result.value;
             });
 
             return true;
-        } catch {
-            return false;
         } finally {
             runInAction(() => {
                 this.loading = null;
@@ -304,25 +317,21 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
             TRASH_ENTRY_DIALOG,
             { entryId: entry.entryId },
             async () => {
-                try {
-                    const deleted = await this.deleteEntryUseCase.execute({
-                        model,
-                        id: entry.entryId
-                    });
+                const result = await this.deleteEntryUseCase.execute({
+                    model,
+                    id: entry.entryId
+                });
 
-                    if (deleted === false) {
-                        return false;
-                    }
-
-                    runInAction(() => {
-                        this.entry = null;
-                        this.form = null;
-                    });
-
-                    return true;
-                } catch {
+                if (result.isFail()) {
                     return false;
                 }
+
+                runInAction(() => {
+                    this.entry = null;
+                    this.form = null;
+                });
+
+                return true;
             }
         );
     }
@@ -333,7 +342,7 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
         this.loadError = null;
 
         try {
-            const entry = await this.getEntryUseCase.execute({
+            const result = await this.getEntryUseCase.execute({
                 model: this.model,
                 id
             });
@@ -342,17 +351,18 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
                 return;
             }
 
-            runInAction(() => {
-                this.entry = entry;
-                this.buildAndPopulateForm(entry);
-            });
-        } catch (error) {
-            if (token !== this.loadToken) {
+            if (result.isFail()) {
+                runInAction(() => {
+                    this.loadError = result.error.message;
+                });
                 return;
             }
 
+            const entry = result.value;
+
             runInAction(() => {
-                this.loadError = error.message;
+                this.entry = entry;
+                this.buildAndPopulateForm(entry);
             });
         } finally {
             if (token === this.loadToken) {
@@ -411,7 +421,9 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
     /**
      * Depending on whether the entry is locked or not, this method will either create a new revision from the existing one and update it, or simply update the existing revision.
      */
-    private async saveEntry(params: SaveEntryParams): Promise<CmsContentEntry> {
+    private async saveEntry(
+        params: SaveEntryParams
+    ): Promise<Result<CmsContentEntry, SaveEntryError>> {
         const { model, entry, data, skipValidation } = params;
 
         /**
@@ -419,7 +431,7 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
          */
         const updatesLockedInPlace = isSingletonModel(model) && !isPublishingEnabled(model);
         if (entry.meta.locked && !updatesLockedInPlace) {
-            return await this.createRevisionFromUseCase.execute({
+            return this.createRevisionFromUseCase.execute({
                 model,
                 revisionId: entry.id,
                 data: {
@@ -428,7 +440,7 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
                 options: { skipValidation }
             });
         }
-        return await this.updateEntryUseCase.execute({
+        return this.updateEntryUseCase.execute({
             model,
             revisionId: entry.id,
             data: {

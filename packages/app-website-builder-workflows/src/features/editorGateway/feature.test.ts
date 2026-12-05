@@ -5,9 +5,8 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowEditorAppGateway } from "@webiny/app-workflows/editor/appGateway/abstractions.js";
-import { WorkflowErrorCode } from "@webiny/app-workflows/editor/domain/WorkflowErrorCode.js";
 import { WorkflowEditorRepositoryFeature } from "@webiny/app-workflows/editor/repository/feature.js";
 import { ReviewRepositoryFeature } from "@webiny/app-workflows/review/repository/feature.js";
 import { DeleteWorkflowUseCase } from "@webiny/app-workflows/editor/useCases/deleteWorkflow/abstractions.js";
@@ -81,13 +80,15 @@ describe("WbWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(InspectRoutingUseCase);
 
-            const inspection = await useCase.execute({
-                app: "wb",
-                stepConfig: { teams: ["team-2"], assignment: { strategy: "none", rules: [] } },
-                requesterId: "user-1",
-                folderId: null,
-                modelId: "page"
-            });
+            const inspection = (
+                await useCase.execute({
+                    app: "wb",
+                    stepConfig: { teams: ["team-2"], assignment: { strategy: "none", rules: [] } },
+                    requesterId: "user-1",
+                    folderId: null,
+                    modelId: "page"
+                })
+            ).value;
 
             expect(inspection.ruleId).toBe("rule-2");
             expect(inspection.narrowedTeamId).toBe("team-2");
@@ -102,7 +103,8 @@ describe("WbWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(FolderExistsUseCase);
 
-            const exists = await useCase.execute({ app: "wb", id: "folder-1", type: "wb:page" });
+            const exists = (await useCase.execute({ app: "wb", id: "folder-1", type: "wb:page" }))
+                .value;
 
             expect(exists).toBe(false);
             expect(client.execute.mock.calls[0][0].variables).toEqual({ id: "folder-1" });
@@ -126,13 +128,15 @@ describe("WbWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(ListWorkflowModelsUseCase);
 
-            const page = await useCase.execute({
-                app: "wb",
-                search: "",
-                hasWorkflow: null,
-                limit: 20,
-                after: null
-            });
+            const page = (
+                await useCase.execute({
+                    app: "wb",
+                    search: "",
+                    hasWorkflow: null,
+                    limit: 20,
+                    after: null
+                })
+            ).value;
 
             expect(page.rows).toEqual([
                 {
@@ -166,7 +170,7 @@ describe("WbWorkflowEditorFeature", () => {
             const getWorkflow = container.resolve(GetWorkflowUseCase);
             const storeWorkflow = container.resolve(StoreWorkflowUseCase);
 
-            const loaded = await getWorkflow.execute({ app: "wb", id: "workflow-1" });
+            const loaded = (await getWorkflow.execute({ app: "wb", id: "workflow-1" })).value;
             await storeWorkflow.execute({
                 app: "wb",
                 data: { id: loaded.id, name: loaded.name, models: loaded.models, steps: [] },
@@ -176,14 +180,14 @@ describe("WbWorkflowEditorFeature", () => {
             expect(client.execute.mock.calls[1][0].variables.savedOn).toBe(EDITOR_SAVED_ON);
         });
 
-        it("turns an envelope error into a GraphQLOperationError that keeps code and data", async () => {
+        it("turns an envelope error into a GatewayError that keeps code and data", async () => {
             const data = { count: 1, reviews: [{ reviewId: "review-1" }] };
             client.execute.mockResolvedValue({
                 websiteBuilder: {
                     deleteWebsiteBuilderPageWorkflow: {
                         data: null,
                         error: {
-                            code: WorkflowErrorCode.HasActiveReviews,
+                            code: "Workflows/Workflow/HasActiveReviews",
                             message: "In use.",
                             data
                         }
@@ -192,21 +196,24 @@ describe("WbWorkflowEditorFeature", () => {
             });
             const useCase = container.resolve(DeleteWorkflowUseCase);
 
-            const promise = useCase.execute({ app: "wb", id: "workflow-1" });
+            const result = await useCase.execute({ app: "wb", id: "workflow-1" });
 
-            await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
-            await expect(promise).rejects.toMatchObject({
-                code: WorkflowErrorCode.HasActiveReviews,
+            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toMatchObject({
+                code: "Workflows/Workflow/HasActiveReviews",
                 data
             });
         });
 
-        it("lets a transport failure pass through the use cases as it is", async () => {
-            const failure = new Error("Network down.");
-            client.execute.mockRejectedValue(failure);
+        it("returns a failure of the client as a GatewayError with the default code", async () => {
+            client.execute.mockRejectedValue(new Error("Network down."));
             const useCase = container.resolve(GetWorkflowUseCase);
 
-            await expect(useCase.execute({ app: "wb", id: "workflow-1" })).rejects.toBe(failure);
+            const result = await useCase.execute({ app: "wb", id: "workflow-1" });
+
+            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error.is(GatewayError.DEFAULT_CODE)).toBe(true);
+            expect(result.error.message).toBe("Network down.");
         });
     });
 });

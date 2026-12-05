@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     ListApiKeysRepository as RepositoryAbstraction,
     ListApiKeysGateway,
@@ -11,10 +13,16 @@ class ListApiKeysRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: ApiKeysListCache.Interface
     ) {}
 
-    async execute(): Promise<IListApiKeysGatewayResult> {
-        const result = await this.gateway.execute();
+    async execute(): RepositoryAbstraction.Return {
+        let result: IListApiKeysGatewayResult;
+        try {
+            result = await this.gateway.execute();
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
+
         this.cache.setItems(result.data);
-        return result;
+        return Result.ok(result);
     }
 }
 

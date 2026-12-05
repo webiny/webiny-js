@@ -3,7 +3,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { ReviewStepRunGoneError } from "~/domain/review/errors.js";
+import { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
 import type { ListReviewsParams } from "~/review/appGateway/IReviewAppGateway.js";
 import { ReviewGateway } from "~/review/gateway/abstractions.js";
@@ -24,7 +26,7 @@ const LIST_QUERY: ListReviewsParams = {
     after: "cursor-1"
 };
 
-const serverError = new GraphQLOperationError({
+const serverError = new GatewayError({
     message: "The workflows could not be read.",
     code: "Workflows/Persistence",
     data: null
@@ -51,7 +53,7 @@ describe("ReviewRepository", () => {
 
             expect(gateway.getApp).toHaveBeenCalledWith("cms.article");
             expect(gateway.listWorkflows).toHaveBeenCalledWith("cms");
-            expect(workflows).toEqual([
+            expect(workflows.value).toEqual([
                 {
                     id: "workflow-1",
                     name: "Workflow workflow-1",
@@ -89,8 +91,8 @@ describe("ReviewRepository", () => {
             const first = await repository.listWorkflows("cms.article");
             const second = await repository.listWorkflows("cms.article");
 
-            expect(first).toEqual([]);
-            expect(second).toEqual([]);
+            expect(first.value).toEqual([]);
+            expect(second.value).toEqual([]);
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(1);
         });
 
@@ -102,8 +104,8 @@ describe("ReviewRepository", () => {
             const second = repository.listWorkflows("cms.author");
             const [firstList, secondList] = await Promise.all([first, second]);
 
-            expect(firstList[0].id).toBe("workflow-1");
-            expect(secondList[0].id).toBe("workflow-1");
+            expect(firstList.value[0].id).toBe("workflow-1");
+            expect(secondList.value[0].id).toBe("workflow-1");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(1);
         });
 
@@ -124,8 +126,8 @@ describe("ReviewRepository", () => {
             await repository.listWorkflows("cms.article");
             await repository.listWorkflows("wb.page");
 
-            expect(cms.map(workflow => workflow.id)).toEqual(["workflow-cms"]);
-            expect(wb.map(workflow => workflow.id)).toEqual(["workflow-wb"]);
+            expect(cms.value.map(workflow => workflow.id)).toEqual(["workflow-cms"]);
+            expect(wb.value.map(workflow => workflow.id)).toEqual(["workflow-wb"]);
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
             expect(gateway.listWorkflows).toHaveBeenNthCalledWith(1, "cms");
             expect(gateway.listWorkflows).toHaveBeenNthCalledWith(2, "wb");
@@ -136,23 +138,25 @@ describe("ReviewRepository", () => {
             gateway.listWorkflows.mockRejectedValueOnce(serverError);
             gateway.listWorkflows.mockResolvedValueOnce([workflow]);
 
-            await expect(repository.listWorkflows("cms.article")).rejects.toBe(serverError);
+            const failed = await repository.listWorkflows("cms.article");
+            expect(failed.error).toBe(serverError);
             const workflows = await repository.listWorkflows("cms.article");
 
-            expect(workflows[0].id).toBe("workflow-1");
+            expect(workflows.value[0].id).toBe("workflow-1");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
         });
 
         it("does not cache a transport failure: the next call loads again", async () => {
-            const transport = new Error("Network down.");
+            const transport = new GatewayError({ message: "Network down." });
             const workflow = createWorkflowDto("workflow-1", ["cms.article"]);
             gateway.listWorkflows.mockRejectedValueOnce(transport);
             gateway.listWorkflows.mockResolvedValueOnce([workflow]);
 
-            await expect(repository.listWorkflows("cms.article")).rejects.toBe(transport);
+            const failed = await repository.listWorkflows("cms.article");
+            expect(failed.error).toBe(transport);
             const workflows = await repository.listWorkflows("cms.article");
 
-            expect(workflows[0].id).toBe("workflow-1");
+            expect(workflows.value[0].id).toBe("workflow-1");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
         });
 
@@ -162,17 +166,19 @@ describe("ReviewRepository", () => {
             gateway.listWorkflows.mockRejectedValueOnce(serverError);
 
             await repository.listWorkflows("wb.page");
-            await expect(repository.listWorkflows("cms.article")).rejects.toBe(serverError);
+            const failed = await repository.listWorkflows("cms.article");
+            expect(failed.error).toBe(serverError);
             const wb = await repository.listWorkflows("wb.page");
 
-            expect(wb[0].id).toBe("workflow-wb");
+            expect(wb.value[0].id).toBe("workflow-wb");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
         });
 
-        it("rejects with the gateway's plain Error for a namespace no app claims and loads nothing (R361)", async () => {
-            const failure = await repository.listWorkflows("blog.post").catch(error => error);
+        it("fails with the gateway's GatewayError for a namespace no app claims and loads nothing (R361)", async () => {
+            const result = await repository.listWorkflows("blog.post");
+            const failure = result.error;
 
-            expect(failure).toBeInstanceOf(Error);
+            expect(failure).toBeInstanceOf(GatewayError);
             expect(failure.message).toBe('No workflows app handles the namespace "blog.post".');
             expect(gateway.listWorkflows).not.toHaveBeenCalled();
         });
@@ -189,8 +195,8 @@ describe("ReviewRepository", () => {
             repository.invalidateWorkflows("cms");
             const second = await repository.listWorkflows("cms.article");
 
-            expect(first[0].id).toBe("workflow-1");
-            expect(second[0].id).toBe("workflow-2");
+            expect(first.value[0].id).toBe("workflow-1");
+            expect(second.value[0].id).toBe("workflow-2");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
         });
 
@@ -250,17 +256,17 @@ describe("ReviewRepository", () => {
             repository.invalidateWorkflows("cms");
             const next = await repository.listWorkflows("cms.article");
 
-            expect(next[0].id).toBe("workflow-new");
+            expect(next.value[0].id).toBe("workflow-new");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
 
             first.resolve([older]);
             const stale = await pending;
 
             // The caller that asked before the change still gets what it asked for.
-            expect(stale[0].id).toBe("workflow-old");
+            expect(stale.value[0].id).toBe("workflow-old");
             // The late result did not write itself back into the cache.
             const again = await repository.listWorkflows("cms.article");
-            expect(again[0].id).toBe("workflow-new");
+            expect(again.value[0].id).toBe("workflow-new");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
         });
 
@@ -275,10 +281,11 @@ describe("ReviewRepository", () => {
             await repository.listWorkflows("cms.article");
             first.reject(new Error("Network down."));
 
-            await expect(pending).rejects.toThrow("Network down.");
+            const failed = await pending;
+            expect(failed.error.message).toBe("Network down.");
             const again = await repository.listWorkflows("cms.article");
 
-            expect(again[0].id).toBe("workflow-new");
+            expect(again.value[0].id).toBe("workflow-new");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
         });
     });
@@ -297,9 +304,9 @@ describe("ReviewRepository", () => {
             const page = await repository.listReviews({ app: "cms", ...LIST_QUERY });
 
             expect(gateway.listReviews).toHaveBeenCalledWith({ app: "cms", ...LIST_QUERY });
-            expect(page.items.map(item => item.review.id)).toEqual(["review-1", "review-2"]);
-            expect(page.items[0].review.namespace).toBe("cms.article");
-            expect(page.meta).toEqual({ cursor: "cursor-2", hasMoreItems: true });
+            expect(page.value.items.map(item => item.review.id)).toEqual(["review-1", "review-2"]);
+            expect(page.value.items[0].review.namespace).toBe("cms.article");
+            expect(page.value.meta).toEqual({ cursor: "cursor-2", hasMoreItems: true });
         });
 
         it("returns an empty page that still has more items", async () => {
@@ -310,8 +317,8 @@ describe("ReviewRepository", () => {
 
             const page = await repository.listReviews({ app: "wb", ...LIST_QUERY });
 
-            expect(page.items).toEqual([]);
-            expect(page.meta).toEqual({ cursor: "cursor-9", hasMoreItems: true });
+            expect(page.value.items).toEqual([]);
+            expect(page.value.meta).toEqual({ cursor: "cursor-9", hasMoreItems: true });
         });
 
         it("defaults a missing meta to no more items", async () => {
@@ -319,13 +326,13 @@ describe("ReviewRepository", () => {
 
             const page = await repository.listReviews({ app: "cms", ...LIST_QUERY });
 
-            expect(page.meta).toEqual({ cursor: null, hasMoreItems: false });
+            expect(page.value.meta).toEqual({ cursor: null, hasMoreItems: false });
         });
     });
 
     describe("startStep", () => {
-        it("lets a conflict pass unchanged, with its code and data", async () => {
-            const conflict = new GraphQLOperationError({
+        it("returns a conflict as the failed Result, unchanged with its code and data", async () => {
+            const conflict = new GatewayError({
                 message: "The step is not the current step.",
                 code: "Workflows/Review/StepNotCurrent",
                 data: { reviewId: "review-1", stepId: "step-1" }
@@ -338,7 +345,56 @@ describe("ReviewRepository", () => {
                 stepId: "step-1"
             });
 
-            await expect(pending).rejects.toBe(conflict);
+            const result = await pending;
+            expect(result.error).toBe(conflict);
+            expect(result.error.is("Workflows/Review/StepNotCurrent")).toBe(true);
+        });
+
+        it("turns a plain Error a gateway override throws into a GatewayError", async () => {
+            gateway.startStep.mockRejectedValue(new Error("Broken override."));
+
+            const result = await repository.startStep({
+                namespace: "cms.article",
+                reviewId: "review-1",
+                stepId: "step-1"
+            });
+
+            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error.message).toBe("Broken override.");
+        });
+    });
+
+    describe("getTargetReview", () => {
+        it("fails with TargetReviewNotFound when the API answers no review", async () => {
+            gateway.getTargetReview.mockResolvedValue(null);
+            const target = { namespace: "cms.article", targetRevisionId: "entry-1#0001" };
+
+            const result = await repository.getTargetReview(target);
+
+            expect(result.error).toBeInstanceOf(TargetReviewNotFoundError);
+            expect(result.error.is("Workflows/Review/TargetReviewNotFound")).toBe(true);
+            expect(result.error.data).toEqual(target);
+        });
+    });
+
+    describe("getStepRun", () => {
+        it("fails with StepRunGone when the task record is gone (R257)", async () => {
+            gateway.getStepRun.mockResolvedValue(null);
+
+            const result = await repository.getStepRun({
+                namespace: "cms.article",
+                reviewId: "review-1",
+                stepId: "step-1",
+                taskId: "task-1"
+            });
+
+            expect(result.error).toBeInstanceOf(ReviewStepRunGoneError);
+            expect(result.error.data).toEqual({
+                reviewId: "review-1",
+                stepId: "step-1",
+                taskId: "task-1"
+            });
         });
     });
 });

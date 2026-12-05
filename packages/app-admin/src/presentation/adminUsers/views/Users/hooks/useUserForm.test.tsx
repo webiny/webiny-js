@@ -19,17 +19,23 @@ interface PendingRead {
     reject: (error: Error) => void;
 }
 
-const mocks = vi.hoisted(() => {
+const mocks = await vi.hoisted(async () => {
+    const { Result } = await import("@webiny/feature/admin");
     const pending: PendingRead[] = [];
     return {
         pending,
         goToRoute: vi.fn(),
         showWarningToast: vi.fn(),
         params: {} as { id?: string },
+        // Like the real use case: a read resolves a `Result`, ok with the user or failed with the error.
         getUser: {
             execute: ({ id }: { id: string }) =>
-                new Promise((resolve, reject) => {
-                    pending.push({ id, resolve, reject });
+                new Promise(resolve => {
+                    pending.push({
+                        id,
+                        resolve: user => resolve(Result.ok(user)),
+                        reject: error => resolve(Result.fail(error))
+                    });
                 })
         },
         // Set in the test body: makeAutoObservable is not available inside vi.hoisted.

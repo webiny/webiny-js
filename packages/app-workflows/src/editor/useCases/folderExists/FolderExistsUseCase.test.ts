@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { WorkflowEditorGateway } from "~/editor/gateway/abstractions.js";
 import { WorkflowEditorRepository } from "~/editor/repository/WorkflowEditorRepository.js";
@@ -25,7 +26,7 @@ describe("FolderExistsUseCase", () => {
         gateway.folderExists.mockResolvedValue(true);
         const useCase = createUseCase(gateway);
 
-        const exists = await useCase.execute(params);
+        const exists = (await useCase.execute(params)).value;
 
         expect(gateway.folderExists.mock.calls[0][0]).toBe(params);
         expect(exists).toBe(true);
@@ -36,17 +37,17 @@ describe("FolderExistsUseCase", () => {
         gateway.folderExists.mockResolvedValue(false);
         const useCase = createUseCase(gateway);
 
-        const exists = await useCase.execute(params);
+        const exists = (await useCase.execute(params)).value;
 
         expect(exists).toBe(false);
     });
 
     it("lets a transport failure pass unchanged", async () => {
         const gateway = createFakeEditorGateway();
-        const failure = new Error("Network down.");
+        const failure = new GatewayError({ message: "Network down." });
         gateway.folderExists.mockRejectedValue(failure);
         const useCase = createUseCase(gateway);
 
-        await expect(useCase.execute(params)).rejects.toBe(failure);
+        expect((await useCase.execute(params)).error).toBe(failure);
     });
 });

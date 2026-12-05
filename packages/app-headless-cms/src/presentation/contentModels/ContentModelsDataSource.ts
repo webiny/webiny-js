@@ -17,7 +17,11 @@ export class ContentModelsDataSource extends LocalDataSource<CmsModel> {
     }
 
     protected async load(): Promise<void> {
-        await this.listModelsUseCase.execute();
+        const result = await this.listModelsUseCase.execute();
+        // The list shows the cache; a failed load rejects, as the data source's callers expect.
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
     protected searchIn(model: CmsModel): Array<string | null | undefined> {

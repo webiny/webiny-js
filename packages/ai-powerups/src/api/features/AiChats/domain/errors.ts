@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class AiChatNotAuthenticatedError extends BaseError {
-    override readonly code = "AiChat/NotAuthenticated" as const;
+    override readonly code = "Security/Identity/NotAuthenticated" as const;
 
     constructor() {
         super({
@@ -11,7 +11,7 @@ export class AiChatNotAuthenticatedError extends BaseError {
 }
 
 export class AiChatNotFoundError extends BaseError<{ id: string }> {
-    override readonly code = "AiChat/NotFound" as const;
+    override readonly code = "AiPowerUps/AiChat/NotFound" as const;
 
     constructor(id: string) {
         super({
@@ -22,7 +22,7 @@ export class AiChatNotFoundError extends BaseError<{ id: string }> {
 }
 
 export class AiChatValidationError extends BaseError<{ message: string }> {
-    override readonly code = "AiChat/Validation" as const;
+    override readonly code = "AiPowerUps/AiChat/Validation" as const;
 
     constructor(message: string) {
         super({
@@ -33,7 +33,7 @@ export class AiChatValidationError extends BaseError<{ message: string }> {
 }
 
 export class AiChatTooLargeError extends BaseError<{ bytes: number; maxBytes: number }> {
-    override readonly code = "AiChat/TooLarge" as const;
+    override readonly code = "AiPowerUps/AiChat/TooLarge" as const;
 
     constructor(bytes: number, maxBytes: number) {
         super({
@@ -44,7 +44,7 @@ export class AiChatTooLargeError extends BaseError<{ bytes: number; maxBytes: nu
 }
 
 export class AiChatPersistenceError extends BaseError {
-    override readonly code = "AiChat/PersistenceError" as const;
+    override readonly code = "AiPowerUps/AiChat/PersistenceError" as const;
 
     constructor(error: Error) {
         super({

@@ -3,12 +3,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowConfigGateway } from "~/config/gateway/abstractions.js";
 import { WorkflowConfigRepository } from "~/config/repository/WorkflowConfigRepository.js";
 import { createFakeConfigGateway } from "~/config/testing/fakeWorkflowConfigGateway.js";
 import type { FakeWorkflowConfigGateway } from "~/config/testing/fakeWorkflowConfigGateway.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import { createNotificationTransport } from "~/editor/testing/editorFixtures.js";
 import { ListNotificationTransportsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { ListNotificationTransportsUseCase } from "./ListNotificationTransportsUseCase.js";
@@ -33,20 +32,20 @@ describe("ListNotificationTransportsUseCase", () => {
         ];
         gateway.listNotificationTransports.mockResolvedValue(transports);
 
-        const result = await useCase.execute();
+        const result = (await useCase.execute()).value;
 
         expect(gateway.listNotificationTransports).toHaveBeenCalledTimes(1);
         expect(result).toEqual(transports);
     });
 
-    it("lets a server error of the gateway pass as it is", async () => {
-        const error = new GraphQLOperationError({
+    it("returns a server error of the gateway as the failed Result, unchanged", async () => {
+        const error = new GatewayError({
             message: "Not authorized.",
-            code: WorkflowErrorCode.NotAuthorized,
-            data: null
+            code: "Workflows/Workflow/NotAuthorized",
+            data: { action: "use workflows" }
         });
         gateway.listNotificationTransports.mockRejectedValue(error);
 
-        await expect(useCase.execute()).rejects.toBe(error);
+        expect((await useCase.execute()).error).toBe(error);
     });
 });

@@ -118,7 +118,7 @@ describe("FetchApiStreamClient", () => {
             status: 404,
             json: async () => ({
                 message: "File not found: abc",
-                code: "ENRICHMENT_FILE_NOT_FOUND"
+                code: "AiPowerUps/ImageEnrichment/FileNotFound"
             })
         });
 
@@ -127,7 +127,7 @@ describe("FetchApiStreamClient", () => {
         expect(error).toBeInstanceOf(ApiStreamRequestError);
         expect(error.message).toBe("File not found: abc");
         expect(error.statusCode).toBe(404);
-        expect(error.code).toBe("ENRICHMENT_FILE_NOT_FOUND");
+        expect(error.code).toBe("AiPowerUps/ImageEnrichment/FileNotFound");
     });
 
     it("should fall back to a status message when the error body isn't JSON", async () => {

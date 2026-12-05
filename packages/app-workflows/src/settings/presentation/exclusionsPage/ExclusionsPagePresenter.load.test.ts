@@ -3,10 +3,10 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
-import { SettingsErrorCode } from "~/settings/domain/SettingsErrorCode.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import { createAnaExclusion } from "~/settings/testing/exclusionFixtures.js";
 import { createBenExclusion } from "~/settings/testing/exclusionFixtures.js";
@@ -53,7 +53,7 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
 
     it("is loading until the settings arrive, then ready", async () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
-        const pending = createDeferred<WorkflowSettings>();
+        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
         getWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
 
         const init = presenter.init(MANAGE);
@@ -63,7 +63,7 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
         expect(presenter.vm.rows).toEqual([]);
         expect(presenter.vm.empty).toBeNull();
 
-        pending.resolve({ exclusions: [createAnaExclusion()], publishingOverrides: [] });
+        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()], publishingOverrides: [] }));
         await init;
 
         expect(presenter.vm.status).toBe("ready");
@@ -84,7 +84,9 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup([
             createAnaExclusion()
         ]);
-        getWorkflowSettings.execute.mockRejectedValueOnce(new Error("Network down."));
+        getWorkflowSettings.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network down." }))
+        );
 
         await presenter.init(MANAGE);
 
@@ -102,11 +104,11 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
 
     it("shows the same load error for a server error (Copy gap 3)", async () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
-        const error = new GraphQLOperationError({
+        const error = new GatewayError({
             message: "Could not read the settings.",
             code: "Workflows/Settings/Persistence"
         });
-        getWorkflowSettings.execute.mockRejectedValueOnce(error);
+        getWorkflowSettings.execute.mockResolvedValueOnce(Result.fail(error));
 
         await presenter.init(MANAGE);
 
@@ -115,11 +117,11 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
 
     it("shows no access when the server answers NotAuthorized (Q68.4)", async () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
-        const error = new GraphQLOperationError({
+        const error = new GatewayError({
             message: "Not authorized.",
-            code: SettingsErrorCode.NotAuthorized
+            code: "Workflows/Workflow/NotAuthorized"
         });
-        getWorkflowSettings.execute.mockRejectedValueOnce(error);
+        getWorkflowSettings.execute.mockResolvedValueOnce(Result.fail(error));
 
         await presenter.init(MANAGE);
 
@@ -129,16 +131,18 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
 
     it("drops the answer of an older load after a reload", async () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
-        const first = createDeferred<WorkflowSettings>();
+        const first = createDeferred<Result<WorkflowSettings, GatewayError>>();
         getWorkflowSettings.execute.mockReturnValueOnce(first.promise);
-        getWorkflowSettings.execute.mockResolvedValueOnce({
-            exclusions: [createBenExclusion()],
-            publishingOverrides: []
-        });
+        getWorkflowSettings.execute.mockResolvedValueOnce(
+            Result.ok({
+                exclusions: [createBenExclusion()],
+                publishingOverrides: []
+            })
+        );
 
         const init = presenter.init(MANAGE);
         await presenter.reload();
-        first.resolve({ exclusions: [createAnaExclusion()], publishingOverrides: [] });
+        first.resolve(Result.ok({ exclusions: [createAnaExclusion()], publishingOverrides: [] }));
         await init;
 
         expect(presenter.vm.status).toBe("ready");
@@ -147,12 +151,12 @@ describe("ExclusionsPagePresenter: load and gate (R317, R322, R329)", () => {
 
     it("resets on dispose and ignores a load that settles afterwards", async () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup();
-        const pending = createDeferred<WorkflowSettings>();
+        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
         getWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
 
         const init = presenter.init(MANAGE);
         presenter.dispose();
-        pending.resolve({ exclusions: [createAnaExclusion()], publishingOverrides: [] });
+        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()], publishingOverrides: [] }));
         await init;
 
         expect(presenter.vm.status).toBe("loading");

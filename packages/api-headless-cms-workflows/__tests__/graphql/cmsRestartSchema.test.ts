@@ -138,7 +138,7 @@ describe("CMS restart GraphQL", () => {
         expect(refused.restartCmsEntryReviewStep).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to restart a review step.",
                 data: { action: "restart a review step" }
             }
@@ -184,6 +184,8 @@ describe("CMS restart GraphQL", () => {
 
         const result = await run(anonymous, RESTART_STEP, { reviewId: review.id, stepId: STEP_ID });
 
-        expect(result.restartCmsEntryReviewStep.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.restartCmsEntryReviewStep.error.code).toBe(
+            "Security/Identity/NotAuthenticated"
+        );
     });
 });

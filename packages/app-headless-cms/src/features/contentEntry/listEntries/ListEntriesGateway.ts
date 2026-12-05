@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry, CmsErrorResponse, CmsMetaResponse } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
@@ -24,7 +25,7 @@ class ListEntriesGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute(params: IListEntriesGatewayParams): Promise<IListEntriesGatewayResult> {
+    async execute(params: IListEntriesGatewayParams): GatewayAbstraction.Return {
         const extraSelection: string[] = [];
         for (const selection of this.fieldSelections) {
             extraSelection.push(...selection.getSelection());
@@ -46,24 +47,23 @@ class ListEntriesGatewayImpl implements GatewayAbstraction.Interface {
             }
         `;
 
-        const response = await this.client.execute<ListEntriesResponse>({
-            query,
-            variables: {
-                where: params.where,
-                sort: params.sort,
-                limit: params.limit,
-                after: params.after,
-                search: params.search
-            }
+        return unwrapGraphQLResponse<IListEntriesGatewayResult>(async () => {
+            const response = await this.client.execute<ListEntriesResponse>({
+                query,
+                variables: {
+                    where: params.where,
+                    sort: params.sort,
+                    limit: params.limit,
+                    after: params.after,
+                    search: params.search
+                }
+            });
+
+            const { data, meta, error } = response.content;
+
+            // The list's `meta` sits next to `data` in the envelope, so both are returned.
+            return { data: { data: data || [], meta }, error };
         });
-
-        const { data, meta, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not list entries");
-        }
-
-        return { data, meta };
     }
 }
 

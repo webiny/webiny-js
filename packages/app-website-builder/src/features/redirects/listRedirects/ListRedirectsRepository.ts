@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     ListRedirectsRepository as RepositoryAbstraction,
     ListRedirectsGateway,
@@ -12,10 +14,16 @@ class ListRedirectsRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: RedirectsListCache.Interface
     ) {}
 
-    async execute(params: ListRedirectsGatewayParams): Promise<ListRedirectsGatewayResult> {
-        const result = await this.gateway.execute(params);
+    async execute(params: ListRedirectsGatewayParams): RepositoryAbstraction.Return {
+        let result: ListRedirectsGatewayResult;
+        try {
+            result = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
+
         this.cache.addItems(result.data);
-        return result;
+        return Result.ok(result);
     }
 }
 

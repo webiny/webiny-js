@@ -1,7 +1,9 @@
-import { GetModelRepository as RepositoryAbstraction, GetModelGateway } from "./abstractions.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { ModelNotFoundError } from "~/domain/contentModel/errors.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
-import type { IGetModelParams } from "./abstractions.js";
 import type { CmsModel } from "~/types.js";
+import { GetModelRepository as RepositoryAbstraction, GetModelGateway } from "./abstractions.js";
 
 function isFullModel(model: CmsModel): boolean {
     return Array.isArray(model.layout) && model.fields.some(f => f.renderer != null);
@@ -13,24 +15,28 @@ class GetModelRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: GetModelGateway.Interface
     ) {}
 
-    async execute(params: IGetModelParams) {
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
         const cached = this.cache.getItem(item => item.modelId === params.modelId);
         if (cached && isFullModel(cached)) {
-            return cached;
+            return Result.ok(cached);
         }
 
-        const model = await this.gateway.execute(params);
+        let model: CmsModel | null;
+        try {
+            model = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
+
+        if (!model) {
+            return Result.fail(new ModelNotFoundError(params.modelId));
+        }
 
         if (cached) {
-            this.cache.updateItems(item => {
-                if (item.modelId === model.modelId) {
-                    return model;
-                }
-                return item;
-            });
+            this.cache.updateItems(item => (item.modelId === model.modelId ? model : item));
         }
 
-        return model;
+        return Result.ok(model);
     }
 }
 

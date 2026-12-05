@@ -1,6 +1,7 @@
 import { ExperimentsGateway as GatewayAbstraction } from "./abstractions.js";
 import type {
     CreateExperimentInput,
+    CreateVariantInput,
     ExperimentDto,
     UpdateExperimentInput,
     UpdateVariantInput,
@@ -8,6 +9,10 @@ import type {
     VariantDto
 } from "./types.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import {
+    type GraphQLResponseEnvelope,
+    unwrapGraphQLResponse
+} from "@webiny/app/features/graphqlClient/index.js";
 
 const EXPERIMENT_FIELDS = /* GraphQL */ `
     id
@@ -47,326 +52,339 @@ const ERROR_FIELDS = /* GraphQL */ `
     data
 `;
 
-type Envelope<T> = { data: T; error: null } | { data: null; error: { message: string } };
+type Envelope<T> = GraphQLResponseEnvelope<T>;
 
 class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    private unwrap<T>(envelope: Envelope<T>, fallbackMessage: string): T {
-        if (envelope.error) {
-            throw new Error(envelope.error.message || fallbackMessage);
-        }
-        return envelope.data as T;
-    }
-
     async listExperiments(pageEntryId: string): Promise<ExperimentDto[]> {
-        const response = await this.client.execute<{
-            websiteBuilder: { listExperiments: Envelope<ExperimentDto[]> };
-        }>({
-            query: /* GraphQL */ `
-                query ListExperiments($pageEntryId: String!) {
-                    websiteBuilder {
-                        listExperiments(pageEntryId: $pageEntryId) {
-                            data { ${EXPERIMENT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { listExperiments: Envelope<ExperimentDto[]> };
+            }>({
+                query: /* GraphQL */ `
+                    query ListExperiments($pageEntryId: String!) {
+                        websiteBuilder {
+                            listExperiments(pageEntryId: $pageEntryId) {
+                                data { ${EXPERIMENT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { pageEntryId }
+                `,
+                variables: { pageEntryId }
+            });
+            return response.websiteBuilder.listExperiments;
         });
-        return (
-            this.unwrap(response.websiteBuilder.listExperiments, "Could not list experiments.") ??
-            []
-        );
+        return data ?? [];
     }
 
     async getExperiment(id: string): Promise<ExperimentDto | null> {
-        const response = await this.client.execute<{
-            websiteBuilder: { getExperiment: Envelope<ExperimentDto | null> };
-        }>({
-            query: /* GraphQL */ `
-                query GetExperiment($id: ID!) {
-                    websiteBuilder {
-                        getExperiment(id: $id) {
-                            data { ${EXPERIMENT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { getExperiment: Envelope<ExperimentDto | null> };
+            }>({
+                query: /* GraphQL */ `
+                    query GetExperiment($id: ID!) {
+                        websiteBuilder {
+                            getExperiment(id: $id) {
+                                data { ${EXPERIMENT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { id }
+                `,
+                variables: { id }
+            });
+            return response.websiteBuilder.getExperiment;
         });
-        return this.unwrap(response.websiteBuilder.getExperiment, "Could not load experiment.");
+        return data;
     }
 
     async listVariants(experimentId: string): Promise<VariantDto[]> {
-        const response = await this.client.execute<{
-            websiteBuilder: { listVariants: Envelope<VariantDto[]> };
-        }>({
-            query: /* GraphQL */ `
-                query ListVariants($experimentId: String!) {
-                    websiteBuilder {
-                        listVariants(experimentId: $experimentId) {
-                            data { ${VARIANT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { listVariants: Envelope<VariantDto[]> };
+            }>({
+                query: /* GraphQL */ `
+                    query ListVariants($experimentId: String!) {
+                        websiteBuilder {
+                            listVariants(experimentId: $experimentId) {
+                                data { ${VARIANT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { experimentId }
+                `,
+                variables: { experimentId }
+            });
+            return response.websiteBuilder.listVariants;
         });
-        return this.unwrap(response.websiteBuilder.listVariants, "Could not list variants.") ?? [];
+        return data ?? [];
     }
 
     async getVariant(id: string): Promise<VariantContentDto | null> {
-        const response = await this.client.execute<{
-            websiteBuilder: { getVariant: Envelope<VariantContentDto | null> };
-        }>({
-            query: /* GraphQL */ `
-                query GetVariant($id: ID!) {
-                    websiteBuilder {
-                        getVariant(id: $id) {
-                            data { ${VARIANT_CONTENT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { getVariant: Envelope<VariantContentDto | null> };
+            }>({
+                query: /* GraphQL */ `
+                    query GetVariant($id: ID!) {
+                        websiteBuilder {
+                            getVariant(id: $id) {
+                                data { ${VARIANT_CONTENT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { id }
+                `,
+                variables: { id }
+            });
+            return response.websiteBuilder.getVariant;
         });
-        return this.unwrap(response.websiteBuilder.getVariant, "Could not load variant.");
+        return data;
     }
 
     async createExperiment(input: CreateExperimentInput): Promise<ExperimentDto> {
-        const response = await this.client.execute<{
-            websiteBuilder: { createExperiment: Envelope<ExperimentDto> };
-        }>({
-            query: /* GraphQL */ `
-                mutation CreateExperiment($data: WbExperimentCreateInput!) {
-                    websiteBuilder {
-                        createExperiment(data: $data) {
-                            data { ${EXPERIMENT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { createExperiment: Envelope<ExperimentDto> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation CreateExperiment($data: WbExperimentCreateInput!) {
+                        websiteBuilder {
+                            createExperiment(data: $data) {
+                                data { ${EXPERIMENT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { data: input }
+                `,
+                variables: { data: input }
+            });
+            return response.websiteBuilder.createExperiment;
         });
-        return this.unwrap(
-            response.websiteBuilder.createExperiment,
-            "Could not create experiment."
-        );
+        return data;
     }
 
     async updateExperiment(id: string, input: UpdateExperimentInput): Promise<ExperimentDto> {
-        const response = await this.client.execute<{
-            websiteBuilder: { updateExperiment: Envelope<ExperimentDto> };
-        }>({
-            query: /* GraphQL */ `
-                mutation UpdateExperiment($id: ID!, $data: WbExperimentUpdateInput!) {
-                    websiteBuilder {
-                        updateExperiment(id: $id, data: $data) {
-                            data { ${EXPERIMENT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { updateExperiment: Envelope<ExperimentDto> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation UpdateExperiment($id: ID!, $data: WbExperimentUpdateInput!) {
+                        websiteBuilder {
+                            updateExperiment(id: $id, data: $data) {
+                                data { ${EXPERIMENT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { id, data: input }
+                `,
+                variables: { id, data: input }
+            });
+            return response.websiteBuilder.updateExperiment;
         });
-        return this.unwrap(
-            response.websiteBuilder.updateExperiment,
-            "Could not update experiment."
-        );
+        return data;
     }
 
     async startExperiment(id: string): Promise<ExperimentDto> {
-        const response = await this.client.execute<{
-            websiteBuilder: { startExperiment: Envelope<ExperimentDto> };
-        }>({
-            query: /* GraphQL */ `
-                mutation StartExperiment($id: ID!) {
-                    websiteBuilder {
-                        startExperiment(id: $id) {
-                            data { ${EXPERIMENT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { startExperiment: Envelope<ExperimentDto> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation StartExperiment($id: ID!) {
+                        websiteBuilder {
+                            startExperiment(id: $id) {
+                                data { ${EXPERIMENT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { id }
+                `,
+                variables: { id }
+            });
+            return response.websiteBuilder.startExperiment;
         });
-        return this.unwrap(response.websiteBuilder.startExperiment, "Could not start experiment.");
+        return data;
     }
 
     async stopExperiment(id: string): Promise<ExperimentDto> {
-        const response = await this.client.execute<{
-            websiteBuilder: { stopExperiment: Envelope<ExperimentDto> };
-        }>({
-            query: /* GraphQL */ `
-                mutation StopExperiment($id: ID!) {
-                    websiteBuilder {
-                        stopExperiment(id: $id) {
-                            data { ${EXPERIMENT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { stopExperiment: Envelope<ExperimentDto> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation StopExperiment($id: ID!) {
+                        websiteBuilder {
+                            stopExperiment(id: $id) {
+                                data { ${EXPERIMENT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { id }
+                `,
+                variables: { id }
+            });
+            return response.websiteBuilder.stopExperiment;
         });
-        return this.unwrap(response.websiteBuilder.stopExperiment, "Could not stop experiment.");
+        return data;
     }
 
     async deleteExperiment(id: string): Promise<boolean> {
-        const response = await this.client.execute<{
-            websiteBuilder: { deleteExperiment: Envelope<boolean> };
-        }>({
-            query: /* GraphQL */ `
-                mutation DeleteExperiment($id: ID!) {
-                    websiteBuilder {
-                        deleteExperiment(id: $id) {
-                            data
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { deleteExperiment: Envelope<boolean> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation DeleteExperiment($id: ID!) {
+                        websiteBuilder {
+                            deleteExperiment(id: $id) {
+                                data
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { id }
+                `,
+                variables: { id }
+            });
+            return response.websiteBuilder.deleteExperiment;
         });
-        return (
-            this.unwrap(response.websiteBuilder.deleteExperiment, "Could not delete experiment.") ??
-            false
-        );
+        return data ?? false;
     }
 
     async pauseExperiment(experimentEntryId: string): Promise<boolean> {
-        const response = await this.client.execute<{
-            websiteBuilder: { pauseExperiment: Envelope<boolean> };
-        }>({
-            query: /* GraphQL */ `
-                mutation PauseExperiment($experimentId: String!) {
-                    websiteBuilder {
-                        pauseExperiment(experimentId: $experimentId) {
-                            data
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { pauseExperiment: Envelope<boolean> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation PauseExperiment($experimentId: String!) {
+                        websiteBuilder {
+                            pauseExperiment(experimentId: $experimentId) {
+                                data
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { experimentId: experimentEntryId }
+                `,
+                variables: { experimentId: experimentEntryId }
+            });
+            return response.websiteBuilder.pauseExperiment;
         });
-        return (
-            this.unwrap(response.websiteBuilder.pauseExperiment, "Could not pause experiment.") ??
-            false
-        );
+        return data ?? false;
     }
 
     async resumeExperiment(experimentEntryId: string): Promise<boolean> {
-        const response = await this.client.execute<{
-            websiteBuilder: { resumeExperiment: Envelope<boolean> };
-        }>({
-            query: /* GraphQL */ `
-                mutation ResumeExperiment($experimentId: String!) {
-                    websiteBuilder {
-                        resumeExperiment(experimentId: $experimentId) {
-                            data
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { resumeExperiment: Envelope<boolean> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation ResumeExperiment($experimentId: String!) {
+                        websiteBuilder {
+                            resumeExperiment(experimentId: $experimentId) {
+                                data
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { experimentId: experimentEntryId }
+                `,
+                variables: { experimentId: experimentEntryId }
+            });
+            return response.websiteBuilder.resumeExperiment;
         });
-        return (
-            this.unwrap(response.websiteBuilder.resumeExperiment, "Could not resume experiment.") ??
-            false
-        );
+        return data ?? false;
     }
 
     async getExperimentPaused(experimentEntryId: string): Promise<boolean> {
-        const response = await this.client.execute<{
-            websiteBuilder: { getExperimentPaused: Envelope<boolean> };
-        }>({
-            query: /* GraphQL */ `
-                query GetExperimentPaused($experimentId: String!) {
-                    websiteBuilder {
-                        getExperimentPaused(experimentId: $experimentId) {
-                            data
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { getExperimentPaused: Envelope<boolean> };
+            }>({
+                query: /* GraphQL */ `
+                    query GetExperimentPaused($experimentId: String!) {
+                        websiteBuilder {
+                            getExperimentPaused(experimentId: $experimentId) {
+                                data
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { experimentId: experimentEntryId }
+                `,
+                variables: { experimentId: experimentEntryId }
+            });
+            return response.websiteBuilder.getExperimentPaused;
         });
-        return (
-            this.unwrap(
-                response.websiteBuilder.getExperimentPaused,
-                "Could not read the experiment status."
-            ) ?? false
-        );
+        return data ?? false;
     }
 
-    async createVariant(input: { experimentId: string; name: string }): Promise<VariantDto> {
-        const response = await this.client.execute<{
-            websiteBuilder: { createVariant: Envelope<VariantDto> };
-        }>({
-            query: /* GraphQL */ `
-                mutation CreateVariant($data: WbVariantCreateInput!) {
-                    websiteBuilder {
-                        createVariant(data: $data) {
-                            data { ${VARIANT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+    async createVariant(input: CreateVariantInput): Promise<VariantDto> {
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { createVariant: Envelope<VariantDto> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation CreateVariant($data: WbVariantCreateInput!) {
+                        websiteBuilder {
+                            createVariant(data: $data) {
+                                data { ${VARIANT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { data: input }
+                `,
+                variables: { data: input }
+            });
+            return response.websiteBuilder.createVariant;
         });
-        return this.unwrap(response.websiteBuilder.createVariant, "Could not create variant.");
+        return data;
     }
 
     async updateVariant(id: string, input: UpdateVariantInput): Promise<VariantDto> {
-        const response = await this.client.execute<{
-            websiteBuilder: { updateVariant: Envelope<VariantDto> };
-        }>({
-            query: /* GraphQL */ `
-                mutation UpdateVariant($id: ID!, $data: WbVariantUpdateInput!) {
-                    websiteBuilder {
-                        updateVariant(id: $id, data: $data) {
-                            data { ${VARIANT_FIELDS} }
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { updateVariant: Envelope<VariantDto> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation UpdateVariant($id: ID!, $data: WbVariantUpdateInput!) {
+                        websiteBuilder {
+                            updateVariant(id: $id, data: $data) {
+                                data { ${VARIANT_FIELDS} }
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { id, data: input }
+                `,
+                variables: { id, data: input }
+            });
+            return response.websiteBuilder.updateVariant;
         });
-        return this.unwrap(response.websiteBuilder.updateVariant, "Could not update variant.");
+        return data;
     }
 
     async deleteVariant(id: string): Promise<boolean> {
-        const response = await this.client.execute<{
-            websiteBuilder: { deleteVariant: Envelope<boolean> };
-        }>({
-            query: /* GraphQL */ `
-                mutation DeleteVariant($id: ID!) {
-                    websiteBuilder {
-                        deleteVariant(id: $id) {
-                            data
-                            error { ${ERROR_FIELDS} }
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                websiteBuilder: { deleteVariant: Envelope<boolean> };
+            }>({
+                query: /* GraphQL */ `
+                    mutation DeleteVariant($id: ID!) {
+                        websiteBuilder {
+                            deleteVariant(id: $id) {
+                                data
+                                error { ${ERROR_FIELDS} }
+                            }
                         }
                     }
-                }
-            `,
-            variables: { id }
+                `,
+                variables: { id }
+            });
+            return response.websiteBuilder.deleteVariant;
         });
-        return (
-            this.unwrap(response.websiteBuilder.deleteVariant, "Could not delete variant.") ?? false
-        );
+        return data ?? false;
     }
 }
 

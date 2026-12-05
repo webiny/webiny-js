@@ -5,11 +5,13 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { BaseError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { createFakeNotifications } from "~/review/testing/createFakeNotifications.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
+import { ReviewActiveOnTrashError } from "~/domain/review/errors.js";
 import type { ActiveReviewOnTrashData } from "~/review/domain/types.js";
 import type { BlockingReview } from "~/review/domain/types.js";
 import { createTrashUseCaseFakes } from "~/review/testing/createTrashUseCaseFakes.js";
@@ -29,42 +31,54 @@ interface Item {
     entryId: string;
 }
 
-type ConfirmExecute = (data: unknown) => Promise<unknown>;
-
 function createRefusal(reviews: BlockingReview[], action: "trash" | "delete" = "trash") {
     const data: ActiveReviewOnTrashData = { model: reviews[0].model, action, reviews };
-    return new GraphQLOperationError({
+    return new GatewayError({
         message: "This content has a review in progress.",
-        code: ReviewErrorCode.ActiveReviewOnTrash,
+        code: "Workflows/Review/ActiveReviewOnTrash",
         data
     });
 }
 
-// The open warning, as `ConfirmationImpl` hands it to the dialog.
+// The error `runResult` fails with when the warning is dismissed or a bulk run collected the refusal.
+class CancelledError extends BaseError {
+    override readonly code = "Test/Cancelled" as const;
+
+    public constructor() {
+        super({ message: "Cancelled." });
+    }
+}
+
+const cancelled = () => new CancelledError();
+
+// What a guarded use case answers.
+type ActionResult<T> = Promise<Result<T, GatewayError>>;
+
+// The open warning: the dialog's Confirm and Cancel buttons.
 interface OpenDialog {
-    onConfirm(data: unknown): Promise<void>;
+    onConfirm(data?: unknown): Promise<void>;
     onCancel(): void;
 }
 
 /*
- * Mirrors `ConfirmationImpl`: `onConfirm` awaits `execute` and resolves the outer promise with
- * its result, so a throw inside `execute` rejects `onConfirm` (the dialog shows the error and
- * stays open) and leaves the outer promise pending until a later confirm or a cancel (`false`).
- * The dialog confirms or dismisses as soon as it opens; a rejected `onConfirm` is recorded.
+ * Mirrors `ActiveReviewWarningDialog` over `ConfirmationImpl` (no `execute`): Confirm runs the
+ * params' `run`; a failed `Result` is recorded (the dialog shows its error and stays open) and
+ * leaves the outer promise pending until a later confirm or a cancel (`false`); a successful run
+ * confirms. The dialog confirms or dismisses as soon as it opens.
  */
 function createConfirmation(decision: "confirm" | "dismiss") {
     const dialogs: OpenDialog[] = [];
     const confirmErrors: unknown[] = [];
-    const confirm = vi.fn((_name: string, _params: unknown, execute?: ConfirmExecute) => {
+    const confirm = vi.fn((_name: string, params: ActiveReviewWarningDialogParams) => {
         return new Promise(resolve => {
             const dialog: OpenDialog = {
-                onConfirm: async data => {
-                    if (execute) {
-                        const result = await execute(data);
-                        resolve(result);
-                    } else {
-                        resolve(data);
+                onConfirm: async () => {
+                    const result = await params.run();
+                    if (result.isFail()) {
+                        confirmErrors.push(result.error);
+                        return;
                     }
+                    resolve(undefined);
                 },
                 onCancel: () => resolve(false)
             };
@@ -73,9 +87,7 @@ function createConfirmation(decision: "confirm" | "dismiss") {
                 dialog.onCancel();
                 return;
             }
-            dialog.onConfirm(undefined).catch(error => {
-                confirmErrors.push(error);
-            });
+            void dialog.onConfirm();
         });
     });
     return {
@@ -92,12 +104,11 @@ function createDeferredConfirmation() {
     const gate = new Promise<void>(resolve => {
         release = resolve;
     });
-    const confirm = vi.fn((_name: string, _params: unknown, execute?: ConfirmExecute) => {
+    const confirm = vi.fn((_name: string, params: ActiveReviewWarningDialogParams) => {
         return new Promise(resolve => {
             void gate.then(async () => {
-                if (execute) {
-                    resolve(await execute(undefined));
-                } else {
+                const result = await params.run();
+                if (result.isOk()) {
                     resolve(undefined);
                 }
             });
@@ -125,7 +136,7 @@ function setup(confirmation: Confirmation.Interface, fakes: TrashUseCaseFakes) {
     };
 }
 
-describe("ActiveReviewGuard.run", () => {
+describe("ActiveReviewGuard.runResult", () => {
     let fakes: TrashUseCaseFakes;
 
     beforeEach(() => {
@@ -136,12 +147,13 @@ describe("ActiveReviewGuard.run", () => {
         const { confirm, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
 
-        const result = await guard.run({
-            action: async () => "trashed",
-            revisionId: null
+        const result = await guard.runResult({
+            action: async (): ActionResult<string> => Result.ok("trashed"),
+            revisionId: null,
+            cancelled
         });
 
-        expect(result).toBe("trashed");
+        expect(result.value).toBe("trashed");
         expect(confirm).not.toHaveBeenCalled();
         expect(fakes.cancelReviewsForDelete.execute).not.toHaveBeenCalled();
     });
@@ -159,23 +171,27 @@ describe("ActiveReviewGuard.run", () => {
             createBlockingReview({ reviewId: "r3", targetId: "entry-2", model: "cms.page" })
         ];
         let blocked = true;
-        const action = vi.fn(async () => {
+        const action = vi.fn(async (): ActionResult<string> => {
             if (blocked) {
-                throw createRefusal(reviews, "trash");
+                return Result.fail(createRefusal(reviews, "trash"));
             }
-            return "trashed";
+            return Result.ok("trashed");
         });
         fakes.cancelReviewsForDelete.execute.mockImplementation(async () => {
             blocked = false;
-            return [];
+            return Result.ok([]);
         });
 
-        const result = await guard.run({ action, revisionId: null });
+        const result = await guard.runResult({ action, revisionId: null, cancelled });
 
-        expect(result).toBe("trashed");
+        expect(result.value).toBe("trashed");
         expect(confirm).toHaveBeenCalledTimes(1);
         expect(confirm.mock.calls[0][0]).toBe(ACTIVE_REVIEW_WARNING_DIALOG);
-        expect(confirm.mock.calls[0][1]).toEqual({ reviews, action: "trash" });
+        expect(confirm.mock.calls[0][1]).toEqual({
+            reviews,
+            action: "trash",
+            run: expect.any(Function)
+        });
         expect(fakes.cancelReviewsForDelete.execute).toHaveBeenCalledTimes(2);
         expect(fakes.cancelReviewsForDelete.execute).toHaveBeenNthCalledWith(1, {
             namespace: "cms.article",
@@ -196,23 +212,44 @@ describe("ActiveReviewGuard.run", () => {
         expect(lastCancel).toBeLessThan(action.mock.invocationCallOrder[1]);
     });
 
+    it("recognizes a refusal raised by the admin as a ReviewActiveOnTrashError instance", async () => {
+        const { confirm, confirmation } = createConfirmation("dismiss");
+        const { guard } = setup(confirmation, fakes);
+        const data: ActiveReviewOnTrashData = {
+            model: "cms.article",
+            action: "trash",
+            reviews: [createBlockingReview()]
+        };
+
+        const result = await guard.runResult({
+            action: async (): Promise<Result<string, ReviewActiveOnTrashError>> => {
+                return Result.fail(new ReviewActiveOnTrashError(data));
+            },
+            revisionId: null,
+            cancelled
+        });
+
+        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(result.error).toBeInstanceOf(CancelledError);
+    });
+
     it("passes the revision id to the cancel for a revision delete and the delete action", async () => {
         const { confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
         const reviews = [createBlockingReview({ targetRevisionId: "entry-1#0002" })];
         let blocked = true;
-        const action = vi.fn(async () => {
+        const action = vi.fn(async (): ActionResult<boolean> => {
             if (blocked) {
-                throw createRefusal(reviews, "delete");
+                return Result.fail(createRefusal(reviews, "delete"));
             }
-            return true;
+            return Result.ok(true);
         });
         fakes.cancelReviewsForDelete.execute.mockImplementation(async () => {
             blocked = false;
-            return [];
+            return Result.ok([]);
         });
 
-        await guard.run({ action, revisionId: "entry-1#0002" });
+        await guard.runResult({ action, revisionId: "entry-1#0002", cancelled });
 
         expect(fakes.cancelReviewsForDelete.execute).toHaveBeenCalledTimes(1);
         expect(fakes.cancelReviewsForDelete.execute).toHaveBeenCalledWith({
@@ -223,79 +260,69 @@ describe("ActiveReviewGuard.run", () => {
         });
     });
 
-    it("resolves false on dismiss without cancelling or repeating", async () => {
+    it("fails with the cancelled error on dismiss without cancelling or repeating", async () => {
         const { confirmation } = createConfirmation("dismiss");
         const { guard } = setup(confirmation, fakes);
-        const action = vi.fn(async () => {
-            throw createRefusal([createBlockingReview()]);
+        const action = vi.fn(async (): ActionResult<string> => {
+            return Result.fail(createRefusal([createBlockingReview()]));
         });
 
-        const result = await guard.run({ action, revisionId: null });
+        const result = await guard.runResult({ action, revisionId: null, cancelled });
 
-        expect(result).toBe(false);
+        expect(result.error).toBeInstanceOf(CancelledError);
         expect(fakes.cancelReviewsForDelete.execute).not.toHaveBeenCalled();
         expect(action).toHaveBeenCalledTimes(1);
     });
 
-    it("rethrows a plain error unchanged and opens nothing", async () => {
+    it("returns a failure with no code of its own unchanged and opens nothing", async () => {
         const { confirm, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new Error("Network down");
+        const failure = new GatewayError({ message: "Network down" });
 
-        const error = await guard
-            .run({
-                action: async () => {
-                    throw failure;
-                },
-                revisionId: null
-            })
-            .catch(e => e);
-
-        expect(error).toBe(failure);
-        expect(confirm).not.toHaveBeenCalled();
-    });
-
-    it("rethrows a GraphQLOperationError with another code unchanged", async () => {
-        const { confirm, confirmation } = createConfirmation("confirm");
-        const { guard } = setup(confirmation, fakes);
-        const failure = new GraphQLOperationError({
-            message: "Not authorized.",
-            code: ReviewErrorCode.NotAuthorized,
-            data: null
+        const result = await guard.runResult({
+            action: async (): ActionResult<string> => Result.fail(failure),
+            revisionId: null,
+            cancelled
         });
 
-        const error = await guard
-            .run({
-                action: async () => {
-                    throw failure;
-                },
-                revisionId: null
-            })
-            .catch(e => e);
-
-        expect(error).toBe(failure);
+        expect(result.error).toBe(failure);
         expect(confirm).not.toHaveBeenCalled();
     });
 
-    it("rethrows an ActiveReviewOnTrash error with malformed data unchanged", async () => {
+    it("returns a failure with another code unchanged", async () => {
         const { confirm, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new GraphQLOperationError({
+        const failure = new GatewayError({
+            message: "Not authorized.",
+            code: "Workflows/Workflow/NotAuthorized"
+        });
+
+        const result = await guard.runResult({
+            action: async (): ActionResult<string> => Result.fail(failure),
+            revisionId: null,
+            cancelled
+        });
+
+        expect(result.error).toBe(failure);
+        expect(confirm).not.toHaveBeenCalled();
+    });
+
+    it("returns an ActiveReviewOnTrash failure with malformed data unchanged", async () => {
+        const { confirm, confirmation } = createConfirmation("confirm");
+        const { guard } = setup(confirmation, fakes);
+        const failure = new GatewayError({
             message: "Refused.",
-            code: ReviewErrorCode.ActiveReviewOnTrash,
+            code: "Workflows/Review/ActiveReviewOnTrash",
             data: { reviews: "none" }
         });
 
-        const error = await guard
-            .run({
-                action: async () => {
-                    throw failure;
-                },
-                revisionId: null
-            })
-            .catch(e => e);
+        const result = await guard.runResult({
+            action: async (): ActionResult<string> => Result.fail(failure),
+            revisionId: null,
+            cancelled
+        });
 
-        expect(error).toBe(failure);
+        expect(result.error).toBe(failure);
         expect(confirm).not.toHaveBeenCalled();
     });
 
@@ -304,12 +331,12 @@ describe("ActiveReviewGuard.run", () => {
         const { guard } = setup(confirmation, fakes);
         const second = createRefusal([createBlockingReview({ reviewId: "r2" })]);
         const action = vi
-            .fn()
-            .mockRejectedValueOnce(createRefusal([createBlockingReview()]))
-            .mockRejectedValueOnce(second);
+            .fn<() => ActionResult<string>>()
+            .mockResolvedValueOnce(Result.fail(createRefusal([createBlockingReview()])))
+            .mockResolvedValueOnce(Result.fail(second));
         const settled = vi.fn();
 
-        const pending = guard.run({ action, revisionId: null }).then(settled);
+        const pending = guard.runResult({ action, revisionId: null, cancelled }).then(settled);
 
         await vi.waitFor(() => expect(confirmErrors).toEqual([second]));
         expect(settled).not.toHaveBeenCalled();
@@ -318,21 +345,22 @@ describe("ActiveReviewGuard.run", () => {
 
         dialogs[0].onCancel();
         await pending;
-        expect(settled).toHaveBeenCalledWith(false);
+        const result = settled.mock.calls[0][0] as Result<string, BaseError>;
+        expect(result.error).toBeInstanceOf(CancelledError);
     });
 
     it("shows a failing cancel in the open dialog without repeating, and a retry repeats the action", async () => {
         const { dialogs, confirmErrors, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new Error("Could not cancel");
-        fakes.cancelReviewsForDelete.execute.mockRejectedValueOnce(failure);
+        const failure = new GatewayError({ message: "Could not cancel" });
+        fakes.cancelReviewsForDelete.execute.mockResolvedValueOnce(Result.fail(failure));
         const action = vi
-            .fn()
-            .mockRejectedValueOnce(createRefusal([createBlockingReview()]))
-            .mockResolvedValueOnce("trashed");
+            .fn<() => ActionResult<string>>()
+            .mockResolvedValueOnce(Result.fail(createRefusal([createBlockingReview()])))
+            .mockResolvedValueOnce(Result.ok("trashed"));
         const settled = vi.fn();
 
-        const pending = guard.run({ action, revisionId: null }).then(settled);
+        const pending = guard.runResult({ action, revisionId: null, cancelled }).then(settled);
 
         await vi.waitFor(() => expect(confirmErrors).toEqual([failure]));
         expect(action).toHaveBeenCalledTimes(1);
@@ -343,23 +371,23 @@ describe("ActiveReviewGuard.run", () => {
 
         expect(fakes.cancelReviewsForDelete.execute).toHaveBeenCalledTimes(2);
         expect(action).toHaveBeenCalledTimes(2);
-        expect(settled).toHaveBeenCalledWith("trashed");
+        const result = settled.mock.calls[0][0] as Result<string, BaseError>;
+        expect(result.value).toBe("trashed");
     });
 
-    it("records a refusal of a target that an active bulk run owns and returns false, without a dialog", async () => {
+    it("records a refusal of a target that an active bulk run owns and fails with the cancelled error, without a dialog", async () => {
         const { confirm, confirmation } = createConfirmation("confirm");
         const { guard, collector } = setup(confirmation, fakes);
         const runId = collector.begin(["entry-1"]);
         const refusal = createRefusal([createBlockingReview({ targetId: "entry-1" })]);
 
-        const result = await guard.run({
-            action: async () => {
-                throw refusal;
-            },
-            revisionId: null
+        const result = await guard.runResult({
+            action: async (): ActionResult<string> => Result.fail(refusal),
+            revisionId: null,
+            cancelled
         });
 
-        expect(result).toBe(false);
+        expect(result.error).toBeInstanceOf(CancelledError);
         expect(confirm).not.toHaveBeenCalled();
         collector.end(runId);
         expect(collector.drain(runId)).toHaveLength(1);
@@ -373,17 +401,18 @@ describe("ActiveReviewGuard.run", () => {
         let blocked = true;
         fakes.cancelReviewsForDelete.execute.mockImplementation(async () => {
             blocked = false;
-            return [];
+            return Result.ok([]);
         });
 
-        await guard.run({
-            action: async () => {
+        await guard.runResult({
+            action: async (): ActionResult<string> => {
                 if (blocked) {
-                    throw createRefusal(reviews);
+                    return Result.fail(createRefusal(reviews));
                 }
-                return "trashed";
+                return Result.ok("trashed");
             },
-            revisionId: null
+            revisionId: null,
+            cancelled
         });
 
         expect(confirm).toHaveBeenCalledTimes(1);
@@ -400,18 +429,18 @@ describe("ActiveReviewGuard.run", () => {
             createBlockingReview({ reviewId: "r2", model: "wb.page", targetId: "page-1" })
         ];
         let blocked = true;
-        const action = vi.fn(async () => {
+        const action = vi.fn(async (): ActionResult<boolean> => {
             if (blocked) {
-                throw createRefusal(reviews, "delete");
+                return Result.fail(createRefusal(reviews, "delete"));
             }
-            return true;
+            return Result.ok(true);
         });
         fakes.cancelReviewsForDelete.execute.mockImplementation(async () => {
             blocked = false;
-            return [];
+            return Result.ok([]);
         });
 
-        await guard.run({ action, revisionId: null });
+        await guard.runResult({ action, revisionId: null, cancelled });
 
         const sent = fakes.cancelReviewsForDelete.execute.mock.calls.map(call => call[0]);
         expect(sent).toEqual([
@@ -443,23 +472,24 @@ describe("ActiveReviewGuard.runBulk", () => {
         const failed: string[] = [];
         const run = vi.fn(async (batch: Item[], _isRetry: boolean) => {
             for (const item of batch) {
-                // Like the presenters: a false result is "not deleted", reported as failed.
-                const result = await guard.run({
-                    action: async () => {
+                // Like the presenters: a failed result is "not deleted", reported as failed.
+                const result = await guard.runResult({
+                    action: async (): ActionResult<boolean> => {
                         if (blocked.has(item.entryId)) {
                             const review = createBlockingReview({
                                 reviewId: `review-${item.entryId}`,
                                 targetId: item.entryId,
                                 targetRevisionId: `${item.entryId}#0001`
                             });
-                            throw createRefusal([review]);
+                            return Result.fail(createRefusal([review]));
                         }
-                        return true;
+                        return Result.ok(true);
                     },
-                    revisionId: null
+                    revisionId: null,
+                    cancelled
                 });
 
-                if (result === false) {
+                if (result.isFail()) {
                     failed.push(item.entryId);
                 }
             }
@@ -533,7 +563,7 @@ describe("ActiveReviewGuard.runBulk", () => {
         const { run, failed } = createRun(guard, blocked);
         fakes.cancelReviewsForDelete.execute.mockImplementation(async params => {
             blocked.delete(params.targetId);
-            return [];
+            return Result.ok([]);
         });
 
         await guard.runBulk({
@@ -586,7 +616,7 @@ describe("ActiveReviewGuard.runBulk", () => {
         const { run } = createRun(guard, blocked);
         fakes.cancelReviewsForDelete.execute.mockImplementation(async params => {
             blocked.delete(params.targetId);
-            return [];
+            return Result.ok([]);
         });
         const settled = vi.fn();
 
@@ -629,18 +659,22 @@ describe("ActiveReviewGuard.runBulk", () => {
         let sideBlocked = true;
         fakes.cancelReviewsForDelete.execute.mockImplementation(async () => {
             sideBlocked = false;
-            return [];
+            return Result.ok([]);
         });
         const run = vi.fn(async (_batch: Item[], _isRetry: boolean) => {
-            await guard.run({
-                action: async () => {
+            await guard.runResult({
+                action: async (): ActionResult<void> => {
                     if (sideBlocked) {
-                        throw createRefusal([
-                            createBlockingReview({ reviewId: "r9", targetId: "entry-9" })
-                        ]);
+                        return Result.fail(
+                            createRefusal([
+                                createBlockingReview({ reviewId: "r9", targetId: "entry-9" })
+                            ])
+                        );
                     }
+                    return Result.ok();
                 },
-                revisionId: null
+                revisionId: null,
+                cancelled
             });
         });
 
@@ -686,8 +720,8 @@ describe("ActiveReviewGuard.runBulk", () => {
         const { dialogs, confirmErrors, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
         const { run } = createRun(guard, new Set(["e1"]));
-        const failure = new Error("Could not cancel");
-        fakes.cancelReviewsForDelete.execute.mockRejectedValue(failure);
+        const failure = new GatewayError({ message: "Could not cancel" });
+        fakes.cancelReviewsForDelete.execute.mockResolvedValue(Result.fail(failure));
         const settled = vi.fn();
 
         const pending = guard
@@ -733,13 +767,13 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
         await guard.confirmBlocking({
             reviews,
             action: "trash",
-            afterCancel: async () => undefined
+            afterCancel: async () => Result.ok()
         });
 
         expect(confirm).toHaveBeenCalledTimes(1);
         expect(confirm.mock.calls[0][0]).toBe(ACTIVE_REVIEW_WARNING_DIALOG);
         const dialogParams = confirm.mock.calls[0][1] as ActiveReviewWarningDialogParams;
-        expect(dialogParams).toEqual({ reviews, action: "trash" });
+        expect(dialogParams).toEqual({ reviews, action: "trash", run: expect.any(Function) });
     });
 
     it("on confirm cancels each distinct target once with no revision, then runs afterCancel, and resolves true", async () => {
@@ -748,10 +782,11 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
         const order: string[] = [];
         fakes.cancelReviewsForDelete.execute.mockImplementation(async params => {
             order.push(`cancel:${params.targetId}`);
-            return [];
+            return Result.ok([]);
         });
         const afterCancel = vi.fn(async () => {
             order.push("after");
+            return Result.ok();
         });
 
         const confirmed = await guard.confirmBlocking({
@@ -786,7 +821,7 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
         await guard.confirmBlocking({
             reviews: [reviews[0]],
             action: "delete",
-            afterCancel: async () => undefined
+            afterCancel: async () => Result.ok()
         });
 
         const dialogParams = confirm.mock.calls[0][1] as ActiveReviewWarningDialogParams;
@@ -797,7 +832,7 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
     it("resolves false on dismiss without cancelling or running afterCancel", async () => {
         const { confirmation } = createConfirmation("dismiss");
         const { guard } = setup(confirmation, fakes);
-        const afterCancel = vi.fn(async () => undefined);
+        const afterCancel = vi.fn(async () => Result.ok());
 
         const confirmed = await guard.confirmBlocking({
             reviews,
@@ -822,6 +857,7 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
                 action: "trash",
                 afterCancel: async () => {
                     afterCancelDone = true;
+                    return Result.ok();
                 }
             })
             .then(settled);
@@ -837,9 +873,9 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
     it("shows a failing cancel in the open dialog without running afterCancel, and resolves false on dismiss", async () => {
         const { dialogs, confirmErrors, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new Error("Could not cancel");
-        fakes.cancelReviewsForDelete.execute.mockRejectedValue(failure);
-        const afterCancel = vi.fn(async () => undefined);
+        const failure = new GatewayError({ message: "Could not cancel" });
+        fakes.cancelReviewsForDelete.execute.mockResolvedValue(Result.fail(failure));
+        const afterCancel = vi.fn(async () => Result.ok());
         const settled = vi.fn();
 
         const pending = guard
@@ -858,11 +894,11 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
     it("shows a failing afterCancel in the open dialog and resolves true after a successful retry", async () => {
         const { dialogs, confirmErrors, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new Error("The bulk task could not start");
+        const failure = new GatewayError({ message: "The bulk task could not start" });
         const afterCancel = vi
-            .fn<() => Promise<void>>()
-            .mockRejectedValueOnce(failure)
-            .mockResolvedValueOnce(undefined);
+            .fn<() => Promise<Result<void, BaseError<any>>>>()
+            .mockResolvedValueOnce(Result.fail(failure))
+            .mockResolvedValueOnce(Result.ok());
         const settled = vi.fn();
 
         const pending = guard

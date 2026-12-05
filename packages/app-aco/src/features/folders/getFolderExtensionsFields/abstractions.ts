@@ -1,10 +1,18 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModelField } from "@webiny/app-headless-cms-common/types/index.js";
 
 // Use Case
 
+export interface IGetFolderExtensionsFieldsErrors {
+    gateway: GatewayError;
+}
+
+type UseCaseError = IGetFolderExtensionsFieldsErrors[keyof IGetFolderExtensionsFieldsErrors];
+
 export interface IGetFolderExtensionsFieldsUseCase {
-    execute(): Promise<CmsModelField[]>;
+    execute(): Promise<Result<CmsModelField[], UseCaseError>>;
 }
 
 export const GetFolderExtensionsFieldsUseCase =
@@ -12,6 +20,8 @@ export const GetFolderExtensionsFieldsUseCase =
 
 export namespace GetFolderExtensionsFieldsUseCase {
     export type Interface = IGetFolderExtensionsFieldsUseCase;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<CmsModelField[], UseCaseError>>;
 }
 
 // Field Filter

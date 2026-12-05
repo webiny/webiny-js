@@ -34,7 +34,7 @@ describe("PrivateAuthenticatedAuthorizer", () => {
         const authorizer = createAuthorizer(new AnonymousIdentity(), true);
 
         await expect(authorizer.authorize(privateFile())).rejects.toMatchObject({
-            code: "NOT_AUTHORIZED"
+            code: "Security/Identity/NotAuthorized"
         });
     });
 
@@ -43,7 +43,7 @@ describe("PrivateAuthenticatedAuthorizer", () => {
         const authorizer = createAuthorizer(loggedIn(), false);
 
         await expect(authorizer.authorize(privateFile())).rejects.toMatchObject({
-            code: "NOT_AUTHORIZED"
+            code: "Security/Identity/NotAuthorized"
         });
     });
 

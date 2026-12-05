@@ -2,10 +2,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowEditorGateway } from "~/editor/gateway/abstractions.js";
 import { WorkflowEditorRepository } from "~/editor/repository/WorkflowEditorRepository.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import { createWorkflowModelPageDto } from "~/editor/testing/editorFixtures.js";
 import { createWorkflowModelRowDto } from "~/editor/testing/editorFixtures.js";
 import { createFakeEditorGateway } from "~/editor/testing/fakeWorkflowEditorGateway.js";
@@ -46,7 +45,7 @@ describe("ListWorkflowModelsUseCase", () => {
         gateway.listModels.mockResolvedValue(pageDto);
         const useCase = createUseCase(gateway);
 
-        const page = await useCase.execute(params);
+        const page = (await useCase.execute(params)).value;
 
         expect(gateway.listModels).toHaveBeenCalledTimes(1);
         expect(gateway.listModels.mock.calls[0][0]).toBe(params);
@@ -58,14 +57,14 @@ describe("ListWorkflowModelsUseCase", () => {
 
     it("lets the gateway's error pass unchanged", async () => {
         const gateway = createFakeEditorGateway();
-        const failure = new GraphQLOperationError({
+        const failure = new GatewayError({
             message: "Not allowed.",
-            code: WorkflowErrorCode.NotAuthorized,
+            code: "Workflows/Workflow/NotAuthorized",
             data: null
         });
         gateway.listModels.mockRejectedValue(failure);
         const useCase = createUseCase(gateway);
 
-        await expect(useCase.execute(params)).rejects.toBe(failure);
+        expect((await useCase.execute(params)).error).toBe(failure);
     });
 });

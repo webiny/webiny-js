@@ -1,14 +1,19 @@
-import type { WebhookDelivery } from "~/admin/shared/types.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
-    TriggerWebhookGateway,
-    TriggerWebhookUseCase as UseCaseAbstraction
+    TriggerWebhookUseCase as UseCaseAbstraction,
+    TriggerWebhookGateway
 } from "./abstractions.js";
 
 class TriggerWebhookUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: TriggerWebhookGateway.Interface) {}
 
-    async execute(id: string, payload: Record<string, unknown>): Promise<WebhookDelivery> {
-        return this.gateway.execute(id, payload);
+    async execute(id: string, payload: Record<string, unknown>): UseCaseAbstraction.Return {
+        try {
+            return Result.ok(await this.gateway.execute(id, payload));
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
     }
 }
 

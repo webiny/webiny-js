@@ -1,6 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import type { FmSettings } from "../shared/types.js";
-import type { FmSettingsInput } from "../shared/types.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import type { FmSettings, FmSettingsInput } from "../shared/types.js";
 import { SaveSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 
 const UPDATE_SETTINGS = /* GraphQL */ `
@@ -25,39 +26,27 @@ const UPDATE_SETTINGS = /* GraphQL */ `
 
 interface UpdateSettingsResponse {
     fileManager: {
-        updateSettings: {
-            data: FmSettings | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        updateSettings: GraphQLResponseEnvelope<FmSettings | null>;
     };
 }
 
 class SaveSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(data: FmSettingsInput): Promise<FmSettings> {
-        const response = await this.client.execute<UpdateSettingsResponse>({
-            query: UPDATE_SETTINGS,
-            variables: {
-                data: {
-                    uploadMinFileSize: parseFloat(data.uploadMinFileSize),
-                    uploadMaxFileSize: parseFloat(data.uploadMaxFileSize),
-                    srcPrefix: data.srcPrefix
+    async execute(data: FmSettingsInput): GatewayAbstraction.Return {
+        return unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateSettingsResponse>({
+                query: UPDATE_SETTINGS,
+                variables: {
+                    data: {
+                        uploadMinFileSize: parseFloat(data.uploadMinFileSize),
+                        uploadMaxFileSize: parseFloat(data.uploadMaxFileSize),
+                        srcPrefix: data.srcPrefix
+                    }
                 }
-            }
+            });
+            return response.fileManager.updateSettings;
         });
-
-        const { data: result, error } = response.fileManager.updateSettings;
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
-        if (!result) {
-            throw new Error("No settings data returned.");
-        }
-
-        return result;
     }
 }
 

@@ -3,6 +3,7 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
 import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
@@ -272,7 +273,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
     it("hands the saved record to the page without a user, toasts and closes (R327)", async () => {
         const source = openEdit(setup, { exclusions: [createAnaExclusion()], userId: "user-ana" });
         const saved = { exclusions: [createAnaExclusion()], publishingOverrides: [] };
-        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(saved);
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.ok(saved));
 
         await setup.presenter.submit();
 

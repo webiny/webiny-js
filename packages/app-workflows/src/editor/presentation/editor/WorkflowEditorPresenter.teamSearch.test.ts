@@ -3,6 +3,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { createReviewStep } from "~/editor/testing/draftFixtures.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
@@ -16,23 +18,30 @@ describe("WorkflowEditorPresenter: team names on the cards (R268)", () => {
     it("shows the resolved names of every People step", async () => {
         const { presenter, params, getWorkflow, listWorkflowTeams } = createEditorPresenterSetup();
         getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [
-                    createReviewStep({
-                        id: "a",
-                        config: { teams: ["team-1", "team-2"], assignment: null }
-                    }),
-                    createReviewStep({ id: "b", config: { teams: ["team-2"], assignment: null } })
-                ]
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [
+                        createReviewStep({
+                            id: "a",
+                            config: { teams: ["team-1", "team-2"], assignment: null }
+                        }),
+                        createReviewStep({
+                            id: "b",
+                            config: { teams: ["team-2"], assignment: null }
+                        })
+                    ]
+                })
+            )
+        );
+        listWorkflowTeams.execute.mockResolvedValue(
+            Result.ok({
+                teams: [
+                    createWorkflowTeamSummary({ id: "team-1", name: "Editors" }),
+                    createWorkflowTeamSummary({ id: "team-2", name: "Legal" })
+                ],
+                missingIds: []
             })
         );
-        listWorkflowTeams.execute.mockResolvedValue({
-            teams: [
-                createWorkflowTeamSummary({ id: "team-1", name: "Editors" }),
-                createWorkflowTeamSummary({ id: "team-2", name: "Legal" })
-            ],
-            missingIds: []
-        });
 
         await presenter.init(params);
 
@@ -45,7 +54,9 @@ describe("WorkflowEditorPresenter: team names on the cards (R268)", () => {
 
     it("names a team the server could not find as Unknown item", async () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
-        listWorkflowTeams.execute.mockResolvedValue({ teams: [], missingIds: ["team-1"] });
+        listWorkflowTeams.execute.mockResolvedValue(
+            Result.ok({ teams: [], missingIds: ["team-1"] })
+        );
 
         await presenter.init(params);
 
@@ -55,10 +66,14 @@ describe("WorkflowEditorPresenter: team names on the cards (R268)", () => {
 
     it("warns about a team without members", async () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
-        listWorkflowTeams.execute.mockResolvedValue({
-            teams: [createWorkflowTeamSummary({ id: "team-1", name: "Editors", memberCount: 0 })],
-            missingIds: []
-        });
+        listWorkflowTeams.execute.mockResolvedValue(
+            Result.ok({
+                teams: [
+                    createWorkflowTeamSummary({ id: "team-1", name: "Editors", memberCount: 0 })
+                ],
+                missingIds: []
+            })
+        );
 
         await presenter.init(params);
 
@@ -69,7 +84,9 @@ describe("WorkflowEditorPresenter: team names on the cards (R268)", () => {
 
     it("shows the names after Try again when the first lookup failed", async () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
-        listWorkflowTeams.execute.mockRejectedValueOnce(new Error("down"));
+        listWorkflowTeams.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
         await presenter.init(params);
         expect(presenter.vm.flow.steps[0].summary).toBe("Unknown item · Team pool");
 
@@ -85,10 +102,12 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
-        listWorkflowTeams.execute.mockResolvedValue({
-            teams: [createWorkflowTeamSummary({ id: "team-9", name: "Press" })],
-            missingIds: []
-        });
+        listWorkflowTeams.execute.mockResolvedValue(
+            Result.ok({
+                teams: [createWorkflowTeamSummary({ id: "team-9", name: "Press" })],
+                missingIds: []
+            })
+        );
 
         presenter.searchTeams("");
         await vi.waitFor(() => expect(listWorkflowTeams.execute).toHaveBeenCalledTimes(1));
@@ -126,10 +145,12 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
     it("merges the results into the known teams, so a chip keeps its name when the search narrows", async () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
         await presenter.init(params);
-        listWorkflowTeams.execute.mockResolvedValue({
-            teams: [createWorkflowTeamSummary({ id: "team-9", name: "Press", memberCount: 0 })],
-            missingIds: []
-        });
+        listWorkflowTeams.execute.mockResolvedValue(
+            Result.ok({
+                teams: [createWorkflowTeamSummary({ id: "team-9", name: "Press", memberCount: 0 })],
+                missingIds: []
+            })
+        );
 
         presenter.searchTeams("");
         await vi.waitFor(() => expect(presenter.getTeamOptions().results).toHaveLength(1));
@@ -143,16 +164,20 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
-        listWorkflowTeams.execute.mockRejectedValueOnce(new Error("down"));
+        listWorkflowTeams.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
 
         presenter.searchTeams("");
         await vi.waitFor(() => expect(presenter.getTeamOptions().failed).toBe(true));
         expect(presenter.vm.optionsBanner).not.toBeNull();
 
-        listWorkflowTeams.execute.mockResolvedValueOnce({
-            teams: [createWorkflowTeamSummary({ id: "team-9", name: "Press" })],
-            missingIds: []
-        });
+        listWorkflowTeams.execute.mockResolvedValueOnce(
+            Result.ok({
+                teams: [createWorkflowTeamSummary({ id: "team-9", name: "Press" })],
+                missingIds: []
+            })
+        );
         await presenter.retryTeams();
 
         expect(presenter.getTeamOptions().failed).toBe(false);
@@ -170,7 +195,9 @@ describe("WorkflowEditorPresenter: Try again clears a failed team search (R284)"
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
-        listWorkflowTeams.execute.mockRejectedValueOnce(new Error("down"));
+        listWorkflowTeams.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
         presenter.searchTeams("");
         await vi.waitFor(() => expect(presenter.getTeamOptions().failed).toBe(true));
         expect(presenter.vm.optionsBanner).not.toBeNull();

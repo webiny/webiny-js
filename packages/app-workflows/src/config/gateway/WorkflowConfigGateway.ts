@@ -1,5 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import { toOperationError } from "~/gateway/toOperationError.js";
+import { requireEnvelopeData } from "~/gateway/requireEnvelopeData.js";
 import { ERROR_FIELDS } from "~/review/gateway/reviewFields.js";
 import type { AiModel } from "~/editor/domain/types.js";
 import type { NotificationTransport } from "~/editor/domain/types.js";
@@ -128,8 +128,8 @@ const LIST_AI_TOOLS = /* GraphQL */ `
 
 /*
  * The lookups on the shared `workflows` root, one implementation for every app. Each method
- * unwraps the envelope: an error or missing data becomes a `GraphQLOperationError` (R346); a
- * transport failure of the client passes as it is. `listAiModels` is a field of the AI Power-Ups
+ * unwraps the envelope and throws only `GatewayError`: for an error envelope, for missing data
+ * (R346) and for a failure of the client. `listAiModels` is a field of the AI Power-Ups
  * extension: it exists only when that extension is registered, so it is sent only when a caller
  * asks for it (R275).
  */
@@ -137,114 +137,93 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async listStepTypes(): Promise<EditorStepTypeDto[]> {
-        const response = await this.client.execute<
-            WorkflowsOperationResponse<"listStepTypes", EditorEnvelope<EditorStepTypeDto[]>>
-        >({
-            query: LIST_STEP_TYPES
+        return requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"listStepTypes", EditorEnvelope<EditorStepTypeDto[]>>
+            >({
+                query: LIST_STEP_TYPES
+            });
+            return response.workflows.listStepTypes;
         });
-
-        const envelope = response.workflows.listStepTypes;
-        if (envelope.error || !envelope.data) {
-            throw toOperationError(envelope.error);
-        }
-        return envelope.data;
     }
 
     async listAutomationDefinitions(): Promise<AutomationDefinitionDto[]> {
-        const response = await this.client.execute<
-            WorkflowsOperationResponse<
-                "listAutomationDefinitions",
-                EditorEnvelope<AutomationDefinitionDto[]>
-            >
-        >({
-            query: LIST_AUTOMATION_DEFINITIONS
+        return requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<
+                    "listAutomationDefinitions",
+                    EditorEnvelope<AutomationDefinitionDto[]>
+                >
+            >({
+                query: LIST_AUTOMATION_DEFINITIONS
+            });
+            return response.workflows.listAutomationDefinitions;
         });
-
-        const envelope = response.workflows.listAutomationDefinitions;
-        if (envelope.error || !envelope.data) {
-            throw toOperationError(envelope.error);
-        }
-        return envelope.data;
     }
 
     async listNotificationTransports(): Promise<NotificationTransport[]> {
-        const response = await this.client.execute<
-            WorkflowsOperationResponse<
-                "listNotificationTransports",
-                EditorEnvelope<NotificationTransport[]>
-            >
-        >({
-            query: LIST_NOTIFICATION_TRANSPORTS
+        return requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<
+                    "listNotificationTransports",
+                    EditorEnvelope<NotificationTransport[]>
+                >
+            >({
+                query: LIST_NOTIFICATION_TRANSPORTS
+            });
+            return response.workflows.listNotificationTransports;
         });
-
-        const envelope = response.workflows.listNotificationTransports;
-        if (envelope.error || !envelope.data) {
-            throw toOperationError(envelope.error);
-        }
-        return envelope.data;
     }
 
     async listTeams(params: ListTeamsParams): Promise<WorkflowTeamList> {
-        const response = await this.client.execute<
-            WorkflowsOperationResponse<"listTeams", EditorEnvelope<WorkflowTeamList>>
-        >({
-            query: LIST_TEAMS,
-            variables: { search: params.search, ids: params.ids, limit: params.limit }
+        return requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"listTeams", EditorEnvelope<WorkflowTeamList>>
+            >({
+                query: LIST_TEAMS,
+                variables: { search: params.search, ids: params.ids, limit: params.limit }
+            });
+            return response.workflows.listTeams;
         });
-
-        const envelope = response.workflows.listTeams;
-        if (envelope.error || !envelope.data) {
-            throw toOperationError(envelope.error);
-        }
-        return envelope.data;
     }
 
     async listUsers(params: ListUsersParams): Promise<WorkflowUserListDto> {
-        const response = await this.client.execute<
-            WorkflowsOperationResponse<"listUsers", EditorEnvelope<WorkflowUserListDto>>
-        >({
-            query: LIST_USERS,
-            variables: {
-                search: params.search,
-                ids: params.ids,
-                teamIds: params.teamIds,
-                limit: params.limit
-            }
+        return requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"listUsers", EditorEnvelope<WorkflowUserListDto>>
+            >({
+                query: LIST_USERS,
+                variables: {
+                    search: params.search,
+                    ids: params.ids,
+                    teamIds: params.teamIds,
+                    limit: params.limit
+                }
+            });
+            return response.workflows.listUsers;
         });
-
-        const envelope = response.workflows.listUsers;
-        if (envelope.error || !envelope.data) {
-            throw toOperationError(envelope.error);
-        }
-        return envelope.data;
     }
 
     async listAiModels(): Promise<AiModel[]> {
-        const response = await this.client.execute<
-            WorkflowsOperationResponse<"listAiModels", EditorEnvelope<AiModel[]>>
-        >({
-            query: LIST_AI_MODELS
+        return requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"listAiModels", EditorEnvelope<AiModel[]>>
+            >({
+                query: LIST_AI_MODELS
+            });
+            return response.workflows.listAiModels;
         });
-
-        const envelope = response.workflows.listAiModels;
-        if (envelope.error || !envelope.data) {
-            throw toOperationError(envelope.error);
-        }
-        return envelope.data;
     }
 
     async listAiTools(): Promise<AiToolDto[]> {
-        const response = await this.client.execute<
-            WorkflowsOperationResponse<"listAiTools", EditorEnvelope<AiToolDto[]>>
-        >({
-            query: LIST_AI_TOOLS
+        return requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"listAiTools", EditorEnvelope<AiToolDto[]>>
+            >({
+                query: LIST_AI_TOOLS
+            });
+            return response.workflows.listAiTools;
         });
-
-        const envelope = response.workflows.listAiTools;
-        if (envelope.error || !envelope.data) {
-            throw toOperationError(envelope.error);
-        }
-        return envelope.data;
     }
 }
 

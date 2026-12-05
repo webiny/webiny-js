@@ -1,4 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MailerSettings } from "~/admin/types.js";
 import type { TransportSettings } from "~/admin/types.js";
 import { SaveSettingsGateway as GatewayAbstraction } from "./abstractions.js";
@@ -27,33 +30,28 @@ const SAVE_SETTINGS = /* GraphQL */ `
 
 interface SaveSettingsResponse {
     mailer: {
-        saveSettings: {
-            data: MailerSettings | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        saveSettings: GraphQLResponseEnvelope<MailerSettings | null>;
     };
 }
 
 class SaveSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(data: TransportSettings): Promise<MailerSettings> {
-        const response = await this.client.execute<SaveSettingsResponse>({
-            query: SAVE_SETTINGS,
-            variables: { data }
+    async execute(data: TransportSettings): GatewayAbstraction.Return {
+        const saved = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<SaveSettingsResponse>({
+                query: SAVE_SETTINGS,
+                variables: { data }
+            });
+            return response.mailer.saveSettings;
         });
 
-        const { data: result, error } = response.mailer.saveSettings;
-
-        if (error) {
-            throw new Error(error.message);
+        // A successful save always answers with what was stored.
+        if (!saved) {
+            throw new GatewayError({ message: "No mailer settings data returned." });
         }
 
-        if (!result) {
-            throw new Error("No mailer settings data returned.");
-        }
-
-        return result;
+        return saved;
     }
 }
 

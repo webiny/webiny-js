@@ -9,12 +9,6 @@ export type {
     LayoutUsage,
     LayoutUsedByModel
 } from "./abstractions.js";
-export {
-    LayoutError,
-    LAYOUT_IN_USE_ERROR,
-    isLayoutInUseError,
-    getLayoutInUseMessage,
-    getLayoutModelsLabel,
-    getLayoutErrorMessage
-} from "./errors.js";
-export type { LayoutInUseData, LayoutInUseError } from "./errors.js";
+export type { ILayoutsRepositoryErrors } from "./abstractions.js";
+export { getLayoutInUseMessage, getLayoutModelsLabel, getLayoutErrorMessage } from "./errors.js";
+export * from "~/domain/Layout/errors.js";

@@ -1,13 +1,13 @@
 import { beforeEach } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import type { Mock } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
@@ -108,7 +108,7 @@ const createSetup = (): Setup => {
     const review = inReviewReview();
     const flags = createFlags();
     const loaded = createReviewWithFlags(review, flags);
-    fakes.getReview.execute.mockResolvedValue(loaded);
+    fakes.getReview.execute.mockResolvedValue(Result.ok(loaded));
     registerReviewUseCaseFakes(container, fakes);
     container.registerInstance(ReviewToasts, toasts);
     ReviewActionDialogPresenterFeature.register(container);
@@ -157,7 +157,9 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("fails the load with a dialog error and no confirm", async () => {
-        setup.getReview.execute.mockRejectedValue(new Error("Network."));
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
 
         await setup.presenter.init(setup.params(REQUEST("approve")));
 
@@ -206,7 +208,7 @@ describe("ReviewActionDialogPresenter", () => {
                 })
             ]
         });
-        setup.getReview.execute.mockResolvedValue(createReviewWithFlags(review));
+        setup.getReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags(review)));
 
         await setup.presenter.init(setup.params(REQUEST("takeOver")));
 
@@ -277,7 +279,7 @@ describe("ReviewActionDialogPresenter", () => {
 
         const second = createSetup();
         second.getReview.execute.mockResolvedValue(
-            createReviewWithFlags(inReviewReview(), createFlags())
+            Result.ok(createReviewWithFlags(inReviewReview(), createFlags()))
         );
         await second.presenter.init(second.params(REQUEST("approve")));
         second.presenter.setComment("  Looks good.  ");
@@ -351,17 +353,23 @@ describe("ReviewActionDialogPresenter", () => {
 
     it("shows the approve toast with the next step from the returned review (R-g)", async () => {
         setup.approveReviewStep.execute.mockResolvedValue(
-            createReview({
-                currentStepId: "step-2",
-                steps: [
-                    createStep({
-                        id: "step-1",
-                        title: "Legal sign-off",
-                        state: StepState.Approved
-                    }),
-                    createStep({ id: "step-2", title: "Legal check", state: StepState.Awaiting })
-                ]
-            })
+            Result.ok(
+                createReview({
+                    currentStepId: "step-2",
+                    steps: [
+                        createStep({
+                            id: "step-1",
+                            title: "Legal sign-off",
+                            state: StepState.Approved
+                        }),
+                        createStep({
+                            id: "step-2",
+                            title: "Legal check",
+                            state: StepState.Awaiting
+                        })
+                    ]
+                })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
 
@@ -378,7 +386,7 @@ describe("ReviewActionDialogPresenter", () => {
 
     it("passes nextStepTitle null when the approval finished the review", async () => {
         setup.approveReviewStep.execute.mockResolvedValue(
-            createReview({ state: "approved", currentStepId: null })
+            Result.ok(createReview({ state: "approved", currentStepId: null }))
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
 
@@ -426,7 +434,7 @@ describe("ReviewActionDialogPresenter", () => {
         let release: () => void = () => undefined;
         setup.startReviewStep.execute.mockReturnValue(
             new Promise(resolve => {
-                release = () => resolve(createReview());
+                release = () => resolve(Result.ok(createReview()));
             })
         );
         await setup.presenter.init(setup.params(REQUEST("start")));
@@ -466,7 +474,7 @@ describe("ReviewActionDialogPresenter", () => {
         let release: () => void = () => undefined;
         setup.startReviewStep.execute.mockReturnValue(
             new Promise(resolve => {
-                release = () => resolve(createReview());
+                release = () => resolve(Result.ok(createReview()));
             })
         );
         await setup.presenter.init(setup.params(REQUEST("start")));
@@ -481,21 +489,21 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     const CONFLICT_CODES = [
-        ReviewErrorCode.StepNotCurrent,
-        ReviewErrorCode.InvalidState,
-        ReviewErrorCode.NotOwner,
-        ReviewErrorCode.AlreadyOwner,
-        ReviewErrorCode.StepNotTakeable,
-        ReviewErrorCode.StepNotReassignable,
-        ReviewErrorCode.ReassignTargetInvalid,
-        ReviewErrorCode.AlreadyActive
+        "Workflows/Review/StepNotCurrent",
+        "Workflows/Review/InvalidState",
+        "Workflows/Review/NotOwner",
+        "Workflows/Review/AlreadyOwner",
+        "Workflows/Review/StepNotTakeable",
+        "Workflows/Review/StepNotReassignable",
+        "Workflows/Review/ReassignTargetInvalid",
+        "Workflows/Review/AlreadyActive"
     ];
 
     it.each(CONFLICT_CODES)(
         "treats %s as a conflict: stays open, re-reads the review, collapses to Close (Review Focus 6)",
         async code => {
-            setup.approveReviewStep.execute.mockRejectedValue(
-                new GraphQLOperationError({ message: "Conflict.", code })
+            setup.approveReviewStep.execute.mockResolvedValue(
+                Result.fail(new GatewayError({ message: "Conflict.", code }))
             );
             await setup.presenter.init(setup.params(REQUEST("approve")));
             setup.presenter.setComment("My comment");
@@ -516,11 +524,13 @@ describe("ReviewActionDialogPresenter", () => {
     );
 
     it("passes listRefreshed from Content Reviews into the started-first message (QBZ-31)", async () => {
-        setup.startReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotCurrent
-            })
+        setup.startReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         await setup.presenter.init({ ...setup.params(REQUEST("start")), listRefreshed: true });
 
@@ -531,11 +541,13 @@ describe("ReviewActionDialogPresenter", () => {
 
     it("calls onConflict once after the re-read, on a conflict only (F1)", async () => {
         const onConflict = vi.fn();
-        setup.approveReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotCurrent
-            })
+        setup.approveReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         await setup.presenter.init({ ...setup.params(REQUEST("approve")), onConflict });
 
@@ -551,11 +563,11 @@ describe("ReviewActionDialogPresenter", () => {
         await setup.presenter.init({ ...setup.params(REQUEST("approve")), onConflict });
         await setup.presenter.submit();
 
-        const codes = [ReviewErrorCode.NotAuthorized, ReviewErrorCode.NotFound];
+        const codes = ["Workflows/Workflow/NotAuthorized", "Workflows/Review/NotFound"];
         for (const code of codes) {
             const other = createSetup();
-            other.approveReviewStep.execute.mockRejectedValue(
-                new GraphQLOperationError({ message: "No.", code })
+            other.approveReviewStep.execute.mockResolvedValue(
+                Result.fail(new GatewayError({ message: "No.", code }))
             );
             await other.presenter.init({ ...other.params(REQUEST("approve")), onConflict });
             await other.presenter.submit();
@@ -565,11 +577,13 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("ends the conflict of any action with the list note when listRefreshed (R220)", async () => {
-        setup.approveReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotCurrent
-            })
+        setup.approveReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         await setup.presenter.init({ ...setup.params(REQUEST("approve")), listRefreshed: true });
 
@@ -579,16 +593,18 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("maps an initial NotAuthorized or NotFound read to the same messages as submit (F3)", async () => {
-        setup.getReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
         expect(setup.presenter.vm.status).toBe("failed");
         expect(setup.presenter.vm.dialogError).toBe(NO_ACCESS_MESSAGE);
 
         const missing = createSetup();
-        missing.getReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Gone.", code: ReviewErrorCode.NotFound })
+        missing.getReview.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
         );
         await missing.presenter.init(missing.params(REQUEST("approve")));
         expect(missing.presenter.vm.status).toBe("failed");
@@ -596,11 +612,13 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("does not claim a kept comment when none was typed", async () => {
-        setup.startReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotCurrent
-            })
+        setup.startReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("start")));
 
@@ -611,14 +629,18 @@ describe("ReviewActionDialogPresenter", () => {
 
     describe("conflict state", () => {
         const cancelUnderneath = (kind: ReviewActionRequest["kind"]) => {
-            const code = ReviewErrorCode.InvalidState;
-            const rejection = new GraphQLOperationError({ message: "Conflict.", code });
-            setup.approveReviewStep.execute.mockRejectedValue(rejection);
-            setup.cancelReview.execute.mockRejectedValue(rejection);
-            setup.takeOverReviewStep.execute.mockRejectedValue(rejection);
+            const code = "Workflows/Review/InvalidState";
+            const rejection = new GatewayError({ message: "Conflict.", code });
+            setup.approveReviewStep.execute.mockResolvedValue(Result.fail(rejection));
+            setup.cancelReview.execute.mockResolvedValue(Result.fail(rejection));
+            setup.takeOverReviewStep.execute.mockResolvedValue(Result.fail(rejection));
             setup.getReview.execute
-                .mockResolvedValueOnce(createReviewWithFlags(inReviewReview(), createFlags()))
-                .mockResolvedValueOnce(createReviewWithFlags(cancelledReview(), createFlags()));
+                .mockResolvedValueOnce(
+                    Result.ok(createReviewWithFlags(inReviewReview(), createFlags()))
+                )
+                .mockResolvedValueOnce(
+                    Result.ok(createReviewWithFlags(cancelledReview(), createFlags()))
+                );
             return kind;
         };
 
@@ -672,17 +694,23 @@ describe("ReviewActionDialogPresenter", () => {
         });
 
         it("keeps the pre-conflict restart body when the step is running again (AI-3)", async () => {
-            setup.restartReviewStep.execute.mockRejectedValue(
-                new GraphQLOperationError({
-                    message: "Conflict.",
-                    code: ReviewErrorCode.InvalidState
-                })
+            setup.restartReviewStep.execute.mockResolvedValue(
+                Result.fail(
+                    new GatewayError({
+                        message: "Conflict.",
+                        code: "Workflows/Review/InvalidState"
+                    })
+                )
             );
             setup.getReview.execute
                 .mockResolvedValueOnce(
-                    createReviewWithFlags(failedReview(), createFlags({ canRestart: true }))
+                    Result.ok(
+                        createReviewWithFlags(failedReview(), createFlags({ canRestart: true }))
+                    )
                 )
-                .mockResolvedValueOnce(createReviewWithFlags(runningAgainReview(), createFlags()));
+                .mockResolvedValueOnce(
+                    Result.ok(createReviewWithFlags(runningAgainReview(), createFlags()))
+                );
             await setup.presenter.init(setup.params(REQUEST("restart")));
             const before = setup.presenter.vm.body;
             expect(before).toMatch(/^Last attempt failed at /);
@@ -695,11 +723,15 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("still reports a conflict when the re-read fails", async () => {
-        setup.approveReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Conflict.", code: ReviewErrorCode.NotOwner })
+        setup.approveReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "Conflict.", code: "Workflows/Review/NotOwner" })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
-        setup.getReview.execute.mockRejectedValue(new Error("Network."));
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
 
         await setup.presenter.submit();
 
@@ -709,11 +741,13 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("shows a Validation error under the comment field", async () => {
-        setup.rejectReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Use 500 characters or fewer.",
-                code: ReviewErrorCode.Validation
-            })
+        setup.rejectReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Use 500 characters or fewer.",
+                    code: "Workflows/Review/Validation"
+                })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("reject")));
         setup.presenter.setComment("Missing the disclaimer.");
@@ -729,16 +763,18 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("shows dialog-level messages for NotAuthorized and NotFound", async () => {
-        setup.startReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.startReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("start")));
         await setup.presenter.submit();
         expect(setup.presenter.vm.dialogError).toBe(NO_ACCESS_MESSAGE);
 
         const missing = createSetup();
-        missing.startReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Gone.", code: ReviewErrorCode.NotFound })
+        missing.startReviewStep.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
         );
         await missing.presenter.init(missing.params(REQUEST("start")));
         await missing.presenter.submit();
@@ -746,11 +782,13 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("shows the server message of a rejection that is not classified", async () => {
-        setup.startReviewStep.execute.mockRejectedValueOnce(
-            new GraphQLOperationError({
-                message: "This content is locked by another review.",
-                code: "Workflows/Review/TargetLocked"
-            })
+        setup.startReviewStep.execute.mockResolvedValueOnce(
+            Result.fail(
+                new GatewayError({
+                    message: "This content is locked by another review.",
+                    code: "Workflows/Review/TargetLocked"
+                })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("start")));
 
@@ -760,7 +798,9 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("keeps the dialog open with the transport error text and allows a retry", async () => {
-        setup.startReviewStep.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.startReviewStep.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
         await setup.presenter.init(setup.params(REQUEST("start")));
 
         await setup.presenter.submit();
@@ -776,13 +816,21 @@ describe("ReviewActionDialogPresenter", () => {
     });
 
     it("uses the step name as the title after the review was cancelled underneath", async () => {
-        setup.approveReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Conflict.", code: ReviewErrorCode.InvalidState })
+        setup.approveReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
+            )
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
         setup.getReview.execute.mockResolvedValue(
-            createReviewWithFlags(
-                createReview({ state: "cancelled", isActive: false, steps: inReviewReview().steps })
+            Result.ok(
+                createReviewWithFlags(
+                    createReview({
+                        state: "cancelled",
+                        isActive: false,
+                        steps: inReviewReview().steps
+                    })
+                )
             )
         );
 
@@ -793,16 +841,16 @@ describe("ReviewActionDialogPresenter", () => {
 
     describe("TargetSync (R266)", () => {
         const targetSync = () => {
-            return new GraphQLOperationError({
+            return new GatewayError({
                 message: "The review was saved, but updating its content failed.",
-                code: ReviewErrorCode.TargetSync,
+                code: "Workflows/Review/TargetSync",
                 data: { review: {}, cause: "Sync failed." }
             });
         };
 
         it("treats TargetSync as a success for start, take over, reject and cancel", async () => {
             const start = createSetup();
-            start.startReviewStep.execute.mockRejectedValue(targetSync());
+            start.startReviewStep.execute.mockResolvedValue(Result.fail(targetSync()));
             await start.presenter.init(start.params(REQUEST("start")));
             await start.presenter.submit();
             expect(start.toasts.show).toHaveBeenCalledWith({
@@ -814,7 +862,7 @@ describe("ReviewActionDialogPresenter", () => {
             });
 
             const takeOver = createSetup();
-            takeOver.takeOverReviewStep.execute.mockRejectedValue(targetSync());
+            takeOver.takeOverReviewStep.execute.mockResolvedValue(Result.fail(targetSync()));
             await takeOver.presenter.init(takeOver.params(REQUEST("takeOver")));
             await takeOver.presenter.submit();
             expect(takeOver.toasts.show).toHaveBeenCalledWith({
@@ -826,7 +874,7 @@ describe("ReviewActionDialogPresenter", () => {
             });
 
             const reject = createSetup();
-            reject.rejectReviewStep.execute.mockRejectedValue(targetSync());
+            reject.rejectReviewStep.execute.mockResolvedValue(Result.fail(targetSync()));
             await reject.presenter.init(reject.params(REQUEST("reject")));
             reject.presenter.setComment("Missing the disclaimer.");
             await reject.presenter.submit();
@@ -839,7 +887,7 @@ describe("ReviewActionDialogPresenter", () => {
             });
 
             const cancel = createSetup();
-            cancel.cancelReview.execute.mockRejectedValue(targetSync());
+            cancel.cancelReview.execute.mockResolvedValue(Result.fail(targetSync()));
             await cancel.presenter.init(
                 cancel.params({
                     kind: "cancel",
@@ -866,26 +914,28 @@ describe("ReviewActionDialogPresenter", () => {
         });
 
         it("treats TargetSync as a success for approve, with the next step from a re-read", async () => {
-            setup.approveReviewStep.execute.mockRejectedValue(targetSync());
+            setup.approveReviewStep.execute.mockResolvedValue(Result.fail(targetSync()));
             await setup.presenter.init(setup.params(REQUEST("approve")));
             setup.getReview.execute.mockResolvedValue(
-                createReviewWithFlags(
-                    createReview({
-                        currentStepId: "step-2",
-                        steps: [
-                            createStep({
-                                id: "step-1",
-                                title: "Legal sign-off",
-                                state: StepState.Approved
-                            }),
-                            createStep({
-                                id: "step-2",
-                                title: "Legal check",
-                                state: StepState.Awaiting
-                            })
-                        ]
-                    }),
-                    createFlags()
+                Result.ok(
+                    createReviewWithFlags(
+                        createReview({
+                            currentStepId: "step-2",
+                            steps: [
+                                createStep({
+                                    id: "step-1",
+                                    title: "Legal sign-off",
+                                    state: StepState.Approved
+                                }),
+                                createStep({
+                                    id: "step-2",
+                                    title: "Legal check",
+                                    state: StepState.Awaiting
+                                })
+                            ]
+                        }),
+                        createFlags()
+                    )
                 )
             );
 
@@ -919,10 +969,12 @@ describe("ReviewActionDialogPresenter", () => {
                 ]
             });
             setup.getReview.execute.mockResolvedValueOnce(
-                createReviewWithFlags(review, createFlags())
+                Result.ok(createReviewWithFlags(review, createFlags()))
             );
-            setup.getReview.execute.mockRejectedValueOnce(new Error("Network down."));
-            setup.approveReviewStep.execute.mockRejectedValue(targetSync());
+            setup.getReview.execute.mockResolvedValueOnce(
+                Result.fail(new GatewayError({ message: "Network down." }))
+            );
+            setup.approveReviewStep.execute.mockResolvedValue(Result.fail(targetSync()));
             await setup.presenter.init(setup.params(REQUEST("approve")));
 
             await setup.presenter.submit();
@@ -941,7 +993,7 @@ describe("ReviewActionDialogPresenter", () => {
     describe("restart (R266)", () => {
         beforeEach(() => {
             setup.getReview.execute.mockResolvedValue(
-                createReviewWithFlags(failedReview(), createFlags({ canRestart: true }))
+                Result.ok(createReviewWithFlags(failedReview(), createFlags({ canRestart: true })))
             );
         });
 
@@ -995,11 +1047,13 @@ describe("ReviewActionDialogPresenter", () => {
         });
 
         it("treats TargetSync as a success: the toast with the warning and onDone, no error, no re-read", async () => {
-            setup.restartReviewStep.execute.mockRejectedValue(
-                new GraphQLOperationError({
-                    message: "The review was saved, but updating its content failed.",
-                    code: ReviewErrorCode.TargetSync
-                })
+            setup.restartReviewStep.execute.mockResolvedValue(
+                Result.fail(
+                    new GatewayError({
+                        message: "The review was saved, but updating its content failed.",
+                        code: "Workflows/Review/TargetSync"
+                    })
+                )
             );
             await setup.presenter.init(setup.params(REQUEST("restart")));
 
@@ -1019,17 +1073,23 @@ describe("ReviewActionDialogPresenter", () => {
         });
 
         it("keeps the dialog open with the restart conflict when the step is running again", async () => {
-            setup.restartReviewStep.execute.mockRejectedValue(
-                new GraphQLOperationError({
-                    message: "Conflict.",
-                    code: ReviewErrorCode.InvalidState
-                })
+            setup.restartReviewStep.execute.mockResolvedValue(
+                Result.fail(
+                    new GatewayError({
+                        message: "Conflict.",
+                        code: "Workflows/Review/InvalidState"
+                    })
+                )
             );
             setup.getReview.execute
                 .mockResolvedValueOnce(
-                    createReviewWithFlags(failedReview(), createFlags({ canRestart: true }))
+                    Result.ok(
+                        createReviewWithFlags(failedReview(), createFlags({ canRestart: true }))
+                    )
                 )
-                .mockResolvedValueOnce(createReviewWithFlags(runningAgainReview(), createFlags()));
+                .mockResolvedValueOnce(
+                    Result.ok(createReviewWithFlags(runningAgainReview(), createFlags()))
+                );
             await setup.presenter.init(setup.params(REQUEST("restart")));
 
             await setup.presenter.submit();
@@ -1044,17 +1104,23 @@ describe("ReviewActionDialogPresenter", () => {
         });
 
         it("appends the list note to the restart conflict on Content Reviews (R220)", async () => {
-            setup.restartReviewStep.execute.mockRejectedValue(
-                new GraphQLOperationError({
-                    message: "Conflict.",
-                    code: ReviewErrorCode.StepNotCurrent
-                })
+            setup.restartReviewStep.execute.mockResolvedValue(
+                Result.fail(
+                    new GatewayError({
+                        message: "Conflict.",
+                        code: "Workflows/Review/StepNotCurrent"
+                    })
+                )
             );
             setup.getReview.execute
                 .mockResolvedValueOnce(
-                    createReviewWithFlags(failedReview(), createFlags({ canRestart: true }))
+                    Result.ok(
+                        createReviewWithFlags(failedReview(), createFlags({ canRestart: true }))
+                    )
                 )
-                .mockResolvedValueOnce(createReviewWithFlags(runningAgainReview(), createFlags()));
+                .mockResolvedValueOnce(
+                    Result.ok(createReviewWithFlags(runningAgainReview(), createFlags()))
+                );
             await setup.presenter.init({
                 ...setup.params(REQUEST("restart")),
                 listRefreshed: true
@@ -1084,7 +1150,7 @@ describe("ReviewActionDialogPresenter", () => {
 
     it("shows the running suffix in the cancel dialog of a running AI step (frame 23)", async () => {
         setup.getReview.execute.mockResolvedValue(
-            createReviewWithFlags(runningAgainReview(), createFlags({ canCancel: true }))
+            Result.ok(createReviewWithFlags(runningAgainReview(), createFlags({ canCancel: true })))
         );
 
         await setup.presenter.init(

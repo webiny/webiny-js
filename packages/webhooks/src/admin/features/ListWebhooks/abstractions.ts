@@ -1,4 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { WebhookNotAuthorizedError, WebhookPersistenceError } from "~/admin/domain/errors.js";
 import type { Webhook } from "~/admin/shared/types.js";
 
 export interface IListWebhooksInput {
@@ -19,6 +22,8 @@ export interface IListWebhooksOutput {
     meta: IListWebhooksMeta;
 }
 
+// Gateway
+
 export interface IListWebhooksGateway {
     execute(input: IListWebhooksInput): Promise<IListWebhooksOutput>;
 }
@@ -27,10 +32,24 @@ export const ListWebhooksGateway = createAbstraction<IListWebhooksGateway>("List
 
 export namespace ListWebhooksGateway {
     export type Interface = IListWebhooksGateway;
+    export type Params = IListWebhooksInput;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<IListWebhooksOutput>;
 }
 
+// Repository
+
+export interface IListWebhooksRepositoryErrors {
+    notAuthorized: WebhookNotAuthorizedError;
+    persistence: WebhookPersistenceError;
+    gateway: GatewayError;
+}
+
+type RepositoryError = IListWebhooksRepositoryErrors[keyof IListWebhooksRepositoryErrors];
+
 export interface IListWebhooksRepository {
-    execute(input: IListWebhooksInput): Promise<IListWebhooksOutput>;
+    execute(input: IListWebhooksInput): Promise<Result<IListWebhooksOutput, RepositoryError>>;
 }
 
 export const ListWebhooksRepository =
@@ -38,14 +57,30 @@ export const ListWebhooksRepository =
 
 export namespace ListWebhooksRepository {
     export type Interface = IListWebhooksRepository;
+    export type Params = IListWebhooksInput;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<IListWebhooksOutput, RepositoryError>>;
 }
 
+// Use Case
+
+export interface IListWebhooksErrors {
+    notAuthorized: WebhookNotAuthorizedError;
+    persistence: WebhookPersistenceError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = IListWebhooksErrors[keyof IListWebhooksErrors];
+
 export interface IListWebhooksUseCase {
-    execute(input: IListWebhooksInput): Promise<IListWebhooksOutput>;
+    execute(input: IListWebhooksInput): Promise<Result<IListWebhooksOutput, UseCaseError>>;
 }
 
 export const ListWebhooksUseCase = createAbstraction<IListWebhooksUseCase>("ListWebhooksUseCase");
 
 export namespace ListWebhooksUseCase {
     export type Interface = IListWebhooksUseCase;
+    export type Params = IListWebhooksInput;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<IListWebhooksOutput, UseCaseError>>;
 }

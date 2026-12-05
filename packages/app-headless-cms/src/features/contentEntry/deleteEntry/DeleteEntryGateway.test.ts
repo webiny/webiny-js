@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsModel } from "~/types.js";
 import { DeleteEntryGateway as GatewayAbstraction } from "./abstractions.js";
@@ -38,20 +38,20 @@ function setup() {
 }
 
 describe("DeleteEntryGateway", () => {
-    it("returns true and sends the entry id as the trash revision", async () => {
+    it("resolves and sends the entry id as the trash revision", async () => {
         const { client, gateway } = setup();
         client.execute.mockResolvedValue({ content: { data: true, error: null } });
 
         const result = await gateway.execute({ model, id: "entry-1#0001" });
 
-        expect(result).toBe(true);
+        expect(result).toBeUndefined();
         expect(client.execute).toHaveBeenCalledTimes(1);
         const request = client.execute.mock.calls[0][0];
         expect(request.variables).toEqual({ revision: "entry-1#0001", permanently: false });
         expect(request.query).toContain("error { message code data }");
     });
 
-    it("throws a GraphQLOperationError carrying the code, data and message of the envelope error", async () => {
+    it("throws a GatewayError carrying the code, data and message of the envelope error", async () => {
         const { client, gateway } = setup();
         client.execute.mockResolvedValue({
             content: {
@@ -67,7 +67,7 @@ describe("DeleteEntryGateway", () => {
 
         const error = await gateway.execute({ model, id: "entry-1#0001" }).catch(e => e);
 
-        expect(error).toBeInstanceOf(GraphQLOperationError);
+        expect(error).toBeInstanceOf(GatewayError);
         expect(error.message).toBe(
             "This content has a review in progress. Trashing it cancels the review."
         );
@@ -75,7 +75,7 @@ describe("DeleteEntryGateway", () => {
         expect(error.data).toEqual(blockedData);
     });
 
-    it("falls back to the existing message when the server sends none", async () => {
+    it("uses the default message when the server sends an empty one", async () => {
         const { client, gateway } = setup();
         client.execute.mockResolvedValue({
             content: { data: null, error: { message: "", code: "Some/Code", data: null } }
@@ -83,19 +83,20 @@ describe("DeleteEntryGateway", () => {
 
         const error = await gateway.execute({ model, id: "entry-1#0001" }).catch(e => e);
 
-        expect(error).toBeInstanceOf(GraphQLOperationError);
-        expect(error.message).toBe("Could not delete entry");
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.message).toBe("The operation failed.");
         expect(error.code).toBe("Some/Code");
-        expect(error.data).toBeNull();
+        expect(error.data).toBeUndefined();
     });
 
-    it("lets a transport failure pass through unchanged", async () => {
+    it("turns a transport failure into a GatewayError with the default code", async () => {
         const { client, gateway } = setup();
         client.execute.mockRejectedValue(new Error("Network down"));
 
         const error = await gateway.execute({ model, id: "entry-1#0001" }).catch(e => e);
 
-        expect(error).not.toBeInstanceOf(GraphQLOperationError);
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe("Gateway/Error");
         expect(error.message).toBe("Network down");
     });
 });

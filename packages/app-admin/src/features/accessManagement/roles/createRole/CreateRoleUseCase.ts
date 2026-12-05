@@ -1,4 +1,3 @@
-import type { Role } from "../../types.js";
 import {
     CreateRoleUseCase as UseCaseAbstraction,
     CreateRoleRepository,
@@ -8,7 +7,7 @@ import {
 class CreateRoleUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateRoleRepository.Interface) {}
 
-    async execute(data: ICreateRoleData): Promise<Role> {
+    async execute(data: ICreateRoleData): UseCaseAbstraction.Return {
         return this.repository.execute(data);
     }
 }

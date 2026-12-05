@@ -8,7 +8,8 @@ import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CompositionProvider } from "@webiny/react-composition";
 import { FullyDeleteModelError } from "@webiny/app-headless-cms/presentation/contentModels/components/fullDelete/dialog/FullyDeleteModelError.js";
-import type { CmsErrorResponse, CmsModel } from "@webiny/app-headless-cms/types.js";
+import type { CmsModel } from "@webiny/app-headless-cms/types.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ModelDeleteWorkflowError } from "./ModelDeleteWorkflowError.js";
 
 const hoisted = vi.hoisted(() => {
@@ -33,13 +34,13 @@ vi.mock("@webiny/app-admin", async importOriginal => {
 
 const model = { modelId: "article", name: "Article" } as CmsModel;
 
-const BOUND: CmsErrorResponse = {
+const BOUND = new GatewayError({
     message: 'The model "article" is used by the workflow "Article review".',
     code: "Workflows/Model/BoundToWorkflow",
     data: { modelId: "article", workflows: [{ id: "wf1", name: "Article review" }] }
-};
+});
 
-const renderError = (error: CmsErrorResponse) => {
+const renderError = (error: GatewayError) => {
     return render(
         <AdminUiProvider>
             <CompositionProvider>
@@ -81,7 +82,7 @@ describe("ModelDeleteWorkflowError (UI-18, QBZ-38)", () => {
 
     it("leaves every other delete error as it was", async () => {
         hoisted.editor = true;
-        renderError({ message: "Network error.", code: "FULLY_DELETE_MODEL_ERROR", data: {} });
+        renderError(new GatewayError({ message: "Network error." }));
 
         expect(await screen.findByText("Network error.")).toBeTruthy();
         expect(screen.queryByText(/has a workflow/)).toBeNull();

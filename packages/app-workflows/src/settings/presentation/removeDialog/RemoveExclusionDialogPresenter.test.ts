@@ -2,8 +2,9 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
 import { createFakeEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
 import type { FakeWorkflowEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
@@ -124,7 +125,7 @@ describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
             exclusions: [createAnaExclusion(), createCidExclusion()],
             publishingOverrides: []
         };
-        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(saved);
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.ok(saved));
 
         await setup.presenter.confirm();
 
@@ -157,7 +158,9 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
     it("shows the transport alert and keeps the row", async () => {
         const source = openRemove(setup, "user-ben");
-        setup.updateWorkflowSettings.execute.mockRejectedValueOnce(new Error("Network down."));
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network down." }))
+        );
 
         await setup.presenter.confirm();
 
@@ -171,11 +174,11 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
     it("shows the server's message for a server error (Q68.2)", async () => {
         openRemove(setup, "user-ben");
-        const error = new GraphQLOperationError({
+        const error = new GatewayError({
             message: "Could not save the workflow settings.",
             code: "Workflows/Settings/Persistence"
         });
-        setup.updateWorkflowSettings.execute.mockRejectedValueOnce(error);
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.fail(error));
 
         await setup.presenter.confirm();
 
@@ -186,49 +189,55 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
     it("clears the alert with the next confirm", async () => {
         openRemove(setup, "user-ben");
-        setup.updateWorkflowSettings.execute.mockRejectedValueOnce(new Error("Network down."));
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network down." }))
+        );
         await setup.presenter.confirm();
 
-        const pending = createDeferred<WorkflowSettings>();
+        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const confirm = setup.presenter.confirm();
 
         expect(setup.presenter.vm.alert).toBeNull();
         expect(setup.presenter.vm.removing).toBe(true);
-        pending.resolve({
-            exclusions: [createAnaExclusion(), createCidExclusion()],
-            publishingOverrides: []
-        });
+        pending.resolve(
+            Result.ok({
+                exclusions: [createAnaExclusion(), createCidExclusion()],
+                publishingOverrides: []
+            })
+        );
         await confirm;
     });
 
     it("ignores a second confirm while removing", async () => {
         openRemove(setup, "user-ben");
-        const pending = createDeferred<WorkflowSettings>();
+        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
 
         const first = setup.presenter.confirm();
         const second = setup.presenter.confirm();
 
         expect(setup.updateWorkflowSettings.execute).toHaveBeenCalledTimes(1);
-        pending.resolve({
-            exclusions: [createAnaExclusion(), createCidExclusion()],
-            publishingOverrides: []
-        });
+        pending.resolve(
+            Result.ok({
+                exclusions: [createAnaExclusion(), createCidExclusion()],
+                publishingOverrides: []
+            })
+        );
         await Promise.all([first, second]);
         expect(setup.toasts.success).toHaveBeenCalledTimes(1);
     });
 
     it("ignores Cancel, Close and Escape while removing", async () => {
         const source = openRemove(setup, "user-ben");
-        const pending = createDeferred<WorkflowSettings>();
+        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const confirm = setup.presenter.confirm();
 
         setup.presenter.cancel();
 
         expect(source.closeDialog).not.toHaveBeenCalled();
-        pending.reject(new Error("Network down."));
+        pending.resolve(Result.fail(new GatewayError({ message: "Network down." })));
         await confirm;
 
         setup.presenter.cancel();
@@ -237,15 +246,17 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
     it("touches nothing when a remove settles after dispose", async () => {
         const source = openRemove(setup, "user-ben");
-        const pending = createDeferred<WorkflowSettings>();
+        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const confirm = setup.presenter.confirm();
 
         setup.presenter.dispose();
-        pending.resolve({
-            exclusions: [createAnaExclusion(), createCidExclusion()],
-            publishingOverrides: []
-        });
+        pending.resolve(
+            Result.ok({
+                exclusions: [createAnaExclusion(), createCidExclusion()],
+                publishingOverrides: []
+            })
+        );
         await confirm;
 
         expect(source.applySaved).not.toHaveBeenCalled();

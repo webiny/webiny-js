@@ -1,7 +1,7 @@
 ---
 name: webiny-admin-websockets-catalog
 description: >
-  admin/websockets — 1 abstractions.
+  admin/websockets — 2 abstractions.
 ---
 
 # admin/websockets
@@ -11,8 +11,17 @@ description: >
 1. Find the abstraction you need below
 2. You MUST read the source file to get the exact interface and types!
 3. Import: `import { Name } from "<importPath>";`
+4. Use cases and repositories return `Promise<Result<T, E>>`: check `result.isFail()`, then narrow `result.error` with `result.error.is("<code>")`. Domain error classes use the backend's codes, and a missing record fails with its domain's NotFound error (never `Result.ok(null)`)
+5. Gateways throw only `GatewayError` (GraphQL gateways use `unwrapGraphQLResponse`), and repositories return it unchanged as the failed `Result`. `Result`, `BaseError`, `GatewayError` and `unwrapGraphQLResponse` come from `webiny/admin`
+6. See the `webiny-admin-architect` skill for implementation patterns
 
 ## Abstractions
+
+---
+
+**Name:** `useWebsockets`
+**Import:** `import { useWebsockets } from "webiny/admin/websockets"`
+**Source:** `@webiny/app-websockets/hooks/index.ts`
 
 ---
 
@@ -20,8 +29,6 @@ description: >
 **Import:** `import { WebsocketEventHandler } from "webiny/admin/websockets"`
 **Source:** `@webiny/app-websockets/events/abstractions.ts`
 **Description:** Handlers registered against this abstraction receive EVERY incoming websocket message
-(published as a `WebsocketEvent` by the websockets→EventPublisher bridge). Each handler
-is responsible for filtering by `event.payload.action` and reacting to the ones it cares
-about, instead of subscribing to the websocket service directly.
+(published as a `WebsocketEvent` by the websockets→EventPublisher bridge in
 
 ---

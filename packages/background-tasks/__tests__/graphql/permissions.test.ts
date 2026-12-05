@@ -38,7 +38,7 @@ describe("graphql - background task permissions", () => {
 
         const listResult = await handler.listTasks();
         expect(listResult.data.backgroundTasks.listTasks.error).toMatchObject({
-            code: "NOT_AUTHORIZED"
+            code: "Security/Identity/NotAuthorized"
         });
     });
 });

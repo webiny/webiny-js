@@ -3,12 +3,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowConfigGateway } from "~/config/gateway/abstractions.js";
 import { WorkflowConfigRepository } from "~/config/repository/WorkflowConfigRepository.js";
 import { createFakeConfigGateway } from "~/config/testing/fakeWorkflowConfigGateway.js";
 import type { FakeWorkflowConfigGateway } from "~/config/testing/fakeWorkflowConfigGateway.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import { createAiModel } from "~/editor/testing/editorFixtures.js";
 import { ListAiModelsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { ListAiModelsUseCase } from "./ListAiModelsUseCase.js";
@@ -29,7 +28,7 @@ describe("ListAiModelsUseCase", () => {
     it("asks the gateway for the AI models once and returns them as they are (R275)", async () => {
         gateway.listAiModels.mockResolvedValue([createAiModel()]);
 
-        const models = await useCase.execute();
+        const models = (await useCase.execute()).value;
 
         expect(models).toEqual([createAiModel()]);
         expect(gateway.listAiModels).toHaveBeenCalledTimes(1);
@@ -38,17 +37,17 @@ describe("ListAiModelsUseCase", () => {
     it("returns an empty list as an empty list", async () => {
         gateway.listAiModels.mockResolvedValue([]);
 
-        expect(await useCase.execute()).toEqual([]);
+        expect((await useCase.execute()).value).toEqual([]);
     });
 
-    it("lets a server error of the gateway pass as it is", async () => {
-        const error = new GraphQLOperationError({
+    it("returns a server error of the gateway as the failed Result, unchanged", async () => {
+        const error = new GatewayError({
             message: "Not authorized.",
-            code: WorkflowErrorCode.NotAuthorized,
-            data: null
+            code: "Workflows/Workflow/NotAuthorized",
+            data: { action: "use workflows" }
         });
         gateway.listAiModels.mockRejectedValue(error);
 
-        await expect(useCase.execute()).rejects.toBe(error);
+        expect((await useCase.execute()).error).toBe(error);
     });
 });

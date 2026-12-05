@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { makeAutoObservable } from "mobx";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListPresenterFeature } from "@webiny/app-admin/presentation/listPresenter/index.js";
 import { FolderTreePresenter } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
 import { GetDescendantFoldersUseCase } from "@webiny/app-aco/features/folders/getDescendantFolders/abstractions.js";
@@ -599,7 +600,10 @@ describe("ContentEntriesPresenter", () => {
             const entries = [createEntry("entry-1", "root")];
             await initPresenter(t, { data: entries });
 
-            const error = new Error("Not allowed.");
+            const error = new GatewayError({
+                code: "Cms/Entry/NotAuthorized",
+                message: "Not allowed."
+            });
             t.duplicateEntryGateway.execute.mockRejectedValueOnce(error);
 
             const result = await t.presenter.duplicateEntry(entries[0]);

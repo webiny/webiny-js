@@ -1,4 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { TransportSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 
 const ERROR_FIELDS = /* GraphQL */ `
@@ -39,41 +42,45 @@ const SAVE_TRANSPORT_SETTINGS = /* GraphQL */ `
     }
 `;
 
-interface IResponse {
-    data: GatewayAbstraction.Data | null;
-    error: { code: string; message: string; data: unknown } | null;
-}
+type Envelope = GraphQLResponseEnvelope<GatewayAbstraction.Data | null>;
 
-const unwrap = (response: IResponse): GatewayAbstraction.Data => {
-    if (response.error) {
-        throw new Error(response.error.message);
+/*
+ * The API always answers a successful call with the transport's data (its `settings` are null when
+ * nothing is saved yet), so no data at all is a broken answer.
+ */
+const requireData = (data: GatewayAbstraction.Data | null): GatewayAbstraction.Data => {
+    if (!data) {
+        throw new GatewayError({ message: "No mailer settings data returned." });
     }
-    if (!response.data) {
-        throw new Error("No mailer settings data returned.");
-    }
-    return response.data;
+    return data;
 };
 
 class TransportSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async get(transport: string): Promise<GatewayAbstraction.Data> {
-        const response = await this.client.execute<{
-            mailer: { getTransportSettings: IResponse };
-        }>({ query: GET_TRANSPORT_SETTINGS, variables: { transport } });
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                mailer: { getTransportSettings: Envelope };
+            }>({ query: GET_TRANSPORT_SETTINGS, variables: { transport } });
+            return response.mailer.getTransportSettings;
+        });
 
-        return unwrap(response.mailer.getTransportSettings);
+        return requireData(data);
     }
 
     async save(
         transport: string,
         settings: Record<string, unknown>
     ): Promise<GatewayAbstraction.Data> {
-        const response = await this.client.execute<{
-            mailer: { saveTransportSettings: IResponse };
-        }>({ query: SAVE_TRANSPORT_SETTINGS, variables: { transport, settings } });
+        const data = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<{
+                mailer: { saveTransportSettings: Envelope };
+            }>({ query: SAVE_TRANSPORT_SETTINGS, variables: { transport, settings } });
+            return response.mailer.saveTransportSettings;
+        });
 
-        return unwrap(response.mailer.saveTransportSettings);
+        return requireData(data);
     }
 }
 

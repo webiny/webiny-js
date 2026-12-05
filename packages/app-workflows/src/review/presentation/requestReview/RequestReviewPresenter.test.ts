@@ -5,10 +5,11 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { ReviewWorkflowNotFoundError } from "~/domain/review/errors.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import type { ReviewWorkflow } from "~/review/domain/types.js";
 import type { StepCandidate } from "~/review/domain/types.js";
 import { ReviewerPickerPresenterFeature } from "../reviewerPicker/feature.js";
@@ -94,19 +95,30 @@ interface Setup {
     params: (overrides?: Partial<RequestReviewInitParams>) => RequestReviewInitParams;
 }
 
+// No workflow binds the namespace: the use case's NotFound failure.
+const noWorkflow = (): Awaited<GetBoundWorkflowUseCase.Return> => {
+    return Result.fail(new ReviewWorkflowNotFoundError({ model: TARGET.namespace }));
+};
+
 // One fake per injected use case (R355).
 const createSetup = (): Setup => {
     const container = new Container();
     const toasts = { show: vi.fn() };
     const review = createReview();
     const getBoundWorkflow = {
-        execute: vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>().mockResolvedValue(WORKFLOW)
+        execute: vi
+            .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
+            .mockResolvedValue(Result.ok(WORKFLOW))
     };
     const listStepCandidates = {
-        execute: vi.fn<ListStepCandidatesUseCase.Interface["execute"]>().mockResolvedValue(PEOPLE)
+        execute: vi
+            .fn<ListStepCandidatesUseCase.Interface["execute"]>()
+            .mockResolvedValue(Result.ok(PEOPLE))
     };
     const requestReview = {
-        execute: vi.fn<RequestReviewUseCase.Interface["execute"]>().mockResolvedValue(review)
+        execute: vi
+            .fn<RequestReviewUseCase.Interface["execute"]>()
+            .mockResolvedValue(Result.ok(review))
     };
     container.registerInstance(GetBoundWorkflowUseCase, getBoundWorkflow);
     container.registerInstance(ListStepCandidatesUseCase, listStepCandidates);
@@ -160,8 +172,8 @@ describe("RequestReviewPresenter", () => {
     it("keeps the steps hidden and ignores setMode until the candidates are loaded", async () => {
         let release: (people: StepCandidate[]) => void = () => undefined;
         setup.listStepCandidates.execute.mockReturnValue(
-            new Promise<StepCandidate[]>(resolve => {
-                release = resolve;
+            new Promise(resolve => {
+                release = people => resolve(Result.ok(people));
             })
         );
 
@@ -193,19 +205,23 @@ describe("RequestReviewPresenter", () => {
     it("names the step's teams in the nobody-eligible note", async () => {
         const [editorial, ...rest] = WORKFLOW.steps;
         setup.getBoundWorkflow.execute.mockResolvedValue(
-            createWorkflow({
-                steps: [{ ...editorial, candidateTeamNames: ["Editors", "Legal"] }, ...rest]
-            })
+            Result.ok(
+                createWorkflow({
+                    steps: [{ ...editorial, candidateTeamNames: ["Editors", "Legal"] }, ...rest]
+                })
+            )
         );
-        setup.listStepCandidates.execute.mockResolvedValue([
-            {
-                id: "u1",
-                displayName: "Ivan Horvat",
-                teamNames: [],
-                excluded: true,
-                excludedReason: null
-            }
-        ]);
+        setup.listStepCandidates.execute.mockResolvedValue(
+            Result.ok([
+                {
+                    id: "u1",
+                    displayName: "Ivan Horvat",
+                    teamNames: [],
+                    excluded: true,
+                    excludedReason: null
+                }
+            ])
+        );
 
         await setup.presenter.init(setup.params());
 
@@ -274,7 +290,9 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("fails the steps with a retry (QBZ-6)", async () => {
-        setup.getBoundWorkflow.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.getBoundWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
 
         await setup.presenter.init(setup.params());
 
@@ -287,7 +305,9 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("keeps an edited title across a steps retry", async () => {
-        setup.getBoundWorkflow.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.getBoundWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
         await setup.presenter.init(setup.params());
         setup.presenter.setTitle("My own title");
 
@@ -297,7 +317,7 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("treats a workflow without steps as a steps failure", async () => {
-        setup.getBoundWorkflow.execute.mockResolvedValue(createWorkflow({ steps: [] }));
+        setup.getBoundWorkflow.execute.mockResolvedValue(Result.ok(createWorkflow({ steps: [] })));
 
         await setup.presenter.init(setup.params());
 
@@ -308,7 +328,7 @@ describe("RequestReviewPresenter", () => {
         let release: () => void = () => undefined;
         setup.requestReview.execute.mockReturnValue(
             new Promise(resolve => {
-                release = () => resolve({} as never);
+                release = () => resolve(Result.ok(createReview()));
             })
         );
         await setup.presenter.init(setup.params());
@@ -323,8 +343,10 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("shows the shared no-access message for NotAuthorized", async () => {
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -334,7 +356,7 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("treats a workflow that vanished as a steps failure", async () => {
-        setup.getBoundWorkflow.execute.mockResolvedValue(null);
+        setup.getBoundWorkflow.execute.mockResolvedValue(noWorkflow());
 
         await setup.presenter.init(setup.params());
 
@@ -409,15 +431,17 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("disables Choose a person when nobody can be picked and keeps the step on Automatic (QBZ-48)", async () => {
-        setup.listStepCandidates.execute.mockResolvedValue([
-            {
-                id: "u1",
-                displayName: "Ivan Horvat",
-                teamNames: [],
-                excluded: true,
-                excludedReason: null
-            }
-        ]);
+        setup.listStepCandidates.execute.mockResolvedValue(
+            Result.ok([
+                {
+                    id: "u1",
+                    displayName: "Ivan Horvat",
+                    teamNames: [],
+                    excluded: true,
+                    excludedReason: null
+                }
+            ])
+        );
 
         await setup.presenter.init(setup.params());
 
@@ -451,12 +475,14 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("treats TargetSync as a success: the toast with the warning and onDone, no error (R266)", async () => {
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "The review was saved, but updating its content failed.",
-                code: ReviewErrorCode.TargetSync,
-                data: { review: {}, cause: "Sync failed." }
-            })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "The review was saved, but updating its content failed.",
+                    code: "Workflows/Review/TargetSync",
+                    data: { review: {}, cause: "Sync failed." }
+                })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -479,7 +505,7 @@ describe("RequestReviewPresenter", () => {
         let release: () => void = () => undefined;
         setup.requestReview.execute.mockReturnValue(
             new Promise(resolve => {
-                release = () => resolve({} as never);
+                release = () => resolve(Result.ok(createReview()));
             })
         );
         await setup.presenter.init(setup.params());
@@ -495,8 +521,10 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("shows 'Someone else acted first' and collapses on AlreadyActive", async () => {
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Active.", code: ReviewErrorCode.AlreadyActive })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "Active.", code: "Workflows/Review/AlreadyActive" })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -514,16 +542,20 @@ describe("RequestReviewPresenter", () => {
 
     it("calls onConflict once on AlreadyActive, and not on success or other errors (F1)", async () => {
         const onConflict = vi.fn();
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Active.", code: ReviewErrorCode.AlreadyActive })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "Active.", code: "Workflows/Review/AlreadyActive" })
+            )
         );
         await setup.presenter.init(setup.params({ onConflict }));
         await setup.presenter.submit();
         expect(onConflict).toHaveBeenCalledTimes(1);
 
         const other = createSetup();
-        other.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        other.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await other.presenter.init(other.params({ onConflict }));
         await other.presenter.submit();
@@ -535,11 +567,13 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("shows a Validation error under the title and clears it on edit", async () => {
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Use 120 characters or fewer.",
-                code: ReviewErrorCode.Validation
-            })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Use 120 characters or fewer.",
+                    code: "Workflows/Review/Validation"
+                })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -552,11 +586,13 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("shows the server message of a rejection that is not classified", async () => {
-        setup.requestReview.execute.mockRejectedValueOnce(
-            new GraphQLOperationError({
-                message: "This content is locked by another review.",
-                code: "Workflows/Review/TargetLocked"
-            })
+        setup.requestReview.execute.mockResolvedValueOnce(
+            Result.fail(
+                new GatewayError({
+                    message: "This content is locked by another review.",
+                    code: "Workflows/Review/TargetLocked"
+                })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -567,7 +603,9 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("shows the server-error alert and allows a retry", async () => {
-        setup.requestReview.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.requestReview.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
         await setup.presenter.init(setup.params());
 
         await setup.presenter.submit();

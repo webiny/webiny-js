@@ -2,10 +2,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowEditorGateway } from "~/editor/gateway/abstractions.js";
 import { WorkflowEditorRepository } from "~/editor/repository/WorkflowEditorRepository.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
 import { createEditorWorkflowDto } from "~/editor/testing/editorFixtures.js";
 import { createFakeEditorGateway } from "~/editor/testing/fakeWorkflowEditorGateway.js";
@@ -29,7 +28,7 @@ describe("GetWorkflowUseCase", () => {
         const expected = createEditorWorkflow();
         const useCase = createUseCase(gateway);
 
-        const workflow = await useCase.execute({ app: "wb", id: "workflow-1" });
+        const workflow = (await useCase.execute({ app: "wb", id: "workflow-1" })).value;
 
         expect(gateway.getWorkflow).toHaveBeenCalledWith({ app: "wb", id: "workflow-1" });
         expect(workflow).toEqual(expected);
@@ -41,21 +40,21 @@ describe("GetWorkflowUseCase", () => {
         gateway.getWorkflow.mockResolvedValue(dto);
         const useCase = createUseCase(gateway);
 
-        const workflow = await useCase.execute({ app: "cms", id: "workflow-1" });
+        const workflow = (await useCase.execute({ app: "cms", id: "workflow-1" })).value;
 
         expect(workflow.savedOn).toBe("2026-10-18T09:15:30.123Z");
     });
 
     it("lets the gateway's error pass unchanged", async () => {
         const gateway = createFakeEditorGateway();
-        const failure = new GraphQLOperationError({
+        const failure = new GatewayError({
             message: "No workflow.",
-            code: WorkflowErrorCode.NotFound,
+            code: "Workflows/Workflow/NotFound",
             data: { id: "workflow-1" }
         });
         gateway.getWorkflow.mockRejectedValue(failure);
         const useCase = createUseCase(gateway);
 
-        await expect(useCase.execute({ app: "cms", id: "workflow-1" })).rejects.toBe(failure);
+        expect((await useCase.execute({ app: "cms", id: "workflow-1" })).error).toBe(failure);
     });
 });

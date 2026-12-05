@@ -3,8 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import type { Result } from "@webiny/app-admin/components/BulkActions/Worker.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import type { Result as WorkerResult } from "@webiny/app-admin/components/BulkActions/Worker.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
@@ -12,7 +13,6 @@ import { BulkDeletePresenter } from "@webiny/app-headless-cms/presentation/conte
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
-import { ReviewErrorCode } from "@webiny/app-workflows/review/domain/ReviewErrorCode.js";
 import { createBlockingReview } from "@webiny/app-workflows/review/testing/reviewFixtures.js";
 import { NO_ACCESS_MESSAGE } from "@webiny/app-workflows/review/presentation/noAccessMessage.js";
 import { GENERIC_ERROR } from "@webiny/app-workflows/review/presentation/actionDialog/reviewErrorMessages.js";
@@ -37,9 +37,9 @@ function entry(entryId: string): CmsContentEntry {
 }
 
 function createRefusal(entryId: string) {
-    return new GraphQLOperationError({
+    return new GatewayError({
         message: "This content has a review in progress.",
-        code: ReviewErrorCode.ActiveReviewOnTrash,
+        code: "Workflows/Review/ActiveReviewOnTrash",
         data: {
             model: "cms.article",
             action: "trash",
@@ -139,34 +139,29 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
         const gate = new Promise<void>(resolve => {
             release = resolve;
         });
-        const confirm = vi.fn(
-            async (
-                _name: string,
-                _params: unknown,
-                execute?: (data: unknown) => Promise<unknown>
-            ) => {
-                if (decision === "deferred") {
-                    await gate;
-                }
-                return execute ? execute(undefined) : undefined;
+        const confirm = vi.fn(async (_name: string, params: GuardAbstraction.DialogParams) => {
+            if (decision === "deferred") {
+                await gate;
             }
-        );
+            const result = await params.run();
+            return result.isOk() ? undefined : false;
+        });
         const blocked = new Set(["e1", "e3"]);
         const deleted: string[] = [];
         const failed: string[] = [];
         const deleteEntry = {
             execute: vi.fn(async (params: DeleteParams) => {
                 if (blocked.has(params.id)) {
-                    throw createRefusal(params.id);
+                    return Result.fail(createRefusal(params.id));
                 }
                 deleted.push(params.id);
-                return true;
+                return Result.ok();
             })
         };
         const useCases = createTrashUseCaseFakes();
         useCases.cancelReviewsForDelete.execute.mockImplementation(async params => {
             blocked.delete(params.targetId);
-            return [];
+            return Result.ok([]);
         });
 
         const container = new Container();
@@ -179,14 +174,14 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
 
         // Stands in for the base presenter: a per-item series that calls the decorated use case.
         const decoratee = {
-            vm: { processing: false, results: [] as Result[] },
+            vm: { processing: false, results: [] as WorkerResult[] },
             execute: vi.fn(async (items: CmsContentEntry[], _allSelected: boolean) => {
                 const useCase = container.resolve(DeleteEntryUseCase);
                 decoratee.vm.results = [];
                 for (const item of items) {
-                    // Like the base presenter: a false result is "not deleted", reported as failed.
+                    // Like the base presenter: a failed result is "not deleted", reported as failed.
                     const result = await useCase.execute({ model: MODEL, id: item.entryId });
-                    if (result === false) {
+                    if (result.isFail()) {
                         failed.push(item.entryId);
                         decoratee.vm.results.push({ title: item.entryId, status: "failure" });
                     } else {
@@ -326,7 +321,7 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
             createBlockingReview({ reviewId: "review-e1", targetId: "e1" }),
             createBlockingReview({ reviewId: "review-e3", targetId: "e3" })
         ];
-        useCases.listBlockingReviews.execute.mockResolvedValue(reviews);
+        useCases.listBlockingReviews.execute.mockResolvedValue(Result.ok(reviews));
 
         await presenter.execute(items, true);
 
@@ -341,9 +336,9 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
 
     it("does not start the bulk task before the warning is confirmed", async () => {
         const { decoratee, useCases, guard, presenter } = setupPrecheck();
-        useCases.listBlockingReviews.execute.mockResolvedValue([
-            createBlockingReview({ reviewId: "review-e1", targetId: "e1" })
-        ]);
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.ok([createBlockingReview({ reviewId: "review-e1", targetId: "e1" })])
+        );
         guard.confirmBlocking.mockImplementation(async () => {
             expect(decoratee.execute).not.toHaveBeenCalled();
             return false;
@@ -357,9 +352,9 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
 
     it("runs nothing when the warning is dismissed", async () => {
         const { decoratee, useCases, notifications, guard, presenter } = setupPrecheck();
-        useCases.listBlockingReviews.execute.mockResolvedValue([
-            createBlockingReview({ reviewId: "review-e1", targetId: "e1" })
-        ]);
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.ok([createBlockingReview({ reviewId: "review-e1", targetId: "e1" })])
+        );
         guard.confirmBlocking.mockResolvedValue(false);
 
         await presenter.execute(items, true);
@@ -370,10 +365,10 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
 
     it("lets a failing cancel propagate and does not start the bulk task", async () => {
         const { decoratee, useCases, guard, presenter } = setupPrecheck();
-        useCases.listBlockingReviews.execute.mockResolvedValue([
-            createBlockingReview({ reviewId: "review-e1", targetId: "e1" })
-        ]);
-        const failure = new Error("Could not cancel");
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.ok([createBlockingReview({ reviewId: "review-e1", targetId: "e1" })])
+        );
+        const failure = new GatewayError({ message: "Could not cancel" });
         guard.confirmBlocking.mockRejectedValue(failure);
 
         const error = await presenter.execute(items, true).catch(e => e);
@@ -395,7 +390,7 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
             maxInFlight = Math.max(maxInFlight, inFlight);
             await Promise.resolve();
             inFlight--;
-            return [];
+            return Result.ok([]);
         });
 
         await presenter.execute(many, true);
@@ -447,12 +442,12 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
             many.push(entry(`e${index}`));
         }
         useCases.listBlockingReviews.execute
-            .mockResolvedValueOnce([
-                createBlockingReview({ reviewId: "review-e5", targetId: "e5" })
-            ])
-            .mockResolvedValueOnce([
-                createBlockingReview({ reviewId: "review-e230", targetId: "e230" })
-            ]);
+            .mockResolvedValueOnce(
+                Result.ok([createBlockingReview({ reviewId: "review-e5", targetId: "e5" })])
+            )
+            .mockResolvedValueOnce(
+                Result.ok([createBlockingReview({ reviewId: "review-e230", targetId: "e230" })])
+            );
 
         await presenter.execute(many, true);
 
@@ -463,7 +458,9 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
 
     it("shows the generic error toast and runs nothing when the pre-check fails", async () => {
         const { decoratee, useCases, notifications, guard, presenter } = setupPrecheck();
-        useCases.listBlockingReviews.execute.mockRejectedValue(new Error("Network down"));
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network down" }))
+        );
 
         await presenter.execute(items, true);
 
@@ -480,12 +477,14 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
 
     it("shows the no-access text for a not authorized error", async () => {
         const { decoratee, useCases, notifications, presenter } = setupPrecheck();
-        useCases.listBlockingReviews.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Not authorized.",
-                code: ReviewErrorCode.NotAuthorized,
-                data: null
-            })
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Not authorized.",
+                    code: "Workflows/Workflow/NotAuthorized",
+                    data: null
+                })
+            )
         );
 
         await presenter.execute(items, true);
@@ -501,10 +500,10 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
             many.push(entry(`e${index}`));
         }
         useCases.listBlockingReviews.execute
-            .mockResolvedValueOnce([
-                createBlockingReview({ reviewId: "review-e5", targetId: "e5" })
-            ])
-            .mockRejectedValueOnce(new Error("Network down"));
+            .mockResolvedValueOnce(
+                Result.ok([createBlockingReview({ reviewId: "review-e5", targetId: "e5" })])
+            )
+            .mockResolvedValueOnce(Result.fail(new GatewayError({ message: "Network down" })));
 
         await presenter.execute(many, true);
 
@@ -589,9 +588,9 @@ describe("BulkDeletePresenterReviewDecorator (result: did the bulk trash start)"
 
     it("is true when the warning was confirmed and the bulk task started", async () => {
         const { useCases, presenter } = setupResult();
-        useCases.listBlockingReviews.execute.mockResolvedValue([
-            createBlockingReview({ reviewId: "review-e1", targetId: "e1" })
-        ]);
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.ok([createBlockingReview({ reviewId: "review-e1", targetId: "e1" })])
+        );
 
         const started = await presenter.execute(items, true);
 
@@ -600,9 +599,9 @@ describe("BulkDeletePresenterReviewDecorator (result: did the bulk trash start)"
 
     it("is false when the warning was dismissed", async () => {
         const { useCases, guard, presenter } = setupResult();
-        useCases.listBlockingReviews.execute.mockResolvedValue([
-            createBlockingReview({ reviewId: "review-e1", targetId: "e1" })
-        ]);
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.ok([createBlockingReview({ reviewId: "review-e1", targetId: "e1" })])
+        );
         guard.confirmBlocking.mockResolvedValue(false);
 
         const started = await presenter.execute(items, true);
@@ -612,7 +611,9 @@ describe("BulkDeletePresenterReviewDecorator (result: did the bulk trash start)"
 
     it("is false when the pre-check failed", async () => {
         const { useCases, presenter } = setupResult();
-        useCases.listBlockingReviews.execute.mockRejectedValue(new Error("Network down"));
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network down" }))
+        );
 
         const started = await presenter.execute(items, true);
 
@@ -622,27 +623,24 @@ describe("BulkDeletePresenterReviewDecorator (result: did the bulk trash start)"
 
 describe("BulkDeletePresenterReviewDecorator (all selected, with the real guard)", () => {
     function setupReal(decision: "confirm" | "dismiss") {
-        const confirm = vi.fn(
-            async (
-                _name: string,
-                _params: unknown,
-                execute?: (data: unknown) => Promise<unknown>
-            ) => {
-                if (decision === "dismiss") {
-                    return false;
-                }
-                return execute ? execute(undefined) : undefined;
+        const confirm = vi.fn(async (_name: string, params: GuardAbstraction.DialogParams) => {
+            if (decision === "dismiss") {
+                return false;
             }
-        );
+            const result = await params.run();
+            return result.isOk() ? undefined : false;
+        });
         const order: string[] = [];
         const useCases = createTrashUseCaseFakes();
-        useCases.listBlockingReviews.execute.mockResolvedValue([
-            createBlockingReview({ reviewId: "review-e1", targetId: "e1" }),
-            createBlockingReview({ reviewId: "review-e3", targetId: "e3" })
-        ]);
+        useCases.listBlockingReviews.execute.mockResolvedValue(
+            Result.ok([
+                createBlockingReview({ reviewId: "review-e1", targetId: "e1" }),
+                createBlockingReview({ reviewId: "review-e3", targetId: "e3" })
+            ])
+        );
         useCases.cancelReviewsForDelete.execute.mockImplementation(async params => {
             order.push(`cancel:${params.targetId}`);
-            return [];
+            return Result.ok([]);
         });
         const decoratee = {
             vm: { processing: false, results: [] },
@@ -706,14 +704,14 @@ describe("BulkDeletePresenterReviewDecorator (all selected, with the real guard)
         expect(decoratee.execute).not.toHaveBeenCalled();
     });
 
-    it("rejects and starts no bulk task when a cancel fails", async () => {
+    it("starts no bulk task when a cancel fails and the warning is then dismissed", async () => {
         const { useCases, decoratee, presenter } = setupReal("confirm");
-        const failure = new Error("Could not cancel");
-        useCases.cancelReviewsForDelete.execute.mockRejectedValue(failure);
+        const failure = new GatewayError({ message: "Could not cancel" });
+        useCases.cancelReviewsForDelete.execute.mockResolvedValue(Result.fail(failure));
 
-        const error = await presenter.execute(items, true).catch(e => e);
+        const started = await presenter.execute(items, true);
 
-        expect(error).toBe(failure);
+        expect(started).toBe(false);
         expect(decoratee.execute).not.toHaveBeenCalled();
     });
 });

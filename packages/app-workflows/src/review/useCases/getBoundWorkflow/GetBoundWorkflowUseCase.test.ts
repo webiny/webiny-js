@@ -3,6 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewGateway } from "~/review/gateway/abstractions.js";
 import { ReviewRepository as RepositoryAbstraction } from "~/review/repository/abstractions.js";
 import { ReviewRepository } from "~/review/repository/ReviewRepository.js";
@@ -34,7 +35,7 @@ describe("GetBoundWorkflowUseCase", () => {
 
         const workflow = await useCase.execute({ namespace: "cms.author" });
 
-        expect(workflow).toEqual({
+        expect(workflow.value).toEqual({
             id: "workflow-2",
             name: "Workflow workflow-2",
             namespaces: ["cms.author"],
@@ -59,14 +60,18 @@ describe("GetBoundWorkflowUseCase", () => {
 
         const workflow = await useCase.execute({ namespace: "cms.author" });
 
-        expect(workflow?.id).toBe("workflow-1");
+        expect(workflow.value.id).toBe("workflow-1");
     });
 
-    it("returns null when no workflow binds the namespace", async () => {
+    it("fails with WorkflowNotFound when no workflow binds the namespace", async () => {
         const article = createWorkflowDto("workflow-1", ["cms.article"]);
         gateway.listWorkflows.mockResolvedValue([article]);
 
-        await expect(useCase.execute({ namespace: "cms.page" })).resolves.toBeNull();
+        const result = await useCase.execute({ namespace: "cms.page" });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.is("Workflows/Review/WorkflowNotFound")).toBe(true);
+        expect(result.error.data).toEqual({ model: "cms.page" });
     });
 
     it("reads the cached list of the app: several namespaces, one request", async () => {
@@ -76,13 +81,13 @@ describe("GetBoundWorkflowUseCase", () => {
         const first = await useCase.execute({ namespace: "cms.article" });
         const second = await useCase.execute({ namespace: "cms.author" });
 
-        expect(first?.id).toBe("workflow-1");
-        expect(second).toBeNull();
+        expect(first.value.id).toBe("workflow-1");
+        expect(second.isFail()).toBe(true);
         expect(gateway.listWorkflows).toHaveBeenCalledTimes(1);
         expect(gateway.listWorkflows).toHaveBeenCalledWith("cms");
     });
 
-    it("shows a namespace that lost its workflow as null after the app's list was cleared", async () => {
+    it("fails for a namespace that lost its workflow after the app's list was cleared", async () => {
         const article = createWorkflowDto("workflow-1", ["cms.article"]);
         gateway.listWorkflows.mockResolvedValueOnce([article]);
         gateway.listWorkflows.mockResolvedValueOnce([]);
@@ -90,6 +95,24 @@ describe("GetBoundWorkflowUseCase", () => {
         await useCase.execute({ namespace: "cms.article" });
         repository.invalidateWorkflows("cms");
 
-        await expect(useCase.execute({ namespace: "cms.article" })).resolves.toBeNull();
+        const result = await useCase.execute({ namespace: "cms.article" });
+
+        expect(result.error.is("Workflows/Review/WorkflowNotFound")).toBe(true);
+    });
+
+    it("returns the gateway's error as the failed Result, with the API's code and data", async () => {
+        const error = new GatewayError({
+            code: "Workflows/Workflow/NotAuthorized",
+            message: "Refused.",
+            data: { action: "read" }
+        });
+        gateway.listWorkflows.mockRejectedValue(error);
+
+        const result = await useCase.execute({ namespace: "cms.author" });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBe(error);
+        expect(result.error.is("Workflows/Workflow/NotAuthorized")).toBe(true);
+        expect(result.error.data).toEqual({ action: "read" });
     });
 });

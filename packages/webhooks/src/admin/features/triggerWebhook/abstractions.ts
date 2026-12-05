@@ -1,5 +1,15 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    WebhookDeliveryNotQueuedError,
+    WebhookNotAuthorizedError,
+    WebhookNotFoundError,
+    WebhookPersistenceError
+} from "~/admin/domain/errors.js";
 import type { WebhookDelivery } from "~/admin/shared/types.js";
+
+// Gateway
 
 export interface ITriggerWebhookGateway {
     execute(id: string, payload: Record<string, unknown>): Promise<WebhookDelivery>;
@@ -10,10 +20,28 @@ export const TriggerWebhookGateway =
 
 export namespace TriggerWebhookGateway {
     export type Interface = ITriggerWebhookGateway;
+    // Thrown, never returned: the use case turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<WebhookDelivery>;
 }
 
+// Use Case
+
+export interface ITriggerWebhookErrors {
+    notFound: WebhookNotFoundError;
+    notQueued: WebhookDeliveryNotQueuedError;
+    notAuthorized: WebhookNotAuthorizedError;
+    persistence: WebhookPersistenceError;
+    gateway: GatewayError;
+}
+
+type UseCaseError = ITriggerWebhookErrors[keyof ITriggerWebhookErrors];
+
 export interface ITriggerWebhookUseCase {
-    execute(id: string, payload: Record<string, unknown>): Promise<WebhookDelivery>;
+    execute(
+        id: string,
+        payload: Record<string, unknown>
+    ): Promise<Result<WebhookDelivery, UseCaseError>>;
 }
 
 export const TriggerWebhookUseCase =
@@ -21,4 +49,6 @@ export const TriggerWebhookUseCase =
 
 export namespace TriggerWebhookUseCase {
     export type Interface = ITriggerWebhookUseCase;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<WebhookDelivery, UseCaseError>>;
 }

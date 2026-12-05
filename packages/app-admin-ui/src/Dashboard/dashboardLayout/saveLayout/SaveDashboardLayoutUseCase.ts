@@ -5,8 +5,8 @@ import type { DashboardLayoutData } from "../types.js";
 class SaveDashboardLayoutUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DashboardLayoutRepository.Interface) {}
 
-    async execute(userId: string, layout: DashboardLayoutData): Promise<void> {
-        await this.repository.save(userId, layout);
+    async execute(userId: string, layout: DashboardLayoutData): UseCaseAbstraction.Return {
+        return this.repository.save(userId, layout);
     }
 }
 

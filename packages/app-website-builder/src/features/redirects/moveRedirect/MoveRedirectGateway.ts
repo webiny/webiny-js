@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import {
     MoveRedirectGateway as GatewayAbstraction,
     type MoveRedirectParams
@@ -23,7 +24,7 @@ interface MoveRedirectResponse {
     websiteBuilder: {
         moveRedirect: {
             data: boolean | null;
-            error: { code: string; message: string; data: unknown } | null;
+            error: { code: string; message: string; data: any } | null;
         };
     };
 }
@@ -31,17 +32,15 @@ interface MoveRedirectResponse {
 class MoveRedirectGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: MoveRedirectParams): Promise<void> {
-        const response = await this.client.execute<MoveRedirectResponse>({
-            query: MOVE_REDIRECT,
-            variables: { id: params.id, folderId: params.folderId }
+    async execute(params: MoveRedirectParams): GatewayAbstraction.Return {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<MoveRedirectResponse>({
+                query: MOVE_REDIRECT,
+                variables: { id: params.id, folderId: params.folderId }
+            });
+
+            return response.websiteBuilder.moveRedirect;
         });
-
-        const envelope = response.websiteBuilder.moveRedirect;
-
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not move redirect.");
-        }
     }
 }
 

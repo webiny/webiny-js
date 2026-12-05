@@ -101,21 +101,19 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         });
 
         const token = this.beginLoad();
-        try {
-            const listed = await this.listReviewsUseCase.execute({
-                app: params.app,
-                scope: this.getScope(),
-                where: { state: this.getState() },
-                sort: this.getSort(),
-                limit: REVIEW_WIDGET_PAGE_SIZE,
-                after: null
-            });
-            if (token === this.loadToken) {
-                this.applyPage(listed);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute({
+            app: params.app,
+            scope: this.getScope(),
+            where: { state: this.getState() },
+            sort: this.getSort(),
+            limit: REVIEW_WIDGET_PAGE_SIZE,
+            after: null
+        });
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyFailure();
+            } else {
+                this.applyPage(result.value);
             }
         }
     }
@@ -129,21 +127,19 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         this._tab = tab;
 
         const token = this.beginLoad();
-        try {
-            const listed = await this.listReviewsUseCase.execute({
-                app,
-                scope: this.getScope(),
-                where: { state: this.getState() },
-                sort: this.getSort(),
-                limit: REVIEW_WIDGET_PAGE_SIZE,
-                after: null
-            });
-            if (token === this.loadToken) {
-                this.applyPage(listed);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute({
+            app,
+            scope: this.getScope(),
+            where: { state: this.getState() },
+            sort: this.getSort(),
+            limit: REVIEW_WIDGET_PAGE_SIZE,
+            after: null
+        });
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyFailure();
+            } else {
+                this.applyPage(result.value);
             }
         }
     }
@@ -157,21 +153,19 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         // "Try again" on a failed widget: a reload with the skeleton.
         if (this._status === "failed") {
             const reloadToken = this.beginLoad();
-            try {
-                const listed = await this.listReviewsUseCase.execute({
-                    app,
-                    scope: this.getScope(),
-                    where: { state: this.getState() },
-                    sort: this.getSort(),
-                    limit: REVIEW_WIDGET_PAGE_SIZE,
-                    after: null
-                });
-                if (reloadToken === this.loadToken) {
-                    this.applyPage(listed);
-                }
-            } catch {
-                if (reloadToken === this.loadToken) {
+            const result = await this.listReviewsUseCase.execute({
+                app,
+                scope: this.getScope(),
+                where: { state: this.getState() },
+                sort: this.getSort(),
+                limit: REVIEW_WIDGET_PAGE_SIZE,
+                after: null
+            });
+            if (reloadToken === this.loadToken) {
+                if (result.isFail()) {
                     this.applyFailure();
+                } else {
+                    this.applyPage(result.value);
                 }
             }
             return;
@@ -192,20 +186,17 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         const token = this.loadToken;
         this.refreshingToken = token;
 
-        try {
-            const listed = await this.listReviewsUseCase.execute({
-                app,
-                scope: this.getScope(),
-                where: { state: this.getState() },
-                sort: this.getSort(),
-                limit: REVIEW_WIDGET_PAGE_SIZE,
-                after: null
-            });
-            if (token === this.loadToken) {
-                this.applyPage(listed);
-            }
-        } catch {
-            // A failed background refresh keeps the rows on screen; the next signal tries again.
+        const result = await this.listReviewsUseCase.execute({
+            app,
+            scope: this.getScope(),
+            where: { state: this.getState() },
+            sort: this.getSort(),
+            limit: REVIEW_WIDGET_PAGE_SIZE,
+            after: null
+        });
+        // A failed background refresh keeps the rows on screen; the next signal tries again.
+        if (result.isOk() && token === this.loadToken) {
+            this.applyPage(result.value);
         }
 
         // A newer generation (tab switch, reload, dispose) owns the flags now.

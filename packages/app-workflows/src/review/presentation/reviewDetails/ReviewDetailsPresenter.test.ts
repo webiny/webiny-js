@@ -1,16 +1,19 @@
 import { beforeEach } from "vitest";
+import type { GetReviewUseCase } from "~/review/useCases/getReview/abstractions.js";
+import type { GetStepRunUseCase } from "~/review/useCases/getStepRun/abstractions.js";
+import { ReviewStepRunGoneError } from "~/domain/review/errors.js";
+import { Result } from "@webiny/feature/admin";
 import type { Mock } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import type { IPermission } from "@webiny/app-admin/domain/Identity.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { ReviewDetailsPresenterFeature } from "./feature.js";
 import type { ReviewDetailsInitParams } from "./abstractions.js";
 import { createFlags } from "~/review/testing/createFlags.js";
@@ -60,7 +63,7 @@ const createSetup = (permissions: IPermission[] = []): Setup => {
     const review = createReview();
     const flags = createFlags({ canStart: true });
     const loaded = createReviewWithFlags(review, flags);
-    fakes.getReview.execute.mockResolvedValue(loaded);
+    fakes.getReview.execute.mockResolvedValue(Result.ok(loaded));
     registerReviewUseCaseFakes(container, fakes);
     container.registerInstance(ReviewActivity, activity);
     container.registerInstance(IdentityContext, identityContext);
@@ -107,7 +110,9 @@ describe("ReviewDetailsPresenter", () => {
     });
 
     it("fails with the design text when the load rejects", async () => {
-        setup.getReview.execute.mockRejectedValue(new Error("Network."));
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
 
         await setup.presenter.init(setup.params());
 
@@ -116,11 +121,13 @@ describe("ReviewDetailsPresenter", () => {
     });
 
     it("fails with the server message of a rejection that is not classified", async () => {
-        setup.getReview.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "This content is locked by another review.",
-                code: "Workflows/Review/TargetLocked"
-            })
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "This content is locked by another review.",
+                    code: "Workflows/Review/TargetLocked"
+                })
+            )
         );
 
         await setup.presenter.init(setup.params());
@@ -130,8 +137,10 @@ describe("ReviewDetailsPresenter", () => {
     });
 
     it("fails with the no-access text for a read that is not authorized (QBZ-59)", async () => {
-        setup.getReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
 
         await setup.presenter.init(setup.params());
@@ -141,7 +150,7 @@ describe("ReviewDetailsPresenter", () => {
 
     it("retries with refresh while keeping the loaded view during a reload", async () => {
         await setup.presenter.init(setup.params());
-        let release: (value: ReturnType<typeof createReviewWithFlags>) => void = () => undefined;
+        let release: (value: Awaited<GetReviewUseCase.Return>) => void = () => undefined;
         setup.getReview.execute.mockReturnValue(
             new Promise(resolve => {
                 release = resolve;
@@ -151,13 +160,17 @@ describe("ReviewDetailsPresenter", () => {
         const pending = setup.presenter.refresh();
         expect(setup.presenter.vm.status).toBe("loaded");
 
-        release(createReviewWithFlags(createReview({ title: "Renamed" }), createFlags()));
+        release(
+            Result.ok(createReviewWithFlags(createReview({ title: "Renamed" }), createFlags()))
+        );
         await pending;
         expect(setup.presenter.vm.header?.title).toBe("Renamed");
     });
 
     it("recovers from a failed load with refresh", async () => {
-        setup.getReview.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.getReview.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
         await setup.presenter.init(setup.params());
         expect(setup.presenter.vm.status).toBe("failed");
 
@@ -199,7 +212,9 @@ describe("ReviewDetailsPresenter", () => {
 
     it("signals the activity bus even when the refresh after an action fails", async () => {
         await setup.presenter.init(setup.params());
-        setup.getReview.execute.mockRejectedValue(new Error("Network."));
+        setup.getReview.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
 
         await setup.presenter.actionDone();
 
@@ -214,7 +229,7 @@ describe("ReviewDetailsPresenter", () => {
     });
 
     it("ignores a late response after dispose and resets", async () => {
-        let release: (value: ReturnType<typeof createReviewWithFlags>) => void = () => undefined;
+        let release: (value: Awaited<GetReviewUseCase.Return>) => void = () => undefined;
         setup.getReview.execute.mockReturnValue(
             new Promise(resolve => {
                 release = resolve;
@@ -223,7 +238,7 @@ describe("ReviewDetailsPresenter", () => {
         const pending = setup.presenter.init(setup.params());
 
         setup.presenter.dispose();
-        release(createReviewWithFlags());
+        release(Result.ok(createReviewWithFlags()));
         await pending;
 
         expect(setup.presenter.vm.status).toBe("loading");
@@ -260,12 +275,12 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
 
     it("subscribes with the namespace of the loaded review, after the first load", async () => {
         const setup = createSetup();
-        const first = createDeferred<ReturnType<typeof createReviewWithFlags>>();
+        const first = createDeferred<Awaited<GetReviewUseCase.Return>>();
         setup.getReview.execute.mockReturnValue(first.promise);
 
         const pending = setup.presenter.init(setup.params());
         expect(setup.activity.listenerCount()).toBe(0);
-        first.resolve(createReviewWithFlags(createReview(), createFlags()));
+        first.resolve(Result.ok(createReviewWithFlags(createReview(), createFlags())));
         await pending;
 
         expect(setup.activity.subscribe).toHaveBeenCalledTimes(1);
@@ -275,7 +290,7 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
 
     it("subscribes with the loaded review's namespace, not the init namespace, after the first load (R357)", async () => {
         const setup = createSetup();
-        const first = createDeferred<ReturnType<typeof createReviewWithFlags>>();
+        const first = createDeferred<Awaited<GetReviewUseCase.Return>>();
         setup.getReview.execute.mockReturnValue(first.promise);
         const params = { ...setup.params(), namespace: "cms.other" };
 
@@ -284,7 +299,7 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
         const review = createReview();
         const flags = createFlags();
         const loaded = createReviewWithFlags(review, flags);
-        first.resolve(loaded);
+        first.resolve(Result.ok(loaded));
         await pending;
 
         expect(setup.getReview.execute).toHaveBeenCalledWith({
@@ -297,7 +312,9 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
 
     it("does not subscribe after a failed first load and subscribes once a retry succeeds", async () => {
         const setup = createSetup();
-        setup.getReview.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.getReview.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
         await setup.presenter.init(setup.params());
         expect(setup.activity.listenerCount()).toBe(0);
 
@@ -335,7 +352,7 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
     it("queues exactly one more refresh for the signals that arrive during a load", async () => {
         const setup = createSetup();
         await setup.presenter.init(setup.params());
-        const next = createDeferred<ReturnType<typeof createReviewWithFlags>>();
+        const next = createDeferred<Awaited<GetReviewUseCase.Return>>();
         setup.getReview.execute.mockReturnValueOnce(next.promise);
         const pending = setup.presenter.refresh();
         await vi.waitFor(() => expect(setup.getReview.execute).toHaveBeenCalledTimes(2));
@@ -345,7 +362,7 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
         setup.activity.notify(signalFor());
         expect(setup.getReview.execute).toHaveBeenCalledTimes(2);
 
-        next.resolve(createReviewWithFlags(createReview(), createFlags()));
+        next.resolve(Result.ok(createReviewWithFlags(createReview(), createFlags())));
         await pending;
         await flush();
 
@@ -355,13 +372,13 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
     it("drops the queued refresh when the load fails", async () => {
         const setup = createSetup();
         await setup.presenter.init(setup.params());
-        const next = createDeferred<ReturnType<typeof createReviewWithFlags>>();
+        const next = createDeferred<Awaited<GetReviewUseCase.Return>>();
         setup.getReview.execute.mockReturnValueOnce(next.promise);
         const pending = setup.presenter.refresh();
         await vi.waitFor(() => expect(setup.getReview.execute).toHaveBeenCalledTimes(2));
         setup.activity.notify(signalFor());
 
-        next.reject(new Error("Network."));
+        next.resolve(Result.fail(new GatewayError({ message: "Network." })));
         await pending;
         await flush();
 
@@ -433,7 +450,7 @@ describe("ReviewDetailsPresenter task link (R258, R259)", () => {
 
     const linkFor = async (permissions: IPermission[]): Promise<boolean> => {
         const setup = createSetup(permissions);
-        setup.getReview.execute.mockResolvedValue(failedAiReview());
+        setup.getReview.execute.mockResolvedValue(Result.ok(failedAiReview()));
         await setup.presenter.init(setup.params());
         return setup.presenter.vm.steps[0].attempts[0].showTaskLink;
     };
@@ -490,13 +507,13 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("loads the task by review, step and task id and shows its rows", async () => {
         const setup = await createLoaded();
-        const info = createDeferred<ReviewStepRunInfo | null>();
+        const info = createDeferred<Awaited<GetStepRunUseCase.Return>>();
         setup.getStepRun.execute.mockReturnValue(info.promise);
 
         const pending = setup.presenter.openStepRun("step-1", "task-1");
         expect(setup.presenter.vm.stepRun.open).toBe(true);
         expect(setup.presenter.vm.stepRun.loading).toBe(true);
-        info.resolve(createStepRunInfo(FAILED_RUN));
+        info.resolve(Result.ok(createStepRunInfo(FAILED_RUN)));
         await pending;
 
         expect(setup.getStepRun.execute).toHaveBeenCalledWith({
@@ -516,9 +533,17 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
         ]);
     });
 
-    it("says the task is gone when the use case returns null", async () => {
+    it("says the task is gone when the use case fails with StepRunGone", async () => {
         const setup = await createLoaded();
-        setup.getStepRun.execute.mockResolvedValue(null);
+        setup.getStepRun.execute.mockResolvedValue(
+            Result.fail(
+                new ReviewStepRunGoneError({
+                    reviewId: "review-1",
+                    stepId: "step-1",
+                    taskId: "task-1"
+                })
+            )
+        );
 
         await setup.presenter.openStepRun("step-1", "task-1");
 
@@ -533,7 +558,9 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("shows the 8a text for a transport failure", async () => {
         const setup = await createLoaded();
-        setup.getStepRun.execute.mockRejectedValue(new Error("Network."));
+        setup.getStepRun.execute.mockResolvedValue(
+            Result.fail(new GatewayError({ message: "Network." }))
+        );
 
         await setup.presenter.openStepRun("step-1", "task-1");
 
@@ -546,8 +573,10 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("shows the no-access text for a read that is not authorized", async () => {
         const setup = await createLoaded();
-        setup.getStepRun.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.getStepRun.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
 
         await setup.presenter.openStepRun("step-1", "task-1");
@@ -557,11 +586,13 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("shows the server message of a task that is not on the step", async () => {
         const setup = await createLoaded();
-        setup.getStepRun.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "This task does not belong to the step.",
-                code: "Workflows/Review/StepRunNotFound"
-            })
+        setup.getStepRun.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "This task does not belong to the step.",
+                    code: "Workflows/Review/StepRunNotFound"
+                })
+            )
         );
 
         await setup.presenter.openStepRun("step-1", "task-9");
@@ -571,7 +602,7 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("closes and clears the panel", async () => {
         const setup = await createLoaded();
-        setup.getStepRun.execute.mockResolvedValue(createStepRunInfo(FAILED_RUN));
+        setup.getStepRun.execute.mockResolvedValue(Result.ok(createStepRunInfo(FAILED_RUN)));
         await setup.presenter.openStepRun("step-1", "task-1");
 
         setup.presenter.closeStepRun();
@@ -581,21 +612,25 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("lets a newer open win over an older load", async () => {
         const setup = await createLoaded();
-        const older = createDeferred<ReviewStepRunInfo | null>();
+        const older = createDeferred<Awaited<GetStepRunUseCase.Return>>();
         setup.getStepRun.execute.mockReturnValueOnce(older.promise);
         setup.getStepRun.execute.mockResolvedValueOnce(
-            createStepRunInfo({
-                ...FAILED_RUN,
-                taskId: "task-2",
-                status: "done",
-                iterations: 1,
-                reason: null
-            })
+            Result.ok(
+                createStepRunInfo({
+                    ...FAILED_RUN,
+                    taskId: "task-2",
+                    status: "done",
+                    iterations: 1,
+                    reason: null
+                })
+            )
         );
 
         const first = setup.presenter.openStepRun("step-1", "task-1");
         await setup.presenter.openStepRun("step-1", "task-2");
-        older.resolve(createStepRunInfo({ ...FAILED_RUN, taskId: "task-1", status: "aborted" }));
+        older.resolve(
+            Result.ok(createStepRunInfo({ ...FAILED_RUN, taskId: "task-1", status: "aborted" }))
+        );
         await first;
 
         const { stepRun } = setup.presenter.vm;
@@ -605,12 +640,12 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("discards a load that finishes after the panel was closed", async () => {
         const setup = await createLoaded();
-        const info = createDeferred<ReviewStepRunInfo | null>();
+        const info = createDeferred<Awaited<GetStepRunUseCase.Return>>();
         setup.getStepRun.execute.mockReturnValue(info.promise);
         const pending = setup.presenter.openStepRun("step-1", "task-1");
 
         setup.presenter.closeStepRun();
-        info.resolve(createStepRunInfo(FAILED_RUN));
+        info.resolve(Result.ok(createStepRunInfo(FAILED_RUN)));
         await pending;
 
         expect(setup.presenter.vm.stepRun).toEqual(CLOSED);
@@ -618,7 +653,7 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("closes the panel on dispose and on a second init", async () => {
         const setup = await createLoaded();
-        setup.getStepRun.execute.mockResolvedValue(createStepRunInfo(FAILED_RUN));
+        setup.getStepRun.execute.mockResolvedValue(Result.ok(createStepRunInfo(FAILED_RUN)));
         await setup.presenter.openStepRun("step-1", "task-1");
         expect(setup.presenter.vm.stepRun.open).toBe(true);
 
@@ -641,7 +676,7 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
 
     it("keeps the panel open while the drawer refreshes", async () => {
         const setup = await createLoaded();
-        setup.getStepRun.execute.mockResolvedValue(createStepRunInfo(FAILED_RUN));
+        setup.getStepRun.execute.mockResolvedValue(Result.ok(createStepRunInfo(FAILED_RUN)));
         await setup.presenter.openStepRun("step-1", "task-1");
 
         await setup.presenter.refresh();

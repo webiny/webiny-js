@@ -4,6 +4,8 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { ROOT_FOLDER } from "@webiny/app-aco/constants.js";
 import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
@@ -38,11 +40,11 @@ const contentAdapter = createFakeContentAdapter();
 const createAdapter = (models: CmsModel[], folders: FolderDto[] = []) => {
     const cache = new ListCache<CmsModel>("modelId");
     // Mirrors `ListModelsRepository`: the first call fills the cache, later calls serve it.
-    const execute = vi.fn(async () => {
+    const execute = vi.fn<ListModelsUseCase.Interface["execute"]>(async () => {
         if (!cache.hasItems()) {
             cache.setItems(models);
         }
-        return cache.getItems();
+        return Result.ok(cache.getItems());
     });
     const container = new Container();
     container.registerInstance(ModelsCache, cache);
@@ -82,7 +84,9 @@ describe("CmsWorkflowEditorAppAdapter", () => {
     it("does not reject when the models cannot be listed, renders no icon and retries on the next init", async () => {
         const model = createModel("article", "Article", "fas/newspaper");
         const { adapter, execute } = createAdapter([model]);
-        execute.mockRejectedValueOnce(new Error("Not authorized."));
+        execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "Not authorized." }))
+        );
 
         await expect(adapter.init()).resolves.toBeUndefined();
         const before = adapter.renderModelIcon("article");

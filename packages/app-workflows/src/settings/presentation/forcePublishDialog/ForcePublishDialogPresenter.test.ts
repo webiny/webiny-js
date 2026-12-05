@@ -2,6 +2,8 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { createFakeEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
@@ -28,10 +30,12 @@ interface DialogSetup {
 const createSetup = (): DialogSetup => {
     const updateWorkflowSettings = createFakeUpdateWorkflowSettingsUseCase();
     const listWorkflowUsers = createFakeListWorkflowUsersUseCase();
-    listWorkflowUsers.execute.mockResolvedValue({
-        users: [createUserSummary("u1", "Ana Anić"), createUserSummary("u2", "Ben Babić")],
-        missingIds: []
-    });
+    listWorkflowUsers.execute.mockResolvedValue(
+        Result.ok({
+            users: [createUserSummary("u1", "Ana Anić"), createUserSummary("u2", "Ben Babić")],
+            missingIds: []
+        })
+    );
     const container = new Container();
     container.registerInstance(UpdateWorkflowSettingsUseCase, updateWorkflowSettings);
     container.registerInstance(ListWorkflowUsersUseCase, listWorkflowUsers);
@@ -128,7 +132,10 @@ describe("ForcePublishDialogPresenter", () => {
             overrides.push(...settings.publishingOverrides);
         });
         setup.updateWorkflowSettings.execute.mockImplementation(async params => {
-            return { exclusions: [], publishingOverrides: params.publishingOverrides ?? [] };
+            return Result.ok({
+                exclusions: [],
+                publishingOverrides: params.publishingOverrides ?? []
+            });
         });
         setup.presenter.init({ source });
         setup.presenter.openAdd();
@@ -196,7 +203,9 @@ describe("ForcePublishDialogPresenter", () => {
         setup.presenter.setUser("u1");
         setup.presenter.setApp("cms");
         setup.presenter.setTargets(["*"]);
-        setup.updateWorkflowSettings.execute.mockRejectedValueOnce(new Error("down"));
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(
+            Result.fail(new GatewayError({ message: "down" }))
+        );
 
         await setup.presenter.submit();
 

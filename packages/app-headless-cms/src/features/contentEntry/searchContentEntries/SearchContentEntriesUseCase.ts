@@ -1,14 +1,23 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     SearchContentEntriesUseCase as UseCaseAbstraction,
     SearchContentEntriesGateway
 } from "./abstractions.js";
-import type { ISearchContentEntriesUseCaseParams } from "./abstractions.js";
 
+/**
+ * Calls the gateway directly (there is no repository), so it turns what the gateway throws into a
+ * failed `Result` itself.
+ */
 class SearchContentEntriesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: SearchContentEntriesGateway.Interface) {}
 
-    async execute(params: ISearchContentEntriesUseCaseParams) {
-        return this.gateway.execute(params);
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        try {
+            return Result.ok(await this.gateway.execute(params));
+        } catch (error) {
+            return Result.fail(GatewayError.from(error));
+        }
     }
 }
 

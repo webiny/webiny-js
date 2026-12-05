@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { AcquireLockUseCase } from "~/features/acquireLock/abstractions.js";
 import { CheckLockStatusUseCase } from "~/features/checkLockStatus/abstractions.js";
@@ -16,15 +18,16 @@ describe("RecordLockingPresenter", () => {
     let acquire: Mock;
     let checkStatus: Mock;
     let release: Mock;
+    let forceUnlock: Mock;
     let windowTarget: EventTarget;
 
     beforeEach(() => {
         windowTarget = new EventTarget();
         vi.stubGlobal("window", windowTarget);
 
-        acquire = vi.fn(async () => LOCK_RECORD);
-        checkStatus = vi.fn(async () => null);
-        release = vi.fn(async () => LOCK_RECORD);
+        acquire = vi.fn(async () => Result.ok(LOCK_RECORD));
+        checkStatus = vi.fn(async () => Result.ok({ locked: false }));
+        release = vi.fn(async () => Result.ok(LOCK_RECORD));
 
         const container = new Container();
         container.registerInstance(AcquireLockUseCase, {
@@ -36,8 +39,9 @@ describe("RecordLockingPresenter", () => {
         container.registerInstance(ReleaseLockUseCase, {
             execute: release
         } as unknown as ReleaseLockUseCase.Interface);
+        forceUnlock = vi.fn(async () => Result.ok(LOCK_RECORD));
         container.registerInstance(ForceUnlockUseCase, {
-            execute: vi.fn()
+            execute: forceUnlock
         } as unknown as ForceUnlockUseCase.Interface);
         container.registerInstance(IdentityContext, {
             getIdentity: () => ({ getPermission: () => undefined })
@@ -72,12 +76,81 @@ describe("RecordLockingPresenter", () => {
             await presenter.release();
             expect(release).not.toHaveBeenCalled();
 
-            checkStatus.mockResolvedValueOnce(LOCK_RECORD);
+            checkStatus.mockResolvedValueOnce(Result.ok({ locked: true, lockRecord: LOCK_RECORD }));
             await presenter.init("entry-1", "cms");
             expect(presenter.vm.status).toBe("locked");
 
             await presenter.release();
             expect(release).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("failures", () => {
+        it("should show the error status when checking the lock fails", async () => {
+            checkStatus.mockResolvedValueOnce(
+                Result.fail(
+                    new GatewayError({
+                        code: "Security/Identity/NotAuthorized",
+                        message: "Not authorized!"
+                    })
+                )
+            );
+
+            await presenter.init("entry-1", "cms");
+
+            expect(presenter.vm.status).toBe("error");
+            expect(acquire).not.toHaveBeenCalled();
+        });
+
+        it("should show the error status when acquiring the lock fails", async () => {
+            acquire.mockResolvedValueOnce(
+                Result.fail(
+                    new GatewayError({
+                        code: "RecordLocking/Entry/AlreadyLockedError",
+                        message: "Entry is already locked for editing.",
+                        data: { id: "entry-1", type: "cms" }
+                    })
+                )
+            );
+
+            await presenter.init("entry-1", "cms");
+
+            expect(presenter.vm.status).toBe("error");
+            expect(presenter.vm.lockRecord).toBeNull();
+        });
+
+        it("should reject release() with the use case's error", async () => {
+            await presenter.init("entry-1", "cms");
+            const error = new GatewayError({
+                code: "RecordLocking/Entry/UnlockError",
+                message: "Could not unlock entry."
+            });
+            release.mockResolvedValueOnce(Result.fail(error));
+
+            await expect(presenter.release()).rejects.toBe(error);
+        });
+
+        it("should return false from forceUnlock() when the unlock fails, and stay locked", async () => {
+            checkStatus.mockResolvedValueOnce(Result.ok({ locked: true, lockRecord: LOCK_RECORD }));
+            await presenter.init("entry-1", "cms");
+            forceUnlock.mockResolvedValueOnce(
+                Result.fail(new GatewayError({ message: "Failed to force unlock" }))
+            );
+
+            await expect(presenter.forceUnlock()).resolves.toBe(false);
+
+            expect(presenter.vm.status).toBe("locked");
+            expect(acquire).not.toHaveBeenCalled();
+        });
+
+        it("should take the lock after a successful forceUnlock()", async () => {
+            checkStatus.mockResolvedValueOnce(Result.ok({ locked: true, lockRecord: LOCK_RECORD }));
+            await presenter.init("entry-1", "cms");
+
+            await expect(presenter.forceUnlock()).resolves.toBe(true);
+
+            expect(forceUnlock).toHaveBeenCalledWith({ id: "entry-1", type: "cms" });
+            expect(presenter.vm.status).toBe("acquired");
         });
     });
 
@@ -103,7 +176,7 @@ describe("RecordLockingPresenter", () => {
         });
 
         it("should send nothing when the lock is not acquired", async () => {
-            checkStatus.mockResolvedValueOnce(LOCK_RECORD);
+            checkStatus.mockResolvedValueOnce(Result.ok({ locked: true, lockRecord: LOCK_RECORD }));
             await presenter.init("entry-1", "cms");
 
             windowTarget.dispatchEvent(new Event("pagehide"));

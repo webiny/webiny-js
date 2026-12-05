@@ -1,7 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
-import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ExclusionTab } from "~/settings/model/list/ExclusionTab.js";
@@ -25,6 +24,7 @@ import { collectNameLookupIds } from "~/settings/presentation/userNames/collectN
 import { applyNameAnswers } from "~/settings/presentation/userNames/applyNameAnswers.js";
 import { isNotAuthorized } from "~/settings/presentation/userNames/isNotAuthorized.js";
 import { lookupUserNames } from "~/settings/presentation/userNames/lookupUserNames.js";
+import type { UserNamesAnswer } from "~/settings/presentation/userNames/lookupUserNames.js";
 import { toUnknownName } from "~/settings/presentation/userNames/toUnknownName.js";
 
 const TABS: ExclusionTabVm[] = [
@@ -118,15 +118,14 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         const token = this.loadToken;
         this.status = "loading";
         this.dialog = null;
-        let settings: WorkflowSettings;
-        try {
-            settings = await this.getWorkflowSettingsUseCase.execute();
-        } catch (error) {
+        const result = await this.getWorkflowSettingsUseCase.execute();
+        if (result.isFail()) {
             if (token === this.loadToken) {
-                this.applyLoadFailure(error);
+                this.applyLoadFailure(result.error);
             }
             return;
         }
+        const settings = result.value;
         if (token !== this.loadToken) {
             return;
         }
@@ -246,7 +245,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         this.dialog = null;
     }
 
-    private applyNameAnswers(answers: PromiseSettledResult<WorkflowUserList>[]): void {
+    private applyNameAnswers(answers: UserNamesAnswer[]): void {
         const applied = applyNameAnswers(this.names, answers);
         if (applied.noAccess) {
             this.status = "noAccess";
@@ -262,7 +261,7 @@ class ExclusionsPagePresenterImpl implements Abstraction.Interface {
         this.status = "ready";
     }
 
-    private applyLoadFailure(error: unknown): void {
+    private applyLoadFailure(error: GetWorkflowSettingsUseCase.Error): void {
         if (isNotAuthorized(error)) {
             this.status = "noAccess";
             return;

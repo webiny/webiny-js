@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import React from "react";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
@@ -27,8 +29,6 @@ import type { ReviewListRouteParams } from "../abstractions.js";
 import type { ReviewListScope } from "~/review/domain/ReviewListScope.js";
 import type { ReviewListState } from "~/review/domain/ReviewListState.js";
 import { ReviewListPresenterFeature } from "../feature.js";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import type { ReviewStep } from "~/review/domain/types.js";
 import type { ReviewWithFlags } from "~/review/domain/types.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
@@ -121,16 +121,18 @@ const renderView = (options: RenderOptions = {}) => {
     ReviewDetailsPresenterFeature.register(container);
     const activity = container.resolve(ReviewActivityAbstraction);
 
-    listReviews.execute.mockResolvedValue(page([]));
+    listReviews.execute.mockResolvedValue(Result.ok(page([])));
     if (options.loading) {
         listReviews.execute.mockReturnValue(new Promise(() => undefined));
     }
     (options.results ?? [page([])]).forEach(result => {
         if (result instanceof Error) {
-            listReviews.execute.mockRejectedValueOnce(result);
+            listReviews.execute.mockResolvedValueOnce(
+                Result.fail(new GatewayError({ message: result.message }))
+            );
             return;
         }
-        listReviews.execute.mockResolvedValueOnce(result);
+        listReviews.execute.mockResolvedValueOnce(Result.ok(result));
     });
     const namespaces = ["cms.article", "other.app"];
     const element = (route: RerenderOptions) => {
@@ -313,7 +315,13 @@ describe("ReviewListView", () => {
             ]
         });
         fakes.getReview.execute.mockResolvedValue(
-            loadedReview("r1", { id: "step-7", title: "Legal sign-off", state: StepState.Awaiting })
+            Result.ok(
+                loadedReview("r1", {
+                    id: "step-7",
+                    title: "Legal sign-off",
+                    state: StepState.Awaiting
+                })
+            )
         );
         await screen.findByText("Review one");
 
@@ -352,13 +360,21 @@ describe("ReviewListView", () => {
             ]
         });
         fakes.getReview.execute.mockResolvedValue(
-            loadedReview("r1", { id: "step-7", title: "Legal sign-off", state: StepState.Awaiting })
+            Result.ok(
+                loadedReview("r1", {
+                    id: "step-7",
+                    title: "Legal sign-off",
+                    state: StepState.Awaiting
+                })
+            )
         );
-        fakes.startReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotCurrent
-            })
+        fakes.startReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         await screen.findByText("Review one");
         openMenu("Review one");
@@ -425,7 +441,13 @@ describe("ReviewListView", () => {
             ]
         });
         fakes.getReview.execute.mockResolvedValue(
-            loadedReview("r1", { id: "step-3", title: "Legal sign-off", state: StepState.InReview })
+            Result.ok(
+                loadedReview("r1", {
+                    id: "step-3",
+                    title: "Legal sign-off",
+                    state: StepState.InReview
+                })
+            )
         );
         await screen.findByText("Review one");
 
@@ -470,13 +492,21 @@ describe("ReviewListView", () => {
             ]
         });
         fakes.getReview.execute.mockResolvedValue(
-            loadedReview("r1", { id: "step-1", title: "Legal sign-off", state: StepState.Awaiting })
+            Result.ok(
+                loadedReview("r1", {
+                    id: "step-1",
+                    title: "Legal sign-off",
+                    state: StepState.Awaiting
+                })
+            )
         );
-        fakes.startReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotCurrent
-            })
+        fakes.startReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new GatewayError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         await screen.findByText("Review one");
         const more = within(rowOf("Review one")).getByRole("button", {
@@ -1033,7 +1063,13 @@ describe("ReviewListView", () => {
             ]
         });
         fakes.getReview.execute.mockResolvedValue(
-            loadedReview("f1", { id: "step-5", title: "AI tone check", state: StepState.Failed })
+            Result.ok(
+                loadedReview("f1", {
+                    id: "step-5",
+                    title: "AI tone check",
+                    state: StepState.Failed
+                })
+            )
         );
         await screen.findByText("Spring campaign");
 
