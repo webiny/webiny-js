@@ -1,7 +1,7 @@
 import React from "react";
 import { Property, useIdGenerator } from "@webiny/react-properties";
 import { createDecoratorFactory, makeDecoratable } from "@webiny/app";
-import type { NodeTypeProps } from "./types.js";
+import type { NodeTypeDecoratorProps, NodeTypeProps } from "./types.js";
 
 const BaseNodeType = makeDecoratable(
     "NavigationMenusNodeType",
@@ -41,7 +41,7 @@ const BaseNodeType = makeDecoratable(
     }
 );
 
-const createDecorator = createDecoratorFactory<{ type: string }>()(
+const createDecorator = createDecoratorFactory<NodeTypeDecoratorProps>()(
     BaseNodeType,
     (decoratorProps, componentProps) => {
         if (decoratorProps.type === "*") {

@@ -31,3 +31,15 @@ export interface NavigationMenusConfigData {
     nodeTypes: NodeTypeConfig[];
     settingsFields: SettingsFieldConfig[];
 }
+
+export interface NavigationMenusConfigProps {
+    children: React.ReactNode;
+}
+
+export interface NodeTypeDecoratorProps {
+    type: string;
+}
+
+export interface SettingsFieldDecoratorProps {
+    settingKey: string;
+}
