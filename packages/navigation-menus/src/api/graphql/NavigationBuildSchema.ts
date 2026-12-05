@@ -3,6 +3,7 @@ import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js"
 import { Response } from "@webiny/api-graphql";
 import { ErrorResponse } from "@webiny/api-graphql";
 import { GetMenuBuildStatusUseCase } from "~/api/features/GetMenuBuildStatus/abstractions.js";
+import { GetCodeChangesUseCase } from "~/api/features/GetCodeChanges/abstractions.js";
 import { RebuildMenuUseCase } from "~/api/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/api/features/StopMenuBuild/abstractions.js";
 import { RebuildAllMenusUseCase } from "~/api/features/RebuildAllMenus/abstractions.js";
@@ -49,6 +50,18 @@ class NavigationBuildSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationCodeChanges {
+                builtMenus: Int!
+                outdatedMenus: Int!
+                changes: [NavigationMenuCodeChange!]!
+                truncated: Boolean!
+            }
+
+            type NavigationCodeChangesResponse {
+                data: NavigationCodeChanges
+                error: NavigationMenuError
+            }
+
             type NavigationMenuBuildActionResponse {
                 data: Boolean
                 error: NavigationMenuError
@@ -56,6 +69,7 @@ class NavigationBuildSchema_ implements GraphQLSchemaFactory.Interface {
 
             extend type NavigationMenusQuery {
                 getMenuBuildStatus(menuId: ID!): NavigationMenuBuildStatusResponse!
+                getCodeChanges: NavigationCodeChangesResponse!
             }
 
             extend type NavigationMenusMutation {
@@ -71,6 +85,20 @@ class NavigationBuildSchema_ implements GraphQLSchemaFactory.Interface {
             resolver: (getStatus: GetMenuBuildStatusUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await getStatus.execute({ menuId: args.menuId });
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "NavigationMenusQuery.getCodeChanges",
+            dependencies: [GetCodeChangesUseCase],
+            resolver: (getCodeChanges: GetCodeChangesUseCase.Interface) => {
+                return async () => {
+                    const result = await getCodeChanges.execute();
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }
