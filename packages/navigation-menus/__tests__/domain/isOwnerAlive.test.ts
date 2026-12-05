@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { Result } from "@webiny/feature/api";
 import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
 import { OWNER_STALE_AFTER_MS } from "~/api/domain/constants.js";
 import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
@@ -20,7 +21,7 @@ const ownerOf = (patch: Partial<NavigationMenuGroupOwner>): NavigationMenuGroupO
 
 const status = (active: boolean) => ({
     isActive: async () => active,
-    listActive: async () => new Set<string>()
+    listActive: async () => Result.ok(new Set<string>())
 });
 
 describe("isOwnerAlive", () => {
