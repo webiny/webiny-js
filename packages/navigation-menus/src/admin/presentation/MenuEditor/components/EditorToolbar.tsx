@@ -2,8 +2,8 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
-import { ReactComponent as ArrowBackIcon } from "@webiny/icons/arrow_back.svg";
-import { ReactComponent as HistoryIcon } from "@webiny/icons/history.svg";
+import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
+import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
 import { Routes } from "~/admin/routes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
@@ -22,6 +22,7 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
     const button = (
         <Button
             variant={"primary"}
+            size={"sm"}
             text={"Publish"}
             disabled={reason !== null}
             onClick={() => void presenter.publish()}
@@ -36,7 +37,8 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
 /**
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
  * Revisions, Save and Publish. The title is not editable in 7b (7d). Read-only has no Save
- * (Decision 17).
+ * (Decision 17). The switcher sits in `HeaderBar`'s `middle`: there the full-width `Select` takes
+ * its content width instead of squeezing the title and the status tag.
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
@@ -50,28 +52,31 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
             start={
                 <>
                     <IconButton
-                        icon={<ArrowBackIcon />}
+                        icon={<ChevronLeftIcon />}
                         variant={"ghost"}
+                        size={"sm"}
                         aria-label={BACK_TEXT}
                         onClick={() => goToRoute(Routes.List)}
                     />
                     <Heading level={5}>{vm.title}</Heading>
                     <Tag variant={status.variant} content={status.text} />
-                    {showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
                 </>
             }
+            middle={showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
             end={
                 <>
                     <BuildStatusControl presenter={presenter} />
                     <Button
                         variant={"ghost"}
-                        icon={<HistoryIcon />}
+                        size={"sm"}
+                        icon={<ScheduleIcon />}
                         text={"Revisions"}
                         onClick={() => void presenter.revisions.show()}
                     />
                     {vm.readOnly ? null : (
                         <Button
                             variant={"secondary"}
+                            size={"sm"}
                             text={"Save"}
                             disabled={!vm.dirty || vm.saving}
                             onClick={() => void presenter.save()}
