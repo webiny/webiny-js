@@ -189,11 +189,11 @@ Changed or ruled during execution:
 
 - Summary helper tests: multi-category node issue case; token without `heartbeatAt`.
 - `BuildFingerprint`: `nodeFields` / `settings` checks repeated between `diff` and `diffStored`; a test for a changed hash of a used type.
-- `getCodeChanges`: `changes` order is not deterministic (sort by part); weak "one menu changed" fixture; no use-case-level subset-models test.
-- Row state helper tests: null duplicate, duplicating beats broken on a copy, rounding.
-- Blocked dialog with `copyCount > 0` but every copy hidden this session shows an empty list (fall back to confirm); an unknown copy id has an empty language label.
+- `getCodeChanges`: weak "one menu changed" fixture; no use-case-level subset-models test.
+- Blocked dialog: an unknown copy id has an empty language label.
 - Menu list views: the disabled-reason `sr-only` span sits inside `role=menu` as a non-item child; `Tooltip` `side` prop lost; `ProgressBar` label "Translated" cannot be set.
-- "New menu": ignore close while creating; early return for an unchanged slug re-check; no retry after a failed check; silent language load failure; Enter to submit.
+- "New menu": early return for an unchanged slug re-check; no retry after a failed check; silent language load failure.
+- Fixed in the 7a final fix wave: `getCodeChanges` changes sorted by part; row state tests (null duplicate, duplicating beats broken on a copy, rounding); blocked dialog falls back to confirm when no copy is loaded or left; "New menu" ignores close while creating and submits on Enter.
 - Branch-wide naming (resolved in the 7a final fix wave): no `Impl` / `Abstraction` suffix on exports, files or test classes; non-exported implementation classes follow the package convention (`…Impl`). The 7a plan's Global Constraints say so. `TRANSPORT_ERROR_CODE` is exported once from `src/admin/domain/NavigationMenuGatewayError.ts`.
 
 ## Notes from plan 6 into plan 7
