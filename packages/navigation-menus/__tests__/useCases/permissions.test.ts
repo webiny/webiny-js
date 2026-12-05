@@ -16,6 +16,7 @@ import { tokenOf } from "~tests/helpers/menus.js";
 import { PreviewMenuCopyUseCase } from "~/api/features/PreviewMenuCopy/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+import { ListMenuSummariesUseCase } from "~/api/features/ListMenuSummaries/abstractions.js";
 
 const resolve = async (permissions?: SecurityPermission[]) => {
     const { container } = await useHandler({ permissions }).handle();
@@ -349,6 +350,17 @@ describe("Duplicate menu group permissions", () => {
         const result = await container
             .resolve(GetMenuGroupDuplicateStatusUseCase)
             .execute(root.menuId);
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+});
+
+describe("ListMenuSummariesUseCase permissions", () => {
+    it("is not authorized without read", async () => {
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
+        }).handle();
+        const result = await container.resolve(ListMenuSummariesUseCase).execute();
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
     });
