@@ -830,8 +830,14 @@ describe("MenuListPresenter", () => {
     });
 
     describe("rebuild", () => {
+        const publishedFooter: MenuSummary = {
+            ...footer,
+            status: "published",
+            publishedRevisionId: "footer#0001"
+        };
+
         it("calls the use case, refreshes the list and returns no error", async () => {
-            await setup({ summaries: [footer] });
+            await setup({ summaries: [publishedFooter] });
             const loads = listMenuSummaries.mock.calls.length;
 
             const result = await presenter.rebuild("footer");
@@ -844,7 +850,7 @@ describe("MenuListPresenter", () => {
         });
 
         it("returns the message of a failing rebuild and still refreshes", async () => {
-            await setup({ summaries: [footer] });
+            await setup({ summaries: [publishedFooter] });
             const loads = listMenuSummaries.mock.calls.length;
             rebuildMenu.mockRejectedValueOnce(new Error("Rebuild failed."));
 
@@ -876,8 +882,19 @@ describe("MenuListPresenter", () => {
             expect(row.rebuildDisabledReason).toBe("This menu is being duplicated.");
         });
 
-        it("allows a rebuild on a menu that can be rebuilt", async () => {
+        it("explains why a row with nothing published cannot be rebuilt", async () => {
             await setup({ summaries: [footer] });
+
+            const row = rowById("footer");
+            expect(row.canRebuild).toBe(false);
+            expect(row.rebuildDisabledReason).toBe("Publish the menu first.");
+            const result = await presenter.rebuild("footer");
+            expect(result).toEqual({ error: "Publish the menu first." });
+            expect(rebuildMenu).not.toHaveBeenCalled();
+        });
+
+        it("allows a rebuild on a menu that can be rebuilt", async () => {
+            await setup({ summaries: [publishedFooter] });
 
             expect(rowById("footer").canRebuild).toBe(true);
             expect(rowById("footer").rebuildDisabledReason).toBeNull();

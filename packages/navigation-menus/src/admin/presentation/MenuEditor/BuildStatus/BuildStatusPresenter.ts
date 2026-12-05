@@ -17,8 +17,9 @@ import type {
 import { buildStatusState } from "./buildStatusState.js";
 
 const POLL_INTERVAL_MS = 5000;
-// Decision 14; "Not built" and the permission reason are placeholders.
+// Decision 14; "Not built", the permission and the unpublished reasons are placeholders.
 const REBUILD_PERMISSION_REASON = "You are not allowed to rebuild menus.";
+const REBUILD_UNPUBLISHED_REASON = "Publish the menu first.";
 const IDENTIFIER_IN_USE_TEXT = "Identifier in use";
 const STOPPED_TEXT = "Stopped · live menu not updated";
 const NOT_BUILT_TEXT = "Not built";
@@ -77,10 +78,11 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         const input = this.input;
         const status = this.status;
         const canEdit = input?.canEdit ?? false;
+        const hasPublished = input?.hasPublished ?? false;
         const permission = {
-            canRebuild: canEdit,
+            canRebuild: canEdit && hasPublished,
             canStop: canEdit,
-            rebuildDisabledReason: input && !canEdit ? REBUILD_PERMISSION_REASON : null
+            rebuildDisabledReason: this.rebuildDisabledReason(input)
         };
         if (!input || !status) {
             return {
@@ -142,6 +144,14 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         this.schedule();
     }
 
+    setHasPublished(hasPublished: boolean): void {
+        const input = this.input;
+        if (!input || input.hasPublished === hasPublished) {
+            return;
+        }
+        this.input = { ...input, hasPublished };
+    }
+
     async refresh(): Promise<void> {
         const input = this.input;
         if (!input || this.disposed) {
@@ -169,7 +179,7 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
 
     async rebuild(): Promise<void> {
         const input = this.input;
-        if (!input?.canEdit) {
+        if (!input?.canEdit || !input.hasPublished) {
             return;
         }
         try {
@@ -214,6 +224,17 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         this.clearTimer();
         // A read still running is dropped.
         this.sequence += 1;
+    }
+
+    /** The permission first, then a menu with nothing published (a build builds only that). */
+    private rebuildDisabledReason(input: BuildStatusStartInput | null): string | null {
+        if (!input) {
+            return null;
+        }
+        if (!input.canEdit) {
+            return REBUILD_PERMISSION_REASON;
+        }
+        return input.hasPublished ? null : REBUILD_UNPUBLISHED_REASON;
     }
 
     private schedule(): void {

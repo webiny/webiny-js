@@ -67,6 +67,8 @@ interface ISetupOptions {
     language?: string | null;
     copies?: MenuCopiesData;
     revisions?: MenuRevisionItem[];
+    /** The latest revision is the published one; else nothing is published. */
+    published?: boolean;
 }
 
 interface ITestDialog {
@@ -150,6 +152,13 @@ const createDetails = (
         latestRevisionId: `${menuId}#0002`,
         publishedRevisionId: null
     }
+});
+
+/** The same details with their latest revision published. */
+const withLatestPublished = (details: MenuDetails): MenuDetails => ({
+    ...details,
+    publishedRevisionId: details.token.latestRevisionId,
+    token: { ...details.token, publishedRevisionId: details.token.latestRevisionId }
 });
 
 const BUILD: MenuBuildStatus = {
@@ -296,7 +305,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     const container = new Container();
     const canEdit = options.canEdit ?? true;
     const canPublish = options.canPublish ?? true;
-    const getMenu = vi.fn(async (menuId: string, revision: string) => {
+    const readDetails = (menuId: string, revision: string): MenuDetails => {
         const language = menuId === "main" ? (options.language ?? "en-US") : "de-DE";
         if (menuId === "main" && options.language === null) {
             return createDetails(menuId, null, createTree());
@@ -306,6 +315,10 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         }
         const tree = menuId === "main" ? createTree() : [node("produkte", "Produkte")];
         return createDetails(menuId, language, tree);
+    };
+    const getMenu = vi.fn(async (menuId: string, revision: string) => {
+        const details = readDetails(menuId, revision);
+        return options.published ? withLatestPublished(details) : details;
     });
     container.registerInstance(GetMenuUseCase, {
         execute: getMenu
@@ -615,10 +628,20 @@ describe("MenuEditorView", () => {
     });
 
     it("Rebuild calls the use case", async () => {
-        const { rebuildMenu } = await renderView();
+        const { rebuildMenu } = await renderView({ published: true });
 
         fireEvent.click(screen.getByRole("button", { name: "Rebuild" }));
         await waitFor(() => expect(rebuildMenu).toHaveBeenCalledWith("main"));
+    });
+
+    it("disables Rebuild with nothing published and describes why", async () => {
+        const { rebuildMenu } = await renderView();
+
+        const rebuild = screen.getByRole("button", { name: "Rebuild" }) as HTMLButtonElement;
+        expect(rebuild.disabled).toBe(true);
+        expect(describedReason(rebuild)).toBe("Publish the menu first.");
+        fireEvent.click(rebuild);
+        expect(rebuildMenu).not.toHaveBeenCalled();
     });
 
     it("Alt+ArrowUp on the tree moves the selected node up", async () => {

@@ -356,9 +356,12 @@ describe("MenuEditorPresenter revisions", () => {
             );
             presenter.updateNode("a", { title: "Start" });
             const working = presenter.vm.tree;
+            expect(presenter.build.vm.canRebuild).toBe(true);
 
             await presenter.unpublish();
 
+            expect(presenter.build.vm.canRebuild).toBe(false);
+            expect(presenter.build.vm.rebuildDisabledReason).toBe("Publish the menu first.");
             expect(unpublishMenu).toHaveBeenCalledWith(
                 "main",
                 createToken("main", { publishedRevisionId: "main#0006" })

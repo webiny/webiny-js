@@ -72,6 +72,7 @@ const startInput = (
     status,
     languageLabel,
     canEdit: true,
+    hasPublished: true,
     latest: true,
     ...overrides
 });
@@ -434,6 +435,35 @@ describe("BuildStatusPresenter", () => {
             await vi.advanceTimersByTimeAsync(20000);
 
             expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("is refused without a published revision until a publish", async () => {
+            setup();
+            presenter.start(startInput(createStatus(), { hasPublished: false }));
+
+            expect(presenter.vm.canRebuild).toBe(false);
+            expect(presenter.vm.canStop).toBe(true);
+            expect(presenter.vm.rebuildDisabledReason).toBe("Publish the menu first.");
+
+            await presenter.rebuild();
+            expect(rebuildMenu).not.toHaveBeenCalled();
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+
+            presenter.setHasPublished(true);
+
+            expect(presenter.vm.canRebuild).toBe(true);
+            expect(presenter.vm.rebuildDisabledReason).toBeNull();
+            await presenter.rebuild();
+            expect(rebuildMenu).toHaveBeenCalledWith("main");
+        });
+
+        it("gives the permission reason before the unpublished one", () => {
+            setup();
+            presenter.start(startInput(createStatus(), { canEdit: false, hasPublished: false }));
+
+            expect(presenter.vm.rebuildDisabledReason).toBe(
+                "You are not allowed to rebuild menus."
+            );
         });
 
         it("is allowed with canEdit", () => {

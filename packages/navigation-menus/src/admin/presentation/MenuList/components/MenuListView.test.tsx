@@ -112,6 +112,13 @@ const mainFr = createSummary({
     rootMenuId: "main"
 });
 const footer = createSummary({ menuId: "footer", title: "Footer", slug: "footer" });
+const publishedFooter = createSummary({
+    menuId: "footer",
+    title: "Footer",
+    slug: "footer",
+    status: "published",
+    publishedRevisionId: "footer#0001"
+});
 
 beforeAll(() => {
     globalThis.ResizeObserver ??= class {
@@ -269,7 +276,7 @@ describe("MenuListView", () => {
     });
 
     it("rebuilds from the row menu and shows the toast", async () => {
-        const { rebuildMenu } = await renderView({ summaries: [footer] });
+        const { rebuildMenu } = await renderView({ summaries: [publishedFooter] });
 
         const items = await openRowMenu("Footer");
         fireEvent.click(within(items[1]).getByText("Rebuild"));
@@ -279,12 +286,26 @@ describe("MenuListView", () => {
     });
 
     it("shows the error of a failing rebuild", async () => {
-        await renderView({ summaries: [footer], rebuildError: new Error("Build queue is down.") });
+        await renderView({
+            summaries: [publishedFooter],
+            rebuildError: new Error("Build queue is down.")
+        });
 
         const items = await openRowMenu("Footer");
         fireEvent.click(within(items[1]).getByText("Rebuild"));
 
         expect(await screen.findByText("Build queue is down.")).toBeTruthy();
+    });
+
+    it("disables Rebuild on a menu with nothing published and describes why", async () => {
+        const { rebuildMenu } = await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+
+        expect(items[1].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[1])).toBe("Publish the menu first.");
+        fireEvent.click(items[1]);
+        expect(rebuildMenu).not.toHaveBeenCalled();
     });
 
     it("disables Rebuild without the edit permission and describes why", async () => {

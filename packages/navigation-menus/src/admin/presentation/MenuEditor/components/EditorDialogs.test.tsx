@@ -50,6 +50,8 @@ interface ISetupOptions {
     tree?: EditorNode[];
     /** A German copy of "main" using `publish` sync mode, published. */
     copy?: boolean;
+    /** The latest revision is published; defaults to `copy`. */
+    published?: boolean;
     build?: MenuBuildStatus;
 }
 
@@ -114,9 +116,9 @@ const LANGUAGES = [
 
 const SAVED_ON = "2026-12-04T10:00:00.000Z";
 
-const createDetails = (tree: EditorNode[], copy: boolean): MenuDetails => {
+const createDetails = (tree: EditorNode[], copy: boolean, published: boolean): MenuDetails => {
     const menuId = copy ? "main-de" : "main";
-    const publishedRevisionId = copy ? `${menuId}#0002` : null;
+    const publishedRevisionId = published ? `${menuId}#0002` : null;
     return {
         menu: {
             id: `${menuId}#0002`,
@@ -168,7 +170,7 @@ const staleError = (data: Record<string, unknown>): NavigationMenuGatewayError =
 const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
     const container = new Container();
     const copy = options.copy ?? false;
-    const details = createDetails(options.tree ?? createTree(), copy);
+    const details = createDetails(options.tree ?? createTree(), copy, options.published ?? copy);
     const getMenu = vi.fn(async () => details);
     const updateMenu = vi.fn();
     const publishMenu = vi.fn();
@@ -529,6 +531,7 @@ describe("EditorDialogs", () => {
 
     it("lists the build per language and rebuilds the menu", async () => {
         const { presenter, rebuildMenu } = await setup({
+            published: true,
             build: {
                 ...BUILD,
                 languages: [
@@ -570,5 +573,20 @@ describe("EditorDialogs", () => {
         });
         expect(rebuildMenu).toHaveBeenCalledWith("main");
         expect(presenter.build.vm.detailsOpen).toBe(false);
+    });
+
+    it("disables Rebuild menu with nothing published and describes why", async () => {
+        const { presenter, rebuildMenu } = await setup();
+        act(() => presenter.build.openDetails());
+
+        const view = within(await screen.findByRole("dialog"));
+        const rebuild = view.getByRole("button", { name: "Rebuild menu" }) as HTMLButtonElement;
+        expect(rebuild.disabled).toBe(true);
+        const describedBy = rebuild.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+        expect(describedBy ? document.getElementById(describedBy)?.textContent : null).toBe(
+            "Publish the menu first."
+        );
+        fireEvent.click(rebuild);
+        expect(rebuildMenu).not.toHaveBeenCalled();
     });
 });
