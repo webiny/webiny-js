@@ -9,6 +9,7 @@ import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfi
 import { Routes } from "~/admin/routes.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
+import { EditorDialogs } from "./EditorDialogs.js";
 import { EditorToolbar } from "./EditorToolbar.js";
 import { NodeFormPanel } from "./NodeFormPanel.js";
 import { NodeTreePanel } from "./NodeTreePanel.js";
@@ -119,6 +120,7 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
                     <NodeFormPanel presenter={presenter} />
                 </RightPanel>
             </SplitView>
+            <EditorDialogs presenter={presenter} />
         </>
     );
 });

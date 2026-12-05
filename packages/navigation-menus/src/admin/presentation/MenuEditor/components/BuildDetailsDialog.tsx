@@ -1,0 +1,107 @@
+import React from "react";
+import { observer } from "mobx-react-lite";
+import { Button, Dialog, List, Tag, Text, TimeAgo } from "@webiny/admin-ui";
+import type { TagProps } from "@webiny/admin-ui";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { BuildLanguageLine, BuildLanguageState } from "../BuildStatus/abstractions.js";
+import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+
+// Decision 14; the title is a placeholder.
+const TITLE = "Build details";
+const REBUILD_TEXT = "Rebuild menu";
+const LABEL_SEPARATOR = ", ";
+
+const TAGS: Record<BuildLanguageState, string> = {
+    live: "Live",
+    failed: "Failed",
+    notBuilt: "Not built"
+};
+
+const TAG_VARIANTS: Record<BuildLanguageState, TagProps["variant"]> = {
+    live: "success-light",
+    failed: "destructive-light",
+    notBuilt: "neutral-muted"
+};
+
+const explanationText = (failedLabels: string[]): string =>
+    `Rebuild runs the whole menu: it retries ${failedLabels.join(
+        LABEL_SEPARATOR
+    )} and rebuilds the live languages.`;
+
+export interface BuildDetailsDialogProps {
+    presenter: IMenuEditorPresenter;
+}
+
+interface LanguageLineTextProps {
+    line: BuildLanguageLine;
+}
+
+const LanguageLineText = ({ line }: LanguageLineTextProps) => {
+    if (line.state === "failed") {
+        return <>{`Failed: ${line.errorMessage ?? ""} The previous version stays live.`}</>;
+    }
+    if (line.state === "live") {
+        return (
+            <>
+                {"Live · built "}
+                {line.builtAt ? <TimeAgo datetime={line.builtAt} /> : null}
+            </>
+        );
+    }
+    return <>{TAGS.notBuilt}</>;
+};
+
+/** The build status per group language (Decision 14); "Rebuild menu" closes it and rebuilds. */
+export const BuildDetailsDialog = observer(({ presenter }: BuildDetailsDialogProps) => {
+    const { build } = presenter;
+    const { vm } = build;
+
+    const rebuild = (
+        <Button
+            variant={"primary"}
+            text={REBUILD_TEXT}
+            disabled={!vm.canRebuild}
+            onClick={() => {
+                build.closeDetails();
+                void build.rebuild();
+            }}
+        />
+    );
+
+    return (
+        <Dialog
+            open={true}
+            onOpenChange={open => {
+                if (!open) {
+                    build.closeDetails();
+                }
+            }}
+            title={TITLE}
+            actions={
+                vm.canRebuild || !vm.rebuildDisabledReason ? (
+                    rebuild
+                ) : (
+                    <DisabledWithReason reason={vm.rebuildDisabledReason}>
+                        {rebuild}
+                    </DisabledWithReason>
+                )
+            }
+        >
+            <List>
+                {vm.languages.map(line => (
+                    <List.Item
+                        key={line.menuId}
+                        title={line.label}
+                        description={<LanguageLineText line={line} />}
+                        actions={
+                            <Tag variant={TAG_VARIANTS[line.state]} content={TAGS[line.state]} />
+                        }
+                    />
+                ))}
+            </List>
+            {vm.failedLabels.length > 0 ? (
+                <Text as={"div"}>{explanationText(vm.failedLabels)}</Text>
+            ) : null}
+        </Dialog>
+    );
+});
