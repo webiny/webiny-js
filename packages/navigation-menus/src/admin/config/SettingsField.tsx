@@ -1,7 +1,7 @@
 import React from "react";
 import { Property, useIdGenerator } from "@webiny/react-properties";
 import { createDecoratorFactory, makeDecoratable } from "@webiny/app";
-import type { SettingsFieldProps } from "./types.js";
+import type { SettingsFieldDecoratorProps, SettingsFieldProps } from "./types.js";
 
 const BaseSettingsField = makeDecoratable(
     "NavigationMenusSettingsField",
@@ -16,7 +16,7 @@ const BaseSettingsField = makeDecoratable(
     }
 );
 
-const createDecorator = createDecoratorFactory<{ settingKey: string }>()(
+const createDecorator = createDecoratorFactory<SettingsFieldDecoratorProps>()(
     BaseSettingsField,
     (decoratorProps, componentProps) => {
         if (decoratorProps.settingKey === "*") {

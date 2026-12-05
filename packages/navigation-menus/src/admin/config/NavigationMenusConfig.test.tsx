@@ -96,4 +96,29 @@ describe("NavigationMenusConfig", () => {
         );
         expect(config.nodeTypes.map(n => n.type)).toEqual(["page", "group"]);
     });
+
+    it("removes a settings field with a second Config", async () => {
+        const config = await renderConfig(
+            <>
+                <NavigationMenusConfig>
+                    <NavigationMenusConfig.SettingsField settingKey="a.*.b" />
+                    <NavigationMenusConfig.SettingsField settingKey="c" />
+                </NavigationMenusConfig>
+                <NavigationMenusConfig>
+                    <NavigationMenusConfig.SettingsField settingKey="a.*.b" remove />
+                </NavigationMenusConfig>
+            </>
+        );
+        expect(config.settingsFields).toEqual([{ key: "c" }]);
+    });
+
+    it("passes the icon through to the config", async () => {
+        const icon = <svg data-testid="icon" />;
+        const config = await renderConfig(
+            <NavigationMenusConfig>
+                <NavigationMenusConfig.NodeType type="group" icon={icon} />
+            </NavigationMenusConfig>
+        );
+        expect(config.nodeTypes[0].icon).toEqual(icon);
+    });
 });
