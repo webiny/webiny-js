@@ -13,6 +13,7 @@ import { EditorDialogs } from "./EditorDialogs.js";
 import { EditorToolbar } from "./EditorToolbar.js";
 import { NodeFormPanel } from "./NodeFormPanel.js";
 import { NodeTreePanel } from "./NodeTreePanel.js";
+import { RevisionsDrawer } from "./RevisionsDrawer.js";
 import { useEditorHotkeys } from "./useEditorHotkeys.js";
 import { useEditorLeaveGuard } from "./useEditorLeaveGuard.js";
 import { useEditorNotifier } from "./useEditorNotifier.js";
@@ -121,6 +122,7 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
                 </RightPanel>
             </SplitView>
             <EditorDialogs presenter={presenter} />
+            <RevisionsDrawer presenter={presenter} />
         </>
     );
 });
