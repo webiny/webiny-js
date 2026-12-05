@@ -5,7 +5,12 @@ import {
     TestPageNodeType,
     resetBuildNodeTypeCalls
 } from "~tests/helpers/buildNodeTypes.js";
-import { CREATE_MENU, CREATE_MENU_COPY, LIST_MENU_SUMMARIES } from "./menuQueries.js";
+import {
+    CREATE_MENU,
+    CREATE_MENU_COPY,
+    DUPLICATE_MENU_GROUP,
+    LIST_MENU_SUMMARIES
+} from "./menuQueries.js";
 
 const tree = [
     {
@@ -87,6 +92,27 @@ describe("Navigation menu summaries GraphQL", () => {
             translated: expect.any(Number),
             needsTranslation: expect.any(Number),
             missingTranslation: expect.any(Number)
+        });
+    });
+
+    it("reports a duplicating group with a stopped duplicate task as not running", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const rootId = created.data.navigationMenus.createMenu.data.menu.menuId;
+        const duplicated = await run(DUPLICATE_MENU_GROUP, {
+            menuId: rootId,
+            slug: "main-two",
+            title: "Main two"
+        });
+        const groupId = duplicated.data.navigationMenus.duplicateMenuGroup.data.groupId;
+
+        const response = await run(LIST_MENU_SUMMARIES);
+        const { items } = response.data.navigationMenus.listMenuSummaries.data;
+        const row = items.find((item: any) => item.menuId === groupId);
+        expect(row).toMatchObject({
+            duplicating: true,
+            duplicate: { created: 1, total: 1, running: false }
         });
     });
 
