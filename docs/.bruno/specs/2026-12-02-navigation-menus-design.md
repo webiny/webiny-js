@@ -102,7 +102,7 @@ Revisioned content is kept apart from system state: published revisions are lock
 - `clonedSourceHash` (text, optional) — content hash of the tree of the root revision cloned from; set once
 - `adoptRequestedAt` (datetime, optional) — set at clone and on a switch to a publishing mode
 
-`NavigationMenuSyncState` — one record per menu, no revisions. Written by the build task only (created on first sight, deleted when its menu no longer exists). No `groupId`: the group always comes from `NavigationMenuSettings`. It holds:
+`NavigationMenuSyncState` — one record per menu, no revisions. Written by the build task only (created on first sight, deleted when its menu no longer exists). No `groupId`: the group always comes from `NavigationMenuSettings`. It also holds `systemSavedOn`, the `savedOn` of the last revision a sync pass wrote (see 5.10, menu list). It holds:
 - `menuId`
 - `lastSyncedSourceHash` (text, optional) — content hash of the tree of the source's published revision last synced from; updated even when sync changed nothing; initialised from `clonedSourceHash`
 - `pendingStamp` (text, optional) — `systemStamp` of the task's last completed write into this copy in a publishing mode
@@ -178,7 +178,7 @@ A node type provides — API:
 - `titleRequired(node)` — whether the editor must type a title for this node; may depend on the node (a `wbPageList` needs one only in `children` placement) (else the resolved title is the fallback)
 - `overridableSettings` *(optional)* — the keys of settings fields (5.8) that a node of this type may override. The fields themselves are their own abstraction (`NavigationSettingsField`), so node types that share settings do not register the same key twice
 - `resolve(nodes, context)` → per node `{ title, url, live }`, one batched call through the app's own use cases. `url` is a path or an absolute URL (5.8 URL rule). `context` carries the effective settings per node and the menu language.
-- `expand(nodes, context)` *(optional)* → per node a list of generated nodes `{ key, type, title, url, watchIds }` (one level; generated nodes never expand). `type` is declared by the node type (CMS: `cmsEntry`, pages: `wbPage`). Generated nodes inherit the list node's `openIn`. Each node's own limit applies (5.7). Every list node is its own query, so a menu may hold at most a code-level maximum of list nodes (e.g. 20) and the build runs them with bounded concurrency. Like max depth, the maximum is an editor guardrail: it is not enforced on task writes (a sync may push a copy over it), and the build runs whatever is there. The query (`where`, `sort`, `limit`) is the node type's own business: it lives in the node's `data`, in the owning app's native format; the core never interprets it.
+- `expand(nodes, context)` *(optional)* → per node a list of generated nodes `{ key, type, title, url, watchIds }` (one level; generated nodes never expand). The result may also carry an optional `totalCount` (the number of matches before the limit, from the list meta; `NavigationNodeExpansion.totalCount` in `api-core`), used by the list preview. `type` is declared by the node type (CMS: `cmsEntry`, pages: `wbPage`). Generated nodes inherit the list node's `openIn`. Each node's own limit applies (5.7). Every list node is its own query, so a menu may hold at most a code-level maximum of list nodes (e.g. 20) and the build runs them with bounded concurrency. Like max depth, the maximum is an editor guardrail: it is not enforced on task writes (a sync may push a copy over it), and the build runs whatever is there. The query (`where`, `sort`, `limit`) is the node type's own business: it lives in the node's `data`, in the owning app's native format; the core never interprets it.
 - `describe(input)` *(optional)* → JSON description for the admin of what a query may contain, computed on the backend because it depends on runtime data (CMS, for a model: filterable fields, operators per field, sortable fields, maximum limit). The node type's admin form builds its filter UI from it. It is exposed as the `describeNodeType(type, input)` query, which checks only menu read permission: a node type whose `describe` depends on other data (CMS: a model) must check access to it itself.
 - `validate(nodes)` *(optional)* → async server-side validation on save, beyond the static `data` schema (CMS: `where` and `sort` against the model's fields, operators and value types). Errors reject the save. `validate` runs only on nodes whose `data` changed in that editor save; never on untouched nodes and never on task writes (sync, re-map, adopt). So a model or code change can never make saves or syncs fail; a query that became invalid is caught at build time (next point).
 - A query that can no longer run at build time (e.g. a filtered field was removed from the model) yields no generated nodes; the list node is flagged "query no longer valid" and the rest of the menu builds. The flag carries a reason code and the field: `fieldRemoved`, `fieldTypeChanged` or `operatorNotAllowed`. A removed model is not this state: the node is not live ("broken").
@@ -189,7 +189,7 @@ A node type provides — API:
 - `watchIds(node)` → ids to watch, namespaced by type (`wbPage:<entryId>`, `cms:entry:<entryId>`, `cms:model:<modelId>`)
 - `events` and `idsForEvent(event)` → which domain events affect menus, and the watch ids each event touches
 
-Admin side: label, icon, node form for `data` (picker etc.), and the forms for its settings fields.
+Admin side: label, icon, node form for `data` (picker etc.), and the forms for its settings fields. The admin registry (label, icon, description, node form, settings input) lives in `@webiny/navigation-menus` (`NavigationMenusConfig`, built with `createConfigurableComponent`); nothing navigation-menus-related goes into `app-admin`. The bridge packages register their types from their own admin extension and therefore depend on `@webiny/navigation-menus` for their admin registration (the API side still depends only on `api-core`).
 
 Core types:
 - `group` — no link, only children. `data: {}`. Title required.
@@ -403,6 +403,7 @@ interface ResolvedNode {
 
 - `extensions` is typed in GraphQL (generated type; omitted when no node fields are registered). Field changes on deploy: the read resolver maps stored values onto current fields (unknown dropped, missing `null`); the build never fails on extension values.
 - Build rules: hidden nodes, not-live nodes and unknown types are removed with their subtree; URL-less nodes follow 5.5 (label if live children, else removed); groups left without live children are removed.
+- Sync state `systemSavedOn`: build-task writes carry the triggering user's `savedBy`, and editor saves keep the stored `systemStamp`, so neither tells who wrote last. The sync state therefore records `systemSavedOn` (the `savedOn` of the last system-written revision); the admin treats a menu as last modified by sync when it equals the latest revision's `savedOn`. A crash between the stamped write and the sync state update is healed by the next pass. Known limits: a draft-mode crash after step (2) of the write order is not healed, and an editor save between a crash and the heal is recorded as a system write.
 
 ### 5.11 Build pipeline and one build per group
 
@@ -467,6 +468,8 @@ Task:
 
 Deploys: removing a node type, changing node fields, or changing a code-defined CMS model emits no event. Every build stores a `fingerprint` (registered node types, node fields, settings schema, plus node-type contributions such as CMS's hash of the models it uses). The admin compares it part by part with the running code's fingerprint and shows which parts changed, by name (node types added or removed, node fields, settings, CMS models), with "code changed since the last build — Rebuild all". No automatic rebuild on deploy in this iteration.
 
+Code-change status endpoint (`getCodeChanges`, needs read access to settings): it computes the current fingerprint once and compares it with up to `MAX_CODE_CHANGE_SCAN` (500) stored builds, returning the number of built and outdated menus, the union of changed parts by name, and `truncated` when more builds exist. Limit: node types are compared over the stored keys plus the types the menu's published tree uses, but node-type contributions (such as CMS model hashes) are compared over the stored keys only, so a contribution that was absent at build time is not reported until that menu rebuilds.
+
 Self-trigger loop: task-originated publishes do not trigger (marked through the publish call's context; mechanism: builder's call).
 
 Stop and recovery:
@@ -479,9 +482,10 @@ Load note: `cms:model:<id>` watches mean any entry change in an expanded model r
 ### 5.12 Admin
 
 - Own section in the admin navigation, inside the admin layout.
-- Menu list (title, slug, language, status, build state; menus grouped by menu group).
+- Menu list (title, slug, language, status, build state; menus grouped by menu group). It is fed by one `listMenuSummaries` query (read access to menus): every menu of the tenant up to `MAX_MENU_SUMMARIES` (1000) with its status, build, translation, duplicate and attention data, in a fixed number of batched reads. Search, filters, sort and grouping run in the admin over the loaded set; a set cut off by the cap is flagged `truncated`.
 - Menu editor: drag-and-drop tree, node form (type-specific data form, title with inherited fallback, open-in, overrides, node fields), menu settings, revisions, Save / Publish, build status, Rebuild / Stop, language copies (clone, sync mode, "Sync now", flags).
-- List preview endpoint: for a list node's current (unsaved) `data` it runs `validate` and the query and returns the first generated nodes with their URL or the reason a URL could not be built, plus the total number of matches (a count next to the limit: "12 of 17 matching").
+- List preview endpoint (`previewListNodes`): for a list node's current (unsaved) `data` it runs `validate` and the query and returns the first generated nodes with their URL or the reason a URL could not be built, plus the total number of matches (a count next to the limit: "12 of 17 matching"; the count is the optional `totalCount` of the node type's `expand` result). It needs edit access to menus, the same as saving, because `expand` reads without authorization; a read-only user sees no generated nodes. At most 20 nodes per call.
+- Admin extension point: `NavigationMenusConfig` in `@webiny/navigation-menus` registers node types and settings fields for the admin (5.5).
 - Generated nodes shown as a read-only preview under (or, for in-line placement, at the level of) their list node. Query form per node type: a condition builder for flat conditions plus a raw mode for complex ones, both checked by `validate`.
 - Settings screen: global and per-language settings, with app-contributed sections (e.g. CMS URL templates per model), showing inherited values.
 - Visual design: from the designer (brief: `docs/.bruno/specs/2026-12-02-navigation-menus-ui-design-brief.md`).
