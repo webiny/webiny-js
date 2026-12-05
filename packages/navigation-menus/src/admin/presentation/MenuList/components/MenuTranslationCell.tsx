@@ -1,5 +1,6 @@
 import React from "react";
 import { ProgressBar, Tag, Text } from "@webiny/admin-ui";
+import { ReactComponent as CheckIcon } from "@webiny/icons/check.svg";
 import type { MenuListRow } from "../abstractions.js";
 
 export interface MenuTranslationCellProps {
@@ -45,7 +46,7 @@ export const MenuTranslationCell = ({ row }: MenuTranslationCellProps) => {
         case "notEditableYet":
             return <Text>{"Not editable yet"}</Text>;
         case "upToDate":
-            return <Tag variant={"success-light"} content={"Up to date"} />;
+            return <Tag variant={"success-light"} icon={<CheckIcon />} content={"Up to date"} />;
         case "broken":
             return <Tag variant={"destructive-light"} content={`${translation.count} broken`} />;
         default:

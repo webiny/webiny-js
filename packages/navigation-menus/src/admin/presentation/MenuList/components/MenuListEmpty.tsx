@@ -1,8 +1,8 @@
 import React from "react";
 import { EmptyState } from "@webiny/admin-ui";
 
-/** Placeholder until the designer's description from the `States` board is available (design-ask). */
-const EMPTY_DESCRIPTION = "Create a menu, then load it on your website by its identifier.";
+const EMPTY_DESCRIPTION =
+    "Build header, footer and mobile menus from your website pages, CMS content and links, then publish them to your website.";
 
 export interface MenuListEmptyProps {
     newMenu: React.ReactNode;

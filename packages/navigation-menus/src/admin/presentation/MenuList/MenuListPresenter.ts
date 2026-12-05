@@ -10,6 +10,7 @@ import type {
     IMenuListPresenter,
     MenuDeleteBlockedCopy,
     MenuDeleteDialogState,
+    MenuListExpanded,
     MenuListRow,
     MenuListViewModel
 } from "./abstractions.js";
@@ -123,6 +124,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             kind: "confirm",
             menuId,
             title: row.title,
+            slug: row.slug,
             deleting: false,
             error: null
         };
@@ -173,7 +175,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         this.deleteDialog = null;
     }
 
-    setExpanded(expanded: Record<string, boolean>): void {
+    setExpanded(next: MenuListExpanded): void {
+        const expanded = next === true ? this.allGroupsExpanded() : next;
         const current = this.expanded(this.listPresenter.vm.rows);
         for (const id of Object.keys(current)) {
             if (!expanded[id]) {
@@ -186,6 +189,16 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             }
         }
         this.userExpanded = expanded;
+    }
+
+    private allGroupsExpanded(): Record<string, boolean> {
+        const expanded: Record<string, boolean> = {};
+        for (const row of this.listPresenter.vm.rows) {
+            if (row.copies.length > 0) {
+                expanded[row.id] = true;
+            }
+        }
+        return expanded;
     }
 
     private expanded(rows: MenuListRow[]): Record<string, boolean> {

@@ -1,22 +1,25 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Button, Dialog, Text, Tooltip } from "@webiny/admin-ui";
+import { Button, Dialog, List, Text } from "@webiny/admin-ui";
 import type { IMenuListPresenter, MenuDeleteBlockedState } from "../abstractions.js";
+import { DisabledWithReason } from "./DisabledWithReason.js";
 
-/*
- * Placeholders until the Lifecycle artboard's body and footer hint are available (design-ask).
- * Per-copy Detach / Delete in this dialog arrive in 7e.
- */
-const BLOCKED_BODY = "It has language copies. Delete them first, then delete the menu.";
-const BLOCKED_HINT = "Delete each copy from its row menu in the list.";
-const BLOCKED_REASON = "Delete its language copies first.";
+/** The Lifecycle artboard's footer hint; also the disabled "Delete menu" reason. */
+const BLOCKED_HINT = "Delete stays off until no copies are left.";
+
+/** "1 language copy" is a placeholder until the designer confirms the singular. */
+const copiesText = (count: number): string =>
+    count === 1 ? "1 language copy" : `${count} language copies`;
 
 export interface DeleteMenuBlockedDialogProps {
     presenter: IMenuListPresenter;
     dialog: MenuDeleteBlockedState;
 }
 
-/** An original with copies can't be deleted (Decision 11): its copies, "Delete menu" disabled. */
+/**
+ * An original with copies can't be deleted (Decision 11, Lifecycle artboard): its copies and
+ * "Delete menu" disabled. Per-copy Detach / Delete in this dialog arrive in 7e.
+ */
 export const DeleteMenuBlockedDialog = observer(
     ({ presenter, dialog }: DeleteMenuBlockedDialogProps) => {
         return (
@@ -31,34 +34,26 @@ export const DeleteMenuBlockedDialog = observer(
                 info={BLOCKED_HINT}
                 actions={
                     <>
-                        <Dialog.CancelAction />
-                        <Tooltip
-                            content={BLOCKED_REASON}
-                            trigger={
-                                <Button
-                                    variant={"destructive"}
-                                    text={"Delete menu"}
-                                    disabled={true}
-                                />
-                            }
-                        />
+                        <Dialog.CancelAction text={"Close"} />
+                        <DisabledWithReason reason={BLOCKED_HINT}>
+                            <Button variant={"primary"} text={"Delete menu"} disabled={true} />
+                        </DisabledWithReason>
                     </>
                 }
             >
-                <Text as={"div"}>{BLOCKED_BODY}</Text>
-                <ul>
-                    {dialog.copies.map(copy => {
-                        // A copy the list didn't load has no language label: its menu id instead.
-                        const label = copy.languageLabel || copy.menuId;
-                        return (
-                            <li key={copy.menuId}>
-                                <Text>
-                                    {label === copy.title ? label : `${copy.title} · ${label}`}
-                                </Text>
-                            </li>
-                        );
-                    })}
-                </ul>
+                <Text as={"div"}>
+                    {`It's the original of ${copiesText(dialog.copies.length)}. Delete each copy, or detach it to keep it as its own menu. Then delete ${dialog.title}.`}
+                </Text>
+                <List>
+                    {dialog.copies.map(copy => (
+                        <List.Item
+                            key={copy.menuId}
+                            title={copy.title}
+                            // A copy the list didn't load has no language label: its menu id instead.
+                            description={copy.languageLabel || copy.menuId}
+                        />
+                    ))}
+                </List>
             </Dialog>
         );
     }
