@@ -20,6 +20,12 @@ const BEING_DUPLICATED = "This menu is being duplicated.";
 // Placeholder: a build only builds the published revision, so nothing published has nothing to build.
 const NOT_PUBLISHED = "Publish the menu first.";
 
+/** Told when a load of the summaries starts and when one has loaded (the list's build polling). */
+export interface MenuSummaryLoadListener {
+    loadStarted(): void;
+    loaded(summaries: MenuSummary[]): void;
+}
+
 /**
  * Every menu of the tenant, loaded once and grouped: copies under their original. Search and sort
  * are answered by `LocalDataSource`; the status and language filters are kept here and applied by
@@ -38,7 +44,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     constructor(
         private readonly listMenuSummaries: ListMenuSummariesUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
-        private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
+        private readonly listLanguages: ListLanguagesUseCase.Interface | undefined,
+        private readonly loadListener: MenuSummaryLoadListener | null = null
     ) {
         super();
         makeObservable<
@@ -186,6 +193,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
                 ? this.listLanguages.execute().catch(() => null)
                 : Promise.resolve(null);
         this._languagesRequested = true;
+        this.loadListener?.loadStarted();
 
         const [list, languageList] = await Promise.all([
             this.listMenuSummaries.execute(),
@@ -199,6 +207,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
                 this._languages = languageList;
             }
         });
+        this.loadListener?.loaded(list.items);
     }
 
     protected searchIn(row: MenuListRow): Array<string | null | undefined> {
