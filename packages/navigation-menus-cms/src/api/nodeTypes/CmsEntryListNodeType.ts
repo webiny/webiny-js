@@ -192,7 +192,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
             const safeTemplate =
                 template && cmsUrlTemplateSchema.safeParse(template).success ? template : undefined;
 
-            const generated: NavigationGeneratedNode[] = result.value.map(entry => {
+            const generated: NavigationGeneratedNode[] = result.value.entries.map(entry => {
                 const rendered = safeTemplate
                     ? renderUrlTemplate(
                           safeTemplate,
@@ -207,7 +207,11 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                     watchIds: []
                 };
             });
-            expansions.set(node.id, { nodeId: node.id, nodes: generated });
+            expansions.set(node.id, {
+                nodeId: node.id,
+                nodes: generated,
+                totalCount: result.value.totalCount
+            });
         });
 
         return nodes.map(node => expansions.get(node.id) ?? { nodeId: node.id, nodes: [] });

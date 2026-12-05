@@ -4,14 +4,14 @@ import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abst
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import type { CmsEntryListSort } from "@webiny/api-headless-cms/types/index.js";
-import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { mapEntryListWhere } from "~/api/domain/mapEntryListWhere.js";
 import { toNavigationCmsEntry } from "~/api/domain/toNavigationCmsEntry.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";
 import {
     ListPublishedCmsEntriesRepository as RepositoryAbstraction,
-    type ListPublishedCmsEntriesInput
+    type ListPublishedCmsEntriesInput,
+    type ListPublishedCmsEntriesOutput
 } from "./abstractions.js";
 
 class ListPublishedCmsEntriesRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -24,9 +24,9 @@ class ListPublishedCmsEntriesRepositoryImpl implements RepositoryAbstraction.Int
 
     async execute(
         input: ListPublishedCmsEntriesInput
-    ): Promise<Result<NavigationCmsEntry[], CmsNavigationEntriesError>> {
+    ): Promise<Result<ListPublishedCmsEntriesOutput, CmsNavigationEntriesError>> {
         if (!isNavigationModel(input.model)) {
-            return Result.ok([]);
+            return Result.ok({ entries: [], totalCount: 0 });
         }
 
         try {
@@ -50,7 +50,10 @@ class ListPublishedCmsEntriesRepositoryImpl implements RepositoryAbstraction.Int
                 return Result.fail(new CmsNavigationEntriesError(result.error));
             }
 
-            return Result.ok(result.value.entries.map(toNavigationCmsEntry));
+            return Result.ok({
+                entries: result.value.entries.map(toNavigationCmsEntry),
+                totalCount: result.value.meta.totalCount
+            });
         } catch (error) {
             return Result.fail(
                 new CmsNavigationEntriesError(

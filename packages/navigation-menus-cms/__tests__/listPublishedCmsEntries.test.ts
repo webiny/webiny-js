@@ -54,7 +54,7 @@ describe("ListPublishedCmsEntriesUseCase", () => {
     let models: TestModels;
     let article: CmsModel;
 
-    const list = async (params: ListParams = {}) => {
+    const listOutput = async (params: ListParams = {}) => {
         const result = await context.container.resolve(ListPublishedCmsEntriesUseCase).execute({
             model: article,
             sort: ["firstPublishedOn_DESC"],
@@ -65,6 +65,11 @@ describe("ListPublishedCmsEntriesUseCase", () => {
             throw result.error;
         }
         return result.value;
+    };
+
+    const list = async (params: ListParams = {}) => {
+        const output = await listOutput(params);
+        return output.entries;
     };
 
     const titles = async (params: ListParams = {}) => {
@@ -251,6 +256,19 @@ describe("ListPublishedCmsEntriesUseCase", () => {
 
     it("should apply the limit", async () => {
         expect(await titles({ limit: 2 })).toEqual([null, "Gamma"]);
+    });
+
+    it("should report the match count beyond the limit", async () => {
+        await createEntry(context.container, {
+            model: article,
+            values: { title: "Epsilon", slug: "epsilon", price: 50, featured: false },
+            publish: true
+        });
+
+        const output = await listOutput({ limit: 2 });
+
+        expect(output.entries).toHaveLength(2);
+        expect(output.totalCount).toBe(5);
     });
 
     it("should exclude drafts and binned entries", async () => {

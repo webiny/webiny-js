@@ -222,6 +222,7 @@ describe("cmsEntryList node type", () => {
             expect(result).toEqual([
                 {
                     nodeId: "n",
+                    totalCount: 3,
                     nodes: [
                         {
                             key: expect.any(String),
@@ -356,6 +357,7 @@ describe("cmsEntryList node type", () => {
             expect(resolved).toEqual([{ nodeId: "n", live: true }]);
             expect(result[0].nodes).toEqual([]);
             expect(result[0].error).toMatchObject({ code: "operatorNotAllowed", field: "limit" });
+            expect(result[0]).not.toHaveProperty("totalCount");
             expect(systemListReads).toBe(0);
         });
 
