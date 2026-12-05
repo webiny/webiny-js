@@ -278,6 +278,20 @@ describe("MenuEditorPresenter tree commands", () => {
             expect(presenter.vm.expandedIds).toEqual(expect.arrayContaining(["a", "b"]));
         });
 
+        it("clears an active search so the new node shows", async () => {
+            await setup();
+            presenter.setSearch("plc");
+
+            presenter.addNode("group", "b");
+
+            const added = findNode(presenter.vm.tree, "b")?.children[1];
+            expect(added).toBeDefined();
+            expect(presenter.vm.search).toBe("");
+            expect(presenter.vm.filterIds).toBeNull();
+            expect(presenter.vm.moveDisabledReason).toBeNull();
+            expect(presenter.vm.selectedId).toBe(added?.id);
+        });
+
         it("refuses a type the server does not list and a parent that cannot hold children", async () => {
             await setup({ tree: [node("a"), node("list", [], { type: "testList" })] });
 
