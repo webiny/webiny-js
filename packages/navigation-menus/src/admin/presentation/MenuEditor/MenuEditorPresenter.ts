@@ -1,6 +1,4 @@
-import React from "react";
 import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
-import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
@@ -39,8 +37,6 @@ import { editorStatus, revisionStatus } from "./editorStatus.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 const EMPTY_NODE_FIELDS: NodeFieldsData = { fields: [], layout: [] };
-/** The icon of a server type without an admin registration (Decision 4). */
-const FALLBACK_ICON = React.createElement(CategoryIcon);
 
 class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     private notifier: EditorNotifier | null = null;
@@ -315,7 +311,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 label: nodeType.label,
                 group: nodeType.group,
                 expands: nodeType.expands,
-                icon: config?.icon ?? FALLBACK_ICON,
+                icon: config?.icon ?? null,
                 description: config?.description ?? null,
                 config
             };
