@@ -2,6 +2,8 @@ import { createAbstraction } from "@webiny/feature/api";
 
 export interface IBuildTaskStatus {
     isActive(taskId: string): Promise<boolean>;
+    /** One batched read: the ids of the given tasks that are pending or running. */
+    listActive(taskIds: string[]): Promise<Set<string>>;
 }
 
 export const BuildTaskStatus = createAbstraction<IBuildTaskStatus>(
