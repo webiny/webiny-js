@@ -319,6 +319,18 @@ describe("Duplicate menu group permissions", () => {
         expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
     });
 
+    it("duplicate is not authorized without read", async () => {
+        const root = await setupRoot();
+        const { container } = await useHandler({
+            permissions: [{ name: "navigationMenus.menu", rwd: "w", pw: "pu" }]
+        }).handle();
+        const result = await container
+            .resolve(DuplicateMenuGroupUseCase)
+            .execute({ menuId: root.menuId, slug: "main-two", title: "Main two" });
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+    });
+
     it("retry is not authorized without create", async () => {
         const root = await setupRoot();
         const { container } = await useHandler({

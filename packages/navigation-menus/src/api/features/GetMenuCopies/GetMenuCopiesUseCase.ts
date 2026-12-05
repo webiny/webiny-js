@@ -19,6 +19,7 @@ import { toSourceTree } from "~/api/domain/sourceTree.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { isPublishPending } from "~/api/domain/isPublishPending.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
+import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 
 class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -114,16 +115,26 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
             }
             const published = publishedById.get(record.menuId) ?? null;
             const state = statesById.get(record.menuId) ?? null;
-            const handledAt = owner?.syncHandledAt[record.menuId] ?? "";
-            const requestedAt = request?.syncRequestedAt[record.menuId];
-            const suggestedAt = request?.syncSuggestedAt[record.menuId];
+            const menuId = record.menuId;
+            const handledAt =
+                owner && Object.hasOwn(owner.syncHandledAt, menuId)
+                    ? owner.syncHandledAt[menuId]
+                    : "";
+            const requestedAt =
+                request && Object.hasOwn(request.syncRequestedAt, menuId)
+                    ? request.syncRequestedAt[menuId]
+                    : undefined;
+            const suggestedAt =
+                request && Object.hasOwn(request.syncSuggestedAt, menuId)
+                    ? request.syncSuggestedAt[menuId]
+                    : undefined;
             const lastSyncedHash = state?.lastSyncedSourceHash ?? record.clonedSourceHash;
 
             const copy: MenuCopyStatus = {
                 menuId: record.menuId,
                 title: latest.title,
                 status: latest.status,
-                syncMode: record.syncMode ?? "publishWhenTranslated",
+                syncMode: record.syncMode ?? DEFAULT_SYNC_MODE,
                 sourceHasChanges: rootSourceHash !== null && rootSourceHash !== lastSyncedHash,
                 syncPending: !!requestedAt && requestedAt > handledAt,
                 syncRecommended: !!suggestedAt && suggestedAt > handledAt,
@@ -133,9 +144,8 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
             if (latest.language) {
                 copy.language = latest.language;
             }
-            const syncError = owner?.syncErrors[record.menuId];
-            if (syncError) {
-                copy.syncError = syncError;
+            if (owner && Object.hasOwn(owner.syncErrors, menuId)) {
+                copy.syncError = owner.syncErrors[menuId];
             }
             copies.push(copy);
         }

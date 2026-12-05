@@ -37,6 +37,9 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
     async execute(
         input: UseCaseAbstraction.Input
     ): Promise<Result<NavigationMenuGroup, UseCaseAbstraction.Error>> {
+        if (!(await this.permissions.canRead("menu"))) {
+            return Result.fail(new NavigationMenuNotAuthorizedError());
+        }
         if (!(await this.permissions.canCreate("menu"))) {
             return Result.fail(new NavigationMenuNotAuthorizedError());
         }
