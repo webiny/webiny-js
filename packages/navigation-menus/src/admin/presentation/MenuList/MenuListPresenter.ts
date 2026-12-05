@@ -1,4 +1,5 @@
 import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
@@ -19,6 +20,11 @@ import type {
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
 
 const HAS_COPIES = "NAVIGATION_MENU_HAS_COPIES";
+const BUILD_REFRESH_MS = 5000;
+
+/** A build running, or a duplicate still running (a stopped one stays as it is). */
+const isRunning = (summary: MenuSummary): boolean =>
+    summary.build.building || (summary.duplicating && summary.duplicate?.running !== false);
 
 class MenuListPresenterImpl implements IMenuListPresenter {
     private dataSource: MenuSummaryDataSource | null = null;
@@ -26,6 +32,10 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     private userExpanded: Record<string, boolean> = {};
     /** Context groups the user collapsed; they stay collapsed until expanded again. */
     private collapsed = new Set<string>();
+    /** One refresh at a time while a loaded menu is building or duplicating. */
+    private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Set by `dispose`, cleared by `init`: a load finishing in between schedules nothing. */
+    private disposed = false;
 
     constructor(
         private readonly listPresenter: ListPresenter.Interface<MenuListRow>,
@@ -44,6 +54,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             | "rebuildMenu"
             | "permissions"
             | "listLanguages"
+            | "refreshTimer"
+            | "disposed"
         >(this, {
             vm: computed,
             dataSource: observableRef,
@@ -52,7 +64,9 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             deleteMenu: false,
             rebuildMenu: false,
             permissions: false,
-            listLanguages: false
+            listLanguages: false,
+            refreshTimer: false,
+            disposed: false
         });
     }
 
@@ -78,10 +92,15 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     }
 
     init(): void {
+        this.disposed = false;
         const dataSource = new MenuSummaryDataSource(
             this.listMenuSummaries,
             this.permissions,
-            this.listLanguages
+            this.listLanguages,
+            {
+                loadStarted: () => this.clearRefreshTimer(),
+                loaded: summaries => this.scheduleRefresh(summaries)
+            }
         );
         this.dataSource = dataSource;
         this.listPresenter.init({
@@ -97,6 +116,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     }
 
     dispose(): void {
+        this.disposed = true;
+        this.clearRefreshTimer();
         this.listPresenter.dispose();
         this.deleteDialog = null;
         this.userExpanded = {};
@@ -210,6 +231,25 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             }
         }
         this.userExpanded = expanded;
+    }
+
+    /** After a load: reads the list again in 5 s while a menu is building; one list read per tick. */
+    private scheduleRefresh(summaries: MenuSummary[]): void {
+        this.clearRefreshTimer();
+        if (this.disposed || !summaries.some(isRunning)) {
+            return;
+        }
+        this.refreshTimer = setTimeout(() => {
+            this.refreshTimer = null;
+            void this.listPresenter.actions.refresh();
+        }, BUILD_REFRESH_MS);
+    }
+
+    private clearRefreshTimer(): void {
+        if (this.refreshTimer !== null) {
+            clearTimeout(this.refreshTimer);
+            this.refreshTimer = null;
+        }
     }
 
     private allGroupsExpanded(): Record<string, boolean> {
