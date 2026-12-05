@@ -4,13 +4,14 @@ export const NAVIGATION_MENU_SETTINGS_MODEL_ID = "navMenuSettings";
 export const NAVIGATION_SETTINGS_MODEL_ID = "navSettings";
 /** Error code of the storage layer for an entry that does not exist. */
 export const ENTRY_NOT_FOUND_CODE = "Cms/Entry/NotFound";
-export const MAX_NODE_DEPTH = 10;
-export const MAX_LIST_NODES = 20;
 /** Menus `listMenuSummaries` returns at most; more sets `truncated`. */
 export const MAX_MENU_SUMMARIES = 1000;
-/** Every node of a tree counts, tombstones too. */
-export const MAX_TOTAL_NODES = 2000;
-export const NODE_ID_PATTERN = /^[A-Za-z0-9_-]{6,40}$/;
+export {
+    MAX_NODE_DEPTH,
+    MAX_LIST_NODES,
+    MAX_TOTAL_NODES,
+    NODE_ID_PATTERN
+} from "~/shared/menuTree.js";
 export const NAVIGATION_MENU_BUILD_MODEL_ID = "navMenuBuild";
 export const NAVIGATION_MENU_GROUP_REQUEST_MODEL_ID = "navMenuGroupRequest";
 export const NAVIGATION_MENU_GROUP_OWNER_MODEL_ID = "navMenuGroupOwner";
