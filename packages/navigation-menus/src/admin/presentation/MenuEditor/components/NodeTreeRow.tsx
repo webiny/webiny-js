@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { IconButton, Link, Tag, Text, Tree, type WithDefaultNodeData } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
+import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { countDescendants } from "~/admin/domain/menuTree/treeQueries.js";
@@ -55,7 +56,11 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
             ? generated.vm.queryErrors[node.id]
             : null,
         hasValidationIssues: Object.hasOwn(vm.nodeIssues, node.id),
-        collapsedDescendants: !expanded && node.children.length > 0 ? countDescendants(node) : null,
+        // An unknown type names its descendants in its text (`Main` artboard), not in a count.
+        collapsedDescendants:
+            nodeType !== null && !expanded && node.children.length > 0
+                ? countDescendants(node)
+                : null,
         collapsedGenerated
     });
     const typeLabel = nodeType?.label ?? node.type;
@@ -75,7 +80,10 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
 
     return (
         <>
-            <Tree.Item.Icon label={typeLabel} element={nodeType?.icon ?? <CategoryIcon />} />
+            <Tree.Item.Icon
+                label={typeLabel}
+                element={nodeType ? (nodeType.icon ?? <CategoryIcon />) : <ErrorIcon />}
+            />
             {node.title ? <Text>{node.title}</Text> : <Text className={MUTED}>{typeLabel}</Text>}
             {tags.map(tag => (
                 <Tag key={tag.text} content={tag.text} variant={tag.variant} />
