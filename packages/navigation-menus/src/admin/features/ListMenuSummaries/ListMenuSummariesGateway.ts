@@ -97,11 +97,12 @@ class ListMenuSummariesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(): Promise<MenuSummaryList> {
-        let response: ListMenuSummariesResponse;
+        let envelope: ListMenuSummariesResponse["navigationMenus"]["listMenuSummaries"];
         try {
-            response = await this.client.execute<ListMenuSummariesResponse>({
+            const response = await this.client.execute<ListMenuSummariesResponse>({
                 query: LIST_MENU_SUMMARIES
             });
+            envelope = response.navigationMenus.listMenuSummaries;
         } catch (e) {
             throw new NavigationMenuGatewayError({
                 code: TRANSPORT_ERROR_CODE,
@@ -110,7 +111,6 @@ class ListMenuSummariesGatewayImpl implements GatewayAbstraction.Interface {
             });
         }
 
-        const envelope = response.navigationMenus.listMenuSummaries;
         if (envelope.error || !envelope.data) {
             throw new NavigationMenuGatewayError({
                 code: envelope.error?.code || TRANSPORT_ERROR_CODE,
