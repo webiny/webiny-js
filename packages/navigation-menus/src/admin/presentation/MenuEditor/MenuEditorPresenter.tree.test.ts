@@ -1,0 +1,630 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { runInAction } from "mobx";
+import { Container } from "@webiny/di";
+import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { NodeTypeConfig } from "~/admin/config/types.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
+import {
+    indentPosition,
+    moveDownPosition,
+    moveUpPosition,
+    outdentPosition
+} from "~/admin/domain/menuTree/movePositions.js";
+import { moveNode } from "~/admin/domain/menuTree/treeEdits.js";
+import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
+import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
+import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MAX_LIST_NODES, NODE_ID_PATTERN } from "~/shared/menuTree.js";
+import type { MoveDirection } from "./abstractions.js";
+import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
+import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
+import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
+import { searchNodes } from "./searchNodes.js";
+
+interface ISetupOptions {
+    tree?: EditorNode[];
+    copy?: boolean;
+    canEdit?: boolean;
+}
+
+interface ISavingState {
+    saving: boolean;
+}
+
+type PositionFn = (tree: EditorNode[], id: string) => NodePosition | null;
+
+interface IMoveCase {
+    direction: MoveDirection;
+    id: string;
+    position: PositionFn;
+}
+
+const node = (
+    id: string,
+    children: EditorNode[] = [],
+    extra: Partial<EditorNode> = {}
+): EditorNode => ({
+    id,
+    type: "group",
+    title: id.toUpperCase(),
+    data: {},
+    extensions: {},
+    children,
+    ...extra
+});
+
+/** a(b(c), d), e, f — c is an external link titled "PLC partners". */
+const createTree = (): EditorNode[] => [
+    node("a", [
+        node("b", [
+            node("c", [], {
+                type: "external",
+                title: "PLC partners",
+                data: { url: "https://partners.example.com" }
+            })
+        ]),
+        node("d")
+    ]),
+    node("e"),
+    node("f")
+];
+
+/** l1 … l10, each the only child of the previous one. */
+const createChain = (): EditorNode => {
+    let current = node("l10");
+    for (let level = 9; level >= 1; level--) {
+        current = node(`l${level}`, [current]);
+    }
+    return current;
+};
+
+const NODE_TYPES: NodeTypeInfo[] = [
+    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
+    {
+        type: "external",
+        label: "External link",
+        group: "Basic",
+        languageAware: false,
+        expands: false
+    },
+    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true }
+];
+
+const CONFIGS: NodeTypeConfig[] = [
+    { type: "group", linkless: true },
+    { type: "external", defaultData: () => ({ url: "" }) }
+];
+
+const LANGUAGES: LanguageDto[] = [
+    { id: "1", code: "en-US", name: "English (US)" },
+    { id: "2", code: "de-DE", name: "Deutsch (de-DE)" }
+];
+
+const createDetails = (tree: EditorNode[], copy: boolean): MenuDetails => {
+    const menuId = copy ? "main-de" : "main";
+    return {
+        menu: {
+            id: `${menuId}#0002`,
+            menuId,
+            version: 2,
+            status: "draft",
+            locked: false,
+            title: "Main menu",
+            language: copy ? "de-DE" : "en-US",
+            tree,
+            savedOn: "2026-12-04T10:00:00.000Z",
+            savedBy: null
+        },
+        group: { groupId: "group-main", rootMenuId: "main", slug: "main", duplicating: false },
+        record: {
+            menuId,
+            groupId: "group-main",
+            source: copy ? "main" : null,
+            syncMode: copy ? "draft" : null
+        },
+        publishedRevisionId: null,
+        token: {
+            systemStamp: null,
+            savedOn: "2026-12-04T10:00:00.000Z",
+            latestRevisionId: `${menuId}#0002`,
+            publishedRevisionId: null
+        }
+    };
+};
+
+const BUILD: MenuBuildStatus = {
+    building: false,
+    outdated: false,
+    slugConflict: false,
+    languages: [
+        { menuId: "main", language: "en-US", builtAt: null, error: null },
+        { menuId: "main-de", language: "de-DE", builtAt: null, error: null }
+    ],
+    nodeIssues: {}
+};
+
+describe("MenuEditorPresenter tree commands", () => {
+    let presenter: Abstraction.Interface;
+    let storage: Map<string, unknown>;
+
+    const setup = async (options: ISetupOptions = {}): Promise<void> => {
+        const container = new Container();
+        const copy = options.copy ?? false;
+        const details = createDetails(options.tree ?? createTree(), copy);
+
+        container.registerInstance(GetMenuUseCase, {
+            execute: vi.fn(async () => details)
+        } as unknown as GetMenuUseCase.Interface);
+        container.registerInstance(ListNodeTypesUseCase, {
+            execute: vi.fn(async () => NODE_TYPES)
+        } as unknown as ListNodeTypesUseCase.Interface);
+        container.registerInstance(ListNodeFieldsUseCase, {
+            execute: vi.fn(async () => ({ fields: [], layout: [] }))
+        } as unknown as ListNodeFieldsUseCase.Interface);
+        container.registerInstance(GetMenuCopiesUseCase, {
+            execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+        } as unknown as GetMenuCopiesUseCase.Interface);
+        container.registerInstance(GetMenuBuildStatusUseCase, {
+            execute: vi.fn(async () => BUILD)
+        } as unknown as GetMenuBuildStatusUseCase.Interface);
+        container.registerInstance(ListLanguagesUseCase, {
+            execute: vi.fn(async () => LANGUAGES)
+        } as unknown as ListLanguagesUseCase.Interface);
+
+        const canEdit = options.canEdit ?? true;
+        container.registerInstance(NavigationMenuPermissions, {
+            canEdit: vi.fn(() => canEdit),
+            canPublish: vi.fn(() => true),
+            canUnpublish: vi.fn(() => true),
+            canDelete: vi.fn(() => true)
+        } as unknown as NavigationMenuPermissions.Interface);
+
+        storage = new Map();
+        container.registerInstance(LocalStorage, {
+            get: vi.fn((key: string) => storage.get(key)),
+            set: vi.fn((key: string, value: unknown) => {
+                storage.set(key, value);
+            }),
+            remove: vi.fn((key: string) => {
+                storage.delete(key);
+            }),
+            clear: vi.fn(() => storage.clear()),
+            keys: vi.fn(() => [...storage.keys()])
+        } as unknown as LocalStorage.Interface);
+
+        container.register(MenuEditorPresenter);
+        presenter = container.resolve(Abstraction);
+        presenter.setNodeTypeConfigs(CONFIGS);
+        await presenter.load({ menuId: details.menu.menuId, revision: null });
+    };
+
+    const childIds = (id: string | null): string[] => {
+        const nodes = id === null ? presenter.vm.tree : findNode(presenter.vm.tree, id)?.children;
+        return (nodes ?? []).map(item => item.id);
+    };
+
+    const setSaving = (saving: boolean): void => {
+        runInAction(() => {
+            (presenter as unknown as ISavingState).saving = saving;
+        });
+    };
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    describe("add", () => {
+        it("opens the add node dialog with the position text and closes it on add", async () => {
+            await setup();
+
+            presenter.openAddNode(null);
+            expect(presenter.vm.dialog).toEqual({
+                kind: "addNode",
+                parentId: null,
+                positionText: "Top level"
+            });
+
+            presenter.openAddNode("b");
+            expect(presenter.vm.dialog).toEqual({
+                kind: "addNode",
+                parentId: "b",
+                positionText: "Child of A › B"
+            });
+
+            presenter.addNode("group", "b");
+            expect(presenter.vm.dialog).toBeNull();
+        });
+
+        it("adds a node at the end of the top level and selects it", async () => {
+            await setup();
+
+            presenter.addNode("group", null);
+
+            const ids = childIds(null);
+            expect(ids).toHaveLength(4);
+            const added = presenter.vm.tree[3];
+            expect(added.id).toMatch(NODE_ID_PATTERN);
+            expect(added).toEqual({
+                id: added.id,
+                type: "group",
+                title: "",
+                data: {},
+                extensions: {},
+                children: []
+            });
+            expect(presenter.vm.selectedId).toBe(added.id);
+            expect(presenter.vm.dirty).toBe(true);
+        });
+
+        it("adds a child with its type's default data and opens the parent", async () => {
+            await setup();
+
+            presenter.addNode("external", "b");
+
+            const added = findNode(presenter.vm.tree, "b")?.children[1];
+            expect(added?.id).toMatch(NODE_ID_PATTERN);
+            expect(added?.type).toBe("external");
+            expect(added?.data).toEqual({ url: "" });
+            expect(presenter.vm.selectedId).toBe(added?.id);
+            expect(presenter.vm.expandedIds).toEqual(expect.arrayContaining(["a", "b"]));
+        });
+
+        it("refuses a type the server does not list and a parent that cannot hold children", async () => {
+            await setup({ tree: [node("a"), node("list", [], { type: "testList" })] });
+
+            presenter.addNode("missing", null);
+            presenter.addNode("group", "list");
+            presenter.addNode("group", "nope");
+
+            expect(childIds(null)).toEqual(["a", "list"]);
+            expect(childIds("list")).toEqual([]);
+        });
+    });
+
+    describe("delete", () => {
+        it("deletes a leaf at once", async () => {
+            await setup();
+            presenter.select("d");
+
+            presenter.deleteNode("d");
+
+            expect(childIds("a")).toEqual(["b"]);
+            expect(presenter.vm.dialog).toBeNull();
+            expect(presenter.vm.selectedId).toBe("a");
+        });
+
+        it("confirms the delete of a node with children", async () => {
+            await setup();
+
+            presenter.deleteNode("a");
+            expect(presenter.vm.dialog).toEqual({
+                kind: "deleteNode",
+                nodeId: "a",
+                title: "A",
+                descendants: 3
+            });
+            expect(childIds(null)).toEqual(["a", "e", "f"]);
+
+            presenter.cancelDialog();
+            expect(presenter.vm.dialog).toBeNull();
+            expect(childIds(null)).toEqual(["a", "e", "f"]);
+
+            presenter.deleteNode("a");
+            presenter.confirmDeleteNode();
+            expect(presenter.vm.dialog).toBeNull();
+            expect(childIds(null)).toEqual(["e", "f"]);
+        });
+    });
+
+    describe("moveNodeTo", () => {
+        it("refuses a drop into a descendant", async () => {
+            await setup();
+            const before = presenter.vm.tree;
+
+            expect(presenter.moveNodeTo("a", { parentId: "c", index: 0 })).toBe(false);
+            expect(presenter.vm.tree).toBe(before);
+        });
+
+        it("refuses a drop past the depth limit", async () => {
+            await setup({ tree: [createChain(), node("x")] });
+            const before = presenter.vm.tree;
+
+            expect(presenter.moveNodeTo("x", { parentId: "l10", index: 0 })).toBe(false);
+            expect(presenter.vm.tree).toBe(before);
+        });
+
+        it("does nothing at the node's current position", async () => {
+            await setup({ copy: true, tree: [node("a", [], { sourceNodeId: "src-a" })] });
+            const before = presenter.vm.tree;
+
+            expect(presenter.moveNodeTo("a", { parentId: null, index: 0 })).toBe(false);
+            expect(presenter.vm.tree).toBe(before);
+            expect(presenter.vm.dialog).toBeNull();
+        });
+
+        it("applies an allowed drop and opens the new parent", async () => {
+            await setup();
+
+            expect(presenter.moveNodeTo("f", { parentId: "a", index: 0 })).toBe(true);
+            expect(childIds("a")).toEqual(["f", "b", "d"]);
+            expect(childIds(null)).toEqual(["a", "e"]);
+            expect(presenter.vm.expandedIds).toContain("a");
+        });
+    });
+
+    describe("moveSelected", () => {
+        const cases: IMoveCase[] = [
+            { direction: "up", id: "d", position: moveUpPosition },
+            { direction: "down", id: "b", position: moveDownPosition },
+            { direction: "indent", id: "d", position: indentPosition },
+            { direction: "outdent", id: "b", position: outdentPosition }
+        ];
+
+        it.each(cases)("$direction moves to the tree domain's position", async item => {
+            await setup();
+            const before = presenter.vm.tree;
+            const to = item.position(before, item.id);
+            expect(to).not.toBeNull();
+            presenter.select(item.id);
+
+            presenter.moveSelected(item.direction);
+
+            expect(presenter.vm.tree).toEqual(moveNode(before, item.id, to as NodePosition));
+        });
+
+        it("opens the new parent on indent", async () => {
+            await setup();
+            presenter.setExpandedIds([]);
+            presenter.select("e");
+
+            presenter.moveSelected("indent");
+
+            expect(childIds("a")).toEqual(["b", "d", "e"]);
+            expect(presenter.vm.expandedIds).toContain("a");
+        });
+
+        it("does nothing at the first place", async () => {
+            await setup();
+            const before = presenter.vm.tree;
+            presenter.select("a");
+
+            presenter.moveSelected("up");
+
+            expect(presenter.vm.tree).toBe(before);
+        });
+    });
+
+    describe("moves in a copy", () => {
+        const copyTree = (): EditorNode[] => [
+            node("a", [], { sourceNodeId: "src-a" }),
+            node("b", [], { sourceNodeId: "src-b" }),
+            node("c")
+        ];
+
+        it("asks before moving a synced node and asks again next time", async () => {
+            await setup({ copy: true, tree: copyTree() });
+            presenter.select("a");
+
+            presenter.moveSelected("down");
+            expect(presenter.vm.dialog).toEqual({
+                kind: "moveInCopy",
+                nodeId: "a",
+                to: { parentId: null, index: 1 },
+                title: "A",
+                sourceLanguageLabel: "English (US)"
+            });
+            expect(childIds(null)).toEqual(["a", "b", "c"]);
+
+            presenter.confirmMoveInCopy(false);
+            expect(presenter.vm.dialog).toBeNull();
+            expect(childIds(null)).toEqual(["b", "a", "c"]);
+            expect(storage.size).toBe(0);
+
+            presenter.moveSelected("down");
+            expect(presenter.vm.dialog?.kind).toBe("moveInCopy");
+            expect(childIds(null)).toEqual(["b", "a", "c"]);
+        });
+
+        it("returns false from moveNodeTo while the dialog asks", async () => {
+            await setup({ copy: true, tree: copyTree() });
+
+            expect(presenter.moveNodeTo("b", { parentId: null, index: 0 })).toBe(false);
+            expect(presenter.vm.dialog?.kind).toBe("moveInCopy");
+            expect(childIds(null)).toEqual(["a", "b", "c"]);
+        });
+
+        it("keeps don't ask again for the menu", async () => {
+            await setup({ copy: true, tree: copyTree() });
+
+            presenter.moveNodeTo("b", { parentId: null, index: 0 });
+            presenter.confirmMoveInCopy(true);
+
+            expect(storage.get("navigationMenus.moveInCopy.main-de")).toBe("1");
+            expect(moveInCopyStorageKey("main-de")).toBe("navigationMenus.moveInCopy.main-de");
+            expect(childIds(null)).toEqual(["b", "a", "c"]);
+
+            expect(presenter.moveNodeTo("a", { parentId: null, index: 2 })).toBe(true);
+            expect(presenter.vm.dialog).toBeNull();
+            expect(childIds(null)).toEqual(["b", "c", "a"]);
+        });
+
+        it("moves a node added in the copy without asking", async () => {
+            await setup({ copy: true, tree: copyTree() });
+
+            expect(presenter.moveNodeTo("c", { parentId: null, index: 0 })).toBe(true);
+            expect(presenter.vm.dialog).toBeNull();
+        });
+    });
+
+    describe("search", () => {
+        it("filters to the matches and their ancestors and turns moves off", async () => {
+            await setup();
+            presenter.setExpandedIds([]);
+            presenter.select("e");
+            const before = presenter.vm.tree;
+
+            presenter.setSearch("plc");
+
+            expect(presenter.vm.search).toBe("plc");
+            expect(presenter.vm.filterIds).toEqual(["a", "b", "c"]);
+            expect(presenter.vm.expandedIds).toEqual(expect.arrayContaining(["a", "b"]));
+            expect(presenter.vm.moveDisabledReason).toBe("Clear the search to move nodes.");
+            expect(presenter.moveNodeTo("f", { parentId: null, index: 0 })).toBe(false);
+            presenter.moveSelected("down");
+            expect(presenter.vm.tree).toBe(before);
+
+            presenter.setSearch("");
+            expect(presenter.vm.filterIds).toBeNull();
+            expect(presenter.vm.moveDisabledReason).toBeNull();
+        });
+
+        it("matches the title, the type label and the URL, case-insensitive", () => {
+            const tree = createTree();
+            const typeLabel = (type: string): string =>
+                NODE_TYPES.find(item => item.type === type)?.label ?? type;
+
+            expect(searchNodes(tree, "", typeLabel)).toBeNull();
+            expect(searchNodes(tree, "PARTNERS.EXAMPLE", typeLabel)).toEqual(["a", "b", "c"]);
+            expect(searchNodes(tree, "external link", typeLabel)).toEqual(["a", "b", "c"]);
+            expect(searchNodes(tree, "e", typeLabel)).toEqual(["a", "b", "c", "e"]);
+            expect(searchNodes(tree, "zzz", typeLabel)).toEqual([]);
+        });
+    });
+
+    describe("selectSibling", () => {
+        it("follows the visible rows and skips collapsed children", async () => {
+            await setup();
+            presenter.setExpandedIds(["a"]);
+            presenter.select("a");
+
+            presenter.selectSibling("next");
+            expect(presenter.vm.selectedId).toBe("b");
+            presenter.selectSibling("next");
+            expect(presenter.vm.selectedId).toBe("d");
+            presenter.selectSibling("next");
+            expect(presenter.vm.selectedId).toBe("e");
+            presenter.selectSibling("previous");
+            expect(presenter.vm.selectedId).toBe("d");
+        });
+
+        it("skips rows the search filters out", async () => {
+            await setup();
+            presenter.setSearch("plc");
+            presenter.select("a");
+
+            presenter.selectSibling("next");
+            expect(presenter.vm.selectedId).toBe("b");
+            presenter.selectSibling("next");
+            expect(presenter.vm.selectedId).toBe("c");
+            presenter.selectSibling("next");
+            expect(presenter.vm.selectedId).toBe("c");
+        });
+    });
+
+    describe("updateNode", () => {
+        it("patches the node and keeps its sync flags", async () => {
+            await setup({ tree: [node("a", [], { needsTranslation: true })] });
+
+            presenter.updateNode("a", { title: "Home" });
+
+            expect(presenter.vm.tree[0]).toMatchObject({ title: "Home", needsTranslation: true });
+            expect(presenter.vm.dirty).toBe(true);
+        });
+    });
+
+    describe("blocked editing", () => {
+        const runEveryCommand = (): void => {
+            presenter.openAddNode(null);
+            presenter.addNode("group", null);
+            presenter.deleteNode("d");
+            presenter.deleteNode("a");
+            presenter.confirmDeleteNode();
+            presenter.moveNodeTo("f", { parentId: "a", index: 0 });
+            presenter.select("d");
+            presenter.moveSelected("up");
+            presenter.updateNode("e", { title: "Changed" });
+        };
+
+        it("changes nothing when read-only", async () => {
+            await setup({ canEdit: false });
+            const before = presenter.vm.tree;
+
+            runEveryCommand();
+
+            expect(presenter.vm.tree).toBe(before);
+            expect(presenter.vm.dialog).toBeNull();
+        });
+
+        it("changes nothing while saving", async () => {
+            await setup();
+            const before = presenter.vm.tree;
+            setSaving(true);
+
+            presenter.addNode("group", null);
+            expect(presenter.moveNodeTo("f", { parentId: "a", index: 0 })).toBe(false);
+            runEveryCommand();
+
+            expect(presenter.vm.tree).toBe(before);
+            expect(presenter.vm.dialog).toBeNull();
+        });
+    });
+
+    describe("list limit", () => {
+        it("refuses a list node at the limit", async () => {
+            const lists = Array.from({ length: MAX_LIST_NODES }, (_, index) =>
+                node(`list${index}`, [], { type: "testList" })
+            );
+            await setup({ tree: lists });
+
+            expect(presenter.vm.listNodeCount).toBe(20);
+            expect(presenter.vm.listLimitReached).toBe(true);
+
+            presenter.addNode("testList", null);
+            expect(presenter.vm.tree).toHaveLength(20);
+
+            presenter.addNode("group", null);
+            expect(presenter.vm.tree).toHaveLength(21);
+        });
+
+        it("counts list nodes below the limit", async () => {
+            await setup({ tree: [node("list", [], { type: "testList" })] });
+
+            expect(presenter.vm.listNodeCount).toBe(1);
+            expect(presenter.vm.listLimitReached).toBe(false);
+        });
+    });
+
+    describe("addChildDisabledReason", () => {
+        it("explains why a node cannot get a child", async () => {
+            await setup({
+                tree: [
+                    createChain(),
+                    node("list", [], { type: "testList" }),
+                    node("ghost", [], { type: "removedType" }),
+                    node("plain")
+                ]
+            });
+
+            expect(presenter.addChildDisabledReason("list")).toBe(
+                "List nodes get their children from their list."
+            );
+            expect(presenter.addChildDisabledReason("ghost")).toBe(
+                "Unknown types can't be edited."
+            );
+            expect(presenter.addChildDisabledReason("l10")).toBe(
+                "The menu is 10 levels deep here."
+            );
+            expect(presenter.addChildDisabledReason("l9")).toBeNull();
+            expect(presenter.addChildDisabledReason("plain")).toBeNull();
+        });
+    });
+});
