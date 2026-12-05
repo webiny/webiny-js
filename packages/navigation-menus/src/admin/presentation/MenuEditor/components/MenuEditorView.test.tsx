@@ -460,8 +460,11 @@ const makeDirty = (presenter: IMenuEditorPresenter): void => {
     });
 };
 
+/** The language switcher; the node form's "Node type" select is the other combobox. */
+const LANGUAGE_SWITCHER = { name: (name: string) => !name.includes("Node type") };
+
 const openLanguageOptions = async (): Promise<void> => {
-    const trigger = screen.getByRole("combobox");
+    const trigger = screen.getByRole("combobox", LANGUAGE_SWITCHER);
     act(() => {
         fireEvent.keyDown(trigger, { key: "Enter" });
     });
@@ -495,15 +498,15 @@ describe("MenuEditorView", () => {
         const noCopies: MenuCopiesData = { rootMenuId: "main", copies: [] };
 
         await renderView({ copies: noCopies });
-        expect(screen.queryByRole("combobox")).not.toBeNull();
+        expect(screen.queryByRole("combobox", LANGUAGE_SWITCHER)).not.toBeNull();
         cleanup();
 
         await renderView({ language: null });
-        expect(screen.queryByRole("combobox")).not.toBeNull();
+        expect(screen.queryByRole("combobox", LANGUAGE_SWITCHER)).not.toBeNull();
         cleanup();
 
         await renderView({ language: null, copies: noCopies });
-        expect(screen.queryByRole("combobox")).toBeNull();
+        expect(screen.queryByRole("combobox", LANGUAGE_SWITCHER)).toBeNull();
     });
 
     it("saves on Save and on Ctrl+S once there is a change", async () => {
