@@ -1,0 +1,38 @@
+import { createAbstraction, type Result } from "@webiny/feature/api";
+import type {
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
+    NavigationMenuPersistenceError
+} from "~/api/domain/errors.js";
+
+export interface MenuGroupDuplicateStatus {
+    duplicating: boolean;
+    /** The group's duplicate task is pending or running. */
+    running: boolean;
+    /** Menus the new group holds. */
+    created: number;
+    /** Menus the duplicated group holds. */
+    total: number;
+}
+
+type IGetMenuGroupDuplicateStatusError =
+    | NavigationMenuNotAuthorizedError
+    | NavigationMenuNotFoundError
+    | NavigationMenuPersistenceError;
+
+export interface IGetMenuGroupDuplicateStatusUseCase {
+    execute(
+        groupId: string
+    ): Promise<Result<MenuGroupDuplicateStatus, IGetMenuGroupDuplicateStatusError>>;
+}
+
+export const GetMenuGroupDuplicateStatusUseCase =
+    createAbstraction<IGetMenuGroupDuplicateStatusUseCase>(
+        "NavigationMenus/GetMenuGroupDuplicateStatusUseCase"
+    );
+
+export namespace GetMenuGroupDuplicateStatusUseCase {
+    export type Interface = IGetMenuGroupDuplicateStatusUseCase;
+    export type Output = MenuGroupDuplicateStatus;
+    export type Error = IGetMenuGroupDuplicateStatusError;
+}

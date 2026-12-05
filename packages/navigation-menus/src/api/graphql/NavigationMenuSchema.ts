@@ -27,10 +27,18 @@ import { RestoreMenuNodesUseCase } from "~/api/features/RestoreMenuNodes/abstrac
 import type { RestoreMenuNodesInput } from "~/api/features/RestoreMenuNodes/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
 import type { DetachMenuCopyInput } from "~/api/features/DetachMenuCopy/abstractions.js";
+import { DuplicateMenuGroupUseCase } from "~/api/features/DuplicateMenuGroup/abstractions.js";
+import type { DuplicateMenuGroupInput } from "~/api/features/DuplicateMenuGroup/abstractions.js";
+import { RetryMenuGroupDuplicateUseCase } from "~/api/features/RetryMenuGroupDuplicate/abstractions.js";
+import { GetMenuGroupDuplicateStatusUseCase } from "~/api/features/GetMenuGroupDuplicateStatus/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/api/features/CheckMenuSlug/abstractions.js";
 import type { CheckMenuSlugInput } from "~/api/features/CheckMenuSlug/abstractions.js";
 import type { ChangeMenuSlugInput } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+
+interface IGroupIdArgs {
+    groupId: string;
+}
 
 interface IMenuIdArgs {
     menuId: string;
@@ -277,6 +285,18 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationMenuDuplicateStatus {
+                duplicating: Boolean!
+                running: Boolean!
+                created: Int!
+                total: Int!
+            }
+
+            type NavigationMenuDuplicateStatusResponse {
+                data: NavigationMenuDuplicateStatus
+                error: NavigationMenuError
+            }
+
             type NavigationMenuBooleanResponse {
                 data: Boolean
                 error: NavigationMenuError
@@ -316,6 +336,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 getMenuCopies(menuId: ID!): NavigationMenuCopiesResponse!
                 getMenuSourceChanges(menuId: ID!): NavigationMenuSourceChangesResponse!
                 checkMenuSlug(slug: String!, groupId: ID): NavigationMenuSlugCheckResponse!
+                getMenuGroupDuplicateStatus(groupId: ID!): NavigationMenuDuplicateStatusResponse!
             }
 
             type NavigationMenusMutation {
@@ -336,6 +357,12 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 changeMenuSyncMode(menuId: ID!, syncMode: String!): NavigationMenuRecordResponse!
                 syncMenuCopy(menuId: ID!): NavigationMenuBooleanResponse!
                 detachMenuCopy(menuId: ID!, slug: String!): NavigationMenuGroupResponse!
+                duplicateMenuGroup(
+                    menuId: ID!
+                    slug: String!
+                    title: String!
+                ): NavigationMenuGroupResponse!
+                retryMenuGroupDuplicate(groupId: ID!): NavigationMenuBooleanResponse!
                 restoreMenuNodes(
                     menuId: ID!
                     nodeIds: [ID!]!
@@ -602,6 +629,48 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
             resolver: (detachMenuCopy: DetachMenuCopyUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await detachMenuCopy.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<DuplicateMenuGroupInput>({
+            path: "NavigationMenusMutation.duplicateMenuGroup",
+            dependencies: [DuplicateMenuGroupUseCase],
+            resolver: (duplicateMenuGroup: DuplicateMenuGroupUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await duplicateMenuGroup.execute(args);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IGroupIdArgs>({
+            path: "NavigationMenusMutation.retryMenuGroupDuplicate",
+            dependencies: [RetryMenuGroupDuplicateUseCase],
+            resolver: (retryMenuGroupDuplicate: RetryMenuGroupDuplicateUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await retryMenuGroupDuplicate.execute(args.groupId);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(true);
+                };
+            }
+        });
+
+        builder.addResolver<IGroupIdArgs>({
+            path: "NavigationMenusQuery.getMenuGroupDuplicateStatus",
+            dependencies: [GetMenuGroupDuplicateStatusUseCase],
+            resolver: (getStatus: GetMenuGroupDuplicateStatusUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await getStatus.execute(args.groupId);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }

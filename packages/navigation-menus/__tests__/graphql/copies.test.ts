@@ -10,6 +10,9 @@ import {
     CHANGE_MENU_SYNC_MODE,
     CHECK_MENU_SLUG,
     DETACH_MENU_COPY,
+    DUPLICATE_MENU_GROUP,
+    GET_MENU_GROUP_DUPLICATE_STATUS,
+    RETRY_MENU_GROUP_DUPLICATE,
     CREATE_MENU,
     CREATE_MENU_COPY,
     GET_MENU_COPIES,
@@ -339,6 +342,52 @@ describe("Navigation menu copies GraphQL", () => {
 
         const invalid = await run(CHECK_MENU_SLUG, { slug: "Not Valid!" });
         expect(invalid.data.navigationMenus.checkMenuSlug.error.code).toBe(
+            "NAVIGATION_MENU_VALIDATION_ERROR"
+        );
+    });
+
+    it("duplicateMenuGroup, getMenuGroupDuplicateStatus and retryMenuGroupDuplicate", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+
+        const taken = await run(DUPLICATE_MENU_GROUP, {
+            menuId: root.menuId,
+            slug: "main",
+            title: "Main two"
+        });
+        expect(taken.data.navigationMenus.duplicateMenuGroup.error.code).toBe(
+            "NAVIGATION_MENU_SLUG_TAKEN"
+        );
+
+        const duplicated = await run(DUPLICATE_MENU_GROUP, {
+            menuId: root.menuId,
+            slug: "main-two",
+            title: "Main two"
+        });
+        const group = duplicated.data.navigationMenus.duplicateMenuGroup.data;
+        expect(group).toEqual({
+            groupId: group.groupId,
+            rootMenuId: group.groupId,
+            slug: "main-two",
+            duplicating: true
+        });
+
+        const status = await run(GET_MENU_GROUP_DUPLICATE_STATUS, { groupId: group.groupId });
+        expect(status.data.navigationMenus.getMenuGroupDuplicateStatus).toEqual({
+            data: { duplicating: true, running: false, created: 1, total: 1 },
+            error: null
+        });
+
+        const retried = await run(RETRY_MENU_GROUP_DUPLICATE, { groupId: group.groupId });
+        expect(retried.data.navigationMenus.retryMenuGroupDuplicate).toEqual({
+            data: true,
+            error: null
+        });
+
+        const refused = await run(RETRY_MENU_GROUP_DUPLICATE, { groupId: root.menuId });
+        expect(refused.data.navigationMenus.retryMenuGroupDuplicate.error.code).toBe(
             "NAVIGATION_MENU_VALIDATION_ERROR"
         );
     });
