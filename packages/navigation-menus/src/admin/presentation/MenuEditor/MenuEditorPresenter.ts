@@ -387,6 +387,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                     status: buildStatus,
                     languageLabel: code => this.languageLabel(code),
                     canEdit: this.permissions.canEdit("menu"),
+                    hasPublished: details.token.publishedRevisionId !== null,
                     latest: !isRevisionView
                 });
             });
@@ -942,6 +943,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.group = details.group;
                 this.record = details.record;
                 this.token = details.token;
+                this.build.setHasPublished(details.token.publishedRevisionId !== null);
                 this.replaceTree(details.menu.tree);
                 return true;
             });
@@ -1131,6 +1133,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     /** A save replaces the working tree; selection and open state are kept by id (Decision 5). */
     private adoptSave(result: MenuWriteResult): void {
         this.token = result.token;
+        this.build.setHasPublished(result.token.publishedRevisionId !== null);
         if (adoptsWriteMenu(result)) {
             this.menu = result.menu;
         }
@@ -1158,6 +1161,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
      */
     private adoptPublish(result: MenuWriteResult): void {
         this.token = result.token;
+        this.build.setHasPublished(result.token.publishedRevisionId !== null);
         const viewing = this.viewingRevision;
         if (viewing) {
             if (result.menu.id === viewing.id) {
