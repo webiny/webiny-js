@@ -1,0 +1,412 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuDetails, MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
+import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
+import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
+import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
+import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
+import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
+import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
+import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve(value: T): void;
+}
+
+interface ISetupOptions {
+    /** The status the load reads; later reads return `BUILT`. */
+    build?: MenuBuildStatus;
+    /** Opens this older revision instead of the latest. */
+    revision?: string;
+}
+
+const node = (id: string, children: EditorNode[] = []): EditorNode => ({
+    id,
+    type: "group",
+    title: id.toUpperCase(),
+    data: {},
+    extensions: {},
+    children
+});
+
+const LOADED_TREE: EditorNode[] = [node("a", [node("a1")]), node("b")];
+/** What the server has after the build (a sync changed it). */
+const REBUILT_TREE: EditorNode[] = [node("a", [node("a1")]), node("b"), node("c")];
+const NEWER_LOAD_TREE: EditorNode[] = [node("x")];
+
+const NODE_TYPES: NodeTypeInfo[] = [
+    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false }
+];
+
+const BUILDING: MenuBuildStatus = {
+    building: true,
+    outdated: false,
+    slugConflict: false,
+    languages: [{ menuId: "main", language: "en-US", builtAt: null, error: null }],
+    nodeIssues: {}
+};
+
+const BUILT: MenuBuildStatus = {
+    ...BUILDING,
+    building: false,
+    languages: [
+        { menuId: "main", language: "en-US", builtAt: "2026-12-05T10:00:00.000Z", error: null }
+    ]
+};
+
+const createToken = (overrides: Partial<MenuEditToken> = {}): MenuEditToken => ({
+    systemStamp: null,
+    savedOn: "2026-12-04T10:00:00.000Z",
+    latestRevisionId: "main#0002",
+    publishedRevisionId: null,
+    ...overrides
+});
+
+const createDetails = (
+    tree: EditorNode[],
+    revisionId = "main#0002",
+    token: Partial<MenuEditToken> = {}
+): MenuDetails => ({
+    menu: {
+        id: revisionId,
+        menuId: "main",
+        version: Number(revisionId.split("#")[1]),
+        status: "draft",
+        locked: false,
+        title: "Main menu",
+        language: "en-US",
+        tree,
+        savedOn: "2026-12-04T10:00:00.000Z",
+        savedBy: null
+    },
+    group: { groupId: "group-main", rootMenuId: "main", slug: "main", duplicating: false },
+    record: { menuId: "main", groupId: "group-main", source: null, syncMode: null },
+    publishedRevisionId: null,
+    token: createToken(token)
+});
+
+const deferred = <T>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
+
+describe("MenuEditorPresenter quiet reload", () => {
+    let presenter: Abstraction.Interface;
+    let getMenu: Mock;
+    let getMenuBuildStatus: Mock;
+    let updateMenu: Mock;
+    let publishMenu: Mock;
+
+    const setup = async (options: ISetupOptions = {}): Promise<void> => {
+        const container = new Container();
+
+        getMenu = vi.fn(async (_menuId: string, revision: string) =>
+            revision === "latest" ? createDetails(LOADED_TREE) : createDetails([], revision)
+        );
+        container.registerInstance(GetMenuUseCase, {
+            execute: getMenu
+        } as unknown as GetMenuUseCase.Interface);
+        container.registerInstance(ListNodeTypesUseCase, {
+            execute: vi.fn(async () => NODE_TYPES)
+        } as unknown as ListNodeTypesUseCase.Interface);
+        container.registerInstance(ListNodeFieldsUseCase, {
+            execute: vi.fn(async () => ({ fields: [], layout: [] }))
+        } as unknown as ListNodeFieldsUseCase.Interface);
+        container.registerInstance(GetMenuCopiesUseCase, {
+            execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+        } as unknown as GetMenuCopiesUseCase.Interface);
+        getMenuBuildStatus = vi.fn(async () => BUILT);
+        getMenuBuildStatus.mockResolvedValueOnce(options.build ?? BUILDING);
+        container.registerInstance(GetMenuBuildStatusUseCase, {
+            execute: getMenuBuildStatus
+        } as unknown as GetMenuBuildStatusUseCase.Interface);
+        container.registerInstance(RebuildMenuUseCase, {
+            execute: vi.fn(async () => true)
+        } as unknown as RebuildMenuUseCase.Interface);
+        container.registerInstance(StopMenuBuildUseCase, {
+            execute: vi.fn(async () => true)
+        } as unknown as StopMenuBuildUseCase.Interface);
+
+        updateMenu = vi.fn();
+        container.registerInstance(UpdateMenuUseCase, {
+            execute: updateMenu
+        } as unknown as UpdateMenuUseCase.Interface);
+        publishMenu = vi.fn();
+        container.registerInstance(PublishMenuUseCase, {
+            execute: publishMenu
+        } as unknown as PublishMenuUseCase.Interface);
+        container.registerInstance(NavigationMenuPermissions, {
+            canEdit: vi.fn(() => true),
+            canPublish: vi.fn(() => true),
+            canUnpublish: vi.fn(() => true),
+            canDelete: vi.fn(() => true)
+        } as unknown as NavigationMenuPermissions.Interface);
+        container.registerInstance(LocalStorage, {
+            get: vi.fn(() => undefined),
+            set: vi.fn(),
+            remove: vi.fn(),
+            clear: vi.fn(),
+            keys: vi.fn(() => [])
+        } as unknown as LocalStorage.Interface);
+
+        container.register(BuildStatusPresenter);
+        container.register(MenuEditorPresenter);
+        presenter = container.resolve(Abstraction);
+        await presenter.load({ menuId: "main", revision: options.revision ?? null });
+        // The load's read is done; the next `getMenu` is the quiet reload.
+        getMenu.mockClear();
+    };
+
+    /** The 5 s poll that sees the build end. */
+    const pollBuildEnd = async (): Promise<void> => {
+        await vi.advanceTimersByTimeAsync(5000);
+    };
+
+    const ids = (): string[] => presenter.vm.tree.map(item => item.id);
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        presenter?.dispose();
+        vi.useRealTimers();
+    });
+
+    it("adopts the latest revision of a clean editor when the build ends, keeping the selection", async () => {
+        await setup();
+        getMenu.mockResolvedValueOnce(createDetails(REBUILT_TREE));
+        presenter.select("a1");
+        expect(presenter.vm.building).toBe(true);
+
+        await pollBuildEnd();
+
+        expect(presenter.vm.building).toBe(false);
+        expect(getMenu).toHaveBeenCalledTimes(1);
+        expect(getMenu).toHaveBeenCalledWith("main", "latest");
+        expect(ids()).toEqual(["a", "b", "c"]);
+        expect(presenter.vm.dirty).toBe(false);
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.selectedId).toBe("a1");
+        expect(presenter.vm.expandedIds).toEqual(["a"]);
+    });
+
+    it("does not reload a dirty editor and keeps its edits", async () => {
+        await setup();
+        presenter.updateNode("b", { title: "Contact" });
+
+        await pollBuildEnd();
+
+        expect(getMenu).not.toHaveBeenCalled();
+        expect(presenter.vm.dirty).toBe(true);
+        expect(presenter.vm.tree[1].title).toBe("Contact");
+    });
+
+    it("does not reload a revision view", async () => {
+        await setup({ revision: "main#0001" });
+        expect(presenter.vm.viewingRevision).not.toBeNull();
+
+        await pollBuildEnd();
+
+        expect(presenter.vm.building).toBe(false);
+        expect(getMenu).not.toHaveBeenCalled();
+    });
+
+    it("does not reload while a dialog is open", async () => {
+        await setup();
+        presenter.openAddNode(null);
+
+        await pollBuildEnd();
+
+        expect(getMenu).not.toHaveBeenCalled();
+        expect(presenter.vm.dialog?.kind).toBe("addNode");
+    });
+
+    it("changes nothing when the reload read fails", async () => {
+        await setup();
+        getMenu.mockRejectedValueOnce(new Error("Network error."));
+
+        await pollBuildEnd();
+
+        expect(getMenu).toHaveBeenCalledTimes(1);
+        expect(ids()).toEqual(["a", "b"]);
+        expect(presenter.vm.loadError).toBeNull();
+        expect(presenter.vm.dirty).toBe(false);
+    });
+
+    describe("drops the read result", () => {
+        let read: IDeferred<MenuDetails>;
+
+        const holdRead = async (): Promise<void> => {
+            await setup();
+            read = deferred<MenuDetails>();
+            getMenu.mockReturnValueOnce(read.promise);
+            await pollBuildEnd();
+            expect(getMenu).toHaveBeenCalledTimes(1);
+        };
+
+        it("when an edit came meanwhile", async () => {
+            await holdRead();
+            presenter.updateNode("b", { title: "Contact" });
+
+            read.resolve(createDetails(REBUILT_TREE));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(ids()).toEqual(["a", "b"]);
+            expect(presenter.vm.tree[1].title).toBe("Contact");
+            expect(presenter.vm.dirty).toBe(true);
+        });
+
+        it("when a dialog opened meanwhile", async () => {
+            await holdRead();
+            presenter.openAddNode(null);
+
+            read.resolve(createDetails(REBUILT_TREE));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(ids()).toEqual(["a", "b"]);
+            expect(presenter.vm.dialog?.kind).toBe("addNode");
+        });
+
+        it("when a save started meanwhile", async () => {
+            await holdRead();
+            const write = deferred<MenuWriteResult>();
+            updateMenu.mockReturnValueOnce(write.promise);
+            presenter.updateNode("b", { title: "Contact" });
+            const saving = presenter.save();
+            expect(presenter.vm.saving).toBe(true);
+
+            read.resolve(createDetails(REBUILT_TREE));
+            await vi.advanceTimersByTimeAsync(0);
+            expect(ids()).toEqual(["a", "b"]);
+
+            const sent = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+            write.resolve({
+                menu: createDetails(sent.tree).menu,
+                token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                syncModeChanged: null
+            });
+            await saving;
+            expect(ids()).toEqual(["a", "b"]);
+            expect(presenter.vm.tree[1].title).toBe("Contact");
+        });
+
+        it("when a newer load started meanwhile", async () => {
+            await holdRead();
+            getMenu.mockResolvedValueOnce(createDetails(NEWER_LOAD_TREE));
+            getMenuBuildStatus.mockResolvedValueOnce(BUILT);
+            await presenter.load({ menuId: "main", revision: null });
+            expect(ids()).toEqual(["x"]);
+
+            read.resolve(createDetails(REBUILT_TREE));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(ids()).toEqual(["x"]);
+        });
+    });
+
+    it("a load that resets the build presenter does not trigger a quiet reload", async () => {
+        await setup();
+        expect(presenter.vm.building).toBe(true);
+        getMenuBuildStatus.mockResolvedValueOnce(BUILT);
+
+        await presenter.load({ menuId: "main", revision: null });
+        await vi.advanceTimersByTimeAsync(20000);
+
+        // Only the load's own read.
+        expect(getMenu).toHaveBeenCalledTimes(1);
+        expect(presenter.vm.building).toBe(false);
+    });
+
+    it("stops polling on dispose, so no reload follows", async () => {
+        await setup();
+        presenter.dispose();
+
+        await vi.advanceTimersByTimeAsync(20000);
+
+        expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+        expect(getMenu).not.toHaveBeenCalled();
+    });
+
+    describe("publish while building", () => {
+        it("is refused with the building reason and makes no call", async () => {
+            await setup();
+            presenter.updateNode("b", { title: "Contact" });
+
+            expect(presenter.vm.publishDisabledReason).toBe(
+                "A build is running. Publish when it finishes."
+            );
+            await presenter.publish();
+
+            expect(updateMenu).not.toHaveBeenCalled();
+            expect(publishMenu).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("build status after writes", () => {
+        it("reads the build status after a save and after a publish", async () => {
+            await setup({ build: BUILT });
+            updateMenu.mockImplementation(async (input: UpdateMenuInput) => ({
+                menu: createDetails(input.tree).menu,
+                token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                syncModeChanged: null
+            }));
+            publishMenu.mockImplementation(async () => ({
+                menu: createDetails(LOADED_TREE).menu,
+                token: createToken({ publishedRevisionId: "main#0002" }),
+                syncModeChanged: null
+            }));
+
+            presenter.updateNode("b", { title: "Contact" });
+            await presenter.save();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
+
+            presenter.updateNode("b", { title: "Contact us" });
+            await presenter.publish();
+            await vi.advanceTimersByTimeAsync(0);
+            // The save before the publish reads it too.
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(4);
+            expect(publishMenu).toHaveBeenCalledTimes(1);
+        });
+
+        it("a save that starts a build polls until it ends, then reloads quietly", async () => {
+            await setup({ build: BUILT });
+            updateMenu.mockImplementation(async (input: UpdateMenuInput) => ({
+                menu: createDetails(input.tree).menu,
+                token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                syncModeChanged: null
+            }));
+            getMenuBuildStatus.mockResolvedValueOnce(BUILDING);
+            getMenu.mockResolvedValueOnce(createDetails(REBUILT_TREE));
+
+            presenter.updateNode("b", { title: "Contact" });
+            await presenter.save();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.building).toBe(true);
+
+            await pollBuildEnd();
+
+            expect(presenter.vm.building).toBe(false);
+            expect(getMenu).toHaveBeenCalledTimes(1);
+            expect(ids()).toEqual(["a", "b", "c"]);
+        });
+    });
+});
