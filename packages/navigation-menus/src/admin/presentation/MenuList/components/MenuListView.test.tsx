@@ -211,7 +211,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
 
         expect(screen.getByText("Main menu")).toBeTruthy();
-        expect(screen.getByText("2 copies")).toBeTruthy();
+        expect(screen.queryByText("2 copies")).toBeNull();
         expect(screen.queryByText("Hauptmenü")).toBeNull();
 
         act(() => {

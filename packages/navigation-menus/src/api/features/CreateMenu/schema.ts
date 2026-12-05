@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { SLUG_PATTERN } from "~/api/domain/constants.js";
+import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
 
 export const MenuSlugSchema = z
     .string()
-    .min(2)
-    .max(64)
+    .min(MIN_SLUG_LENGTH)
+    .max(MAX_SLUG_LENGTH)
     .regex(
         new RegExp(SLUG_PATTERN),
         "Slug can only contain lowercase letters, numbers and hyphens."

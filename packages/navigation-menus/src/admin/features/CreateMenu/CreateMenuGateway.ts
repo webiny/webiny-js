@@ -1,5 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import {
+    NavigationMenuGatewayError,
+    TRANSPORT_ERROR_CODE
+} from "~/admin/domain/NavigationMenuGatewayError.js";
 import { CreateMenuGateway as GatewayAbstraction } from "./abstractions.js";
 import type { CreateMenuInput } from "./abstractions.js";
 
@@ -41,13 +44,13 @@ interface CreateMenuEnvelope {
     error: CreateMenuErrorEnvelope | null;
 }
 
-interface CreateMenuResponse {
-    navigationMenus: {
-        createMenu: CreateMenuEnvelope;
-    };
+interface CreateMenuNavigationMenus {
+    createMenu: CreateMenuEnvelope;
 }
 
-const TRANSPORT_ERROR_CODE = "NavigationMenus/GatewayError";
+interface CreateMenuResponse {
+    navigationMenus: CreateMenuNavigationMenus;
+}
 
 class CreateMenuGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}

@@ -13,6 +13,12 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
 
+/** A build and the published menu it was built from. */
+interface ScannedBuild {
+    build: NavigationMenuBuild;
+    menu: NavigationMenu;
+}
+
 class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
@@ -42,7 +48,7 @@ class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         const publishedById = new Map(publishedResult.value.map(menu => [menu.menuId, menu]));
 
         // A build whose menu is not published (a leftover) is skipped.
-        const scanned: Array<{ build: NavigationMenuBuild; menu: NavigationMenu }> = [];
+        const scanned: ScannedBuild[] = [];
         for (const build of items) {
             const menu = publishedById.get(build.menuId);
             if (menu) {
@@ -76,10 +82,13 @@ class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }
 
-        const changes: FingerprintChange[] = [...merged.entries()].map(([part, names]) => ({
-            part,
-            names: [...names].sort()
-        }));
+        // Sorted by part: the order does not depend on the order builds were listed in.
+        const changes: FingerprintChange[] = [...merged.entries()]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([part, names]) => ({
+                part,
+                names: [...names].sort()
+            }));
 
         return Result.ok({ builtMenus: scanned.length, outdatedMenus, changes, truncated });
     }

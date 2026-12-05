@@ -1,5 +1,6 @@
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
-import { NAVIGATION_MENU_GROUP_MODEL_ID, SLUG_PATTERN } from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
+import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
 
 class NavigationMenuGroupModelFactory implements ModelFactory.Interface {
     async execute(builder: ModelFactory.Builder) {
@@ -18,8 +19,14 @@ class NavigationMenuGroupModelFactory implements ModelFactory.Interface {
                 .text()
                 .label("Slug")
                 .required()
-                .minLength(2, "Slug must be at least 2 characters long.")
-                .maxLength(64, "Slug must be at most 64 characters long.")
+                .minLength(
+                    MIN_SLUG_LENGTH,
+                    `Slug must be at least ${MIN_SLUG_LENGTH} characters long.`
+                )
+                .maxLength(
+                    MAX_SLUG_LENGTH,
+                    `Slug must be at most ${MAX_SLUG_LENGTH} characters long.`
+                )
                 .pattern(
                     SLUG_PATTERN,
                     "",
