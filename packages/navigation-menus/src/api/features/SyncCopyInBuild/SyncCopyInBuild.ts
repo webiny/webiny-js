@@ -328,8 +328,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
         }
 
-        // A stamp written without its step (3) update: the stamp is recorded as pending and the
-        // revision's `savedOn` as the last system write.
+        // Completes the step (3) update after a crash between steps (2) and (3): the stamp is
+        // recorded as pending and the latest revision's `savedOn` as the last system write
+        // (Decision 4). An editor save between the crash and this heal is recorded as the system
+        // write. A draft-mode crash after step (2) is not detectable (no next stamp) and not healed.
         if (
             turn.state &&
             failure === null &&
