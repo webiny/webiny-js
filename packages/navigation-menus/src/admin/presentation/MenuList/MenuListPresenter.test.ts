@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
@@ -898,6 +898,79 @@ describe("MenuListPresenter", () => {
 
             expect(rowById("footer").canRebuild).toBe(true);
             expect(rowById("footer").rebuildDisabledReason).toBeNull();
+        });
+    });
+
+    describe("build polling", () => {
+        const building = createSummary({
+            menuId: "building",
+            title: "Building",
+            slug: "building",
+            build: { ...footer.build, building: true }
+        });
+        const duplicating = createSummary({
+            menuId: "dup",
+            title: "Dup",
+            duplicating: true,
+            duplicate: { created: 1, total: 3, running: true }
+        });
+
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("reads the list again after 5 s while a menu is building, until none is", async () => {
+            await setup({ summaries: [footer, building] });
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+
+            listMenuSummaries.mockResolvedValue({
+                items: [footer, { ...building, build: footer.build }],
+                truncated: false
+            });
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(3);
+
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(3);
+        });
+
+        it("reads the list again while a duplicate is running", async () => {
+            await setup({ summaries: [duplicating] });
+
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+        });
+
+        it("does not read again when no menu is building", async () => {
+            await setup({ summaries: [footer] });
+
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps one timer: a load in between starts the 5 s again", async () => {
+            await setup({ summaries: [building] });
+
+            await presenter.refresh();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(3);
+        });
+
+        it("stops after dispose", async () => {
+            await setup({ summaries: [building] });
+
+            presenter.dispose();
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
         });
     });
 });
