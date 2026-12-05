@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -19,7 +20,103 @@ import { ListMenusUseCase } from "~/api/features/ListMenus/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type {
+    NavigationMenuGroupCreateInput,
+    NavigationMenuGroupPatch
+} from "~/api/domain/NavigationMenuGroup.js";
+import type {
+    NavigationMenuSettingsRecord,
+    NavigationMenuSettingsStorageInput
+} from "~/api/domain/NavigationMenuSettingsRecord.js";
+
+interface CreateFailures {
+    /** The next group create fails without writing, once. */
+    groupOnce: boolean;
+    /** The next settings record create fails without writing, once. */
+    recordOnce: boolean;
+}
+
+const createFailures: CreateFailures = { groupOnce: false, recordOnce: false };
+
+class FailingMenuGroupRepository implements MenuGroupRepository.Interface {
+    constructor(private readonly decoratee: MenuGroupRepository.Interface) {}
+    get(groupId: string) {
+        return this.decoratee.get(groupId);
+    }
+    findBySlug(slug: string) {
+        return this.decoratee.findBySlug(slug);
+    }
+    listByGroupIds(groupIds: string[]) {
+        return this.decoratee.listByGroupIds(groupIds);
+    }
+    getMany(groupIds: string[]) {
+        return this.decoratee.getMany(groupIds);
+    }
+    listPage(after: string | undefined, limit: number) {
+        return this.decoratee.listPage(after, limit);
+    }
+    async create(group: NavigationMenuGroupCreateInput) {
+        if (createFailures.groupOnce) {
+            createFailures.groupOnce = false;
+            return Result.fail(NavigationMenuPersistenceError.from(new Error("Group failed.")));
+        }
+        return this.decoratee.create(group);
+    }
+    updateSlug(groupId: string, slug: string) {
+        return this.decoratee.updateSlug(groupId, slug);
+    }
+    update(groupId: string, patch: NavigationMenuGroupPatch) {
+        return this.decoratee.update(groupId, patch);
+    }
+    delete(groupId: string) {
+        return this.decoratee.delete(groupId);
+    }
+}
+
+const FailingMenuGroupRepositoryDecorator = MenuGroupRepository.createDecorator({
+    decorator: FailingMenuGroupRepository,
+    dependencies: []
+});
+
+class FailingMenuSettingsRecordRepository implements MenuSettingsRecordRepository.Interface {
+    constructor(private readonly decoratee: MenuSettingsRecordRepository.Interface) {}
+    get(menuId: string) {
+        return this.decoratee.get(menuId);
+    }
+    getMany(menuIds: string[]) {
+        return this.decoratee.getMany(menuIds);
+    }
+    listByGroup(groupId: string) {
+        return this.decoratee.listByGroup(groupId);
+    }
+    listByMenuIds(menuIds: string[]) {
+        return this.decoratee.listByMenuIds(menuIds);
+    }
+    listByWatchIds(watchIds: string[]) {
+        return this.decoratee.listByWatchIds(watchIds);
+    }
+    async create(record: NavigationMenuSettingsRecord) {
+        if (createFailures.recordOnce) {
+            createFailures.recordOnce = false;
+            return Result.fail(NavigationMenuPersistenceError.from(new Error("Record failed.")));
+        }
+        return this.decoratee.create(record);
+    }
+    update(menuId: string, patch: NavigationMenuSettingsStorageInput) {
+        return this.decoratee.update(menuId, patch);
+    }
+    delete(menuId: string) {
+        return this.decoratee.delete(menuId);
+    }
+}
+
+const FailingMenuSettingsRecordRepositoryDecorator = MenuSettingsRecordRepository.createDecorator({
+    decorator: FailingMenuSettingsRecordRepository,
+    dependencies: []
+});
 
 const rootTree = [
     {
@@ -37,6 +134,8 @@ const setup = async () => {
         register: (c: Container) => {
             c.register(TestLinkNodeType);
             c.register(TestPageNodeType);
+            c.registerDecorator(FailingMenuGroupRepositoryDecorator);
+            c.registerDecorator(FailingMenuSettingsRecordRepositoryDecorator);
         }
     }).handle();
     const root = (
@@ -57,6 +156,7 @@ const setup = async () => {
         status: container.resolve(GetMenuGroupDuplicateStatusUseCase),
         list: container.resolve(ListMenusUseCase),
         getMenu: container.resolve(GetMenuUseCase),
+        deleteMenu: container.resolve(DeleteMenuUseCase),
         groups: container.resolve(MenuGroupRepository),
         records: container.resolve(MenuSettingsRecordRepository),
         tasks,
@@ -68,6 +168,8 @@ describe("DuplicateMenuGroupUseCase", () => {
     beforeEach(() => {
         resetBuildNodeTypeCalls();
         testPageTranslations["page-1"] = { de: "page-1-de" };
+        createFailures.groupOnce = false;
+        createFailures.recordOnce = false;
     });
 
     it("writes a duplicating root, its group and record, and starts one task", async () => {
@@ -154,6 +256,75 @@ describe("DuplicateMenuGroupUseCase", () => {
         expect(ctx.tasks.triggered[0].input).toEqual({ groupId: item!.menuId });
         const group = (await ctx.groups.get(item!.menuId)).value!;
         expect(group.duplicateTaskId).toBe("task-1");
+    });
+    it("leaves nothing that holds the slug when the group write fails, and the same duplicate succeeds again", async () => {
+        const ctx = await setup();
+        createFailures.groupOnce = true;
+        const failed = await ctx.duplicate.execute({
+            menuId: ctx.root.menuId,
+            slug: "main-two",
+            title: "Main two"
+        });
+        expect(failed.isFail()).toBe(true);
+        expect(failed.error!.message).toContain("Group failed.");
+        expect(ctx.tasks.triggered).toHaveLength(0);
+        expect((await ctx.groups.findBySlug("main-two")).value).toBeNull();
+
+        // The half-written root holds no slug; it is listed without a group and can be deleted.
+        const leftover = (await ctx.list.execute()).value!.items.find(
+            entry => entry.title === "Main two"
+        )!;
+        expect(leftover.groupId).toBe("");
+        expect(leftover.duplicating).toBe(false);
+        expect((await ctx.deleteMenu.execute(leftover.menuId)).isOk()).toBe(true);
+        // The delete's build trigger is not part of what these tests count.
+        ctx.tasks.triggered.length = 0;
+
+        const again = await ctx.duplicate.execute({
+            menuId: ctx.root.menuId,
+            slug: "main-two",
+            title: "Main two"
+        });
+        expect(again.isOk()).toBe(true);
+        expect(again.value!.duplicating).toBe(true);
+        expect((await ctx.records.get(again.value!.groupId)).value!.groupId).toBe(
+            again.value!.groupId
+        );
+        expect(ctx.tasks.triggered).toHaveLength(1);
+    });
+
+    it("leaves nothing that holds the slug when the root's record write fails, and the same duplicate succeeds again", async () => {
+        const ctx = await setup();
+        createFailures.recordOnce = true;
+        const failed = await ctx.duplicate.execute({
+            menuId: ctx.root.menuId,
+            slug: "main-two",
+            title: "Main two"
+        });
+        expect(failed.isFail()).toBe(true);
+        expect(failed.error!.message).toContain("Record failed.");
+        expect(ctx.tasks.triggered).toHaveLength(0);
+        expect((await ctx.groups.findBySlug("main-two")).value).toBeNull();
+
+        const leftover = (await ctx.list.execute()).value!.items.find(
+            entry => entry.title === "Main two"
+        )!;
+        expect(leftover.groupId).toBe("");
+        expect((await ctx.deleteMenu.execute(leftover.menuId)).isOk()).toBe(true);
+        // The delete's build trigger is not part of what these tests count.
+        ctx.tasks.triggered.length = 0;
+
+        const again = await ctx.duplicate.execute({
+            menuId: ctx.root.menuId,
+            slug: "main-two",
+            title: "Main two"
+        });
+        expect(again.isOk()).toBe(true);
+        const item = (await ctx.list.execute()).value!.items.find(
+            entry => entry.menuId === again.value!.groupId
+        );
+        expect(item?.duplicating).toBe(true);
+        expect(ctx.tasks.triggered).toHaveLength(1);
     });
 });
 
