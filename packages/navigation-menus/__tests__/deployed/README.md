@@ -63,6 +63,8 @@ model in the Admin; the menu rebuilds and the row turns "Needs attention".
 - A collapsed group with three children ("Company") for the collapsed child count.
 - A published menu with a language copy: the language switcher shows `de`, and the copy's nodes
   carry `sourceNodeId`, so moving a synced node asks for confirmation.
+- An unknown node type: "Store locator" (`legacyWidget`, not registered) with 3 children. The
+  validator skips unregistered types, so it saves untouched.
 - Publish, build status and revisions: the menu is published and builds after the seed.
 
 Editor states that depend on what you do in the editor (unsaved changes, validation errors,
@@ -80,8 +82,6 @@ read-only revisions) are reached by using the editor.
 Editor states that cannot be seeded:
 
 - A failed build: the build error is written only when a build throws, as above.
-- An unknown node type: the API rejects a node whose type is not registered, so no script can
-  save one; it appears only if a registered type is removed from a deployed environment.
 - A stale save by another editor: manual, two tabs. Open `<prefix> Editor tree` in two browser
   tabs, change a title and save in the first tab, then change a title and save in the second tab.
   The second save shows "Your changes weren't saved" with the edit list and "Reload menu".

@@ -340,7 +340,20 @@ const main = async (): Promise<void> => {
                 externalNode("node-editor-careers", "Careers", "/careers"),
                 externalNode("node-editor-contact", "Contact", "/contact")
             ]),
-            externalNode("node-editor-home", "Home", "/")
+            externalNode("node-editor-home", "Home", "/"),
+            // An unregistered node type with children: the API keeps unknown parts untouched.
+            {
+                id: "node-editor-legacy",
+                type: "legacyWidget",
+                title: "Store locator",
+                data: {},
+                extensions: {},
+                children: [
+                    externalNode("node-editor-legacy-1", "Find a store", "/stores"),
+                    externalNode("node-editor-legacy-2", "Opening hours", "/hours"),
+                    externalNode("node-editor-legacy-3", "Store events", "/events")
+                ]
+            }
         ]
     });
     await publishMenu(editor);
