@@ -35,6 +35,7 @@ Find each one in the list by the prefix (search box).
 | `<prefix> Languageless`             | A menu without a language                                       |
 | `<prefix> Plain draft`              | A draft that was never published                                |
 | `<prefix> Entry list` (optional)    | See below                                                       |
+| `<prefix> Editor tree`              | Published `en` menu for the menu editor, with a `de` copy       |
 
 ### Needs attention (`queryInvalid`), optional
 
@@ -51,6 +52,22 @@ Give both flags or neither: one alone stops the script with a message.
 The script publishes a menu with an entry list filtered by that field. Remove the field from the
 model in the Admin; the menu rebuilds and the row turns "Needs attention".
 
+### Menu editor states
+
+`<prefix> Editor tree` (published, `en`, copy in `de`) reaches these editor states:
+
+- Groups four levels deep: "Products & services" > "Automation" > "Featured" > "PLC Series 1500"
+  (external link `/products/plc-1500`); expand and collapse, drag between levels, the depth limit.
+- External links (`/`, `/about`, `/careers`, `/contact`).
+- A hidden node ("Hidden link") for the hidden tag.
+- A collapsed group with three children ("Company") for the collapsed child count.
+- A published menu with a language copy: the language switcher shows `de`, and the copy's nodes
+  carry `sourceNodeId`, so moving a synced node asks for confirmation.
+- Publish, build status and revisions: the menu is published and builds after the seed.
+
+Editor states that depend on what you do in the editor (unsaved changes, validation errors,
+read-only revisions) are reached by using the editor.
+
 ## Not seedable, covered by tests
 
 - A failed language: `buildErrors[menuId]` is written only when a build throws or its save
@@ -59,6 +76,15 @@ model in the Admin; the menu rebuilds and the row turns "Needs attention".
   can observe it, and stopping it is not in the public API (Task 4 test).
 - A slug conflict: `createMenu` rejects a taken slug; the conflict is set only when another group
   holds the build key (`BuildGroupTask.ts`, Task 4 test).
+
+Editor states that cannot be seeded:
+
+- A failed build: the build error is written only when a build throws, as above.
+- An unknown node type: the API rejects a node whose type is not registered, so no script can
+  save one; it appears only if a registered type is removed from a deployed environment.
+- A stale save by another editor: manual, two tabs. Open `<prefix> Editor tree` in two browser
+  tabs, change a title and save in the first tab, then change a title and save in the second tab.
+  The second save shows "Your changes weren't saved" with the edit list and "Reload menu".
 
 ## Clean up
 
