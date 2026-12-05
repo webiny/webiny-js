@@ -1,0 +1,363 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
+import { NewMenuPresenter as Abstraction } from "./abstractions.js";
+import { NewMenuPresenter } from "./NewMenuPresenter.js";
+
+interface ISetupOptions {
+    languages?: LanguageDto[] | null;
+    check?: (slug: string) => Promise<MenuSlugCheck>;
+    create?: Mock;
+}
+
+interface IDeferredCheck {
+    promise: Promise<MenuSlugCheck>;
+    resolve: (check: MenuSlugCheck) => void;
+}
+
+const AVAILABLE: MenuSlugCheck = { available: true, takenByTitle: null };
+
+const deferred = (): IDeferredCheck => {
+    let resolve: (check: MenuSlugCheck) => void = () => undefined;
+    const promise = new Promise<MenuSlugCheck>(res => {
+        resolve = res;
+    });
+    return { promise, resolve };
+};
+
+const setup = (options: ISetupOptions = {}) => {
+    const check = vi.fn(options.check ?? (async () => AVAILABLE));
+    const create = options.create ?? vi.fn(async () => "menu-1#0001");
+    const container = new Container();
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: check
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    container.registerInstance(CreateMenuUseCase, {
+        execute: create
+    } as unknown as CreateMenuUseCase.Interface);
+    if (options.languages) {
+        container.registerInstance(ListLanguagesUseCase, {
+            execute: vi.fn(async () => options.languages)
+        } as unknown as ListLanguagesUseCase.Interface);
+    }
+    container.register(NewMenuPresenter);
+    const presenter = container.resolve(Abstraction);
+    return { presenter, check, create };
+};
+
+const settle = async (ms = 300) => {
+    await vi.advanceTimersByTimeAsync(ms);
+};
+
+describe("NewMenuPresenter", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("starts closed and open() opens it empty with Any language", () => {
+        const { presenter } = setup();
+        expect(presenter.vm.open).toBe(false);
+
+        presenter.open();
+
+        expect(presenter.vm.open).toBe(true);
+        expect(presenter.vm.title).toBe("");
+        expect(presenter.vm.identifier).toBe("");
+        expect(presenter.vm.language).toBeNull();
+        expect(presenter.vm.identifierState).toEqual({ kind: "missing" });
+        expect(presenter.vm.canSubmit).toBe(false);
+    });
+
+    it("fills the identifier from the title until the identifier is edited", () => {
+        const { presenter } = setup();
+        presenter.open();
+
+        presenter.setTitle("Main menu");
+        expect(presenter.vm.identifier).toBe("main-menu");
+        expect(presenter.vm.identifierEdited).toBe(false);
+
+        presenter.setIdentifier("primary");
+        presenter.setTitle("Other title");
+
+        expect(presenter.vm.identifier).toBe("primary");
+        expect(presenter.vm.identifierEdited).toBe(true);
+    });
+
+    it("goes missing, checking, available", async () => {
+        const { presenter, check } = setup();
+        presenter.open();
+        expect(presenter.vm.identifierState).toEqual({ kind: "missing" });
+
+        presenter.setTitle("Main menu");
+        expect(presenter.vm.identifierState).toEqual({ kind: "checking" });
+        expect(check).not.toHaveBeenCalled();
+
+        await settle();
+
+        expect(check).toHaveBeenCalledWith("main-menu");
+        expect(presenter.vm.identifierState).toEqual({ kind: "available" });
+    });
+
+    it("names the owner of a taken identifier", async () => {
+        const { presenter } = setup({
+            check: async () => ({ available: false, takenByTitle: "Main menu" })
+        });
+        presenter.open();
+        presenter.setTitle("Main");
+
+        await settle();
+
+        expect(presenter.vm.identifierState).toEqual({ kind: "taken", takenByTitle: "Main menu" });
+        expect(presenter.vm.canSubmit).toBe(false);
+    });
+
+    it("is invalid without a check call for an identifier the API would refuse", async () => {
+        const { presenter, check } = setup();
+        presenter.open();
+        presenter.setTitle("Menu");
+
+        presenter.setIdentifier("Not Valid!");
+        await settle();
+        expect(presenter.vm.identifierState).toEqual({ kind: "invalid" });
+
+        presenter.setIdentifier("a");
+        await settle();
+        expect(presenter.vm.identifierState).toEqual({ kind: "invalid" });
+
+        presenter.setIdentifier("a".repeat(65));
+        await settle();
+        expect(presenter.vm.identifierState).toEqual({ kind: "invalid" });
+
+        expect(check).not.toHaveBeenCalled();
+        expect(presenter.vm.canSubmit).toBe(false);
+    });
+
+    it("is missing again when the identifier is cleared", async () => {
+        const { presenter, check } = setup();
+        presenter.open();
+        presenter.setTitle("Menu");
+        await settle();
+        check.mockClear();
+
+        presenter.setIdentifier("");
+        await settle();
+
+        expect(presenter.vm.identifierState).toEqual({ kind: "missing" });
+        expect(check).not.toHaveBeenCalled();
+    });
+
+    it("shows the error message when the check fails", async () => {
+        const { presenter } = setup({
+            check: async () => {
+                throw new Error("Network down");
+            }
+        });
+        presenter.open();
+        presenter.setTitle("Menu");
+
+        await settle();
+
+        expect(presenter.vm.identifierState).toEqual({ kind: "error", message: "Network down" });
+        expect(presenter.vm.canSubmit).toBe(false);
+    });
+
+    it("runs one check for the last of two quick edits", async () => {
+        const { presenter, check } = setup();
+        presenter.open();
+        presenter.setTitle("Menu");
+
+        presenter.setIdentifier("first");
+        await settle(100);
+        presenter.setIdentifier("second");
+        await settle();
+
+        expect(check).toHaveBeenCalledTimes(1);
+        expect(check).toHaveBeenCalledWith("second");
+    });
+
+    it("ignores a slow response for an older identifier", async () => {
+        const slow = deferred();
+        const { presenter, check } = setup({
+            check: slug => (slug === "old" ? slow.promise : Promise.resolve(AVAILABLE))
+        });
+        presenter.open();
+        presenter.setTitle("Menu");
+
+        presenter.setIdentifier("old");
+        await settle();
+        expect(check).toHaveBeenCalledWith("old");
+
+        presenter.setIdentifier("new");
+        await settle();
+        expect(presenter.vm.identifierState).toEqual({ kind: "available" });
+
+        slow.resolve({ available: false, takenByTitle: "Old owner" });
+        await settle(0);
+
+        expect(presenter.vm.identifier).toBe("new");
+        expect(presenter.vm.identifierState).toEqual({ kind: "available" });
+    });
+
+    it("ignores a response that arrives after the identifier changed but before the next check", async () => {
+        const slow = deferred();
+        const { presenter } = setup({
+            check: slug => (slug === "old" ? slow.promise : Promise.resolve(AVAILABLE))
+        });
+        presenter.open();
+        presenter.setTitle("Menu");
+        presenter.setIdentifier("old");
+        await settle();
+
+        presenter.setIdentifier("new");
+        slow.resolve({ available: true, takenByTitle: null });
+        await settle(0);
+
+        expect(presenter.vm.identifierState).toEqual({ kind: "checking" });
+    });
+
+    it("can submit only with a title and an available identifier", async () => {
+        const { presenter } = setup();
+        presenter.open();
+        expect(presenter.vm.canSubmit).toBe(false);
+
+        presenter.setIdentifier("main");
+        await settle();
+        expect(presenter.vm.identifierState).toEqual({ kind: "available" });
+        expect(presenter.vm.canSubmit).toBe(false);
+
+        presenter.setTitle("   ");
+        expect(presenter.vm.canSubmit).toBe(false);
+
+        presenter.setTitle("Main");
+        expect(presenter.vm.canSubmit).toBe(true);
+    });
+
+    it("lists only Any language without the languages use case", async () => {
+        const { presenter } = setup();
+        presenter.open();
+        await settle(0);
+
+        expect(presenter.vm.languageOptions).toEqual([]);
+    });
+
+    it("lists the languages when the languages use case is there", async () => {
+        const { presenter } = setup({
+            languages: [
+                { id: "1", code: "en-US", name: "English" },
+                { id: "2", code: "de-DE", name: "German" }
+            ]
+        });
+        presenter.open();
+        await settle(0);
+
+        expect(presenter.vm.languageOptions).toEqual([
+            { code: "en-US", label: "English" },
+            { code: "de-DE", label: "German" }
+        ]);
+        presenter.setLanguage("de-DE");
+        expect(presenter.vm.language).toBe("de-DE");
+        presenter.setLanguage(null);
+        expect(presenter.vm.language).toBeNull();
+    });
+
+    it("creates the menu, closes and returns the menu id", async () => {
+        const { presenter, create } = setup();
+        presenter.open();
+        presenter.setTitle(" Main menu ");
+        presenter.setLanguage("en-US");
+        await settle();
+
+        const menuId = await presenter.submit();
+
+        expect(menuId).toBe("menu-1#0001");
+        expect(create).toHaveBeenCalledWith({
+            title: "Main menu",
+            slug: "main-menu",
+            language: "en-US"
+        });
+        expect(presenter.vm.open).toBe(false);
+    });
+
+    it("does not create while the identifier is not available", async () => {
+        const { presenter, create } = setup();
+        presenter.open();
+        presenter.setTitle("Main menu");
+
+        await expect(presenter.submit()).resolves.toBeNull();
+
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it("shows the taken state with the owner when createMenu loses the race", async () => {
+        const check = vi
+            .fn<(slug: string) => Promise<MenuSlugCheck>>()
+            .mockResolvedValueOnce(AVAILABLE)
+            .mockResolvedValueOnce({ available: false, takenByTitle: "Main menu" });
+        const create = vi.fn(async () => {
+            throw new NavigationMenuGatewayError({
+                code: "NAVIGATION_MENU_SLUG_TAKEN",
+                message: "Identifier taken.",
+                data: null
+            });
+        });
+        const { presenter } = setup({ check, create });
+        presenter.open();
+        presenter.setTitle("Main");
+        await settle();
+
+        const menuId = await presenter.submit();
+        await settle(0);
+
+        expect(menuId).toBeNull();
+        expect(check).toHaveBeenCalledTimes(2);
+        expect(presenter.vm.open).toBe(true);
+        expect(presenter.vm.creating).toBe(false);
+        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.identifierState).toEqual({ kind: "taken", takenByTitle: "Main menu" });
+    });
+
+    it("stays open with the error on another create failure", async () => {
+        const create = vi.fn(async () => {
+            throw new Error("Boom");
+        });
+        const { presenter } = setup({ create });
+        presenter.open();
+        presenter.setTitle("Main");
+        await settle();
+
+        const menuId = await presenter.submit();
+
+        expect(menuId).toBeNull();
+        expect(presenter.vm.open).toBe(true);
+        expect(presenter.vm.creating).toBe(false);
+        expect(presenter.vm.error).toBe("Boom");
+    });
+
+    it("clears the pending check on close and resets on the next open", async () => {
+        const { presenter, check } = setup();
+        presenter.open();
+        presenter.setTitle("Main");
+
+        presenter.close();
+        await settle();
+
+        expect(check).not.toHaveBeenCalled();
+        expect(presenter.vm.open).toBe(false);
+
+        presenter.open();
+        expect(presenter.vm.title).toBe("");
+        expect(presenter.vm.identifier).toBe("");
+        expect(presenter.vm.identifierEdited).toBe(false);
+    });
+});
