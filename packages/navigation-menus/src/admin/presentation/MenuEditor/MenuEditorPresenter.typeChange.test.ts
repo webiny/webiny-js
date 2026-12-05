@@ -29,6 +29,7 @@ import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 
 const node = (
     id: string,
@@ -47,7 +48,7 @@ const node = (
 
 /**
  * link (external with a URL, overrides, an inline placement and a child), fresh (external with the
- * default data), menu (group with a child), mystery (unknown type).
+ * default data), menu (group with two children and a grandchild), mystery (unknown type).
  */
 const createTree = (): EditorNode[] => [
     node("link", "external", [node("linkChild", "group")], {
@@ -59,7 +60,10 @@ const createTree = (): EditorNode[] => [
         extensions: { badge: "New" }
     }),
     node("fresh", "external", [], { data: { url: "" } }),
-    node("menu", "group", [node("menuChild", "group"), node("menuChild2", "group")]),
+    node("menu", "group", [
+        node("menuChild", "group"),
+        node("menuChild2", "group", [node("menuGrandchild", "group")])
+    ]),
     node("mystery", "mysteryType")
 ];
 
@@ -72,7 +76,8 @@ const NODE_TYPES: NodeTypeInfo[] = [
         languageAware: false,
         expands: false
     },
-    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true }
+    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true },
+    { type: "otherList", label: "Other list", group: null, languageAware: true, expands: true }
 ];
 
 const CONFIGS: NodeTypeConfig[] = [
@@ -117,10 +122,10 @@ describe("MenuEditorPresenter type change", () => {
 
     const find = (id: string): EditorNode | null => findNode(presenter.vm.tree, id);
 
-    beforeEach(async () => {
+    const setup = async (tree: EditorNode[]): Promise<void> => {
         vi.restoreAllMocks();
         const container = new Container();
-        const details = createDetails(createTree());
+        const details = createDetails(tree);
         container.registerInstance(GetMenuUseCase, {
             execute: vi.fn(async () => details)
         } as unknown as GetMenuUseCase.Interface);
@@ -182,6 +187,16 @@ describe("MenuEditorPresenter type change", () => {
         presenter = container.resolve(Abstraction);
         presenter.setNodeTypeConfigs(CONFIGS);
         await presenter.load({ menuId: "main", revision: null });
+    };
+
+    /** `MAX_LIST_NODES` test lists and the group "plain". */
+    const createFullTree = (): EditorNode[] => [
+        ...Array.from({ length: MAX_LIST_NODES }, (_, index) => node(`list${index}`, "testList")),
+        node("plain", "group")
+    ];
+
+    beforeEach(async () => {
+        await setup(createTree());
     });
 
     it("asks before clearing the settings and changes the type on confirm", () => {
@@ -222,12 +237,31 @@ describe("MenuEditorPresenter type change", () => {
 
     it("refuses a list type for a node with children", () => {
         expect(presenter.changeNodeType("menu", "testList")).toBe(
-            "Test list nodes can't have children. Move or delete the 2 nodes under it first."
+            "Test list nodes can't have children. Move or delete the 3 nodes under it first."
         );
 
         expect(presenter.vm.dialog).toBeNull();
         expect(find("menu")?.type).toBe("group");
         expect(presenter.vm.dirty).toBe(false);
+    });
+
+    it("refuses a list type when the menu has the most list nodes", async () => {
+        await setup(createFullTree());
+
+        expect(presenter.changeNodeType("plain", "testList")).toBe(
+            `Unavailable: this menu has ${MAX_LIST_NODES} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`
+        );
+        expect(find("plain")?.type).toBe("group");
+        expect(presenter.vm.dialog).toBeNull();
+    });
+
+    it("changes a list node to another list type at the limit", async () => {
+        await setup(createFullTree());
+
+        expect(presenter.changeNodeType("list0", "otherList")).toBeNull();
+
+        expect(find("list0")?.type).toBe("otherList");
+        expect(presenter.vm.listNodeCount).toBe(MAX_LIST_NODES);
     });
 
     it("refuses to retype an unknown node", () => {
@@ -256,7 +290,7 @@ describe("MenuEditorPresenter type change", () => {
         presenter.nodeForm.setType("testList");
 
         expect(presenter.nodeForm.vm.typeChangeRefusal).toBe(
-            "Test list nodes can't have children. Move or delete the 2 nodes under it first."
+            "Test list nodes can't have children. Move or delete the 3 nodes under it first."
         );
         expect(find("menu")?.type).toBe("group");
     });

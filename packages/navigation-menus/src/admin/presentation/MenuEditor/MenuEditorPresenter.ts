@@ -135,6 +135,9 @@ const EDITS_COPIED_TEXT = "Edits copied.";
 // Placeholders (Decision 23).
 const typeChildrenRefusal = (typeLabel: string, children: number): string =>
     `${typeLabel} nodes can't have children. Move or delete the ${children} nodes under it first.`;
+// Decision 20.
+const listLimitRefusal = (listNodeCount: number): string =>
+    `Unavailable: this menu has ${listNodeCount} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
 const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`;
 const changeTypeBody = (oldTypeLabel: string): string =>
     `Its ${oldTypeLabel} settings are cleared.`;
@@ -1275,11 +1278,18 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
 
     /** An unknown node can't be retyped; children need a type that holds them (Decision 23). */
     private typeChangeRefusal(node: EditorNode, nodeType: EditorNodeType): string | null {
-        if (!this.kinds().isKnown(node.type)) {
+        const kinds = this.kinds();
+        if (!kinds.isKnown(node.type)) {
             return UNKNOWN_TYPE_REASON;
         }
         if (node.children.length > 0 && nodeType.expands) {
-            return typeChildrenRefusal(nodeType.label, node.children.length);
+            return typeChildrenRefusal(nodeType.label, countDescendants(node));
+        }
+        if (nodeType.expands && !kinds.expands(node.type)) {
+            const listNodeCount = countListNodes(this.tree, kinds);
+            if (listNodeCount >= MAX_LIST_NODES) {
+                return listLimitRefusal(listNodeCount);
+            }
         }
         return null;
     }
