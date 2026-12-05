@@ -9,6 +9,7 @@ import { CheckMenuSlugFeature } from "./features/CheckMenuSlug/index.js";
 import { MenuListPresenterFeature } from "./presentation/MenuList/index.js";
 import { NewMenuPresenterFeature } from "./presentation/NewMenu/index.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA } from "~/admin/permissions.js";
+import { CoreNodeTypes } from "./nodeTypes/CoreNodeTypes.js";
 import { NavigationMenusRoutes } from "./NavigationMenusRoutes.js";
 
 const { Security } = AdminConfig;
@@ -32,6 +33,7 @@ export const NavigationMenusAdmin = () => {
                     schema={NAVIGATION_MENU_PERMISSIONS_SCHEMA}
                 />
             </AdminConfig>
+            <CoreNodeTypes />
             <NavigationMenusRoutes />
         </>
     );

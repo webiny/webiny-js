@@ -1,9 +1,15 @@
 import type React from "react";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodeDataFormProps } from "./NodeDataFormProps.js";
 
 export interface NodeTypeConfig {
     type: string;
     icon?: React.ReactElement;
     description?: string;
+    form?: React.ComponentType<NodeDataFormProps>;
+    titleRequired?: (node: EditorNode) => boolean;
+    linkless?: boolean;
+    defaultData?: () => Record<string, unknown>;
 }
 
 export interface SettingsFieldConfig {
@@ -17,6 +23,10 @@ export interface NodeTypeProps {
     type: string;
     icon?: React.ReactElement;
     description?: string;
+    form?: React.ComponentType<NodeDataFormProps>;
+    titleRequired?: (node: EditorNode) => boolean;
+    linkless?: boolean;
+    defaultData?: () => Record<string, unknown>;
     remove?: boolean;
     before?: string;
     after?: string;
