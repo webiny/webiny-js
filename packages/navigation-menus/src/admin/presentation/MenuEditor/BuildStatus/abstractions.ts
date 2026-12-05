@@ -47,6 +47,8 @@ export interface BuildStatusStartInput {
     status: MenuBuildStatus;
     languageLabel: LanguageLabel;
     canEdit: boolean;
+    /** The menu has a published revision: a build only builds that one, so none means no rebuild. */
+    hasPublished: boolean;
     /** False in a revision view: no node issues. */
     latest: boolean;
 }
@@ -57,9 +59,11 @@ export interface IBuildStatusPresenter {
     attach(host: EditorHost): void;
     /** Takes the load's status and polls every 5 s while building. */
     start(input: BuildStatusStartInput): void;
+    /** Called by the editor presenter when a write or read changes the published revision. */
+    setHasPublished(hasPublished: boolean): void;
     /** Reads the status again; an error keeps the last status. */
     refresh(): Promise<void>;
-    /** Never rejects: an error goes to the host's notifier. */
+    /** Never rejects: an error goes to the host's notifier. A no-op without a published revision. */
     rebuild(): Promise<void>;
     /** Never rejects: an error goes to the host's notifier. */
     stop(): Promise<void>;

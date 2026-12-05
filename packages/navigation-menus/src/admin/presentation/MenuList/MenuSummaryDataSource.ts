@@ -17,6 +17,8 @@ const NO_LANGUAGE_LABEL = "No language";
 const NOT_ALLOWED_TO_DELETE = "You are not allowed to delete menus.";
 const NOT_ALLOWED_TO_REBUILD = "You are not allowed to rebuild menus.";
 const BEING_DUPLICATED = "This menu is being duplicated.";
+// Placeholder: a build only builds the published revision, so nothing published has nothing to build.
+const NOT_PUBLISHED = "Publish the menu first.";
 
 /**
  * Every menu of the tenant, loaded once and grouped: copies under their original. Search and sort
@@ -215,7 +217,9 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             ? NOT_ALLOWED_TO_REBUILD
             : summary.duplicating && summary.duplicate?.running !== false
               ? BEING_DUPLICATED
-              : null;
+              : summary.publishedRevisionId === null
+                ? NOT_PUBLISHED
+                : null;
 
         return {
             id: summary.menuId,
