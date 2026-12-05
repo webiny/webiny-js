@@ -15,7 +15,7 @@ import { NavigationMenuAfterPublishEventHandler } from "~/api/features/PublishMe
 import type { NavigationMenuAfterPublishPayload } from "~/api/features/PublishMenu/abstractions.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 
-class ListTypeImpl implements NavigationNodeType.Interface {
+class ListNodeType implements NavigationNodeType.Interface {
     public readonly type = "testList";
     public readonly label = "List";
     public readonly languageAware = false;
@@ -35,19 +35,19 @@ class ListTypeImpl implements NavigationNodeType.Interface {
     }
 }
 const ListType = NavigationNodeType.createImplementation({
-    implementation: ListTypeImpl,
+    implementation: ListNodeType,
     dependencies: []
 });
 
 const publishedEvents: NavigationMenuAfterPublishPayload[] = [];
 
-class AfterPublishHandlerImpl implements NavigationMenuAfterPublishEventHandler.Interface {
+class RecordingAfterPublishHandler implements NavigationMenuAfterPublishEventHandler.Interface {
     async handle(event: NavigationMenuAfterPublishEventHandler.Event) {
         publishedEvents.push(event.payload);
     }
 }
 const AfterPublishHandler = NavigationMenuAfterPublishEventHandler.createImplementation({
-    implementation: AfterPublishHandlerImpl,
+    implementation: RecordingAfterPublishHandler,
     dependencies: []
 });
 

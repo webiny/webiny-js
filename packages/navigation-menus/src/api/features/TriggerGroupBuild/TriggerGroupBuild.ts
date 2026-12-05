@@ -122,7 +122,7 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
 
             const error = new NavigationMenuPersistenceError(
                 new Error(
-                    `The touched and deleted menus of group "${groupKey}" could not be stored.`
+                    `The request menus (touched, deleted and sync maps) of group "${groupKey}" could not be stored.`
                 )
             );
             this.logger.error(
