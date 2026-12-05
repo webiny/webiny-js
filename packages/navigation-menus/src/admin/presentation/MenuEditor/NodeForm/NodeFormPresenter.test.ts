@@ -1,0 +1,444 @@
+import React from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { Mock } from "vitest";
+import { makeAutoObservable, observableRef, runInAction } from "mobx";
+import { Container } from "@webiny/di";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
+import type { NodeTypeConfig } from "~/admin/config/types.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
+import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
+import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
+import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
+import type { EditorHost } from "../EditorHost.js";
+import type { EditorNotifier } from "../EditorNotifier.js";
+import type { NodeValidationIssues } from "../mapValidationIssues.js";
+import { NodeFormPresenter as Abstraction } from "./abstractions.js";
+import { NodeFormPresenter } from "./NodeFormPresenter.js";
+
+const node = (
+    id: string,
+    type: string,
+    children: EditorNode[] = [],
+    extra: Partial<EditorNode> = {}
+): EditorNode => ({
+    id,
+    type,
+    title: id.toUpperCase(),
+    data: {},
+    extensions: {},
+    children,
+    ...extra
+});
+
+const nodeType = (
+    type: string,
+    label: string,
+    group: string | null,
+    config: NodeTypeConfig | null,
+    expands = false
+): EditorNodeType => ({
+    type,
+    label,
+    group,
+    expands,
+    icon: config?.icon ?? null,
+    description: config?.description ?? null,
+    config
+});
+
+const EXTERNAL_ICON = React.createElement("span");
+
+/** Server order: a typed list first, then Basic, an unregistered bridge type and an ungrouped one. */
+const NODE_TYPES: EditorNodeType[] = [
+    nodeType("testList", "Test list", "Website", { type: "testList" }, true),
+    nodeType("group", "Group", "Basic", { type: "group", linkless: true }),
+    nodeType("external", "External link", "Basic", {
+        type: "external",
+        icon: EXTERNAL_ICON,
+        titleRequired: item => item.data.url !== "none"
+    }),
+    nodeType("bridgePage", "Page", "Website", null),
+    nodeType("loose", "Loose", null, { type: "loose" })
+];
+
+const NODE_FIELDS: NodeFieldsData = {
+    fields: [
+        {
+            fieldId: "description",
+            type: "text",
+            label: "Description",
+            translatable: true,
+            required: false
+        },
+        {
+            fieldId: "priority",
+            type: "number",
+            label: "Priority",
+            translatable: false,
+            required: false
+        }
+    ],
+    layout: [["description"], ["priority"]]
+};
+
+/** about(team(ext)), page, mystery — ext is an external link, page an unregistered type. */
+const createTree = (): EditorNode[] => [
+    node("about", "group", [
+        node("team", "group", [
+            node("ext", "external", [], {
+                title: "",
+                data: { url: "https://x.test" },
+                extensions: { description: "Old", legacy: 1 }
+            })
+        ])
+    ]),
+    node("page", "bridgePage"),
+    node("mystery", "mysteryType")
+];
+
+const NO_ISSUES: Record<string, NodeValidationIssues> = {};
+
+/** An editor host holding only what the node form reads. */
+class FakeEditorHost implements EditorHost {
+    notifier: EditorNotifier | null = null;
+    tree: EditorNode[] = createTree();
+    selectedId: string | null = null;
+    readOnly = false;
+    saving = false;
+    nodeTypes: EditorNodeType[] = NODE_TYPES;
+    nodeFields: NodeFieldsData = NODE_FIELDS;
+    nodeIssues: Record<string, NodeValidationIssues> = NO_ISSUES;
+    changeNodeType: Mock = vi.fn(() => null);
+    updates: EditorNodePatch[] = [];
+
+    constructor() {
+        makeAutoObservable(this, {
+            tree: observableRef,
+            nodeTypes: observableRef,
+            nodeFields: observableRef,
+            nodeIssues: observableRef,
+            changeNodeType: false,
+            updates: false
+        });
+    }
+
+    get vm(): MenuEditorVm {
+        return {
+            loading: false,
+            loadError: null,
+            menuId: "main",
+            title: "Main menu",
+            language: null,
+            languageLabel: "Any language",
+            status: "draft",
+            latestRevisionId: "main#0001",
+            publishedRevisionId: null,
+            isCopy: false,
+            sourceLanguageLabel: null,
+            syncMode: null,
+            readOnly: this.readOnly,
+            readOnlyReason: this.readOnly ? "permission" : null,
+            viewingRevision: null,
+            dirty: false,
+            saving: this.saving,
+            building: false,
+            duplicating: false,
+            tree: this.tree,
+            selectedId: this.selectedId,
+            expandedIds: [],
+            nodeTypes: this.nodeTypes,
+            nodeFields: this.nodeFields,
+            languageOptions: [],
+            search: "",
+            filterIds: null,
+            moveDisabledReason: null,
+            dialog: null,
+            publishDisabledReason: null,
+            nodeIssues: this.nodeIssues,
+            generalIssues: [],
+            listNodeCount: 0,
+            listLimitReached: false,
+            canEdit: !this.readOnly,
+            canPublish: true,
+            canUnpublish: true,
+            canDelete: true
+        };
+    }
+
+    updateNode(id: string, patch: EditorNodePatch): void {
+        this.updates.push(patch);
+        this.tree = updateNode(this.tree, id, patch);
+        if (Object.hasOwn(this.nodeIssues, id)) {
+            const nodeIssues = { ...this.nodeIssues };
+            delete nodeIssues[id];
+            this.nodeIssues = nodeIssues;
+        }
+    }
+
+    select(id: string | null): void {
+        this.selectedId = id;
+    }
+}
+
+describe("NodeFormPresenter", () => {
+    let presenter: Abstraction.Interface;
+    let host: FakeEditorHost;
+
+    const selected = (): EditorNode | null =>
+        host.selectedId === null ? null : findNode(host.tree, host.selectedId);
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+        const container = new Container();
+        container.registerInstance(FormModelFactory, createTestFormModelFactory());
+        container.register(NodeFormPresenter);
+        presenter = container.resolve(Abstraction);
+        host = new FakeEditorHost();
+        presenter.attach(host);
+    });
+
+    afterEach(() => {
+        presenter.dispose();
+    });
+
+    it("has no node without a selection", () => {
+        expect(presenter.vm.node).toBeNull();
+        expect(presenter.vm.customFieldsForm).toBeNull();
+    });
+
+    it("follows the host's selection", () => {
+        host.select("team");
+        expect(presenter.vm.node?.id).toBe("team");
+
+        host.select("ext");
+        expect(presenter.vm.node?.id).toBe("ext");
+        expect(presenter.vm.typeLabel).toBe("External link");
+        expect(presenter.vm.typeIcon).toBe(EXTERNAL_ICON);
+    });
+
+    it("shows the ancestor titles as the breadcrumb", () => {
+        host.select("ext");
+        expect(presenter.vm.breadcrumb).toBe("ABOUT › TEAM");
+
+        host.select("about");
+        expect(presenter.vm.breadcrumb).toBe("");
+    });
+
+    it("lists every server type grouped, Basic first, then the server order", () => {
+        expect(presenter.vm.typeOptions).toEqual([
+            { value: "group", label: "Group", group: "Basic" },
+            { value: "external", label: "External link", group: "Basic" },
+            { value: "testList", label: "Test list", group: "Website" },
+            { value: "bridgePage", label: "Page", group: "Website" },
+            { value: "loose", label: "Loose", group: "Other apps" }
+        ]);
+    });
+
+    describe("kind", () => {
+        it("is editable for a registered type", () => {
+            host.select("ext");
+            expect(presenter.vm.kind).toBe("editable");
+        });
+
+        it("is noForm for a server type without a registration", () => {
+            host.select("page");
+            expect(presenter.vm.kind).toBe("noForm");
+            expect(presenter.vm.typeLabel).toBe("Page");
+            expect(presenter.vm.typeIcon).toBeNull();
+        });
+
+        it("is unknown for a type the server does not list, with no custom fields form", () => {
+            host.select("mystery");
+            expect(presenter.vm.kind).toBe("unknown");
+            expect(presenter.vm.customFieldsForm).toBeNull();
+            expect(presenter.vm.typeOptions.map(option => option.value)).not.toContain(
+                "mysteryType"
+            );
+        });
+
+        it("is readOnly in a read-only editor", () => {
+            host.select("ext");
+            runInAction(() => {
+                host.readOnly = true;
+            });
+            expect(presenter.vm.kind).toBe("readOnly");
+            expect(presenter.vm.customFieldsForm?.field("description").vm.disabled).toBe(true);
+        });
+
+        it("is readOnly while saving", () => {
+            host.select("ext");
+            runInAction(() => {
+                host.saving = true;
+            });
+            expect(presenter.vm.kind).toBe("readOnly");
+        });
+    });
+
+    describe("titleRequired", () => {
+        it("is true by default with a registration", () => {
+            host.select("about");
+            expect(presenter.vm.titleRequired).toBe(true);
+        });
+
+        it("comes from the registration's function", () => {
+            host.select("ext");
+            expect(presenter.vm.titleRequired).toBe(true);
+
+            host.updateNode("ext", { data: { url: "none" } });
+            expect(presenter.vm.titleRequired).toBe(false);
+        });
+
+        it("is false for an unregistered type", () => {
+            host.select("page");
+            expect(presenter.vm.titleRequired).toBe(false);
+        });
+    });
+
+    it("hides open-in for a linkless type and shows it otherwise", () => {
+        host.select("about");
+        expect(presenter.vm.showOpenIn).toBe(false);
+
+        host.select("ext");
+        expect(presenter.vm.showOpenIn).toBe(true);
+
+        host.select("page");
+        expect(presenter.vm.showOpenIn).toBe(true);
+    });
+
+    it("sets and removes open in new tab", () => {
+        host.select("ext");
+
+        presenter.setOpenInNewTab(true);
+        expect(selected()?.openIn).toBe("blank");
+
+        presenter.setOpenInNewTab(false);
+        expect(selected()?.openIn).toBeUndefined();
+    });
+
+    it("sets and removes hidden", () => {
+        host.select("ext");
+
+        presenter.setVisible(false);
+        expect(selected()?.hidden).toBe(true);
+
+        presenter.setVisible(true);
+        expect(selected()?.hidden).toBeUndefined();
+    });
+
+    it("writes the title and data", () => {
+        host.select("ext");
+
+        presenter.setTitle("Partners");
+        presenter.setData({ url: "https://y.test" });
+
+        expect(selected()?.title).toBe("Partners");
+        expect(selected()?.data).toEqual({ url: "https://y.test" });
+    });
+
+    it("writes nothing on an unknown node or in a read-only editor", () => {
+        host.select("mystery");
+        presenter.setTitle("Changed");
+        expect(selected()?.title).toBe("MYSTERY");
+
+        host.select("ext");
+        runInAction(() => {
+            host.readOnly = true;
+        });
+        presenter.setVisible(false);
+        expect(selected()?.hidden).toBeUndefined();
+    });
+
+    it("writes a field change back to extensions and keeps the form", () => {
+        host.select("ext");
+        const form = presenter.vm.customFieldsForm;
+        expect(form?.field("description").getValue()).toBe("Old");
+        expect(presenter.vm.customFieldsCount).toBe(2);
+
+        form?.field("description").vm.onChange("New");
+        form?.field("priority").vm.onChange("5");
+
+        expect(selected()?.extensions).toEqual({ description: "New", priority: 5, legacy: 1 });
+        expect(presenter.vm.customFieldsForm).toBe(form);
+    });
+
+    it("builds a new form for another node", () => {
+        host.select("ext");
+        const form = presenter.vm.customFieldsForm;
+
+        host.select("about");
+
+        expect(presenter.vm.customFieldsForm).not.toBe(form);
+        expect(presenter.vm.customFieldsForm?.field("description").getValue()).toBeNull();
+    });
+
+    it("shows an extensions issue as that field's error and clears it on an edit", () => {
+        host.select("ext");
+        runInAction(() => {
+            host.nodeIssues = {
+                ext: {
+                    title: "Title is required.",
+                    data: {},
+                    extensions: { description: "Too short." },
+                    other: []
+                }
+            };
+        });
+
+        const form = presenter.vm.customFieldsForm;
+        expect(presenter.vm.issues.title).toBe("Title is required.");
+        expect(form?.field("description").vm.validation).toEqual({
+            isValid: false,
+            message: "Too short."
+        });
+
+        form?.field("description").vm.onChange("Longer text");
+
+        expect(presenter.vm.issues).toEqual({ title: null, data: {}, extensions: {}, other: [] });
+        expect(form?.field("description").vm.validation.isValid).not.toBe(false);
+    });
+
+    it("keeps a nested issue key whole as a form-level error", () => {
+        host.select("ext");
+        runInAction(() => {
+            host.nodeIssues = {
+                ext: { title: null, data: {}, extensions: { "where.x": "Bad." }, other: [] }
+            };
+        });
+
+        expect(presenter.vm.customFieldsForm?.errors).toEqual([
+            { path: "where.x", message: "Bad." }
+        ]);
+    });
+
+    it("puts a refused type change in typeChangeRefusal and clears it on another node", () => {
+        host.select("about");
+        host.changeNodeType.mockReturnValueOnce("Test list nodes can't have children.");
+
+        presenter.setType("testList");
+
+        expect(host.changeNodeType).toHaveBeenCalledWith("about", "testList");
+        expect(presenter.vm.typeChangeRefusal).toBe("Test list nodes can't have children.");
+
+        presenter.setType("external");
+        expect(presenter.vm.typeChangeRefusal).toBeNull();
+
+        host.changeNodeType.mockReturnValueOnce("Refused.");
+        presenter.setType("testList");
+        host.select("ext");
+        expect(presenter.vm.typeChangeRefusal).toBeNull();
+    });
+
+    it("drops the form and the refusal on reset", () => {
+        host.select("ext");
+        host.changeNodeType.mockReturnValueOnce("Refused.");
+        presenter.setType("testList");
+
+        presenter.reset();
+
+        expect(presenter.vm.customFieldsForm).toBeNull();
+        expect(presenter.vm.typeChangeRefusal).toBeNull();
+    });
+});

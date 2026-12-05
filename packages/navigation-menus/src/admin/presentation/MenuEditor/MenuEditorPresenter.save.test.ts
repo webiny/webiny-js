@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -42,10 +43,12 @@ import type { StaleDialogState } from "./abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { GatewayValidationIssue } from "./mapValidationIssues.js";
+import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
+import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { staleSaveText } from "./staleSaveText.js";
 import { adoptsWriteMenu } from "./writeAdoption.js";
 
@@ -296,6 +299,8 @@ describe("MenuEditorPresenter save and publish", () => {
         } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
         container.register(GeneratedRowsPresenter);
+        container.registerInstance(FormModelFactory, createTestFormModelFactory());
+        container.register(NodeFormPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         notifier = {
