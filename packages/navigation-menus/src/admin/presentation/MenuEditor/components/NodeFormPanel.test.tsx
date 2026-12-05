@@ -55,6 +55,12 @@ vi.mock("@webiny/icons/content_paste.svg", () => ({ ReactComponent: () => null }
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/warning_amber.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check_circle.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_left.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/schedule.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/language.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     canEdit?: boolean;
