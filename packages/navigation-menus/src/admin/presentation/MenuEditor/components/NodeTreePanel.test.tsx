@@ -2,6 +2,7 @@
 import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
@@ -44,6 +45,10 @@ vi.mock("@webiny/icons/visibility.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/visibility_off.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/drag_indicator.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
+
+interface IGeneralIssuesState {
+    generalIssues: string[];
+}
 
 interface ISetupOptions {
     tree?: EditorNode[];
@@ -437,6 +442,27 @@ describe("NodeTreePanel", () => {
         await waitFor(() => expect(within(news).getByText("12 generated")).toBeTruthy());
         expect(within(news).getByText("Open / Close tree item")).toBeTruthy();
         expect(screen.queryByText("Article 1")).toBeNull();
+    });
+
+    it("lists a repeated general issue twice, without a key warning", async () => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const presenter = await renderPanel();
+
+        act(() => {
+            runInAction(() => {
+                (presenter as unknown as IGeneralIssuesState).generalIssues = [
+                    "Too many nodes.",
+                    "Too many nodes."
+                ];
+            });
+        });
+
+        expect(screen.getAllByText("Too many nodes.")).toHaveLength(2);
+        const keyWarnings = consoleError.mock.calls.filter(call =>
+            String(call[0]).includes("same key")
+        );
+        expect(keyWarnings).toEqual([]);
+        consoleError.mockRestore();
     });
 
     it("shows the empty state for a tree without nodes", async () => {
