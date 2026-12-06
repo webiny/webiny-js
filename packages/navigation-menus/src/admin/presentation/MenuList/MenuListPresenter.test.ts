@@ -16,6 +16,8 @@ import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abs
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { MenuListPresenter as Abstraction, NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
 import { MenuListPresenter } from "./MenuListPresenter.js";
@@ -145,6 +147,7 @@ describe("MenuListPresenter", () => {
     let listLanguages: Mock;
     let deleteMenu: Mock;
     let rebuildMenu: Mock;
+    let buildMessages: MenuBuildMessagesAbstraction.Interface;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -188,10 +191,12 @@ describe("MenuListPresenter", () => {
             canDelete: vi.fn(() => canDelete)
         } as unknown as NavigationMenuPermissions.Interface);
 
+        container.register(MenuBuildMessages).inSingletonScope();
         container.register(AssistantPageContextImpl).inSingletonScope();
         container.register(ListPresenter);
         container.register(MenuListPresenter).inSingletonScope();
 
+        buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         presenter = container.resolve(Abstraction);
         pageContext = container.resolve(AssistantPageContext);
         presenter.init();
@@ -832,34 +837,46 @@ describe("MenuListPresenter", () => {
     describe("rebuild", () => {
         const publishedFooter: MenuSummary = {
             ...footer,
+            groupId: "footer",
+            rootMenuId: "footer",
+            copyCount: 1,
             status: "published",
             publishedRevisionId: "footer#0001"
         };
+        const footerDe = createSummary({
+            menuId: "footer-de",
+            title: "Fußzeile",
+            slug: "footer",
+            language: "de-DE",
+            groupId: "footer",
+            isRoot: false,
+            rootMenuId: "footer"
+        });
 
-        it("calls the use case, refreshes the list and returns no error", async () => {
-            await setup({ summaries: [publishedFooter] });
-            const loads = listMenuSummaries.mock.calls.length;
+        it("shows the group as building at once, without reading the list", async () => {
+            await setup({ summaries: [publishedFooter, footerDe] });
+            expect(rowById("footer").build.kind).toBe("notBuilt");
 
             const result = await presenter.rebuild("footer");
 
             expect(rebuildMenu).toHaveBeenCalledWith("footer");
             expect(result).toEqual({ error: null });
-            await vi.waitFor(() =>
-                expect(listMenuSummaries.mock.calls.length).toBeGreaterThan(loads)
-            );
+            expect(rowById("footer").build.kind).toBe("building");
+            expect(rowById("footer-de").build.kind).toBe("building");
+            await settle();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
         });
 
-        it("returns the message of a failing rebuild and still refreshes", async () => {
+        it("returns the message of a failing rebuild and changes nothing", async () => {
             await setup({ summaries: [publishedFooter] });
-            const loads = listMenuSummaries.mock.calls.length;
             rebuildMenu.mockRejectedValueOnce(new Error("Rebuild failed."));
 
             const result = await presenter.rebuild("footer");
 
             expect(result).toEqual({ error: "Rebuild failed." });
-            await vi.waitFor(() =>
-                expect(listMenuSummaries.mock.calls.length).toBeGreaterThan(loads)
-            );
+            expect(rowById("footer").build.kind).toBe("notBuilt");
+            await settle();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
         });
 
         it("explains why a row cannot be rebuilt without the edit permission", async () => {
@@ -901,7 +918,83 @@ describe("MenuListPresenter", () => {
         });
     });
 
-    describe("build polling", () => {
+    describe("build messages", () => {
+        const built = { ...footer.build, builtAt: "2026-12-05T10:00:00.000Z" };
+        const idle = createSummary({
+            menuId: "idle",
+            title: "Idle",
+            slug: "idle",
+            groupId: "group-idle",
+            rootMenuId: "idle",
+            publishedRevisionId: "idle#0001"
+        });
+        const other = createSummary({
+            menuId: "other",
+            title: "Other",
+            slug: "other",
+            groupId: "group-other",
+            rootMenuId: "other"
+        });
+
+        it("reads the list quietly once when a shown group's build ends, even one this tab did not start", async () => {
+            await setup({ summaries: [idle, other], canEdit: true });
+            expect(rowById("idle").build.kind).toBe("notBuilt");
+            let resolveRead: (list: MenuSummaryList) => void = () => undefined;
+            listMenuSummaries.mockImplementationOnce(
+                () => new Promise<MenuSummaryList>(resolve => (resolveRead = resolve))
+            );
+
+            buildMessages.received("group-idle");
+
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.list.pagination.loading).toBe(false);
+            resolveRead({ items: [{ ...idle, build: built }, other], truncated: false });
+            await vi.waitFor(() => expect(rowById("idle").build.kind).toBe("built"));
+            expect(presenter.vm.list.pagination.loading).toBe(false);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+        });
+
+        it("keeps the search, filters and expanded groups after the quiet read", async () => {
+            await setup();
+            presenter.actions.search.set("main");
+            await vi.waitFor(() => expect(presenter.vm.list.rows).toHaveLength(1));
+            presenter.actions.filter.set("status", "draft");
+            await settle();
+            presenter.setExpanded({ main: true });
+            const rows = shape(presenter.vm.list.rows);
+            const expanded = presenter.vm.expanded;
+            expect(rows).toHaveLength(1);
+
+            buildMessages.received("group-main");
+
+            await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            await settle();
+            expect(shape(presenter.vm.list.rows)).toEqual(rows);
+            expect(presenter.vm.expanded).toEqual(expanded);
+            expect(presenter.vm.list.appliedQuery?.search).toBe("main");
+        });
+
+        it("ignores a message for a group it does not show", async () => {
+            await setup({ summaries: [idle] });
+
+            buildMessages.received("group-unknown");
+
+            await settle();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+        });
+
+        it("stops listening after dispose", async () => {
+            await setup({ summaries: [idle] });
+
+            presenter.dispose();
+            buildMessages.received("group-idle");
+
+            await settle();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe("build fallback", () => {
         const building = createSummary({
             menuId: "building",
             title: "Building",
@@ -923,45 +1016,68 @@ describe("MenuListPresenter", () => {
             vi.useRealTimers();
         });
 
-        it("reads the list again after 5 s while a menu is building, until none is", async () => {
+        it("reads quietly every 60 s while a menu is building, until none is", async () => {
             await setup({ summaries: [footer, building] });
             expect(listMenuSummaries).toHaveBeenCalledTimes(1);
 
             await vi.advanceTimersByTimeAsync(5000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(55_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.list.pagination.loading).toBe(false);
 
             listMenuSummaries.mockResolvedValue({
                 items: [footer, { ...building, build: footer.build }],
                 truncated: false
             });
-            await vi.advanceTimersByTimeAsync(5000);
+            await vi.advanceTimersByTimeAsync(60_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(3);
+            expect(rowById("building").build.kind).toBe("notBuilt");
 
-            await vi.advanceTimersByTimeAsync(20000);
+            await vi.advanceTimersByTimeAsync(240_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(3);
         });
 
-        it("reads the list again while a duplicate is running", async () => {
+        it("starts after a rebuild marks a group as building", async () => {
+            const publishedFooter = {
+                ...footer,
+                groupId: "footer",
+                publishedRevisionId: "footer#0001"
+            };
+            await setup({ summaries: [publishedFooter] });
+            await vi.advanceTimersByTimeAsync(120_000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+
+            await presenter.rebuild("footer");
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+        });
+
+        it("reads quietly while a duplicate is running", async () => {
             await setup({ summaries: [duplicating] });
 
-            await vi.advanceTimersByTimeAsync(5000);
+            await vi.advanceTimersByTimeAsync(60_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(2);
         });
 
         it("does not read again when no menu is building", async () => {
             await setup({ summaries: [footer] });
 
-            await vi.advanceTimersByTimeAsync(20000);
+            await vi.advanceTimersByTimeAsync(240_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(1);
         });
 
-        it("keeps one timer: a load in between starts the 5 s again", async () => {
+        it("keeps one timer: a load in between starts the 60 s again", async () => {
             await setup({ summaries: [building] });
 
+            await vi.advanceTimersByTimeAsync(30_000);
             await presenter.refresh();
             expect(listMenuSummaries).toHaveBeenCalledTimes(2);
 
-            await vi.advanceTimersByTimeAsync(5000);
+            await vi.advanceTimersByTimeAsync(30_000);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(30_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(3);
         });
 
@@ -969,7 +1085,7 @@ describe("MenuListPresenter", () => {
             await setup({ summaries: [building] });
 
             presenter.dispose();
-            await vi.advanceTimersByTimeAsync(20000);
+            await vi.advanceTimersByTimeAsync(240_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(1);
         });
     });
