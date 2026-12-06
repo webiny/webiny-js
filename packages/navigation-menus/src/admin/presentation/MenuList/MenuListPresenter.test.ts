@@ -548,6 +548,27 @@ describe("MenuListPresenter", () => {
             });
         });
 
+        it("keeps the load's rows when a quiet read that started during it fails", async () => {
+            await setup();
+            const loaded = createSummary({ menuId: "loaded", title: "Loaded", slug: "loaded" });
+            let resolveLoad: (list: MenuSummaryList) => void = () => undefined;
+            listMenuSummaries.mockImplementationOnce(
+                () => new Promise<MenuSummaryList>(resolve => (resolveLoad = resolve))
+            );
+            listMenuSummaries.mockRejectedValueOnce(new Error("Read failed."));
+
+            const refreshing = presenter.actions.refresh();
+            await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            buildMessages.received("group-main");
+            await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(3));
+            await new Promise(resolve => setTimeout(resolve, 0));
+            resolveLoad({ items: [loaded], truncated: false });
+            await refreshing;
+            await settle();
+
+            expect(presenter.vm.list.rows.map(row => row.id)).toEqual(["loaded"]);
+        });
+
         it("sorts by savedOn descending", async () => {
             await setup();
             presenter.actions.sort.set("savedOn", "DESC");
@@ -851,6 +872,22 @@ describe("MenuListPresenter", () => {
             groupId: "footer",
             isRoot: false,
             rootMenuId: "footer"
+        });
+
+        it("keeps the group building when a read that was already in flight lands after the mark", async () => {
+            await setup({ summaries: [publishedFooter, footerDe] });
+            let resolveRead: (list: MenuSummaryList) => void = () => undefined;
+            listMenuSummaries.mockImplementationOnce(
+                () => new Promise<MenuSummaryList>(resolve => (resolveRead = resolve))
+            );
+
+            buildMessages.received("footer");
+            await presenter.rebuild("footer");
+            expect(rowById("footer").build.kind).toBe("building");
+            resolveRead({ items: [publishedFooter, footerDe], truncated: false });
+            await settle();
+
+            expect(rowById("footer").build.kind).toBe("building");
         });
 
         it("shows the group as building at once, without reading the list", async () => {
