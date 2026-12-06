@@ -1,7 +1,7 @@
 import {
     NavigationNodeType,
     type NavigationNodeLanguageMapping
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "@webiny/navigation-menus/api/contracts/index.js";
 import { wbPageNodeDataSchema } from "~/api/domain/WbPageNodeData.js";
 import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions.js";
 import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions.js";

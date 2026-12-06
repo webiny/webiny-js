@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 import {

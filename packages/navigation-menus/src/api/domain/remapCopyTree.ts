@@ -1,4 +1,4 @@
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
 import type { CopyTreeChange } from "./syncCopyTree.js";
 import { toSourceTree } from "./sourceTree.js";

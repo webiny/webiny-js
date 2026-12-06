@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isSafeMenuUrl } from "~/features/navigationMenus/isSafeMenuUrl.js";
+import { isSafeMenuUrl } from "~/api/contracts/isSafeMenuUrl.js";
 
 describe("isSafeMenuUrl", () => {
     it.each([

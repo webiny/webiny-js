@@ -1,7 +1,7 @@
 import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
-import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension.js";
 import { Extension as NavigationMenusExtension } from "@webiny/navigation-menus/api/Extension.js";

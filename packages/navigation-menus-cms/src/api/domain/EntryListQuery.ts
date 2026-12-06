@@ -1,4 +1,4 @@
-import type { NavigationNodeQueryError } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationNodeQueryError } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { CmsModelField } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 
 export type EntryListScalar = string | number | boolean;

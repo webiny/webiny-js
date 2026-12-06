@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType } from "~/api/contracts/index.js";
 import type {
     NavigationGeneratedNode,
     NavigationMenuNode,
@@ -7,7 +7,7 @@ import type {
     NavigationNodeQueryError,
     NavigationNodeTypeContext,
     NavigationOverridableSetting
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 
 export interface BuildNodeTypeCalls {
     resolve: Record<string, string[][]>;

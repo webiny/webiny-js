@@ -5,7 +5,7 @@ import type {
     NavigationNodeResolution,
     NavigationNodeTypeContext,
     NavigationResolvedSettings
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";

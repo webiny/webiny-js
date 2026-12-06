@@ -1,8 +1,5 @@
 import { z } from "zod";
-import type {
-    INavigationNodeType,
-    NavigationMenuNode
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import type { INavigationNodeType, NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuTreeValidator as ValidatorAbstraction } from "./abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";

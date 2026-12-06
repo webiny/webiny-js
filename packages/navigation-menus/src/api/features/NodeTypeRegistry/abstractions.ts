@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { INavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { INavigationNodeType } from "~/api/contracts/index.js";
 
 export interface INodeTypeRegistry {
     get(type: string): INavigationNodeType | undefined;

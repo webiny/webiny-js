@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type {
-    INavigationNodeType,
-    NavigationMenuNode
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import type { INavigationNodeType, NavigationMenuNode } from "~/api/contracts/index.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";

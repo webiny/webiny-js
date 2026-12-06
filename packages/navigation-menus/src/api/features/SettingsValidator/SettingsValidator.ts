@@ -1,7 +1,4 @@
-import {
-    isValidSettingsKey,
-    type NavigationSettingsField
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import { isValidSettingsKey, type NavigationSettingsField } from "~/api/contracts/index.js";
 import {
     SettingsValidator as ValidatorAbstraction,
     type SettingsKeyIssue,

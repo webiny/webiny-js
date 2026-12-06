@@ -7,7 +7,7 @@ import {
     NavigationNodeType,
     type NavigationResolvedSettings,
     type NavigationSettingsLevel
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { createModels } from "./helpers/createModels.js";
