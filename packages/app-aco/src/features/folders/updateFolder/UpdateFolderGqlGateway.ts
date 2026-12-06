@@ -51,7 +51,7 @@ class UpdateFolderGqlGatewayImpl implements GatewayAbstraction.Interface {
     async execute(folder: FolderGatewayDto): GatewayAbstraction.Return {
         const { id, title, slug, permissions, parentId, extensions } = folder;
 
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const fields = await this.folderModelProvider.getGraphQLSelection();
 
             const response = await this.client.execute<UpdateFolderResponse, UpdateFolderVariables>(

@@ -58,7 +58,7 @@ class ListWebhooksGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(input: IListWebhooksInput): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListWebhooksResponse>({
                 query: LIST_WEBHOOKS,
                 variables: {
@@ -69,15 +69,13 @@ class ListWebhooksGraphQLGateway implements GatewayAbstraction.Interface {
                 }
             });
 
-            const { data, meta, error } = response.webhooks.listWebhooks;
-            return {
-                data: {
-                    items: data ?? [],
-                    meta: meta ?? { cursor: null, hasMoreItems: false, totalCount: 0 }
-                },
-                error
-            };
+            return response.webhooks.listWebhooks;
         });
+
+        return {
+            items: data ?? [],
+            meta: meta ?? { cursor: null, hasMoreItems: false, totalCount: 0 }
+        };
     }
 }
 

@@ -15,7 +15,7 @@ class ListModelsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListModelsResponse>({
                 query: LIST_CONTENT_MODELS
             });

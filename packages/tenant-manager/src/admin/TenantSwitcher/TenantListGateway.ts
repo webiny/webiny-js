@@ -33,7 +33,7 @@ class TenantListGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async listTenants(search?: string, limit?: number): GatewayAbstraction.Return {
-        const dtos = await unwrapGraphQLResponse(async () => {
+        const { data: dtos } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListAccessibleTenantsResponse>({
                 query: LIST_ACCESSIBLE_TENANTS,
                 variables: { search: search || null, limit: limit ?? null }

@@ -32,7 +32,7 @@ class CurrentTenantGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async getTenant(): GatewayAbstraction.Return {
-        const dto = await unwrapGraphQLResponse(async () => {
+        const { data: dto } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetCurrentTenantResponse>({
                 query: GET_CURRENT_TENANT
             });

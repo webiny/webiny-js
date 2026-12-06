@@ -68,7 +68,7 @@ class ListScheduledActionsGatewayImpl implements GatewayAbstraction.Interface {
     async execute(
         params: IListScheduledActionsGatewayExecuteParams
     ): Promise<IListScheduledActionsGatewayExecuteResponse> {
-        const result = await unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListScheduledActionsResponse>({
                 query: LIST_SCHEDULED_ACTIONS_QUERY,
                 variables: {
@@ -79,12 +79,10 @@ class ListScheduledActionsGatewayImpl implements GatewayAbstraction.Interface {
                     sort: params.sort
                 }
             });
-            const { data, meta, error } = response.scheduler.listScheduledActions;
-            // `meta` sits next to `data`, so it travels inside the returned data.
-            return { data: { data, meta }, error };
+            return response.scheduler.listScheduledActions;
         });
 
-        const validated = await validateGatewayResponse(schema, result);
+        const validated = await validateGatewayResponse(schema, { data, meta });
 
         return {
             items: validated.data,

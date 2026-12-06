@@ -43,7 +43,7 @@ class UpdateTeamGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string, data: IUpdateTeamData): GatewayAbstraction.Return {
-        const team = await unwrapGraphQLResponse(async () => {
+        const { data: team } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateTeamResponse>({
                 query: UPDATE_TEAM,
                 variables: { id, data }

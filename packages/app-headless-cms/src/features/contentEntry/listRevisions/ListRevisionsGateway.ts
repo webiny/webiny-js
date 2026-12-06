@@ -34,7 +34,7 @@ class ListRevisionsGatewayImpl implements GatewayAbstraction.Interface {
     ) {}
 
     async execute({ model, entryId }: IListRevisionsParams): GatewayAbstraction.Return {
-        const revisions = await unwrapGraphQLResponse(async () => {
+        const { data: revisions } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListRevisionsResponse>({
                 query: createQuery(model, this.fields),
                 variables: { id: entryId }

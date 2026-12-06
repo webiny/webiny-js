@@ -31,7 +31,7 @@ class ExportModelsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(models?: string[]): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ExportModelsResponse, ExportModelsVariables>(
                 {
                     query: CMS_EXPORT_STRUCTURE_QUERY,

@@ -36,7 +36,7 @@ class ReleaseLockGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: IReleaseLockParams): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ReleaseLockResponse>({
                 query: RELEASE_LOCK_MUTATION,
                 variables: { id: params.id, type: params.type, force: false },

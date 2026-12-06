@@ -32,7 +32,7 @@ class CheckEmailGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(email: string): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CheckEmailResponse>({
                 query: CHECK_EMAIL,
                 variables: { email }

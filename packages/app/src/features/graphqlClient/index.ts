@@ -5,5 +5,6 @@ export type { GraphQLExtensionsPayload } from "./GraphQLExtensionsEvent.js";
 export { unwrapGraphQLResponse } from "./unwrapGraphQLResponse.js";
 export type {
     GraphQLResponseEnvelope,
-    GraphQLResponseEnvelopeError
+    GraphQLResponseEnvelopeError,
+    UnwrappedGraphQLResponse
 } from "./unwrapGraphQLResponse.js";

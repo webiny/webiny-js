@@ -38,7 +38,7 @@ class SaveSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(data: TransportSettings): GatewayAbstraction.Return {
-        const saved = await unwrapGraphQLResponse(async () => {
+        const { data: saved } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<SaveSettingsResponse>({
                 query: SAVE_SETTINGS,
                 variables: { data }

@@ -4,8 +4,7 @@ import type { CmsContentEntry, CmsErrorResponse, CmsMetaResponse, CmsModel } fro
 import { EntryGraphQLFields } from "../abstractions.js";
 import {
     ListDeletedEntriesGateway as GatewayAbstraction,
-    type IListDeletedEntriesParams,
-    type IListDeletedEntriesResult
+    type IListDeletedEntriesParams
 } from "./abstractions.js";
 
 interface ListDeletedEntriesResponse {
@@ -40,7 +39,7 @@ class ListDeletedEntriesGatewayImpl implements GatewayAbstraction.Interface {
     ) {}
 
     async execute(params: IListDeletedEntriesParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse<IListDeletedEntriesResult>(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListDeletedEntriesResponse>({
                 query: createQuery(params.model, this.fields),
                 variables: {
@@ -52,11 +51,13 @@ class ListDeletedEntriesGatewayImpl implements GatewayAbstraction.Interface {
                 }
             });
 
-            const { data, meta, error } = response.content;
-
-            // The list's `meta` sits next to `data` in the envelope, so both are returned.
-            return { data: { data: data || [], meta }, error };
+            return response.content;
         });
+
+        return {
+            data: data || [],
+            meta: meta || { cursor: null, hasMoreItems: false, totalCount: 0 }
+        };
     }
 }
 

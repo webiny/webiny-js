@@ -29,7 +29,7 @@ class UpdateSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(data: IAiPowerUpsSettings): GatewayAbstraction.Return {
-        const settings = await unwrapGraphQLResponse(async () => {
+        const { data: settings } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateSettingsResponse>({
                 query: UPDATE_SETTINGS,
                 variables: { input: data }

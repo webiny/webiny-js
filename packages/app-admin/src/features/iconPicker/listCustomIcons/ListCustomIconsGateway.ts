@@ -52,7 +52,7 @@ class ListCustomIconsGatewayImpl implements IListCustomIconsGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(): Promise<ICustomIcon[]> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListCustomIconsResponse>({
                 query: LIST_CUSTOM_ICONS,
                 variables: { limit: 10000 }

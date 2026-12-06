@@ -50,13 +50,14 @@ class GetUserGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(params: IGetUserGatewayParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetUserResponse>({
                 query: GET_USER,
                 variables: { id: params.id }
             });
             return response.adminUsers.user;
         });
+        return data;
     }
 }
 

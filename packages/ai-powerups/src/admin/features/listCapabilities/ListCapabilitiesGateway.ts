@@ -28,12 +28,13 @@ class ListCapabilitiesGatewayImpl implements GatewayAbstraction.Interface {
     async execute(): GatewayAbstraction.Return {
         // The query answers with a bare list, not a `{ data, error }` envelope: a failure comes
         // back as a GraphQL error, which `unwrapGraphQLResponse` turns into a `GatewayError`.
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListCapabilitiesResponse>({
                 query: LIST_CAPABILITIES
             });
             return { data: response.aiPowerUps.listCapabilities ?? [] };
         });
+        return data;
     }
 }
 

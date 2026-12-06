@@ -137,7 +137,7 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async listStepTypes(): Promise<EditorStepTypeDto[]> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"listStepTypes", EditorEnvelope<EditorStepTypeDto[]>>
             >({
@@ -145,10 +145,11 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.listStepTypes;
         });
+        return data;
     }
 
     async listAutomationDefinitions(): Promise<AutomationDefinitionDto[]> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<
                     "listAutomationDefinitions",
@@ -159,10 +160,11 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.listAutomationDefinitions;
         });
+        return data;
     }
 
     async listNotificationTransports(): Promise<NotificationTransport[]> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<
                     "listNotificationTransports",
@@ -173,10 +175,11 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.listNotificationTransports;
         });
+        return data;
     }
 
     async listTeams(params: ListTeamsParams): Promise<WorkflowTeamList> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"listTeams", EditorEnvelope<WorkflowTeamList>>
             >({
@@ -185,10 +188,11 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.listTeams;
         });
+        return data;
     }
 
     async listUsers(params: ListUsersParams): Promise<WorkflowUserListDto> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"listUsers", EditorEnvelope<WorkflowUserListDto>>
             >({
@@ -202,10 +206,11 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.listUsers;
         });
+        return data;
     }
 
     async listAiModels(): Promise<AiModel[]> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"listAiModels", EditorEnvelope<AiModel[]>>
             >({
@@ -213,10 +218,11 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.listAiModels;
         });
+        return data;
     }
 
     async listAiTools(): Promise<AiToolDto[]> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"listAiTools", EditorEnvelope<AiToolDto[]>>
             >({
@@ -224,6 +230,7 @@ class WorkflowConfigGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.listAiTools;
         });
+        return data;
     }
 }
 

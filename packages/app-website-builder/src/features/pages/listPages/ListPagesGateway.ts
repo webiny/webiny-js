@@ -61,7 +61,7 @@ class ListPagesGatewayImpl implements GatewayAbstraction.Interface {
             }
         `;
 
-        const result = await unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListPagesResponse>({
                 query,
                 variables: {
@@ -73,18 +73,16 @@ class ListPagesGatewayImpl implements GatewayAbstraction.Interface {
                 }
             });
 
-            const { data, error, meta } = response.websiteBuilder.listPages;
-
-            return { data: data ? { items: data, meta: meta! } : null, error };
+            return response.websiteBuilder.listPages;
         });
 
-        if (!result) {
+        if (!data) {
             throw new GatewayError({ message: "Could not fetch pages." });
         }
 
         return {
-            data: result.items.map(dto => Page.create(dto)),
-            meta: result.meta
+            data: data.map(dto => Page.create(dto)),
+            meta: meta ?? { cursor: null, totalCount: 0, hasMoreItems: false }
         };
     }
 }

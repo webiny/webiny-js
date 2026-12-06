@@ -33,12 +33,13 @@ class ListDefinitionsGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListDefinitionsResponse>({
                 query: LIST_DEFINITIONS
             });
             return response.backgroundTasks.listDefinitions;
         });
+        return data;
     }
 }
 

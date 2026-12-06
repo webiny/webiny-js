@@ -57,7 +57,7 @@ class UpdateModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(params: UpdateModelParams): GatewayAbstraction.Return {
-        const model = await unwrapGraphQLResponse(async () => {
+        const { data: model } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateModelResponse, UpdateModelVariables>({
                 query: UPDATE_CONTENT_MODEL,
                 variables: { modelId: params.modelId, data: params.data }

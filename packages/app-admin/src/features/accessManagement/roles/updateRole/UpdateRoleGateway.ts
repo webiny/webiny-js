@@ -39,7 +39,7 @@ class UpdateRoleGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string, data: IUpdateRoleData): GatewayAbstraction.Return {
-        const role = await unwrapGraphQLResponse(async () => {
+        const { data: role } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateRoleResponse>({
                 query: UPDATE_ROLE,
                 variables: { id, data }

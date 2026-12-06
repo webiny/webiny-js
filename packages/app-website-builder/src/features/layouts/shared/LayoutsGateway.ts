@@ -246,18 +246,19 @@ class LayoutsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     // Runs one operation and returns its `data`, or throws a `GatewayError`.
-    private run<TOperation extends string, T>(
+    private async run<TOperation extends string, T>(
         operation: TOperation,
         query: string,
         variables?: Record<string, unknown>
     ): Promise<T> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<Response<TOperation, T>>({
                 query,
                 variables
             });
             return response.websiteBuilder[operation];
         });
+        return data;
     }
 
     async list() {

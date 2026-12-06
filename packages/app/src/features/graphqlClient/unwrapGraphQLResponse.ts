@@ -7,11 +7,22 @@ export interface GraphQLResponseEnvelopeError {
 }
 
 /**
- * The `{ data, error }` envelope a Webiny GraphQL operation answers with.
+ * The `{ data, error }` envelope a Webiny GraphQL operation answers with. A list operation's
+ * envelope also has `meta` (cursor, hasMoreItems, totalCount) next to `data`.
  */
-export interface GraphQLResponseEnvelope<TData> {
+export interface GraphQLResponseEnvelope<TData, TMeta = unknown> {
     data: TData;
+    meta?: TMeta;
     error?: GraphQLResponseEnvelopeError | null;
+}
+
+/**
+ * What `unwrapGraphQLResponse` returns: always an object with the envelope's `data`, plus its
+ * `meta` when the envelope has one (a list operation).
+ */
+export interface UnwrappedGraphQLResponse<TData, TMeta = unknown> {
+    data: TData;
+    meta?: TMeta;
 }
 
 interface GraphQLErrorLike {
@@ -36,15 +47,18 @@ const DEFAULT_MESSAGE = "The operation failed.";
  *   `"Core/Error/Unknown"` when it has no code.
  * - An envelope with an `error` becomes a `GatewayError` with exactly the envelope's `code`,
  *   `message` and `data`.
- * - Otherwise the envelope's `data` is returned as it is, `null` included. Turning `null` into a
- *   NotFound error is the repository's job, because only it knows which one applies.
+ * - Otherwise it returns `{ data, meta? }`: `data` as the envelope has it, `null` included, and
+ *   `meta` when the envelope has one (a list operation's pagination), typed from the envelope's
+ *   `meta`. Every call reads its result the same way: `const { data } = await ...`, or
+ *   `const { data, meta } = await ...` for a list. Turning `null` data into a NotFound error is the
+ *   repository's job, because only it knows which one applies.
  *
  * It doesn't read or map codes.
  */
-export async function unwrapGraphQLResponse<TData>(
-    call: () => Promise<GraphQLResponseEnvelope<TData>>
-): Promise<TData> {
-    let envelope: GraphQLResponseEnvelope<TData> | null | undefined;
+export async function unwrapGraphQLResponse<TData, TMeta = unknown>(
+    call: () => Promise<GraphQLResponseEnvelope<TData, TMeta>>
+): Promise<UnwrappedGraphQLResponse<TData, TMeta>> {
+    let envelope: GraphQLResponseEnvelope<TData, TMeta> | null | undefined;
     try {
         envelope = await call();
     } catch (error) {
@@ -63,7 +77,11 @@ export async function unwrapGraphQLResponse<TData>(
         });
     }
 
-    return envelope.data;
+    if ("meta" in envelope) {
+        return { data: envelope.data, meta: envelope.meta };
+    }
+
+    return { data: envelope.data };
 }
 
 function toGatewayError(error: unknown): GatewayError {

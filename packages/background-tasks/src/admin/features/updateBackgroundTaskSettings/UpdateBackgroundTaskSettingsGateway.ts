@@ -34,13 +34,14 @@ class UpdateBackgroundTaskSettingsGatewayImpl implements GatewayAbstraction.Inte
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(input: UpdateBackgroundTaskSettingsInput): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateBackgroundTaskSettingsResponse>({
                 query: UPDATE_BACKGROUND_TASK_SETTINGS,
                 variables: { input }
             });
             return response.backgroundTasks.updateSettings;
         });
+        return data;
     }
 }
 

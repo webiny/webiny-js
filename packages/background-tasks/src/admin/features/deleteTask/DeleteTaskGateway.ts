@@ -28,13 +28,14 @@ class DeleteTaskGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DeleteTaskResponse>({
                 query: DELETE_TASK,
                 variables: { id }
             });
             return response.backgroundTasks.deleteTask;
         });
+        return data;
     }
 }
 

@@ -38,7 +38,7 @@ class UpdateRevisionDescriptionGatewayImpl implements GatewayAbstraction.Interfa
         id,
         revisionDescription
     }: IUpdateRevisionDescriptionParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateRevisionDescriptionResponse>({
                 query: createMutation(model, this.fields),
                 variables: { revision: id, revisionDescription }
@@ -46,6 +46,7 @@ class UpdateRevisionDescriptionGatewayImpl implements GatewayAbstraction.Interfa
 
             return response.content;
         });
+        return data;
     }
 }
 

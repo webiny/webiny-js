@@ -41,7 +41,7 @@ class BulkActionGatewayImpl implements GatewayAbstraction.Interface {
         search,
         data
     }: IBulkActionParams): GatewayAbstraction.Return {
-        const result = await unwrapGraphQLResponse(async () => {
+        const { data: result } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<BulkActionResponse>({
                 query: createMutation(model),
                 variables: { action, where, search, data }

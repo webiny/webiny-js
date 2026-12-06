@@ -22,7 +22,7 @@ class WbTrashBinListGatewayImpl implements ITrashBinListGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: ITrashBinListGatewayParams): Promise<ITrashBinListGatewayResult> {
-        const result = await unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListDeletedPagesResponse>({
                 query: `
                 query WbListDeletedPages($where: WbPagesListWhereInput, $limit: Int, $after: String, $sort: [WbPageListSorter], $search: String) {
@@ -54,12 +54,8 @@ class WbTrashBinListGatewayImpl implements ITrashBinListGateway {
                 }
             });
 
-            const { data, error, meta } = response.websiteBuilder.listDeletedPages;
-
-            return { data: { items: data, meta }, error };
+            return response.websiteBuilder.listDeletedPages;
         });
-
-        const { items: data, meta } = result;
 
         return {
             data: (data ?? []).map(toTrashBinItem),

@@ -27,7 +27,7 @@ class PublishingOverridesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async list(): Promise<PublishingOverrideDto[]> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<
                     "listMyPublishingOverrides",
@@ -36,6 +36,7 @@ class PublishingOverridesGatewayImpl implements GatewayAbstraction.Interface {
             >({ query: LIST_MY_PUBLISHING_OVERRIDES });
             return response.workflows.listMyPublishingOverrides;
         });
+        return data;
     }
 }
 

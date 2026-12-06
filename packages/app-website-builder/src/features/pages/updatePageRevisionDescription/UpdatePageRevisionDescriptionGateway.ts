@@ -42,7 +42,7 @@ class UpdatePageRevisionDescriptionGatewayImpl implements GatewayAbstraction.Int
         id: string,
         revisionDescription: string | undefined
     ): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<
                 UpdatePageRevisionDescriptionResponse,
                 UpdatePageRevisionDescriptionVariables
@@ -56,6 +56,7 @@ class UpdatePageRevisionDescriptionGatewayImpl implements GatewayAbstraction.Int
 
             return response.websiteBuilder.updatePageRevisionDescription;
         });
+        return data;
     }
 }
 

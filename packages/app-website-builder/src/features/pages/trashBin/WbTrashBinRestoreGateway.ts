@@ -21,7 +21,7 @@ class WbTrashBinRestoreGatewayImpl implements ITrashBinRestoreGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): Promise<TrashBinItem> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<RestorePageResponse>({
                 query: `
                 mutation WbRestorePage($id: ID!) {

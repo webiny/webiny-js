@@ -41,7 +41,7 @@ class CreateApiKeyGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(data: ICreateApiKeyData): GatewayAbstraction.Return {
-        const apiKey = await unwrapGraphQLResponse(async () => {
+        const { data: apiKey } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CreateApiKeyResponse>({
                 query: CREATE_API_KEY,
                 variables: { data }

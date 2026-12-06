@@ -37,13 +37,14 @@ class GetApiKeyGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetApiKeyResponse>({
                 query: GET_API_KEY,
                 variables: { id }
             });
             return response.security.apiKey;
         });
+        return data;
     }
 }
 

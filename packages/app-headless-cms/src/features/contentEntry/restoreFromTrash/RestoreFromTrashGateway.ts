@@ -35,7 +35,7 @@ class RestoreFromTrashGatewayImpl implements GatewayAbstraction.Interface {
     ) {}
 
     async execute({ model, id }: IRestoreFromTrashParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<RestoreEntryResponse>({
                 query: createMutation(model, this.fields),
                 variables: { revision: id }
@@ -43,6 +43,7 @@ class RestoreFromTrashGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.content;
         });
+        return data;
     }
 }
 

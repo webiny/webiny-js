@@ -69,7 +69,7 @@ class ListTasksGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(input: IListTasksInput): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListTasksResponse>({
                 query: LIST_TASKS,
                 variables: {
@@ -80,12 +80,10 @@ class ListTasksGraphQLGateway implements GatewayAbstraction.Interface {
                     search: input.search
                 }
             });
-            const { data, meta, error } = response.backgroundTasks.listTasks;
-            return {
-                data: { items: data || [], meta: meta || EMPTY_META },
-                error
-            };
+            return response.backgroundTasks.listTasks;
         });
+
+        return { items: data || [], meta: meta || EMPTY_META };
     }
 }
 

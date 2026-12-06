@@ -35,7 +35,7 @@ class DuplicateEntryGatewayImpl implements GatewayAbstraction.Interface {
     ) {}
 
     async execute({ model, revisionId }: IDuplicateEntryParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DuplicateEntryResponse>({
                 query: createMutation(model, this.fields),
                 variables: { revision: revisionId }
@@ -43,6 +43,7 @@ class DuplicateEntryGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.content;
         });
+        return data;
     }
 }
 

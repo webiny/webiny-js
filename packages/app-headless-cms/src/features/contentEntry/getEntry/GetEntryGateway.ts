@@ -44,7 +44,7 @@ class GetEntryGatewayImpl implements GatewayAbstraction.Interface {
 
         const isRevisionId = id.includes("#");
 
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetEntryResponse>({
                 query,
                 variables: isRevisionId ? { revision: id } : { entryId: id }
@@ -52,6 +52,7 @@ class GetEntryGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.content;
         });
+        return data;
     }
 }
 

@@ -56,7 +56,7 @@ class CloneModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(params: CloneModelParams): GatewayAbstraction.Return {
-        const model = await unwrapGraphQLResponse(async () => {
+        const { data: model } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CloneModelResponse, CloneModelVariables>({
                 query: CREATE_CONTENT_MODEL_FROM,
                 variables: { modelId: params.modelId, data: params.data }

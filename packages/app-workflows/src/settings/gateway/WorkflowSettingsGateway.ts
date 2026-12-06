@@ -49,7 +49,7 @@ class WorkflowSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async getSettings(params: GetSettingsParams): Promise<WorkflowSettingsDto> {
-        return requireEnvelopeData(async () => {
+        const { data } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"getSettings", EditorEnvelope<WorkflowSettingsDto>>
             >({
@@ -58,10 +58,11 @@ class WorkflowSettingsGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.getSettings;
         });
+        return data;
     }
 
     async updateSettings(data: WorkflowSettingsInputDto): Promise<WorkflowSettingsDto> {
-        return requireEnvelopeData(async () => {
+        const { data: settings } = await requireEnvelopeData(async () => {
             const response = await this.client.execute<
                 WorkflowsOperationResponse<"updateSettings", EditorEnvelope<WorkflowSettingsDto>>
             >({
@@ -70,6 +71,7 @@ class WorkflowSettingsGatewayImpl implements GatewayAbstraction.Interface {
             });
             return response.workflows.updateSettings;
         });
+        return settings;
     }
 }
 

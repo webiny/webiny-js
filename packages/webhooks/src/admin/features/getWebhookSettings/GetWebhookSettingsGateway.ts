@@ -32,12 +32,13 @@ class GetWebhookSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetWebhookSettingsResponse>({
                 query: GET_WEBHOOK_SETTINGS
             });
             return response.webhooks.getSettings;
         });
+        return data;
     }
 }
 

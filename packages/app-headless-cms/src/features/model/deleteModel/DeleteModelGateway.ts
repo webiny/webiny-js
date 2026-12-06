@@ -41,7 +41,7 @@ class DeleteModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(modelId: string, confirmation: string): GatewayAbstraction.Return {
-        const result = await unwrapGraphQLResponse(async () => {
+        const { data: result } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DeleteModelResponse, DeleteModelVariables>({
                 query: FULLY_DELETE_CONTENT_MODEL,
                 variables: { modelId, confirmation }

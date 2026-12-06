@@ -36,7 +36,7 @@ class ForceUnlockGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: IForceUnlockParams): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ForceUnlockResponse>({
                 query: FORCE_UNLOCK_MUTATION,
                 variables: { id: params.id, type: params.type, force: true }

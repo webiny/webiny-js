@@ -51,7 +51,7 @@ class UpdateUserGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(params: IUpdateUserGatewayParams): GatewayAbstraction.Return {
-        const user = await unwrapGraphQLResponse(async () => {
+        const { data: user } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateUserResponse>({
                 query: UPDATE_USER,
                 variables: { id: params.id, data: params.data }

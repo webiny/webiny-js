@@ -63,7 +63,7 @@ class DashboardLayoutGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async get(): Promise<DashboardLayoutData | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListDashboardsResponse>({
                 query: LIST_DASHBOARDS_QUERY
             });
@@ -72,10 +72,11 @@ class DashboardLayoutGatewayImpl implements GatewayAbstraction.Interface {
             // Each user has at most one dashboard for now.
             return { data: data?.[0] ?? null, error };
         });
+        return data;
     }
 
     async save(layout: DashboardLayoutData): Promise<DashboardLayoutData> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateDashboardResponse>({
                 query: UPDATE_DASHBOARD_MUTATION,
                 variables: { data: layout }
@@ -84,6 +85,7 @@ class DashboardLayoutGatewayImpl implements GatewayAbstraction.Interface {
             const { data, error } = response.dashboard.updateDashboard;
             return { data: data ?? layout, error };
         });
+        return data;
     }
 }
 

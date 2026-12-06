@@ -40,7 +40,7 @@ class UpdatePageGatewayImpl implements GatewayAbstraction.Interface {
     async execute(page: PageDto): GatewayAbstraction.Return {
         const { id, properties, metadata, elements, bindings, extensions } = page;
 
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdatePageResponse>({
                 query: UPDATE_PAGE,
                 variables: {
@@ -57,6 +57,7 @@ class UpdatePageGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.websiteBuilder.updatePage;
         });
+        return data;
     }
 }
 

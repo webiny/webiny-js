@@ -33,7 +33,7 @@ class DeleteModelGroupGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        const deleted = await unwrapGraphQLResponse(async () => {
+        const { data: deleted } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<
                 DeleteModelGroupResponse,
                 DeleteModelGroupVariables

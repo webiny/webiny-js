@@ -48,148 +48,161 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async listWorkflows(app: WorkflowAppKind): Promise<WorkflowDto[]> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forApp(app).listWorkflows();
         });
+        return data;
     }
 
     async getTargetReview(params: ReviewTarget): Promise<ReviewWithFlagsDto | null> {
         // `null` is an answer: the repository turns it into the NotFound error.
-        return unwrapGraphQLResponse(() => {
+        const { data } = await unwrapGraphQLResponse(() => {
             return this.forNamespace(params.namespace).getTargetReview(params);
         });
+        return data;
     }
 
     async getReview(params: GetReviewGatewayParams): Promise<ReviewWithFlagsDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).getReview(params.reviewId);
         });
+        return data;
     }
 
     async listStepCandidates(params: ListStepCandidatesParams): Promise<StepCandidateDto[]> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.target.namespace).listStepCandidates(params);
         });
+        return data;
     }
 
     async listReviewStepCandidates(
         params: ListReviewStepCandidatesGatewayParams
     ): Promise<StepCandidateDto[]> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).listReviewStepCandidates({
                 reviewId: params.reviewId,
                 stepId: params.stepId
             });
         });
+        return data;
     }
 
     async getStepRun(params: GetStepRunGatewayParams): Promise<ReviewStepRunInfoDto | null> {
         // `null` is an answer: the repository turns it into the NotFound error.
-        return unwrapGraphQLResponse(() => {
+        const { data } = await unwrapGraphQLResponse(() => {
             return this.forNamespace(params.namespace).getStepRun({
                 reviewId: params.reviewId,
                 stepId: params.stepId,
                 taskId: params.taskId
             });
         });
+        return data;
     }
 
     async listReviews(params: ListReviewsGatewayParams): Promise<ReviewListResultDto> {
-        let meta: ReviewListResultDto["meta"] = null;
-        const data = await requireEnvelopeData(async () => {
-            const envelope = await this.forApp(params.app).listReviews({
+        const { data, meta } = await requireEnvelopeData(() => {
+            return this.forApp(params.app).listReviews({
                 scope: params.scope,
                 where: params.where,
                 sort: params.sort,
                 limit: params.limit,
                 after: params.after
             });
-            meta = envelope.meta;
-            return envelope;
         });
-        return { data, meta };
+        return { data, meta: meta ?? null };
     }
 
     async requestReview(params: RequestReviewParams): Promise<ReviewDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.target.namespace).requestReview(params);
         });
+        return data;
     }
 
     async startStep(params: ReviewStepGatewayParams): Promise<ReviewDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).startStep({
                 reviewId: params.reviewId,
                 stepId: params.stepId
             });
         });
+        return data;
     }
 
     async takeOverStep(params: TakeOverReviewGatewayParams): Promise<ReviewDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).takeOverStep({
                 reviewId: params.reviewId,
                 stepId: params.stepId,
                 notifyPreviousOwner: params.notifyPreviousOwner
             });
         });
+        return data;
     }
 
     async reassignStep(params: ReassignReviewGatewayParams): Promise<ReviewDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).reassignStep({
                 reviewId: params.reviewId,
                 stepId: params.stepId,
                 userId: params.userId
             });
         });
+        return data;
     }
 
     async approveStep(params: ApproveReviewGatewayParams): Promise<ReviewDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).approveStep({
                 reviewId: params.reviewId,
                 stepId: params.stepId,
                 comment: params.comment
             });
         });
+        return data;
     }
 
     async rejectStep(params: RejectReviewGatewayParams): Promise<ReviewDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).rejectStep({
                 reviewId: params.reviewId,
                 stepId: params.stepId,
                 comment: params.comment
             });
         });
+        return data;
     }
 
     async cancelReview(params: CancelReviewGatewayParams): Promise<ReviewDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).cancelReview({ reviewId: params.reviewId });
         });
+        return data;
     }
 
     async restartStep(params: ReviewStepGatewayParams): Promise<ReviewDto> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).restartStep({
                 reviewId: params.reviewId,
                 stepId: params.stepId
             });
         });
+        return data;
     }
 
     async cancelForDelete(params: CancelForDeleteParams): Promise<ReviewDto[]> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).cancelForDelete(params);
         });
+        return data;
     }
 
     async listBlockingReviews(params: ListBlockingReviewsParams): Promise<BlockingReviewDto[]> {
-        return requireEnvelopeData(() => {
+        const { data } = await requireEnvelopeData(() => {
             return this.forNamespace(params.namespace).listBlockingReviews(params);
         });
+        return data;
     }
 
     private forNamespace(namespace: string): ReviewAppGateway.Interface {

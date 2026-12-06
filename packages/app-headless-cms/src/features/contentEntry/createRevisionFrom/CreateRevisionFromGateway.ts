@@ -43,7 +43,7 @@ class CreateRevisionFromGatewayImpl implements GatewayAbstraction.Interface {
     }: ICreateRevisionFromParams): GatewayAbstraction.Return {
         const preparedData = data ? this.preparer.prepareEntryData(data, model.fields) : data;
 
-        return unwrapGraphQLResponse(async () => {
+        const { data: entry } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CreateRevisionFromResponse>({
                 query: createMutation(model, this.fields),
                 variables: { revision: revisionId, data: preparedData, options }
@@ -51,6 +51,7 @@ class CreateRevisionFromGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.content;
         });
+        return entry;
     }
 }
 

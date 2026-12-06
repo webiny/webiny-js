@@ -58,7 +58,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async listExperiments(pageEntryId: string): Promise<ExperimentDto[]> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { listExperiments: Envelope<ExperimentDto[]> };
             }>({
@@ -80,7 +80,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async getExperiment(id: string): Promise<ExperimentDto | null> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { getExperiment: Envelope<ExperimentDto | null> };
             }>({
@@ -102,7 +102,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async listVariants(experimentId: string): Promise<VariantDto[]> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { listVariants: Envelope<VariantDto[]> };
             }>({
@@ -124,7 +124,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async getVariant(id: string): Promise<VariantContentDto | null> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { getVariant: Envelope<VariantContentDto | null> };
             }>({
@@ -146,7 +146,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async createExperiment(input: CreateExperimentInput): Promise<ExperimentDto> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { createExperiment: Envelope<ExperimentDto> };
             }>({
@@ -168,7 +168,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async updateExperiment(id: string, input: UpdateExperimentInput): Promise<ExperimentDto> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { updateExperiment: Envelope<ExperimentDto> };
             }>({
@@ -190,7 +190,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async startExperiment(id: string): Promise<ExperimentDto> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { startExperiment: Envelope<ExperimentDto> };
             }>({
@@ -212,7 +212,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async stopExperiment(id: string): Promise<ExperimentDto> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { stopExperiment: Envelope<ExperimentDto> };
             }>({
@@ -234,7 +234,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async deleteExperiment(id: string): Promise<boolean> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { deleteExperiment: Envelope<boolean> };
             }>({
@@ -256,7 +256,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async pauseExperiment(experimentEntryId: string): Promise<boolean> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { pauseExperiment: Envelope<boolean> };
             }>({
@@ -278,7 +278,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async resumeExperiment(experimentEntryId: string): Promise<boolean> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { resumeExperiment: Envelope<boolean> };
             }>({
@@ -300,7 +300,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async getExperimentPaused(experimentEntryId: string): Promise<boolean> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { getExperimentPaused: Envelope<boolean> };
             }>({
@@ -322,7 +322,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async createVariant(input: CreateVariantInput): Promise<VariantDto> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { createVariant: Envelope<VariantDto> };
             }>({
@@ -344,7 +344,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async updateVariant(id: string, input: UpdateVariantInput): Promise<VariantDto> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { updateVariant: Envelope<VariantDto> };
             }>({
@@ -366,7 +366,7 @@ class ExperimentsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async deleteVariant(id: string): Promise<boolean> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 websiteBuilder: { deleteVariant: Envelope<boolean> };
             }>({

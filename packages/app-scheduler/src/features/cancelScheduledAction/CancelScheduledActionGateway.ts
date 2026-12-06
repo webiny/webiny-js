@@ -34,7 +34,7 @@ class CancelScheduledActionGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: ICancelScheduledActionGatewayParams): GatewayAbstraction.Return {
-        const cancelled = await unwrapGraphQLResponse(async () => {
+        const { data: cancelled } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CancelScheduledActionResponse>({
                 query: CANCEL_SCHEDULED_ACTION_MUTATION,
                 variables: {

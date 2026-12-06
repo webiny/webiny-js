@@ -27,7 +27,7 @@ class SearchContentEntriesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(params: ISearchContentEntriesGatewayParams): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<SearchContentEntriesResponse>({
                 query: SEARCH_CONTENT_ENTRIES,
                 variables: {

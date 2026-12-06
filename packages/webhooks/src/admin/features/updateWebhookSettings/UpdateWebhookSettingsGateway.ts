@@ -35,13 +35,14 @@ class UpdateWebhookSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(input: UpdateWebhookSettingsInput): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateWebhookSettingsResponse>({
                 query: UPDATE_WEBHOOK_SETTINGS,
                 variables: { input }
             });
             return response.webhooks.updateSettings;
         });
+        return data;
     }
 }
 

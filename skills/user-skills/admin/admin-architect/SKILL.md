@@ -575,7 +575,7 @@ export const NextjsConfigRepository = RepositoryAbstraction.createImplementation
 
 Gateways handle external I/O. **A gateway throws `GatewayError` and nothing else**, carrying the source's own `code`, `message` and `data`. A gateway can talk to anything (the API, an upload, local storage), so `GatewayError` says nothing about the transport; a failure with no code of its own gets `"Core/Error/Unknown"` (`GatewayError.DEFAULT_CODE`, the same as `DomainError.DEFAULT_CODE`). A gateway doesn't read or map codes. `GatewayError` stays in the gateway layer: the repository wraps it in a `DomainError`.
 
-For GraphQL, wrap the call in `unwrapGraphQLResponse`. It returns the operation's `data`, or throws a `GatewayError` for anything that went wrong:
+For GraphQL, wrap the call in `unwrapGraphQLResponse`. It always returns an object, `{ data, meta? }`, or throws a `GatewayError` for anything that went wrong. Read `data` from it (`const { data } = await ...`), and `meta` too for a list:
 
 ```ts
 import { NextjsConfigGateway as GatewayAbstraction } from "./abstractions.js";
@@ -608,13 +608,15 @@ class NextjsGraphQLGateway implements GatewayAbstraction.Interface {
   constructor(private client: MainGraphQLClient.Interface) {}
 
   async getConfig(): GatewayAbstraction.Return {
-    return unwrapGraphQLResponse(async () => {
+    const { data } = await unwrapGraphQLResponse(async () => {
       const response = await this.client.execute<GetNextjsConfigResponse>({
         query: GET_NEXTJS_CONFIG
       });
 
       return response.websiteBuilder.getNextjsConfig; // { data, error }
     });
+
+    return data;
   }
 }
 
@@ -633,7 +635,38 @@ What `unwrapGraphQLResponse` does:
 | The callback throws an `Error` whose `cause` is GraphQL `errors` | `GatewayError` with the first error's message, its `extensions.code` (or `"Core/Error/Unknown"`), `data: { errors }` |
 | The callback throws anything else                                | `GatewayError` with `"Core/Error/Unknown"` and the original message                                                  |
 | The envelope has an `error`                                      | `GatewayError` with exactly the envelope's `code`, `message` and `data`                                              |
-| The envelope has `data` (including `null`)                       | returns it; the repository turns `null` into the NotFound error                                                      |
+| The envelope has `data` (including `null`)                       | returns `{ data }`; the repository turns `null` data into the NotFound error                                         |
+| The envelope also has `meta` (a list operation)                  | returns `{ data, meta }`, so the pagination `meta` (cursor, hasMoreItems, totalCount) reaches the gateway            |
+
+The result's shape never depends on the query: `data` is always there, and `meta` is there when the envelope has one. A list operation answers `{ data, meta, error }`; the result's `meta` is typed from the envelope's `meta` (optional, so default it):
+
+```ts
+type ListRedirectsResponse = {
+  websiteBuilder: {
+    listRedirects: {
+      data: RedirectDto[] | null;
+      meta: { cursor: string | null; hasMoreItems: boolean; totalCount: number } | null;
+      error: { code: string; message: string; data: any } | null;
+    };
+  };
+};
+
+async list(params: ListRedirectsParams): GatewayAbstraction.Return {
+  const { data, meta } = await unwrapGraphQLResponse(async () => {
+    const response = await this.client.execute<ListRedirectsResponse>({
+      query: LIST_REDIRECTS,
+      variables: params
+    });
+
+    return response.websiteBuilder.listRedirects; // { data, meta, error }
+  });
+
+  return {
+    items: data ?? [],
+    meta: meta ?? { cursor: null, hasMoreItems: false, totalCount: 0 }
+  };
+}
+```
 
 Using it is optional. Without it, a gateway does the same by hand — the contract is only that it throws `GatewayError`:
 
@@ -931,7 +964,7 @@ Creates a typed DI token for admin-side abstractions.
 | `import { BaseError } from "webiny/admin"`             | Base class of every error; `error.is(code)` narrows by code                                                                                                         |
 | `import { DomainError } from "webiny/admin"`           | The generic domain error in every errors interface; `DomainError.from(error)` wraps what a gateway threw (same `code`, `message`, `data`; the original as `reason`) |
 | `import { GatewayError } from "webiny/admin"`          | The only error a gateway throws; `GatewayError.from(error)` normalizes anything a gateway threw                                                                     |
-| `import { unwrapGraphQLResponse } from "webiny/admin"` | Optional helper for GraphQL gateways: returns the envelope's `data` or throws `GatewayError`                                                                        |
+| `import { unwrapGraphQLResponse } from "webiny/admin"` | Optional helper for GraphQL gateways: always returns `{ data, meta? }` (`meta` for a list envelope) or throws `GatewayError`                                        |
 
 ### `createFeature(def)`
 

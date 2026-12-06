@@ -42,7 +42,7 @@ class LinkUserGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(params: ILinkUserGatewayParams): GatewayAbstraction.Return {
-        const user = await unwrapGraphQLResponse(async () => {
+        const { data: user } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<LinkUserResponse>({
                 query: LINK_USER,
                 variables: { data: params.data }

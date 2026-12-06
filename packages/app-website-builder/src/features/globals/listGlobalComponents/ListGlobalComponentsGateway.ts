@@ -36,13 +36,14 @@ class ListGlobalComponentsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: GatewayAbstraction.Params) {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListGlobalComponentsResponse>({
                 query: LIST_GLOBAL_COMPONENTS,
                 variables: { language: params.language, fallback: params.fallback ?? false }
             });
             return response.websiteBuilder.listGlobalComponents;
         });
+        return data;
     }
 }
 

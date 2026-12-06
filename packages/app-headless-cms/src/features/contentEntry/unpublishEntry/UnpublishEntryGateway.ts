@@ -34,7 +34,7 @@ class UnpublishEntryGatewayImpl implements GatewayAbstraction.Interface {
     ) {}
 
     async execute({ model, revisionId }: IUnpublishEntryParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UnpublishEntryResponse>({
                 query: createMutation(model, this.fields),
                 variables: { revision: revisionId }
@@ -42,6 +42,7 @@ class UnpublishEntryGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.content;
         });
+        return data;
     }
 }
 

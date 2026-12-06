@@ -38,13 +38,14 @@ class GetRoleGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetRoleResponse>({
                 query: GET_ROLE,
                 variables: { id }
             });
             return response.security.role;
         });
+        return data;
     }
 }
 

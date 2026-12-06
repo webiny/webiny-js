@@ -37,7 +37,7 @@ class GetScheduledActionGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: IGetScheduledActionGatewayExecuteParams): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetScheduledActionResponse>({
                 query: GET_SCHEDULED_ACTION_QUERY,
                 variables: {

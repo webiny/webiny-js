@@ -121,22 +121,21 @@ class CollaborationGatewayImpl implements GatewayAbstraction.Interface {
         where: ListThreadsWhere,
         options: IListThreadsOptions = {}
     ): Promise<IListThreadsResult> {
-        const list = await unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListResponse>({
                 query: LIST_QUERY,
                 variables: { where, limit: options.limit, after: options.after }
             });
-            const { data, meta, error } = response.collaboration.listCollabThreads;
-            return { data: { items: data, meta }, error };
+            return response.collaboration.listCollabThreads;
         });
         return {
-            items: list.items || [],
-            meta: list.meta || { totalCount: 0, hasMoreItems: false, cursor: null }
+            items: data || [],
+            meta: meta || { totalCount: 0, hasMoreItems: false, cursor: null }
         };
     }
 
     async createThread(input: CreateThreadInput): Promise<CollabThread> {
-        const thread = await unwrapGraphQLResponse(async () => {
+        const { data: thread } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 collaboration: { createCollabThread: Envelope<CollabThread> };
             }>({ query: CREATE_MUTATION, variables: { input } });
@@ -153,30 +152,33 @@ class CollaborationGatewayImpl implements GatewayAbstraction.Interface {
         body: string,
         mentions?: string[]
     ): Promise<CollabMessage | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 collaboration: { replyToCollabThread: Envelope<CollabMessage> };
             }>({ query: REPLY_MUTATION, variables: { threadId, body, mentions } });
             return response.collaboration.replyToCollabThread;
         });
+        return data;
     }
 
     async resolveThread(id: string): Promise<CollabThread | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 collaboration: { resolveCollabThread: Envelope<CollabThread> };
             }>({ query: RESOLVE_MUTATION, variables: { id } });
             return response.collaboration.resolveCollabThread;
         });
+        return data;
     }
 
     async reopenThread(id: string): Promise<CollabThread | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 collaboration: { reopenCollabThread: Envelope<CollabThread> };
             }>({ query: REOPEN_MUTATION, variables: { id } });
             return response.collaboration.reopenCollabThread;
         });
+        return data;
     }
 
     async deleteThread(id: string): Promise<void> {
@@ -193,12 +195,13 @@ class CollaborationGatewayImpl implements GatewayAbstraction.Interface {
         messageId: string,
         body: string
     ): Promise<CollabMessage | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 collaboration: { updateCollabMessage: Envelope<CollabMessage> };
             }>({ query: UPDATE_MESSAGE_MUTATION, variables: { threadId, messageId, body } });
             return response.collaboration.updateCollabMessage;
         });
+        return data;
     }
 
     async deleteMessage(threadId: string, messageId: string): Promise<void> {
@@ -211,7 +214,7 @@ class CollaborationGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async listMentionableUsers(): Promise<CollabUser[]> {
-        const users = await unwrapGraphQLResponse(async () => {
+        const { data: users } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 adminUsers: { listUsers: Envelope<CollabUser[]> };
             }>({ query: LIST_USERS_QUERY });

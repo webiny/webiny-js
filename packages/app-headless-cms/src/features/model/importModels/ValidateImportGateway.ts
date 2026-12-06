@@ -15,7 +15,7 @@ class ValidateImportGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(data: ImportModelsData): GatewayAbstraction.Return {
-        const result = await unwrapGraphQLResponse(async () => {
+        const { data: result } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<
                 ValidateImportStructureResponse,
                 ImportStructureVariables

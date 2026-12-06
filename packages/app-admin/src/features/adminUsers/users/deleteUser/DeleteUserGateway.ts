@@ -32,7 +32,7 @@ class DeleteUserGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(params: IDeleteUserGatewayParams): GatewayAbstraction.Return {
-        const result = await unwrapGraphQLResponse(async () => {
+        const { data: result } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DeleteUserResponse>({
                 query: DELETE_USER,
                 variables: { id: params.id }

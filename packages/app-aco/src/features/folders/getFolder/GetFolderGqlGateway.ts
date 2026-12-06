@@ -45,7 +45,7 @@ class GetFolderGqlGatewayImpl implements GatewayAbstraction.Interface {
     ) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const fields = await this.folderModelProvider.getGraphQLSelection();
 
             const response = await this.client.execute<GetFolderResponse, GetFolderQueryVariables>({
@@ -55,6 +55,7 @@ class GetFolderGqlGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.aco.getFolder;
         });
+        return data;
     }
 }
 

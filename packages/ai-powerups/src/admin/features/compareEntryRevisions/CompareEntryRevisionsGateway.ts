@@ -36,13 +36,14 @@ class CompareEntryRevisionsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: ICompareEntryRevisionsParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CompareEntryRevisionsResponse>({
                 query: COMPARE_ENTRY_REVISIONS_QUERY,
                 variables: params
             });
             return response.cms.compareEntryRevisions;
         });
+        return data;
     }
 }
 

@@ -31,7 +31,7 @@ class ListUsersWhoCanReadEntriesGatewayImpl implements GatewayAbstraction.Interf
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(modelId: string): GatewayAbstraction.Return {
-        const readers = await unwrapGraphQLResponse(async () => {
+        const { data: readers } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListUsersWhoCanReadEntriesResponse>({
                 query: LIST_USERS_WHO_CAN_READ_ENTRIES,
                 variables: { modelId }

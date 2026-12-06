@@ -50,9 +50,7 @@ class ListRedirectsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: ListRedirectsGatewayParams): GatewayAbstraction.Return {
-        let meta: ListRedirectsMeta = { cursor: null, totalCount: 0, hasMoreItems: false };
-
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListRedirectsResponse>({
                 query: LIST_REDIRECTS,
                 variables: {
@@ -64,14 +62,12 @@ class ListRedirectsGatewayImpl implements GatewayAbstraction.Interface {
                 }
             });
 
-            const envelope = response.websiteBuilder.listRedirects;
-            meta = envelope.meta ?? meta;
-            return envelope;
+            return response.websiteBuilder.listRedirects;
         });
 
         return {
             data: (data ?? []).map(item => Redirect.create(item)),
-            meta
+            meta: meta ?? { cursor: null, totalCount: 0, hasMoreItems: false }
         };
     }
 }

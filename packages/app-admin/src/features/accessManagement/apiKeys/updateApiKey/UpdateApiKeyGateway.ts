@@ -41,7 +41,7 @@ class UpdateApiKeyGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string, data: IUpdateApiKeyData): GatewayAbstraction.Return {
-        const apiKey = await unwrapGraphQLResponse(async () => {
+        const { data: apiKey } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateApiKeyResponse>({
                 query: UPDATE_API_KEY,
                 variables: { id, data }

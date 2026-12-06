@@ -36,7 +36,7 @@ class DeleteFolderGqlGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        const deleted = await unwrapGraphQLResponse(async () => {
+        const { data: deleted } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DeleteFolderResponse, DeleteFolderVariables>(
                 {
                     query: DELETE_FOLDER,

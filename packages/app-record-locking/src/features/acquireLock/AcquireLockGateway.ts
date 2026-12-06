@@ -36,7 +36,7 @@ class AcquireLockGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: IAcquireLockParams): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<AcquireLockResponse>({
                 query: ACQUIRE_LOCK_MUTATION,
                 variables: { id: params.id, type: params.type }

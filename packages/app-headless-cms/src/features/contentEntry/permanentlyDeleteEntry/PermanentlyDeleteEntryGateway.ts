@@ -29,7 +29,7 @@ class PermanentlyDeleteEntryGatewayImpl implements GatewayAbstraction.Interface 
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute({ model, id }: IPermanentlyDeleteEntryParams): GatewayAbstraction.Return {
-        const deleted = await unwrapGraphQLResponse(async () => {
+        const { data: deleted } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DeleteEntryResponse>({
                 query: createMutation(model),
                 variables: { revision: id, permanently: true }

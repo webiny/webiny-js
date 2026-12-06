@@ -38,7 +38,7 @@ class ListFolderPermissionsTargetsGatewayImpl implements GatewayAbstraction.Inte
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListFolderPermissionsTargetsResponse>({
                 query: LIST_FOLDER_LEVEL_PERMISSIONS_TARGETS
             });

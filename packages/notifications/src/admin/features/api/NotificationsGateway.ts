@@ -106,7 +106,7 @@ class NotificationsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async list(params: IListNotificationsParams): Promise<IListNotificationsResult> {
-        const list = await unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 notifications: {
                     listNotifications: Envelope<Notification[]> & {
@@ -121,17 +121,16 @@ class NotificationsGatewayImpl implements GatewayAbstraction.Interface {
                     after: params.after
                 }
             });
-            const { data, meta, error } = response.notifications.listNotifications;
-            return { data: { items: data, meta }, error };
+            return response.notifications.listNotifications;
         });
         return {
-            items: list.items || [],
-            meta: list.meta || { totalCount: 0, hasMoreItems: false, cursor: null }
+            items: data || [],
+            meta: meta || { totalCount: 0, hasMoreItems: false, cursor: null }
         };
     }
 
     async counts(): Promise<NotificationCounts> {
-        const counts = await unwrapGraphQLResponse(async () => {
+        const { data: counts } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 notifications: { notificationCounts: Envelope<NotificationCounts> };
             }>({ query: COUNTS_QUERY });
@@ -141,16 +140,17 @@ class NotificationsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async markRead(id: string): Promise<Notification | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 notifications: { markNotificationRead: Envelope<Notification> };
             }>({ query: MARK_READ, variables: { id } });
             return response.notifications.markNotificationRead;
         });
+        return data;
     }
 
     async markAllRead(): Promise<number> {
-        const count = await unwrapGraphQLResponse(async () => {
+        const { data: count } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 notifications: { markAllNotificationsRead: Envelope<number> };
             }>({ query: MARK_ALL_READ });
@@ -160,21 +160,23 @@ class NotificationsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async archive(id: string): Promise<Notification | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 notifications: { archiveNotification: Envelope<Notification> };
             }>({ query: ARCHIVE, variables: { id } });
             return response.notifications.archiveNotification;
         });
+        return data;
     }
 
     async unarchive(id: string): Promise<Notification | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 notifications: { unarchiveNotification: Envelope<Notification> };
             }>({ query: UNARCHIVE, variables: { id } });
             return response.notifications.unarchiveNotification;
         });
+        return data;
     }
 }
 

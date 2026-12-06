@@ -40,7 +40,7 @@ class ListLockRecordsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: IListLockRecordsParams): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListLockRecordsResponse>({
                 query: LIST_LOCK_RECORDS_QUERY,
                 variables: {

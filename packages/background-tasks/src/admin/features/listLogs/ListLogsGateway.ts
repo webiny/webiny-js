@@ -60,7 +60,7 @@ class ListLogsGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(input: IListLogsInput): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListLogsResponse>({
                 query: LIST_LOGS,
                 variables: {
@@ -70,18 +70,16 @@ class ListLogsGraphQLGateway implements GatewayAbstraction.Interface {
                     after: input.after
                 }
             });
-            const { data, meta, error } = response.backgroundTasks.listLogs;
-            return {
-                data: {
-                    items: (data || []).map(log => ({
-                        ...log,
-                        items: log.items || []
-                    })),
-                    meta: meta || EMPTY_META
-                },
-                error
-            };
+            return response.backgroundTasks.listLogs;
         });
+
+        return {
+            items: (data || []).map(log => ({
+                ...log,
+                items: log.items || []
+            })),
+            meta: meta || EMPTY_META
+        };
     }
 }
 

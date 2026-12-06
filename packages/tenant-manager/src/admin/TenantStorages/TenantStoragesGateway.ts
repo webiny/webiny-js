@@ -39,12 +39,13 @@ class TenantStoragesGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async listStorages(): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListStoragesResponse>({
                 query: LIST_STORAGES
             });
             return response.tenantManager.listStorages;
         });
+        return data;
     }
 }
 

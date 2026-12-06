@@ -43,7 +43,7 @@ class CreateTeamGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(data: ICreateTeamData): GatewayAbstraction.Return {
-        const team = await unwrapGraphQLResponse(async () => {
+        const { data: team } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CreateTeamResponse>({
                 query: CREATE_TEAM,
                 variables: { data }

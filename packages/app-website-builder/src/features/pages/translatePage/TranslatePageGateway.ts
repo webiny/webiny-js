@@ -34,7 +34,7 @@ class TranslatePageGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: GatewayAbstraction.Params): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<TranslatePageResponse>({
                 query: TRANSLATE_PAGE,
                 variables: {

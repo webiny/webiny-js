@@ -34,7 +34,7 @@ class DuplicatePageGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DuplicatePageResponse>({
                 query: DUPLICATE_PAGE,
                 variables: { id }
@@ -42,6 +42,7 @@ class DuplicatePageGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.websiteBuilder.duplicatePage;
         });
+        return data;
     }
 }
 

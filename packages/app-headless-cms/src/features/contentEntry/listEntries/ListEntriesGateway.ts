@@ -6,7 +6,6 @@ import {
     ListEntriesGateway as GatewayAbstraction,
     ListEntriesGraphQLFieldSelection,
     type IListEntriesGatewayParams,
-    type IListEntriesGatewayResult,
     type IListEntriesGraphQLFieldSelection
 } from "./abstractions.js";
 
@@ -47,7 +46,7 @@ class ListEntriesGatewayImpl implements GatewayAbstraction.Interface {
             }
         `;
 
-        return unwrapGraphQLResponse<IListEntriesGatewayResult>(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListEntriesResponse>({
                 query,
                 variables: {
@@ -59,11 +58,13 @@ class ListEntriesGatewayImpl implements GatewayAbstraction.Interface {
                 }
             });
 
-            const { data, meta, error } = response.content;
-
-            // The list's `meta` sits next to `data` in the envelope, so both are returned.
-            return { data: { data: data || [], meta }, error };
+            return response.content;
         });
+
+        return {
+            data: data || [],
+            meta: meta || { cursor: null, hasMoreItems: false, totalCount: 0 }
+        };
     }
 }
 

@@ -37,7 +37,7 @@ class GetCurrentUserGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        const user = await unwrapGraphQLResponse(async () => {
+        const { data: user } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetCurrentUserResponse>({
                 query: GET_CURRENT_USER
             });

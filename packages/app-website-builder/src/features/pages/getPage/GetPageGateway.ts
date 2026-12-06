@@ -66,7 +66,7 @@ class GetPageGatewayImpl implements GatewayAbstraction.Interface {
             }
         `;
 
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetPageResponse>({
                 query,
                 variables: { id }
@@ -74,6 +74,7 @@ class GetPageGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.websiteBuilder.getPageById;
         });
+        return data;
     }
 }
 

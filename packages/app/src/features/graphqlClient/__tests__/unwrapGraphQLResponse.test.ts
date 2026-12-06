@@ -1,8 +1,13 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { expectTypeOf } from "vitest";
 import { GatewayError } from "~/errors/GatewayError.js";
 import { unwrapGraphQLResponse } from "../unwrapGraphQLResponse.js";
+import type {
+    GraphQLResponseEnvelope,
+    UnwrappedGraphQLResponse
+} from "../unwrapGraphQLResponse.js";
 
 async function captureError(promise: Promise<unknown>): Promise<GatewayError> {
     try {
@@ -113,21 +118,93 @@ describe("unwrapGraphQLResponse", () => {
         expect(error.is("PUBLISH_VALIDATION_FAILED")).toBe(true);
     });
 
-    it("returns the envelope's data", async () => {
-        const data = await unwrapGraphQLResponse(async () => ({
+    it("returns the envelope's data as `{ data }`, without a meta key", async () => {
+        const result = await unwrapGraphQLResponse(async () => ({
             data: { id: "folder-1" },
             error: null
         }));
 
-        expect(data).toEqual({ id: "folder-1" });
+        expectTypeOf(result.data).toEqualTypeOf<{ id: string }>();
+        expect(result).toEqual({ data: { id: "folder-1" } });
+        expect("meta" in result).toBe(false);
     });
 
     it("returns `null` data as it is", async () => {
-        const data = await unwrapGraphQLResponse<{ id: string } | null>(async () => ({
-            data: null,
-            error: null
-        }));
+        const result = await unwrapGraphQLResponse(async () => {
+            const envelope: GraphQLResponseEnvelope<{ id: string } | null> = {
+                data: null,
+                error: null
+            };
+            return envelope;
+        });
 
-        expect(data).toBeNull();
+        expectTypeOf(result.data).toEqualTypeOf<{ id: string } | null>();
+        expect(result).toEqual({ data: null });
+    });
+
+    it("returns a list envelope's data together with its meta", async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
+            const envelope: ListEnvelope = {
+                data: [{ id: "entry-1" }, { id: "entry-2" }],
+                meta: { cursor: "cursor-2", hasMoreItems: true, totalCount: 5 },
+                error: null
+            };
+            return envelope;
+        });
+
+        expectTypeOf(data).toEqualTypeOf<{ id: string }[] | null>();
+        expectTypeOf(meta).toEqualTypeOf<ListMeta | null | undefined>();
+        expect(data).toEqual([{ id: "entry-1" }, { id: "entry-2" }]);
+        expect(meta).toEqual({ cursor: "cursor-2", hasMoreItems: true, totalCount: 5 });
+    });
+
+    it("returns a list envelope's `null` meta as it is", async () => {
+        const result = await unwrapGraphQLResponse(async () => {
+            const envelope: ListEnvelope = { data: [], meta: null, error: null };
+            return envelope;
+        });
+
+        expect(result).toEqual({ data: [], meta: null });
+    });
+
+    it("throws a list envelope's error instead of returning its meta", async () => {
+        const error = await captureError(
+            unwrapGraphQLResponse(async () => {
+                const envelope: ListEnvelope = {
+                    data: null,
+                    meta: null,
+                    error: { code: "Cms/Entry/NotAuthorized", message: "Not authorized." }
+                };
+                return envelope;
+            })
+        );
+
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe("Cms/Entry/NotAuthorized");
+    });
+
+    it("types meta from the envelope's meta", async () => {
+        const result = await unwrapGraphQLResponse(async () => {
+            const envelope: GraphQLResponseEnvelope<string[], { cursor: string }> = {
+                data: [],
+                meta: { cursor: "next" },
+                error: null
+            };
+            return envelope;
+        });
+
+        expectTypeOf(result).toEqualTypeOf<
+            UnwrappedGraphQLResponse<string[], { cursor: string }>
+        >();
+        expectTypeOf(result.meta).toEqualTypeOf<{ cursor: string } | undefined>();
+        expect(result).toEqual({ data: [], meta: { cursor: "next" } });
     });
 });
+
+interface ListMeta {
+    cursor: string | null;
+    hasMoreItems: boolean;
+    totalCount: number;
+}
+
+type ListEnvelope = GraphQLResponseEnvelope<{ id: string }[] | null, ListMeta | null>;

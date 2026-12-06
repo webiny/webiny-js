@@ -37,7 +37,7 @@ class ListLanguagesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListLanguagesResponse>({
                 query: LIST_LANGUAGES
             });
@@ -45,6 +45,7 @@ class ListLanguagesGatewayImpl implements GatewayAbstraction.Interface {
             const { data, error } = response.languages.listLanguages;
             return { data: data || [], error };
         });
+        return data;
     }
 }
 

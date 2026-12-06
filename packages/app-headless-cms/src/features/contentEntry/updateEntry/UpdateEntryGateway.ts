@@ -44,7 +44,7 @@ class UpdateEntryGatewayImpl implements GatewayAbstraction.Interface {
     }: IUpdateEntryParams): GatewayAbstraction.Return {
         const preparedData = this.preparer.prepareEntryData(data, model.fields);
 
-        return unwrapGraphQLResponse(async () => {
+        const { data: entry } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateEntryResponse>({
                 query: createMutation(model, this.fields),
                 variables: { revision: revisionId, data: preparedData, options }
@@ -52,6 +52,7 @@ class UpdateEntryGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.content;
         });
+        return entry;
     }
 }
 

@@ -36,12 +36,13 @@ class GetSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetSettingsResponse>({
                 query: GET_SETTINGS
             });
             return response.mailer.getSettings;
         });
+        return data;
     }
 }
 

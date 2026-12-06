@@ -34,7 +34,7 @@ class CreatePageRevisionFromGatewayImpl implements GatewayAbstraction.Interface 
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CreatePageRevisionFromResponse>({
                 query: CREATE_PAGE_REVISION_FROM,
                 variables: { id }
@@ -42,6 +42,7 @@ class CreatePageRevisionFromGatewayImpl implements GatewayAbstraction.Interface 
 
             return response.websiteBuilder.createPageRevisionFrom;
         });
+        return data;
     }
 }
 

@@ -34,7 +34,7 @@ class PublishPageGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<PublishPageResponse>({
                 query: PUBLISH_PAGE,
                 variables: { id }
@@ -42,6 +42,7 @@ class PublishPageGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.websiteBuilder.publishPage;
         });
+        return data;
     }
 }
 

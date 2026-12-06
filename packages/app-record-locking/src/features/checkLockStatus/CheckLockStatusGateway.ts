@@ -35,7 +35,7 @@ class CheckLockStatusGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: ICheckLockStatusParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CheckLockStatusResponse>({
                 query: CHECK_LOCK_STATUS_QUERY,
                 variables: { id: params.id, type: params.type }
@@ -43,6 +43,7 @@ class CheckLockStatusGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.recordLocking.getLockedEntryLockRecord;
         });
+        return data;
     }
 }
 

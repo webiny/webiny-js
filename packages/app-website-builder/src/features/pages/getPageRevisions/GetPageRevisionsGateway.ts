@@ -51,7 +51,7 @@ class GetPageRevisionsGatewayImpl implements GatewayAbstraction.Interface {
             throw new GatewayError({ message: "Page `id` is mandatory" });
         }
 
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetPageRevisionsResponse>({
                 query: GET_PAGE_REVISIONS,
                 variables: { entryId }
@@ -59,6 +59,7 @@ class GetPageRevisionsGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.websiteBuilder.getPageRevisions;
         });
+        return data;
     }
 }
 

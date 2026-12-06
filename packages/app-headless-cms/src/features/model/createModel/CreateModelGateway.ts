@@ -55,7 +55,7 @@ class CreateModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute(data: CreateModelParams): GatewayAbstraction.Return {
-        const model = await unwrapGraphQLResponse(async () => {
+        const { data: model } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CreateModelResponse, CreateModelVariables>({
                 query: CREATE_CONTENT_MODEL,
                 variables: { data }

@@ -20,10 +20,12 @@ async execute(id: string) {
 ```ts
 // Good — the gateway throws a GatewayError with the API's code, message and data...
 async execute(id: string): GetFolderGateway.Return {
-  return unwrapGraphQLResponse(async () => {
+  // `unwrapGraphQLResponse` always returns `{ data, meta? }`; `meta` is a list's pagination.
+  const { data } = await unwrapGraphQLResponse(async () => {
     const response = await this.client.execute<Response>({ query, variables: { id } });
     return response.folders.getFolder;
   });
+  return data;
 }
 
 // ...and the repository wraps it in a DomainError (same code, message and data; the original as

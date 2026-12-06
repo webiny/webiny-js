@@ -37,7 +37,7 @@ class UpdateRedirectGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: UpdateRedirectParams): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateRedirectResponse>({
                 query: UPDATE_REDIRECT,
                 variables: {

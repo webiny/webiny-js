@@ -26,7 +26,7 @@ class LogInGatewayImpl implements Abstraction.Interface {
     constructor(private graphqlClient: MainGraphQLClient.Interface) {}
 
     async execute(): Abstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.graphqlClient.execute<LoginMutationResponse>({
                 query: createLoginMutation()
             });

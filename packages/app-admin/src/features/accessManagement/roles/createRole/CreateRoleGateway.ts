@@ -39,7 +39,7 @@ class CreateRoleGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(data: ICreateRoleData): GatewayAbstraction.Return {
-        const role = await unwrapGraphQLResponse(async () => {
+        const { data: role } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CreateRoleResponse>({
                 query: CREATE_ROLE,
                 variables: { data }

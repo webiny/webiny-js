@@ -68,15 +68,16 @@ interface GraphQLError {
     data: Record<string, any> | null;
 }
 
-interface Response<TData, TMeta = undefined> {
+interface Response<TData> {
     data: TData | null;
-    meta?: TMeta;
     error: GraphQLError | null;
 }
 
 interface ListResponse {
     aiPowerUps: {
-        listAiChats: Response<AiChatSummary[], { cursor: string | null; hasMoreItems: boolean }>;
+        listAiChats: Response<AiChatSummary[]> & {
+            meta: { cursor: string | null; hasMoreItems: boolean } | null;
+        };
     };
 }
 
@@ -100,16 +101,13 @@ class AiChatsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async list(after?: string): Promise<AiChatsPage> {
-        let meta: { cursor: string | null; hasMoreItems: boolean } | undefined;
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListResponse>({
                 query: LIST_AI_CHATS,
                 variables: { after }
             });
 
-            const result = response.aiPowerUps.listAiChats;
-            meta = result.meta;
-            return result;
+            return response.aiPowerUps.listAiChats;
         });
         const chats = required(data);
 
@@ -122,7 +120,7 @@ class AiChatsGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async get(id: string): Promise<AiChat | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetResponse>({
                 query: GET_AI_CHAT,
                 variables: { id }
@@ -130,10 +128,11 @@ class AiChatsGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.aiPowerUps.getAiChat;
         });
+        return data;
     }
 
     async delete(id: string): Promise<void> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DeleteResponse>({
                 query: DELETE_AI_CHAT,
                 variables: { id }

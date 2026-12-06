@@ -41,7 +41,7 @@ class ListUsersGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        const users = await unwrapGraphQLResponse(async () => {
+        const { data: users } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListUsersResponse>({
                 query: LIST_USERS
             });

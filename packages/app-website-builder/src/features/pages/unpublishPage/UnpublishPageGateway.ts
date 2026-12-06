@@ -34,7 +34,7 @@ class UnpublishPageGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UnpublishPageResponse>({
                 query: UNPUBLISH_PAGE,
                 variables: { id }
@@ -42,6 +42,7 @@ class UnpublishPageGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.websiteBuilder.unpublishPage;
         });
+        return data;
     }
 }
 

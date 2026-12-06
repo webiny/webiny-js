@@ -15,7 +15,7 @@ class GetModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
     async execute({ modelId }: IGetModelParams): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetModelResponse>({
                 query: GET_CONTENT_MODEL,
                 variables: { modelId }
@@ -23,6 +23,7 @@ class GetModelGatewayImpl implements GatewayAbstraction.Interface {
 
             return response.getContentModel;
         });
+        return data;
     }
 }
 

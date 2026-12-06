@@ -9,9 +9,22 @@ const isBoolean = (data: boolean | null | undefined): data is boolean => typeof 
 
 describe("requireEnvelopeData (R346)", () => {
     it("returns the envelope's data", async () => {
-        const data = await requireEnvelopeData(async () => ({ data: [1, 2], error: null }));
+        const { data } = await requireEnvelopeData(async () => ({ data: [1, 2], error: null }));
 
         expect(data).toEqual([1, 2]);
+    });
+
+    it("returns a list envelope's meta next to its data", async () => {
+        const result = await requireEnvelopeData(async () => ({
+            data: [1, 2],
+            meta: { cursor: "next", hasMoreItems: true, totalCount: 3 },
+            error: null
+        }));
+
+        expect(result).toEqual({
+            data: [1, 2],
+            meta: { cursor: "next", hasMoreItems: true, totalCount: 3 }
+        });
     });
 
     it("throws a GatewayError with the code, message and data of an error envelope", async () => {
@@ -54,7 +67,7 @@ describe("requireEnvelopeData (R346)", () => {
     });
 
     it("accepts `false` as an answer when the caller says so", async () => {
-        const data = await requireEnvelopeData(
+        const { data } = await requireEnvelopeData(
             async () => ({ data: false, error: null }),
             isBoolean
         );

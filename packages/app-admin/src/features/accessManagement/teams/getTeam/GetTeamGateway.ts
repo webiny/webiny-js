@@ -42,13 +42,14 @@ class GetTeamGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(id: string): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetTeamResponse>({
                 query: GET_TEAM,
                 variables: { id }
             });
             return response.security.team;
         });
+        return data;
     }
 }
 

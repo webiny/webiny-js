@@ -58,22 +58,19 @@ class ListAuditLogsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(params: GatewayAbstraction.Params): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListAuditLogsResponse>({
                 query: LIST_AUDIT_LOGS,
                 variables: params
             });
 
-            const { data, meta, error } = response.auditLogs.listAuditLogs;
-
-            return {
-                data: {
-                    data: data || [],
-                    meta: meta || { hasMoreItems: false, cursor: null }
-                },
-                error
-            };
+            return response.auditLogs.listAuditLogs;
         });
+
+        return {
+            data: data || [],
+            meta: meta || { hasMoreItems: false, cursor: null }
+        };
     }
 }
 

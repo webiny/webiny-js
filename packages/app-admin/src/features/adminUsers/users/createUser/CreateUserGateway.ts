@@ -42,7 +42,7 @@ class CreateUserGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(params: ICreateUserGatewayParams): GatewayAbstraction.Return {
-        const user = await unwrapGraphQLResponse(async () => {
+        const { data: user } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CreateUserResponse>({
                 query: CREATE_USER,
                 variables: { data: params.data }

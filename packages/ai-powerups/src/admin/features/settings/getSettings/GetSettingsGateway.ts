@@ -24,12 +24,13 @@ class GetSettingsGatewayImpl implements GatewayAbstraction.Interface {
         // The query answers with bare JSON, not a `{ data, error }` envelope: a failure comes back
         // as a GraphQL error, which `unwrapGraphQLResponse` turns into a `GatewayError`. Settings
         // that were never saved come back empty.
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetSettingsResponse>({
                 query: GET_SETTINGS
             });
             return { data: response.aiPowerUps.getSettings ?? ({} as IAiPowerUpsSettings) };
         });
+        return data;
     }
 }
 

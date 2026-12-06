@@ -40,7 +40,7 @@ class CreateEntryGatewayImpl implements GatewayAbstraction.Interface {
     async execute({ model, data, options }: ICreateEntryGatewayParams): GatewayAbstraction.Return {
         const preparedData = this.preparer.prepareEntryData(data, model.fields);
 
-        const entry = await unwrapGraphQLResponse(async () => {
+        const { data: entry } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CreateEntryResponse>({
                 query: createMutation(model, this.fields),
                 variables: { data: preparedData, options }

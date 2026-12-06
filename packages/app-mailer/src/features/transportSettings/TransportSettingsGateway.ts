@@ -59,7 +59,7 @@ class TransportSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async get(transport: string): Promise<GatewayAbstraction.Data> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 mailer: { getTransportSettings: Envelope };
             }>({ query: GET_TRANSPORT_SETTINGS, variables: { transport } });
@@ -73,7 +73,7 @@ class TransportSettingsGatewayImpl implements GatewayAbstraction.Interface {
         transport: string,
         settings: Record<string, unknown>
     ): Promise<GatewayAbstraction.Data> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<{
                 mailer: { saveTransportSettings: Envelope };
             }>({ query: SAVE_TRANSPORT_SETTINGS, variables: { transport, settings } });

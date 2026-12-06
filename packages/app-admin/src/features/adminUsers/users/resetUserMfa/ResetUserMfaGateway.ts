@@ -32,7 +32,7 @@ class ResetUserMfaGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(params: IResetUserMfaGatewayParams): GatewayAbstraction.Return {
-        const result = await unwrapGraphQLResponse(async () => {
+        const { data: result } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ResetUserMfaResponse>({
                 query: RESET_USER_MFA,
                 variables: { id: params.id }

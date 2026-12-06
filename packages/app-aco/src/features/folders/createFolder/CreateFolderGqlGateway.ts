@@ -56,7 +56,7 @@ class CreateFolderGqlGatewayImpl implements GatewayAbstraction.Interface {
     ) {}
 
     async execute(folder: FolderGatewayDto): GatewayAbstraction.Return {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const fields = await this.folderModelProvider.getGraphQLSelection();
 
             const response = await this.client.execute<CreateFolderResponse, CreateFolderVariables>(

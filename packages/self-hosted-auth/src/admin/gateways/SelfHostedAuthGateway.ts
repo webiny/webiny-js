@@ -106,7 +106,7 @@ class FetchSelfHostedAuthGateway implements ISelfHostedAuthGateway {
         query: string,
         variables: Record<string, unknown>
     ): Promise<TData | null> {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await fetch(this.config.graphqlUrl, {
                 method: "POST",
                 headers: { "content-type": "application/json" },
@@ -131,6 +131,7 @@ class FetchSelfHostedAuthGateway implements ISelfHostedAuthGateway {
 
             return payload;
         });
+        return data;
     }
 }
 

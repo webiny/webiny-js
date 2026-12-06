@@ -32,13 +32,14 @@ class GetLatestSingletonEntryGatewayImpl implements GatewayAbstraction.Interface
     ) {}
 
     async execute(model: CmsModel): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetLatestSingletonEntryResponse>({
                 query: createQuery(model, this.fields)
             });
 
             return response.content;
         });
+        return data;
     }
 }
 

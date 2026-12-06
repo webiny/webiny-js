@@ -31,12 +31,13 @@ class GetBackgroundTaskSettingsGatewayImpl implements GatewayAbstraction.Interfa
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
     async execute(): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetBackgroundTaskSettingsResponse>({
                 query: GET_BACKGROUND_TASK_SETTINGS
             });
             return response.backgroundTasks.getSettings;
         });
+        return data;
     }
 }
 

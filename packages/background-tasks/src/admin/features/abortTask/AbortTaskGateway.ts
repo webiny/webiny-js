@@ -49,13 +49,14 @@ class AbortTaskGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(input: IAbortTaskInput): GatewayAbstraction.Return {
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<AbortTaskResponse>({
                 query: ABORT_TASK,
                 variables: { id: input.id, message: input.message }
             });
             return response.backgroundTasks.abortTask;
         });
+        return data;
     }
 }
 

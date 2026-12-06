@@ -68,7 +68,7 @@ class GetEntryGatewaySingleton implements GetEntryGateway.Interface {
             variables = { revision: id };
         }
 
-        return unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetSingletonRevisionResponse>({
                 query,
                 variables
@@ -76,6 +76,7 @@ class GetEntryGatewaySingleton implements GetEntryGateway.Interface {
 
             return response.content;
         });
+        return data;
     }
 }
 

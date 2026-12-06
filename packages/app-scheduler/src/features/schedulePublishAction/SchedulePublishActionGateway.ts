@@ -51,7 +51,7 @@ class SchedulePublishActionGatewayImpl implements GatewayAbstraction.Interface {
     async execute(
         params: ISchedulePublishActionGatewayExecuteParams
     ): Promise<ISchedulePublishActionGatewayExecuteResponse> {
-        const data = await unwrapGraphQLResponse(async () => {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<SchedulePublishActionResponse>({
                 query: SCHEDULE_PUBLISH_ACTION_MUTATION,
                 variables: {
