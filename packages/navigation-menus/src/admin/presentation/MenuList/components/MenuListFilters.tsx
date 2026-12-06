@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { SegmentedControl, Select } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 import { ListView } from "@webiny/app-admin/components/ListView/index.js";
 import { useBind } from "@webiny/app-admin/exports/admin/form.js";
 import type { MenuLanguageOption } from "../abstractions.js";
@@ -23,9 +23,9 @@ const clearAll = (value: string | undefined, cb: (value: string | undefined) => 
 const StatusFilter = () => {
     const bind = useBind({ name: "status", beforeChange: clearAll });
     return (
-        <SegmentedControl
+        <Select
             label={"Status"}
-            items={STATUS_ITEMS}
+            options={STATUS_ITEMS}
             value={bind.value ?? ALL}
             onChange={bind.onChange}
         />
@@ -65,8 +65,7 @@ export const MenuListFilters = observer(({ languageOptions }: MenuListFiltersPro
     return (
         <ListView.Filters
             filters={[
-                // Five segments do not fit one grid column.
-                { name: "status", element: <StatusFilter />, span: 2 },
+                { name: "status", element: <StatusFilter /> },
                 { name: "language", element: <LanguageFilter options={languageOptions} /> }
             ]}
         />

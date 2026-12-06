@@ -1,13 +1,18 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import type { FilterDefinition, FiltersOnSubmit } from "~/components/Filters/Filters.js";
+import type { FiltersOnSubmit } from "~/components/Filters/Filters.js";
 import { Filters } from "~/components/Filters/Filters.js";
 import { useListView } from "./context.js";
+
+type Filter = {
+    name: string;
+    element: React.ReactElement;
+};
 
 type FiltersToWhereConverter = (data: Record<string, any>) => Record<string, any>;
 
 export interface ListViewFiltersProps {
-    filters: FilterDefinition[];
+    filters: Filter[];
     filtersToWhere?: FiltersToWhereConverter[];
     children?: React.ReactNode;
 }
