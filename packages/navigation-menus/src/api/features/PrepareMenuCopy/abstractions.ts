@@ -1,5 +1,5 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";

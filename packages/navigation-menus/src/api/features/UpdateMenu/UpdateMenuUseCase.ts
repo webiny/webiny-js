@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { UpdateMenuRepository, UpdateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { UpdateMenuInputSchema } from "./schema.js";
 import { NavigationMenuAfterUpdateEvent } from "./events.js";

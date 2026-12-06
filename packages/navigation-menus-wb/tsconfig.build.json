@@ -6,12 +6,12 @@
     { "path": "../api-headless-cms/tsconfig.build.json" },
     { "path": "../api-website-builder/tsconfig.build.json" },
     { "path": "../feature/tsconfig.build.json" },
+    { "path": "../navigation-menus/tsconfig.build.json" },
     { "path": "../languages/tsconfig.build.json" },
     { "path": "../project/tsconfig.build.json" },
     { "path": "../project-extensions/tsconfig.build.json" },
     { "path": "../utils/tsconfig.build.json" },
-    { "path": "../api-headless-cms-testing/tsconfig.build.json" },
-    { "path": "../navigation-menus/tsconfig.build.json" }
+    { "path": "../api-headless-cms-testing/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -28,6 +28,8 @@
       "@webiny/api-website-builder": ["../api-website-builder/src"],
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
+      "@webiny/navigation-menus/*": ["../navigation-menus/src/*"],
+      "@webiny/navigation-menus": ["../navigation-menus/src"],
       "@webiny/languages/*": ["../languages/src/*"],
       "@webiny/languages": ["../languages/src"],
       "@webiny/project/*": ["../project/src/*"],
@@ -37,9 +39,7 @@
       "@webiny/utils/*": ["../utils/src/*"],
       "@webiny/utils": ["../utils/src"],
       "@webiny/api-headless-cms-testing/*": ["../api-headless-cms-testing/src/*"],
-      "@webiny/api-headless-cms-testing": ["../api-headless-cms-testing/src"],
-      "@webiny/navigation-menus/*": ["../navigation-menus/src/*"],
-      "@webiny/navigation-menus": ["../navigation-menus/src"]
+      "@webiny/api-headless-cms-testing": ["../api-headless-cms-testing/src"]
     }
   }
 }

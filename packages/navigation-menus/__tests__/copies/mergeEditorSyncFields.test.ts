@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
 import { findNode } from "~/api/domain/tree.js";
 

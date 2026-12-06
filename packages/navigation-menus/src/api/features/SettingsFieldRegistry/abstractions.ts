@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { INavigationSettingsField } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { INavigationSettingsField } from "~/api/contracts/index.js";
 
 export interface ISettingsFieldRegistry {
     /** Exact field key first, then "*" patterns in registration order. */

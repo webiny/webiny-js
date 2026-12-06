@@ -1,4 +1,4 @@
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { deepEqual, walkNodes } from "./tree.js";
 import { stripSyncFields } from "./stripSyncFields.js";
 import { movedNodeIds } from "./movedNodeIds.js";

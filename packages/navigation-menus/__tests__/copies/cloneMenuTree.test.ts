@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type {
-    NavigationMenuNode,
-    NavigationNodeType
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode, NavigationNodeType } from "~/api/contracts/index.js";
 import { cloneMenuTree, cloneMenuNode } from "~/api/domain/cloneMenuTree.js";
 import type { CloneMenuTreeInput } from "~/api/domain/cloneMenuTree.js";
 import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createDecorator, Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
 import { GetPublishedEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { EntryPersistenceError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
 import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/CreatePage/index.js";

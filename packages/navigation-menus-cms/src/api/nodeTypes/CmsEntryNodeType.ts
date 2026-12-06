@@ -3,7 +3,7 @@ import {
     renderUrlTemplate,
     type NavigationNodeDataIssue,
     type NavigationNodeLanguageMapping
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "@webiny/navigation-menus/api/contracts/index.js";
 import { cmsEntryWatchId, cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
 import { cmsEntryNodeDataSchema } from "~/api/domain/CmsEntryNodeData.js";
 import type { CmsEntryNodeData } from "~/api/domain/CmsEntryNodeData.js";

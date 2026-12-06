@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Result } from "@webiny/feature/api";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "@webiny/navigation-menus/api/contracts/index.js";
 import {
     CreatePageUseCase,
     PublishPageUseCase,

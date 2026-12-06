@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
-import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
 import {
     CreatePageRevisionFromUseCase,
     CreatePageUseCase,

@@ -4,7 +4,7 @@ import { GetModelRepository } from "@webiny/api-headless-cms/features/contentMod
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import {
     CreateMenuUseCase,

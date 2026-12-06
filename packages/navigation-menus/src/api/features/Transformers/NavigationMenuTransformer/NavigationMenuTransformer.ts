@@ -1,5 +1,5 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { NavigationMenuTransformer as TransformerAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type {

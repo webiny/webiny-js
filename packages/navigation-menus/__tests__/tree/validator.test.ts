@@ -5,8 +5,8 @@ import { useHandler } from "~tests/helpers/useHandler.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import type { MenuTreeValidatorInput } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NavigationMenuNodeExtension } from "~/exports/api/navigation-menus.js";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 
 let counter = 0;
 const node = (overrides: Partial<NavigationMenuNode> = {}): NavigationMenuNode => ({

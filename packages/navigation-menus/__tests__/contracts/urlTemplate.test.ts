@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateUrlTemplate, renderUrlTemplate } from "~/features/navigationMenus/index.js";
+import { validateUrlTemplate, renderUrlTemplate } from "~/api/contracts/index.js";
 
 describe("validateUrlTemplate", () => {
     it("accepts a valid template and lists placeholders", () => {

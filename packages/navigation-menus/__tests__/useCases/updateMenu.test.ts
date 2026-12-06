@@ -3,8 +3,8 @@ import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import {

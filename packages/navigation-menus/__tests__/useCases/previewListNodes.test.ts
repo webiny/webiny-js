@@ -2,13 +2,13 @@ import { describe, it, expect, beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { z } from "zod";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType } from "~/api/contracts/index.js";
 import type {
     NavigationMenuNode,
     NavigationNodeExpansion,
     NavigationNodeTypeContext,
     NavigationOverridableSetting
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import {
     TestLinkNodeType,

@@ -2,7 +2,7 @@ import {
     NavigationSettingsField,
     isValidSettingsFieldKey,
     matchesSettingsFieldKey
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 import { SettingsFieldRegistry as RegistryAbstraction } from "./abstractions.js";
 
 class SettingsFieldRegistryImpl implements RegistryAbstraction.Interface {

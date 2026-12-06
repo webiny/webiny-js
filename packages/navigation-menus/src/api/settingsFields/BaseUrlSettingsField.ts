@@ -1,8 +1,5 @@
 import { z } from "zod";
-import {
-    NavigationSettingsField,
-    isSafeMenuUrl
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationSettingsField, isSafeMenuUrl } from "~/api/contracts/index.js";
 
 const isAbsoluteHttpUrl = (value: string): boolean => {
     if (!/^https?:\/\//i.test(value) || !isSafeMenuUrl(value)) {

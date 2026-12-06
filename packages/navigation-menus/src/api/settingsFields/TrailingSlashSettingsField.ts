@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NavigationSettingsField } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationSettingsField } from "~/api/contracts/index.js";
 
 class TrailingSlashSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "trailingSlash";

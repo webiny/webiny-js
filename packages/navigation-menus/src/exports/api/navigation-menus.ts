@@ -14,7 +14,7 @@ export {
     validateUrlTemplate,
     renderUrlTemplate,
     NavigationMenuWatchTrigger
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 export type {
     INavigationMenuWatchTrigger,
     INavigationNodeType,
@@ -41,7 +41,7 @@ export type {
     UrlTemplateRender,
     UrlTemplateRenderReason,
     UrlTemplateValue
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 export type { NavigationMenuAfterCreatePayload } from "~/api/features/CreateMenu/abstractions.js";
 export type { NavigationMenuAfterUpdatePayload } from "~/api/features/UpdateMenu/abstractions.js";
 export type { NavigationMenuAfterPublishPayload } from "~/api/features/PublishMenu/abstractions.js";

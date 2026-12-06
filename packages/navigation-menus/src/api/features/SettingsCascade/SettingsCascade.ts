@@ -3,7 +3,7 @@ import type {
     NavigationResolvedSettings,
     NavigationSettingsLevel,
     NavigationSettingsLevelValues
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";

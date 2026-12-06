@@ -3,7 +3,7 @@ import {
     isValidSettingsKey,
     isValidSettingsFieldKey,
     matchesSettingsFieldKey
-} from "~/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 
 describe("settings keys", () => {
     it("validates concrete keys", () => {
