@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
 import {
     CHANGE_MENU_SLUG,

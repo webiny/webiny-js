@@ -1,4 +1,4 @@
-import type { NavigationSettingsFieldPlaceholder } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationSettingsFieldPlaceholder } from "@webiny/navigation-menus/api/contracts/index.js";
 import { ENTRY_VALUES_PREFIX } from "./entryValuesPrefix.js";
 import type { CmsUrlTemplateField, CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
 

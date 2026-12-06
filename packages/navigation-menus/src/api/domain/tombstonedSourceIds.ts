@@ -1,4 +1,4 @@
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 
 /**
  * Source ids inside a subtree whose top node a copy tombstoned, the tombstoned nodes included.

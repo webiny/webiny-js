@@ -7,7 +7,7 @@ import {
     NavigationNodeType,
     type NavigationResolvedSettings,
     type NavigationSettingsLevel
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { ListPublishedCmsEntriesUseCase } from "~/api/features/ListPublishedCmsEntries/abstractions.js";
 import { CmsNavigationEntriesError } from "~/api/domain/errors.js";

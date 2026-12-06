@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
-import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationMenuWatchTrigger } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { NoopTaskService } from "~/testing/index.js";

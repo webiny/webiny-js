@@ -5,7 +5,7 @@ import type {
     NavigationNodeExpansion,
     NavigationNodeTypeContext,
     NavigationResolvedSettings
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";

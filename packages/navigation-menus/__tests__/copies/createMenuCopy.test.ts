@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";

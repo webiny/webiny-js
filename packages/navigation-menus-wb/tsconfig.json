@@ -6,12 +6,12 @@
     { "path": "../api-headless-cms" },
     { "path": "../api-website-builder" },
     { "path": "../feature" },
+    { "path": "../navigation-menus" },
     { "path": "../languages" },
     { "path": "../project" },
     { "path": "../project-extensions" },
     { "path": "../utils" },
-    { "path": "../api-headless-cms-testing" },
-    { "path": "../navigation-menus" }
+    { "path": "../api-headless-cms-testing" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -28,6 +28,8 @@
       "@webiny/api-website-builder": ["../api-website-builder/src"],
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
+      "@webiny/navigation-menus/*": ["../navigation-menus/src/*"],
+      "@webiny/navigation-menus": ["../navigation-menus/src"],
       "@webiny/languages/*": ["../languages/src/*"],
       "@webiny/languages": ["../languages/src"],
       "@webiny/project/*": ["../project/src/*"],
@@ -37,9 +39,7 @@
       "@webiny/utils/*": ["../utils/src/*"],
       "@webiny/utils": ["../utils/src"],
       "@webiny/api-headless-cms-testing/*": ["../api-headless-cms-testing/src/*"],
-      "@webiny/api-headless-cms-testing": ["../api-headless-cms-testing/src"],
-      "@webiny/navigation-menus/*": ["../navigation-menus/src/*"],
-      "@webiny/navigation-menus": ["../navigation-menus/src"]
+      "@webiny/api-headless-cms-testing": ["../api-headless-cms-testing/src"]
     }
   }
 }

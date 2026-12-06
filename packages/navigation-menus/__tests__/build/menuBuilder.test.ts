@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import type {
     NavigationMenuNode,
     NavigationResolvedSettings
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
 import {

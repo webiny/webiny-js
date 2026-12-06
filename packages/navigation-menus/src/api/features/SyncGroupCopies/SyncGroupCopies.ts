@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/api";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { SyncGroupCopies as SyncGroupCopiesAbstraction } from "./abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";

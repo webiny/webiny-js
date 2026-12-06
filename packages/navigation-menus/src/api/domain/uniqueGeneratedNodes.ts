@@ -1,4 +1,4 @@
-import type { NavigationGeneratedNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationGeneratedNode } from "~/api/contracts/index.js";
 
 /** Node ids must be unique: an empty or repeated key is skipped, the first one wins. Keeps expand order. */
 export function uniqueGeneratedNodes(nodes: NavigationGeneratedNode[]): NavigationGeneratedNode[] {

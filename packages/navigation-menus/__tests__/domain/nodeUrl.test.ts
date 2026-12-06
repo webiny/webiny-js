@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NavigationResolvedSettings } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
 import type { ResolvedNodeUrl } from "~/api/domain/nodeUrl.js";
 

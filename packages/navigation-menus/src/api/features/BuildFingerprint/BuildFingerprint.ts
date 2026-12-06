@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import stringify from "fast-json-stable-stringify";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { BuildFingerprint as BuildFingerprintAbstraction } from "./abstractions.js";
 import type { FingerprintChange } from "./abstractions.js";
 import { NodeTypeRegistry } from "../NodeTypeRegistry/abstractions.js";

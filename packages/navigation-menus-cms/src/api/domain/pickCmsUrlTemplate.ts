@@ -1,4 +1,4 @@
-import type { NavigationResolvedSettings } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationResolvedSettings } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { CmsUrlTemplateKind } from "./CmsUrlTemplateKind.js";
 
 const asTemplate = (value: unknown): string | undefined => {

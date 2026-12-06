@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType } from "~/api/contracts/index.js";
 
 class GroupNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "group";

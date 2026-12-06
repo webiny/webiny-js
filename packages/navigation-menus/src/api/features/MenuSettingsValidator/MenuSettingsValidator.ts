@@ -1,4 +1,4 @@
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuSettingsValidator as ValidatorAbstraction } from "./abstractions.js";
 import { SettingsValidator } from "~/api/features/SettingsValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";

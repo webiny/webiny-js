@@ -11,7 +11,7 @@ import {
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError
 } from "~/api/domain/errors.js";
-import { isValidSettingsKey } from "@webiny/api-core/features/navigationMenus/index.js";
+import { isValidSettingsKey } from "~/api/contracts/index.js";
 
 interface IUpdateSettingsArgs {
     input: UpdateNavigationSettingsUseCase.Input;

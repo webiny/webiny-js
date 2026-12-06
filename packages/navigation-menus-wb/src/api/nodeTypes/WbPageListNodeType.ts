@@ -2,7 +2,7 @@ import {
     NavigationNodeType,
     type NavigationNodeExpansion,
     type NavigationNodeLanguageMapping
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListLanguagesUseCase } from "@webiny/languages/exports/api/languages.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { forEachWithConcurrency } from "@webiny/utils";

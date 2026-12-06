@@ -1,4 +1,4 @@
-import type { UrlTemplateValue } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { UrlTemplateValue } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationCmsEntry } from "./NavigationCmsEntry.js";
 import type { CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
 import { ENTRY_VALUES_PREFIX } from "./entryValuesPrefix.js";

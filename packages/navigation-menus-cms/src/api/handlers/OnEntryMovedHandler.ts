@@ -1,5 +1,5 @@
 import { EntryAfterMoveEventHandler } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
-import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
 import { cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 

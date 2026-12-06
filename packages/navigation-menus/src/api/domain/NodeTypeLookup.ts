@@ -1,3 +1,3 @@
-import type { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationNodeType } from "~/api/contracts/index.js";
 
 export type NodeTypeLookup = (type: string) => NavigationNodeType.Interface | undefined;

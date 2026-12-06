@@ -2,11 +2,8 @@ import type {
     NavigationSettingsFieldPreview,
     UrlTemplateValue,
     UrlTemplateWarning
-} from "@webiny/api-core/features/navigationMenus/index.js";
-import {
-    isSafeMenuUrl,
-    renderUrlTemplate
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "@webiny/navigation-menus/api/contracts/index.js";
+import { isSafeMenuUrl, renderUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 
 /** Renders a valid template for a preview; `warnings` come from its validation. */
 export function renderCmsUrlTemplatePreview(

@@ -1,8 +1,5 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    NavigationMenuNode,
-    NavigationNodeQueryError
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode, NavigationNodeQueryError } from "~/api/contracts/index.js";
 import type {
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,

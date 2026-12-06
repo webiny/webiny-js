@@ -1,7 +1,4 @@
-import {
-    isValidSettingsKey,
-    NavigationNodeType
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import { isValidSettingsKey, NavigationNodeType } from "~/api/contracts/index.js";
 import { NodeTypeRegistry as RegistryAbstraction } from "./abstractions.js";
 
 class NodeTypeRegistryImpl implements RegistryAbstraction.Interface {

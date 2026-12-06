@@ -4,7 +4,7 @@ import {
     IdentityContext,
     AnonymousIdentity
 } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
 import type { UseGraphQLHandlerParams } from "~tests/helpers/useGraphQLHandler.js";

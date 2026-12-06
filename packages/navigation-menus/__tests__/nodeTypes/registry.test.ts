@@ -2,12 +2,12 @@ import { describe, it, expect } from "vitest";
 import { z } from "zod";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
-import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType } from "~/api/contracts/index.js";
 import type {
     NavigationMenuNode,
     NavigationOverridableSetting,
     NavigationResolvedSettings
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 
 const emptySettings: NavigationResolvedSettings = {
     levels: [],

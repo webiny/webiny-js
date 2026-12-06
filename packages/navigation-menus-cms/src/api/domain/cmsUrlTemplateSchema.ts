@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { validateUrlTemplate } from "@webiny/api-core/features/navigationMenus/index.js";
+import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 
 const MAX_LENGTH = 500;
 

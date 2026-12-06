@@ -1,5 +1,5 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { NavigationMenuWatchTrigger as WatchTriggerAbstraction } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationMenuWatchTrigger as WatchTriggerAbstraction } from "~/api/contracts/index.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
