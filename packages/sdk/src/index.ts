@@ -127,7 +127,7 @@ export type { TriggerTaskParams } from "./methods/tasks/triggerTask.js";
 export type { AbortTaskParams } from "./methods/tasks/abortTask.js";
 
 // Export Navigation Menus types.
-export type { NavigationMenu, NavigationMenuNode } from "./methods/navigationMenus/types.js";
+export type { NavigationMenu, NavigationMenuNode } from "./methods/navigationMenus/navigationMenusTypes.js";
 
 export type { GetNavigationMenuParams } from "./methods/navigationMenus/getNavigationMenu.js";
 
