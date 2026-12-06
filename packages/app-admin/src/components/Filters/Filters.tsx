@@ -3,17 +3,12 @@ import { Separator } from "@webiny/admin-ui";
 import type { FormOnSubmit, FormProps, GenericFormData } from "@webiny/form";
 import { Form } from "@webiny/form";
 
-export interface FilterDefinition {
+type Filter = {
     name: string;
     element: React.ReactElement;
-    /** Grid columns the filter takes (1 to 4, default 1), for wide elements such as a segmented control. */
-    span?: number;
-}
+};
 
 const GRID_COLUMNS = 4;
-
-const spanOf = (filter: FilterDefinition): number =>
-    Math.min(Math.max(Math.trunc(filter.span ?? 1), 1), GRID_COLUMNS);
 
 export type GenericFiltersData = GenericFormData;
 
@@ -23,7 +18,7 @@ export interface FiltersProps<T extends GenericFormData = GenericFormData> exten
     FormProps<T>,
     "data" | "onChange"
 > {
-    filters: FilterDefinition[];
+    filters: Filter[];
     show: boolean;
     children?: React.ReactNode;
     ["data-testid"]?: string;
@@ -36,8 +31,6 @@ export const Filters = <T extends GenericFiltersData = GenericFiltersData>(
         return null;
     }
 
-    const usedColumns = props.filters.reduce((sum, filter) => sum + spanOf(filter), 0);
-
     return (
         <>
             <div
@@ -48,15 +41,7 @@ export const Filters = <T extends GenericFiltersData = GenericFiltersData>(
                     {() => (
                         <div className={"w-full grid grid-cols-4 gap-sm items-center"}>
                             {props.filters.map(filter => (
-                                <div
-                                    key={filter.name}
-                                    className={"empty:hidden min-w-0"}
-                                    style={
-                                        filter.span
-                                            ? { gridColumn: `span ${spanOf(filter)}` }
-                                            : undefined
-                                    }
-                                >
+                                <div key={filter.name} className={"empty:hidden min-w-0"}>
                                     {filter.element}
                                 </div>
                             ))}
@@ -66,7 +51,7 @@ export const Filters = <T extends GenericFiltersData = GenericFiltersData>(
                                     className={"min-w-0"}
                                     style={{
                                         gridColumn: `span ${
-                                            GRID_COLUMNS - (usedColumns % GRID_COLUMNS)
+                                            GRID_COLUMNS - (props.filters.length % GRID_COLUMNS)
                                         }`
                                     }}
                                 >
