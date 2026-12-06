@@ -7,6 +7,7 @@ import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abs
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
 import type {
     IMenuListPresenter,
@@ -20,7 +21,8 @@ import type {
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
 
 const HAS_COPIES = "NAVIGATION_MENU_HAS_COPIES";
-const BUILD_REFRESH_MS = 5000;
+/** The build messages update the list; this quiet read only covers a message that never came. */
+const BUILD_FALLBACK_MS = 60_000;
 
 /** A build running, or a duplicate still running (a stopped one stays as it is). */
 const isRunning = (summary: MenuSummary): boolean =>
@@ -32,8 +34,10 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     private userExpanded: Record<string, boolean> = {};
     /** Context groups the user collapsed; they stay collapsed until expanded again. */
     private collapsed = new Set<string>();
-    /** One refresh at a time while a loaded menu is building or duplicating. */
+    /** One quiet read at a time while a shown menu is building or duplicating. */
     private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Removes the build message listener; set by `init`, called by `dispose`. */
+    private unsubscribe: (() => void) | null = null;
     /** Set by `dispose`, cleared by `init`: a load finishing in between schedules nothing. */
     private disposed = false;
 
@@ -43,6 +47,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         private readonly deleteMenu: DeleteMenuUseCase.Interface,
         private readonly rebuildMenu: RebuildMenuUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
+        private readonly buildMessages: MenuBuildMessages.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         makeAutoObservable<
@@ -53,8 +58,10 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             | "deleteMenu"
             | "rebuildMenu"
             | "permissions"
+            | "buildMessages"
             | "listLanguages"
             | "refreshTimer"
+            | "unsubscribe"
             | "disposed"
         >(this, {
             vm: computed,
@@ -64,8 +71,10 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             deleteMenu: false,
             rebuildMenu: false,
             permissions: false,
+            buildMessages: false,
             listLanguages: false,
             refreshTimer: false,
+            unsubscribe: false,
             disposed: false
         });
     }
@@ -103,6 +112,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             }
         );
         this.dataSource = dataSource;
+        this.unsubscribe?.();
+        this.unsubscribe = this.buildMessages.subscribe(groupId => this.buildEnded(groupId));
         this.listPresenter.init({
             dataSource,
             initialSort: { field: "title", direction: "ASC" },
@@ -118,6 +129,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     dispose(): void {
         this.disposed = true;
         this.clearRefreshTimer();
+        this.unsubscribe?.();
+        this.unsubscribe = null;
         this.listPresenter.dispose();
         this.deleteDialog = null;
         this.userExpanded = {};
@@ -207,14 +220,18 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         if (!row || !row.canRebuild) {
             return { error: row?.rebuildDisabledReason ?? null };
         }
-        let error: string | null = null;
         try {
             await this.rebuildMenu.execute(menuId);
         } catch (e) {
-            error = e instanceof Error ? e.message : String(e);
+            return { error: e instanceof Error ? e.message : String(e) };
         }
-        await this.listPresenter.actions.refresh();
-        return { error };
+        const dataSource = this.dataSource;
+        if (dataSource && !this.disposed) {
+            // The build message reads the group back when the build ends.
+            runInAction(() => dataSource.markBuilding(row.summary.groupId));
+            this.scheduleRefresh(dataSource.summaries);
+        }
+        return { error: null };
     }
 
     setExpanded(next: MenuListExpanded): void {
@@ -233,7 +250,16 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         this.userExpanded = expanded;
     }
 
-    /** After a load: reads the list again in 5 s while a menu is building; one list read per tick. */
+    /** Any tab's build of a shown group ended: one quiet read, whatever this tab showed. */
+    private buildEnded(groupId: string): void {
+        const dataSource = this.dataSource;
+        if (this.disposed || !dataSource?.summaries.some(summary => summary.groupId === groupId)) {
+            return;
+        }
+        void dataSource.reloadQuietly();
+    }
+
+    /** After a read: one quiet read in 60 s while a menu is building or duplicating. */
     private scheduleRefresh(summaries: MenuSummary[]): void {
         this.clearRefreshTimer();
         if (this.disposed || !summaries.some(isRunning)) {
@@ -241,8 +267,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         }
         this.refreshTimer = setTimeout(() => {
             this.refreshTimer = null;
-            void this.listPresenter.actions.refresh();
-        }, BUILD_REFRESH_MS);
+            void this.dataSource?.reloadQuietly();
+        }, BUILD_FALLBACK_MS);
     }
 
     private clearRefreshTimer(): void {
@@ -304,6 +330,7 @@ export const MenuListPresenter = Abstraction.createImplementation({
         DeleteMenuUseCase,
         RebuildMenuUseCase,
         NavigationMenuPermissions,
+        MenuBuildMessages,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });
