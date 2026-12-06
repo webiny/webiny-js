@@ -48,7 +48,7 @@ describe("navigationMenus SDK", () => {
             respond([node("a", null), node("a1", "a"), node("a1x", "a1"), node("b", null)])
         );
 
-        const result = await sdk.navigationMenus.get({ slug: "main", language: "en" });
+        const result = await sdk.navigationMenus.getNavigationMenu({ slug: "main", language: "en" });
 
         expect(result.isOk()).toBe(true);
         const menu = result.value!;
@@ -66,7 +66,7 @@ describe("navigationMenus SDK", () => {
         const repeated = { ...node("a", "b"), title: "second" };
         const { sdk } = createSdk(respond([node("a", null), node("b", null), repeated]));
 
-        const result = await sdk.navigationMenus.get({ slug: "main", language: "en" });
+        const result = await sdk.navigationMenus.getNavigationMenu({ slug: "main", language: "en" });
 
         expect(result.isOk()).toBe(true);
         const menu = result.value!;
@@ -79,11 +79,11 @@ describe("navigationMenus SDK", () => {
 
     it("selects extensions only when extensionFields is given", async () => {
         const withFields = createSdk(respond([]));
-        await withFields.sdk.navigationMenus.get({ slug: "main", extensionFields: ["icon"] });
+        await withFields.sdk.navigationMenus.getNavigationMenu({ slug: "main", extensionFields: ["icon"] });
         expect(withFields.calls[0].query.replace(/\s+/g, " ")).toContain("extensions { icon }");
 
         const without = createSdk(respond([]));
-        await without.sdk.navigationMenus.get({ slug: "main" });
+        await without.sdk.navigationMenus.getNavigationMenu({ slug: "main" });
         expect(without.calls[0].query).not.toContain("extensions");
     });
 
@@ -97,7 +97,7 @@ describe("navigationMenus SDK", () => {
             }
         });
 
-        const result = await sdk.navigationMenus.get({ slug: "nope" });
+        const result = await sdk.navigationMenus.getNavigationMenu({ slug: "nope" });
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(ApiError);
@@ -107,7 +107,7 @@ describe("navigationMenus SDK", () => {
     it("rejects an invalid extension field name without a request", async () => {
         const { sdk, calls } = createSdk(respond([]));
 
-        const result = await sdk.navigationMenus.get({
+        const result = await sdk.navigationMenus.getNavigationMenu({
             slug: "main",
             extensionFields: ["bad name"]
         });
