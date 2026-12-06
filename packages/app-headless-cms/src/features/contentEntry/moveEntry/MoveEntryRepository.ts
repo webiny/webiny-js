@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import { MoveEntryRepository as RepositoryAbstraction, MoveEntryGateway } from "./abstractions.js";
 
@@ -13,7 +13,7 @@ class MoveEntryRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             await this.gateway.execute(params);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         const cache = this.cacheProvider.get(params.model.modelId);

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     ModelCannotDeleteCodeModelError,
@@ -39,7 +40,7 @@ export interface IDeleteModelRepositoryErrors {
     cannotDeleteCodeModel: ModelCannotDeleteCodeModelError;
     hasEntries: ModelCannotDeleteHasEntriesError;
     hasEntriesInTrash: ModelCannotDeleteHasEntriesInTrashError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IDeleteModelRepositoryErrors[keyof IDeleteModelRepositoryErrors];
@@ -64,7 +65,7 @@ export namespace DeleteModelRepository {
 
 /*
  * A backend extension can refuse the delete with its own code (for example the workflows'
- * `Workflows/Model/BoundToWorkflow`). It arrives as a `GatewayError` with that code and data.
+ * `Workflows/Model/BoundToWorkflow`). It arrives as a `DomainError` with that code and data.
  */
 export interface IDeleteModelErrors {
     notFound: ModelNotFoundError;
@@ -72,7 +73,7 @@ export interface IDeleteModelErrors {
     cannotDeleteCodeModel: ModelCannotDeleteCodeModelError;
     hasEntries: ModelCannotDeleteHasEntriesError;
     hasEntriesInTrash: ModelCannotDeleteHasEntriesInTrashError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDeleteModelErrors[keyof IDeleteModelErrors];

@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import type { ModelGroupDto } from "../listModelGroups/abstractions.js";
@@ -19,7 +19,7 @@ class GetModelGroupRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             result = await this.gateway.execute(id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!result) {

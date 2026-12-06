@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ModelsCache } from "~/features/model/abstractions.js";
 import {
     CancelDeleteModelRepository as RepositoryAbstraction,
@@ -16,7 +16,7 @@ class CancelDeleteModelRepositoryImpl implements RepositoryAbstraction.Interface
         try {
             await this.gateway.execute(modelId);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.updateItems(item =>

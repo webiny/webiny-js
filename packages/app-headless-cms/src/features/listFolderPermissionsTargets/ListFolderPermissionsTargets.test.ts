@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -40,7 +41,8 @@ describe("ListFolderPermissionsTargetsUseCase", () => {
         const result = await useCase.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("SECURITY_NOT_AUTHORIZED")).toBe(true);
         expect(result.error.message).toBe("Not authorized!");
     });

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "~/types.js";
 import type {
@@ -40,7 +41,7 @@ export namespace BulkActionGateway {
 export interface IBulkActionRepositoryErrors {
     validation: EntryValidationError;
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IBulkActionRepositoryErrors[keyof IBulkActionRepositoryErrors];
@@ -69,7 +70,7 @@ export namespace BulkActionRepository {
 export interface IBulkActionErrors {
     validation: EntryValidationError;
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IBulkActionErrors[keyof IBulkActionErrors];

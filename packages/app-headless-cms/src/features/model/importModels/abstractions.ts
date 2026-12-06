@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     ValidateImportStructureResponseData,
@@ -38,7 +39,7 @@ export namespace ValidateImportGateway {
 export interface IValidateImportErrors {
     validation: ModelValidationError;
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type ValidateImportError = IValidateImportErrors[keyof IValidateImportErrors];
@@ -76,7 +77,7 @@ export namespace ImportModelsGateway {
 export interface IImportModelsErrors {
     validation: ModelValidationError;
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type ImportModelsError = IImportModelsErrors[keyof IImportModelsErrors];

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "~/types.js";
 import type { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
@@ -23,7 +24,7 @@ export namespace ListModelsGateway {
 
 export interface IListModelsRepositoryErrors {
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListModelsRepositoryErrors[keyof IListModelsRepositoryErrors];
@@ -45,7 +46,7 @@ export namespace ListModelsRepository {
 
 export interface IListModelsErrors {
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListModelsErrors[keyof IListModelsErrors];

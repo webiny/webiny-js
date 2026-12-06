@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsContentEntry, CmsMetaResponse, CmsModel } from "~/types.js";
 import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
@@ -65,7 +66,7 @@ export interface IListEntriesRepositoryResult {
 
 export interface IListEntriesRepositoryErrors {
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListEntriesRepositoryErrors[keyof IListEntriesRepositoryErrors];
@@ -104,7 +105,7 @@ export interface IListEntriesUseCaseResult {
 
 export interface IListEntriesErrors {
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListEntriesErrors[keyof IListEntriesErrors];

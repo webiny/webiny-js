@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ModelExportInvalidError } from "~/domain/contentModel/errors.js";
 import { ExportModelsUseCase as UseCaseAbstraction, ExportModelsGateway } from "./abstractions.js";
 
@@ -15,7 +15,7 @@ class ExportModelsUseCaseImpl implements UseCaseAbstraction.Interface {
         try {
             json = await this.gateway.execute(models);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         try {

@@ -1,11 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { EntryActionCancelledError } from "~/domain/contentEntry/errors.js";
 import type { CmsContentEntry, CmsContentEntryRevision, CmsModel } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
@@ -168,7 +168,7 @@ describe("RevisionsListPresenter", () => {
 
         it("should handle errors silently", async () => {
             ctx.listRevisions.execute.mockResolvedValue(
-                Result.fail(new GatewayError({ message: "Network error" }))
+                Result.fail(new DomainError({ message: "Network error" }))
             );
 
             await ctx.presenter.init("abc");
@@ -204,7 +204,7 @@ describe("RevisionsListPresenter", () => {
             const initialRevisions = [createRevisionDto("abc", 1)];
             ctx.listRevisions.execute.mockResolvedValue(Result.ok(initialRevisions));
             ctx.createRevisionFrom.execute.mockResolvedValue(
-                Result.fail(new GatewayError({ message: "fail" }))
+                Result.fail(new DomainError({ message: "fail" }))
             );
 
             await ctx.presenter.init("abc");
@@ -259,7 +259,7 @@ describe("RevisionsListPresenter", () => {
             ctx.listRevisions.execute.mockResolvedValue(Result.ok(initialRevisions));
             ctx.confirmation.confirm.mockResolvedValue(undefined);
             ctx.deleteEntryRevision.execute.mockResolvedValue(
-                Result.fail(new GatewayError({ message: "fail" }))
+                Result.fail(new DomainError({ message: "fail" }))
             );
 
             await ctx.presenter.init("abc");
@@ -315,7 +315,7 @@ describe("RevisionsListPresenter", () => {
         it("reports the message of a failed unpublish", async () => {
             ctx.confirmation.confirm.mockResolvedValue(undefined);
             ctx.unpublishEntry.execute.mockResolvedValue(
-                Result.fail(new GatewayError({ message: "Workflow is running." }))
+                Result.fail(new DomainError({ message: "Workflow is running." }))
             );
 
             const result = await ctx.presenter.unpublishRevision("abc#0001");

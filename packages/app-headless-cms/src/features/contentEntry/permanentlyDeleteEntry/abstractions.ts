@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "~/types.js";
 import type {
@@ -36,7 +37,7 @@ export namespace PermanentlyDeleteEntryGateway {
 export interface IPermanentlyDeleteEntryRepositoryErrors {
     notFound: EntryNotFoundError;
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError =
@@ -63,7 +64,7 @@ export interface IPermanentlyDeleteEntryErrors {
     notAuthorized: EntryNotAuthorizedError;
     // A decorator's confirmation dialog was dismissed (for example the workflows review warning).
     cancelled: EntryActionCancelledError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IPermanentlyDeleteEntryErrors[keyof IPermanentlyDeleteEntryErrors];

@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import {
     ListModelGroupsRepository as RepositoryAbstraction,
@@ -22,7 +22,7 @@ class ListModelGroupsRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             items = await this.gateway.execute();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.clear();

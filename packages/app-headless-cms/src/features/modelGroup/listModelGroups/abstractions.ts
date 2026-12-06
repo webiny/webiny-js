@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
 
@@ -23,7 +24,7 @@ export interface ModelGroupDto {
 
 export interface IListModelGroupsErrors {
     notAuthorized: GroupNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListModelGroupsErrors[keyof IListModelGroupsErrors];
@@ -45,7 +46,7 @@ export namespace ListModelGroupsUseCase {
 
 export interface IListModelGroupsRepositoryErrors {
     notAuthorized: GroupNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListModelGroupsRepositoryErrors[keyof IListModelGroupsRepositoryErrors];

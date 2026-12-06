@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -6,7 +7,6 @@ import { Container } from "@webiny/di";
 import { Operation } from "@webiny/app-aco/components/AdvancedSearch/domain/index.js";
 import type { FilterDTO } from "@webiny/app-aco/components/AdvancedSearch/domain/index.js";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListUsersWhoCanReadEntriesUseCase } from "~/features/contentEntry/listUsersWhoCanReadEntries/abstractions.js";
 import { ContentEntriesPresenter } from "~/presentation/contentEntries/list/abstractions.js";
 import { CmsAdvancedSearchPresenter as Abstraction } from "./abstractions.js";
@@ -36,7 +36,7 @@ const createPresenter = () => {
     const listReaders = vi.fn(
         async (
             _modelId: string
-        ): Promise<Result<ListUsersWhoCanReadEntriesUseCase.Reader[], GatewayError>> =>
+        ): Promise<Result<ListUsersWhoCanReadEntriesUseCase.Reader[], DomainError>> =>
             Result.ok(READERS)
     );
     const set = vi.fn();
@@ -94,7 +94,7 @@ describe("CmsAdvancedSearchPresenter", () => {
     it("asks again on every load, so a failed request is retried", async () => {
         const { presenter, listReaders } = createPresenter();
         listReaders.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network error" }))
+            Result.fail(new DomainError({ message: "Network error" }))
         );
 
         await presenter.loadAuthors();
@@ -107,7 +107,7 @@ describe("CmsAdvancedSearchPresenter", () => {
 
     it("keeps the result of the newest load when an older one fails later", async () => {
         const { presenter, listReaders } = createPresenter();
-        type Load = Result<typeof READERS, GatewayError>;
+        type Load = Result<typeof READERS, DomainError>;
         let failOlderLoad: (result: Load) => void = () => {};
         const olderLoad = new Promise<Load>(resolve => {
             failOlderLoad = resolve;
@@ -116,7 +116,7 @@ describe("CmsAdvancedSearchPresenter", () => {
 
         const older = presenter.loadAuthors();
         await presenter.loadAuthors();
-        failOlderLoad(Result.fail(new GatewayError({ message: "Network error" })));
+        failOlderLoad(Result.fail(new DomainError({ message: "Network error" })));
         await older;
 
         expect(presenter.vm.authors).toHaveLength(3);
@@ -127,7 +127,7 @@ describe("CmsAdvancedSearchPresenter", () => {
         await presenter.loadAuthors();
 
         listReaders.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network error" }))
+            Result.fail(new DomainError({ message: "Network error" }))
         );
         await presenter.loadAuthors();
 
@@ -148,7 +148,7 @@ describe("CmsAdvancedSearchPresenter", () => {
 
     it("never offers a late answer for one model on another", async () => {
         const { presenter, contentEntries, listReaders } = createPresenter();
-        type Load = Result<typeof READERS, GatewayError>;
+        type Load = Result<typeof READERS, DomainError>;
         let answerClassLoad: (result: Load) => void = () => {};
         const classLoad = new Promise<Load>(resolve => {
             answerClassLoad = resolve;

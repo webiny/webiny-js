@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { ModelNotAuthorizedError, ModelNotFoundError } from "~/domain/contentModel/errors.js";
 
@@ -25,7 +26,7 @@ export namespace CancelDeleteModelGateway {
 export interface ICancelDeleteModelRepositoryErrors {
     notFound: ModelNotFoundError;
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = ICancelDeleteModelRepositoryErrors[keyof ICancelDeleteModelRepositoryErrors];
@@ -49,7 +50,7 @@ export namespace CancelDeleteModelRepository {
 export interface ICancelDeleteModelErrors {
     notFound: ModelNotFoundError;
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICancelDeleteModelErrors[keyof ICancelDeleteModelErrors];

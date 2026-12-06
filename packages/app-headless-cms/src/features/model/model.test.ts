@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -80,7 +81,8 @@ describe("GetModelUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Cms/Model/NotAuthorized")).toBe(true);
         expect(result.error.message).toBe('Not allowed to access content model "article".');
         expect(result.error.data).toEqual({ modelId: "article" });
@@ -95,7 +97,8 @@ describe("GetModelUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Network error: offline");
     });
@@ -223,7 +226,8 @@ describe("DeleteModelUseCase", () => {
 
         expect(result.isFail()).toBe(true);
         const error = result.error;
-        expect(error).toBeInstanceOf(GatewayError);
+        expect(error).toBeInstanceOf(DomainError);
+        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(error.is("Workflows/Model/BoundToWorkflow")).toBe(true);
         expect(error.message).toBe("The model is used by a workflow.");
         expect(error.data).toEqual(blockedData);
@@ -271,7 +275,8 @@ describe("ExportModelsUseCase", () => {
         const result = await resolve<ExportModelsUseCase.Interface>(ExportModelsUseCase).execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is("Cms/Model/NotAuthorized")).toBe(true);
     });
 });
@@ -324,7 +329,8 @@ describe("ValidateImportUseCase and ImportModelsUseCase", () => {
             await resolve<ValidateImportUseCase.Interface>(ValidateImportUseCase).execute(data);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.code).toBe("Core/Error/Unknown");
         expect(result.error.message).toBe("Could not validate import structure.");
     });

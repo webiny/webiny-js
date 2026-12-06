@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
 import type { EntryNotAuthorizedError, EntryNotFoundError } from "~/domain/contentEntry/errors.js";
@@ -32,7 +33,7 @@ export namespace RestoreFromTrashGateway {
 export interface IRestoreFromTrashRepositoryErrors {
     notFound: EntryNotFoundError;
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IRestoreFromTrashRepositoryErrors[keyof IRestoreFromTrashRepositoryErrors];
@@ -57,7 +58,7 @@ export namespace RestoreFromTrashRepository {
 export interface IRestoreFromTrashErrors {
     notFound: EntryNotFoundError;
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IRestoreFromTrashErrors[keyof IRestoreFromTrashErrors];

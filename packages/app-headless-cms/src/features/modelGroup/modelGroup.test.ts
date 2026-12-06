@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -152,7 +153,8 @@ describe("CreateModelGroupUseCase", () => {
             );
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.message).toBe("Could not create model group.");
     });
 });
@@ -229,7 +231,8 @@ describe("DeleteModelGroupUseCase", () => {
             );
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.message).toBe("Could not delete model group.");
         expect(cache.getItems()).toHaveLength(1);
     });

@@ -1,9 +1,9 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Result } from "@webiny/feature/admin";
 import type { Result as WorkerResult } from "@webiny/app-admin/components/BulkActions/Worker.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
@@ -37,7 +37,7 @@ function entry(entryId: string): CmsContentEntry {
 }
 
 function createRefusal(entryId: string) {
-    return new GatewayError({
+    return new DomainError({
         message: "This content has a review in progress.",
         code: "Workflows/Review/ActiveReviewOnTrash",
         data: {
@@ -368,7 +368,7 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
         useCases.listBlockingReviews.execute.mockResolvedValue(
             Result.ok([createBlockingReview({ reviewId: "review-e1", targetId: "e1" })])
         );
-        const failure = new GatewayError({ message: "Could not cancel" });
+        const failure = new DomainError({ message: "Could not cancel" });
         guard.confirmBlocking.mockRejectedValue(failure);
 
         const error = await presenter.execute(items, true).catch(e => e);
@@ -459,7 +459,7 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
     it("shows the generic error toast and runs nothing when the pre-check fails", async () => {
         const { decoratee, useCases, notifications, guard, presenter } = setupPrecheck();
         useCases.listBlockingReviews.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network down" }))
+            Result.fail(new DomainError({ message: "Network down" }))
         );
 
         await presenter.execute(items, true);
@@ -479,7 +479,7 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
         const { decoratee, useCases, notifications, presenter } = setupPrecheck();
         useCases.listBlockingReviews.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Not authorized.",
                     code: "Workflows/Workflow/NotAuthorized",
                     data: null
@@ -503,7 +503,7 @@ describe("BulkDeletePresenterReviewDecorator (all selected: pre-check by ids)", 
             .mockResolvedValueOnce(
                 Result.ok([createBlockingReview({ reviewId: "review-e5", targetId: "e5" })])
             )
-            .mockResolvedValueOnce(Result.fail(new GatewayError({ message: "Network down" })));
+            .mockResolvedValueOnce(Result.fail(new DomainError({ message: "Network down" })));
 
         await presenter.execute(many, true);
 
@@ -612,7 +612,7 @@ describe("BulkDeletePresenterReviewDecorator (result: did the bulk trash start)"
     it("is false when the pre-check failed", async () => {
         const { useCases, presenter } = setupResult();
         useCases.listBlockingReviews.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network down" }))
+            Result.fail(new DomainError({ message: "Network down" }))
         );
 
         const started = await presenter.execute(items, true);
@@ -706,7 +706,7 @@ describe("BulkDeletePresenterReviewDecorator (all selected, with the real guard)
 
     it("starts no bulk task when a cancel fails and the warning is then dismissed", async () => {
         const { useCases, decoratee, presenter } = setupReal("confirm");
-        const failure = new GatewayError({ message: "Could not cancel" });
+        const failure = new DomainError({ message: "Could not cancel" });
         useCases.cancelReviewsForDelete.execute.mockResolvedValue(Result.fail(failure));
 
         const started = await presenter.execute(items, true);

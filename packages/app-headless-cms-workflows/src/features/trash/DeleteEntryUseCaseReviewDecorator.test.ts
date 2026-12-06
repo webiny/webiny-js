@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -5,7 +6,6 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import type { ActiveReviewGuard as GuardAbstraction } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
@@ -19,7 +19,7 @@ import { DeleteEntryUseCaseReviewDecorator } from "./DeleteEntryUseCaseReviewDec
 const MODEL = { modelId: "article", singularApiName: "Article" } as CmsModel;
 
 function createRefusal(action: "trash" | "delete" = "trash") {
-    return new GatewayError({
+    return new DomainError({
         message: "This content has a review in progress.",
         code: "Workflows/Review/ActiveReviewOnTrash",
         data: {
@@ -130,7 +130,7 @@ describe("DeleteEntryUseCaseReviewDecorator", () => {
 
     it("returns any other failure unchanged", async () => {
         const { confirm, decoratee, useCase } = setup();
-        const failure = new GatewayError({ message: "Network down" });
+        const failure = new DomainError({ message: "Network down" });
         decoratee.execute.mockResolvedValue(Result.fail(failure));
 
         const result = await useCase.execute({ model: MODEL, id: "entry-1" });

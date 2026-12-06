@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
@@ -170,7 +170,7 @@ describe("NewContentModelPresenter", () => {
             setValue("pluralApiName", "Settings");
             createModel.mockResolvedValueOnce(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         code: "Cms/Model/ValidationError",
                         message: "Validation failed.",
                         data: {
@@ -200,7 +200,7 @@ describe("NewContentModelPresenter", () => {
             setValue("pluralApiName", "Settings");
             createModel.mockResolvedValueOnce(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         code: "Cms/Model/AlreadyExists",
                         message: 'Content model with singularApiName "setting" already exists.'
                     })
@@ -223,7 +223,7 @@ describe("NewContentModelPresenter", () => {
                 { code: "invalid_string", message: field.message, data: { path } }
             ]);
             return Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Cms/Model/ValidationError",
                     message: "Validation failed.",
                     data: { invalidFields: Object.fromEntries(entries) }
@@ -281,7 +281,7 @@ describe("NewContentModelPresenter", () => {
         it("clears the error on reset", async () => {
             fillRequired();
             setValue("pluralApiName", "Settings");
-            createModel.mockResolvedValueOnce(Result.fail(new GatewayError({ message: "Boom" })));
+            createModel.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Boom" })));
 
             await presenter.save();
             expect(presenter.vm.error).toBe("Boom");

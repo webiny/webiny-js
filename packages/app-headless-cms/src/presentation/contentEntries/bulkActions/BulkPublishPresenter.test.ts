@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 /**
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { PublishEntryUseCase } from "~/features/contentEntry/publishEntry/abstractions.js";
@@ -22,7 +22,7 @@ function entry(entryId: string): CmsContentEntry {
     } as CmsContentEntry;
 }
 
-function setup(failures: Record<string, GatewayError> = {}, bulkFailure?: GatewayError) {
+function setup(failures: Record<string, DomainError> = {}, bulkFailure?: DomainError) {
     const container = new Container();
     const publishEntry = {
         execute: vi.fn(async (params: { revisionId: string }) => {
@@ -49,7 +49,7 @@ function setup(failures: Record<string, GatewayError> = {}, bulkFailure?: Gatewa
 
 describe("BulkPublishPresenter", () => {
     it("reports a failed entry with its id and error, and still publishes the rest", async () => {
-        const failure = new GatewayError({
+        const failure = new DomainError({
             code: "Cms/Entry/ValidationError",
             message: "Validation failed.",
             data: { fieldId: "title" }
@@ -73,7 +73,7 @@ describe("BulkPublishPresenter", () => {
     });
 
     it("rejects with the error when the background bulk action fails", async () => {
-        const failure = new GatewayError({ message: "Task failed." });
+        const failure = new DomainError({ message: "Task failed." });
         const { presenter } = setup({}, failure);
 
         const error = await presenter.execute([entry("e1")], true).catch(e => e);

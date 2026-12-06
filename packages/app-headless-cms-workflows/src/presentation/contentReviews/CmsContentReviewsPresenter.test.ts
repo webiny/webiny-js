@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
@@ -61,7 +61,7 @@ const setup = (execute: () => Promise<ListedModel[]>, params: SetupParams = {}) 
             try {
                 return Result.ok(await execute());
             } catch (error) {
-                return Result.fail(GatewayError.from(error));
+                return Result.fail(DomainError.from(error));
             }
         }
     } as unknown as ListModelsUseCase.Interface);

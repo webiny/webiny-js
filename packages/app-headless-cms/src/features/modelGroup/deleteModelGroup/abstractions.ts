@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     GroupCannotDeleteCodeDefinedError,
@@ -15,7 +16,7 @@ export interface IDeleteModelGroupErrors {
     hasModels: GroupHasModelsError;
     cannotDeleteCodeDefined: GroupCannotDeleteCodeDefinedError;
     notAuthorized: GroupNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDeleteModelGroupErrors[keyof IDeleteModelGroupErrors];
@@ -40,7 +41,7 @@ export interface IDeleteModelGroupRepositoryErrors {
     hasModels: GroupHasModelsError;
     cannotDeleteCodeDefined: GroupCannotDeleteCodeDefinedError;
     notAuthorized: GroupNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IDeleteModelGroupRepositoryErrors[keyof IDeleteModelGroupRepositoryErrors];

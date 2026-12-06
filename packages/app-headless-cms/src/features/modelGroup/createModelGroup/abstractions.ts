@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { ModelGroupDto } from "../listModelGroups/abstractions.js";
 import type {
@@ -21,7 +22,7 @@ export interface ICreateModelGroupErrors {
     validation: GroupValidationError;
     slugTaken: GroupSlugTakenError;
     notAuthorized: GroupNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICreateModelGroupErrors[keyof ICreateModelGroupErrors];
@@ -46,7 +47,7 @@ export interface ICreateModelGroupRepositoryErrors {
     validation: GroupValidationError;
     slugTaken: GroupSlugTakenError;
     notAuthorized: GroupNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = ICreateModelGroupRepositoryErrors[keyof ICreateModelGroupRepositoryErrors];

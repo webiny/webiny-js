@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -5,7 +6,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { ROOT_FOLDER } from "@webiny/app-aco/constants.js";
 import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
@@ -84,9 +84,7 @@ describe("CmsWorkflowEditorAppAdapter", () => {
     it("does not reject when the models cannot be listed, renders no icon and retries on the next init", async () => {
         const model = createModel("article", "Article", "fas/newspaper");
         const { adapter, execute } = createAdapter([model]);
-        execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Not authorized." }))
-        );
+        execute.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Not authorized." })));
 
         await expect(adapter.init()).resolves.toBeUndefined();
         const before = adapter.renderModelIcon("article");

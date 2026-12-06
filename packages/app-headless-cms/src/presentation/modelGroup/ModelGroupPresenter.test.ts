@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -6,7 +7,6 @@ import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
@@ -132,7 +132,7 @@ describe("ModelGroupPresenter", () => {
         formData = { name: "Blog", slug: "blog", icon: "fas/star", description: "" };
         createGroup.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Cms/ModelGroup/SlugTaken",
                     message: 'Group with the slug "blog" already exists.'
                 })
@@ -163,7 +163,7 @@ describe("ModelGroupPresenter", () => {
     it("rejects with the API's error when a group can't be deleted, and keeps it open", async () => {
         deleteGroup.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Cms/ModelGroup/HasModels",
                     message: "Cannot delete this group because there are models that belong to it."
                 })

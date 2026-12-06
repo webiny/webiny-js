@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
 import type {
@@ -40,7 +41,7 @@ export interface ICreateRevisionFromRepositoryErrors {
     validation: EntryValidationError;
     notFound: EntryNotFoundError;
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError =
@@ -67,7 +68,7 @@ export interface ICreateRevisionFromErrors {
     validation: EntryValidationError;
     notFound: EntryNotFoundError;
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICreateRevisionFromErrors[keyof ICreateRevisionFromErrors];

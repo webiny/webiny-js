@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 /**
  * @vitest-environment jsdom
  */
@@ -608,7 +609,13 @@ describe("ContentEntriesPresenter", () => {
 
             const result = await t.presenter.duplicateEntry(entries[0]);
 
-            expect(result).toEqual({ error });
+            expect(result).toEqual({ error: expect.any(DomainError) });
+            const returned = (result as { error: DomainError }).error;
+            expect(returned).toMatchObject({
+                code: "Cms/Entry/NotAuthorized",
+                message: "Not allowed."
+            });
+            expect(returned.reason).toBe(error);
             expect(t.presenter.list.vm.rows).toHaveLength(1);
         });
     });

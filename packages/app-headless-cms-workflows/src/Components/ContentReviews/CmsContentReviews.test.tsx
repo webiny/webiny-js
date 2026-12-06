@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -9,7 +10,6 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
@@ -139,7 +139,7 @@ const createContainer = (
             try {
                 return Result.ok(await execute());
             } catch (error) {
-                return Result.fail(GatewayError.from(error));
+                return Result.fail(DomainError.from(error));
             }
         }
     } as unknown as ListModelsUseCase.Interface);

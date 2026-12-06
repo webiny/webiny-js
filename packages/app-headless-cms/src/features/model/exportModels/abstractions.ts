@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel, CmsGroup } from "~/types.js";
 import type {
@@ -34,7 +35,7 @@ export interface IExportModelsErrors {
     notAuthorized: ModelNotAuthorizedError;
     // The API's answer isn't the expected JSON.
     invalid: ModelExportInvalidError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IExportModelsErrors[keyof IExportModelsErrors];

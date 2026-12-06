@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     ImportModelsUseCase as UseCaseAbstraction,
     ImportModelsGateway,
@@ -13,7 +13,7 @@ class ImportModelsUseCaseImpl implements UseCaseAbstraction.Interface {
         try {
             return Result.ok(await this.gateway.execute(data));
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

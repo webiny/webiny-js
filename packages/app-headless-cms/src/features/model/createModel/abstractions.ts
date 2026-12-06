@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "~/types.js";
 import type {
@@ -43,7 +44,7 @@ export interface ICreateModelRepositoryErrors {
     alreadyExists: ModelAlreadyExistsError;
     slugTaken: ModelSlugTakenError;
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = ICreateModelRepositoryErrors[keyof ICreateModelRepositoryErrors];
@@ -69,7 +70,7 @@ export interface ICreateModelErrors {
     alreadyExists: ModelAlreadyExistsError;
     slugTaken: ModelSlugTakenError;
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICreateModelErrors[keyof ICreateModelErrors];

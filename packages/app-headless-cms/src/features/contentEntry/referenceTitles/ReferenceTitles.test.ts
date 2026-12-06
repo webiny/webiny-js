@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     GetContentEntriesGateway,
     GetContentEntriesUseCase
@@ -127,10 +127,10 @@ describe("ReferenceTitles", () => {
             execute: async () => ({ latest: [], published: [] })
         });
         container.registerInstance(GetContentEntriesUseCase, {
-            execute: async () => Result.fail(new GatewayError({ message: "Down" }))
+            execute: async () => Result.fail(new DomainError({ message: "Down" }))
         });
         container.registerInstance(SearchContentEntriesUseCase, {
-            execute: async () => Result.fail(new GatewayError({ message: "Down" }))
+            execute: async () => Result.fail(new DomainError({ message: "Down" }))
         });
         ReferenceTitlesFeature.register(container);
         const failingTitles = container.resolve(Abstraction);

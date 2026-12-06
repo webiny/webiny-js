@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 /**
  * @vitest-environment jsdom
  */
@@ -7,7 +8,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { EntryActionCancelledError } from "~/domain/contentEntry/errors.js";
 import type { CmsContentEntry } from "~/types.js";
 import type { CmsModel } from "~/types.js";
@@ -27,9 +27,9 @@ function entry(entryId: string): CmsContentEntry {
     } as CmsContentEntry;
 }
 
-type Outcome = GatewayError | EntryActionCancelledError;
+type Outcome = DomainError | EntryActionCancelledError;
 
-function setup(outcomes: Record<string, Outcome> = {}, bulkFailure?: GatewayError) {
+function setup(outcomes: Record<string, Outcome> = {}, bulkFailure?: DomainError) {
     const container = new Container();
     const deleteEntry = {
         execute: vi.fn(async (params: { id: string }) => {
@@ -77,7 +77,7 @@ describe("BulkDeletePresenter", () => {
     });
 
     it("reports an entry whose trash failed with its id and error, and continues with the rest", async () => {
-        const failure = new GatewayError({
+        const failure = new DomainError({
             code: "Cms/Entry/NotAuthorized",
             message: "No access."
         });
@@ -98,7 +98,7 @@ describe("BulkDeletePresenter", () => {
     });
 
     it("rejects with the error when the background bulk action fails", async () => {
-        const failure = new GatewayError({ message: "Task failed." });
+        const failure = new DomainError({ message: "Task failed." });
         const { presenter } = setup({}, failure);
 
         const error = await presenter.execute([entry("e1")], true).catch(e => e);

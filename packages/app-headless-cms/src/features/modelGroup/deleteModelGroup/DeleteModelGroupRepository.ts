@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import {
     DeleteModelGroupRepository as RepositoryAbstraction,
@@ -16,7 +16,7 @@ class DeleteModelGroupRepositoryImpl implements RepositoryAbstraction.Interface 
         try {
             await this.gateway.execute(id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.removeItems(group => group.id === id);

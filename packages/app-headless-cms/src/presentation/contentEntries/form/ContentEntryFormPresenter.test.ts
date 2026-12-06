@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
@@ -45,7 +45,7 @@ const deferred = <T>() => {
 const toResult = <T>(promise: Promise<T>) =>
     promise.then(
         value => Result.ok(value),
-        error => Result.fail(GatewayError.from(error))
+        error => Result.fail(DomainError.from(error))
     );
 
 const createEntry = (entryId: string) => ({
@@ -108,7 +108,7 @@ const setup = (options: SetupOptions = {}) => {
         execute: async ({ id }: { id: string }) => {
             const error = failingLoads.get(id);
             if (error) {
-                return Result.fail(GatewayError.from(error));
+                return Result.fail(DomainError.from(error));
             }
             return toResult(
                 Promise.resolve(pendingLoads.get(id) ?? loadedEntries.get(id) ?? createEntry(id))
@@ -333,7 +333,7 @@ describe("ContentEntryFormPresenter.saveRevision", () => {
 
         const saving = presenter.saveRevision();
         create.reject(
-            new GatewayError({
+            new DomainError({
                 code: "Cms/Entry/ValidationError",
                 message: "Validation failed.",
                 data: [

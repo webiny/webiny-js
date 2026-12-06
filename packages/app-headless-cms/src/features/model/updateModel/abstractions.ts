@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "~/types.js";
 import type {
@@ -49,7 +50,7 @@ export interface IUpdateModelRepositoryErrors {
     validation: ModelValidationError;
     cannotUpdateCodeModel: ModelCannotUpdateCodeModelError;
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IUpdateModelRepositoryErrors[keyof IUpdateModelRepositoryErrors];
@@ -75,7 +76,7 @@ export interface IUpdateModelErrors {
     validation: ModelValidationError;
     cannotUpdateCodeModel: ModelCannotUpdateCodeModelError;
     notAuthorized: ModelNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IUpdateModelErrors[keyof IUpdateModelErrors];

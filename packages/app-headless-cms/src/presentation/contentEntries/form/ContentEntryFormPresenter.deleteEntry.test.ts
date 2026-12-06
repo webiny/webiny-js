@@ -1,13 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import type { CmsContentEntry } from "~/types.js";
@@ -83,7 +83,7 @@ describe("ContentEntryFormPresenter.deleteEntry", () => {
 
     it("keeps the entry and the form and returns false when the use case fails", async () => {
         const presenter = await setup(async () =>
-            Result.fail(new GatewayError({ message: "The entry is in an active review." }))
+            Result.fail(new DomainError({ message: "The entry is in an active review." }))
         );
 
         const result = await presenter.deleteEntry();
@@ -95,7 +95,7 @@ describe("ContentEntryFormPresenter.deleteEntry", () => {
 
     it("keeps the entry and returns false when the API can't be reached", async () => {
         const presenter = await setup(async () =>
-            Result.fail(new GatewayError({ message: "Network down" }))
+            Result.fail(new DomainError({ message: "Network down" }))
         );
 
         const result = await presenter.deleteEntry();

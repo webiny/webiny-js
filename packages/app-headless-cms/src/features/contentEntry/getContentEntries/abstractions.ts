@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
 import type { CmsReferenceEntry } from "../refTypes.js";
@@ -44,7 +45,7 @@ export interface IGetContentEntriesUseCaseResult {
 
 export interface IGetContentEntriesErrors {
     notAuthorized: EntryNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetContentEntriesErrors[keyof IGetContentEntriesErrors];
