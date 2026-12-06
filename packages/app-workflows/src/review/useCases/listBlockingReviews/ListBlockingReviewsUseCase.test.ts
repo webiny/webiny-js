@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -61,7 +62,8 @@ describe("ListBlockingReviewsUseCase", () => {
         const result = await useCase.execute(params);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBe(error);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
         expect(result.error.is("Workflows/Workflow/NotAuthorized")).toBe(true);
         expect(result.error.data).toEqual({ action: "read" });
     });

@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { createAutomationStep } from "~/editor/testing/draftFixtures.js";
 import { createReviewStep } from "~/editor/testing/draftFixtures.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -120,7 +120,7 @@ describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review
     it("shows the options banner when the lookup fails, and Try again looks the teams up again", async () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
         listWorkflowTeams.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.init(params);
@@ -158,7 +158,7 @@ describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review
             )
         );
         listWorkflowTeams.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
         await presenter.init(params);
         expect(presenter.vm.optionsBanner).not.toBeNull();

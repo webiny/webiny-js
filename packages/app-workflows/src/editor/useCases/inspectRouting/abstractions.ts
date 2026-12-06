@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { WorkflowValidationError } from "~/domain/workflow/errors.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
@@ -15,7 +15,7 @@ export interface InspectRoutingUseCaseParams extends InspectRoutingParams {
 export interface IInspectRoutingErrors {
     validation: WorkflowValidationError;
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IInspectRoutingErrors[keyof IInspectRoutingErrors];
@@ -23,7 +23,7 @@ type UseCaseError = IInspectRoutingErrors[keyof IInspectRoutingErrors];
 /*
  * What routing would do with an unsaved step config; the editor composes the sentences (R301). A
  * rule the server refuses fails with `Workflows/Workflow/Validation`. A failure is the failed
- * `Result`: the API's error as a `GatewayError` with its code and data, recognized with
+ * `Result`: the API's error as a `DomainError` with its code and data, recognized with
  * `error.is(code)`.
  */
 export interface IInspectRoutingUseCase {

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/admin";
 import type { Mock } from "vitest";
@@ -6,7 +7,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
@@ -158,7 +158,7 @@ describe("ReviewActionDialogPresenter", () => {
 
     it("fails the load with a dialog error and no confirm", async () => {
         setup.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         await setup.presenter.init(setup.params(REQUEST("approve")));
@@ -503,7 +503,7 @@ describe("ReviewActionDialogPresenter", () => {
         "treats %s as a conflict: stays open, re-reads the review, collapses to Close (Review Focus 6)",
         async code => {
             setup.approveReviewStep.execute.mockResolvedValue(
-                Result.fail(new GatewayError({ message: "Conflict.", code }))
+                Result.fail(new DomainError({ message: "Conflict.", code }))
             );
             await setup.presenter.init(setup.params(REQUEST("approve")));
             setup.presenter.setComment("My comment");
@@ -526,7 +526,7 @@ describe("ReviewActionDialogPresenter", () => {
     it("passes listRefreshed from Content Reviews into the started-first message (QBZ-31)", async () => {
         setup.startReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })
@@ -543,7 +543,7 @@ describe("ReviewActionDialogPresenter", () => {
         const onConflict = vi.fn();
         setup.approveReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })
@@ -567,7 +567,7 @@ describe("ReviewActionDialogPresenter", () => {
         for (const code of codes) {
             const other = createSetup();
             other.approveReviewStep.execute.mockResolvedValue(
-                Result.fail(new GatewayError({ message: "No.", code }))
+                Result.fail(new DomainError({ message: "No.", code }))
             );
             await other.presenter.init({ ...other.params(REQUEST("approve")), onConflict });
             await other.presenter.submit();
@@ -579,7 +579,7 @@ describe("ReviewActionDialogPresenter", () => {
     it("ends the conflict of any action with the list note when listRefreshed (R220)", async () => {
         setup.approveReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })
@@ -595,7 +595,7 @@ describe("ReviewActionDialogPresenter", () => {
     it("maps an initial NotAuthorized or NotFound read to the same messages as submit (F3)", async () => {
         setup.getReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
@@ -604,7 +604,7 @@ describe("ReviewActionDialogPresenter", () => {
 
         const missing = createSetup();
         missing.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
+            Result.fail(new DomainError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
         );
         await missing.presenter.init(missing.params(REQUEST("approve")));
         expect(missing.presenter.vm.status).toBe("failed");
@@ -614,7 +614,7 @@ describe("ReviewActionDialogPresenter", () => {
     it("does not claim a kept comment when none was typed", async () => {
         setup.startReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })
@@ -630,7 +630,7 @@ describe("ReviewActionDialogPresenter", () => {
     describe("conflict state", () => {
         const cancelUnderneath = (kind: ReviewActionRequest["kind"]) => {
             const code = "Workflows/Review/InvalidState";
-            const rejection = new GatewayError({ message: "Conflict.", code });
+            const rejection = new DomainError({ message: "Conflict.", code });
             setup.approveReviewStep.execute.mockResolvedValue(Result.fail(rejection));
             setup.cancelReview.execute.mockResolvedValue(Result.fail(rejection));
             setup.takeOverReviewStep.execute.mockResolvedValue(Result.fail(rejection));
@@ -696,7 +696,7 @@ describe("ReviewActionDialogPresenter", () => {
         it("keeps the pre-conflict restart body when the step is running again (AI-3)", async () => {
             setup.restartReviewStep.execute.mockResolvedValue(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         message: "Conflict.",
                         code: "Workflows/Review/InvalidState"
                     })
@@ -725,12 +725,12 @@ describe("ReviewActionDialogPresenter", () => {
     it("still reports a conflict when the re-read fails", async () => {
         setup.approveReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "Conflict.", code: "Workflows/Review/NotOwner" })
+                new DomainError({ message: "Conflict.", code: "Workflows/Review/NotOwner" })
             )
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
         setup.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         await setup.presenter.submit();
@@ -743,7 +743,7 @@ describe("ReviewActionDialogPresenter", () => {
     it("shows a Validation error under the comment field", async () => {
         setup.rejectReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Use 500 characters or fewer.",
                     code: "Workflows/Review/Validation"
                 })
@@ -765,7 +765,7 @@ describe("ReviewActionDialogPresenter", () => {
     it("shows dialog-level messages for NotAuthorized and NotFound", async () => {
         setup.startReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
         await setup.presenter.init(setup.params(REQUEST("start")));
@@ -774,7 +774,7 @@ describe("ReviewActionDialogPresenter", () => {
 
         const missing = createSetup();
         missing.startReviewStep.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
+            Result.fail(new DomainError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
         );
         await missing.presenter.init(missing.params(REQUEST("start")));
         await missing.presenter.submit();
@@ -784,7 +784,7 @@ describe("ReviewActionDialogPresenter", () => {
     it("shows the server message of a rejection that is not classified", async () => {
         setup.startReviewStep.execute.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "This content is locked by another review.",
                     code: "Workflows/Review/TargetLocked"
                 })
@@ -799,7 +799,7 @@ describe("ReviewActionDialogPresenter", () => {
 
     it("keeps the dialog open with the transport error text and allows a retry", async () => {
         setup.startReviewStep.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         await setup.presenter.init(setup.params(REQUEST("start")));
 
@@ -818,7 +818,7 @@ describe("ReviewActionDialogPresenter", () => {
     it("uses the step name as the title after the review was cancelled underneath", async () => {
         setup.approveReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
+                new DomainError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
             )
         );
         await setup.presenter.init(setup.params(REQUEST("approve")));
@@ -841,7 +841,7 @@ describe("ReviewActionDialogPresenter", () => {
 
     describe("TargetSync (R266)", () => {
         const targetSync = () => {
-            return new GatewayError({
+            return new DomainError({
                 message: "The review was saved, but updating its content failed.",
                 code: "Workflows/Review/TargetSync",
                 data: { review: {}, cause: "Sync failed." }
@@ -972,7 +972,7 @@ describe("ReviewActionDialogPresenter", () => {
                 Result.ok(createReviewWithFlags(review, createFlags()))
             );
             setup.getReview.execute.mockResolvedValueOnce(
-                Result.fail(new GatewayError({ message: "Network down." }))
+                Result.fail(new DomainError({ message: "Network down." }))
             );
             setup.approveReviewStep.execute.mockResolvedValue(Result.fail(targetSync()));
             await setup.presenter.init(setup.params(REQUEST("approve")));
@@ -1049,7 +1049,7 @@ describe("ReviewActionDialogPresenter", () => {
         it("treats TargetSync as a success: the toast with the warning and onDone, no error, no re-read", async () => {
             setup.restartReviewStep.execute.mockResolvedValue(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         message: "The review was saved, but updating its content failed.",
                         code: "Workflows/Review/TargetSync"
                     })
@@ -1075,7 +1075,7 @@ describe("ReviewActionDialogPresenter", () => {
         it("keeps the dialog open with the restart conflict when the step is running again", async () => {
             setup.restartReviewStep.execute.mockResolvedValue(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         message: "Conflict.",
                         code: "Workflows/Review/InvalidState"
                     })
@@ -1106,7 +1106,7 @@ describe("ReviewActionDialogPresenter", () => {
         it("appends the list note to the restart conflict on Content Reviews (R220)", async () => {
             setup.restartReviewStep.execute.mockResolvedValue(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         message: "Conflict.",
                         code: "Workflows/Review/StepNotCurrent"
                     })

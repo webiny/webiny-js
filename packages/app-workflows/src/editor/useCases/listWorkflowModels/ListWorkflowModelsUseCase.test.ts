@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -55,7 +56,7 @@ describe("ListWorkflowModelsUseCase", () => {
         expect(page.rows[1].workflow).toBeNull();
     });
 
-    it("lets the gateway's error pass unchanged", async () => {
+    it("wraps the gateway's error in a DomainError", async () => {
         const gateway = createFakeEditorGateway();
         const failure = new GatewayError({
             message: "Not allowed.",
@@ -65,6 +66,8 @@ describe("ListWorkflowModelsUseCase", () => {
         gateway.listModels.mockRejectedValue(failure);
         const useCase = createUseCase(gateway);
 
-        expect((await useCase.execute(params)).error).toBe(failure);
+        const failureFailure = (await useCase.execute(params)).error;
+        expect(failureFailure).toBeInstanceOf(DomainError);
+        expect((failureFailure as DomainError).reason).toBe(failure);
     });
 });

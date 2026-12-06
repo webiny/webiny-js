@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { AiModel } from "~/editor/domain/types.js";
 import type { AiTool } from "~/editor/domain/types.js";
@@ -14,7 +14,7 @@ import type { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUse
 
 export interface IWorkflowConfigRepositoryErrors {
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IWorkflowConfigRepositoryErrors[keyof IWorkflowConfigRepositoryErrors];
@@ -24,7 +24,7 @@ type RepositoryReturn<T> = Promise<Result<T, RepositoryError>>;
 /*
  * The configuration lookups mapped to domain types, one repository for the config area (R343),
  * shared by its seven use cases. It caches nothing. A failure of the gateway is the failed
- * `Result`, its `GatewayError` unchanged.
+ * `Result`, the gateway's error wrapped in a `DomainError`.
  */
 export interface IWorkflowConfigRepository {
     listStepTypes(): RepositoryReturn<EditorStepType[]>;

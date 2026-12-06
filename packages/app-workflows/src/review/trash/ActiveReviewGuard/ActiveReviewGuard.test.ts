@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -7,7 +8,6 @@ import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { BaseError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { createFakeNotifications } from "~/review/testing/createFakeNotifications.js";
@@ -33,7 +33,7 @@ interface Item {
 
 function createRefusal(reviews: BlockingReview[], action: "trash" | "delete" = "trash") {
     const data: ActiveReviewOnTrashData = { model: reviews[0].model, action, reviews };
-    return new GatewayError({
+    return new DomainError({
         message: "This content has a review in progress.",
         code: "Workflows/Review/ActiveReviewOnTrash",
         data
@@ -52,7 +52,7 @@ class CancelledError extends BaseError {
 const cancelled = () => new CancelledError();
 
 // What a guarded use case answers.
-type ActionResult<T> = Promise<Result<T, GatewayError>>;
+type ActionResult<T> = Promise<Result<T, DomainError>>;
 
 // The open warning: the dialog's Confirm and Cancel buttons.
 interface OpenDialog {
@@ -277,7 +277,7 @@ describe("ActiveReviewGuard.runResult", () => {
     it("returns a failure with no code of its own unchanged and opens nothing", async () => {
         const { confirm, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new GatewayError({ message: "Network down" });
+        const failure = new DomainError({ message: "Network down" });
 
         const result = await guard.runResult({
             action: async (): ActionResult<string> => Result.fail(failure),
@@ -292,7 +292,7 @@ describe("ActiveReviewGuard.runResult", () => {
     it("returns a failure with another code unchanged", async () => {
         const { confirm, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new GatewayError({
+        const failure = new DomainError({
             message: "Not authorized.",
             code: "Workflows/Workflow/NotAuthorized"
         });
@@ -310,7 +310,7 @@ describe("ActiveReviewGuard.runResult", () => {
     it("returns an ActiveReviewOnTrash failure with malformed data unchanged", async () => {
         const { confirm, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new GatewayError({
+        const failure = new DomainError({
             message: "Refused.",
             code: "Workflows/Review/ActiveReviewOnTrash",
             data: { reviews: "none" }
@@ -352,7 +352,7 @@ describe("ActiveReviewGuard.runResult", () => {
     it("shows a failing cancel in the open dialog without repeating, and a retry repeats the action", async () => {
         const { dialogs, confirmErrors, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new GatewayError({ message: "Could not cancel" });
+        const failure = new DomainError({ message: "Could not cancel" });
         fakes.cancelReviewsForDelete.execute.mockResolvedValueOnce(Result.fail(failure));
         const action = vi
             .fn<() => ActionResult<string>>()
@@ -720,7 +720,7 @@ describe("ActiveReviewGuard.runBulk", () => {
         const { dialogs, confirmErrors, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
         const { run } = createRun(guard, new Set(["e1"]));
-        const failure = new GatewayError({ message: "Could not cancel" });
+        const failure = new DomainError({ message: "Could not cancel" });
         fakes.cancelReviewsForDelete.execute.mockResolvedValue(Result.fail(failure));
         const settled = vi.fn();
 
@@ -873,7 +873,7 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
     it("shows a failing cancel in the open dialog without running afterCancel, and resolves false on dismiss", async () => {
         const { dialogs, confirmErrors, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new GatewayError({ message: "Could not cancel" });
+        const failure = new DomainError({ message: "Could not cancel" });
         fakes.cancelReviewsForDelete.execute.mockResolvedValue(Result.fail(failure));
         const afterCancel = vi.fn(async () => Result.ok());
         const settled = vi.fn();
@@ -894,7 +894,7 @@ describe("ActiveReviewGuard.confirmBlocking", () => {
     it("shows a failing afterCancel in the open dialog and resolves true after a successful retry", async () => {
         const { dialogs, confirmErrors, confirmation } = createConfirmation("confirm");
         const { guard } = setup(confirmation, fakes);
-        const failure = new GatewayError({ message: "The bulk task could not start" });
+        const failure = new DomainError({ message: "The bulk task could not start" });
         const afterCancel = vi
             .fn<() => Promise<Result<void, BaseError<any>>>>()
             .mockResolvedValueOnce(Result.fail(failure))

@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { ReviewNotFoundError } from "~/domain/review/errors.js";
 import type { GetReviewGatewayParams } from "~/review/gateway/params.js";
@@ -11,14 +11,14 @@ export type GetReviewUseCaseParams = GetReviewGatewayParams;
 export interface IGetReviewErrors {
     notFound: ReviewNotFoundError;
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetReviewErrors[keyof IGetReviewErrors];
 
 /*
  * One review with the viewer's flags. A failure is the failed `Result`: the API's error as a
- * `GatewayError` with its code and data, recognized with `error.is(code)`.
+ * `DomainError` with its code and data, recognized with `error.is(code)`.
  */
 export interface IGetReviewUseCase {
     execute(params: GetReviewUseCaseParams): Promise<Result<ReviewWithFlags, UseCaseError>>;

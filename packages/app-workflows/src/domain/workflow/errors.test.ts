@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { StoreWorkflowUseCase } from "~/editor/useCases/storeWorkflow/abstractions.js";
 import { WorkflowConflictError } from "./errors.js";
 import { WorkflowHasActiveReviewsError } from "./errors.js";
@@ -26,7 +26,7 @@ describe("workflow errors", () => {
     });
 
     it("recognizes a validation error the API sent by its code and reads its data", () => {
-        const error = new GatewayError({
+        const error = new DomainError({
             code: "Workflows/Workflow/Validation",
             message: "The target user is not a member of the step's teams.",
             data: {

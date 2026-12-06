@@ -1,5 +1,5 @@
+import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import React from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -49,7 +49,7 @@ const createListReviews = (...results: ListResult[]) => {
     results.forEach(result => {
         if (result instanceof Error) {
             execute.mockResolvedValueOnce(
-                Result.fail(new GatewayError({ message: result.message }))
+                Result.fail(new DomainError({ message: result.message }))
             );
             return;
         }

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -82,7 +83,9 @@ describe("DeleteWorkflowUseCase", () => {
         editorGateway.deleteWorkflow.mockRejectedValue(gone);
         await primeBothLists();
 
-        expect((await useCase.execute({ app: "wb", id: "workflow-1" })).error).toBe(gone);
+        const goneFailure = (await useCase.execute({ app: "wb", id: "workflow-1" })).error;
+        expect(goneFailure).toBeInstanceOf(DomainError);
+        expect((goneFailure as DomainError).reason).toBe(gone);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(1);
@@ -99,7 +102,9 @@ describe("DeleteWorkflowUseCase", () => {
         editorGateway.deleteWorkflow.mockRejectedValue(blocked);
         await primeBothLists();
 
-        expect((await useCase.execute(params)).error).toBe(blocked);
+        const blockedFailure = (await useCase.execute(params)).error;
+        expect(blockedFailure).toBeInstanceOf(DomainError);
+        expect((blockedFailure as DomainError).reason).toBe(blocked);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(1);
@@ -110,7 +115,9 @@ describe("DeleteWorkflowUseCase", () => {
         editorGateway.deleteWorkflow.mockRejectedValue(transport);
         await primeBothLists();
 
-        expect((await useCase.execute(params)).error).toBe(transport);
+        const transportFailure = (await useCase.execute(params)).error;
+        expect(transportFailure).toBeInstanceOf(DomainError);
+        expect((transportFailure as DomainError).reason).toBe(transport);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(1);

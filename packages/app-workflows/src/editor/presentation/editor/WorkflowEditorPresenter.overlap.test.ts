@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
 import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -10,16 +10,16 @@ import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
 
 const SAVED_ON = "2026-10-19T11:00:00.456Z";
 
-const conflict = (): GatewayError => {
-    return new GatewayError({
+const conflict = (): DomainError => {
+    return new DomainError({
         code: "Workflows/Workflow/Conflict",
         data: null,
         message: "Changed."
     });
 };
 
-const duplicate = (): GatewayError => {
-    return new GatewayError({
+const duplicate = (): DomainError => {
+    return new DomainError({
         code: "Workflows/Workflow/Validation",
         data: { stepId: null, field: "models", workflowId: "workflow-9" },
         message: "Taken."
@@ -156,7 +156,7 @@ describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () =
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Workflows/Workflow/Validation",
                     data: { stepId: "step-1", field: "title", workflowId: null },
                     message: "Bad."

@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { PublishingOverridesGateway } from "../gateway/abstractions.js";
 import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
 import { matchesPublishingOverride } from "../matchesPublishingOverride.js";
@@ -34,7 +34,7 @@ class PublishingOverridesRepositoryImpl implements RepositoryAbstraction.Interfa
                         this.overrides = [];
                         this.loading = null;
                     }
-                    return Result.fail(GatewayError.from(error));
+                    return Result.fail(DomainError.from(error));
                 }
             );
         }

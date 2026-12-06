@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Result } from "@webiny/feature/admin";
 import { createAiStep } from "~/editor/testing/draftFixtures.js";
 import { createAutomationStep } from "~/editor/testing/draftFixtures.js";
@@ -146,9 +146,9 @@ describe("chunkIds", () => {
 
 describe("partitionResults", () => {
     it("keeps the successful values and reports a failure", () => {
-        const results: Result<number, GatewayError>[] = [
+        const results: Result<number, DomainError>[] = [
             Result.ok(1),
-            Result.fail(new GatewayError({ message: "down" })),
+            Result.fail(new DomainError({ message: "down" })),
             Result.ok(3)
         ];
 

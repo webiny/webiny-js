@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { ReviewNotFoundError } from "~/domain/review/errors.js";
 import type { ReviewStepRunGoneError } from "~/domain/review/errors.js";
@@ -15,7 +15,7 @@ export interface IGetStepRunErrors {
     stepRunNotFound: ReviewStepRunNotFoundError;
     stepRunGone: ReviewStepRunGoneError;
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetStepRunErrors[keyof IGetStepRunErrors];
@@ -23,7 +23,7 @@ type UseCaseError = IGetStepRunErrors[keyof IGetStepRunErrors];
 /*
  * What happened in one run of an automated step, failing with `Workflows/Review/StepRunNotFound`
  * when its task record is gone (R257). A failure is the failed `Result`: the API's error as a
- * `GatewayError` with its code and data, recognized with `error.is(code)`.
+ * `DomainError` with its code and data, recognized with `error.is(code)`.
  */
 export interface IGetStepRunUseCase {
     execute(params: GetStepRunUseCaseParams): Promise<Result<ReviewStepRunInfo, UseCaseError>>;

@@ -1,5 +1,5 @@
+import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -541,7 +541,7 @@ describe("ReviewListPresenter", () => {
             page([createReviewListItem({ id: "r1" })], "c1", true)
         );
         listReviews.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "network" }))
+            Result.fail(new DomainError({ message: "network" }))
         );
         await presenter.init(params);
 
@@ -556,7 +556,7 @@ describe("ReviewListPresenter", () => {
     it("fails with a message and retries through refresh", async () => {
         const { presenter, listReviews, params } = setup();
         listReviews.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "network" }))
+            Result.fail(new DomainError({ message: "network" }))
         );
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
 
@@ -745,7 +745,7 @@ describe("ReviewListPresenter", () => {
         });
         await vi.waitFor(() => expect(presenter.vm.notice).not.toBeNull());
         listReviews.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "network" }))
+            Result.fail(new DomainError({ message: "network" }))
         );
 
         await presenter.showNewReviews();
@@ -985,7 +985,7 @@ describe("ReviewListPresenter", () => {
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
         await presenter.init(params);
         listReviews.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "network" }))
+            Result.fail(new DomainError({ message: "network" }))
         );
 
         activity.notify({

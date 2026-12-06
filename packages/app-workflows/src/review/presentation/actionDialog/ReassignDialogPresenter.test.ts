@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/admin";
 import type { Mock } from "vitest";
@@ -6,7 +7,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
@@ -222,7 +222,7 @@ describe("ReassignDialogPresenter", () => {
     it("treats TargetSync as a success: the toast with the warning and onDone, no error (R266)", async () => {
         setup.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "The review was saved, but updating its content failed.",
                     code: "Workflows/Review/TargetSync",
                     data: { review: {}, cause: "Sync failed." }
@@ -250,7 +250,7 @@ describe("ReassignDialogPresenter", () => {
     it("collapses to Close on a conflict and names who acted (R220)", async () => {
         setup.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotReassignable"
                 })
@@ -273,7 +273,7 @@ describe("ReassignDialogPresenter", () => {
         const onConflict = vi.fn();
         setup.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotReassignable"
                 })
@@ -297,7 +297,7 @@ describe("ReassignDialogPresenter", () => {
         const other = createSetup();
         other.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
         await other.presenter.init({ ...other.params(), onConflict });
@@ -310,7 +310,7 @@ describe("ReassignDialogPresenter", () => {
     it("ends the conflict with the list note when listRefreshed (R220)", async () => {
         setup.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotReassignable"
                 })
@@ -327,7 +327,7 @@ describe("ReassignDialogPresenter", () => {
     it("maps an initial NotAuthorized or NotFound read to the same messages as submit (F3)", async () => {
         setup.getReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
         await setup.presenter.init(setup.params());
@@ -336,7 +336,7 @@ describe("ReassignDialogPresenter", () => {
 
         const missing = createSetup();
         missing.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
+            Result.fail(new DomainError({ message: "Gone.", code: "Workflows/Review/NotFound" }))
         );
         await missing.presenter.init(missing.params());
         expect(missing.presenter.vm.dialogError).toBe("This review no longer exists.");
@@ -345,7 +345,7 @@ describe("ReassignDialogPresenter", () => {
     it("shows a Validation message as the field error and a transport error as the dialog error", async () => {
         setup.reassignReviewStep.execute.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Pick someone else.",
                     code: "Workflows/Review/Validation"
                 })
@@ -359,7 +359,7 @@ describe("ReassignDialogPresenter", () => {
 
         setup.reassignReviewStep.execute.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "This content is locked by another review.",
                     code: "Workflows/Review/TargetLocked"
                 })
@@ -369,7 +369,7 @@ describe("ReassignDialogPresenter", () => {
         expect(setup.presenter.vm.dialogError).toBe("This content is locked by another review.");
 
         setup.reassignReviewStep.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         await setup.presenter.submit();
         expect(setup.presenter.vm.dialogError).toBe(
@@ -381,7 +381,7 @@ describe("ReassignDialogPresenter", () => {
 
     it("keeps the picker shown while a Retry is loading", async () => {
         setup.listReviewStepCandidates.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         await setup.presenter.init(setup.params());
         expect(setup.presenter.vm.showPicker).toBe(true);
@@ -419,7 +419,7 @@ describe("ReassignDialogPresenter", () => {
 
     it("fails the load with a dialog error", async () => {
         setup.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         await setup.presenter.init(setup.params());
@@ -469,7 +469,7 @@ describe("ReassignDialogPresenter", () => {
     it("shows the shared no-access message for NotAuthorized", async () => {
         setup.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
         await setup.presenter.init(setup.params());

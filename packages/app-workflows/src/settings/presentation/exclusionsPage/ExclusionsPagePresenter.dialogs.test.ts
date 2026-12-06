@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { vi } from "vitest";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
 import { createWorkflowUserSummary } from "~/editor/testing/editorFixtures.js";
@@ -39,7 +39,7 @@ describe("ExclusionsPagePresenter: dialog gate (R329, Review Focus 1)", () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup([
             createAnaExclusion()
         ]);
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         getWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
 
         const init = presenter.init(MANAGE);
@@ -55,7 +55,7 @@ describe("ExclusionsPagePresenter: dialog gate (R329, Review Focus 1)", () => {
             createAnaExclusion()
         ]);
         getWorkflowSettings.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down." }))
+            Result.fail(new DomainError({ message: "Network down." }))
         );
 
         await presenter.init(MANAGE);

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -8,7 +9,6 @@ import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { ReviewerPickerPresenterFeature } from "../../reviewerPicker/feature.js";
 import { RequestReviewPresenterFeature } from "../feature.js";
@@ -272,7 +272,7 @@ describe("RequestReviewDialog", () => {
     it("shows the steps failure with Try again that reloads", async () => {
         const fakes = createUseCaseFakes();
         fakes.getBoundWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         renderDialog(fakes);
 

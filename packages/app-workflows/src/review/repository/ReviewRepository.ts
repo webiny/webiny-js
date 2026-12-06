@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ReviewStepRunGoneError } from "~/domain/review/errors.js";
 import { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
@@ -56,7 +56,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             app = this.gateway.getApp(namespace);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         let loading = this.workflows.get(app);
@@ -71,7 +71,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
             if (this.workflows.get(app) === loading) {
                 this.workflows.delete(app);
             }
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 
@@ -194,7 +194,7 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             return Result.ok(await run());
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

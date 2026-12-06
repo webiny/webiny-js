@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -5,7 +6,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
 import { createWorkflowUserSummary } from "~/editor/testing/editorFixtures.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
@@ -60,7 +60,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         setup.presenter.setReason("Holiday");
         setup.presenter.setDate("2026-10-24");
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down." }))
+            Result.fail(new DomainError({ message: "Network down." }))
         );
 
         await setup.presenter.submit();
@@ -80,7 +80,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
 
     it("shows the server's message for a server error (Q68.2)", async () => {
         openEdit(setup);
-        const error = new GatewayError({
+        const error = new DomainError({
             message: "This user is already in the list. Edit it instead.",
             code: "Workflows/Settings/Validation"
         });
@@ -95,7 +95,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
 
     it("shows a NotAuthorized refusal as a server error in the dialog", async () => {
         openEdit(setup);
-        const error = new GatewayError({
+        const error = new DomainError({
             message: "Not authorized.",
             code: "Workflows/Workflow/NotAuthorized"
         });
@@ -109,14 +109,14 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
     it("keeps the alert while a field is edited and clears it with the next submit", async () => {
         openEdit(setup);
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down." }))
+            Result.fail(new DomainError({ message: "Network down." }))
         );
         await setup.presenter.submit();
 
         setup.presenter.setReason("Holiday");
         expect(setup.presenter.vm.alert).toBe(TRANSPORT_ALERT);
 
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const submit = setup.presenter.submit();
         expect(setup.presenter.vm.alert).toBeNull();
@@ -126,7 +126,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
 
     it("ignores a second submit while saving and shows Saving…", async () => {
         openEdit(setup);
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
 
         const first = setup.presenter.submit();
@@ -142,7 +142,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
 
     it("ignores Cancel and Remove entry while saving", async () => {
         const source = openEdit(setup);
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const submit = setup.presenter.submit();
 
@@ -151,7 +151,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
 
         expect(source.closeDialog).not.toHaveBeenCalled();
         expect(source.openRemove).not.toHaveBeenCalled();
-        pending.resolve(Result.fail(new GatewayError({ message: "Network down." })));
+        pending.resolve(Result.fail(new DomainError({ message: "Network down." })));
         await submit;
 
         setup.presenter.cancel();
@@ -160,7 +160,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
 
     it("keeps the reason and the date while saving (Review Focus 7)", async () => {
         openEdit(setup);
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const submit = setup.presenter.submit();
 
@@ -172,7 +172,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         setup.presenter.setDate("");
         expect(setup.presenter.vm.date).toBe("2026-10-20");
 
-        pending.resolve(Result.fail(new GatewayError({ message: "Network down." })));
+        pending.resolve(Result.fail(new DomainError({ message: "Network down." })));
         await submit;
         setup.presenter.setReason("Changed");
         setup.presenter.clearDate();
@@ -188,14 +188,14 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         setup.presenter.init({ source, mode: "add", userId: null });
         await vi.waitFor(() => expect(setup.presenter.vm.user.options).toHaveLength(1));
         setup.presenter.setUser("user-ivan");
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const submit = setup.presenter.submit();
 
         setup.presenter.setUser(null);
 
         expect(setup.presenter.vm.user.value).toBe("user-ivan");
-        pending.resolve(Result.fail(new GatewayError({ message: "Network down." })));
+        pending.resolve(Result.fail(new DomainError({ message: "Network down." })));
         await submit;
         setup.presenter.setUser(null);
         expect(setup.presenter.vm.user.value).toBeNull();
@@ -212,7 +212,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
 
     it("touches nothing when a save settles after dispose", async () => {
         const source = openEdit(setup);
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const submit = setup.presenter.submit();
 

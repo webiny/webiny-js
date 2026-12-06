@@ -1,17 +1,17 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
-import type { GatewayErrorData } from "@webiny/app/errors/index.js";
+import type { DomainErrorData } from "@webiny/feature/admin";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
 import { createListedUser } from "~/editor/testing/routingStepFixtures.js";
 import { createRoutingStep } from "~/editor/testing/routingStepFixtures.js";
 import { createStoredRule } from "~/editor/testing/routingStepFixtures.js";
 
-const failure = (data: GatewayErrorData | null, message: string): GatewayError => {
-    return new GatewayError({ code: "Workflows/Workflow/Validation", data, message });
+const failure = (data: DomainErrorData | null, message: string): DomainError => {
+    return new DomainError({ code: "Workflows/Workflow/Validation", data, message });
 };
 
 const dirtySetup = async () => {

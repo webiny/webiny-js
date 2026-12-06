@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
 import { createFakeEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
 import type { FakeWorkflowEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
@@ -159,7 +159,7 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
     it("shows the transport alert and keeps the row", async () => {
         const source = openRemove(setup, "user-ben");
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down." }))
+            Result.fail(new DomainError({ message: "Network down." }))
         );
 
         await setup.presenter.confirm();
@@ -174,7 +174,7 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
     it("shows the server's message for a server error (Q68.2)", async () => {
         openRemove(setup, "user-ben");
-        const error = new GatewayError({
+        const error = new DomainError({
             message: "Could not save the workflow settings.",
             code: "Workflows/Settings/Persistence"
         });
@@ -190,11 +190,11 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
     it("clears the alert with the next confirm", async () => {
         openRemove(setup, "user-ben");
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down." }))
+            Result.fail(new DomainError({ message: "Network down." }))
         );
         await setup.presenter.confirm();
 
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const confirm = setup.presenter.confirm();
 
@@ -211,7 +211,7 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
     it("ignores a second confirm while removing", async () => {
         openRemove(setup, "user-ben");
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
 
         const first = setup.presenter.confirm();
@@ -230,14 +230,14 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
     it("ignores Cancel, Close and Escape while removing", async () => {
         const source = openRemove(setup, "user-ben");
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const confirm = setup.presenter.confirm();
 
         setup.presenter.cancel();
 
         expect(source.closeDialog).not.toHaveBeenCalled();
-        pending.resolve(Result.fail(new GatewayError({ message: "Network down." })));
+        pending.resolve(Result.fail(new DomainError({ message: "Network down." })));
         await confirm;
 
         setup.presenter.cancel();
@@ -246,7 +246,7 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
 
     it("touches nothing when a remove settles after dispose", async () => {
         const source = openRemove(setup, "user-ben");
-        const pending = createDeferred<Result<WorkflowSettings, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const confirm = setup.presenter.confirm();
 

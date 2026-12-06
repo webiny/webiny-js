@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
 import type { RoutingInspection } from "~/editor/domain/types.js";
@@ -14,7 +14,7 @@ import type { StoreWorkflowUseCase } from "~/editor/useCases/storeWorkflow/abstr
 
 export interface IWorkflowEditorRepositoryErrors {
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IWorkflowEditorRepositoryErrors[keyof IWorkflowEditorRepositoryErrors];
@@ -23,8 +23,8 @@ type RepositoryReturn<T> = Promise<Result<T, RepositoryError>>;
 
 /*
  * The editor's area repository (R343): it calls `WorkflowEditorGateway` and maps the DTOs to the
- * editor's domain types. No cache. A failure of the gateway is the failed `Result`, its
- * `GatewayError` unchanged: the API's code (a workflow error's, such as
+ * editor's domain types. No cache. A failure of the gateway is the failed `Result`, the gateway's error wrapped in a
+ * `DomainError`: the API's code (a workflow error's, such as
  * `Workflows/Workflow/Validation`) and data are kept.
  */
 export interface IWorkflowEditorRepository {

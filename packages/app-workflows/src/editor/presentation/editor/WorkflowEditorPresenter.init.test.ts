@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { createEditorStepType } from "~/editor/testing/editorFixtures.js";
 import { createStepTypes } from "~/editor/testing/draftFixtures.js";
 import { createWorkflowModelPage } from "~/editor/testing/editorFixtures.js";
@@ -164,7 +164,7 @@ describe("WorkflowEditorPresenter: init (R279, D162)", () => {
     it("fails when the first page fails, and retry loads it again", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "The server did not respond." }))
+            Result.fail(new DomainError({ message: "The server did not respond." }))
         );
 
         await presenter.init(params);
@@ -344,7 +344,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
     it("does not request the AI lists when the step types fail, and shows the banner", async () => {
         const { presenter, params, listStepTypes, listAiModels } = createEditorPresenterSetup();
         listStepTypes.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.init(params);
@@ -358,7 +358,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
     it("fails one list alone, keeps the others and shows the banner", async () => {
         const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
         listNotificationTransports.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.init(params);
@@ -385,7 +385,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
     it("makes the failed list ready and clears the banner when Try again reloads", async () => {
         const { presenter, params, listNotificationTransports } = createEditorPresenterSetup();
         listNotificationTransports.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
         await presenter.init(params);
 
@@ -399,7 +399,7 @@ describe("WorkflowEditorPresenter: options (R269, R275, R281, R284)", () => {
     it("fails a failed AI list with no items and shows the banner", async () => {
         const { presenter, params, listAiModels } = createEditorPresenterSetup();
         listAiModels.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.init(params);

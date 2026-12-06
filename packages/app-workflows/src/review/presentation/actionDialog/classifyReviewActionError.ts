@@ -21,7 +21,7 @@ const CONFLICT_CODES: string[] = [
 
 /*
  * R220: how a failed review action maps to dialog behaviour, by the code of the failed `Result`'s
- * error. A failure with no code of its own (`GatewayError.DEFAULT_CODE`) is "generic". Pure.
+ * error. A failure with no code of its own (`DomainError.DEFAULT_CODE`) is "generic". Pure.
  */
 export const classifyReviewActionError = (error: BaseError<any>): ReviewActionErrorKind => {
     if (CONFLICT_CODES.includes(error.code)) {

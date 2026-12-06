@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { describe } from "vitest";
@@ -7,7 +8,6 @@ import { vi } from "vitest";
 import { observable, runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import type { ITeam } from "@webiny/app-admin/domain/Identity.js";
@@ -228,7 +228,7 @@ describe("TargetReviewPresenter", () => {
     it("fails with noAccess when the read is not authorized (R225)", async () => {
         setup.getTargetReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
 
@@ -242,7 +242,7 @@ describe("TargetReviewPresenter", () => {
 
     it("fails with error on any other error, also a transport error", async () => {
         setup.getTargetReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         await setup.presenter.init(createParams());
@@ -255,9 +255,7 @@ describe("TargetReviewPresenter", () => {
 
     it("fails with error when reading the workflow fails", async () => {
         setup.getBoundWorkflow.execute.mockResolvedValue(
-            Result.fail(
-                new GatewayError({ message: "Other.", code: "Workflows/Review/Validation" })
-            )
+            Result.fail(new DomainError({ message: "Other.", code: "Workflows/Review/Validation" }))
         );
 
         await setup.presenter.init(createParams());
@@ -270,7 +268,7 @@ describe("TargetReviewPresenter", () => {
 
     it("recovers from a failed load with refresh", async () => {
         setup.getTargetReview.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         await setup.presenter.init(createParams());
         expect(setup.presenter.vm.status).toBe("failed");
@@ -637,7 +635,7 @@ describe("TargetReviewPresenter live refresh (R260)", () => {
         await vi.waitFor(() => expect(setup.getTargetReview.execute).toHaveBeenCalledTimes(2));
         setup.activity.notify(signalFor());
 
-        failing.resolve(Result.fail(new GatewayError({ message: "Network." })));
+        failing.resolve(Result.fail(new DomainError({ message: "Network." })));
         await pending;
         await flush();
 

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -62,7 +63,7 @@ describe("GetWorkflowSettingsUseCase (R317, R351)", () => {
         });
     });
 
-    it("returns the gateway's GatewayError as the failed Result, unchanged", async () => {
+    it("returns the gateway's GatewayError wrapped in a DomainError as the failed Result", async () => {
         const error = new GatewayError({
             message: "You are not allowed to view the workflow settings.",
             code: "Workflows/Workflow/NotAuthorized",
@@ -70,13 +71,17 @@ describe("GetWorkflowSettingsUseCase (R317, R351)", () => {
         });
         gateway.getSettings.mockRejectedValue(error);
 
-        expect((await useCase.execute()).error).toBe(error);
+        const errorFailure = (await useCase.execute()).error;
+        expect(errorFailure).toBeInstanceOf(DomainError);
+        expect((errorFailure as DomainError).reason).toBe(error);
     });
 
     it("returns a failure without an answer as the failed Result", async () => {
         const failure = new GatewayError({ message: "Network down." });
         gateway.getSettings.mockRejectedValue(failure);
 
-        expect((await useCase.execute()).error).toBe(failure);
+        const failureFailure = (await useCase.execute()).error;
+        expect(failureFailure).toBeInstanceOf(DomainError);
+        expect((failureFailure as DomainError).reason).toBe(failure);
     });
 });

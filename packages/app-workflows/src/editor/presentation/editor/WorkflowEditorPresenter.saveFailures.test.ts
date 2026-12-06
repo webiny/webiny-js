@@ -1,9 +1,9 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
-import type { GatewayErrorData } from "@webiny/app/errors/index.js";
+import type { DomainErrorData } from "@webiny/feature/admin";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
 import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -13,8 +13,8 @@ import { createWorkflowModelRow } from "~/editor/testing/editorFixtures.js";
 
 const NEW_SAVED_ON = "2026-10-19T11:00:00.456Z";
 
-const failure = (code: string, data: GatewayErrorData | null, message: string): GatewayError => {
-    return new GatewayError({ code, data, message });
+const failure = (code: string, data: DomainErrorData | null, message: string): DomainError => {
+    return new DomainError({ code, data, message });
 };
 
 const dirtySetup = async (appKind: "cms" | "wb" = "cms") => {
@@ -217,7 +217,7 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValue(Result.fail(duplicate()));
         getWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.save();
@@ -241,7 +241,7 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
             Result.fail(duplicate("Article already has one."))
         );
         setup.getWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
         const stepId = setup.presenter.addStep(0, "review") ?? "";
         setup.presenter.updateStep(stepId, {
@@ -369,7 +369,7 @@ describe("WorkflowEditorPresenter: conflict (D131, Review Focus 1)", () => {
         storeWorkflow.execute.mockResolvedValue(Result.fail(conflict(null)));
         await presenter.save();
         getWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.confirmDialog();
@@ -445,7 +445,7 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
     it("shows the banner and keeps the draft dirty", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Failed to fetch" }))
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
         );
 
         await presenter.save();
@@ -464,7 +464,7 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
     it("dismisses the banner", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Failed to fetch" }))
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
         );
         await presenter.save();
 
@@ -476,7 +476,7 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
     it("Try again toasts Retrying… and saves again", async () => {
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Failed to fetch" }))
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
         );
         await presenter.save();
         storeWorkflow.execute.mockResolvedValueOnce(
@@ -494,7 +494,7 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
     it("clears a banner when the next save starts", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Failed to fetch" }))
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
         );
         await presenter.save();
         storeWorkflow.execute.mockResolvedValueOnce(
@@ -508,7 +508,7 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
 });
 
 describe("WorkflowEditorPresenter: after every kind of failure (M10.3)", () => {
-    const failures: Array<[string, () => GatewayError]> = [
+    const failures: Array<[string, () => DomainError]> = [
         ["a conflict", () => failure("Workflows/Workflow/Conflict", null, "Changed.")],
         ["not found", () => failure("Workflows/Workflow/NotFound", null, "Gone.")],
         [
@@ -520,7 +520,7 @@ describe("WorkflowEditorPresenter: after every kind of failure (M10.3)", () => {
                     "Bad."
                 )
         ],
-        ["a transport error", () => new GatewayError({ message: "Failed to fetch" })],
+        ["a transport error", () => new DomainError({ message: "Failed to fetch" })],
         ["a server error", () => failure("Workflows/Workflow/Persistence", null, "Disk full.")]
     ];
 
@@ -553,7 +553,7 @@ describe("WorkflowEditorPresenter: Save as new that fails (QBZ-94)", () => {
         );
         await presenter.save();
         storeWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Failed to fetch" }))
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
         );
 
         await presenter.confirmDialog();
@@ -589,7 +589,7 @@ describe("WorkflowEditorPresenter: a Reload that fails (QBZ-18)", () => {
         await presenter.save();
         presenter.reloadDuplicate();
         getWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.confirmDialog();

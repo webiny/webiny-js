@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
@@ -14,7 +15,6 @@ import { Container } from "@webiny/di";
 import { CompositionProvider } from "@webiny/app";
 import { DiContainerProvider } from "@webiny/app";
 import { useContainer } from "@webiny/app";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { BaseError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
@@ -123,14 +123,14 @@ describe("ActiveReviewTrashFeature", () => {
             action: "trash",
             reviews: [createBlockingReview()]
         };
-        const refusal = new GatewayError({
+        const refusal = new DomainError({
             message: "Refused.",
             code: "Workflows/Review/ActiveReviewOnTrash",
             data
         });
 
         const result = await guard.runResult({
-            action: async (): Promise<Result<string, GatewayError>> => Result.fail(refusal),
+            action: async (): Promise<Result<string, DomainError>> => Result.fail(refusal),
             revisionId: null,
             cancelled
         });
@@ -216,7 +216,7 @@ describe("A71: the named-dialog host", () => {
             action: "trash",
             reviews: [createBlockingReview()]
         };
-        return new GatewayError({
+        return new DomainError({
             message: "Refused.",
             code: "Workflows/Review/ActiveReviewOnTrash",
             data
@@ -232,7 +232,7 @@ describe("A71: the named-dialog host", () => {
         ActiveReviewTrashFeature.register(container);
         const results: unknown[] = [];
         let blocked = true;
-        const action = vi.fn(async (): Promise<Result<string, GatewayError>> => {
+        const action = vi.fn(async (): Promise<Result<string, DomainError>> => {
             if (blocked) {
                 return Result.fail(createRefusal());
             }
@@ -304,7 +304,7 @@ describe("A71: the named-dialog host", () => {
     it("shows a failed cancel in the open warning, and a retried Confirm then finishes (D1)", async () => {
         const { useCases, action, results } = renderHost();
         useCases.cancelReviewsForDelete.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         fireEvent.click(screen.getByRole("button", { name: "Trash" }));

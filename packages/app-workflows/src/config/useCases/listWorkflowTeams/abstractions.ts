@@ -1,20 +1,20 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { WorkflowTeamList } from "~/editor/domain/types.js";
 import type { ListTeamsParams } from "~/config/gateway/IWorkflowConfigGateway.js";
 
 export interface IListWorkflowTeamsErrors {
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListWorkflowTeamsErrors[keyof IListWorkflowTeamsErrors];
 
 /*
  * Looks teams up by search or by ids; ids the server does not know come back in `missingIds`. A
- * failure is the failed `Result`: the API's error as a `GatewayError` with its code and data.
+ * failure is the failed `Result`: the API's error as a `DomainError` with its code and data.
  */
 export interface IListWorkflowTeamsUseCase {
     execute(params: ListTeamsParams): Promise<Result<WorkflowTeamList, UseCaseError>>;

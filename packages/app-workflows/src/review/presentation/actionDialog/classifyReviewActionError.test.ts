@@ -1,12 +1,12 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewNotFoundError } from "~/domain/review/errors.js";
 import { classifyReviewActionError } from "./classifyReviewActionError.js";
 
-const failure = (code?: string): GatewayError => {
-    return new GatewayError({ message: "Failed.", code });
+const failure = (code?: string): DomainError => {
+    return new DomainError({ message: "Failed.", code });
 };
 
 describe("classifyReviewActionError", () => {

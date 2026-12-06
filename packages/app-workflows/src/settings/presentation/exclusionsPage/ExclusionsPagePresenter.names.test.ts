@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -5,7 +6,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
@@ -51,8 +51,8 @@ const createMany = (count: number): WorkflowExclusion[] => {
     return list;
 };
 
-const notAuthorized = (): GatewayError => {
-    return new GatewayError({
+const notAuthorized = (): DomainError => {
+    return new DomainError({
         message: "Not authorized.",
         code: "Workflows/Workflow/NotAuthorized"
     });
@@ -121,7 +121,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
     it("shows the banner and the raw ids when the lookup fails", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
         listWorkflowUsers.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down." }))
+            Result.fail(new DomainError({ message: "Network down." }))
         );
 
         await presenter.init(MANAGE);
@@ -135,7 +135,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup(createMany(250));
         listWorkflowUsers.execute.mockImplementationOnce(answerLookup);
         listWorkflowUsers.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down." }))
+            Result.fail(new DomainError({ message: "Network down." }))
         );
 
         await presenter.init(MANAGE);
@@ -174,7 +174,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
 
     it("drops the answer of a lookup that a reload superseded", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
-        const first = createDeferred<Result<WorkflowUserList, GatewayError>>();
+        const first = createDeferred<Result<WorkflowUserList, DomainError>>();
         listWorkflowUsers.execute.mockReturnValueOnce(first.promise);
         listWorkflowUsers.execute.mockImplementation(answerLookup);
 
@@ -191,7 +191,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
 
     it("drops the answer of a lookup that a newer save superseded", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
-        const first = createDeferred<Result<WorkflowUserList, GatewayError>>();
+        const first = createDeferred<Result<WorkflowUserList, DomainError>>();
         listWorkflowUsers.execute.mockReturnValueOnce(first.promise);
         listWorkflowUsers.execute.mockImplementation(answerLookup);
 
@@ -267,7 +267,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
 
     it("drops a pending lookup on dispose", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
-        const pending = createDeferred<Result<WorkflowUserList, GatewayError>>();
+        const pending = createDeferred<Result<WorkflowUserList, DomainError>>();
         listWorkflowUsers.execute.mockReturnValueOnce(pending.promise);
 
         const init = presenter.init(MANAGE);

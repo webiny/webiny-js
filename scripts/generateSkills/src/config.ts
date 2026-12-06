@@ -79,7 +79,7 @@ export const HOW_TO_USE: { pattern: string; items: string[] }[] = [
             "You MUST read the source file to get the exact interface and types!",
             'Import: `import { Name } from "<importPath>";`',
             "Use cases and repositories return `Promise<Result<T, E>>`: check `result.isFail()`, then narrow `result.error` with `result.error.is(\"<code>\")`. Domain error classes use the backend's codes, and a missing record fails with its domain's NotFound error (never `Result.ok(null)`)",
-            "Gateways throw only `GatewayError` (GraphQL gateways use `unwrapGraphQLResponse`), and repositories return it unchanged as the failed `Result`. `Result`, `BaseError`, `GatewayError` and `unwrapGraphQLResponse` come from `webiny/admin`",
+            "Gateways throw only `GatewayError` (GraphQL gateways use `unwrapGraphQLResponse`). Repositories wrap it with `Result.fail(DomainError.from(error))`, so errors interfaces end in `domain: DomainError` and the gateway's error is the `DomainError`'s `reason`. `Result`, `BaseError`, `DomainError`, `GatewayError` and `unwrapGraphQLResponse` come from `webiny/admin`",
             "See the `webiny-admin-architect` skill for implementation patterns"
         ]
     })),

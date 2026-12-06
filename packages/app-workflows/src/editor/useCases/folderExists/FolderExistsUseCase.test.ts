@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -42,12 +43,14 @@ describe("FolderExistsUseCase", () => {
         expect(exists).toBe(false);
     });
 
-    it("lets a transport failure pass unchanged", async () => {
+    it("wraps a transport failure in a DomainError", async () => {
         const gateway = createFakeEditorGateway();
         const failure = new GatewayError({ message: "Network down." });
         gateway.folderExists.mockRejectedValue(failure);
         const useCase = createUseCase(gateway);
 
-        expect((await useCase.execute(params)).error).toBe(failure);
+        const failureFailure = (await useCase.execute(params)).error;
+        expect(failureFailure).toBeInstanceOf(DomainError);
+        expect((failureFailure as DomainError).reason).toBe(failure);
     });
 });

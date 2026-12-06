@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import type { FolderExistsParams } from "~/editor/appGateway/IWorkflowEditorAppGateway.js";
@@ -12,7 +12,7 @@ export interface FolderExistsUseCaseParams extends FolderExistsParams {
 
 export interface IFolderExistsErrors {
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IFolderExistsErrors[keyof IFolderExistsErrors];
@@ -20,7 +20,7 @@ type UseCaseError = IFolderExistsErrors[keyof IFolderExistsErrors];
 /*
  * Whether a rule's folder still exists. `false` for a deleted folder is an answer, not an error; a
  * missing answer fails (R346). A failure is the failed `Result`: the API's error as a
- * `GatewayError` with its code and data, recognized with `error.is(code)`.
+ * `DomainError` with its code and data, recognized with `error.is(code)`.
  */
 export interface IFolderExistsUseCase {
     execute(params: FolderExistsUseCaseParams): Promise<Result<boolean, UseCaseError>>;

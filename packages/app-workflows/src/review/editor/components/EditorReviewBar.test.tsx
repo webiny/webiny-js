@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -16,7 +17,6 @@ import { ReviewActivity } from "~/review/activity/abstractions.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { ReviewActionDialogPresenterFeature } from "~/review/presentation/actionDialog/feature.js";
 import { ReviewDetailsPresenterFeature } from "~/review/presentation/reviewDetails/feature.js";
@@ -189,7 +189,7 @@ describe("EditorReviewBar", () => {
         const { session, presenter, fakes } = createSession();
         fakes.approveReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })

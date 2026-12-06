@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { buildTestRoutingVm } from "./buildTestRoutingVm.js";
 import { createTestRoutingState } from "./TestRoutingState.js";
 import { getTestRoutingFailureMessage } from "./getTestRoutingFailureMessage.js";
@@ -91,7 +91,7 @@ describe("buildTestRoutingVm (R300, Q59.2)", () => {
 
 describe("getTestRoutingFailureMessage (R300, R306, Q59.3)", () => {
     it("shows the server message of a Validation error", () => {
-        const error = new GatewayError({
+        const error = new DomainError({
             code: "Workflows/Workflow/Validation",
             message: "Choose who this rule assigns to.",
             data: null
@@ -103,9 +103,9 @@ describe("getTestRoutingFailureMessage (R300, R306, Q59.3)", () => {
     });
 
     it("shows the transport text for a transport failure and any other server error", () => {
-        const transport = getTestRoutingFailureMessage(new GatewayError({ message: "down" }));
+        const transport = getTestRoutingFailureMessage(new DomainError({ message: "down" }));
         const denied = getTestRoutingFailureMessage(
-            new GatewayError({
+            new DomainError({
                 code: "Workflows/Workflow/NotAuthorized",
                 message: "No.",
                 data: null

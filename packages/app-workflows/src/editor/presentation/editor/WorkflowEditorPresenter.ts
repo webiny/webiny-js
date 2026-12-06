@@ -18,8 +18,7 @@ import { readBlockedDeleteData } from "./readBlockedDeleteData.js";
 import type { SaveBannerState } from "./SaveBannerState.js";
 import { toMessageBanner } from "./toMessageBanner.js";
 import { observableRef } from "mobx";
-import { GatewayError } from "@webiny/app/errors/index.js";
-import { Result } from "@webiny/feature/admin";
+import { DomainError, Result } from "@webiny/feature/admin";
 import type { BaseError } from "@webiny/feature/admin";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { DeleteWorkflowUseCase } from "~/editor/useCases/deleteWorkflow/abstractions.js";
@@ -825,7 +824,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     async inspectRouting(params: DrawerInspectParams): InspectRoutingUseCase.Return {
         const init = this.params;
         if (init === null) {
-            return Result.fail(new GatewayError({ message: "The editor is not open." }));
+            return Result.fail(new DomainError({ message: "The editor is not open." }));
         }
         const modelId = this.getModelId();
         return this.inspectRoutingUseCase.execute({
@@ -1761,7 +1760,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         this.pending = null;
-        if (error.is(GatewayError.DEFAULT_CODE)) {
+        if (error.is(DomainError.DEFAULT_CODE)) {
             this.toasts.error("The server did not respond, so nothing was changed. Try again.");
             return;
         }

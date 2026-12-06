@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { WorkflowNotFoundError } from "~/domain/workflow/errors.js";
 import type { WorkflowConflictError } from "~/domain/workflow/errors.js";
@@ -21,7 +21,7 @@ export interface IStoreWorkflowErrors {
     validation: WorkflowValidationError;
     persistence: WorkflowPersistenceError;
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IStoreWorkflowErrors[keyof IStoreWorkflowErrors];
@@ -29,7 +29,7 @@ type UseCaseError = IStoreWorkflowErrors[keyof IStoreWorkflowErrors];
 /*
  * Stores a workflow of the app. After the store succeeds, and when the server says the workflow is
  * gone, it clears the app's cached review workflow list (R350). A failure is the failed `Result`:
- * the API's error as a `GatewayError` with its code and data, recognized with `error.is(code)`.
+ * the API's error as a `DomainError` with its code and data, recognized with `error.is(code)`.
  */
 export interface IStoreWorkflowUseCase {
     execute(params: StoreWorkflowUseCaseParams): Promise<Result<EditorWorkflow, UseCaseError>>;

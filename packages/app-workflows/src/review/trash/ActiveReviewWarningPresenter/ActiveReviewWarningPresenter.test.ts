@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ActiveReviewWarningPresenter as Abstraction } from "./abstractions.js";
 import { ActiveReviewWarningPresenter } from "./ActiveReviewWarningPresenter.js";
 
@@ -92,7 +92,7 @@ describe("ActiveReviewWarningPresenter", () => {
 
         const failed = await presenter.confirm(async () => {
             return Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "This content is locked by another review.",
                     code: "Workflows/Review/TargetLocked"
                 })
@@ -107,7 +107,7 @@ describe("ActiveReviewWarningPresenter", () => {
         presenter.init(INIT);
 
         const failed = await presenter.confirm(async () => {
-            return Result.fail(new GatewayError({ message: "boom" }));
+            return Result.fail(new DomainError({ message: "boom" }));
         });
 
         expect(failed).toBe(false);
@@ -140,7 +140,7 @@ describe("ActiveReviewWarningPresenter", () => {
 
     it("dispose resets all state", async () => {
         presenter.init(INIT);
-        await presenter.confirm(async () => Result.fail(new GatewayError({ message: "boom" })));
+        await presenter.confirm(async () => Result.fail(new DomainError({ message: "boom" })));
 
         presenter.dispose();
 

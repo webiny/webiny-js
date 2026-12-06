@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { WorkflowNotFoundError } from "~/domain/workflow/errors.js";
 import type { WorkflowHasActiveReviewsError } from "~/domain/workflow/errors.js";
@@ -19,7 +19,7 @@ export interface IDeleteWorkflowErrors {
     hasActiveReviews: WorkflowHasActiveReviewsError;
     persistence: WorkflowPersistenceError;
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDeleteWorkflowErrors[keyof IDeleteWorkflowErrors];
@@ -27,7 +27,7 @@ type UseCaseError = IDeleteWorkflowErrors[keyof IDeleteWorkflowErrors];
 /*
  * Deletes a workflow of the app. After the delete succeeds, and when the workflow was already gone,
  * it clears the app's cached review workflow list (R350). A failure is the failed `Result`: the
- * API's error as a `GatewayError` with its code and data, recognized with `error.is(code)`.
+ * API's error as a `DomainError` with its code and data, recognized with `error.is(code)`.
  */
 export interface IDeleteWorkflowUseCase {
     execute(params: DeleteWorkflowUseCaseParams): Promise<Result<EditorWorkflow, UseCaseError>>;

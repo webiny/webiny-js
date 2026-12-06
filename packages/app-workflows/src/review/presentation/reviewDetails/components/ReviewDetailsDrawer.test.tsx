@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { ReviewStepRunGoneError } from "~/domain/review/errors.js";
 import { Result } from "@webiny/feature/admin";
@@ -10,7 +11,6 @@ import { within } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
@@ -193,7 +193,7 @@ describe("ReviewDetailsDrawer", () => {
     it("shows the failed state with Try again that reloads", async () => {
         const fakes = createUseCases();
         fakes.getReview.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         renderDrawer(fakes);
 
@@ -272,7 +272,7 @@ describe("ReviewDetailsDrawer", () => {
         const fakes = createUseCases();
         fakes.startReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })
@@ -548,7 +548,7 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
     it("shows the error text when the load fails", async () => {
         const fakes = createAiUseCases();
         fakes.getStepRun.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         renderDrawer(fakes, vi.fn(), OPERATOR);
         await screen.findByText("Attempts");
@@ -603,7 +603,7 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
     it("titles the loading drawer Loading review… and the failed one Review details", async () => {
         const fakes = createUseCases();
         fakes.getReview.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         renderDrawer(fakes);
 
@@ -715,7 +715,7 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
             // A conflict makes the drawer refresh itself.
             fakes.startReviewStep.execute.mockResolvedValue(
                 Result.fail(
-                    new GatewayError({
+                    new DomainError({
                         message: "Conflict.",
                         code: "Workflows/Review/StepNotCurrent"
                     })

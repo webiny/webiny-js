@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { WorkflowSettingsPersistenceError } from "~/domain/settings/errors.js";
 import type { WorkflowSettingsValidationError } from "~/domain/settings/errors.js";
@@ -11,7 +11,7 @@ export interface IUpdateWorkflowSettingsErrors {
     validation: WorkflowSettingsValidationError;
     notAuthorized: WorkflowsNotAuthorizedError;
     persistence: WorkflowSettingsPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IUpdateWorkflowSettingsErrors[keyof IUpdateWorkflowSettingsErrors];
@@ -19,7 +19,7 @@ type UseCaseError = IUpdateWorkflowSettingsErrors[keyof IUpdateWorkflowSettingsE
 /*
  * Replaces each list of the tenant's workflow settings the params carry (a list left out stays)
  * and returns the record as saved (D106, A108). A failure is the failed `Result`: the API's error
- * as a `GatewayError` with its code and data.
+ * as a `DomainError` with its code and data.
  */
 export interface IUpdateWorkflowSettingsUseCase {
     execute(params: WorkflowSettingsUpdate): Promise<Result<WorkflowSettings, UseCaseError>>;

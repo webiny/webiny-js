@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
 import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -96,7 +96,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
         await presenter.init(params);
         deleteWorkflow.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Workflows/Workflow/HasActiveReviews",
                     message: "Has reviews.",
                     data: { count: 1, reviews: [blockingReview("r1")] }
@@ -146,7 +146,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
         const reviews = ["r1", "r2", "r3", "r4", "r5", "r6"].map(blockingReview);
         deleteWorkflow.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Workflows/Workflow/HasActiveReviews",
                     message: "Has reviews.",
                     data: { count: 9, reviews }
@@ -169,7 +169,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
         await presenter.init(params);
         deleteWorkflow.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Workflows/Workflow/NotFound",
                     message: "Not found.",
                     data: { id: "workflow-1" }
@@ -188,7 +188,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
         await presenter.init(params);
         deleteWorkflow.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Workflows/Workflow/Persistence",
                     message: "Disk full.",
                     data: null
@@ -208,7 +208,7 @@ describe("WorkflowEditorPresenter: delete (R278, QBZ-19)", () => {
         const { presenter, params, deleteWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);
         deleteWorkflow.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Failed to fetch" }))
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
         );
         presenter.requestDelete();
 
@@ -248,7 +248,7 @@ describe("WorkflowEditorPresenter: delete edge cases (R278, QBZ-19)", () => {
         await presenter.init(params);
         deleteWorkflow.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Workflows/Workflow/HasActiveReviews",
                     message: "Has reviews.",
                     data: { count: 3, reviews: [] }

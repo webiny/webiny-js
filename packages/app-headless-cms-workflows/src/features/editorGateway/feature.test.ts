@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { WorkflowEditorAppGateway } from "@webiny/app-workflows/editor/appGateway/abstractions.js";
 import { WorkflowEditorRepositoryFeature } from "@webiny/app-workflows/editor/repository/feature.js";
 import { ReviewRepositoryFeature } from "@webiny/app-workflows/review/repository/feature.js";
@@ -120,7 +121,7 @@ describe("CmsWorkflowEditorFeature", () => {
             });
         });
 
-        it("turns a rule validation error of the inspector into a GatewayError that keeps the rule id", async () => {
+        it("turns a rule validation error of the inspector into a GatewayError, wrapped in a DomainError, that keeps the rule id", async () => {
             const data = {
                 stepId: "step-1",
                 field: "config.assignment.rules.target",
@@ -149,7 +150,8 @@ describe("CmsWorkflowEditorFeature", () => {
                 modelId: "article"
             });
 
-            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
             expect(result.error).toMatchObject({
                 code: "Workflows/Workflow/Validation",
                 data
@@ -217,7 +219,7 @@ describe("CmsWorkflowEditorFeature", () => {
             expect(stored.savedOn).toBe("2026-10-18T09:20:00.000Z");
         });
 
-        it("turns an envelope error into a GatewayError that keeps code and data", async () => {
+        it("turns an envelope error into a GatewayError, wrapped in a DomainError, that keeps code and data", async () => {
             const data = {
                 savedOn: "2026-10-18T10:00:00.000Z",
                 savedBy: { displayName: "Grace" }
@@ -242,18 +244,20 @@ describe("CmsWorkflowEditorFeature", () => {
                 savedOn: EDITOR_SAVED_ON
             });
 
-            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
             expect(result.error).toMatchObject({ code: "Workflows/Workflow/Conflict", data });
         });
 
-        it("returns a failure of the client as a GatewayError with the default code", async () => {
+        it("returns a failure of the client as a DomainError with the default code", async () => {
             client.execute.mockRejectedValue(new Error("Network down."));
             const useCase = container.resolve(DeleteWorkflowUseCase);
 
             const result = await useCase.execute({ app: "cms", id: "workflow-1" });
 
-            expect(result.error).toBeInstanceOf(GatewayError);
-            expect(result.error.is(GatewayError.DEFAULT_CODE)).toBe(true);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+            expect(result.error.is(DomainError.DEFAULT_CODE)).toBe(true);
             expect(result.error.message).toBe("Network down.");
         });
     });

@@ -1,7 +1,7 @@
 ---
 name: webiny-admin-catalog
 description: >
-  admin — 68 abstractions.
+  admin — 71 abstractions.
 ---
 
 # admin
@@ -12,7 +12,7 @@ description: >
 2. You MUST read the source file to get the exact interface and types!
 3. Import: `import { Name } from "<importPath>";`
 4. Use cases and repositories return `Promise<Result<T, E>>`: check `result.isFail()`, then narrow `result.error` with `result.error.is("<code>")`. Domain error classes use the backend's codes, and a missing record fails with its domain's NotFound error (never `Result.ok(null)`)
-5. Gateways throw only `GatewayError` (GraphQL gateways use `unwrapGraphQLResponse`), and repositories return it unchanged as the failed `Result`. `Result`, `BaseError`, `GatewayError` and `unwrapGraphQLResponse` come from `webiny/admin`
+5. Gateways throw only `GatewayError` (GraphQL gateways use `unwrapGraphQLResponse`). Repositories wrap it with `Result.fail(DomainError.from(error))`, so errors interfaces end in `domain: DomainError` and the gateway's error is the `DomainError`'s `reason`. `Result`, `BaseError`, `DomainError`, `GatewayError` and `unwrapGraphQLResponse` come from `webiny/admin`
 6. See the `webiny-admin-architect` skill for implementation patterns
 
 ## Abstractions
@@ -122,6 +122,26 @@ is automatically removed from DevTools.
 **Name:** `DiContainerProvider`
 **Import:** `import { DiContainerProvider } from "webiny/admin"`
 **Source:** `@webiny/app/shared/di/DiContainerProvider.tsx`
+
+---
+
+**Name:** `DomainError`
+**Import:** `import { DomainError } from "webiny/admin"`
+**Source:** `@webiny/feature/admin/index.ts`
+
+---
+
+**Name:** `DomainErrorData`
+**Kind:** type
+**Import:** `import type { DomainErrorData } from "webiny/admin"`
+**Source:** `@webiny/feature/admin/index.ts`
+
+---
+
+**Name:** `DomainErrorInput`
+**Kind:** type
+**Import:** `import type { DomainErrorInput } from "webiny/admin"`
+**Source:** `@webiny/feature/admin/index.ts`
 
 ---
 
@@ -433,7 +453,7 @@ error. Using it is optional: a gateway may do the same by hand, as long as it on
 - Anything else the callback throws becomes a `GatewayError`: the first GraphQL error's message
   and `extensions.code` when it carries GraphQL `errors` as its `cause`, otherwise its own
   `code`, `message` and `data` (for example a non-200 response's `{ code, message }`), and
-  `"Gateway/Error"` when it has no code.
+  `"Core/Error/Unknown"` when it has no code.
 - An envelope with an `error` becomes a `GatewayError` with exactly the envelope's `code`,
   `message` and `data`.
 - Otherwise the envelope's `data` is returned as it is, `null` included. Turning `null` into a

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -67,7 +68,7 @@ describe("InspectRoutingUseCase", () => {
         expect(inspection).toEqual(expected);
     });
 
-    it("lets a rule validation error pass unchanged", async () => {
+    it("passes a rule validation error on in a DomainError, with its code and data", async () => {
         const gateway = createFakeEditorGateway();
         const failure = new GatewayError({
             message: "The target team is not one of the step's reviewing teams.",
@@ -77,6 +78,8 @@ describe("InspectRoutingUseCase", () => {
         gateway.inspectRouting.mockRejectedValue(failure);
         const useCase = createUseCase(gateway);
 
-        expect((await useCase.execute(params)).error).toBe(failure);
+        const failureFailure = (await useCase.execute(params)).error;
+        expect(failureFailure).toBeInstanceOf(DomainError);
+        expect((failureFailure as DomainError).reason).toBe(failure);
     });
 });

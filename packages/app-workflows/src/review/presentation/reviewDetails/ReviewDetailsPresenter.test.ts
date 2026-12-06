@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import type { GetReviewUseCase } from "~/review/useCases/getReview/abstractions.js";
 import type { GetStepRunUseCase } from "~/review/useCases/getStepRun/abstractions.js";
@@ -9,7 +10,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import type { IPermission } from "@webiny/app-admin/domain/Identity.js";
@@ -111,7 +111,7 @@ describe("ReviewDetailsPresenter", () => {
 
     it("fails with the design text when the load rejects", async () => {
         setup.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         await setup.presenter.init(setup.params());
@@ -123,7 +123,7 @@ describe("ReviewDetailsPresenter", () => {
     it("fails with the server message of a rejection that is not classified", async () => {
         setup.getReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "This content is locked by another review.",
                     code: "Workflows/Review/TargetLocked"
                 })
@@ -139,7 +139,7 @@ describe("ReviewDetailsPresenter", () => {
     it("fails with the no-access text for a read that is not authorized (QBZ-59)", async () => {
         setup.getReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
 
@@ -169,7 +169,7 @@ describe("ReviewDetailsPresenter", () => {
 
     it("recovers from a failed load with refresh", async () => {
         setup.getReview.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         await setup.presenter.init(setup.params());
         expect(setup.presenter.vm.status).toBe("failed");
@@ -213,7 +213,7 @@ describe("ReviewDetailsPresenter", () => {
     it("signals the activity bus even when the refresh after an action fails", async () => {
         await setup.presenter.init(setup.params());
         setup.getReview.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         await setup.presenter.actionDone();
@@ -313,7 +313,7 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
     it("does not subscribe after a failed first load and subscribes once a retry succeeds", async () => {
         const setup = createSetup();
         setup.getReview.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         await setup.presenter.init(setup.params());
         expect(setup.activity.listenerCount()).toBe(0);
@@ -378,7 +378,7 @@ describe("ReviewDetailsPresenter live refresh (R260)", () => {
         await vi.waitFor(() => expect(setup.getReview.execute).toHaveBeenCalledTimes(2));
         setup.activity.notify(signalFor());
 
-        next.resolve(Result.fail(new GatewayError({ message: "Network." })));
+        next.resolve(Result.fail(new DomainError({ message: "Network." })));
         await pending;
         await flush();
 
@@ -559,7 +559,7 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
     it("shows the 8a text for a transport failure", async () => {
         const setup = await createLoaded();
         setup.getStepRun.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         await setup.presenter.openStepRun("step-1", "task-1");
@@ -575,7 +575,7 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
         const setup = await createLoaded();
         setup.getStepRun.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
 
@@ -588,7 +588,7 @@ describe("ReviewDetailsPresenter step run panel (R257, R264)", () => {
         const setup = await createLoaded();
         setup.getStepRun.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "This task does not belong to the step.",
                     code: "Workflows/Review/StepRunNotFound"
                 })

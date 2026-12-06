@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { ReviewAlreadyOwnerError } from "~/domain/review/errors.js";
 import type { ReviewInvalidStateError } from "~/domain/review/errors.js";
@@ -19,14 +19,14 @@ export interface IStartReviewStepErrors {
     alreadyOwner: ReviewAlreadyOwnerError;
     notAuthorized: WorkflowsNotAuthorizedError;
     targetSync: ReviewTargetSyncError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IStartReviewStepErrors[keyof IStartReviewStepErrors];
 
 /*
  * The viewer starts reviewing a step. A failure is the failed `Result`: the API's error as a
- * `GatewayError` with its code and data, recognized with `error.is(code)`.
+ * `DomainError` with its code and data, recognized with `error.is(code)`.
  */
 export interface IStartReviewStepUseCase {
     execute(params: StartReviewStepUseCaseParams): Promise<Result<Review, UseCaseError>>;

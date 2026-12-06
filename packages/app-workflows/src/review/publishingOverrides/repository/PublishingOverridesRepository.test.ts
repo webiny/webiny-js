@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -54,7 +55,8 @@ describe("PublishingOverridesRepository", () => {
         const error = new GatewayError({ code: "Workflows/Workflow/NotAuthorized", message: "no" });
         gateway.list.mockRejectedValueOnce(error);
         const result = await repository.load();
-        expect(result.error).toBe(error);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
         expect(repository.canForcePublish("cms.article")).toBe(false);
 
         gateway.list.mockResolvedValue([{ userId: "u1", app: "cms", targets: ["article"] }]);

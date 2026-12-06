@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -45,7 +46,7 @@ describe("GetWorkflowUseCase", () => {
         expect(workflow.savedOn).toBe("2026-10-18T09:15:30.123Z");
     });
 
-    it("lets the gateway's error pass unchanged", async () => {
+    it("wraps the gateway's error in a DomainError", async () => {
         const gateway = createFakeEditorGateway();
         const failure = new GatewayError({
             message: "No workflow.",
@@ -55,6 +56,8 @@ describe("GetWorkflowUseCase", () => {
         gateway.getWorkflow.mockRejectedValue(failure);
         const useCase = createUseCase(gateway);
 
-        expect((await useCase.execute({ app: "cms", id: "workflow-1" })).error).toBe(failure);
+        const failureFailure = (await useCase.execute({ app: "cms", id: "workflow-1" })).error;
+        expect(failureFailure).toBeInstanceOf(DomainError);
+        expect((failureFailure as DomainError).reason).toBe(failure);
     });
 });

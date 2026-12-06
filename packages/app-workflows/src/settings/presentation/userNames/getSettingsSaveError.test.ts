@@ -1,12 +1,12 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { getSettingsSaveError } from "~/settings/presentation/userNames/getSettingsSaveError.js";
 
 describe("getSettingsSaveError (R325, Q68.2)", () => {
     it("shows the server's message for a server error", () => {
-        const error = new GatewayError({
+        const error = new DomainError({
             message: "This user is already in the list. Edit it instead.",
             code: "Workflows/Settings/Validation"
         });
@@ -17,7 +17,7 @@ describe("getSettingsSaveError (R325, Q68.2)", () => {
     });
 
     it("shows the server's message for NotAuthorized too", () => {
-        const error = new GatewayError({
+        const error = new DomainError({
             message: "Not authorized.",
             code: "Workflows/Workflow/NotAuthorized"
         });
@@ -26,7 +26,7 @@ describe("getSettingsSaveError (R325, Q68.2)", () => {
     });
 
     it("shows the standard alert for a failure without an answer", () => {
-        expect(getSettingsSaveError(new GatewayError({ message: "Network down." }))).toBe(
+        expect(getSettingsSaveError(new DomainError({ message: "Network down." }))).toBe(
             "The server did not respond, so nothing was changed. Try again."
         );
     });

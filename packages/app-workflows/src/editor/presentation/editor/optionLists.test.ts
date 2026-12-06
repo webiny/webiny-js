@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { createOptionList } from "./optionLists.js";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Result } from "@webiny/feature/admin";
 import { toOptionList } from "./optionLists.js";
 
@@ -24,7 +24,7 @@ describe("optionLists (R284)", () => {
     });
 
     it("turns a rejected lookup into a failed list with no items", () => {
-        expect(toOptionList<string>(Result.fail(new GatewayError({ message: "down" })))).toEqual({
+        expect(toOptionList<string>(Result.fail(new DomainError({ message: "down" })))).toEqual({
             status: "failed",
             items: []
         });

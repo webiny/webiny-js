@@ -1,13 +1,13 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { ListUsersParams } from "~/config/gateway/IWorkflowConfigGateway.js";
 
 export interface IListWorkflowUsersErrors {
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListWorkflowUsersErrors[keyof IListWorkflowUsersErrors];
@@ -15,7 +15,7 @@ type UseCaseError = IListWorkflowUsersErrors[keyof IListWorkflowUsersErrors];
 /*
  * Looks users up by search, by ids or by teams; ids the server does not know come back in
  * `missingIds`. Used by the editor and the settings page (R317). A failure is the failed `Result`:
- * the API's error as a `GatewayError` with its code and data.
+ * the API's error as a `DomainError` with its code and data.
  */
 export interface IListWorkflowUsersUseCase {
     execute(params: ListUsersParams): Promise<Result<WorkflowUserList, UseCaseError>>;

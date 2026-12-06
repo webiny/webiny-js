@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -82,7 +83,8 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         const result = await useCase.execute(SAVED);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBe(error);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
         expect(result.error.is("Workflows/Settings/Validation")).toBe(true);
         expect(result.error).toMatchObject({
             message: "This user is already in the list. Edit it instead.",
@@ -94,7 +96,9 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         const failure = new GatewayError({ message: "Network down." });
         gateway.updateSettings.mockRejectedValue(failure);
 
-        expect((await useCase.execute(SAVED)).error).toBe(failure);
+        const failureFailure = (await useCase.execute(SAVED)).error;
+        expect(failureFailure).toBeInstanceOf(DomainError);
+        expect((failureFailure as DomainError).reason).toBe(failure);
     });
 
     it("sends only publishingOverrides when only they are given, and maps them back", async () => {

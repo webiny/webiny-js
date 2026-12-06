@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { AppFolder } from "~/editor/WorkflowEditorAppAdapter.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
@@ -116,7 +116,7 @@ describe("WorkflowEditorPresenter: user search (R307)", () => {
     it("reports a failed search and searches again on retry", async () => {
         const setup = await openedSetup();
         setup.listWorkflowUsers.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         setup.presenter.searchUsers("");
@@ -210,7 +210,7 @@ describe("WorkflowEditorPresenter: target member search (R286, R307)", () => {
     it("reports a failed member search", async () => {
         const setup = await openedSetup();
         setup.listWorkflowUsers.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         setup.presenter.searchTargetMembers(["team-1"], "");
@@ -379,7 +379,7 @@ describe("WorkflowEditorPresenter: inspectRouting (R300)", () => {
 
     it("returns the use case's failed result", async () => {
         const setup = await openedSetup();
-        const failure = new GatewayError({
+        const failure = new DomainError({
             message: "Rule needs a target.",
             code: "Workflows/Workflow/Validation",
             data: null

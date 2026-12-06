@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import type { ListWorkflowModelsParams } from "~/editor/appGateway/IWorkflowEditorAppGateway.js";
@@ -13,14 +13,14 @@ export interface ListWorkflowModelsUseCaseParams extends ListWorkflowModelsParam
 
 export interface IListWorkflowModelsErrors {
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListWorkflowModelsErrors[keyof IListWorkflowModelsErrors];
 
 /*
  * One page of the app's models with the workflow bound to each. A failure is the failed `Result`:
- * the API's error as a `GatewayError` with its code and data, recognized with `error.is(code)`.
+ * the API's error as a `DomainError` with its code and data, recognized with `error.is(code)`.
  */
 export interface IListWorkflowModelsUseCase {
     execute(

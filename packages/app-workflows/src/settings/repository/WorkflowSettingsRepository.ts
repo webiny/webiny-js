@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import type { WorkflowSettingsUpdate } from "~/settings/domain/types.js";
 import { WorkflowSettingsGateway } from "~/settings/gateway/abstractions.js";
 import type { GetSettingsParams } from "~/settings/domain/GetSettingsParams.js";
@@ -21,7 +21,7 @@ class WorkflowSettingsRepositoryImpl implements RepositoryAbstraction.Interface 
             const dto = await this.gateway.getSettings(params);
             return Result.ok(mapWorkflowSettings(dto));
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 
@@ -30,7 +30,7 @@ class WorkflowSettingsRepositoryImpl implements RepositoryAbstraction.Interface 
             const dto = await this.gateway.updateSettings(toWorkflowSettingsDto(settings));
             return Result.ok(mapWorkflowSettings(dto));
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

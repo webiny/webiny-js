@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -36,7 +37,7 @@ describe("requireEnvelopeData (R346)", () => {
 
         await expect(promise).rejects.toBeInstanceOf(GatewayError);
         await expect(promise).rejects.toMatchObject({
-            code: GatewayError.DEFAULT_CODE,
+            code: DomainError.DEFAULT_CODE,
             message: "The request failed."
         });
     });
@@ -47,7 +48,7 @@ describe("requireEnvelopeData (R346)", () => {
         });
 
         await expect(promise).rejects.toMatchObject({
-            code: GatewayError.DEFAULT_CODE,
+            code: DomainError.DEFAULT_CODE,
             message: "Network down."
         });
     });

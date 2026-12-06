@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WorkflowUserSummary } from "~/editor/domain/types.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import type { EditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -112,7 +112,7 @@ describe("WorkflowEditorPresenter: inspection names (R301, Review Focus 7)", () 
     it("leaves the ids unnamed when a lookup fails", async () => {
         const setup = await openedSetup();
         setup.listWorkflowUsers.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         const names = await setup.presenter.resolveInspectionNames(
@@ -166,7 +166,7 @@ describe("WorkflowEditorPresenter: inspection names (R301, Review Focus 7)", () 
     it("resolves with what is known when a lookup fails, and does not throw", async () => {
         const setup = await openedSetup();
         setup.listWorkflowUsers.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         const names = await setup.presenter.resolveInspectionNames(
@@ -185,7 +185,7 @@ describe("WorkflowEditorPresenter: inspection names (R301, Review Focus 7)", () 
     it("resolves with the users when the team lookup fails", async () => {
         const setup = await openedSetup();
         setup.listWorkflowTeams.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         const names = await setup.presenter.resolveInspectionNames(

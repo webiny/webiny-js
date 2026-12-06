@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { ActiveReviewOnTrashData } from "~/review/domain/types.js";
 import { parseActiveReviewOnTrash } from "./parseActiveReviewOnTrash.js";
 import { createBlockingReview } from "~/review/testing/reviewFixtures.js";
@@ -13,7 +13,7 @@ const data: ActiveReviewOnTrashData = {
 };
 
 function refusal(payload: unknown, code: string = "Workflows/Review/ActiveReviewOnTrash") {
-    return new GatewayError({ message: "Refused.", code, data: payload as Record<string, any> });
+    return new DomainError({ message: "Refused.", code, data: payload as Record<string, any> });
 }
 
 describe("parseActiveReviewOnTrash", () => {
@@ -27,7 +27,7 @@ describe("parseActiveReviewOnTrash", () => {
     });
 
     it("returns null for an error without a code of its own", () => {
-        expect(parseActiveReviewOnTrash(GatewayError.from(new Error("boom")))).toBeNull();
+        expect(parseActiveReviewOnTrash(DomainError.from(new Error("boom")))).toBeNull();
     });
 
     it("returns null for another code", () => {

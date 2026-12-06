@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -139,7 +140,8 @@ describe("ReviewRepository", () => {
             gateway.listWorkflows.mockResolvedValueOnce([workflow]);
 
             const failed = await repository.listWorkflows("cms.article");
-            expect(failed.error).toBe(serverError);
+            expect(failed.error).toBeInstanceOf(DomainError);
+            expect((failed.error as DomainError).reason).toBe(serverError);
             const workflows = await repository.listWorkflows("cms.article");
 
             expect(workflows.value[0].id).toBe("workflow-1");
@@ -153,7 +155,8 @@ describe("ReviewRepository", () => {
             gateway.listWorkflows.mockResolvedValueOnce([workflow]);
 
             const failed = await repository.listWorkflows("cms.article");
-            expect(failed.error).toBe(transport);
+            expect(failed.error).toBeInstanceOf(DomainError);
+            expect((failed.error as DomainError).reason).toBe(transport);
             const workflows = await repository.listWorkflows("cms.article");
 
             expect(workflows.value[0].id).toBe("workflow-1");
@@ -167,18 +170,20 @@ describe("ReviewRepository", () => {
 
             await repository.listWorkflows("wb.page");
             const failed = await repository.listWorkflows("cms.article");
-            expect(failed.error).toBe(serverError);
+            expect(failed.error).toBeInstanceOf(DomainError);
+            expect((failed.error as DomainError).reason).toBe(serverError);
             const wb = await repository.listWorkflows("wb.page");
 
             expect(wb.value[0].id).toBe("workflow-wb");
             expect(gateway.listWorkflows).toHaveBeenCalledTimes(2);
         });
 
-        it("fails with the gateway's GatewayError for a namespace no app claims and loads nothing (R361)", async () => {
+        it("fails with the gateway's GatewayError wrapped in a DomainError for a namespace no app claims and loads nothing (R361)", async () => {
             const result = await repository.listWorkflows("blog.post");
             const failure = result.error;
 
-            expect(failure).toBeInstanceOf(GatewayError);
+            expect(failure).toBeInstanceOf(DomainError);
+            expect((failure as DomainError).reason).toBeInstanceOf(GatewayError);
             expect(failure.message).toBe('No workflows app handles the namespace "blog.post".');
             expect(gateway.listWorkflows).not.toHaveBeenCalled();
         });
@@ -331,7 +336,7 @@ describe("ReviewRepository", () => {
     });
 
     describe("startStep", () => {
-        it("returns a conflict as the failed Result, unchanged with its code and data", async () => {
+        it("returns a conflict wrapped in a DomainError, with its code and data", async () => {
             const conflict = new GatewayError({
                 message: "The step is not the current step.",
                 code: "Workflows/Review/StepNotCurrent",
@@ -346,11 +351,12 @@ describe("ReviewRepository", () => {
             });
 
             const result = await pending;
-            expect(result.error).toBe(conflict);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBe(conflict);
             expect(result.error.is("Workflows/Review/StepNotCurrent")).toBe(true);
         });
 
-        it("turns a plain Error a gateway override throws into a GatewayError", async () => {
+        it("wraps a plain Error a gateway override throws in a DomainError", async () => {
             gateway.startStep.mockRejectedValue(new Error("Broken override."));
 
             const result = await repository.startStep({
@@ -359,8 +365,9 @@ describe("ReviewRepository", () => {
                 stepId: "step-1"
             });
 
-            expect(result.error).toBeInstanceOf(GatewayError);
-            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(Error);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
             expect(result.error.message).toBe("Broken override.");
         });
     });

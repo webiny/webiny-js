@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -6,7 +7,6 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewWorkflowNotFoundError } from "~/domain/review/errors.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
@@ -291,7 +291,7 @@ describe("RequestReviewPresenter", () => {
 
     it("fails the steps with a retry (QBZ-6)", async () => {
         setup.getBoundWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
 
         await setup.presenter.init(setup.params());
@@ -306,7 +306,7 @@ describe("RequestReviewPresenter", () => {
 
     it("keeps an edited title across a steps retry", async () => {
         setup.getBoundWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         await setup.presenter.init(setup.params());
         setup.presenter.setTitle("My own title");
@@ -345,7 +345,7 @@ describe("RequestReviewPresenter", () => {
     it("shows the shared no-access message for NotAuthorized", async () => {
         setup.requestReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
         await setup.presenter.init(setup.params());
@@ -477,7 +477,7 @@ describe("RequestReviewPresenter", () => {
     it("treats TargetSync as a success: the toast with the warning and onDone, no error (R266)", async () => {
         setup.requestReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "The review was saved, but updating its content failed.",
                     code: "Workflows/Review/TargetSync",
                     data: { review: {}, cause: "Sync failed." }
@@ -523,7 +523,7 @@ describe("RequestReviewPresenter", () => {
     it("shows 'Someone else acted first' and collapses on AlreadyActive", async () => {
         setup.requestReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "Active.", code: "Workflows/Review/AlreadyActive" })
+                new DomainError({ message: "Active.", code: "Workflows/Review/AlreadyActive" })
             )
         );
         await setup.presenter.init(setup.params());
@@ -544,7 +544,7 @@ describe("RequestReviewPresenter", () => {
         const onConflict = vi.fn();
         setup.requestReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "Active.", code: "Workflows/Review/AlreadyActive" })
+                new DomainError({ message: "Active.", code: "Workflows/Review/AlreadyActive" })
             )
         );
         await setup.presenter.init(setup.params({ onConflict }));
@@ -554,7 +554,7 @@ describe("RequestReviewPresenter", () => {
         const other = createSetup();
         other.requestReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
             )
         );
         await other.presenter.init(other.params({ onConflict }));
@@ -569,7 +569,7 @@ describe("RequestReviewPresenter", () => {
     it("shows a Validation error under the title and clears it on edit", async () => {
         setup.requestReview.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Use 120 characters or fewer.",
                     code: "Workflows/Review/Validation"
                 })
@@ -588,7 +588,7 @@ describe("RequestReviewPresenter", () => {
     it("shows the server message of a rejection that is not classified", async () => {
         setup.requestReview.execute.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "This content is locked by another review.",
                     code: "Workflows/Review/TargetLocked"
                 })
@@ -604,7 +604,7 @@ describe("RequestReviewPresenter", () => {
 
     it("shows the server-error alert and allows a retry", async () => {
         setup.requestReview.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network." }))
+            Result.fail(new DomainError({ message: "Network." }))
         );
         await setup.presenter.init(setup.params());
 

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -6,7 +7,6 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewWorkflowNotFoundError } from "~/domain/review/errors.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import type { ReviewWorkflow } from "~/review/domain/types.js";
@@ -59,7 +59,7 @@ describe("BoundWorkflowPresenter", () => {
     });
 
     it("reports a failed lookup as failed", async () => {
-        execute.mockResolvedValue(Result.fail(new GatewayError({ message: "Network down" })));
+        execute.mockResolvedValue(Result.fail(new DomainError({ message: "Network down" })));
         vi.spyOn(console, "error").mockImplementation(() => undefined);
         const presenter = container.resolve(BoundWorkflowPresenter);
 

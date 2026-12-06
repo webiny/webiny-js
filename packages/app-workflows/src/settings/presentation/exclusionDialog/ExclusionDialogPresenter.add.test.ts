@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { vi } from "vitest";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
@@ -313,7 +313,7 @@ describe("ExclusionDialogPresenter: user search (R324, R325)", () => {
 
     it("drops the answer of an older search", async () => {
         await openAdd(setup);
-        const older = createDeferred<Result<WorkflowUserList, GatewayError>>();
+        const older = createDeferred<Result<WorkflowUserList, DomainError>>();
         setup.listWorkflowUsers.execute.mockReturnValueOnce(older.promise);
         setup.listWorkflowUsers.execute.mockResolvedValueOnce(
             Result.ok({ users: [IVAN], missingIds: [] })
@@ -334,7 +334,7 @@ describe("ExclusionDialogPresenter: user search (R324, R325)", () => {
     it("shows Could not load users. when a search fails and clears it with the next search", async () => {
         await openAdd(setup);
         setup.listWorkflowUsers.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "Network down." }))
+            Result.fail(new DomainError({ message: "Network down." }))
         );
 
         setup.presenter.searchUsers("");

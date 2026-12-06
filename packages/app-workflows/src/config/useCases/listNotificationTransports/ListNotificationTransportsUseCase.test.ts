@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -38,7 +39,7 @@ describe("ListNotificationTransportsUseCase", () => {
         expect(result).toEqual(transports);
     });
 
-    it("returns a server error of the gateway as the failed Result, unchanged", async () => {
+    it("returns a server error of the gateway wrapped in a DomainError, with its code and data", async () => {
         const error = new GatewayError({
             message: "Not authorized.",
             code: "Workflows/Workflow/NotAuthorized",
@@ -46,6 +47,8 @@ describe("ListNotificationTransportsUseCase", () => {
         });
         gateway.listNotificationTransports.mockRejectedValue(error);
 
-        expect((await useCase.execute()).error).toBe(error);
+        const errorFailure = (await useCase.execute()).error;
+        expect(errorFailure).toBeInstanceOf(DomainError);
+        expect((errorFailure as DomainError).reason).toBe(error);
     });
 });

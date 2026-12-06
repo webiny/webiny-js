@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { createReviewStep } from "~/editor/testing/draftFixtures.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
@@ -85,7 +85,7 @@ describe("WorkflowEditorPresenter: team names on the cards (R268)", () => {
     it("shows the names after Try again when the first lookup failed", async () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
         listWorkflowTeams.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
         await presenter.init(params);
         expect(presenter.vm.flow.steps[0].summary).toBe("Unknown item · Team pool");
@@ -165,7 +165,7 @@ describe("WorkflowEditorPresenter: team search (R268, R282)", () => {
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
         listWorkflowTeams.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         presenter.searchTeams("");
@@ -196,7 +196,7 @@ describe("WorkflowEditorPresenter: Try again clears a failed team search (R284)"
         await presenter.init(params);
         listWorkflowTeams.execute.mockClear();
         listWorkflowTeams.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
         presenter.searchTeams("");
         await vi.waitFor(() => expect(presenter.getTeamOptions().failed).toBe(true));

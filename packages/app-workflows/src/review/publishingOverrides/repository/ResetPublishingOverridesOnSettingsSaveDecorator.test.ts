@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
 import { PublishingOverridesGateway } from "../gateway/abstractions.js";
 import { PublishingOverridesRepositoryFeature } from "./feature.js";
@@ -35,7 +35,7 @@ describe("ResetPublishingOverridesOnSettingsSaveDecorator", () => {
 
     it("keeps the loaded rows when the settings save fails", async () => {
         list.mockResolvedValue([]);
-        const failure = new GatewayError({ message: "no" });
+        const failure = new DomainError({ message: "no" });
         save.mockResolvedValue(Result.fail(failure));
         const repository = container.resolve(PublishingOverridesRepository);
         await repository.load();

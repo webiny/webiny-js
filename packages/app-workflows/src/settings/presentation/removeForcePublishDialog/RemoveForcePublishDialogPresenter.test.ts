@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { createFakeEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
@@ -62,7 +62,7 @@ describe("RemoveForcePublishDialogPresenter", () => {
         const source = createFakeForcePublishSource({ overrides: [createOverride()] });
         presenter.init({ source, userId: "user-1", app: "cms" });
         updateWorkflowSettings.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.confirm();

@@ -1,21 +1,21 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
 import { classifyReviewActionError } from "./classifyReviewActionError.js";
 import { getActionErrorMessage } from "./getActionErrorMessage.js";
 import { GENERIC_ERROR } from "./reviewErrorMessages.js";
 import { NOT_FOUND_ERROR } from "./reviewErrorMessages.js";
 
-const messageFor = (error: GatewayError, transportMessage?: string): string => {
+const messageFor = (error: DomainError, transportMessage?: string): string => {
     const kind = classifyReviewActionError(error);
     return getActionErrorMessage(kind, error, transportMessage);
 };
 
 describe("getActionErrorMessage", () => {
     it("shows the no-access sentence for a not authorized error", () => {
-        const error = new GatewayError({
+        const error = new DomainError({
             message: "Nope.",
             code: "Workflows/Workflow/NotAuthorized"
         });
@@ -23,13 +23,13 @@ describe("getActionErrorMessage", () => {
     });
 
     it("shows the not found sentence for a missing review", () => {
-        const error = new GatewayError({ message: "Gone.", code: "Workflows/Review/NotFound" });
+        const error = new DomainError({ message: "Gone.", code: "Workflows/Review/NotFound" });
         expect(messageFor(error)).toBe(NOT_FOUND_ERROR);
         expect(NOT_FOUND_ERROR).toBe("This review no longer exists.");
     });
 
     it("shows the server message of an unclassified server rejection", () => {
-        const locked = new GatewayError({
+        const locked = new DomainError({
             message: "The target is locked by another review.",
             code: "Workflows/Review/TargetLocked"
         });
@@ -38,19 +38,19 @@ describe("getActionErrorMessage", () => {
     });
 
     it("falls back to the generic text for a failure with no code of its own", () => {
-        expect(messageFor(new GatewayError({ message: "Network." }))).toBe(GENERIC_ERROR);
+        expect(messageFor(new DomainError({ message: "Network." }))).toBe(GENERIC_ERROR);
         expect(GENERIC_ERROR).toBe(
             "The server did not respond, so nothing was changed. Try again."
         );
     });
 
     it("falls back to the generic text when the server message is empty", () => {
-        const error = new GatewayError({ message: "", code: "Workflows/Review/TargetLocked" });
+        const error = new DomainError({ message: "", code: "Workflows/Review/TargetLocked" });
         expect(messageFor(error)).toBe(GENERIC_ERROR);
     });
 
     it("uses the given transport message instead of the generic text", () => {
-        expect(messageFor(new GatewayError({ message: "Network." }), "Try later.")).toBe(
+        expect(messageFor(new DomainError({ message: "Network." }), "Try later.")).toBe(
             "Try later."
         );
     });

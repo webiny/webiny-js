@@ -1,16 +1,16 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GatewayError } from "@webiny/app/errors/index.js";
-import type { GatewayErrorData } from "@webiny/app/errors/index.js";
+import type { DomainErrorData } from "@webiny/feature/admin";
 import { mapSaveError } from "./mapSaveError.js";
 
 const operationError = (
     code: string,
-    data: GatewayErrorData | null = null,
+    data: DomainErrorData | null = null,
     message = "Failed."
-): GatewayError => {
-    return new GatewayError({ message, code, data });
+): DomainError => {
+    return new DomainError({ message, code, data });
 };
 
 describe("mapSaveError (R267, R276)", () => {
@@ -95,10 +95,10 @@ describe("mapSaveError (R267, R276)", () => {
     });
 
     it("maps a failure without a code of the API to a transport failure", () => {
-        expect(mapSaveError(new GatewayError({ message: "Failed to fetch" }))).toEqual({
+        expect(mapSaveError(new DomainError({ message: "Failed to fetch" }))).toEqual({
             kind: "transport"
         });
-        expect(mapSaveError(GatewayError.from("boom"))).toEqual({ kind: "transport" });
+        expect(mapSaveError(DomainError.from("boom"))).toEqual({ kind: "transport" });
     });
 
     it("reads the rule id of a validation error, null when the server sends none (R288)", () => {

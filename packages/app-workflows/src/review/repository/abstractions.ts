@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { ReviewStepRunGoneError } from "~/domain/review/errors.js";
 import type { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
@@ -30,19 +30,19 @@ import type { TakeOverReviewGatewayParams } from "~/review/gateway/params.js";
 export interface IReviewRepositoryErrors {
     targetReviewNotFound: TargetReviewNotFoundError;
     stepRunGone: ReviewStepRunGoneError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 /*
  * What one repository method answers: its value, or the gateway's error unchanged. A lookup adds
  * the NotFound error it raises itself (`TExtra`).
  */
-type RepositoryReturn<T, TExtra = never> = Promise<Result<T, GatewayError | TExtra>>;
+type RepositoryReturn<T, TExtra = never> = Promise<Result<T, DomainError | TExtra>>;
 
 /*
  * The review data of every app (R343, R350): domain values over `ReviewGateway`, and the workflow
  * list cached per app. Every async method returns a `Result`: a failure of the gateway is the
- * failed `Result`, its `GatewayError` unchanged (the API's code and data are kept). A revision with
+ * failed `Result`, the gateway's error wrapped in a `DomainError` (the API's code and data are kept). A revision with
  * no review fails with `TargetReviewNotFoundError`, a step run whose task record is gone with
  * `ReviewStepRunGoneError`.
  */

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -136,7 +137,9 @@ describe("StoreWorkflowUseCase", () => {
         editorGateway.storeWorkflow.mockRejectedValue(gone);
         await primeBothLists();
 
-        expect((await useCase.execute(params)).error).toBe(gone);
+        const goneFailure = (await useCase.execute(params)).error;
+        expect(goneFailure).toBeInstanceOf(DomainError);
+        expect((goneFailure as DomainError).reason).toBe(gone);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(2);
@@ -158,9 +161,15 @@ describe("StoreWorkflowUseCase", () => {
         editorGateway.storeWorkflow.mockRejectedValueOnce(transport);
         await primeBothLists();
 
-        expect((await useCase.execute(params)).error).toBe(conflict);
-        expect((await useCase.execute(params)).error).toBe(validation);
-        expect((await useCase.execute(params)).error).toBe(transport);
+        const conflictFailure = (await useCase.execute(params)).error;
+        expect(conflictFailure).toBeInstanceOf(DomainError);
+        expect((conflictFailure as DomainError).reason).toBe(conflict);
+        const validationFailure = (await useCase.execute(params)).error;
+        expect(validationFailure).toBeInstanceOf(DomainError);
+        expect((validationFailure as DomainError).reason).toBe(validation);
+        const transportFailure = (await useCase.execute(params)).error;
+        expect(transportFailure).toBeInstanceOf(DomainError);
+        expect((transportFailure as DomainError).reason).toBe(transport);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(1);
@@ -174,6 +183,8 @@ describe("StoreWorkflowUseCase", () => {
         });
         editorGateway.storeWorkflow.mockRejectedValue(conflict);
 
-        expect((await useCase.execute(params)).error).toBe(conflict);
+        const conflictFailure = (await useCase.execute(params)).error;
+        expect(conflictFailure).toBeInstanceOf(DomainError);
+        expect((conflictFailure as DomainError).reason).toBe(conflict);
     });
 });

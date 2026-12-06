@@ -1,19 +1,19 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 import type { EditorStepType } from "~/editor/domain/types.js";
 
 export interface IListStepTypesErrors {
     notAuthorized: WorkflowsNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListStepTypesErrors[keyof IListStepTypesErrors];
 
 /*
  * Lists the step types the editor offers, in the server's order. A failure is the failed `Result`:
- * the API's error as a `GatewayError` with its code and data.
+ * the API's error as a `DomainError` with its code and data.
  */
 export interface IListStepTypesUseCase {
     execute(): Promise<Result<EditorStepType[], UseCaseError>>;

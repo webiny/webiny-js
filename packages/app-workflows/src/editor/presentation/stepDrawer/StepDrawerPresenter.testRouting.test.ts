@@ -1,8 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { RoutingInspection } from "~/editor/domain/types.js";
 import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createDrawerSetup } from "~/editor/testing/drawerPresenterKit.js";
@@ -39,8 +39,8 @@ const openWithRequester = (): DrawerSetup => {
     return setup;
 };
 
-const transportFailure = (): GatewayError => {
-    return new GatewayError({ message: "down" });
+const transportFailure = (): DomainError => {
+    return new DomainError({ message: "down" });
 };
 
 describe("StepDrawerPresenter: Test routing inputs and button (R300, Q59.2)", () => {
@@ -330,7 +330,7 @@ describe("StepDrawerPresenter: a failed test (R300, Q59.3, R306)", () => {
         await presenter.runTest();
         source.inspectRouting.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Workflows/Workflow/Validation",
                     message: "Choose who this rule assigns to.",
                     data: null
@@ -361,7 +361,7 @@ describe("StepDrawerPresenter: a failed test (R300, Q59.3, R306)", () => {
         const second = openWithRequester();
         second.source.inspectRouting.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Workflows/Workflow/NotAuthorized",
                     message: "No.",
                     data: null

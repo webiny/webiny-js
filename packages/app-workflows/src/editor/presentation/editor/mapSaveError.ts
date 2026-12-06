@@ -1,4 +1,4 @@
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { isRecord } from "~/editor/model/isRecord.js";
 import type { StoreWorkflowUseCase } from "~/editor/useCases/storeWorkflow/abstractions.js";
 
@@ -26,7 +26,7 @@ export interface ServerFailure {
     message: string;
 }
 
-// The request did not get an answer: a `GatewayError` without a code of the API.
+// The request did not get an answer: a `DomainError` without a code of the API.
 export interface TransportFailure {
     kind: "transport";
 }
@@ -69,11 +69,11 @@ function mapConflict(error: StoreWorkflowUseCase.Error): ConflictFailure {
 
 /*
  * Maps the error of a failed store to what the presenter does about it (R267, R276). An error the
- * API answered with keeps its code and data; a failure without an answer has the gateway's default
+ * API answered with keeps its code and data; a failure without an answer has the default
  * code (R204).
  */
 export const mapSaveError = (error: StoreWorkflowUseCase.Error): SaveFailure => {
-    if (error.is(GatewayError.DEFAULT_CODE)) {
+    if (error.is(DomainError.DEFAULT_CODE)) {
         return { kind: "transport" };
     }
     if (error.is("Workflows/Workflow/Validation")) {

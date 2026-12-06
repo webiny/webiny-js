@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorStepType } from "~/editor/domain/types.js";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
 import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
@@ -240,7 +240,7 @@ describe("WorkflowEditorPresenter: load more (R280)", () => {
         );
         await presenter.init(params);
         listWorkflowModels.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await presenter.loadMore();
@@ -374,7 +374,7 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
         await presenter.init(params);
         getWorkflow.execute.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Workflow not found.",
                     code: "Workflows/Workflow/NotFound",
                     data: { id: "workflow-2" }
@@ -393,7 +393,7 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
         const { presenter, params, getWorkflow } = setupWithThreeModels();
         await presenter.init(params);
         getWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "The server did not respond." }))
+            Result.fail(new DomainError({ message: "The server did not respond." }))
         );
 
         await presenter.selectModel("press");

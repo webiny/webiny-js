@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { Result } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
@@ -15,7 +16,6 @@ import { StepState } from "~/review/domain/StepState.js";
 import { ReviewActionDialogPresenterFeature } from "../feature.js";
 import { ReassignDialogPresenterFeature } from "../reassignFeature.js";
 import { ReviewerPickerPresenterFeature } from "../../reviewerPicker/feature.js";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewActionDialogs } from "./ReviewActionDialogs.js";
 import { ReviewBar } from "~/review/presentation/targetReview/components/ReviewBar.js";
 import { renderWithContainer } from "~/review/testing/renderWithContainer.js";
@@ -226,7 +226,7 @@ describe("ReviewActionDialogs", () => {
         );
         fakes.reassignReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotReassignable"
                 })
@@ -262,10 +262,9 @@ describe("ReviewActionDialogs", () => {
 
     it("collapses to Close after a conflict", async () => {
         const fakes = createUseCases();
-        const { GatewayError } = await import("@webiny/app/errors/index.js");
         fakes.startReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })
@@ -367,7 +366,7 @@ describe("ReviewActionDialogs", () => {
             .mockResolvedValueOnce(Result.ok(createReviewWithFlags(running, createFlags())));
         fakes.restartReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
+                new DomainError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
             )
         );
         renderWithContainer(

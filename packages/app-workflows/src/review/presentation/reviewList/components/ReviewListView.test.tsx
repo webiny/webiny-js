@@ -1,5 +1,5 @@
+import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import React from "react";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
@@ -128,7 +128,7 @@ const renderView = (options: RenderOptions = {}) => {
     (options.results ?? [page([])]).forEach(result => {
         if (result instanceof Error) {
             listReviews.execute.mockResolvedValueOnce(
-                Result.fail(new GatewayError({ message: result.message }))
+                Result.fail(new DomainError({ message: result.message }))
             );
             return;
         }
@@ -370,7 +370,7 @@ describe("ReviewListView", () => {
         );
         fakes.startReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })
@@ -502,7 +502,7 @@ describe("ReviewListView", () => {
         );
         fakes.startReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     message: "Conflict.",
                     code: "Workflows/Review/StepNotCurrent"
                 })

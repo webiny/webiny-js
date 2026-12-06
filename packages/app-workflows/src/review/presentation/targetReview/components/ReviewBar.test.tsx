@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -10,7 +11,6 @@ import { within } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { RequestReviewPresenterFeature } from "../../requestReview/feature.js";
@@ -565,7 +565,7 @@ describe("ReviewBar after a conflict (F1)", () => {
     it("refreshes the bar when the request dialog hits a conflict", async () => {
         const container = new Container();
         const workflow = createWorkflow();
-        const conflict = new GatewayError({
+        const conflict = new DomainError({
             message: "Active.",
             code: "Workflows/Review/AlreadyActive"
         });
@@ -624,7 +624,7 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
             .mockResolvedValue(Result.ok(cancelled));
         fakes.approveReviewStep.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
+                new DomainError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
             )
         );
         const getTargetReview = {

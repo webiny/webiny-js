@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import { ReviewActivity as ReviewActivityAbstraction } from "~/review/activity/abstractions.js";
@@ -235,7 +235,7 @@ describe("ReviewWidgetPresenter", () => {
     it("fails, then retries with a skeleton through refresh", async () => {
         const { presenter, listReviews, params } = setup("forMe");
         listReviews.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "network" }))
+            Result.fail(new DomainError({ message: "network" }))
         );
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
 

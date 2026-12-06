@@ -1,9 +1,9 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorStep } from "~/editor/domain/types.js";
 import type { WorkflowTeamSummary } from "~/editor/domain/types.js";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
@@ -255,7 +255,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             });
         });
         setup.listWorkflowUsers.execute.mockResolvedValueOnce(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await setup.presenter.init(setup.params);
@@ -307,7 +307,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             ])
         ]);
         setup.listWorkflowUsers.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await setup.presenter.init(setup.params);
@@ -325,7 +325,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             ])
         ]);
         setup.folderExists.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
 
         await setup.presenter.init(setup.params);
@@ -506,7 +506,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             ])
         ]);
         setup.listWorkflowUsers.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "down" }))
+            Result.fail(new DomainError({ message: "down" }))
         );
         await setup.presenter.init(setup.params);
         expect(setup.listWorkflowUsers.execute).toHaveBeenCalledTimes(1);

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
@@ -11,7 +12,6 @@ import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Result } from "@webiny/feature/admin";
 import type { BaseError } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
@@ -160,7 +160,7 @@ describe("ActiveReviewWarningDialog", () => {
     });
 
     it("keeps the dialog open with an error when the work fails, and Confirm can be retried", async () => {
-        const failures = [new GatewayError({ message: "boom" })];
+        const failures = [new DomainError({ message: "boom" })];
         const { run, onConfirm, closeDialog } = renderDialog({
             run: async () => {
                 const failure = failures.shift();

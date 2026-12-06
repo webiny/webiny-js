@@ -1,5 +1,5 @@
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { BaseError } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { GENERIC_ERROR } from "~/review/presentation/actionDialog/reviewErrorMessages.js";
 
 /*
@@ -8,7 +8,7 @@ import { GENERIC_ERROR } from "~/review/presentation/actionDialog/reviewErrorMes
  * standard alert.
  */
 export const getSettingsSaveError = (error: BaseError<any>): string => {
-    if (error.is(GatewayError.DEFAULT_CODE)) {
+    if (error.is(DomainError.DEFAULT_CODE)) {
         return GENERIC_ERROR;
     }
     return `Could not save: ${error.message}`;
