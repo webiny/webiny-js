@@ -46,6 +46,7 @@ import type { GatewayValidationIssue } from "./mapValidationIssues.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
@@ -292,6 +293,7 @@ describe("MenuEditorPresenter save and publish", () => {
         container.registerInstance(ListMenuRevisionsUseCase, {
             execute: vi.fn(async () => [])
         } as unknown as ListMenuRevisionsUseCase.Interface);
+        container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
         previewListNodes = vi.fn(async () => []);
         container.registerInstance(PreviewListNodesUseCase, {

@@ -384,6 +384,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.loading = false;
                 this.build.start({
                     menuId: input.menuId,
+                    groupId: details.group.groupId,
                     status: buildStatus,
                     languageLabel: code => this.languageLabel(code),
                     canEdit: this.permissions.canEdit("menu"),
@@ -764,8 +765,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             runInAction(() => {
                 this.saving = false;
                 this.adoptPublish(result);
+                // Publishing starts the group build; its message reads the status back.
+                this.build.markBuilding();
             });
-            void this.build.refresh();
             void this.revisions.reload();
             this.notifier?.success(PUBLISHED_TEXT);
         } catch (error) {

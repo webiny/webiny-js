@@ -5,6 +5,8 @@ import type { MenuBuildLanguage, MenuBuildStatus } from "~/admin/domain/MenuBuil
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
+import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type { BuildStatusStartInput } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatusPresenter.js";
@@ -69,6 +71,7 @@ const startInput = (
     overrides: Partial<BuildStatusStartInput> = {}
 ): BuildStatusStartInput => ({
     menuId: "main",
+    groupId: "group-main",
     status,
     languageLabel,
     canEdit: true,
@@ -111,6 +114,7 @@ describe("BuildStatusPresenter", () => {
     let rebuildMenu: Mock;
     let stopMenuBuild: Mock;
     let notifier: INotifierMocks;
+    let buildMessages: MenuBuildMessagesAbstraction.Interface;
 
     const setup = (next: MenuBuildStatus = createStatus()): void => {
         const container = new Container();
@@ -126,7 +130,9 @@ describe("BuildStatusPresenter", () => {
         container.registerInstance(StopMenuBuildUseCase, {
             execute: stopMenuBuild
         } as unknown as StopMenuBuildUseCase.Interface);
+        container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
+        buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         presenter = container.resolve(Abstraction);
         notifier = {
             success: vi.fn(),
@@ -274,36 +280,112 @@ describe("BuildStatusPresenter", () => {
         });
     });
 
-    describe("polling", () => {
-        it("reads again after 5 s while building and stops when not building", async () => {
+    describe("build messages", () => {
+        it("reads the status once when the group's build ends", async () => {
+            setup(createStatus());
+            presenter.start(startInput(createStatus({ building: true })));
+
+            buildMessages.received("group-main");
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            expect(getMenuBuildStatus).toHaveBeenCalledWith("main");
+            expect(presenter.vm.building).toBe(false);
+            expect(presenter.vm.kind).toBe("live");
+        });
+
+        it("reads the status even when this tab does not show it building", async () => {
+            const rebuilt = createStatus({
+                languages: [language("main", "en-US", { builtAt: "2026-12-06T09:00:00.000Z" })]
+            });
+            setup(rebuilt);
+            presenter.start(startInput(createStatus()));
+
+            buildMessages.received("group-main");
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.languages[0].builtAt).toBe("2026-12-06T09:00:00.000Z");
+        });
+
+        it("ignores a message for another group", async () => {
+            setup();
+            presenter.start(startInput(createStatus({ building: true })));
+
+            buildMessages.received("group-other");
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("stops listening after reset and after dispose", async () => {
+            setup();
+            presenter.start(startInput(createStatus()));
+            presenter.reset();
+            buildMessages.received("group-main");
+
+            presenter.start(startInput(createStatus()));
+            presenter.dispose();
+            buildMessages.received("group-main");
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("listens once after a start that follows another start", async () => {
+            setup();
+            presenter.start(startInput(createStatus()));
+            presenter.start(startInput(createStatus()));
+
+            buildMessages.received("group-main");
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe("fallback read", () => {
+        it("reads again after 60 s while building and stops when not building", async () => {
             setup(createStatus({ building: true }));
             presenter.start(startInput(createStatus({ building: true })));
 
-            await vi.advanceTimersByTimeAsync(4999);
+            await vi.advanceTimersByTimeAsync(59_999);
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(0);
             await vi.advanceTimersByTimeAsync(1);
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
             expect(getMenuBuildStatus).toHaveBeenCalledWith("main");
 
-            await vi.advanceTimersByTimeAsync(5000);
-            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
-
             getMenuBuildStatus.mockImplementation(async () => createStatus());
-            await vi.advanceTimersByTimeAsync(5000);
-            expect(getMenuBuildStatus).toHaveBeenCalledTimes(3);
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
             expect(presenter.vm.building).toBe(false);
             expect(presenter.vm.kind).toBe("live");
 
-            await vi.advanceTimersByTimeAsync(20000);
-            expect(getMenuBuildStatus).toHaveBeenCalledTimes(3);
+            await vi.advanceTimersByTimeAsync(240_000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
         });
 
-        it("does not poll when not building", async () => {
+        it("does not read when not building", async () => {
             setup();
             presenter.start(startInput(createStatus()));
 
-            await vi.advanceTimersByTimeAsync(20000);
+            await vi.advanceTimersByTimeAsync(240_000);
             expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("starts the 60 s again after a message read that still says building", async () => {
+            setup(createStatus({ building: true }));
+            presenter.start(startInput(createStatus({ building: true })));
+
+            await vi.advanceTimersByTimeAsync(30_000);
+            buildMessages.received("group-main");
+            await vi.advanceTimersByTimeAsync(0);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(59_000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
         });
 
         it("stops after reset", async () => {
@@ -311,7 +393,7 @@ describe("BuildStatusPresenter", () => {
             presenter.start(startInput(createStatus({ building: true })));
             presenter.reset();
 
-            await vi.advanceTimersByTimeAsync(20000);
+            await vi.advanceTimersByTimeAsync(240_000);
             expect(getMenuBuildStatus).not.toHaveBeenCalled();
         });
 
@@ -320,53 +402,54 @@ describe("BuildStatusPresenter", () => {
             presenter.start(startInput(createStatus({ building: true })));
             presenter.dispose();
 
-            await vi.advanceTimersByTimeAsync(20000);
+            await vi.advanceTimersByTimeAsync(240_000);
             expect(getMenuBuildStatus).not.toHaveBeenCalled();
         });
 
-        it("polls and reads again after a start that follows a dispose", async () => {
+        it("reads again after a start that follows a dispose", async () => {
             setup(createStatus({ building: true }));
             presenter.start(startInput(createStatus({ building: true })));
             presenter.dispose();
             presenter.reset();
             presenter.start(startInput(createStatus({ building: true })));
 
-            await vi.advanceTimersByTimeAsync(5000);
+            await vi.advanceTimersByTimeAsync(60_000);
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
 
             await presenter.refresh();
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
         });
 
-        it("keeps polling after a failed read while building", async () => {
+        it("keeps the fallback after a failed read while building", async () => {
             setup();
             getMenuBuildStatus.mockImplementation(async () => {
                 throw new Error("Network error.");
             });
             presenter.start(startInput(createStatus({ building: true })));
 
-            await vi.advanceTimersByTimeAsync(5000);
+            await vi.advanceTimersByTimeAsync(60_000);
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
             expect(presenter.vm.building).toBe(true);
 
-            await vi.advanceTimersByTimeAsync(5000);
+            await vi.advanceTimersByTimeAsync(60_000);
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
         });
     });
 
     describe("rebuild and stop", () => {
-        it("rebuilds then reads the status", async () => {
-            setup(createStatus({ building: true }));
+        it("rebuilds and shows building at once, without a read", async () => {
+            setup();
             presenter.start(startInput(createStatus()));
 
             await presenter.rebuild();
 
             expect(rebuildMenu).toHaveBeenCalledWith("main");
-            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
-            expect(rebuildMenu.mock.invocationCallOrder[0]).toBeLessThan(
-                getMenuBuildStatus.mock.invocationCallOrder[0]
-            );
             expect(presenter.vm.building).toBe(true);
+            expect(presenter.vm.kind).toBe("building");
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
         });
 
         it("stops then reads the status", async () => {
@@ -400,7 +483,7 @@ describe("BuildStatusPresenter", () => {
             expect(getMenuBuildStatus).not.toHaveBeenCalled();
         });
 
-        it("sends a rebuild error to the notifier, resolves and still reads the status", async () => {
+        it("sends a rebuild error to the notifier, resolves and keeps the status", async () => {
             setup();
             rebuildMenu.mockRejectedValueOnce(new Error("Build queue unavailable."));
             presenter.start(startInput(createStatus()));
@@ -408,7 +491,8 @@ describe("BuildStatusPresenter", () => {
             await expect(presenter.rebuild()).resolves.toBeUndefined();
 
             expect(notifier.error).toHaveBeenCalledWith("Build queue unavailable.");
-            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.building).toBe(false);
+            expect(getMenuBuildStatus).not.toHaveBeenCalled();
         });
 
         it("sends a stop error to the notifier and resolves", async () => {

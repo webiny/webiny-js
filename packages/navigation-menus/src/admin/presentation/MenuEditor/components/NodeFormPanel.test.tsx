@@ -33,6 +33,7 @@ import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelF
 import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
 import { MenuEditorPresenter } from "../MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
@@ -250,6 +251,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
         keys: vi.fn(() => [])
     } as unknown as LocalStorage.Interface);
     container.registerInstance(FormModelFactory, createTestFormModelFactory());
+    container.register(MenuBuildMessages).inSingletonScope();
     container.register(BuildStatusPresenter);
     container.register(RevisionsPresenter);
     container.register(GeneratedRowsPresenter);

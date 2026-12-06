@@ -24,6 +24,8 @@ import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
@@ -123,6 +125,7 @@ describe("MenuEditorPresenter quiet reload", () => {
     let getMenuBuildStatus: Mock;
     let updateMenu: Mock;
     let publishMenu: Mock;
+    let buildMessages: MenuBuildMessagesAbstraction.Interface;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -185,6 +188,7 @@ describe("MenuEditorPresenter quiet reload", () => {
         container.registerInstance(ListMenuRevisionsUseCase, {
             execute: vi.fn(async () => [])
         } as unknown as ListMenuRevisionsUseCase.Interface);
+        container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
         previewListNodes = vi.fn(async () => []);
         container.registerInstance(PreviewListNodesUseCase, {
@@ -195,15 +199,17 @@ describe("MenuEditorPresenter quiet reload", () => {
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(NodeFormPresenter);
         container.register(MenuEditorPresenter);
+        buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         presenter = container.resolve(Abstraction);
         await presenter.load({ menuId: "main", revision: options.revision ?? null });
         // The load's read is done; the next `getMenu` is the quiet reload.
         getMenu.mockClear();
     };
 
-    /** The 5 s poll that sees the build end. */
+    /** The build message of the menu's group: the status read sees the build end. */
     const pollBuildEnd = async (): Promise<void> => {
-        await vi.advanceTimersByTimeAsync(5000);
+        buildMessages.received("group-main");
+        await vi.advanceTimersByTimeAsync(0);
     };
 
     const ids = (): string[] => presenter.vm.tree.map(item => item.id);
@@ -387,18 +393,32 @@ describe("MenuEditorPresenter quiet reload", () => {
         getMenuBuildStatus.mockResolvedValueOnce(BUILT);
 
         await presenter.load({ menuId: "main", revision: null });
-        await vi.advanceTimersByTimeAsync(20000);
+        await vi.advanceTimersByTimeAsync(120_000);
 
         // Only the load's own read.
         expect(getMenu).toHaveBeenCalledTimes(1);
         expect(presenter.vm.building).toBe(false);
     });
 
-    it("stops polling on dispose, so no reload follows", async () => {
+    it("reloads quietly after the 60 s fallback read when no build message came", async () => {
+        await setup();
+        getMenu.mockResolvedValueOnce(createDetails(REBUILT_TREE));
+
+        await vi.advanceTimersByTimeAsync(59_000);
+        expect(getMenu).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(presenter.vm.building).toBe(false);
+        expect(getMenu).toHaveBeenCalledTimes(1);
+        expect(ids()).toEqual(["a", "b", "c"]);
+    });
+
+    it("stops listening and reading on dispose, so no reload follows", async () => {
         await setup();
         presenter.dispose();
 
-        await vi.advanceTimersByTimeAsync(20000);
+        buildMessages.received("group-main");
+        await vi.advanceTimersByTimeAsync(120_000);
 
         expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
         expect(getMenu).not.toHaveBeenCalled();
@@ -420,7 +440,7 @@ describe("MenuEditorPresenter quiet reload", () => {
     });
 
     describe("build status after writes", () => {
-        it("reads the build status after a save and after a publish", async () => {
+        it("reads the build status after a save; a publish shows building without a read", async () => {
             await setup({ build: BUILT });
             updateMenu.mockImplementation(async (input: UpdateMenuInput) => ({
                 menu: createDetails(input.tree).menu,
@@ -441,12 +461,33 @@ describe("MenuEditorPresenter quiet reload", () => {
             presenter.updateNode("b", { title: "Contact us" });
             await presenter.publish();
             await vi.advanceTimersByTimeAsync(0);
-            // The save before the publish reads it too.
-            expect(getMenuBuildStatus).toHaveBeenCalledTimes(4);
+            // Only the save before the publish reads it.
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(3);
             expect(publishMenu).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.building).toBe(true);
         });
 
-        it("a save that starts a build polls until it ends, then reloads quietly", async () => {
+        it("a publish shows building, and the build message reloads quietly", async () => {
+            await setup({ build: BUILT });
+            publishMenu.mockImplementation(async () => ({
+                menu: createDetails(LOADED_TREE).menu,
+                token: createToken({ publishedRevisionId: "main#0002" }),
+                syncModeChanged: null
+            }));
+            await presenter.publish();
+            expect(presenter.vm.building).toBe(true);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            getMenu.mockResolvedValueOnce(createDetails(REBUILT_TREE));
+
+            await pollBuildEnd();
+
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.building).toBe(false);
+            expect(getMenu).toHaveBeenCalledTimes(1);
+            expect(ids()).toEqual(["a", "b", "c"]);
+        });
+
+        it("a save that starts a build reloads quietly when its build message comes", async () => {
             await setup({ build: BUILT });
             updateMenu.mockImplementation(async (input: UpdateMenuInput) => ({
                 menu: createDetails(input.tree).menu,

@@ -4,6 +4,7 @@ import type { TextWithTime } from "~/admin/domain/TextWithTime.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type {
@@ -16,7 +17,8 @@ import type {
 } from "./abstractions.js";
 import { buildStatusState } from "./buildStatusState.js";
 
-const POLL_INTERVAL_MS = 5000;
+/** The build message reads the status back; this read only covers a message that never came. */
+const FALLBACK_INTERVAL_MS = 60_000;
 // Decision 14; "Not built", the permission and the unpublished reasons are placeholders.
 const REBUILD_PERMISSION_REASON = "You are not allowed to rebuild menus.";
 const REBUILD_UNPUBLISHED_REASON = "Publish the menu first.";
@@ -35,7 +37,7 @@ const languageState = (language: MenuBuildLanguage): BuildLanguageState => {
 
 class BuildStatusPresenterImpl implements IBuildStatusPresenter {
     private host: EditorHost | null = null;
-    /** Set by `dispose`, cleared by `start`: no read and no polling in between. */
+    /** Set by `dispose`, cleared by `start`: no read and no fallback read in between. */
     private disposed = false;
     private input: BuildStatusStartInput | null = null;
     private status: MenuBuildStatus | null = null;
@@ -43,11 +45,14 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
     private timer: ReturnType<typeof setTimeout> | null = null;
     /** Each `start`, `reset` and `refresh` takes the next number; an older read is dropped. */
     private sequence = 0;
+    /** Removes the build message listener; set by `start`, called by `reset` and `dispose`. */
+    private unsubscribe: (() => void) | null = null;
 
     constructor(
         private readonly getMenuBuildStatus: GetMenuBuildStatusUseCase.Interface,
         private readonly rebuildMenu: RebuildMenuUseCase.Interface,
-        private readonly stopMenuBuild: StopMenuBuildUseCase.Interface
+        private readonly stopMenuBuild: StopMenuBuildUseCase.Interface,
+        private readonly buildMessages: MenuBuildMessages.Interface
     ) {
         makeAutoObservable<
             BuildStatusPresenterImpl,
@@ -57,9 +62,11 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
             | "status"
             | "timer"
             | "sequence"
+            | "unsubscribe"
             | "getMenuBuildStatus"
             | "rebuildMenu"
             | "stopMenuBuild"
+            | "buildMessages"
         >(this, {
             vm: computed,
             host: false,
@@ -68,9 +75,11 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
             status: observableRef,
             timer: false,
             sequence: false,
+            unsubscribe: false,
             getMenuBuildStatus: false,
             rebuildMenu: false,
-            stopMenuBuild: false
+            stopMenuBuild: false,
+            buildMessages: false
         });
     }
 
@@ -141,6 +150,23 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         this.input = input;
         this.status = input.status;
         this.detailsOpen = false;
+        this.unsubscribe?.();
+        // Any tab's build of the group: read the status whether or not this tab shows it building.
+        this.unsubscribe = this.buildMessages.subscribe(groupId => {
+            if (groupId === this.input?.groupId) {
+                void this.refresh();
+            }
+        });
+        this.schedule();
+    }
+
+    markBuilding(): void {
+        const status = this.status;
+        if (!status || this.disposed) {
+            return;
+        }
+        this.clearTimer();
+        this.status = { ...status, building: true };
         this.schedule();
     }
 
@@ -169,7 +195,7 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
                 this.status = status;
             });
         } catch {
-            // The last status stays; polling goes on while it says building.
+            // The last status stays; the fallback read goes on while it says building.
             if (sequence !== this.sequence) {
                 return;
             }
@@ -186,8 +212,10 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
             await this.rebuildMenu.execute(input.menuId);
         } catch (error) {
             this.host?.notifier?.error(error instanceof Error ? error.message : String(error));
+            return;
         }
-        await this.refresh();
+        // The build message reads the status back when the build ends.
+        this.markBuilding();
     }
 
     async stop(): Promise<void> {
@@ -213,6 +241,8 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
 
     reset(): void {
         this.clearTimer();
+        this.unsubscribe?.();
+        this.unsubscribe = null;
         this.sequence += 1;
         this.input = null;
         this.status = null;
@@ -222,6 +252,8 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
     dispose(): void {
         this.disposed = true;
         this.clearTimer();
+        this.unsubscribe?.();
+        this.unsubscribe = null;
         // A read still running is dropped.
         this.sequence += 1;
     }
@@ -244,7 +276,7 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         this.timer = setTimeout(() => {
             this.timer = null;
             void this.refresh();
-        }, POLL_INTERVAL_MS);
+        }, FALLBACK_INTERVAL_MS);
     }
 
     private clearTimer(): void {
@@ -286,5 +318,10 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
 
 export const BuildStatusPresenter = Abstraction.createImplementation({
     implementation: BuildStatusPresenterImpl,
-    dependencies: [GetMenuBuildStatusUseCase, RebuildMenuUseCase, StopMenuBuildUseCase]
+    dependencies: [
+        GetMenuBuildStatusUseCase,
+        RebuildMenuUseCase,
+        StopMenuBuildUseCase,
+        MenuBuildMessages
+    ]
 });

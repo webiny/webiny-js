@@ -19,6 +19,7 @@ import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuListView } from "./MenuListView.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/account_tree.svg", () => ({ ReactComponent: () => null }));
@@ -51,6 +52,7 @@ interface IRenderResult {
     createMenu: ReturnType<typeof vi.fn>;
     checkMenuSlug: ReturnType<typeof vi.fn>;
     rebuildMenu: ReturnType<typeof vi.fn>;
+    listMenuSummaries: ReturnType<typeof vi.fn>;
 }
 
 const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
@@ -138,8 +140,9 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
         items: options.summaries,
         truncated: options.truncated ?? false
     };
+    const listMenuSummaries = vi.fn(async () => list);
     container.registerInstance(ListMenuSummariesUseCase, {
-        execute: vi.fn(async () => list)
+        execute: listMenuSummaries
     } as unknown as ListMenuSummariesUseCase.Interface);
     container.registerInstance(DeleteMenuUseCase, {
         execute: vi.fn(async () => {
@@ -190,6 +193,7 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
     container.registerInstance(RouteElementRegistry, {
         register: vi.fn()
     } as unknown as RouteElementRegistry.Interface);
+    container.register(MenuBuildMessages).inSingletonScope();
     container.register(AssistantPageContext).inSingletonScope();
     container.register(ListPresenter);
 
@@ -203,7 +207,7 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
 
     await screen.findAllByRole("row");
     await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
-    return { goToRoute, createMenu, checkMenuSlug, rebuildMenu };
+    return { goToRoute, createMenu, checkMenuSlug, rebuildMenu, listMenuSummaries };
 };
 
 const rowOf = (title: string): HTMLElement => {
@@ -283,6 +287,18 @@ describe("MenuListView", () => {
 
         await waitFor(() => expect(rebuildMenu).toHaveBeenCalledWith("footer"));
         expect(await screen.findByText("Rebuild started.")).toBeTruthy();
+    });
+
+    it("shows the row as building after a rebuild, without reading the list", async () => {
+        const { listMenuSummaries } = await renderView({
+            summaries: [{ ...publishedFooter, groupId: "footer" }]
+        });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Rebuild"));
+
+        await waitFor(() => expect(within(rowOf("Footer")).getByText("Building…")).toBeTruthy());
+        expect(listMenuSummaries).toHaveBeenCalledTimes(1);
     });
 
     it("shows the error of a failing rebuild", async () => {

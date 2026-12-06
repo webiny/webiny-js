@@ -3,7 +3,7 @@ import { LocalDataSource } from "@webiny/app-admin/presentation/listPresenter/Lo
 import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
 import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { NO_LANGUAGE_FILTER } from "./abstractions.js";
@@ -20,7 +20,7 @@ const BEING_DUPLICATED = "This menu is being duplicated.";
 // Placeholder: a build only builds the published revision, so nothing published has nothing to build.
 const NOT_PUBLISHED = "Publish the menu first.";
 
-/** Told when a load of the summaries starts and when one has loaded (the list's build polling). */
+/** Told when a load of the summaries starts and when one (quiet reads too) has loaded. */
 export interface MenuSummaryLoadListener {
     loadStarted(): void;
     loaded(summaries: MenuSummary[]): void;
@@ -40,6 +40,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     private _hidden = new Set<string>();
     /** The last query handed to `super.query`, with its filters. */
     private _lastQuery: IDataSourceQuery | null = null;
+    /** Each load and quiet read takes the next number; an older read is dropped. */
+    private _readSequence = 0;
 
     constructor(
         private readonly listMenuSummaries: ListMenuSummariesUseCase.Interface,
@@ -61,7 +63,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             items: computed,
             truncated: computed,
             languageOptions: computed,
-            hide: action
+            hide: action,
+            markBuilding: action
         });
     }
 
@@ -126,6 +129,41 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
 
     isHidden(menuId: string): boolean {
         return this._hidden.has(menuId);
+    }
+
+    /** Shows every loaded menu of the group as building, until a read says otherwise. */
+    markBuilding(groupId: string): void {
+        this._summaries = this._summaries.map(summary =>
+            summary.groupId === groupId && !summary.build.building
+                ? { ...summary, build: { ...summary.build, building: true } }
+                : summary
+        );
+    }
+
+    /**
+     * Reads the summaries again without the list's loading state: the rows are replaced in place,
+     * search, filters, sort and expanded groups stay. A failed read keeps the rows.
+     */
+    async reloadQuietly(): Promise<void> {
+        this._readSequence += 1;
+        const sequence = this._readSequence;
+        let list: MenuSummaryList;
+        try {
+            list = await this.listMenuSummaries.execute();
+        } catch {
+            if (sequence === this._readSequence) {
+                this.loadListener?.loaded(this._summaries);
+            }
+            return;
+        }
+        if (sequence !== this._readSequence) {
+            return;
+        }
+        runInAction(() => {
+            this._summaries = list.items;
+            this._truncated = list.truncated;
+        });
+        this.loadListener?.loaded(list.items);
     }
 
     /** Roots (and orphan copies) with all their copies, before filters. */
@@ -193,6 +231,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
                 ? this.listLanguages.execute().catch(() => null)
                 : Promise.resolve(null);
         this._languagesRequested = true;
+        this._readSequence += 1;
+        const sequence = this._readSequence;
         this.loadListener?.loadStarted();
 
         const [list, languageList] = await Promise.all([
@@ -200,14 +240,20 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             languages
         ]);
 
+        // A quiet read started after this load holds newer summaries.
+        const current = sequence === this._readSequence;
         runInAction(() => {
-            this._summaries = list.items;
-            this._truncated = list.truncated;
+            if (current) {
+                this._summaries = list.items;
+                this._truncated = list.truncated;
+            }
             if (languageList) {
                 this._languages = languageList;
             }
         });
-        this.loadListener?.loaded(list.items);
+        if (current) {
+            this.loadListener?.loaded(list.items);
+        }
     }
 
     protected searchIn(row: MenuListRow): Array<string | null | undefined> {
