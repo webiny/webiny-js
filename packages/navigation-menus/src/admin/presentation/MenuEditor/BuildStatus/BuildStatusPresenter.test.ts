@@ -452,6 +452,21 @@ describe("BuildStatusPresenter", () => {
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
         });
 
+        it("keeps building when a read that was already in flight lands after the mark", async () => {
+            setup(createStatus());
+            const read = deferred<MenuBuildStatus>();
+            presenter.start(startInput(createStatus()));
+            getMenuBuildStatus.mockReturnValueOnce(read.promise);
+
+            buildMessages.received("group-main");
+            await presenter.rebuild();
+            read.resolve(createStatus());
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(presenter.vm.building).toBe(true);
+            expect(presenter.vm.kind).toBe("building");
+        });
+
         it("stops then reads the status", async () => {
             setup(createStatus({ outdated: true }));
             presenter.start(startInput(createStatus({ building: true })));
