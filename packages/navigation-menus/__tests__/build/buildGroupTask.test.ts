@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { NotifyRecordChangeUseCase } from "@webiny/api-core/features/websockets/index.js";
 import { NavigationNodeType } from "@webiny/api-core/features/navigationMenus/index.js";
 import type { NavigationMenuNode } from "@webiny/api-core/features/navigationMenus/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -232,6 +233,21 @@ const LaggingMenuSettingsRecordRepository = MenuSettingsRecordRepository.createD
     dependencies: []
 });
 
+/** Records every message; throws on the next call when `nextFailure` is set. */
+class FakeNotifyRecordChange implements NotifyRecordChangeUseCase.Interface {
+    public readonly calls: NotifyRecordChangeUseCase.Params[] = [];
+    public nextFailure: Error | null = null;
+
+    async execute(params: NotifyRecordChangeUseCase.Params) {
+        this.calls.push(params);
+        if (this.nextFailure) {
+            const failure = this.nextFailure;
+            this.nextFailure = null;
+            throw failure;
+        }
+    }
+}
+
 const link = (id: string): NavigationMenuNode => ({
     id,
     type: "testLink",
@@ -251,8 +267,10 @@ const hookNode = (id: string): NavigationMenuNode => ({
 });
 
 const setup = async () => {
+    const notify = new FakeNotifyRecordChange();
     const { container } = await useHandler({
         register: c => {
+            c.registerInstance(NotifyRecordChangeUseCase, notify);
             c.register(TestTemplateSettingsField);
             c.register(TestLinkNodeType);
             c.register(TestHookNodeType);
@@ -271,7 +289,8 @@ const setup = async () => {
         groups: container.resolve(MenuGroupRepository),
         settingsRecords: container.resolve(MenuSettingsRecordRepository),
         tasks: container.resolve(TaskService) as unknown as NoopTaskService,
-        status: container.resolve(BuildTaskStatus) as unknown as FakeBuildTaskStatus
+        status: container.resolve(BuildTaskStatus) as unknown as FakeBuildTaskStatus,
+        notify
     };
 };
 
@@ -877,5 +896,88 @@ describe("BuildGroupTask", () => {
         const owner = await ownerOf(ctx, root.menuId);
         expect(retriggered.input).toEqual({ groupKey: root.menuId, ownerToken: owner.ownerToken });
         expect(owner.ownerToken).toBeTruthy();
+    });
+
+    describe("build message", () => {
+        const message = (groupId: string) => ({
+            type: "navigationMenus.build",
+            id: groupId,
+            change: "updated",
+            identityId: "id-12345678"
+        });
+
+        it("is sent once, after the release, when a run ends", async () => {
+            const ctx = await setup();
+            const { groupId } = await createGroup(ctx);
+            let releasedBeforeSend = false;
+            ctx.notify.execute = async params => {
+                releasedBeforeSend = !(await ownerOf(ctx, groupId)).ownerToken;
+                ctx.notify.calls.push(params);
+            };
+
+            const responses = await build(ctx, { groupKeys: [groupId] });
+
+            expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+            expect(ctx.notify.calls).toEqual([message(groupId)]);
+            expect(releasedBeforeSend).toBe(true);
+        });
+
+        it("is sent once when the run continues over iterations", async () => {
+            const ctx = await setup();
+            const { groupId } = await createGroup(ctx);
+
+            const responses = await build(
+                ctx,
+                { groupKeys: [groupId] },
+                {
+                    isCloseToTimeout: closeOnFirstCheck(),
+                    beforeIteration: async () => {
+                        expect(ctx.notify.calls).toEqual([]);
+                    }
+                }
+            );
+
+            expect(responses).toHaveLength(2);
+            expect(ctx.notify.calls).toEqual([message(groupId)]);
+        });
+
+        it("is sent when the run stops because another task owns the group", async () => {
+            const ctx = await setup();
+            const root = await createRoot(ctx.container, [link("link-root")]);
+            await publishLatest(ctx.container, root.menuId);
+            const input = await startBuild(ctx, { groupKeys: [root.menuId] });
+
+            await runBuildTask(ctx.container, { input: { ...input, ownerToken: "wrong-token" } });
+
+            expect(ctx.notify.calls).toEqual([message(root.menuId)]);
+        });
+
+        it("is not sent again by an iteration that only repeats the post-release check", async () => {
+            const ctx = await setup();
+            const root = await createRoot(ctx.container, [link("link-root")]);
+            await publishLatest(ctx.container, root.menuId);
+            const input = await startBuild(ctx, { groupKeys: [root.menuId] });
+            releaseHooks.afterRelease = async () => {
+                await ctx.requests.update(root.menuId, { requestId: "request-at-release" });
+                ctx.tasks.nextFailure = new Error("Task service failed.");
+            };
+
+            const responses = await runBuildTask(ctx.container, { input });
+
+            expect(responses).toHaveLength(2);
+            expect(ctx.notify.calls).toEqual([message(root.menuId)]);
+        });
+
+        it("does not fail the build when the message cannot be sent", async () => {
+            const ctx = await setup();
+            const { groupId } = await createGroup(ctx);
+            ctx.notify.nextFailure = new Error("Websockets failed.");
+
+            const responses = await build(ctx, { groupKeys: [groupId] });
+
+            expect(responses.map(r => r.status)).toEqual([TaskResultStatus.DONE]);
+            expect(ctx.notify.calls).toHaveLength(1);
+            expect((await ctx.builds.listByGroup(groupId)).value).toHaveLength(2);
+        });
     });
 });
