@@ -69,12 +69,10 @@ describe("searchable-json filter", () => {
         });
     });
 
-    it("should split x_not_gte into operator gte on path x_not", () => {
-        const inner = build({ values: { info: { x_not_gte: 5 } } });
-        const outer = build({ values: { info_gte: { x_not: 5 } } } as CmsEntryListWhere);
-
-        expect(JSON.stringify(inner)).toContain("values.info.x_not");
-        expect(inner).toEqual(outer);
+    it("should throw for x_not_gte, whose not_gte operator is not registered", () => {
+        expect(() => build({ values: { info: { x_not_gte: 5 } } })).toThrow(
+            'Elasticsearch operator "not_gte" plugin missing.'
+        );
     });
 
     it("should AND every leaf of a multi-key condition", () => {
