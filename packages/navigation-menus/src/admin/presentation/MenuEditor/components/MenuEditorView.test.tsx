@@ -40,6 +40,7 @@ import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelF
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import { MenuEditorView } from "./MenuEditorView.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/arrow_back.svg", () => ({ ReactComponent: () => null }));
@@ -386,6 +387,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         canUnpublish: vi.fn(() => true),
         canDelete: vi.fn(() => true)
     } as unknown as NavigationMenuPermissions.Interface);
+    container.register(MenuBuildMessages).inSingletonScope();
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(FormModelFactory, createTestFormModelFactory());
     const router = new FakeRouter();

@@ -43,6 +43,8 @@ export type LanguageLabel = (code: string | null) => string;
 
 export interface BuildStatusStartInput {
     menuId: string;
+    /** The menu's group: a build message for it reads the status again. */
+    groupId: string;
     /** The status the editor load read. */
     status: MenuBuildStatus;
     languageLabel: LanguageLabel;
@@ -57,8 +59,13 @@ export interface IBuildStatusPresenter {
     vm: BuildStatusVm;
     /** Called by the editor presenter's constructor (Decision 22). */
     attach(host: EditorHost): void;
-    /** Takes the load's status and polls every 5 s while building. */
+    /**
+     * Takes the load's status and listens for the group's build messages; while building, a
+     * fallback read every 60 s.
+     */
     start(input: BuildStatusStartInput): void;
+    /** Shows the status as building at once, after a write that starts a build. */
+    markBuilding(): void;
     /** Called by the editor presenter when a write or read changes the published revision. */
     setHasPublished(hasPublished: boolean): void;
     /** Reads the status again; an error keeps the last status. */
@@ -69,7 +76,7 @@ export interface IBuildStatusPresenter {
     stop(): Promise<void>;
     openDetails(): void;
     closeDetails(): void;
-    /** Stops polling and clears the view model (called by the editor load). */
+    /** Stops listening and reading, clears the view model (called by the editor load). */
     reset(): void;
     /** Stops polling for good; a rebuild or stop still running reads nothing after it. */
     dispose(): void;

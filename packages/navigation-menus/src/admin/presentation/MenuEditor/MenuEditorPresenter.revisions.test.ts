@@ -41,6 +41,7 @@ import type { EditorNotifier } from "./EditorNotifier.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
@@ -303,6 +304,7 @@ describe("MenuEditorPresenter revisions", () => {
         container.registerInstance(StopMenuBuildUseCase, {
             execute: vi.fn(async () => true)
         } as unknown as StopMenuBuildUseCase.Interface);
+        container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
         container.registerInstance(PreviewListNodesUseCase, {
             execute: vi.fn(async () => [])

@@ -115,7 +115,10 @@ export interface IMenuListPresenter {
     requestDelete(menuId: string): void;
     confirmDelete(): Promise<void>;
     closeDeleteDialog(): void;
-    /** Requests a rebuild of the menu and refreshes the list (build state). Never throws. */
+    /**
+     * Requests a rebuild and shows the group as building, without a read: the build message reads
+     * it back when the build ends. Never throws.
+     */
     rebuild(menuId: string): Promise<MenuRebuildResult>;
     setExpanded(expanded: MenuListExpanded): void;
 }
