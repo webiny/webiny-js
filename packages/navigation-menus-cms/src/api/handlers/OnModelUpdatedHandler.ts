@@ -1,5 +1,5 @@
 import { ModelAfterUpdateEventHandler } from "@webiny/api-headless-cms/features/contentModel/UpdateModel/index.js";
-import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
 

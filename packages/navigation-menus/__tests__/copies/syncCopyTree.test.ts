@@ -3,7 +3,7 @@ import type {
     NavigationMenuNode,
     NavigationNodeType,
     NavigationOverridableSetting
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "~/api/contracts/index.js";
 import { syncCopyTree } from "~/api/domain/syncCopyTree.js";
 import type { CopyTreeChange } from "~/api/domain/syncCopyTree.js";
 import { cloneMenuTree } from "~/api/domain/cloneMenuTree.js";

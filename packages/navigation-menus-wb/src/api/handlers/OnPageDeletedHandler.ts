@@ -1,5 +1,5 @@
 import { PageAfterDeleteEventHandler } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
-import { NavigationMenuWatchTrigger } from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
 import { getPageWatchIds } from "~/api/domain/getPageWatchIds.js";
 
 class OnPageDeletedHandlerClass implements PageAfterDeleteEventHandler.Interface {

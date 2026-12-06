@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
     renderUrlTemplate,
     validateUrlTemplate
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "@webiny/navigation-menus/api/contracts/index.js";
 import type {
     NavigationResolvedSettings,
     NavigationSettingsLevel
-} from "@webiny/api-core/features/navigationMenus/index.js";
+} from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
 import type { CmsUrlTemplateField, CmsUrlTemplateModel } from "~/api/domain/CmsUrlTemplateModel.js";
 import {

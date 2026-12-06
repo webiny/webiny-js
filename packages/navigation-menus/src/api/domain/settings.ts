@@ -1,4 +1,4 @@
-import type { NavigationSettingsLevel } from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationSettingsLevel } from "~/api/contracts/index.js";
 
 export type NavigationSettingsValues = Record<string, unknown>;
 

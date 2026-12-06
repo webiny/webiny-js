@@ -1,8 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import type {
-    NavigationMenuNode,
-    NavigationNodeType
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import type { NavigationMenuNode, NavigationNodeType } from "~/api/contracts/index.js";
 import { diffSourceChanges } from "~/api/domain/diffSourceChanges.js";
 import type { MenuSourceChange } from "~/api/domain/diffSourceChanges.js";
 import { cloneMenuTree } from "~/api/domain/cloneMenuTree.js";

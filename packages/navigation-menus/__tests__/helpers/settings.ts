@@ -1,13 +1,7 @@
 import { z } from "zod";
 import { BaseError } from "@webiny/feature/api";
-import {
-    NavigationNodeType,
-    NavigationSettingsField
-} from "@webiny/api-core/features/navigationMenus/index.js";
-import type {
-    NavigationMenuNode,
-    NavigationOverridableSetting
-} from "@webiny/api-core/features/navigationMenus/index.js";
+import { NavigationNodeType, NavigationSettingsField } from "~/api/contracts/index.js";
+import type { NavigationMenuNode, NavigationOverridableSetting } from "~/api/contracts/index.js";
 
 export const templateValidateCalls: NavigationSettingsField.ValidateInput[][] = [];
 

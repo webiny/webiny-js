@@ -1,5 +1,5 @@
-import { isSafeMenuUrl } from "@webiny/api-core/features/navigationMenus/index.js";
-import type { NavigationResolvedSettings } from "@webiny/api-core/features/navigationMenus/index.js";
+import { isSafeMenuUrl } from "~/api/contracts/index.js";
+import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { buildMenuUrl, isAbsoluteMenuValue } from "./urls.js";
 import type { TrailingSlashMode } from "./settings.js";
 
