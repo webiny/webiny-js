@@ -48,7 +48,10 @@ describe("navigationMenus SDK", () => {
             respond([node("a", null), node("a1", "a"), node("a1x", "a1"), node("b", null)])
         );
 
-        const result = await sdk.navigationMenus.getNavigationMenu({ slug: "main", language: "en" });
+        const result = await sdk.navigationMenus.getNavigationMenu({
+            slug: "main",
+            language: "en"
+        });
 
         expect(result.isOk()).toBe(true);
         const menu = result.value!;
@@ -66,7 +69,10 @@ describe("navigationMenus SDK", () => {
         const repeated = { ...node("a", "b"), title: "second" };
         const { sdk } = createSdk(respond([node("a", null), node("b", null), repeated]));
 
-        const result = await sdk.navigationMenus.getNavigationMenu({ slug: "main", language: "en" });
+        const result = await sdk.navigationMenus.getNavigationMenu({
+            slug: "main",
+            language: "en"
+        });
 
         expect(result.isOk()).toBe(true);
         const menu = result.value!;
@@ -79,7 +85,10 @@ describe("navigationMenus SDK", () => {
 
     it("selects extensions only when extensionFields is given", async () => {
         const withFields = createSdk(respond([]));
-        await withFields.sdk.navigationMenus.getNavigationMenu({ slug: "main", extensionFields: ["icon"] });
+        await withFields.sdk.navigationMenus.getNavigationMenu({
+            slug: "main",
+            extensionFields: ["icon"]
+        });
         expect(withFields.calls[0].query.replace(/\s+/g, " ")).toContain("extensions { icon }");
 
         const without = createSdk(respond([]));
