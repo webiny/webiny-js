@@ -40,8 +40,10 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     private _hidden = new Set<string>();
     /** The last query handed to `super.query`, with its filters. */
     private _lastQuery: IDataSourceQuery | null = null;
-    /** Each load and quiet read takes the next number; an older read is dropped. */
+    /** Each load, quiet read and building mark takes the next number. */
     private _readSequence = 0;
+    /** The number of the newest result applied; a read older than it is dropped. */
+    private _appliedSequence = 0;
 
     constructor(
         private readonly listMenuSummaries: ListMenuSummariesUseCase.Interface,
@@ -133,6 +135,9 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
 
     /** Shows every loaded menu of the group as building, until a read says otherwise. */
     markBuilding(groupId: string): void {
+        // Reads already in flight predate the mark: drop them.
+        this._readSequence += 1;
+        this._appliedSequence = this._readSequence;
         this._summaries = this._summaries.map(summary =>
             summary.groupId === groupId && !summary.build.building
                 ? { ...summary, build: { ...summary.build, building: true } }
@@ -156,9 +161,10 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             }
             return;
         }
-        if (sequence !== this._readSequence) {
+        if (sequence < this._appliedSequence) {
             return;
         }
+        this._appliedSequence = sequence;
         runInAction(() => {
             this._summaries = list.items;
             this._truncated = list.truncated;
@@ -240,8 +246,11 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             languages
         ]);
 
-        // A quiet read started after this load holds newer summaries.
-        const current = sequence === this._readSequence;
+        // A newer read that was applied holds newer summaries; a newer read that failed does not.
+        const current = sequence > this._appliedSequence;
+        if (current) {
+            this._appliedSequence = sequence;
+        }
         runInAction(() => {
             if (current) {
                 this._summaries = list.items;

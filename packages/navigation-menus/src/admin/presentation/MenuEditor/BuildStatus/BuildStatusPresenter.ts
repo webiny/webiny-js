@@ -166,6 +166,8 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
             return;
         }
         this.clearTimer();
+        // A read in flight predates the mark: drop it.
+        this.sequence += 1;
         this.status = { ...status, building: true };
         this.schedule();
     }
