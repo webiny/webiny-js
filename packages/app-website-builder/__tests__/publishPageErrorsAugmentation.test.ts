@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { expectTypeOf } from "vitest";
 import { BaseError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { PublishPageUseCase } from "~/features/pages/publishPage/abstractions.js";
 
@@ -41,24 +42,27 @@ describe("PublishPageUseCase errors, augmented by an extension", () => {
     });
 
     it("narrows the extension's code to its class, with typed issues", () => {
-        // At runtime the API's error arrives as a GatewayError with the extension's code.
+        // At runtime the gateway throws a GatewayError with the extension's code, and the repository
+        // returns it wrapped in a DomainError that keeps the code and data.
         const result = failWith(
-            new GatewayError({
-                code: "PUBLISH_VALIDATION_FAILED",
-                message: "Publish validation failed.",
-                data: {
-                    issues: [
-                        {
-                            validatorId: "forthQuote",
-                            code: "FORTH_QUOTE_NOT_READY",
-                            title: "Forth Quote",
-                            message: "Forth Quote is not ready to publish.",
-                            details: ["Please select a Plan."],
-                            context: {}
-                        }
-                    ]
-                }
-            })
+            DomainError.from(
+                new GatewayError({
+                    code: "PUBLISH_VALIDATION_FAILED",
+                    message: "Publish validation failed.",
+                    data: {
+                        issues: [
+                            {
+                                validatorId: "forthQuote",
+                                code: "FORTH_QUOTE_NOT_READY",
+                                title: "Forth Quote",
+                                message: "Forth Quote is not ready to publish.",
+                                details: ["Please select a Plan."],
+                                context: {}
+                            }
+                        ]
+                    }
+                })
+            )
         );
 
         expect(result.isFail()).toBe(true);

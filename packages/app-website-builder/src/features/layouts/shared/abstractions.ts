@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { LayoutNotAuthorizedError, LayoutNotFoundError } from "~/domain/Layout/errors.js";
 import type { DocumentBindings, ElementMap } from "@webiny/website-builder-sdk";
@@ -121,13 +122,13 @@ export namespace LayoutsGateway {
 
 /**
  * The errors every layout repository operation can fail with. Other errors the API returns
- * (in use, slug taken, locked, ...) arrive as a `GatewayError` with their code: the use cases
+ * (in use, slug taken, locked, ...) arrive as a `DomainError` with their code: the use cases
  * that expect them list their classes.
  */
 export interface ILayoutsRepositoryErrors {
     notFound: LayoutNotFoundError;
     notAuthorized: LayoutNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = ILayoutsRepositoryErrors[keyof ILayoutsRepositoryErrors];

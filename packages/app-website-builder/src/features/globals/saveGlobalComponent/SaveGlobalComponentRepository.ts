@@ -1,6 +1,6 @@
 import type { GlobalComponentRecord } from "@webiny/website-builder-sdk";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     SaveGlobalComponentRepository as RepositoryAbstraction,
     SaveGlobalComponentGateway
@@ -17,7 +17,7 @@ class SaveGlobalComponentRepositoryImpl implements RepositoryAbstraction.Interfa
         try {
             return Result.ok(await this.gateway.execute(globalComponent));
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type {
     ExperimentNotAuthorizedError,
     ExperimentValidationError
@@ -10,7 +10,7 @@ import type { CreateExperimentInput, ExperimentDto } from "../types.js";
 export interface ICreateExperimentErrors {
     notAuthorized: ExperimentNotAuthorizedError;
     validation: ExperimentValidationError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICreateExperimentErrors[keyof ICreateExperimentErrors];

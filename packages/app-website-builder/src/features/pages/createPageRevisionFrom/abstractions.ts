@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Page } from "~/domain/Page/Page.js";
 import type { PageNotAuthorizedError, PageNotFoundError } from "~/domain/Page/errors.js";
@@ -14,7 +15,7 @@ export interface CreatePageRevisionFromParams {
 export interface ICreatePageRevisionFromErrors {
     notFound: PageNotFoundError;
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ICreatePageRevisionFromErrors[keyof ICreatePageRevisionFromErrors];
@@ -39,7 +40,7 @@ export namespace CreatePageRevisionFromUseCase {
 export interface ICreatePageRevisionFromRepositoryErrors {
     notFound: PageNotFoundError;
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError =

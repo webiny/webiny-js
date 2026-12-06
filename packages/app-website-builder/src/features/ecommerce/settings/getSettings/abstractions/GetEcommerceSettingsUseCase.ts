@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { AllEcommerceSettings } from "~/features/ecommerce/settings/types.js";
 
 /**
@@ -9,7 +9,7 @@ import type { AllEcommerceSettings } from "~/features/ecommerce/settings/types.j
  * come back empty.
  */
 export interface IGetEcommerceSettingsErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IGetEcommerceSettingsErrors[keyof IGetEcommerceSettingsErrors];

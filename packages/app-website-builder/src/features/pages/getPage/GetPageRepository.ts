@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { GetPageRepository as RepositoryAbstraction, GetPageGateway } from "./abstractions.js";
 import type { PageGatewayDto } from "./PageGatewayDto.js";
 import { Page } from "~/domain/Page/Page.js";
@@ -22,7 +22,7 @@ class GetPageRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             response = await this.gateway.execute(id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!response) {

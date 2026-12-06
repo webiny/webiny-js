@@ -1,6 +1,6 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { WbPageStatus } from "~/constants.js";
 import { fullPageCache } from "~/domain/Page/index.js";
 import { PageNotFoundError } from "~/domain/Page/errors.js";
@@ -119,7 +119,8 @@ describe("GetPage", () => {
         const result = await getPage.execute({ id: "page-1#0001" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(Error);
         expect(result.error.message).toBe("Gateway error");
 
         expect(errorGateway.execute).toHaveBeenCalledTimes(1);

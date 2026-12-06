@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { VariantNotFoundError } from "~/domain/Experiment/errors.js";
 import { ExperimentsGateway } from "../abstractions.js";
 import { GetVariantUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -19,7 +19,7 @@ class GetVariantUseCaseImpl implements UseCaseAbstraction.Interface {
             }
             return Result.ok(value);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

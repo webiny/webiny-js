@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { PageNotAuthorizedError, PageNotFoundError } from "~/domain/Page/errors.js";
 
@@ -17,7 +18,7 @@ export interface MovePageParams {
 export interface IMovePageErrors {
     notFound: PageNotFoundError;
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IMovePageErrors[keyof IMovePageErrors];
@@ -43,7 +44,7 @@ export namespace MovePageUseCase {
 export interface IMovePageRepositoryErrors {
     notFound: PageNotFoundError;
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IMovePageRepositoryErrors[keyof IMovePageRepositoryErrors];

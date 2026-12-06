@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     GetSettingsRepository as RepositoryAbstraction,
     GetSettingsGateway
@@ -21,7 +21,7 @@ class GetSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             settings = await this.gateway.execute();
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         // Settings that were never saved are not an error: the editor uses the default domain.

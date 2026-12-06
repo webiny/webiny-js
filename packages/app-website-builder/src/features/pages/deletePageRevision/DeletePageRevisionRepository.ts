@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     DeletePageRevisionGateway,
     DeletePageRevisionRepository as RepositoryAbstraction
@@ -17,7 +17,7 @@ class DeletePageRevisionRepositoryImpl implements RepositoryAbstraction.Interfac
         try {
             await this.gateway.execute(page.id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.revisionsCache.removeItems(revision => revision.id === page.id);

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -69,14 +70,18 @@ describe("ListLayoutPreviewPages", () => {
     });
 
     it("fails with the error listing the pages failed with", async () => {
-        gateway.execute.mockRejectedValue(
-            new GatewayError({ code: "WebsiteBuilder/Page/NotAuthorized", message: "Nope" })
-        );
+        const gatewayError = new GatewayError({
+            code: "WebsiteBuilder/Page/NotAuthorized",
+            message: "Nope"
+        });
+        gateway.execute.mockRejectedValue(gatewayError);
 
         const result = await useCase.execute();
 
         expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
         expect(result.error.code).toBe("WebsiteBuilder/Page/NotAuthorized");
+        expect((result.error as DomainError).reason).toBe(gatewayError);
     });
 });
 
@@ -112,13 +117,14 @@ describe("GetLayoutPreviewPage", () => {
         expect(result.error.data).toEqual({ id: "gone#0001" });
     });
 
-    it("fails with a GatewayError when the gateway throws", async () => {
+    it("fails with a DomainError when the gateway throws", async () => {
         gateway.getPage.mockRejectedValue(new Error("Network error"));
 
         const result = await useCase.execute("home#0002");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(Error);
         expect(result.error.message).toBe("Network error");
     });
 });

@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     CreatePageRevisionFromRepository as RepositoryAbstraction,
     CreatePageRevisionFromGateway
@@ -22,7 +22,7 @@ class CreatePageRevisionFromRepositoryImpl implements RepositoryAbstraction.Inte
         try {
             result = await this.gateway.execute(page.id);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         if (!result) {

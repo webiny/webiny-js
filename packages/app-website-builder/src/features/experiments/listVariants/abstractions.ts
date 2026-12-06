@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type {
     ExperimentNotFoundError,
     VariantNotAuthorizedError
@@ -10,7 +10,7 @@ import type { VariantDto } from "../types.js";
 export interface IListVariantsErrors {
     notFound: ExperimentNotFoundError;
     notAuthorized: VariantNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListVariantsErrors[keyof IListVariantsErrors];

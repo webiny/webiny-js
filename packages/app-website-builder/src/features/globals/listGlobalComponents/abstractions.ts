@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { GlobalComponentRecord } from "@webiny/website-builder-sdk";
 
@@ -14,10 +15,10 @@ export interface ListGlobalComponentsParams {
 
 /**
  * The errors listing global components can fail with. An error the API returns arrives as a
- * `GatewayError` with its code. An extension adds its own error class here with a module augmentation.
+ * `DomainError` with its code. An extension adds its own error class here with a module augmentation.
  */
 export interface IListGlobalComponentsErrors {
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListGlobalComponentsErrors[keyof IListGlobalComponentsErrors];

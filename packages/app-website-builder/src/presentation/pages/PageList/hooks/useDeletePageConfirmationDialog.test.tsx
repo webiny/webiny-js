@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -6,7 +7,6 @@ import { vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { PageDto } from "~/domain/Page/index.js";
 import { PageActionCancelledError } from "~/domain/Page/errors.js";
 import { useDeletePageConfirmationDialog } from "./useDeletePageConfirmationDialog.js";
@@ -56,7 +56,7 @@ describe("useDeletePageConfirmationDialog", () => {
 
     it("shows the error message when the trash fails", async () => {
         mocks.deletePage.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network down" }))
+            Result.fail(new DomainError({ message: "Network down" }))
         );
         const { result } = renderHook(() => useDeletePageConfirmationDialog({ page: PAGE }));
 

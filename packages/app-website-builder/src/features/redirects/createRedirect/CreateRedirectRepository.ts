@@ -1,6 +1,6 @@
 import { runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { RedirectsListCache } from "~/features/redirects/shared/abstractions.js";
 import {
     CreateRedirectRepository as RepositoryAbstraction,
@@ -20,7 +20,7 @@ class CreateRedirectRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             redirect = await this.gateway.execute(params);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         runInAction(() => {

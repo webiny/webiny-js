@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { GetSettingsUseCase } from "~/features/settings/getSettings/abstractions/index.js";
 import { GetPageUseCase } from "~/features/pages/getPage/abstractions.js";
 import { GetPageLayoutUseCase } from "~/features/layouts/getPageLayout/abstractions.js";
@@ -66,7 +66,7 @@ describe("PageEditorPresenter", () => {
 
     it("opens a page with the layout it came with when the layout can't be loaded", async () => {
         const { presenter } = createPresenter({
-            execute: async () => Result.fail(new GatewayError({ message: "Network error." }))
+            execute: async () => Result.fail(new DomainError({ message: "Network error." }))
         });
 
         await presenter.load("page#0001");
@@ -95,7 +95,7 @@ describe("PageEditorPresenter", () => {
     it("opens a page with no global component records when listing them fails", async () => {
         const { presenter, prepare } = createPresenter(
             { execute: async () => Result.ok(cachedLayout as any) },
-            { execute: async () => Result.fail(new GatewayError({ message: "Network error." })) }
+            { execute: async () => Result.fail(new DomainError({ message: "Network error." })) }
         );
 
         await presenter.load("page#0001");

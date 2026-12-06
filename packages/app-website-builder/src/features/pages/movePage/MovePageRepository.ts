@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { MovePageRepository as RepositoryAbstraction, MovePageGateway } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
@@ -14,7 +14,7 @@ class MovePageRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             await this.gateway.execute(id, folderId);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         this.cache.updateItems(p => {

@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { LayoutNotFoundError } from "~/domain/Layout/errors.js";
 import type { EditorPage } from "@webiny/website-builder-sdk";
 import { Editor } from "~/editorSdk/Editor.js";
@@ -112,7 +112,7 @@ describe("PageLayoutPresenter", () => {
 
     it("renders a layout that can't be loaded as none, and doesn't load it again", async () => {
         getLayout.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network error: failed to fetch" }))
+            Result.fail(new DomainError({ message: "Network error: failed to fetch" }))
         );
         const editor = createEditor("missing");
         presenter.init(editor);

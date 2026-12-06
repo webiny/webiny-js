@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
@@ -80,7 +81,8 @@ describe("PublishPage errors", () => {
         const result = await publishPage.execute({ id: PAGE_ID });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.code).toBe("PUBLISH_VALIDATION_FAILED");
         expect(result.error.message).toBe("Publish validation failed.");
         expect(result.error.data).toEqual({ issues });
@@ -97,7 +99,7 @@ describe("PublishPage errors", () => {
         const result = await publishPage.execute({ id: PAGE_ID });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error.message).toBe("Network error: Failed to fetch");
     });
 

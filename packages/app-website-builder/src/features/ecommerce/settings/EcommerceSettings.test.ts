@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -64,7 +65,8 @@ describe("Ecommerce (integrations) settings", () => {
         const result = await getSettings.execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error).toBeInstanceOf(GatewayError);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
         expect(result.error.is(apiError.code)).toBe(true);
         expect(result.error.message).toBe(apiError.message);
         expect(result.error.data).toEqual(apiError.data);

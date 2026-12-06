@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
@@ -59,7 +59,7 @@ describe("CreatePagePresenter.submit", () => {
     it("shows the API's error, returns no page and stops loading when the create fails", async () => {
         const execute = vi.fn().mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "WebsiteBuilder/Page/ValidationError",
                     message: "Path already exists."
                 })

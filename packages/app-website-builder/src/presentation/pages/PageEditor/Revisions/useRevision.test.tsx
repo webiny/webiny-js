@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import type { PageRevision } from "~/domain/PageRevision/index.js";
 import { PageActionCancelledError } from "~/domain/Page/errors.js";
 import { useRevision } from "./useRevision.js";
@@ -107,7 +107,7 @@ describe("useRevision deleteRevision", () => {
 
     it("shows the error message when the delete fails", async () => {
         mocks.deletePageRevision.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network down" }))
+            Result.fail(new DomainError({ message: "Network down" }))
         );
 
         const onDeleted = await deleteAndConfirm();

@@ -1,6 +1,6 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
@@ -310,7 +310,7 @@ describe("CreateLayoutPresenter", () => {
         const { presenter, createLayout, notifications } = createPresenter([]);
         createLayout.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "WebsiteBuilder/Layout/SlugTaken",
                     message: 'This slug is already taken: "main" is the slug of the "Main" layout.',
                     data: { slug: "main", layoutId: "main", title: "Main" }

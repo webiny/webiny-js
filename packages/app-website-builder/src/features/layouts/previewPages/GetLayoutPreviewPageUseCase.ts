@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { PageNotFoundError } from "~/domain/Page/errors.js";
 import {
     GetLayoutPreviewPageUseCase as UseCaseAbstraction,
@@ -17,7 +17,7 @@ class GetLayoutPreviewPageUseCaseImpl implements UseCaseAbstraction.Interface {
             }
             return Result.ok(page);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

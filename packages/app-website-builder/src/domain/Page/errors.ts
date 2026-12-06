@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/admin";
 
 /*
  * Page errors, with the same codes as api-website-builder's page errors. An error the API returns
- * arrives as a `GatewayError` with one of these codes: the classes describe its type, and
+ * arrives as a `DomainError` with one of these codes: the classes describe its type, and
  * `error.is(code)` recognizes it. The admin raises an error itself as an instance of its class.
  */
 

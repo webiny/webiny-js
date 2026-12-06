@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { PageNotAuthorizedError } from "~/domain/Page/errors.js";
 import type { Page } from "~/domain/Page/Page.js";
@@ -69,7 +70,7 @@ export interface IListPagesRepositoryResult {
 
 export interface IListPagesRepositoryErrors {
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListPagesRepositoryErrors[keyof IListPagesRepositoryErrors];
@@ -112,7 +113,7 @@ export interface IListPagesUseCaseResult {
  */
 export interface IListPagesErrors {
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListPagesErrors[keyof IListPagesErrors];

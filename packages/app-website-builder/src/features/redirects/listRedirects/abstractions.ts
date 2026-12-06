@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Redirect } from "~/domain/Redirect/Redirect.js";
 import type {
@@ -35,7 +36,7 @@ export interface ListRedirectsGatewayResult {
 export interface IListRedirectsErrors {
     notAuthorized: RedirectNotAuthorizedError;
     persistence: RedirectPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IListRedirectsErrors[keyof IListRedirectsErrors];
@@ -62,7 +63,7 @@ export namespace ListRedirectsUseCase {
 export interface IListRedirectsRepositoryErrors {
     notAuthorized: RedirectNotAuthorizedError;
     persistence: RedirectPersistenceError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError = IListRedirectsRepositoryErrors[keyof IListRedirectsRepositoryErrors];

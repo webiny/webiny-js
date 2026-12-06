@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { ExperimentsGateway } from "../abstractions.js";
 import type { CreateExperimentInput } from "../types.js";
 import { CreateExperimentUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -15,7 +15,7 @@ class CreateExperimentUseCaseImpl implements UseCaseAbstraction.Interface {
         try {
             return Result.ok(await this.gateway.createExperiment(input));
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

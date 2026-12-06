@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     TranslatePageRepository as RepositoryAbstraction,
     TranslatePageGateway
@@ -17,7 +17,7 @@ class TranslatePageRepositoryImpl implements RepositoryAbstraction.Interface {
             });
             return Result.ok(translated);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 }

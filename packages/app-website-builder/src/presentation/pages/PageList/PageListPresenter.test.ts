@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { observable } from "mobx";
 import { Container } from "@webiny/di";
@@ -442,7 +443,7 @@ describe("PageListPresenter", () => {
         });
 
         it("hands a failed trash to the dialog, which shows it", async () => {
-            const error = new GatewayError({
+            const error = new DomainError({
                 code: "WebsiteBuilder/Page/NotAuthorized",
                 message: "Not authorized!"
             });
@@ -456,7 +457,7 @@ describe("PageListPresenter", () => {
             ["duplicatePage", "Could not duplicate the page."]
         ] as const)("%s reports the API's error", async (method, title) => {
             vi.mocked(noopUseCase.execute).mockResolvedValueOnce(
-                Result.fail(new GatewayError({ code: "Some/Code", message: "It failed." }))
+                Result.fail(new DomainError({ code: "Some/Code", message: "It failed." }))
             );
 
             const done = await presenter[method]("page-1#0001");
@@ -467,7 +468,7 @@ describe("PageListPresenter", () => {
 
         it("movePage reports the API's error", async () => {
             vi.mocked(noopUseCase.execute).mockResolvedValueOnce(
-                Result.fail(new GatewayError({ code: "Aco/Folder/NotFound", message: "Gone." }))
+                Result.fail(new DomainError({ code: "Aco/Folder/NotFound", message: "Gone." }))
             );
 
             const moved = await presenter.movePage("page-1#0001", "folder-2");

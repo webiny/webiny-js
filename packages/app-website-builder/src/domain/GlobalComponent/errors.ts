@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/admin";
 
 /*
  * Global component errors, with the same codes as api-website-builder's global component errors.
- * An error the API returns arrives as a `GatewayError` with one of these codes: the classes describe
+ * An error the API returns arrives as a `DomainError` with one of these codes: the classes describe
  * its type, and `error.is(code)` recognizes it.
  */
 

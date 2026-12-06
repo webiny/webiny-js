@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import {
     UpdateSettingsRepository as RepositoryAbstraction,
     UpdateSettingsGateway
@@ -15,7 +15,7 @@ class UpdateSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
         try {
             await this.gateway.execute(settings);
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
 
         // Cached only once the API saved them, so a failed save doesn't leave unsaved settings.

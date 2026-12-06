@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type { DocumentBindings, ElementMap } from "@webiny/website-builder-sdk";
 import type { PageNotAuthorizedError, PageNotFoundError } from "~/domain/Page/errors.js";
 
@@ -42,7 +42,7 @@ export namespace LayoutPreviewPagesGateway {
  */
 export interface IListLayoutPreviewPagesErrors {
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type ListUseCaseError = IListLayoutPreviewPagesErrors[keyof IListLayoutPreviewPagesErrors];
@@ -64,12 +64,12 @@ export namespace ListLayoutPreviewPagesUseCase {
 
 /**
  * The errors loading the page to preview a layout with can fail with. An error the API returns
- * arrives as a `GatewayError` with its code, e.g. "WebsiteBuilder/Page/NotFound".
+ * arrives as a `DomainError` with its code, e.g. "WebsiteBuilder/Page/NotFound".
  */
 export interface IGetLayoutPreviewPageErrors {
     notFound: PageNotFoundError;
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type GetUseCaseError = IGetLayoutPreviewPageErrors[keyof IGetLayoutPreviewPageErrors];

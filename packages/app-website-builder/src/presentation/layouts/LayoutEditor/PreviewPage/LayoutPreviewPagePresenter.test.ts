@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { Editor } from "~/editorSdk/Editor.js";
 import {
@@ -105,7 +105,7 @@ describe("LayoutPreviewPagePresenter", () => {
         presenter.init(createEditor("de"));
         await flush();
         listPages.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network error" }))
+            Result.fail(new DomainError({ message: "Network error" }))
         );
 
         await presenter.search("ho");
@@ -230,7 +230,7 @@ describe("LayoutPreviewPagePresenter", () => {
         stored["site-de"] = "gone#0001";
         getPage.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({ code: "WebsiteBuilder/Page/NotFound", message: "Not found" })
+                new DomainError({ code: "WebsiteBuilder/Page/NotFound", message: "Not found" })
             )
         );
         const editor = createEditor("de");

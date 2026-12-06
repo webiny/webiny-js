@@ -1,10 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
@@ -34,7 +34,7 @@ function page(entryId: string): Page {
 }
 
 function createRefusal(entryId: string) {
-    return new GatewayError({
+    return new DomainError({
         message: "This content has a review in progress.",
         code: "Workflows/Review/ActiveReviewOnTrash",
         data: {

@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { Editor } from "~/editorSdk/Editor.js";
 import { UpdateLayoutUseCase } from "~/features/layouts/index.js";
@@ -154,7 +154,7 @@ describe("LayoutAutoSavePresenter", () => {
     it("warns when a save fails", async () => {
         updateLayout.execute.mockResolvedValueOnce(
             Result.fail(
-                new GatewayError({ code: "WebsiteBuilder/Layout/Locked", message: "Locked" })
+                new DomainError({ code: "WebsiteBuilder/Layout/Locked", message: "Locked" })
             )
         );
         const editor = createEditor();

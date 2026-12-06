@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
-import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { DomainError } from "@webiny/feature/admin";
 import type {
     LayoutNotAuthorizedError,
     LayoutNotFoundError,
@@ -9,7 +9,7 @@ import type {
 import type { Layout } from "../shared/abstractions.js";
 
 /**
- * The errors translating a layout can fail with. An error the API returns arrives as a `GatewayError` with
+ * The errors translating a layout can fail with. An error the API returns arrives as a `DomainError` with
  * its code: `result.error.is(code)` recognizes it. An extension adds its own error class here with a
  * module augmentation.
  */
@@ -17,7 +17,7 @@ export interface ITranslateLayoutErrors {
     notFound: LayoutNotFoundError;
     notAuthorized: LayoutNotAuthorizedError;
     translation: LayoutTranslationError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = ITranslateLayoutErrors[keyof ITranslateLayoutErrors];

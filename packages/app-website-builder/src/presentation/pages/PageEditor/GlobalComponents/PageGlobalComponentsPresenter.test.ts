@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { Editor } from "~/editorSdk/Editor.js";
 import { SaveGlobalComponentUseCase } from "~/features/globals/saveGlobalComponent/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
@@ -175,7 +175,7 @@ describe("PageGlobalComponentsPresenter", () => {
             {
                 execute: async () =>
                     Result.fail(
-                        new GatewayError({
+                        new DomainError({
                             code: "WebsiteBuilder/GlobalComponent/ValidationError",
                             message: "The global component is invalid."
                         })

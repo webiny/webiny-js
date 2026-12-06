@@ -1,7 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { GetLayoutUsageUseCase, UpdateLayoutUseCase } from "~/features/layouts/index.js";
@@ -94,7 +94,7 @@ describe("LayoutPropertiesPresenter", () => {
     it("shows the API's error when saving fails, and stops saving", async () => {
         updateLayout.execute.mockResolvedValue(
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "WebsiteBuilder/Layout/SlugTaken",
                     message: 'This slug is already taken: "news" is the slug of the "News" layout.',
                     data: { slug: "news", layoutId: "news", title: "News" }
@@ -116,7 +116,7 @@ describe("LayoutPropertiesPresenter", () => {
 
     it("renames without a warning when the layout's usage can't be loaded", async () => {
         getLayoutUsage.execute.mockResolvedValue(
-            Result.fail(new GatewayError({ message: "Network error." }))
+            Result.fail(new DomainError({ message: "Network error." }))
         );
         form.submit.mockResolvedValue({ title: "Blog", slug: "news" });
 

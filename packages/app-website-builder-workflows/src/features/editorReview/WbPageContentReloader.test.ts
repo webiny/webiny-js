@@ -1,5 +1,5 @@
+import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { describe } from "vitest";
@@ -215,7 +215,7 @@ describe("WbPageContentReloader", () => {
     });
 
     it("lets a failed read reject and leaves the editor alone", async () => {
-        const failure = new GatewayError({ message: "Network down" });
+        const failure = new DomainError({ message: "Network down" });
         getPage.execute.mockResolvedValue(Result.fail(failure));
 
         const error = await reloader.reload().catch(e => e);

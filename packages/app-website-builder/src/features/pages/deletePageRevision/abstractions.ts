@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Page } from "~/domain/Page/Page.js";
 import type {
@@ -23,7 +24,7 @@ export interface IDeletePageRevisionErrors {
     notAuthorized: PageNotAuthorizedError;
     // A decorator's confirmation dialog was dismissed (for example the workflows review warning).
     cancelled: PageActionCancelledError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type UseCaseError = IDeletePageRevisionErrors[keyof IDeletePageRevisionErrors];
@@ -49,7 +50,7 @@ export namespace DeletePageRevisionUseCase {
 export interface IDeletePageRevisionRepositoryErrors {
     notFound: PageNotFoundError;
     notAuthorized: PageNotAuthorizedError;
-    gateway: GatewayError;
+    domain: DomainError;
 }
 
 type RepositoryError =

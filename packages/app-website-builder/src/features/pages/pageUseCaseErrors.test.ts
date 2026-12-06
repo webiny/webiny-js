@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
@@ -149,7 +150,8 @@ describe("Website Builder page use case errors", () => {
             if (!result.isFail()) {
                 return;
             }
-            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
             expect(result.error.code).toBe("WebsiteBuilder/Page/ValidationError");
             expect(result.error.message).toBe("Path already exists.");
             expect(result.error.data).toEqual({ path: "/about" });
@@ -172,7 +174,7 @@ describe("Website Builder page use case errors", () => {
             if (!result.isFail()) {
                 return;
             }
-            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
             expect(result.error.message).toBe("Network error: Failed to fetch");
         }
     );
@@ -210,8 +212,9 @@ describe("Website Builder page use case errors", () => {
             if (!result.isFail()) {
                 return;
             }
-            expect(result.error).toBeInstanceOf(GatewayError);
-            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         }
     );
 

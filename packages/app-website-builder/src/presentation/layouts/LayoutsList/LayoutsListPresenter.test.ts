@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Result } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -377,7 +378,7 @@ describe("LayoutsListPresenter when listing languages fails", () => {
         const notifications = { success: vi.fn(), warning: vi.fn(), notify: vi.fn() };
         const listLanguages = vi.fn(async () =>
             Result.fail(
-                new GatewayError({
+                new DomainError({
                     code: "Languages/Language/PersistenceError",
                     message: "Languages storage is unavailable."
                 })

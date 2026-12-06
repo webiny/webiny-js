@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/admin";
 
 /*
  * Experiment and variant errors, with the same codes as api-website-builder's experiment and
- * variant errors. An error the API returns arrives as a `GatewayError` with one of these codes: the
+ * variant errors. An error the API returns arrives as a `DomainError` with one of these codes: the
  * classes describe its type, and `error.is(code)` recognizes it. The admin raises an error itself as
  * an instance of its class.
  */

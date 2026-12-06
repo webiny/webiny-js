@@ -1,6 +1,6 @@
 import { makeAutoObservable, observable, runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { parseIdentifier } from "@webiny/utils/parseIdentifier.js";
 import { WbPageStatus } from "~/constants.js";
 import { LayoutNotFoundError } from "~/domain/Layout/errors.js";
@@ -266,11 +266,11 @@ class LayoutsRepositoryImpl implements RepositoryAbstraction.Interface {
     }
 
     // Runs a gateway call: its value, or what it threw as the failed `Result`.
-    private async call<T>(run: () => Promise<T>): Promise<Result<T, GatewayError>> {
+    private async call<T>(run: () => Promise<T>): Promise<Result<T, DomainError>> {
         try {
             return Result.ok(await run());
         } catch (error) {
-            return Result.fail(GatewayError.from(error));
+            return Result.fail(DomainError.from(error));
         }
     }
 

@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
@@ -123,7 +124,8 @@ describe("Redirects", () => {
             const result = await createRedirect.execute(INPUT);
 
             expect(result.isFail()).toBe(true);
-            expect(result.error).toBeInstanceOf(GatewayError);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
             expect(result.error.code).toBe(validationError.code);
             expect(result.error.message).toBe(validationError.message);
             expect(result.error.data).toEqual(validationError.data);
@@ -139,7 +141,7 @@ describe("Redirects", () => {
             const result = await createRedirect.execute(INPUT);
 
             expect(result.isFail()).toBe(true);
-            expect(result.error.code).toBe(GatewayError.DEFAULT_CODE);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
             expect(result.error.message).toBe("Network error: Failed to fetch");
         });
 

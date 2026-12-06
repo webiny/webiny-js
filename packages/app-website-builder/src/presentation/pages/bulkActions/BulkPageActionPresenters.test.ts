@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import { GatewayError } from "@webiny/app/errors/index.js";
+import { DomainError } from "@webiny/feature/admin";
 import { Page } from "~/domain/Page/Page.js";
 import { DuplicatePageUseCase } from "~/features/pages/duplicatePage/abstractions.js";
 import { MovePageUseCase } from "~/features/pages/movePage/abstractions.js";
@@ -26,7 +26,7 @@ function page(entryId: string): Page {
     });
 }
 
-const failure = new GatewayError({
+const failure = new DomainError({
     code: "WebsiteBuilder/Page/NotAuthorized",
     message: "Not authorized!"
 });
