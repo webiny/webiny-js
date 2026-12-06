@@ -1,3 +1,4 @@
+import WebinyError from "@webiny/error";
 import { CmsEntryOpenSearchFilter } from "../abstractions/CmsEntryOpenSearchFilter.js";
 import { CmsEntryOpenSearchOperatorList } from "~/features/CmsEntryOpenSearchOperatorList/index.js";
 
@@ -35,26 +36,42 @@ const dotFlatten = (obj: Record<string, any>, prefix = ""): ILeafEntry[] => {
  * The operator is the longest registered operator name the key ends with after a `_`
  * (so `_not_contains` wins over `_contains`). A key without such an ending is an equality path.
  *
- * Negated operators OpenSearch does not register (for example `not_gte`) are not matched as a
- * whole: `age_not_gte` matches `gte` and becomes a range query on path `age_not`, which matches
- * nothing. It does not throw.
+ * A `<path>_not_<op>` key whose `not_<op>` is not registered (for example `age_not_gte`) is
+ * treated as that missing operator, so it throws like any other missing operator instead of
+ * matching nothing.
  */
 class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
     public readonly fieldType = "searchable-json";
 
+    private operatorNames: string[] | undefined;
+
     public constructor(private readonly operatorList: CmsEntryOpenSearchOperatorList.Interface) {}
 
+    private getOperatorNames(): string[] {
+        if (!this.operatorNames) {
+            this.operatorNames = Object.keys(this.operatorList.getAll()).sort(
+                (a, b) => b.length - a.length
+            );
+        }
+        return this.operatorNames;
+    }
+
     public exec(params: CmsEntryOpenSearchFilter.ExecParams): void {
-        const { applyFiltering, operator, value } = params;
+        const { applyFiltering, operator, value, field } = params;
+
+        if (!field.searchable) {
+            const identifier = [...field.parents.map(p => p.fieldId), field.field.fieldId].join(
+                "."
+            );
+            throw new WebinyError(`Field "${identifier}" is not searchable.`);
+        }
 
         if (operator !== "eq" || !isPlainObject(value)) {
             applyFiltering(params);
             return;
         }
 
-        const operatorNames = Object.keys(this.operatorList.getAll()).sort(
-            (a, b) => b.length - a.length
-        );
+        const operatorNames = this.getOperatorNames();
 
         const leaves: ILeaf[] = [];
         for (const [key, leaf] of dotFlatten(value)) {
@@ -66,9 +83,12 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
                 leaves.push({ path: key, operator: "eq", value: leaf });
                 continue;
             }
+            const path = key.slice(0, key.length - suffix.length - 1);
+            // `not_<suffix>` is not registered (else it would have matched): applyFiltering throws.
+            const isUnregisteredNot = path.endsWith("_not") && path.length > "_not".length;
             leaves.push({
-                path: key.slice(0, key.length - suffix.length - 1),
-                operator: suffix,
+                path: isUnregisteredNot ? path.slice(0, -"_not".length) : path,
+                operator: isUnregisteredNot ? `not_${suffix}` : suffix,
                 value: leaf
             });
         }
