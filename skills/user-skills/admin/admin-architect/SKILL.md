@@ -626,14 +626,14 @@ export const NextjsConfigGateway = GatewayAbstraction.createImplementation({
 
 What `unwrapGraphQLResponse` does:
 
-| What happens                                                     | What it throws or returns                                                                                       |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| The callback throws a `GatewayError`                             | rethrows it unchanged                                                                                           |
-| The callback throws `{ code, message }` (status not 200)         | `GatewayError` with that `code` and `message`                                                                   |
+| What happens                                                     | What it throws or returns                                                                                            |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| The callback throws a `GatewayError`                             | rethrows it unchanged                                                                                                |
+| The callback throws `{ code, message }` (status not 200)         | `GatewayError` with that `code` and `message`                                                                        |
 | The callback throws an `Error` whose `cause` is GraphQL `errors` | `GatewayError` with the first error's message, its `extensions.code` (or `"Core/Error/Unknown"`), `data: { errors }` |
 | The callback throws anything else                                | `GatewayError` with `"Core/Error/Unknown"` and the original message                                                  |
-| The envelope has an `error`                                      | `GatewayError` with exactly the envelope's `code`, `message` and `data`                                         |
-| The envelope has `data` (including `null`)                       | returns it; the repository turns `null` into the NotFound error                                                 |
+| The envelope has an `error`                                      | `GatewayError` with exactly the envelope's `code`, `message` and `data`                                              |
+| The envelope has `data` (including `null`)                       | returns it; the repository turns `null` into the NotFound error                                                      |
 
 Using it is optional. Without it, a gateway does the same by hand — the contract is only that it throws `GatewayError`:
 
@@ -925,13 +925,13 @@ Creates a typed DI token for admin-side abstractions.
 
 ### `Result`, `BaseError`, `DomainError`, `GatewayError`, `unwrapGraphQLResponse`
 
-| Import                                                 | Purpose                                                                                                                  |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `import { Result } from "webiny/admin"`                | What use cases and repositories return: `Result.ok(value)`, `Result.fail(error)`, `isOk()`, `isFail()`, `value`, `error` |
-| `import { BaseError } from "webiny/admin"`             | Base class of every error; `error.is(code)` narrows by code                                                              |
+| Import                                                 | Purpose                                                                                                                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `import { Result } from "webiny/admin"`                | What use cases and repositories return: `Result.ok(value)`, `Result.fail(error)`, `isOk()`, `isFail()`, `value`, `error`                                            |
+| `import { BaseError } from "webiny/admin"`             | Base class of every error; `error.is(code)` narrows by code                                                                                                         |
 | `import { DomainError } from "webiny/admin"`           | The generic domain error in every errors interface; `DomainError.from(error)` wraps what a gateway threw (same `code`, `message`, `data`; the original as `reason`) |
-| `import { GatewayError } from "webiny/admin"`          | The only error a gateway throws; `GatewayError.from(error)` normalizes anything a gateway threw                          |
-| `import { unwrapGraphQLResponse } from "webiny/admin"` | Optional helper for GraphQL gateways: returns the envelope's `data` or throws `GatewayError`                             |
+| `import { GatewayError } from "webiny/admin"`          | The only error a gateway throws; `GatewayError.from(error)` normalizes anything a gateway threw                                                                     |
+| `import { unwrapGraphQLResponse } from "webiny/admin"` | Optional helper for GraphQL gateways: returns the envelope's `data` or throws `GatewayError`                                                                        |
 
 ### `createFeature(def)`
 
