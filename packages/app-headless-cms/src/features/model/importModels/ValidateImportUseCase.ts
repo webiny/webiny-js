@@ -1,14 +1,20 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import {
     ValidateImportUseCase as UseCaseAbstraction,
-    ValidateImportGateway
+    ValidateImportGateway,
+    type ImportModelsData
 } from "./abstractions.js";
-import type { ImportStructureVariables } from "~/presentation/importContentModels/graphql.js";
 
 class ValidateImportUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ValidateImportGateway.Interface) {}
 
-    async execute(data: ImportStructureVariables["data"]) {
-        return this.gateway.execute(data);
+    async execute(data: ImportModelsData): UseCaseAbstraction.Return {
+        try {
+            return Result.ok(await this.gateway.execute(data));
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

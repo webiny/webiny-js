@@ -66,20 +66,20 @@ class CmsGenerateContentPresenterImpl implements Abstraction.Interface {
 
         this.startTimeout();
 
-        try {
-            const excludedFileIds = this.formFactory.computeExcludedFileIds(this._form);
-            const additionalFileIds = data.additionalFiles?.map(f => f.id) ?? null;
+        const excludedFileIds = this.formFactory.computeExcludedFileIds(this._form);
+        const additionalFileIds = data.additionalFiles?.map(f => f.id) ?? null;
 
-            await this.generateEntryContent.execute({
-                prompt: data.prompt,
-                modelId,
-                projectId: data.project || null,
-                excludedFileIds,
-                readerPersonaId: data.readerPersona || null,
-                writerPersonaId: data.writerPersona || null,
-                additionalFileIds
-            });
-        } catch {
+        const result = await this.generateEntryContent.execute({
+            prompt: data.prompt,
+            modelId,
+            projectId: data.project || null,
+            excludedFileIds,
+            readerPersonaId: data.readerPersona || null,
+            writerPersonaId: data.writerPersona || null,
+            additionalFileIds
+        });
+
+        if (result.isFail()) {
             this.clearTimeout();
             runInAction(() => {
                 this._submitting = false;

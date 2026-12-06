@@ -280,7 +280,7 @@ describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
             ]);
             expect(loggedErrors.map(item => item.fields.recipientId)).toEqual([ANNA, BOB]);
             expect(loggedErrors[0].fields).toMatchObject({
-                errorCode: "Websocket/Service",
+                errorCode: "Websocket/Service/Error",
                 errorName: "Error",
                 reviewId: "review-1",
                 event: EVENT
@@ -314,7 +314,7 @@ describe("ReviewWebsocketSender (R255, D149, R188, R197)", () => {
             expect(loggedErrors).toHaveLength(1);
             expect(loggedErrors[0].message).toBe(WEBSOCKET_TEXT);
             expect(loggedErrors[0].fields).toMatchObject({
-                errorCode: "Websocket/Service",
+                errorCode: "Websocket/Service/Error",
                 recipientId: ANNA
             });
         });

@@ -3,7 +3,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewAppGateway } from "~/review/appGateway/abstractions.js";
 import type { ListReviewsParams } from "~/review/appGateway/IReviewAppGateway.js";
 import type { ReviewErrorDto } from "~/review/gateway/dto.js";
@@ -395,20 +395,26 @@ describe("ReviewGateway", () => {
             expect(twice.getApp(WB_NAMESPACE)).toBe("wb");
         });
 
-        it("rejects with a plain Error for a namespace no app claims and calls no app gateway (R361)", async () => {
+        it("rejects with a GatewayError for a namespace no app claims and calls no app gateway (R361)", async () => {
             const failure = await gateway
                 .getReview({ namespace: "blog.post", reviewId: "review-1" })
                 .catch(error => error);
 
-            expect(failure).toBeInstanceOf(Error);
-            expect(failure).not.toBeInstanceOf(GraphQLOperationError);
+            expect(failure).toBeInstanceOf(GatewayError);
+            expect(failure.code).toBe(GatewayError.DEFAULT_CODE);
             expect(failure.message).toBe('No workflows app handles the namespace "blog.post".');
             expect(cms.getReview).not.toHaveBeenCalled();
             expect(wb.getReview).not.toHaveBeenCalled();
         });
 
-        it("rejects with a plain Error for an app nobody registered", async () => {
+        it("throws a GatewayError from getApp for a namespace no app claims", () => {
+            expect(() => gateway.getApp("blog.post")).toThrow(GatewayError);
+        });
+
+        it("rejects with a GatewayError for an app nobody registered", async () => {
             const cmsOnly = createGateway([cms]);
+
+            await expect(cmsOnly.listWorkflows("wb")).rejects.toBeInstanceOf(GatewayError);
 
             await expect(cmsOnly.listWorkflows("wb")).rejects.toThrow(
                 'No workflows app is registered for "wb".'
@@ -423,15 +429,13 @@ describe("ReviewGateway", () => {
 
     describe("envelopes (R346)", () => {
         it.each(envelopeCases)(
-            "$method turns an error envelope into a GraphQLOperationError with code, data and message",
+            "$method turns an error envelope into a GatewayError with code, data and message",
             async testCase => {
                 cms[testCase.method].mockResolvedValue({ data: null, meta: null, error: ERROR });
 
-                const failure = (await testCase
-                    .run(gateway)
-                    .catch(error => error)) as GraphQLOperationError;
+                const failure = (await testCase.run(gateway).catch(error => error)) as GatewayError;
 
-                expect(failure).toBeInstanceOf(GraphQLOperationError);
+                expect(failure).toBeInstanceOf(GatewayError);
                 expect(failure.code).toBe("Workflows/Review/StepNotCurrent");
                 expect(failure.message).toBe("The step is not the current step.");
                 expect(failure.data).toEqual({ reviewId: "review-1", stepId: "step-1" });
@@ -439,7 +443,7 @@ describe("ReviewGateway", () => {
         );
 
         it.each(envelopeCases)(
-            "$method falls back to a generic message when the error carries none",
+            "$method falls back to the default code and message when the error carries none",
             async testCase => {
                 cms[testCase.method].mockResolvedValue({
                     data: null,
@@ -447,24 +451,25 @@ describe("ReviewGateway", () => {
                     error: { code: null, message: null, data: null }
                 });
 
-                const failure = (await testCase
-                    .run(gateway)
-                    .catch(error => error)) as GraphQLOperationError;
+                const failure = (await testCase.run(gateway).catch(error => error)) as GatewayError;
 
-                expect(failure).toBeInstanceOf(GraphQLOperationError);
-                expect(failure.message).toBe("The request failed.");
-                expect(failure.code).toBeNull();
-                expect(failure.data).toBeNull();
+                expect(failure).toBeInstanceOf(GatewayError);
+                expect(failure.message).toBe("The operation failed.");
+                expect(failure.code).toBe(GatewayError.DEFAULT_CODE);
+                expect(failure.data).toBeUndefined();
             }
         );
 
         it.each(envelopeCases)(
-            "$method lets a transport rejection pass unchanged",
+            "$method throws a transport rejection as a GatewayError with the default code",
             async testCase => {
-                const transport = new Error("Network down.");
-                cms[testCase.method].mockRejectedValue(transport);
+                cms[testCase.method].mockRejectedValue(new Error("Network down."));
 
-                await expect(testCase.run(gateway)).rejects.toBe(transport);
+                const failure = (await testCase.run(gateway).catch(error => error)) as GatewayError;
+
+                expect(failure).toBeInstanceOf(GatewayError);
+                expect(failure.code).toBe(GatewayError.DEFAULT_CODE);
+                expect(failure.message).toBe("Network down.");
             }
         );
 
@@ -473,13 +478,11 @@ describe("ReviewGateway", () => {
             async testCase => {
                 cms[testCase.method].mockResolvedValue({ data: null, meta: null, error: null });
 
-                const failure = (await testCase
-                    .run(gateway)
-                    .catch(error => error)) as GraphQLOperationError;
+                const failure = (await testCase.run(gateway).catch(error => error)) as GatewayError;
 
-                expect(failure).toBeInstanceOf(GraphQLOperationError);
+                expect(failure).toBeInstanceOf(GatewayError);
                 expect(failure.message).toBe("The request failed.");
-                expect(failure.code).toBeNull();
+                expect(failure.code).toBe(GatewayError.DEFAULT_CODE);
             }
         );
 

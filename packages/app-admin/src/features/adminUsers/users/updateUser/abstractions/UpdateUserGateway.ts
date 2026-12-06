@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 
 export interface IUserRoleRef {
     id: string;
@@ -38,4 +39,7 @@ export namespace UpdateUserGateway {
     export type Interface = IUpdateUserGateway;
     export type Params = IUpdateUserGatewayParams;
     export type Result = IUpdateUserGatewayResult;
+    // Thrown, never returned: the use case turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<IUpdateUserGatewayResult>;
 }

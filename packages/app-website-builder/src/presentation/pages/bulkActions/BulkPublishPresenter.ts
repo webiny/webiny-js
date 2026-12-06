@@ -22,8 +22,22 @@ class BulkPublishPresenterImpl implements Abstraction.Interface {
     }
 
     private async publishItem(item: Page, report: Report): Promise<void> {
-        await this.publishPageUseCase.execute({ id: item.id });
-        report.success({ title: item.properties.title, message: "Page successfully published." });
+        const result = await this.publishPageUseCase.execute({ id: item.id });
+        if (result.isFail()) {
+            report.error({
+                id: item.id,
+                title: item.properties.title,
+                message: result.error.message,
+                error: result.error
+            });
+            return;
+        }
+
+        report.success({
+            id: item.id,
+            title: item.properties.title,
+            message: "Page successfully published."
+        });
     }
 }
 

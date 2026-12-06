@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListAssumableTargetsGateway as Abstraction } from "./abstractions.js";
 import { ASSUME_PERMISSIONS_HEADER } from "./assumePermissionsHeader.js";
 
@@ -9,7 +10,9 @@ const ROLES_FIELD = /* GraphQL */ `
             name
         }
         error {
+            code
             message
+            data
         }
     }
 `;
@@ -21,7 +24,9 @@ const TEAMS_FIELD = /* GraphQL */ `
             name
         }
         error {
+            code
             message
+            data
         }
     }
 `;
@@ -45,7 +50,7 @@ const LIST_ROLES_AND_TEAMS = /* GraphQL */ `
 
 interface ListResponse<T> {
     data: T[] | null;
-    error: { message: string } | null;
+    error: { code: string; message: string; data: Record<string, any> | null } | null;
 }
 
 interface Response {
@@ -61,7 +66,7 @@ function unwrap<T>(response: ListResponse<T> | undefined): T[] {
     }
 
     if (response.error) {
-        throw new Error(response.error.message);
+        throw new GatewayError(response.error);
     }
 
     return response.data ?? [];
@@ -70,7 +75,7 @@ function unwrap<T>(response: ListResponse<T> | undefined): T[] {
 class ListAssumableTargetsGatewayImpl implements Abstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: { includeTeams: boolean }): Promise<Abstraction.Dto> {
+    async execute(params: { includeTeams: boolean }): Abstraction.Return {
         const query = params.includeTeams ? LIST_ROLES_AND_TEAMS : LIST_ROLES;
 
         /*
@@ -78,10 +83,15 @@ class ListAssumableTargetsGatewayImpl implements Abstraction.Interface {
          * caller set alone, and the API reads an empty value as "no preview", so this one request
          * runs as the signed-in user even while the rest of the Admin runs as the previewed role.
          */
-        const response = await this.client.execute<Response>({
-            query,
-            headers: { [ASSUME_PERMISSIONS_HEADER]: "" }
-        });
+        let response: Response;
+        try {
+            response = await this.client.execute<Response>({
+                query,
+                headers: { [ASSUME_PERMISSIONS_HEADER]: "" }
+            });
+        } catch (error) {
+            throw GatewayError.from(error);
+        }
 
         const roles = unwrap(response.security.roles);
         const teams = unwrap(response.security.teams);

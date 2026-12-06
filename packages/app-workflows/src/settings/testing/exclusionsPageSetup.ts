@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { createFakeListWorkflowUsersUseCase } from "~/config/testing/fakeListWorkflowUsersUseCase.js";
@@ -28,7 +29,7 @@ export const createExclusionsPageSetup = (
     exclusions: WorkflowExclusion[] = []
 ): ExclusionsPageSetup => {
     const getWorkflowSettings: FakeGetWorkflowSettingsUseCase = {
-        execute: vi.fn().mockResolvedValue({ exclusions })
+        execute: vi.fn().mockResolvedValue(Result.ok({ exclusions }))
     };
     const listWorkflowUsers = createFakeListWorkflowUsersUseCase();
 

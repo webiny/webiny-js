@@ -87,8 +87,8 @@ const mapStep = (dto: ReviewStepDto): ReviewStep => {
 };
 
 /*
- * Maps a `WorkflowsReview` to the domain `Review`: `model` becomes `namespace`,
- * `workflow.name` becomes `workflowName`. Pure.
+ * Maps a `WorkflowsReview` to the domain `Review`: `model` becomes `namespace`, `workflow.name`
+ * becomes `workflowName`. Pure.
  */
 export const mapReview = (dto: ReviewDto): Review => {
     const folder = dto.targetContext.folder;

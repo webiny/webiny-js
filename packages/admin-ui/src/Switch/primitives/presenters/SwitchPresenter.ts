@@ -1,4 +1,4 @@
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableRef } from "mobx";
 import type { SwitchPrimitivVm } from "../SwitchPrimitive.js";
 import type { SwitchItemDto } from "../../domains/index.js";
 import { SwitchItem, SwitchItemMapper } from "../../domains/index.js";
@@ -18,7 +18,8 @@ class SwitchPresenter implements ISwitchPresenter {
     private item?: SwitchItem = undefined;
 
     constructor() {
-        makeAutoObservable(this);
+        // `params` holds React elements (icons, labels); deep-observing them breaks React 19 dev builds.
+        makeAutoObservable<this, "params">(this, { params: observableRef });
     }
 
     public init = (params: SwitchPresenterParams) => {

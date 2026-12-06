@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import {
     UpdateSettingsRepository as RepositoryAbstraction,
     UpdateSettingsGateway
@@ -9,9 +11,17 @@ const SETTINGS_KEY = "WebsiteBuilder/Settings";
 class UpdateSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: UpdateSettingsGateway.Interface) {}
 
-    async execute(settings: RepositoryAbstraction.Params): Promise<void> {
+    async execute(settings: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(settings);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
+        // Cached only once the API saved them, so a failed save doesn't leave unsaved settings.
         settingsCache.set(SETTINGS_KEY, settings);
-        await this.gateway.execute(settings);
+
+        return Result.ok();
     }
 }
 

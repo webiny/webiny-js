@@ -6,6 +6,7 @@ export {
 } from "./CreateUserGateway.js";
 export {
     CreateUserUseCase,
+    type ICreateUserErrors,
     type ICreateUserUseCase,
     type ICreateUserUseCaseParams,
     type ICreateUserUseCaseResult

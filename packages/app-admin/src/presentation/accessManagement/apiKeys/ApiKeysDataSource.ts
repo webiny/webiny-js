@@ -16,7 +16,10 @@ export class ApiKeysDataSource extends LocalDataSource<ApiKey> {
     }
 
     protected async load(): Promise<void> {
-        await this.listApiKeysUseCase.execute();
+        const result = await this.listApiKeysUseCase.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
     protected searchIn(apiKey: ApiKey): Array<string | null | undefined> {

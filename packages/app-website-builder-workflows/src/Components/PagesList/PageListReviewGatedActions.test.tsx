@@ -26,6 +26,7 @@ import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/g
 import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
 import "~/types.js";
 import { PageListReviewGatedActions } from "./PageListReviewGatedActions.js";
+import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
 
 interface FakeMenuItemProps {
     label: string;
@@ -115,7 +116,7 @@ interface MountParams {
 const mountActions = (params: MountParams) => {
     const container = new Container();
     const execute = vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>();
-    execute.mockResolvedValue(params.workflow);
+    execute.mockResolvedValue(boundWorkflowResult(params.workflow, "wb.page"));
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
 

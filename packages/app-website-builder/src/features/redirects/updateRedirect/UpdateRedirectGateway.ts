@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { Redirect } from "~/domain/Redirect/Redirect.js";
 import { REDIRECT_FIELDS } from "~/features/redirects/shared/graphqlFields.js";
 import {
@@ -27,7 +28,7 @@ interface UpdateRedirectResponse {
     websiteBuilder: {
         updateRedirect: {
             data: Record<string, unknown> | null;
-            error: { code: string; message: string; data: unknown } | null;
+            error: { code: string; message: string; data: any } | null;
         };
     };
 }
@@ -35,27 +36,25 @@ interface UpdateRedirectResponse {
 class UpdateRedirectGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: UpdateRedirectParams): Promise<Redirect> {
-        const response = await this.client.execute<UpdateRedirectResponse>({
-            query: UPDATE_REDIRECT,
-            variables: {
-                id: params.id,
-                data: {
-                    redirectFrom: params.redirectFrom,
-                    redirectTo: params.redirectTo,
-                    redirectType: params.redirectType,
-                    isEnabled: params.isEnabled
+    async execute(params: UpdateRedirectParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateRedirectResponse>({
+                query: UPDATE_REDIRECT,
+                variables: {
+                    id: params.id,
+                    data: {
+                        redirectFrom: params.redirectFrom,
+                        redirectTo: params.redirectTo,
+                        redirectType: params.redirectType,
+                        isEnabled: params.isEnabled
+                    }
                 }
-            }
+            });
+
+            return response.websiteBuilder.updateRedirect;
         });
 
-        const envelope = response.websiteBuilder.updateRedirect;
-
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not update redirect.");
-        }
-
-        return Redirect.create(envelope.data!);
+        return data ? Redirect.create(data) : null;
     }
 }
 

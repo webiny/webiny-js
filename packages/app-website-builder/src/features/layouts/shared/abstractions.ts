@@ -1,4 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { LayoutNotAuthorizedError, LayoutNotFoundError } from "~/domain/Layout/errors.js";
 import type { DocumentBindings, ElementMap } from "@webiny/website-builder-sdk";
 import type { WbStatus } from "~/constants.js";
 import type { WbIdentity } from "~/types.js";
@@ -78,13 +82,16 @@ export interface LayoutUsage {
 
 // Gateway
 
+/**
+ * Throws `GatewayError` on any failure, with the API's own code, message and data.
+ */
 export interface ILayoutsGateway {
     // The latest revision of every layout: source layouts and their language versions.
     list(): Promise<Layout[]>;
-    // A revision id, or an entry id for its latest revision.
-    get(id: string): Promise<Layout>;
+    // A revision id, or an entry id for its latest revision. `null` when the API returns no layout.
+    get(id: string): Promise<Layout | null>;
     getRevisions(entryId: string): Promise<Layout[]>;
-    // The published layout a page in `language` is rendered in, or `null`.
+    // The published layout a page in `language` is rendered in, or `null` when there is none.
     getPageLayout(layoutId: string, language: string | null): Promise<Layout | null>;
     getSettings(): Promise<LayoutSettings>;
     // What renders with a layout revision.
@@ -107,12 +114,29 @@ export const LayoutsGateway = createAbstraction<ILayoutsGateway>("WebsiteBuilder
 
 export namespace LayoutsGateway {
     export type Interface = ILayoutsGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
 }
 
 // Repository
 
 /**
+ * The errors every layout repository operation can fail with. Other errors the API returns
+ * (in use, slug taken, locked, ...) arrive as a `DomainError` with their code: the use cases
+ * that expect them list their classes.
+ */
+export interface ILayoutsRepositoryErrors {
+    notFound: LayoutNotFoundError;
+    notAuthorized: LayoutNotAuthorizedError;
+    domain: DomainError;
+}
+
+type RepositoryError = ILayoutsRepositoryErrors[keyof ILayoutsRepositoryErrors];
+type RepositoryReturn<T> = Promise<Result<T, RepositoryError>>;
+
+/**
  * Keeps the listed layouts, the loaded revisions and the layout settings in sync as layouts change.
+ * The cache changes only when an operation succeeds.
  */
 export interface ILayoutsRepository {
     // The latest revision of every listed layout, observable. Empty until `list()` was called.
@@ -122,22 +146,24 @@ export interface ILayoutsRepository {
     readonly settings: LayoutSettings | null;
     // The loaded revisions of an entry, newest first, observable.
     getLoadedRevisions(entryId: string): Layout[];
-    list(): Promise<Layout[]>;
-    get(id: string): Promise<Layout>;
-    getRevisions(entryId: string): Promise<Layout[]>;
-    getPageLayout(layoutId: string, language: string | null): Promise<Layout | null>;
-    getSettings(): Promise<LayoutSettings>;
-    getUsage(id: string): Promise<LayoutUsage>;
-    create(data: CreateLayoutData): Promise<Layout>;
-    update(id: string, data: UpdateLayoutData): Promise<Layout>;
-    publish(id: string): Promise<Layout>;
-    unpublish(id: string): Promise<Layout>;
-    createRevisionFrom(id: string): Promise<Layout>;
-    deleteRevision(id: string): Promise<void>;
-    delete(entryId: string): Promise<void>;
-    duplicate(id: string): Promise<Layout>;
-    translate(id: string, language: string): Promise<Layout>;
-    setDefaultLayout(entryId: string | null): Promise<LayoutSettings>;
+    list(): RepositoryReturn<Layout[]>;
+    // Fails with `LayoutNotFoundError` when there is no such layout.
+    get(id: string): RepositoryReturn<Layout>;
+    getRevisions(entryId: string): RepositoryReturn<Layout[]>;
+    // Fails with `LayoutNotFoundError` when no published layout renders the page.
+    getPageLayout(layoutId: string, language: string | null): RepositoryReturn<Layout>;
+    getSettings(): RepositoryReturn<LayoutSettings>;
+    getUsage(id: string): RepositoryReturn<LayoutUsage>;
+    create(data: CreateLayoutData): RepositoryReturn<Layout>;
+    update(id: string, data: UpdateLayoutData): RepositoryReturn<Layout>;
+    publish(id: string): RepositoryReturn<Layout>;
+    unpublish(id: string): RepositoryReturn<Layout>;
+    createRevisionFrom(id: string): RepositoryReturn<Layout>;
+    deleteRevision(id: string): RepositoryReturn<void>;
+    delete(entryId: string): RepositoryReturn<void>;
+    duplicate(id: string): RepositoryReturn<Layout>;
+    translate(id: string, language: string): RepositoryReturn<Layout>;
+    setDefaultLayout(entryId: string | null): RepositoryReturn<LayoutSettings>;
 }
 
 export const LayoutsRepository = createAbstraction<ILayoutsRepository>(
@@ -146,4 +172,6 @@ export const LayoutsRepository = createAbstraction<ILayoutsRepository>(
 
 export namespace LayoutsRepository {
     export type Interface = ILayoutsRepository;
+    export type Error = RepositoryError;
+    export type Return<T> = RepositoryReturn<T>;
 }

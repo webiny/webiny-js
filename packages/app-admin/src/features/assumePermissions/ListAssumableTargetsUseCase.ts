@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { ListAssumableTargetsGateway } from "./abstractions.js";
 import { ListAssumableTargetsUseCase as Abstraction } from "./abstractions.js";
 
@@ -14,13 +16,20 @@ function toTeam(team: Entry): Abstraction.Target {
 class ListAssumableTargetsUseCaseImpl implements Abstraction.Interface {
     constructor(private gateway: ListAssumableTargetsGateway.Interface) {}
 
-    async execute(params: { includeTeams: boolean }) {
-        const dto = await this.gateway.execute(params);
+    // No repository: this use case does the repository's job and turns the gateway's error into
+    // a failed `Result`.
+    async execute(params: Abstraction.Params): Abstraction.Return {
+        let dto: ListAssumableTargetsGateway.Dto;
+        try {
+            dto = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         const roles = dto.roles.map(toRole);
         const teams = dto.teams.map(toTeam);
 
-        return { roles, teams };
+        return Result.ok({ roles, teams });
     }
 }
 

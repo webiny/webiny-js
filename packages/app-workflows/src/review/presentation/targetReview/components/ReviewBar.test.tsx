@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -9,9 +10,9 @@ import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { RequestReviewPresenterFeature } from "../../requestReview/feature.js";
 import { ReviewerPickerPresenterFeature } from "../../reviewerPicker/feature.js";
 import { renderWithContainer } from "~/review/testing/renderWithContainer.js";
@@ -564,20 +565,24 @@ describe("ReviewBar after a conflict (F1)", () => {
     it("refreshes the bar when the request dialog hits a conflict", async () => {
         const container = new Container();
         const workflow = createWorkflow();
-        const conflict = new GraphQLOperationError({
+        const conflict = new DomainError({
             message: "Active.",
-            code: ReviewErrorCode.AlreadyActive
+            code: "Workflows/Review/AlreadyActive"
         });
         const getBoundWorkflow = {
             execute: vi
                 .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
-                .mockResolvedValue(workflow)
+                .mockResolvedValue(Result.ok(workflow))
         };
         const listStepCandidates = {
-            execute: vi.fn<ListStepCandidatesUseCase.Interface["execute"]>().mockResolvedValue([])
+            execute: vi
+                .fn<ListStepCandidatesUseCase.Interface["execute"]>()
+                .mockResolvedValue(Result.ok([]))
         };
         const requestReview = {
-            execute: vi.fn<RequestReviewUseCase.Interface["execute"]>().mockRejectedValue(conflict)
+            execute: vi
+                .fn<RequestReviewUseCase.Interface["execute"]>()
+                .mockResolvedValue(Result.fail(conflict))
         };
         container.registerInstance(GetBoundWorkflowUseCase, getBoundWorkflow);
         container.registerInstance(ListStepCandidatesUseCase, listStepCandidates);
@@ -614,22 +619,26 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
         const cancelled = createReviewWithFlags(
             createReview({ state: ReviewState.Cancelled, isActive: false })
         );
-        fakes.getReview.execute.mockResolvedValueOnce(active).mockResolvedValue(cancelled);
-        fakes.approveReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Conflict.", code: ReviewErrorCode.InvalidState })
+        fakes.getReview.execute
+            .mockResolvedValueOnce(Result.ok(active))
+            .mockResolvedValue(Result.ok(cancelled));
+        fakes.approveReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
+            )
         );
         const getTargetReview = {
             execute: vi
                 .fn<GetTargetReviewUseCase.Interface["execute"]>()
-                .mockResolvedValueOnce(active)
-                .mockResolvedValue(null)
+                .mockResolvedValueOnce(Result.ok(active))
+                .mockResolvedValue(Result.fail(new TargetReviewNotFoundError(TARGET)))
         };
         const identity = { teams: [] } as unknown as Identity;
         registerReviewUseCaseFakes(container, fakes);
         container.registerInstance(GetBoundWorkflowUseCase, {
             execute: vi
                 .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
-                .mockResolvedValue(createWorkflow())
+                .mockResolvedValue(Result.ok(createWorkflow()))
         });
         container.registerInstance(GetTargetReviewUseCase, getTargetReview);
         container.registerInstance(EventPublisher, {

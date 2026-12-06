@@ -28,10 +28,19 @@ export const useCmsData = (): UseCmsDataResponseRecords => {
 
     useEffect(() => {
         (async () => {
-            const [rawModels, rawGroups] = await Promise.all([
+            const [modelsResult, groupsResult] = await Promise.all([
                 listModelsUseCase.execute(),
                 listModelGroupsUseCase.execute()
             ]);
+
+            // The permission form lists nothing to pick from when either list fails to load.
+            if (modelsResult.isFail() || groupsResult.isFail()) {
+                console.error(modelsResult.isFail() ? modelsResult.error : groupsResult.error);
+                return;
+            }
+
+            const rawModels = modelsResult.value;
+            const rawGroups = groupsResult.value;
 
             const groups: CmsDataCmsGroup[] = rawGroups.map(g => ({
                 id: g.id,

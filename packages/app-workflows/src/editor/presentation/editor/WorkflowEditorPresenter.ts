@@ -18,7 +18,8 @@ import { readBlockedDeleteData } from "./readBlockedDeleteData.js";
 import type { SaveBannerState } from "./SaveBannerState.js";
 import { toMessageBanner } from "./toMessageBanner.js";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { DomainError, Result } from "@webiny/feature/admin";
+import type { BaseError } from "@webiny/feature/admin";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { DeleteWorkflowUseCase } from "~/editor/useCases/deleteWorkflow/abstractions.js";
 import { FolderExistsUseCase } from "~/editor/useCases/folderExists/abstractions.js";
@@ -26,7 +27,6 @@ import { GetWorkflowUseCase } from "~/editor/useCases/getWorkflow/abstractions.j
 import { InspectRoutingUseCase } from "~/editor/useCases/inspectRouting/abstractions.js";
 import { ListWorkflowModelsUseCase } from "~/editor/useCases/listWorkflowModels/abstractions.js";
 import { StoreWorkflowUseCase } from "~/editor/useCases/storeWorkflow/abstractions.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
 import type { WorkflowModelPage } from "~/editor/domain/types.js";
 import type { WorkflowModelRow } from "~/editor/domain/types.js";
@@ -79,7 +79,7 @@ import { chunkIds } from "./chunkIds.js";
 import { collectInspectionLookupIds } from "./collectInspectionLookupIds.js";
 import { collectRuleReferenceIds } from "./collectRuleReferenceIds.js";
 import { findUnresolvedReferenceIds } from "./findUnresolvedReferenceIds.js";
-import { partitionSettled } from "./partitionSettled.js";
+import { partitionResults } from "./partitionResults.js";
 import { pruneRuleReferences } from "./pruneRuleReferences.js";
 import { resolveRuleReferences } from "./resolveRuleReferences.js";
 import type { ResolveRuleReferencesParams } from "./resolveRuleReferences.js";
@@ -119,10 +119,6 @@ import { getRuleErrorsFromSave } from "./getRuleErrorsFromSave.js";
 import { getStepRuleIds } from "~/editor/model/getStepRuleIds.js";
 import { TEAM_SEARCH_LIMIT } from "./constants.js";
 import { deleteStepDialog } from "./dialogs/deleteStepDialog.js";
-
-function toMessage(error: unknown): string | null {
-    return error instanceof Error ? error.message : null;
-}
 
 function mergeTeams(
     known: WorkflowTeamSummary[],
@@ -825,10 +821,10 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         return row === null ? null : row.modelId;
     }
 
-    async inspectRouting(params: DrawerInspectParams): Promise<RoutingInspection> {
+    async inspectRouting(params: DrawerInspectParams): InspectRoutingUseCase.Return {
         const init = this.params;
         if (init === null) {
-            throw new Error("The editor is not open.");
+            return Result.fail(new DomainError({ message: "The editor is not open." }));
         }
         const modelId = this.getModelId();
         return this.inspectRoutingUseCase.execute({
@@ -844,33 +840,29 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const ids = collectInspectionLookupIds(inspection, this.references);
         const userChunks = chunkIds(ids.userIds, USER_IDS_LIMIT);
         const userCalls = userChunks.map(chunk => {
-            // A synchronous throw of the call becomes a rejection, which allSettled catches.
-            return Promise.resolve().then(() => {
-                return this.listWorkflowUsersUseCase.execute({
-                    search: null,
-                    ids: chunk,
-                    teamIds: null,
-                    limit: null
-                });
+            return this.listWorkflowUsersUseCase.execute({
+                search: null,
+                ids: chunk,
+                teamIds: null,
+                limit: null
             });
         });
         const teamChunks = chunkIds(ids.teamIds, TEAM_IDS_LIMIT);
         const teamCalls = teamChunks.map(chunk => {
-            return Promise.resolve().then(() => {
-                return this.listWorkflowTeamsUseCase.execute({
-                    search: null,
-                    ids: chunk,
-                    limit: null
-                });
+            return this.listWorkflowTeamsUseCase.execute({
+                search: null,
+                ids: chunk,
+                limit: null
             });
         });
 
-        // A rejected lookup leaves its ids unnamed; the test itself does not fail (R301).
-        const settledUsers = Promise.allSettled(userCalls);
-        const settledTeams = Promise.allSettled(teamCalls);
-        const [userAnswers, teamAnswers] = await Promise.all([settledUsers, settledTeams]);
-        const users = partitionSettled(userAnswers);
-        const teams = partitionSettled(teamAnswers);
+        // A failed lookup leaves its ids unnamed; the test itself does not fail (R301).
+        const [userAnswers, teamAnswers] = await Promise.all([
+            Promise.all(userCalls),
+            Promise.all(teamCalls)
+        ]);
+        const users = partitionResults(userAnswers);
+        const teams = partitionResults(teamAnswers);
         const foundUsers = users.values.flatMap(list => list.users);
         const foundTeams = teams.values.flatMap(list => list.teams);
 
@@ -1224,22 +1216,21 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         }
         const token = this.beginModelsLoad(more);
         const after = more ? this.cursor : null;
-        try {
-            const page = await this.listWorkflowModelsUseCase.execute({
-                app: params.app.appKind,
-                search: this.search,
-                hasWorkflow: toHasWorkflow(this.workflowFilter),
-                limit: MODEL_PAGE_SIZE,
-                after
-            });
-            if (token === this.modelToken) {
-                this.applyModelsPage(page, more);
-            }
-        } catch (error) {
-            if (token === this.modelToken) {
-                this.applyModelsFailure(error);
-            }
+        const result = await this.listWorkflowModelsUseCase.execute({
+            app: params.app.appKind,
+            search: this.search,
+            hasWorkflow: toHasWorkflow(this.workflowFilter),
+            limit: MODEL_PAGE_SIZE,
+            after
+        });
+        if (token !== this.modelToken) {
+            return;
         }
+        if (result.isFail()) {
+            this.applyModelsFailure(result.error);
+            return;
+        }
+        this.applyModelsPage(result.value, more);
     }
 
     private beginModelsLoad(more: boolean): number {
@@ -1264,7 +1255,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         }
     }
 
-    private applyModelsFailure(error: unknown): void {
+    private applyModelsFailure(error: BaseError<any>): void {
         this.modelsLoading = false;
         this.loadingMore = false;
         if (this.status === "loading") {
@@ -1274,14 +1265,14 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.modelsFailed = true;
     }
 
-    private applyLoadFailure(error: unknown): void {
+    private applyLoadFailure(error: BaseError<any>): void {
         this.status = "failed";
-        this.loadError = toMessage(error);
+        this.loadError = error.message;
     }
 
     private async loadOptions(): Promise<void> {
         const token = this.beginOptionsLoad();
-        const [types, automations, transports] = await Promise.allSettled([
+        const [types, automations, transports] = await Promise.all([
             this.listStepTypesUseCase.execute(),
             this.listAutomationDefinitionsUseCase.execute(),
             this.listNotificationTransportsUseCase.execute()
@@ -1296,7 +1287,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             this.applyAiNotRequested();
             return;
         }
-        const [models, tools] = await Promise.allSettled([
+        const [models, tools] = await Promise.all([
             this.listAiModelsUseCase.execute(),
             this.listAiToolsUseCase.execute()
         ]);
@@ -1317,9 +1308,9 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     }
 
     private applyCoreOptions(
-        types: PromiseSettledResult<EditorStepType[]>,
-        automations: PromiseSettledResult<AutomationDefinition[]>,
-        transports: PromiseSettledResult<NotificationTransport[]>
+        types: Result<EditorStepType[], unknown>,
+        automations: Result<AutomationDefinition[], unknown>,
+        transports: Result<NotificationTransport[], unknown>
     ): void {
         this.stepTypes = toOptionList(types);
         this.automations = toOptionList(automations);
@@ -1332,8 +1323,8 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
     }
 
     private applyAiOptions(
-        models: PromiseSettledResult<AiModel[]>,
-        tools: PromiseSettledResult<AiTool[]>
+        models: Result<AiModel[], unknown>,
+        tools: Result<AiTool[], unknown>
     ): void {
         this.aiModels = toOptionList(models);
         this.aiTools = toOptionList(tools);
@@ -1349,21 +1340,18 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         if (row.workflow === null) {
             return;
         }
-        try {
-            const workflow = await this.getWorkflowUseCase.execute({
-                app: params.app.appKind,
-                id: row.workflow.id
-            });
-            if (token !== this.selectToken) {
-                return;
-            }
-            this.applyLoadedWorkflow(workflow, row.modelId);
-        } catch (error) {
-            if (token === this.selectToken) {
-                this.applyOpenFailure(error, row.modelId);
-            }
+        const result = await this.getWorkflowUseCase.execute({
+            app: params.app.appKind,
+            id: row.workflow.id
+        });
+        if (token !== this.selectToken) {
             return;
         }
+        if (result.isFail()) {
+            this.applyOpenFailure(result.error, row.modelId);
+            return;
+        }
+        this.applyLoadedWorkflow(result.value, row.modelId);
         this.loadFoldersForPeopleSteps();
         await this.resolveTeams();
         await this.resolveReferences();
@@ -1408,8 +1396,8 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         });
     }
 
-    private applyOpenFailure(error: unknown, modelId: string): void {
-        if (error instanceof GraphQLOperationError && error.code === WorkflowErrorCode.NotFound) {
+    private applyOpenFailure(error: GetWorkflowUseCase.Error, modelId: string): void {
+        if (error.is("Workflows/Workflow/NotFound")) {
             // The bound workflow was deleted since the list was read: the model has none.
             this.bindWorkflow(modelId, null);
             this.detail = "empty";
@@ -1445,20 +1433,19 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const token = this.resolveToken;
         // The server refuses more than 200 ids (R268); the rest keep the Unknown item name.
         const ids = missing.slice(0, TEAM_IDS_LIMIT);
-        try {
-            const result = await this.listWorkflowTeamsUseCase.execute({
-                search: null,
-                ids,
-                limit: null
-            });
-            if (token === this.resolveToken) {
-                this.applyResolvedTeams(result.teams);
-            }
-        } catch {
-            if (token === this.resolveToken) {
-                this.teamsFailed = true;
-            }
+        const result = await this.listWorkflowTeamsUseCase.execute({
+            search: null,
+            ids,
+            limit: null
+        });
+        if (token !== this.resolveToken) {
+            return;
         }
+        if (result.isFail()) {
+            this.teamsFailed = true;
+            return;
+        }
+        this.applyResolvedTeams(result.value.teams);
     }
 
     private applyResolvedTeams(teams: WorkflowTeamSummary[]): void {
@@ -1493,20 +1480,18 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return;
         }
         const token = this.beginSave();
-        let workflow: EditorWorkflow;
         // Only the store call maps to a save failure.
-        try {
-            workflow = await this.storeWorkflowUseCase.execute({
-                app: params.app.appKind,
-                data: this.draft.toInput(),
-                savedOn
-            });
-        } catch (error) {
+        const result = await this.storeWorkflowUseCase.execute({
+            app: params.app.appKind,
+            data: this.draft.toInput(),
+            savedOn
+        });
+        if (result.isFail()) {
             try {
                 if (token !== this.selectToken) {
                     return;
                 }
-                const failure = mapSaveError(error);
+                const failure = mapSaveError(result.error);
                 await this.handleSaveFailure(failure, token);
             } finally {
                 // `saving` stays true until the failure is fully resolved, so no save overlaps it.
@@ -1519,7 +1504,7 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         // The store use case already cleared the review UI's cached list (R350).
         try {
             if (token === this.selectToken) {
-                this.applySaved(workflow);
+                this.applySaved(result.value);
                 this.toasts.success(successTitle);
             }
         } finally {
@@ -1631,16 +1616,14 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         if (params === null || row === null || workflowId === null) {
             return toMessageBanner(failure.message);
         }
-        let name: string | null = null;
-        try {
-            const other = await this.getWorkflowUseCase.execute({
-                app: params.app.appKind,
-                id: workflowId
-            });
-            name = other.name;
-        } catch {
-            // Fall back to the name the model row already carries.
-            name = row.workflow === null ? null : row.workflow.name;
+        const other = await this.getWorkflowUseCase.execute({
+            app: params.app.appKind,
+            id: workflowId
+        });
+        // Without the other workflow, fall back to the name the model row already carries.
+        let name: string | null = row.workflow === null ? null : row.workflow.name;
+        if (other.isOk()) {
+            name = other.value.name;
         }
         if (name === null || token !== this.selectToken) {
             return toMessageBanner(failure.message);
@@ -1683,22 +1666,19 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         }
         this.dialogBusy = true;
         const token = this.selectToken;
-        try {
-            const workflow = await this.getWorkflowUseCase.execute({ app: params.app.appKind, id });
-            if (token !== this.selectToken) {
-                return;
-            }
-            this.applyReloaded(workflow);
-            if (toastTitle !== null) {
-                this.toasts.success(toastTitle);
-            }
-        } catch {
-            // The dialog stays open so the admin can try again or keep editing.
-            if (token === this.selectToken) {
-                this.dialogBusy = false;
-                this.toasts.error("Could not load the workflow.");
-            }
+        const result = await this.getWorkflowUseCase.execute({ app: params.app.appKind, id });
+        if (token !== this.selectToken) {
             return;
+        }
+        if (result.isFail()) {
+            // The dialog stays open so the admin can try again or keep editing.
+            this.dialogBusy = false;
+            this.toasts.error("Could not load the workflow.");
+            return;
+        }
+        this.applyReloaded(result.value);
+        if (toastTitle !== null) {
+            this.toasts.success(toastTitle);
         }
         this.loadFoldersForPeopleSteps();
         await this.resolveTeams();
@@ -1751,54 +1731,45 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         }
         this.dialogBusy = true;
         const token = this.selectToken;
-        try {
-            await this.deleteWorkflowUseCase.execute({
-                app: params.app.appKind,
-                id: this.draft.id
-            });
-            if (token !== this.selectToken) {
-                return;
-            }
-            this.applyDiscardedDraft();
-            this.toasts.success("Workflow deleted");
-        } catch (error) {
-            if (token !== this.selectToken) {
-                return;
-            }
-            this.handleDeleteFailure(error);
+        const result = await this.deleteWorkflowUseCase.execute({
+            app: params.app.appKind,
+            id: this.draft.id
+        });
+        if (token !== this.selectToken) {
+            return;
         }
+        if (result.isFail()) {
+            this.handleDeleteFailure(result.error);
+            return;
+        }
+        this.applyDiscardedDraft();
+        this.toasts.success("Workflow deleted");
     }
 
-    private handleDeleteFailure(error: unknown): void {
+    private handleDeleteFailure(error: DeleteWorkflowUseCase.Error): void {
         const params = this.params;
         this.dialogBusy = false;
-        if (error instanceof GraphQLOperationError && error.code === WorkflowErrorCode.NotFound) {
+        if (error.is("Workflows/Workflow/NotFound")) {
             // Already gone: the same outcome as a delete; the delete use case cleared the cache (R350).
             this.applyDiscardedDraft();
             this.toasts.success("Workflow deleted");
             return;
         }
-        if (
-            error instanceof GraphQLOperationError &&
-            error.code === WorkflowErrorCode.HasActiveReviews &&
-            params !== null
-        ) {
-            this.showBlockedDelete(error, params);
+        if (error.is("Workflows/Workflow/HasActiveReviews") && params !== null) {
+            this.showBlockedDelete(error.data, params);
             return;
         }
         this.pending = null;
-        if (error instanceof GraphQLOperationError) {
-            this.toasts.error(error.message);
+        if (error.is(DomainError.DEFAULT_CODE)) {
+            this.toasts.error("The server did not respond, so nothing was changed. Try again.");
             return;
         }
-        this.toasts.error("The server did not respond, so nothing was changed. Try again.");
+        this.toasts.error(error.message);
     }
 
-    private showBlockedDelete(
-        error: GraphQLOperationError,
-        params: WorkflowEditorInitParams
-    ): void {
-        const blocked = readBlockedDeleteData(error.data);
+    // The API's data is read defensively: it may come from any server version.
+    private showBlockedDelete(data: unknown, params: WorkflowEditorInitParams): void {
+        const blocked = readBlockedDeleteData(data);
         const permissions = getWorkflowsPermissionSet(this.identityContext.getIdentity());
         const reviews: DialogReviewVm[] = blocked.reviews.slice(0, 5).map(review => {
             return {
@@ -1917,21 +1888,16 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.referencesLoading = true;
         const userChunks = chunkIds(missing.userIds, USER_IDS_LIMIT);
         const userCalls = userChunks.map(ids => {
-            // A synchronous throw of the call becomes a rejection, which allSettled catches.
-            return Promise.resolve().then(() => {
-                return this.listWorkflowUsersUseCase.execute({
-                    search: null,
-                    ids,
-                    teamIds: null,
-                    limit: null
-                });
+            return this.listWorkflowUsersUseCase.execute({
+                search: null,
+                ids,
+                teamIds: null,
+                limit: null
             });
         });
         const teamChunks = chunkIds(missing.teamIds, TEAM_IDS_LIMIT);
         const teamCalls = teamChunks.map(ids => {
-            return Promise.resolve().then(() => {
-                return this.listWorkflowTeamsUseCase.execute({ search: null, ids, limit: null });
-            });
+            return this.listWorkflowTeamsUseCase.execute({ search: null, ids, limit: null });
         });
         const needsFolders = missing.folders.length > 0;
         // A failed list load is retried only by Try again, not by every run (it would loop on edits).
@@ -1943,11 +1909,9 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             folderList = Promise.resolve(null);
         }
 
-        const settledUsers = Promise.allSettled(userCalls);
-        const settledTeams = Promise.allSettled(teamCalls);
         const [userAnswers, teamAnswers, listed] = await Promise.all([
-            settledUsers,
-            settledTeams,
+            Promise.all(userCalls),
+            Promise.all(teamCalls),
             folderList
         ]);
         if (token !== this.referencesToken) {
@@ -1959,18 +1923,16 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
             return !listedFolders.some(item => item.id === folder.id);
         });
         // Without the list nothing can be told apart, so no existence check is sent.
-        let existenceAnswers: PromiseSettledResult<boolean>[] = [];
+        let existenceAnswers: Result<boolean, unknown>[] = [];
         if (listed !== null) {
             const existenceCalls = unlisted.map(folder => {
-                return Promise.resolve().then(() => {
-                    return this.folderExistsUseCase.execute({
-                        app: params.app.appKind,
-                        id: folder.id,
-                        type: folder.type
-                    });
+                return this.folderExistsUseCase.execute({
+                    app: params.app.appKind,
+                    id: folder.id,
+                    type: folder.type
                 });
             });
-            existenceAnswers = await Promise.allSettled(existenceCalls);
+            existenceAnswers = await Promise.all(existenceCalls);
         }
         if (token !== this.referencesToken) {
             return;
@@ -1979,15 +1941,15 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         const folderExistence = new Map<string, boolean>();
         let existenceFailed = false;
         for (const [index, answer] of existenceAnswers.entries()) {
-            if (answer.status === "fulfilled") {
+            if (answer.isOk()) {
                 folderExistence.set(unlisted[index].id, answer.value);
             } else {
                 existenceFailed = true;
             }
         }
 
-        const users = partitionSettled(userAnswers);
-        const teams = partitionSettled(teamAnswers);
+        const users = partitionResults(userAnswers);
+        const teams = partitionResults(teamAnswers);
         const foldersMissing = needsFolders && listed === null;
         const failed = users.failed || teams.failed || existenceFailed || foldersMissing;
         const foundUsers = users.values.flatMap(list => list.users);
@@ -2049,21 +2011,20 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.usersLoading = true;
         this.usersFailed = false;
         const query = search === "" ? null : search;
-        try {
-            const result = await this.listWorkflowUsersUseCase.execute({
-                search: query,
-                ids: null,
-                teamIds: null,
-                limit: USER_SEARCH_LIMIT
-            });
-            if (token === this.usersToken) {
-                this.applyUserResults(result.users);
-            }
-        } catch {
-            if (token === this.usersToken) {
-                this.applyUserSearchFailure();
-            }
+        const result = await this.listWorkflowUsersUseCase.execute({
+            search: query,
+            ids: null,
+            teamIds: null,
+            limit: USER_SEARCH_LIMIT
+        });
+        if (token !== this.usersToken) {
+            return;
         }
+        if (result.isFail()) {
+            this.applyUserSearchFailure();
+            return;
+        }
+        this.applyUserResults(result.value.users);
     }
 
     private applyUserResults(users: WorkflowUserSummary[]): void {
@@ -2089,21 +2050,20 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         }
         this.membersLoading = true;
         const query = search === "" ? null : search;
-        try {
-            const result = await this.listWorkflowUsersUseCase.execute({
-                search: query,
-                ids: null,
-                teamIds: stepTeamIds,
-                limit: USER_SEARCH_LIMIT
-            });
-            if (token === this.membersToken) {
-                this.applyMemberResults(result.users);
-            }
-        } catch {
-            if (token === this.membersToken) {
-                this.applyMemberSearchFailure();
-            }
+        const result = await this.listWorkflowUsersUseCase.execute({
+            search: query,
+            ids: null,
+            teamIds: stepTeamIds,
+            limit: USER_SEARCH_LIMIT
+        });
+        if (token !== this.membersToken) {
+            return;
         }
+        if (result.isFail()) {
+            this.applyMemberSearchFailure();
+            return;
+        }
+        this.applyMemberResults(result.value.users);
     }
 
     private applyMemberResults(users: WorkflowUserSummary[]): void {
@@ -2123,20 +2083,19 @@ class WorkflowEditorPresenterImpl implements Abstraction.Interface {
         this.teamsLoading = true;
         this.teamSearchFailed = false;
         const query = search === "" ? null : search;
-        try {
-            const result = await this.listWorkflowTeamsUseCase.execute({
-                search: query,
-                ids: null,
-                limit: TEAM_SEARCH_LIMIT
-            });
-            if (token === this.teamsToken) {
-                this.applyTeamResults(result.teams);
-            }
-        } catch {
-            if (token === this.teamsToken) {
-                this.applyTeamSearchFailure();
-            }
+        const result = await this.listWorkflowTeamsUseCase.execute({
+            search: query,
+            ids: null,
+            limit: TEAM_SEARCH_LIMIT
+        });
+        if (token !== this.teamsToken) {
+            return;
         }
+        if (result.isFail()) {
+            this.applyTeamSearchFailure();
+            return;
+        }
+        this.applyTeamResults(result.value.teams);
     }
 
     private applyTeamResults(teams: WorkflowTeamSummary[]): void {

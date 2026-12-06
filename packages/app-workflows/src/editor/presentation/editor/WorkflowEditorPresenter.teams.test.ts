@@ -1,6 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { createAutomationStep } from "~/editor/testing/draftFixtures.js";
 import { createReviewStep } from "~/editor/testing/draftFixtures.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -14,15 +16,20 @@ describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review
     it("resolves the distinct team ids of every People step with one listTeams call", async () => {
         const { presenter, params, getWorkflow, listWorkflowTeams } = createEditorPresenterSetup();
         getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [
-                    createReviewStep({
-                        id: "a",
-                        config: { teams: ["team-1", "team-2"], assignment: null }
-                    }),
-                    createReviewStep({ id: "b", config: { teams: ["team-2"], assignment: null } })
-                ]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [
+                        createReviewStep({
+                            id: "a",
+                            config: { teams: ["team-1", "team-2"], assignment: null }
+                        }),
+                        createReviewStep({
+                            id: "b",
+                            config: { teams: ["team-2"], assignment: null }
+                        })
+                    ]
+                })
+            )
         );
 
         await presenter.init(params);
@@ -39,24 +46,28 @@ describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review
     it("also resolves the team a ui team setting of an automation step holds (R284)", async () => {
         const { presenter, params, getWorkflow, listAutomationDefinitions, listWorkflowTeams } =
             createEditorPresenterSetup();
-        listAutomationDefinitions.execute.mockResolvedValue([
-            createAutomationDefinition({
-                id: "notify-team",
-                models: ["*"],
-                settingsSchema: {
-                    type: "object",
-                    properties: { owner: { type: "string", ui: "team" } }
-                }
-            })
-        ]);
+        listAutomationDefinitions.execute.mockResolvedValue(
+            Result.ok([
+                createAutomationDefinition({
+                    id: "notify-team",
+                    models: ["*"],
+                    settingsSchema: {
+                        type: "object",
+                        properties: { owner: { type: "string", ui: "team" } }
+                    }
+                })
+            ])
+        );
         getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [
-                    createAutomationStep({
-                        config: { automationId: "notify-team", settings: { owner: "team-7" } }
-                    })
-                ]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [
+                        createAutomationStep({
+                            config: { automationId: "notify-team", settings: { owner: "team-7" } }
+                        })
+                    ]
+                })
+            )
         );
 
         await presenter.init(params);
@@ -70,7 +81,7 @@ describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review
 
     it("does not call listTeams for a workflow without People steps", async () => {
         const { presenter, params, getWorkflow, listWorkflowTeams } = createEditorPresenterSetup();
-        getWorkflow.execute.mockResolvedValue(createEditorWorkflow({ steps: [] }));
+        getWorkflow.execute.mockResolvedValue(Result.ok(createEditorWorkflow({ steps: [] })));
 
         await presenter.init(params);
 
@@ -92,9 +103,11 @@ describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review
         const { presenter, params, getWorkflow, listWorkflowTeams } = createEditorPresenterSetup();
         const teams = Array.from({ length: 250 }, (_, index) => `team-${index}`);
         getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [createReviewStep({ config: { teams, assignment: null } })]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [createReviewStep({ config: { teams, assignment: null } })]
+                })
+            )
         );
 
         await presenter.init(params);
@@ -106,16 +119,20 @@ describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review
 
     it("shows the options banner when the lookup fails, and Try again looks the teams up again", async () => {
         const { presenter, params, listWorkflowTeams } = createEditorPresenterSetup();
-        listWorkflowTeams.execute.mockRejectedValueOnce(new Error("down"));
+        listWorkflowTeams.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await presenter.init(params);
 
         expect(presenter.vm.optionsBanner).toEqual({ message: "Could not load the step options." });
 
-        listWorkflowTeams.execute.mockResolvedValueOnce({
-            teams: [createWorkflowTeamSummary({ id: "team-1", name: "Editors" })],
-            missingIds: []
-        });
+        listWorkflowTeams.execute.mockResolvedValueOnce(
+            Result.ok({
+                teams: [createWorkflowTeamSummary({ id: "team-1", name: "Editors" })],
+                missingIds: []
+            })
+        );
         await presenter.retryOptions();
 
         expect(listWorkflowTeams.execute).toHaveBeenCalledTimes(2);
@@ -126,19 +143,23 @@ describe("WorkflowEditorPresenter: team names of the open workflow (R268, Review
         const { presenter, params, listWorkflowModels, listWorkflowTeams } =
             createEditorPresenterSetup();
         listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow({ modelId: "article", name: "Article" }),
-                    createWorkflowModelRow({
-                        model: "cms.blog",
-                        modelId: "blog",
-                        name: "Blog",
-                        workflow: null
-                    })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow({ modelId: "article", name: "Article" }),
+                        createWorkflowModelRow({
+                            model: "cms.blog",
+                            modelId: "blog",
+                            name: "Blog",
+                            workflow: null
+                        })
+                    ]
+                })
+            )
         );
-        listWorkflowTeams.execute.mockRejectedValueOnce(new Error("down"));
+        listWorkflowTeams.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
         await presenter.init(params);
         expect(presenter.vm.optionsBanner).not.toBeNull();
 

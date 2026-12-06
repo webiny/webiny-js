@@ -1,8 +1,8 @@
 import { makeAutoObservable, runInAction } from "mobx";
-import {
-    GetFolderModelRepository as RepositoryAbstraction,
-    GetFolderModelGateway
-} from "./abstractions.js";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { GetFolderModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetFolderModelGateway } from "./abstractions.js";
 import type { FolderModelDto } from "./FolderModelDto.js";
 
 class GetFolderModelRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -13,13 +13,23 @@ class GetFolderModelRepositoryImpl implements RepositoryAbstraction.Interface {
         makeAutoObservable(this);
     }
 
-    async load() {
-        if (!this.hasModel()) {
-            const model = await this.gateway.execute();
-            runInAction(() => {
-                this.model = model;
-            });
+    async load(): Promise<Result<void, RepositoryAbstraction.Error>> {
+        if (this.hasModel()) {
+            return Result.ok();
         }
+
+        let model: FolderModelDto;
+        try {
+            model = await this.gateway.execute();
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
+        runInAction(() => {
+            this.model = model;
+        });
+
+        return Result.ok();
     }
 
     getModel() {

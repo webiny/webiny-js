@@ -1,20 +1,16 @@
 import type { FormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
-import { CmsModelError } from "~/features/model/CmsModelError.js";
-
-interface InvalidField {
-    message: string;
-}
+import type { CreateModelUseCase } from "~/features/model/createModel/abstractions.js";
 
 /**
  * Reads the `invalidFields` the API returns with a `Cms/Model/ValidationError` and turns them
- * into form errors keyed by the field path.
+ * into form errors keyed by the field path. Any other error has none.
  */
-export const getInvalidFieldErrors = (error: unknown): FormModel.FormError[] => {
-    if (!(error instanceof CmsModelError)) {
+export const getInvalidFieldErrors = (error: CreateModelUseCase.Error): FormModel.FormError[] => {
+    if (!error.is("Cms/Model/ValidationError")) {
         return [];
     }
 
-    const invalidFields: Record<string, InvalidField> | undefined = error.data?.invalidFields;
+    const invalidFields = error.data?.invalidFields;
     if (!invalidFields) {
         return [];
     }

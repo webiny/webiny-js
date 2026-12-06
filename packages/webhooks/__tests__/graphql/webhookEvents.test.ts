@@ -45,6 +45,6 @@ describe("Webhook Events GraphQL", () => {
 
         const result = response.data.webhooks.listAvailableWebhookEvents;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 });

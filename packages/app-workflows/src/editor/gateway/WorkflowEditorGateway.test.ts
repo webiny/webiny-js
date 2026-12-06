@@ -3,12 +3,11 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import { WorkflowEditorAppGateway } from "~/editor/appGateway/abstractions.js";
 import type { EditorErrorDto } from "~/editor/gateway/dto.js";
 import type { EditorWorkflowInput } from "~/editor/domain/types.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import { EDITOR_SAVED_ON } from "~/editor/testing/editorFixtures.js";
 import { createEditorWorkflowDto } from "~/editor/testing/editorFixtures.js";
 import { createRoutingInspectionDto } from "~/editor/testing/editorFixtures.js";
@@ -116,7 +115,7 @@ const createGateway = (
 };
 
 const conflictError: EditorErrorDto = {
-    code: WorkflowErrorCode.Conflict,
+    code: "Workflows/Workflow/Conflict",
     message: "The workflow was changed by Grace Hopper.",
     data: { savedOn: "2026-10-18T10:00:00.000Z", savedBy: { id: "user-2", displayName: "Grace" } }
 };
@@ -149,7 +148,7 @@ describe("WorkflowEditorGateway", () => {
         });
 
         it.each(operationCases)(
-            "$name throws a plain Error for an app nobody registered and calls no gateway",
+            "$name throws a GatewayError for an app nobody registered and calls no gateway",
             async operationCase => {
                 const cms = createFakeEditorAppGateway("cms");
                 const gateway = createGateway([cms]);
@@ -157,7 +156,7 @@ describe("WorkflowEditorGateway", () => {
                 const promise = operationCase.run(gateway, "wb");
 
                 await expect(promise).rejects.toThrow('No workflows app is registered for "wb".');
-                await expect(promise).rejects.not.toBeInstanceOf(GraphQLOperationError);
+                await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 expect(cms[operationCase.name]).not.toHaveBeenCalled();
             }
         );
@@ -308,19 +307,19 @@ describe("WorkflowEditorGateway", () => {
                 type: "cms:article"
             });
 
-            await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
+            await expect(promise).rejects.toBeInstanceOf(GatewayError);
             await expect(promise).rejects.toMatchObject({ message: "The request failed." });
         });
 
         it.each(operationCases)(
-            "$name throws a GraphQLOperationError that keeps code, message and data",
+            "$name throws a GatewayError that keeps code, message and data",
             async operationCase => {
                 const cms = createFakeEditorAppGateway("cms");
                 const method: Mock = cms[operationCase.name];
                 method.mockResolvedValue({
                     data: null,
                     error: {
-                        code: WorkflowErrorCode.NotFound,
+                        code: "Workflows/Workflow/NotFound",
                         message: "No workflow.",
                         data: { id: "workflow-1" }
                     }
@@ -329,9 +328,9 @@ describe("WorkflowEditorGateway", () => {
 
                 const promise = operationCase.run(gateway, "cms");
 
-                await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
+                await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 await expect(promise).rejects.toMatchObject({
-                    code: WorkflowErrorCode.NotFound,
+                    code: "Workflows/Workflow/NotFound",
                     message: "No workflow.",
                     data: { id: "workflow-1" }
                 });
@@ -348,25 +347,29 @@ describe("WorkflowEditorGateway", () => {
 
                 const promise = operationCase.run(gateway, "cms");
 
-                await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
+                await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 await expect(promise).rejects.toMatchObject({
                     message: "The request failed.",
-                    code: null,
-                    data: null
+                    code: GatewayError.DEFAULT_CODE
                 });
             }
         );
 
         it.each(operationCases)(
-            "$name lets a transport failure pass as it is",
+            "$name throws a failure of the app gateway as a GatewayError with the default code",
             async operationCase => {
                 const cms = createFakeEditorAppGateway("cms");
-                const failure = new Error("Network down.");
                 const method: Mock = cms[operationCase.name];
-                method.mockRejectedValue(failure);
+                method.mockRejectedValue(new Error("Network down."));
                 const gateway = createGateway([cms]);
 
-                await expect(operationCase.run(gateway, "cms")).rejects.toBe(failure);
+                const promise = operationCase.run(gateway, "cms");
+
+                await expect(promise).rejects.toBeInstanceOf(GatewayError);
+                await expect(promise).rejects.toMatchObject({
+                    message: "Network down.",
+                    code: GatewayError.DEFAULT_CODE
+                });
             }
         );
 
@@ -377,9 +380,9 @@ describe("WorkflowEditorGateway", () => {
 
             const promise = gateway.storeWorkflow(storeParams);
 
-            await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
+            await expect(promise).rejects.toBeInstanceOf(GatewayError);
             await expect(promise).rejects.toMatchObject({
-                code: WorkflowErrorCode.Conflict,
+                code: "Workflows/Workflow/Conflict",
                 message: "The workflow was changed by Grace Hopper.",
                 data: conflictError.data
             });
@@ -396,7 +399,7 @@ describe("WorkflowEditorGateway", () => {
             cms.storeWorkflow.mockResolvedValue({
                 data: null,
                 error: {
-                    code: WorkflowErrorCode.Validation,
+                    code: "Workflows/Workflow/Validation",
                     message: "The target team is not one of the step's reviewing teams.",
                     data
                 }
@@ -406,7 +409,7 @@ describe("WorkflowEditorGateway", () => {
             const promise = gateway.storeWorkflow(storeParams);
 
             await expect(promise).rejects.toMatchObject({
-                code: WorkflowErrorCode.Validation,
+                code: "Workflows/Workflow/Validation",
                 data
             });
         });
@@ -417,7 +420,7 @@ describe("WorkflowEditorGateway", () => {
             wb.deleteWorkflow.mockResolvedValue({
                 data: null,
                 error: {
-                    code: WorkflowErrorCode.HasActiveReviews,
+                    code: "Workflows/Workflow/HasActiveReviews",
                     message: "The workflow has reviews in progress.",
                     data
                 }
@@ -427,7 +430,7 @@ describe("WorkflowEditorGateway", () => {
             const promise = gateway.deleteWorkflow({ app: "wb", id: "workflow-1" });
 
             await expect(promise).rejects.toMatchObject({
-                code: WorkflowErrorCode.HasActiveReviews,
+                code: "Workflows/Workflow/HasActiveReviews",
                 data
             });
         });

@@ -3,6 +3,7 @@ import { Container } from "@webiny/di";
 import type { ComponentManifest } from "@webiny/website-builder-sdk";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { Editor } from "~/editorSdk/Editor.js";
+import { Result } from "@webiny/feature/admin";
 import { SaveGlobalComponentUseCase } from "~/features/globals/saveGlobalComponent/abstractions.js";
 import { ListGlobalComponentsUseCase } from "~/features/globals/listGlobalComponents/abstractions.js";
 import { PageGlobalComponentsPresenter } from "~/presentation/pages/PageEditor/GlobalComponents/abstractions.js";
@@ -73,7 +74,7 @@ describe("InsertElementsPresenter", () => {
         container.registerInstance(SaveGlobalComponentUseCase, { execute: vi.fn() } as any);
         container.registerInstance(Notifications, { warning: vi.fn() } as any);
         container.registerInstance(ListGlobalComponentsUseCase, {
-            execute: vi.fn().mockResolvedValue([])
+            execute: vi.fn().mockResolvedValue(Result.ok([]))
         } as any);
         container.register(PageGlobalComponentsPresenterRegistration);
         container.register(LayoutGlobalComponentsPresenterRegistration);

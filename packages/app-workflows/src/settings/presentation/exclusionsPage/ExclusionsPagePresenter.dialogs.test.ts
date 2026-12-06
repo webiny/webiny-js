@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
 import { createWorkflowUserSummary } from "~/editor/testing/editorFixtures.js";
@@ -37,14 +39,14 @@ describe("ExclusionsPagePresenter: dialog gate (R329, Review Focus 1)", () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup([
             createAnaExclusion()
         ]);
-        const pending = createDeferred<WorkflowSettings>();
+        const pending = createDeferred<Result<WorkflowSettings, DomainError>>();
         getWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
 
         const init = presenter.init(MANAGE);
 
         expect(presenter.vm.canAdd).toBe(false);
         expectNoDialogOpens(presenter);
-        pending.resolve({ exclusions: [createAnaExclusion()], publishingOverrides: [] });
+        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()], publishingOverrides: [] }));
         await init;
     });
 
@@ -52,7 +54,9 @@ describe("ExclusionsPagePresenter: dialog gate (R329, Review Focus 1)", () => {
         const { presenter, getWorkflowSettings } = createExclusionsPageSetup([
             createAnaExclusion()
         ]);
-        getWorkflowSettings.execute.mockRejectedValueOnce(new Error("Network down."));
+        getWorkflowSettings.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down." }))
+        );
 
         await presenter.init(MANAGE);
 
@@ -111,7 +115,7 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
         const list = [createAnaExclusion()];
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup(list);
         const ana = createWorkflowUserSummary({ id: "user-ana", displayName: "Ana Kovač" });
-        listWorkflowUsers.execute.mockResolvedValue({ users: [ana], missingIds: [] });
+        listWorkflowUsers.execute.mockResolvedValue(Result.ok({ users: [ana], missingIds: [] }));
         await presenter.init(MANAGE);
 
         expect(presenter.getExclusions()).toBe(list);

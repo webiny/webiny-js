@@ -4,7 +4,6 @@ import { AdminAssistantPresenter } from "~/features/adminAssistant/abstractions.
 import { AiChatsPanelPresenter as Abstraction } from "./abstractions.js";
 import type { AiChatsPanelView } from "./abstractions.js";
 import type { AiChatDay } from "./abstractions.js";
-import { messageOf } from "~/features/aiChats/messageOf.js";
 
 const DAYS: AiChatDay[] = ["today", "yesterday", "earlier"];
 
@@ -142,11 +141,9 @@ class AiChatsPanelPresenterImpl implements Abstraction.Interface {
             this.assistant.reset();
         }
 
-        try {
-            await this.chats.delete(chatId);
-        } catch (error) {
-            const message = messageOf(error);
-            this.setRemoveError(message);
+        const result = await this.chats.delete(chatId);
+        if (result.isFail()) {
+            this.setRemoveError(result.error.message);
         }
     }
 

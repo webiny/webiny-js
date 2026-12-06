@@ -163,7 +163,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
             action: "trash"
         });
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "cancel the review to delete this content" });
         expect(engineCalls).toEqual([]);
         const stored = expectOk(
@@ -197,7 +197,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
             action: "trash"
         });
 
-        expect(withReview.error.code).toBe("Workflows/NotAuthorized");
+        expect(withReview.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(withoutReview.error.code).toBe(withReview.error.code);
         expect(withoutReview.error.data).toEqual(withReview.error.data);
         expect(missing.error.code).toBe(withReview.error.code);
@@ -271,7 +271,7 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
         });
 
         expect(otherApp.error.code).toBe("Workflows/Review/TargetNotFound");
-        expect(unauthenticated.error.code).toBe("Workflows/NotAuthenticated");
+        expect(unauthenticated.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 

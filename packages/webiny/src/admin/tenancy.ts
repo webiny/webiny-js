@@ -7,3 +7,12 @@ export { useCurrentTenant } from "@webiny/tenant-manager/admin/CurrentTenant/use
 export { IsNotRootTenant } from "@webiny/tenant-manager/admin/IsRootTenant.js";
 export { IsRootTenant } from "@webiny/tenant-manager/admin/IsRootTenant.js";
 export { IsTenant } from "@webiny/tenant-manager/admin/IsRootTenant.js";
+export type { IEnableTenantErrors } from "@webiny/tenant-manager/admin/EnableTenant/abstractions.js";
+export type { IDisableTenantErrors } from "@webiny/tenant-manager/admin/DisableTenant/abstractions.js";
+export {
+    TenantNotFoundError,
+    TenantModelNotFoundError,
+    TenantPersistenceError,
+    TenantNotChildError,
+    TenantNotAuthorizedError
+} from "@webiny/tenant-manager/admin/domain/errors.js";

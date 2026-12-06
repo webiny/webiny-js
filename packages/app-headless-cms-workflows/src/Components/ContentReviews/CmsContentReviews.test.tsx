@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -8,6 +9,7 @@ import { act } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
@@ -132,7 +134,14 @@ const createContainer = (
     container.registerInstance(CmsReviewContentAdapter, adapter);
     container.registerInstance(CmsReviewRowProvider, rowProvider);
     container.registerInstance(ListModelsUseCase, {
-        execute
+        // The fake answers like the list's source; this turns it into the use case's `Result`.
+        execute: async () => {
+            try {
+                return Result.ok(await execute());
+            } catch (error) {
+                return Result.fail(DomainError.from(error));
+            }
+        }
     } as unknown as ListModelsUseCase.Interface);
     // The admin registers the signed-in identity; the model list waits for one.
     container.registerInstance(IdentityContext, createWorkflowsIdentityContext());

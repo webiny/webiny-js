@@ -1,9 +1,12 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import type { CmsContentEntry } from "~/types.js";
+import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
+import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import {
     UnpublishEntryRepository as RepositoryAbstraction,
     UnpublishEntryGateway
 } from "./abstractions.js";
-import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
-import type { IUnpublishEntryParams } from "./abstractions.js";
 
 class UnpublishEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -11,13 +14,22 @@ class UnpublishEntryRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: UnpublishEntryGateway.Interface
     ) {}
 
-    async execute(params: IUnpublishEntryParams) {
-        const entry = await this.gateway.execute(params);
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        let entry: CmsContentEntry | null;
+        try {
+            entry = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
+        if (!entry) {
+            return Result.fail(new EntryNotFoundError(params.revisionId));
+        }
 
         const cache = this.cacheProvider.get(params.model.modelId);
         cache.addItems([entry]);
 
-        return entry;
+        return Result.ok(entry);
     }
 }
 

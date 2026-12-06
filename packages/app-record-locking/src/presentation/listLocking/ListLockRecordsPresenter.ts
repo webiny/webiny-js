@@ -28,21 +28,22 @@ class ListLockRecordsPresenterImpl implements IListLockRecordsPresenter {
             return;
         }
 
-        try {
-            const records = await this.listLockRecordsUseCase.execute({
-                where: { id_in: entryIds, type },
-                limit: entryIds.length
-            });
+        const result = await this.listLockRecordsUseCase.execute({
+            where: { id_in: entryIds, type },
+            limit: entryIds.length
+        });
 
-            runInAction(() => {
-                this._lockMap.clear();
-                for (const record of records) {
-                    this._lockMap.set(record.targetId, record);
-                }
-            });
-        } catch {
-            // Silently fail — list still works without lock indicators
+        if (result.isFail()) {
+            // The list still works without lock indicators.
+            return;
         }
+
+        runInAction(() => {
+            this._lockMap.clear();
+            for (const record of result.value) {
+                this._lockMap.set(record.targetId, record);
+            }
+        });
     }
 
     isLocked(entryId: string): boolean {

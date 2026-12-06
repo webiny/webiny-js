@@ -1,15 +1,20 @@
-import {
-    ListTasksGateway,
-    ListTasksUseCase as UseCaseAbstraction,
-    type IListTasksInput,
-    type IListTasksOutput
-} from "./abstractions.js";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { ListTasksGateway, ListTasksUseCase as UseCaseAbstraction } from "./abstractions.js";
 
+/*
+ * Has no repository: it does the repository's job itself and turns what the gateway throws into a
+ * failed `Result`.
+ */
 class ListTasksUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListTasksGateway.Interface) {}
 
-    async execute(input: IListTasksInput): Promise<IListTasksOutput> {
-        return this.gateway.execute(input);
+    async execute(input: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        try {
+            return Result.ok(await this.gateway.execute(input));
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

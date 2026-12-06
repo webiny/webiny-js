@@ -1,7 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
-import type { WorkflowSettings } from "~/settings/domain/types.js";
 import { removeExclusion } from "~/settings/model/list/removeExclusion.js";
 import type { ExclusionsSource } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
 import { getSettingsSaveError } from "~/settings/presentation/userNames/getSettingsSaveError.js";
@@ -73,15 +72,14 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
         const token = this.runToken;
         this.removing = true;
 
-        let saved: WorkflowSettings;
-        try {
-            saved = await this.updateWorkflowSettingsUseCase.execute({ exclusions });
-        } catch (error) {
+        const result = await this.updateWorkflowSettingsUseCase.execute({ exclusions });
+        if (result.isFail()) {
             if (token === this.runToken) {
-                this.applyFailure(error);
+                this.applyFailure(result.error);
             }
             return;
         }
+        const saved = result.value;
         if (token !== this.runToken) {
             return;
         }
@@ -124,7 +122,7 @@ class RemoveExclusionDialogPresenterImpl implements Abstraction.Interface {
         return formatBody(name.label);
     }
 
-    private applyFailure(error: unknown): void {
+    private applyFailure(error: UpdateWorkflowSettingsUseCase.Error): void {
         // The dialog stays open and the row stays in the list (QBZ-74).
         this.removing = false;
         this.alert = getSettingsSaveError(error);

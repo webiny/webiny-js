@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import type { StepWarningLine } from "~/editor/model/StepWarningLine.js";
 import type { WorkflowEditorPresenter } from "~/editor/presentation/editor/abstractions.js";
 import { createReviewStep } from "~/editor/testing/draftFixtures.js";
@@ -40,10 +41,10 @@ const peopleConfig = (rules: Record<string, unknown>[]) => {
 const openWith = async (rules: Record<string, unknown>[]): Promise<EditorPresenterSetup> => {
     const setup = createEditorPresenterSetup();
     const step = createReviewStep({ config: peopleConfig(rules) });
-    setup.getWorkflow.execute.mockResolvedValue(createEditorWorkflow({ steps: [step] }));
+    setup.getWorkflow.execute.mockResolvedValue(Result.ok(createEditorWorkflow({ steps: [step] })));
     // The folder of the second rule is in no list and `folderExists` says it is gone.
     setup.app.listFolders.mockResolvedValue([]);
-    setup.folderExists.execute.mockResolvedValue(false);
+    setup.folderExists.execute.mockResolvedValue(Result.ok(false));
     await setup.presenter.init(setup.params);
     return setup;
 };
@@ -121,9 +122,11 @@ describe("WorkflowEditorPresenter: People step card lines (R299, R303, R308, R30
     it("shows no warning for a folder the admin cannot see (restricted)", async () => {
         const setup = createEditorPresenterSetup();
         const step = createReviewStep({ config: peopleConfig([RULE_DELETED_FOLDER]) });
-        setup.getWorkflow.execute.mockResolvedValue(createEditorWorkflow({ steps: [step] }));
+        setup.getWorkflow.execute.mockResolvedValue(
+            Result.ok(createEditorWorkflow({ steps: [step] }))
+        );
         setup.app.listFolders.mockResolvedValue([]);
-        setup.folderExists.execute.mockResolvedValue(true);
+        setup.folderExists.execute.mockResolvedValue(Result.ok(true));
         await setup.presenter.init(setup.params);
 
         await vi.waitFor(() => {
@@ -155,24 +158,28 @@ describe("WorkflowEditorPresenter: People step card lines (R299, R303, R308, R30
 
     it("shows the teams-off line and an empty summary for a People step of an unavailable review row", async () => {
         const setup = createEditorPresenterSetup();
-        setup.listStepTypes.execute.mockResolvedValue([
-            createEditorStepType({
-                type: "review",
-                title: "Review",
-                available: false,
-                unavailableReason: "Teams are not enabled."
-            }),
-            createEditorStepType({ type: "automation", title: "Automation" }),
-            createEditorStepType({ type: "ai", title: "AI" })
-        ]);
+        setup.listStepTypes.execute.mockResolvedValue(
+            Result.ok([
+                createEditorStepType({
+                    type: "review",
+                    title: "Review",
+                    available: false,
+                    unavailableReason: "Teams are not enabled."
+                }),
+                createEditorStepType({ type: "automation", title: "Automation" }),
+                createEditorStepType({ type: "ai", title: "AI" })
+            ])
+        );
         const rules = [
             { id: "r1", conditions: {}, target: { type: "user", id: "user-9" } },
             RULE_DELETED_FOLDER
         ];
         const step = createReviewStep({ config: peopleConfig(rules) });
-        setup.getWorkflow.execute.mockResolvedValue(createEditorWorkflow({ steps: [step] }));
+        setup.getWorkflow.execute.mockResolvedValue(
+            Result.ok(createEditorWorkflow({ steps: [step] }))
+        );
         setup.app.listFolders.mockResolvedValue([]);
-        setup.folderExists.execute.mockResolvedValue(false);
+        setup.folderExists.execute.mockResolvedValue(Result.ok(false));
 
         await setup.presenter.init(setup.params);
 

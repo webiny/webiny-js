@@ -24,7 +24,7 @@ export class WebsocketForceDisconnectError extends BaseError<{ error: Error }> {
 }
 
 export class WebsocketsValidationError extends BaseError {
-    override readonly code = "Websocket/Validation" as const;
+    override readonly code = "Websocket/Message/ValidationError" as const;
 
     constructor(message: string) {
         super({

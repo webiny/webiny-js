@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import type { Team } from "../../types.js";
 import { TeamsListCache } from "../listTeams/abstractions.js";
 import {
@@ -12,10 +14,16 @@ class UpdateTeamRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: TeamsListCache.Interface
     ) {}
 
-    async execute(id: string, data: IUpdateTeamData): Promise<Team> {
-        const team = await this.gateway.execute(id, data);
+    async execute(id: string, data: IUpdateTeamData): RepositoryAbstraction.Return {
+        let team: Team;
+        try {
+            team = await this.gateway.execute(id, data);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.updateItems(item => (item.id === team.id ? team : item));
-        return team;
+        return Result.ok(team);
     }
 }
 

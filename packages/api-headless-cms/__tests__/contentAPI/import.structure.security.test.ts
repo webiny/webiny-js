@@ -27,7 +27,7 @@ describe("import cms structure - security", () => {
                 importStructure: {
                     data: null,
                     error: expect.objectContaining({
-                        code: "NOT_AUTHORIZED",
+                        code: "Security/Identity/NotAuthorized",
                         message: "Not allowed to import content model groups and models."
                     })
                 }
@@ -53,7 +53,7 @@ describe("import cms structure - security", () => {
 
         expect(result.data.importStructure).toMatchObject({
             data: null,
-            error: { code: "NOT_AUTHORIZED" }
+            error: { code: "Security/Identity/NotAuthorized" }
         });
 
         // Nothing was imported.

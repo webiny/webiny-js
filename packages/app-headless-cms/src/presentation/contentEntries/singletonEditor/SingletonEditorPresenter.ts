@@ -52,19 +52,7 @@ class SingletonEditorPresenterImpl implements Abstraction.Interface {
         }
 
         this.loading = true;
-        let result: Awaited<ReturnType<GetLatestSingletonEntryUseCase.Interface["execute"]>>;
-        try {
-            result = await this.getLatestSingletonEntryUseCase.execute(model);
-        } catch (error) {
-            if (token !== this.initToken) {
-                return;
-            }
-            runInAction(() => {
-                this.error = error instanceof Error ? error.message : String(error);
-                this.loading = false;
-            });
-            return;
-        }
+        const result = await this.getLatestSingletonEntryUseCase.execute(model);
 
         if (token !== this.initToken) {
             return;

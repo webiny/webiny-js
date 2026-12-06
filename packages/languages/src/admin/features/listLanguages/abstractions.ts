@@ -1,5 +1,9 @@
 import { IListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { LanguagePersistenceError } from "~/admin/domain/errors.js";
 
 //
 // DTO
@@ -27,8 +31,15 @@ export namespace LanguagesCache {
 //
 // UseCase
 //
+export interface IListLanguagesErrors {
+    persistence: LanguagePersistenceError;
+    domain: DomainError;
+}
+
+type UseCaseError = IListLanguagesErrors[keyof IListLanguagesErrors];
+
 export interface IListLanguagesUseCase {
-    execute(): Promise<LanguageDto[]>;
+    execute(): Promise<Result<LanguageDto[], UseCaseError>>;
 }
 
 export const ListLanguagesUseCase = createAbstraction<IListLanguagesUseCase>(
@@ -37,13 +48,23 @@ export const ListLanguagesUseCase = createAbstraction<IListLanguagesUseCase>(
 
 export namespace ListLanguagesUseCase {
     export type Interface = IListLanguagesUseCase;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<LanguageDto[], UseCaseError>>;
 }
 
 //
 // Repository
 //
+export interface IListLanguagesRepositoryErrors {
+    persistence: LanguagePersistenceError;
+    domain: DomainError;
+}
+
+type RepositoryError = IListLanguagesRepositoryErrors[keyof IListLanguagesRepositoryErrors];
+
 export interface IListLanguagesRepository {
-    execute(): Promise<LanguageDto[]>;
+    execute(): Promise<Result<LanguageDto[], RepositoryError>>;
+    /** Reads the languages already loaded into the cache; it never calls the API. */
     getLanguages(): LanguageDto[];
 }
 
@@ -53,6 +74,8 @@ export const ListLanguagesRepository = createAbstraction<IListLanguagesRepositor
 
 export namespace ListLanguagesRepository {
     export type Interface = IListLanguagesRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<LanguageDto[], RepositoryError>>;
 }
 
 //
@@ -68,4 +91,7 @@ export const ListLanguagesGateway = createAbstraction<IListLanguagesGateway>(
 
 export namespace ListLanguagesGateway {
     export type Interface = IListLanguagesGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<LanguageDto[]>;
 }

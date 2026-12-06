@@ -1,5 +1,4 @@
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
-import type { WorkflowSettings } from "~/settings/domain/types.js";
 import { PublishingOverridesRepository } from "./abstractions.js";
 
 /*
@@ -14,10 +13,14 @@ class ResetPublishingOverridesOnSettingsSaveDecoratorImpl
         private decoratee: UpdateWorkflowSettingsUseCase.Interface
     ) {}
 
-    public async execute(params: UpdateWorkflowSettingsUseCase.Params): Promise<WorkflowSettings> {
-        const settings = await this.decoratee.execute(params);
-        this.repository.reset();
-        return settings;
+    public async execute(
+        params: UpdateWorkflowSettingsUseCase.Params
+    ): UpdateWorkflowSettingsUseCase.Return {
+        const result = await this.decoratee.execute(params);
+        if (result.isOk()) {
+            this.repository.reset();
+        }
+        return result;
     }
 }
 

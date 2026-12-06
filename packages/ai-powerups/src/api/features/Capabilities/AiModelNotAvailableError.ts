@@ -7,7 +7,7 @@
  * parsing the message. The message names the fix and carries no settings content.
  */
 export class AiModelNotAvailableError extends Error {
-    readonly code = "AI_MODEL_NOT_AVAILABLE" as const;
+    readonly code = "AiPowerUps/Model/NotAvailable" as const;
 
     constructor(readonly model: string) {
         super(

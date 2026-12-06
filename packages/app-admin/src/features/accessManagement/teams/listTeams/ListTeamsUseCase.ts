@@ -1,13 +1,9 @@
-import {
-    ListTeamsUseCase as UseCaseAbstraction,
-    ListTeamsRepository,
-    type IListTeamsGatewayResult
-} from "./abstractions.js";
+import { ListTeamsUseCase as UseCaseAbstraction, ListTeamsRepository } from "./abstractions.js";
 
 class ListTeamsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListTeamsRepository.Interface) {}
 
-    async execute(): Promise<IListTeamsGatewayResult> {
+    async execute(): UseCaseAbstraction.Return {
         return this.repository.execute();
     }
 }

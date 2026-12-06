@@ -262,7 +262,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
                 input: { id: "acme-nope", name: "Nope", extensions: { storage: "nope" } }
             });
             expect(nope.tenantManager.createTenant.error).toMatchObject({
-                code: "Tenant/Create",
+                code: "TenantManager/Tenant/Create",
                 message: "Validation failed."
             });
 
@@ -270,7 +270,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
             await createTenant({ id: "acme-old", name: "Old", extensions: { storage: RETIRED } });
             const retired = await installTenant("acme-old");
             expect(retired.error).toMatchObject({
-                code: "Tenant/StorageNotAvailable",
+                code: "TenantManager/Storage/NotAvailable",
                 message: `Storage "${RETIRED}" is retired: new tenants can't be placed on it!`
             });
 
@@ -288,7 +288,7 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
 
             await createTenant({ id: "acme-down", name: "Down", extensions: { storage: DOWN } });
             const result = await installTenant("acme-down");
-            expect(result.error.code).toBe("Tenant/Install");
+            expect(result.error.code).toBe("TenantManager/Tenant/Install");
             expect(result.error.message).toContain(`Storage "${DOWN}" can't take the tenant`);
             expect(result.error.message).toContain("not reachable");
 
@@ -452,7 +452,9 @@ describe("api-composition-standalone-sql — the Tenant Manager picks a tenant's
             );
             expect(JSON.stringify(result.body.errors)).toContain("storage");
 
-            expect((await listStorages()).error).toMatchObject({ code: "Tenant/StoragesDisabled" });
+            expect((await listStorages()).error).toMatchObject({
+                code: "TenantManager/Storage/Disabled"
+            });
 
             // New tenants go on the default storage.
             await createTenant({ id: "acme-off", name: "Off" });

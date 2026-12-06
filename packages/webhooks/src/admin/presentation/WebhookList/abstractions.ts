@@ -30,7 +30,9 @@ export interface IWebhookListPresenter {
     };
     loadMore(): Promise<void>;
     refresh(): Promise<void>;
+    /** Rejects with the use case's error when the webhook could not be deleted. */
     deleteWebhook(id: string): Promise<void>;
+    /** Rejects with the use case's error when the test event could not be triggered. */
     triggerWebhook(id: string): Promise<void>;
 }
 

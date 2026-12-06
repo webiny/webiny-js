@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/api";
 
 /** The request container builds its tenant registry, but no storage for it is registered. */
 export class MissingTenancyStorageOperationsError extends BaseError {
-    override readonly code = "Tenancy/MissingStorageOperations" as const;
+    override readonly code = "Tenancy/StorageOperations/Missing" as const;
 
     constructor() {
         super({

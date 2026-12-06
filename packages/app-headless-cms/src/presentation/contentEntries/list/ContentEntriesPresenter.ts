@@ -200,8 +200,21 @@ class ContentEntriesPresenterImpl implements Abstraction.Interface {
 
     async deleteEntry(id: string): Promise<boolean> {
         const model = this.model;
-        const result = await this.confirmation.confirm(TRASH_ENTRY_DIALOG, { entryId: id }, () =>
-            this.deleteEntryUseCase.execute({ model, id })
+        const result = await this.confirmation.confirm(
+            TRASH_ENTRY_DIALOG,
+            { entryId: id },
+            async (): Promise<boolean> => {
+                const deleted = await this.deleteEntryUseCase.execute({ model, id });
+                if (deleted.isOk()) {
+                    return true;
+                }
+                // A decorator's own dialog was dismissed (e.g. a review in progress): not trashed.
+                if (deleted.error.is("Cms/Entry/ActionCancelled")) {
+                    return false;
+                }
+                // The dialog shows the error and stays open.
+                throw deleted.error;
+            }
         );
         return result !== false;
     }
@@ -219,13 +232,19 @@ class ContentEntriesPresenterImpl implements Abstraction.Interface {
             { entry },
             async data => {
                 if (data.revisionDescription) {
-                    await this.updateRevisionDescriptionUseCase.execute({
+                    const updated = await this.updateRevisionDescriptionUseCase.execute({
                         model,
                         id,
                         revisionDescription: data.revisionDescription
                     });
+                    if (updated.isFail()) {
+                        throw updated.error;
+                    }
                 }
-                await this.publishEntryUseCase.execute({ model, revisionId: id });
+                const published = await this.publishEntryUseCase.execute({ model, revisionId: id });
+                if (published.isFail()) {
+                    throw published.error;
+                }
             }
         );
         return result !== false;
@@ -236,13 +255,24 @@ class ContentEntriesPresenterImpl implements Abstraction.Interface {
         const result = await this.confirmation.confirm(
             UNPUBLISH_ENTRY_DIALOG,
             { entryId: id },
-            () => this.unpublishEntryUseCase.execute({ model, revisionId: id })
+            async () => {
+                const unpublished = await this.unpublishEntryUseCase.execute({
+                    model,
+                    revisionId: id
+                });
+                if (unpublished.isFail()) {
+                    throw unpublished.error;
+                }
+            }
         );
         return result !== false;
     }
 
     async moveEntry(id: string, folderId: string): Promise<boolean> {
-        await this.moveEntryUseCase.execute({ model: this.model, id, folderId });
+        const result = await this.moveEntryUseCase.execute({ model: this.model, id, folderId });
+        if (result.isFail()) {
+            throw result.error;
+        }
         return true;
     }
 
@@ -252,15 +282,14 @@ class ContentEntriesPresenterImpl implements Abstraction.Interface {
             DUPLICATE_ENTRY_DIALOG,
             { entry },
             async (): Promise<IDuplicateEntryResult> => {
-                try {
-                    const duplicate = await this.duplicateEntryUseCase.execute({
-                        model,
-                        revisionId: entry.id
-                    });
-                    return { entry: duplicate };
-                } catch (error) {
-                    return { error: error as Error };
+                const result = await this.duplicateEntryUseCase.execute({
+                    model,
+                    revisionId: entry.id
+                });
+                if (result.isFail()) {
+                    return { error: result.error };
                 }
+                return { entry: result.value };
             }
         );
     }

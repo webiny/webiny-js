@@ -1,4 +1,4 @@
-import type { TrashBinItem } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { TrashBinItem } from "@webiny/app-admin/features/trashBin/abstractions.js";
 
 export const TRASH_PAGE_FIELDS = `
     id

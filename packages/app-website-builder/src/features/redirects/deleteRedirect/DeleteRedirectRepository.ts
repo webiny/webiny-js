@@ -1,4 +1,6 @@
 import { runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { RedirectsListCache } from "~/features/redirects/shared/abstractions.js";
 import {
     DeleteRedirectRepository as RepositoryAbstraction,
@@ -12,12 +14,18 @@ class DeleteRedirectRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: RedirectsListCache.Interface
     ) {}
 
-    async execute(params: DeleteRedirectParams): Promise<void> {
-        await this.gateway.execute(params);
+    async execute(params: DeleteRedirectParams): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         runInAction(() => {
             this.cache.removeItems(r => r.id === params.id);
         });
+
+        return Result.ok();
     }
 }
 

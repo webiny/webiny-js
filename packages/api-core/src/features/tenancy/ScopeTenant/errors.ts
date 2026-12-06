@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/api";
 
 /** Storage was used in a scope whose tenant isn't set yet. */
 export class NoScopeTenantError extends BaseError {
-    override readonly code = "Tenancy/NoScopeTenant" as const;
+    override readonly code = "Tenancy/TenantScope/NoTenant" as const;
 
     constructor() {
         super({

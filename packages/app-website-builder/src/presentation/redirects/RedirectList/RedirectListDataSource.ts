@@ -25,12 +25,19 @@ export class RedirectListDataSource extends FolderAwareDataSource<Redirect> {
     }
 
     async fetch(params: FetchParams): Promise<FetchResult<Redirect>> {
-        return this.listRedirectsUseCase.execute({
+        const result = await this.listRedirectsUseCase.execute({
             search: params.search,
             where: params.where,
             sort: params.sort,
             limit: params.limit,
             after: params.after
         });
+
+        if (result.isFail()) {
+            // A data source's `fetch` rejects on failure; the list presenter handles it.
+            throw result.error;
+        }
+
+        return result.value;
     }
 }

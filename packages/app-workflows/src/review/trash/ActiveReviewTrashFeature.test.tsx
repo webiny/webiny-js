@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
@@ -14,7 +15,8 @@ import { Container } from "@webiny/di";
 import { CompositionProvider } from "@webiny/app";
 import { DiContainerProvider } from "@webiny/app";
 import { useContainer } from "@webiny/app";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { BaseError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { AdminConfigPlugin } from "@webiny/app-admin/config/AdminConfig.js";
 import { AdminWithConfig } from "@webiny/app-admin/config/AdminConfig.js";
@@ -26,7 +28,6 @@ import { Notifications } from "@webiny/app-admin/features/notifications/abstract
 import { createFakeNotifications } from "~/review/testing/createFakeNotifications.js";
 import { AdminConfig } from "@webiny/app-admin";
 import { useNamedConfirmationDialog } from "@webiny/app-admin";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import type { ActiveReviewOnTrashData } from "~/review/domain/types.js";
 import { ActiveReviewBlockCollector } from "./ActiveReviewBlockCollector/abstractions.js";
 import { ActiveReviewGuard } from "./ActiveReviewGuard/abstractions.js";
@@ -37,6 +38,17 @@ import { registerTrashUseCaseFakes } from "~/review/testing/registerTrashUseCase
 import { ActiveReviewWarningConfig } from "./components/ActiveReviewWarningConfig.js";
 import { WorkflowsAdminApp } from "~/app.js";
 import { createBlockingReview } from "~/review/testing/reviewFixtures.js";
+
+// The error `runResult` fails with when the warning is dismissed or a bulk run collected the refusal.
+class CancelledError extends BaseError {
+    override readonly code = "Test/Cancelled" as const;
+
+    public constructor() {
+        super({ message: "Cancelled." });
+    }
+}
+
+const cancelled = () => new CancelledError();
 
 const flags = vi.hoisted(() => ({ enabled: true }));
 
@@ -111,20 +123,19 @@ describe("ActiveReviewTrashFeature", () => {
             action: "trash",
             reviews: [createBlockingReview()]
         };
-        const refusal = new GraphQLOperationError({
+        const refusal = new DomainError({
             message: "Refused.",
-            code: ReviewErrorCode.ActiveReviewOnTrash,
+            code: "Workflows/Review/ActiveReviewOnTrash",
             data
         });
 
-        await guard
-            .run({
-                action: async () => {
-                    throw refusal;
-                },
-                revisionId: null
-            })
-            .catch(() => undefined);
+        const result = await guard.runResult({
+            action: async (): Promise<Result<string, DomainError>> => Result.fail(refusal),
+            revisionId: null,
+            cancelled
+        });
+
+        expect(result.isFail()).toBe(true);
 
         collector.end(runId);
         expect(collector.drain(runId)).toHaveLength(1);
@@ -205,9 +216,9 @@ describe("A71: the named-dialog host", () => {
             action: "trash",
             reviews: [createBlockingReview()]
         };
-        return new GraphQLOperationError({
+        return new DomainError({
             message: "Refused.",
-            code: ReviewErrorCode.ActiveReviewOnTrash,
+            code: "Workflows/Review/ActiveReviewOnTrash",
             data
         });
     }
@@ -221,23 +232,28 @@ describe("A71: the named-dialog host", () => {
         ActiveReviewTrashFeature.register(container);
         const results: unknown[] = [];
         let blocked = true;
-        const action = vi.fn(async () => {
+        const action = vi.fn(async (): Promise<Result<string, DomainError>> => {
             if (blocked) {
-                throw createRefusal();
+                return Result.fail(createRefusal());
             }
-            return "trashed";
+            return Result.ok("trashed");
         });
         useCases.cancelReviewsForDelete.execute.mockImplementation(async () => {
             blocked = false;
-            return [];
+            return Result.ok([]);
         });
 
         const run = async (resolver: Container) => {
             const confirmation = resolver.resolve(Confirmation);
             const guard = resolver.resolve(ActiveReviewGuard);
             const result = await confirmation.confirm(FIRST_DIALOG, {}, () =>
-                guard.run({ action, revisionId: null })
+                guard.runResult({ action, revisionId: null, cancelled })
             );
+            // The warning's outcome: the value, or `false` when it failed (dismissed).
+            if (result instanceof Result) {
+                results.push(result.isOk() ? result.value : false);
+                return;
+            }
             results.push(result);
         };
 
@@ -287,7 +303,9 @@ describe("A71: the named-dialog host", () => {
 
     it("shows a failed cancel in the open warning, and a retried Confirm then finishes (D1)", async () => {
         const { useCases, action, results } = renderHost();
-        useCases.cancelReviewsForDelete.execute.mockRejectedValueOnce(new Error("Network."));
+        useCases.cancelReviewsForDelete.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network." }))
+        );
 
         fireEvent.click(screen.getByRole("button", { name: "Trash" }));
         fireEvent.click(await screen.findByRole("button", { name: "First confirm" }));

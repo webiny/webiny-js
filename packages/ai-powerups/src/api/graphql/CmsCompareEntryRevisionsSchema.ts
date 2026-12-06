@@ -60,7 +60,7 @@ class CmsCompareEntryRevisionsSchemaImpl implements CoreGraphQLSchemaFactory.Int
                             data: null,
                             error: {
                                 message,
-                                code: "COMPARE_REVISIONS_ERROR",
+                                code: "AiPowerUps/RevisionComparison/Failed",
                                 data: null
                             }
                         };

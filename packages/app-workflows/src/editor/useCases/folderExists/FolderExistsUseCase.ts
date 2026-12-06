@@ -4,7 +4,7 @@ import { FolderExistsUseCase as UseCaseAbstraction } from "./abstractions.js";
 class FolderExistsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: WorkflowEditorRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params): Promise<boolean> {
+    execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.folderExists(params);
     }
 }

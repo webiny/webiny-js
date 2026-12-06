@@ -17,7 +17,9 @@ export interface IWebhookFormViewModel {
 export interface IWebhookFormPresenter {
     vm: IWebhookFormViewModel;
     init(id: string): void;
+    /** Resolves `false` when the form is invalid; rejects with the use case's error when saving fails. */
     save(): Promise<boolean>;
+    /** Rejects with the use case's error when the webhook could not be deleted. */
     deleteWebhook(): Promise<void>;
 }
 

@@ -1,5 +1,6 @@
 import { ListFoldersByParentIdsUseCase as UseCaseAbstraction } from "../abstractions.js";
-import { FoldersLoadingRepository, LoadedFoldersCache } from "~/features/folders/abstractions.js";
+import { FoldersLoadingRepository } from "~/features/folders/abstractions.js";
+import { LoadedFoldersCache } from "~/features/folders/abstractions.js";
 import { LoadingActionsEnum } from "~/types.js";
 
 class ListFoldersByParentIdsUseCaseWithLoadingImpl implements UseCaseAbstraction.Interface {
@@ -9,7 +10,7 @@ class ListFoldersByParentIdsUseCaseWithLoadingImpl implements UseCaseAbstraction
         private decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    async execute(parentIds?: string[]) {
+    async execute(parentIds?: string[]): UseCaseAbstraction.Return {
         let action: string = LoadingActionsEnum.init;
 
         if (parentIds?.length) {
@@ -18,11 +19,12 @@ class ListFoldersByParentIdsUseCaseWithLoadingImpl implements UseCaseAbstraction
                 .join(":");
         }
 
-        if (action) {
-            await this.loadingRepository.runCallBack(this.decoratee.execute(parentIds), action);
-        } else {
-            await this.decoratee.execute(parentIds);
+        const execution = this.decoratee.execute(parentIds);
+        if (!action) {
+            return execution;
         }
+
+        return this.loadingRepository.runCallBack(execution, action);
     }
 }
 

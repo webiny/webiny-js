@@ -34,23 +34,34 @@ class BulkDeletePresenterImpl implements Abstraction.Interface {
     private async deleteItem(item: CmsContentEntry, report: Report): Promise<void> {
         const model = this.modelAccessor.getModel();
         const { id } = parseIdentifier(item.id);
-        const deleted = await this.deleteEntryUseCase.execute({ model, id });
+        const result = await this.deleteEntryUseCase.execute({ model, id });
 
-        if (deleted === false) {
-            report.error({ title: item.meta.title, message: "The entry was not moved to trash." });
+        if (result.isFail()) {
+            // A trash a decorator cancelled (e.g. a review in progress) is not a server error.
+            const message = result.error.is("Cms/Entry/ActionCancelled")
+                ? "The entry was not moved to trash."
+                : result.error.message;
+            report.error({ id: item.id, title: item.meta.title, message, error: result.error });
             return;
         }
 
-        report.success({ title: item.meta.title, message: "Entry successfully moved to trash." });
+        report.success({
+            id: item.id,
+            title: item.meta.title,
+            message: "Entry successfully moved to trash."
+        });
     }
 
     private async deleteBulk(items: CmsContentEntry[]): Promise<void> {
         const model = this.modelAccessor.getModel();
-        await this.bulkActionUseCase.execute({
+        const result = await this.bulkActionUseCase.execute({
             model,
             action: "MoveToTrash",
             where: { id_in: items.map(i => i.id) }
         });
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 }
 

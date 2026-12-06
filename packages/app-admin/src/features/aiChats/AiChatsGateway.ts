@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { AiChatsGateway as GatewayAbstraction } from "./abstractions.js";
 import type { AiChat } from "./abstractions.js";
 import type { AiChatSummary } from "./abstractions.js";
@@ -8,6 +10,7 @@ const ERROR_FIELDS = /* GraphQL */ `
     error {
         code
         message
+        data
     }
 `;
 
@@ -62,17 +65,19 @@ const DELETE_AI_CHAT = /* GraphQL */ `
 interface GraphQLError {
     code: string;
     message: string;
+    data: Record<string, any> | null;
 }
 
-interface Response<TData, TMeta = undefined> {
+interface Response<TData> {
     data: TData | null;
-    meta?: TMeta;
     error: GraphQLError | null;
 }
 
 interface ListResponse {
     aiPowerUps: {
-        listAiChats: Response<AiChatSummary[], { cursor: string | null; hasMoreItems: boolean }>;
+        listAiChats: Response<AiChatSummary[]> & {
+            meta: { cursor: string | null; hasMoreItems: boolean } | null;
+        };
     };
 }
 
@@ -84,31 +89,27 @@ interface DeleteResponse {
     aiPowerUps: { deleteAiChat: Response<boolean> };
 }
 
-/**
- * Every operation answers `{ data, error }`; a missing `data` without an error is still a failure.
- */
-function unwrap<TData, TMeta>(response: Response<TData, TMeta>): TData {
-    if (response.error) {
-        throw new Error(response.error.message);
+/** A list or delete that answers no `data` and no error is still a failure. */
+function required<TData>(data: TData | null): TData {
+    if (data === null) {
+        throw new GatewayError({ message: "The API returned no data." });
     }
-    if (response.data === null) {
-        throw new Error("The API returned no data.");
-    }
-    return response.data;
+    return data;
 }
 
 class AiChatsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async list(after?: string): Promise<AiChatsPage> {
-        const response = await this.client.execute<ListResponse>({
-            query: LIST_AI_CHATS,
-            variables: { after }
-        });
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListResponse>({
+                query: LIST_AI_CHATS,
+                variables: { after }
+            });
 
-        const result = response.aiPowerUps.listAiChats;
-        const chats = unwrap(result);
-        const meta = result.meta;
+            return response.aiPowerUps.listAiChats;
+        });
+        const chats = required(data);
 
         let cursor: string | null = null;
         if (meta?.hasMoreItems) {
@@ -118,22 +119,29 @@ class AiChatsGatewayImpl implements GatewayAbstraction.Interface {
         return { chats, cursor };
     }
 
-    async get(id: string): Promise<AiChat> {
-        const response = await this.client.execute<GetResponse>({
-            query: GET_AI_CHAT,
-            variables: { id }
-        });
+    async get(id: string): Promise<AiChat | null> {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetResponse>({
+                query: GET_AI_CHAT,
+                variables: { id }
+            });
 
-        return unwrap(response.aiPowerUps.getAiChat);
+            return response.aiPowerUps.getAiChat;
+        });
+        return data;
     }
 
     async delete(id: string): Promise<void> {
-        const response = await this.client.execute<DeleteResponse>({
-            query: DELETE_AI_CHAT,
-            variables: { id }
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteResponse>({
+                query: DELETE_AI_CHAT,
+                variables: { id }
+            });
+
+            return response.aiPowerUps.deleteAiChat;
         });
 
-        unwrap(response.aiPowerUps.deleteAiChat);
+        required(data);
     }
 }
 

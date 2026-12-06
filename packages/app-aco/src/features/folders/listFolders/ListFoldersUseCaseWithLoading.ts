@@ -8,8 +8,9 @@ class ListFoldersUseCaseWithLoadingImpl implements UseCaseAbstraction.Interface 
         private decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    async execute() {
-        await this.loadingRepository.runCallBack(this.decoratee.execute(), LoadingActionsEnum.list);
+    async execute(): UseCaseAbstraction.Return {
+        const execution = this.decoratee.execute();
+        return this.loadingRepository.runCallBack(execution, LoadingActionsEnum.list);
     }
 }
 

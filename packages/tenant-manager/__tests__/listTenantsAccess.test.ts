@@ -57,6 +57,6 @@ describe("Tenant manager: which tenants an identity may list", () => {
         const result = await access.getListScope();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("NOT_AUTHORIZED");
+        expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
     });
 });

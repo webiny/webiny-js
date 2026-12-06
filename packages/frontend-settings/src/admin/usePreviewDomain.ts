@@ -38,9 +38,9 @@ export const usePreviewDomain = () => {
     useEffect(() => {
         let active = true;
         setError(null);
-        getSettings.execute().catch(err => {
-            if (active) {
-                setError(err?.message || "Could not load frontend settings.");
+        void getSettings.execute().then(result => {
+            if (active && result.isFail()) {
+                setError(result.error.message || "Could not load frontend settings.");
             }
         });
         return () => {

@@ -209,13 +209,15 @@ describe("WebsiteBuilderWorkflows composition", () => {
         });
 
         const useCase = container.resolve(InspectRoutingUseCase);
-        const inspection = await useCase.execute({
-            app: "wb",
-            stepConfig: { teams: ["team-1"], assignment: { strategy: "none", rules: [] } },
-            requesterId: "user-1",
-            folderId: null,
-            modelId: null
-        });
+        const inspection = (
+            await useCase.execute({
+                app: "wb",
+                stepConfig: { teams: ["team-1"], assignment: { strategy: "none", rules: [] } },
+                requesterId: "user-1",
+                folderId: null,
+                modelId: null
+            })
+        ).value;
 
         const calls = vi.mocked(client.execute).mock.calls;
         const lastRequest = calls[calls.length - 1][0];
@@ -469,8 +471,8 @@ describe("WebsiteBuilderWorkflows composition", () => {
         });
 
         const getWorkflow = container.resolve(GetWorkflowUseCase);
-        const cms = await getWorkflow.execute({ app: "cms", id: "workflow-cms" });
-        const wb = await getWorkflow.execute({ app: "wb", id: "workflow-wb" });
+        const cms = (await getWorkflow.execute({ app: "cms", id: "workflow-cms" })).value;
+        const wb = (await getWorkflow.execute({ app: "wb", id: "workflow-wb" })).value;
 
         const calls = vi.mocked(client.execute).mock.calls;
         expect(cms.id).toBe("workflow-cms");

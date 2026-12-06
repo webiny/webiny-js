@@ -1,12 +1,12 @@
+import type { DomainError } from "@webiny/feature/admin";
 import { LoginTenantResolver as Abstraction } from "./abstractions.js";
 import { TenantContext } from "~/features/tenancy/abstractions.js";
 import type { Tenant } from "~/features/tenancy/abstractions.js";
-import type { LogInError } from "~/features/security/LogIn/index.js";
 
 const ROOT_TENANT = "root";
 
 // The API couldn't load the tenant from the `x-tenant` header: it was deleted or disabled.
-const UNAVAILABLE_TENANT_CODES = ["Tenancy/TenantNotFound", "Tenancy/TenantDisabled"];
+const UNAVAILABLE_TENANT_CODES = ["Tenancy/Tenant/NotFound", "Tenancy/Tenant/Disabled"];
 
 class LoginTenantResolverImpl implements Abstraction.Interface {
     constructor(private tenantContext: TenantContext.Interface) {}
@@ -28,8 +28,8 @@ class LoginTenantResolverImpl implements Abstraction.Interface {
         return { type: "noTenantAccess" };
     }
 
-    async resolveError(error: LogInError): Promise<Abstraction.Resolution> {
-        if (error.code === "Security/Identity/NotAuthorized") {
+    async resolveError(error: DomainError): Promise<Abstraction.Resolution> {
+        if (error.is("Security/Identity/NotAuthorized")) {
             return { type: "noTenantAccess" };
         }
 

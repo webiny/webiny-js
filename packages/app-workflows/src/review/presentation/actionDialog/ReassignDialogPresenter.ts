@@ -1,6 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import type { BaseError } from "@webiny/feature/admin";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { GetReviewUseCase } from "~/review/useCases/getReview/abstractions.js";
 import { ListReviewStepCandidatesUseCase } from "~/review/useCases/listReviewStepCandidates/abstractions.js";
@@ -15,6 +15,7 @@ import type { ReviewActionConflictVm } from "./abstractions.js";
 import { classifyReviewActionError } from "./classifyReviewActionError.js";
 import { getActionErrorMessage } from "./getActionErrorMessage.js";
 import { getConflictMessage } from "./getConflictMessage.js";
+import { GENERIC_ERROR } from "./reviewErrorMessages.js";
 
 const NOBODY = "Nobody else is eligible to review this step.";
 const HINT = "The previous owner (if any) and the new owner are notified.";
@@ -133,49 +134,51 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
         const { namespace, request } = params;
         const stepId = request.stepId ?? "";
 
-        try {
-            const loaded = await this.getReviewUseCase.execute({
-                namespace,
-                reviewId: request.reviewId
-            });
-            if (token !== this.token) {
-                return;
-            }
-            const step = loaded.review.steps.find(item => item.id === request.stepId);
-            if (!step) {
-                this.applyLoadFailure();
-                return;
-            }
-            let currentOwnerId: string | null = null;
-            if (step.owner !== null && step.owner.type === "user") {
-                currentOwnerId = step.owner.id;
-            }
-
-            await this.picker.init({
-                load: async () => {
-                    const candidates = await this.listReviewStepCandidatesUseCase.execute({
-                        namespace,
-                        reviewId: request.reviewId,
-                        stepId
-                    });
-                    if (token === this.token) {
-                        this.candidates = candidates;
-                    }
-                    return candidates;
-                },
-                currentOwnerId,
-                selectedId: null
-            });
-            if (token !== this.token) {
-                return;
-            }
-            this.applyLoaded(loaded);
-        } catch (error) {
-            if (token !== this.token) {
-                return;
-            }
-            this.applyLoadFailure(error);
+        const result = await this.getReviewUseCase.execute({
+            namespace,
+            reviewId: request.reviewId
+        });
+        if (token !== this.token) {
+            return;
         }
+        if (result.isFail()) {
+            this.applyLoadFailure(result.error);
+            return;
+        }
+        const loaded = result.value;
+        const step = loaded.review.steps.find(item => item.id === request.stepId);
+        if (!step) {
+            this.applyLoadFailure();
+            return;
+        }
+        let currentOwnerId: string | null = null;
+        if (step.owner !== null && step.owner.type === "user") {
+            currentOwnerId = step.owner.id;
+        }
+
+        await this.picker.init({
+            // The picker's `load` rejects on failure; the picker shows it.
+            load: async () => {
+                const candidates = await this.listReviewStepCandidatesUseCase.execute({
+                    namespace,
+                    reviewId: request.reviewId,
+                    stepId
+                });
+                if (candidates.isFail()) {
+                    throw candidates.error;
+                }
+                if (token === this.token) {
+                    this.candidates = candidates.value;
+                }
+                return candidates.value;
+            },
+            currentOwnerId,
+            selectedId: null
+        });
+        if (token !== this.token) {
+            return;
+        }
+        this.applyLoaded(loaded);
     }
 
     async submit(): Promise<void> {
@@ -201,32 +204,28 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
 
         this.startSubmit();
 
-        try {
-            await this.reassignReviewStepUseCase.execute({
-                namespace,
-                reviewId: request.reviewId,
-                stepId: step.id,
-                userId
-            });
-        } catch (error) {
+        const result = await this.reassignReviewStepUseCase.execute({
+            namespace,
+            reviewId: request.reviewId,
+            stepId: step.id,
+            userId
+        });
+        if (result.isFail()) {
             if (token !== this.token) {
                 return;
             }
 
+            const error = result.error;
             const errorKind = classifyReviewActionError(error);
 
             if (errorKind === "targetSync") {
                 contentNotUpdated = true;
             } else if (errorKind === "conflict") {
-                let fresh: ReviewWithFlags | null = null;
-                try {
-                    fresh = await this.getReviewUseCase.execute({
-                        namespace,
-                        reviewId: request.reviewId
-                    });
-                } catch {
-                    fresh = null;
-                }
+                const freshResult = await this.getReviewUseCase.execute({
+                    namespace,
+                    reviewId: request.reviewId
+                });
+                const fresh = freshResult.isOk() ? freshResult.value : null;
                 if (token !== this.token) {
                     return;
                 }
@@ -243,7 +242,7 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
                     params.onConflict();
                 }
                 return;
-            } else if (errorKind === "validation" && error instanceof GraphQLOperationError) {
+            } else if (errorKind === "validation") {
                 this.applyFieldError(error.message);
                 return;
             } else {
@@ -305,8 +304,13 @@ class ReassignDialogPresenterImpl implements Abstraction.Interface {
         this.status = "ready";
     }
 
-    private applyLoadFailure(error?: unknown): void {
+    // No error: the review loaded without the requested step.
+    private applyLoadFailure(error?: BaseError<any>): void {
         this.status = "failed";
+        if (!error) {
+            this.dialogError = GENERIC_ERROR;
+            return;
+        }
         const errorKind = classifyReviewActionError(error);
         this.dialogError = getActionErrorMessage(errorKind, error);
     }
