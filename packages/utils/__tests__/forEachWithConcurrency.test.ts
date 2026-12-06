@@ -54,4 +54,10 @@ describe("forEachWithConcurrency", () => {
             })
         ).rejects.toThrow("The task failed.");
     });
+
+    it.each([0, -1, 1.5, NaN])("rejects the invalid limit %s", async limit => {
+        await expect(forEachWithConcurrency([1], limit, async () => {})).rejects.toThrow(
+            "positive whole number"
+        );
+    });
 });
