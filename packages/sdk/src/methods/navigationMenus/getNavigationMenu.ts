@@ -8,7 +8,7 @@ import type {
     NavigationMenuFlat,
     NavigationMenuFlatNode,
     NavigationMenuNode
-} from "./types.js";
+} from "./navigationMenusTypes.js";
 
 export interface GetNavigationMenuParams {
     slug: string;
@@ -18,6 +18,8 @@ export interface GetNavigationMenuParams {
 }
 
 const nest = (flat: NavigationMenuFlatNode[]): NavigationMenuNode[] => {
+    // The server guarantees unique node ids (parent id + key, see MenuBuilder in navigation-menus) and
+    // outputs parents first, so duplicate and orphan handling here is defensive only.
     // A repeated id is ignored: the first node with an id wins.
     const byId = new Map<string, NavigationMenuNode>();
     const parentIds = new Map<string, string | null>();
