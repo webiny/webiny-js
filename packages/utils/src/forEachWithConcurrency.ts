@@ -22,6 +22,11 @@ export const forEachWithConcurrency = async <T>(
     limit: number,
     task: ConcurrentItemTask<T>
 ): Promise<void> => {
+    if (!Number.isInteger(limit) || limit < 1) {
+        throw new Error(
+            `forEachWithConcurrency needs a positive whole number as limit, got ${limit}.`
+        );
+    }
     let next = 0;
     const worker = async (): Promise<void> => {
         while (next < items.length) {
