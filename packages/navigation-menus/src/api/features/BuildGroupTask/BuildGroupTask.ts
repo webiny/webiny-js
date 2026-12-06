@@ -1,5 +1,7 @@
 import "@webiny/background-tasks/api/types.js";
 import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { NotifyRecordChangeUseCase } from "@webiny/api-core/features/websockets/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
@@ -15,6 +17,7 @@ import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.j
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
+import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
 import { buildKeyRecordId } from "~/api/domain/recordIds.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
@@ -130,7 +133,9 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         private readonly fingerprint: BuildFingerprint.Interface,
         private readonly nodeTypes: NodeTypeRegistry.Interface,
         private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
-        private readonly syncGroupCopies: SyncGroupCopies.Interface
+        private readonly syncGroupCopies: SyncGroupCopies.Interface,
+        private readonly notifyRecordChange: NotifyRecordChangeUseCase.Interface,
+        private readonly logger: Logger.Interface
     ) {}
 
     public async run(params: IRunParams) {
@@ -138,6 +143,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const { groupKey, ownerToken } = input;
         let requestId = input.requestId;
         let doneMenuIds = [...(input.doneMenuIds ?? [])];
+        /** Another task took the group over: this run stops without the post-release check. */
+        let lostOwnership = false;
 
         while (input.released !== true) {
             // 1. Owner and request. The heartbeat update checks the token in the same read.
@@ -170,7 +177,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 });
             }
             if (!ownerResult.value) {
-                return controller.response.done();
+                lostOwnership = true;
+                break;
             }
 
             if (request?.requestId !== requestId) {
@@ -197,7 +205,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 });
             }
             if (pass.status === "released") {
-                return controller.response.done();
+                lostOwnership = true;
+                break;
             }
             if (pass.status === "continue") {
                 return controller.response.continue({
@@ -251,9 +260,31 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 });
             }
             if (!releasedResult.value) {
-                return controller.response.done();
+                lostOwnership = true;
             }
             break;
+        }
+
+        // The run ended (the group was released, or another task owns it now): the admin tabs of
+        // the identity that started the build read the group's build state back. Sent once per
+        // run; an iteration that only repeats the post-release check sent it already.
+        if (input.released !== true) {
+            try {
+                await this.notifyRecordChange.execute({
+                    type: NAVIGATION_MENUS_BUILD_RECORD_TYPE,
+                    id: groupKey,
+                    change: "updated",
+                    identityId: controller.state.getTask().createdBy.id
+                });
+            } catch (error) {
+                this.logger.error(
+                    { error, groupKey },
+                    "The navigation menu build message could not be sent."
+                );
+            }
+        }
+        if (lostOwnership) {
+            return controller.response.done();
         }
 
         // After the release. A request stored between the last check and the release found a
@@ -768,7 +799,9 @@ const BuildGroupTaskHandler = TaskHandler.createImplementation({
         BuildFingerprint,
         NodeTypeRegistry,
         TriggerGroupBuild,
-        SyncGroupCopies
+        SyncGroupCopies,
+        NotifyRecordChangeUseCase,
+        Logger
     ]
 });
 

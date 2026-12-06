@@ -38,7 +38,10 @@ export const runBuildTask = async (
 
     const controller = {
         state: {
-            getTask: () => ({ id: "task-1" })
+            getTask: () => ({
+                id: "task-1",
+                createdBy: { id: "id-12345678", displayName: "John Doe", type: "admin" }
+            })
         },
         runtime: {
             isCloseToTimeout: () => options.isCloseToTimeout?.() ?? false,
