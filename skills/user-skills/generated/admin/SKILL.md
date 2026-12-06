@@ -207,7 +207,8 @@ http(s) URL. An empty value is allowed and means "use the default domain".
 **Kind:** type
 **Import:** `import type { GraphQLResponseEnvelope } from "webiny/admin"`
 **Source:** `@webiny/app/features/graphqlClient/index.ts`
-**Description:** The `{ data, error }` envelope a Webiny GraphQL operation answers with.
+**Description:** The `{ data, error }` envelope a Webiny GraphQL operation answers with. A list operation's
+envelope also has `meta` (cursor, hasMoreItems, totalCount) next to `data`.
 
 ---
 
@@ -456,8 +457,11 @@ error. Using it is optional: a gateway may do the same by hand, as long as it on
   `"Core/Error/Unknown"` when it has no code.
 - An envelope with an `error` becomes a `GatewayError` with exactly the envelope's `code`,
   `message` and `data`.
-- Otherwise the envelope's `data` is returned as it is, `null` included. Turning `null` into a
-  NotFound error is the repository's job, because only it knows which one applies.
+- Otherwise it returns `{ data, meta? }`: `data` as the envelope has it, `null` included, and
+  `meta` when the envelope has one (a list operation's pagination), typed from the envelope's
+  `meta`. Every call reads its result the same way: `const { data } = await ...`, or
+  `const { data, meta } = await ...` for a list. Turning `null` data into a NotFound error is the
+  repository's job, because only it knows which one applies.
 
 It doesn't read or map codes.
 
