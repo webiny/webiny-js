@@ -81,13 +81,13 @@ describe("UpdateMenuGateway", () => {
         expect(params.variables.input.token).toBe(token);
     });
 
-    it("keeps NAVIGATION_MENU_STALE with its cause", async () => {
+    it("keeps NavigationMenus/Menu/Stale with its cause", async () => {
         const execute = vi.fn().mockResolvedValue({
             navigationMenus: {
                 updateMenu: {
                     data: null,
                     error: {
-                        code: "NAVIGATION_MENU_STALE",
+                        code: "NavigationMenus/Menu/Stale",
                         message: "Menu is stale.",
                         data: { cause: "saved-elsewhere" }
                     }
@@ -100,18 +100,18 @@ describe("UpdateMenuGateway", () => {
 
         expect(error).toBeInstanceOf(NavigationMenuGatewayError);
         const gatewayError = error as NavigationMenuGatewayError;
-        expect(gatewayError.code).toBe("NAVIGATION_MENU_STALE");
+        expect(gatewayError.code).toBe("NavigationMenus/Menu/Stale");
         expect(gatewayError.message).toBe("Menu is stale.");
         expect(gatewayError.data).toEqual({ cause: "saved-elsewhere" });
     });
 
-    it("keeps NAVIGATION_MENU_VALIDATION_ERROR with its issues", async () => {
+    it("keeps NavigationMenus/Menu/ValidationError with its issues", async () => {
         const execute = vi.fn().mockResolvedValue({
             navigationMenus: {
                 updateMenu: {
                     data: null,
                     error: {
-                        code: "NAVIGATION_MENU_VALIDATION_ERROR",
+                        code: "NavigationMenus/Menu/ValidationError",
                         message: "Invalid menu.",
                         data: { issues: [{ nodeId: "n1", message: "Bad" }] }
                     }
@@ -123,7 +123,7 @@ describe("UpdateMenuGateway", () => {
         const error = (await catchError(gateway)) as NavigationMenuGatewayError;
 
         expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect(error.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(error.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(error.data).toEqual({ issues: [{ nodeId: "n1", message: "Bad" }] });
     });
 

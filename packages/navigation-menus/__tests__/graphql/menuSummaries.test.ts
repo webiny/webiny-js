@@ -116,14 +116,14 @@ describe("Navigation menu summaries GraphQL", () => {
         });
     });
 
-    it("returns NAVIGATION_MENU_NOT_AUTHORIZED without menu read permission", async () => {
+    it("returns NavigationMenus/Menu/NotAuthorized without menu read permission", async () => {
         const denied = useGraphQLHandler({
             permissions: [{ name: "navigationMenus.settings", rwd: "rwd" }]
         });
         const response = await run(LIST_MENU_SUMMARIES, undefined, denied);
         expect(response.data.navigationMenus.listMenuSummaries).toEqual({
             data: null,
-            error: expect.objectContaining({ code: "NAVIGATION_MENU_NOT_AUTHORIZED" })
+            error: expect.objectContaining({ code: "NavigationMenus/Menu/NotAuthorized" })
         });
     });
 });

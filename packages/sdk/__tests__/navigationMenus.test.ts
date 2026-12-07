@@ -101,7 +101,7 @@ describe("navigationMenus SDK", () => {
             navigationMenus: {
                 getNavigationMenu: {
                     data: null,
-                    error: { message: "Not found.", code: "NAVIGATION_MENU_NOT_FOUND" }
+                    error: { message: "Not found.", code: "NavigationMenus/Menu/NotFound" }
                 }
             }
         });
@@ -110,7 +110,7 @@ describe("navigationMenus SDK", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(ApiError);
-        expect((result.error as ApiError).data?.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect((result.error as ApiError).data?.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("rejects an invalid extension field name without a request", async () => {

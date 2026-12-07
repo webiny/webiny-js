@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class CmsNavigationEntriesError extends BaseError {
-    override readonly code = "NavigationMenusCms/Entries/PersistenceError" as const;
+    override readonly code = "NavigationMenusCms/Entry/PersistenceError" as const;
 
     constructor(error: Error) {
         super({ message: error.message });

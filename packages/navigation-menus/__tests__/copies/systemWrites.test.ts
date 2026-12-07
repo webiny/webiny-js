@@ -119,7 +119,7 @@ describe("WriteMenuBySystemUseCase", () => {
         expect(result.value!.tree.map(node => node.id)).toEqual(["node-cccccc"]);
     });
 
-    it("fails with NAVIGATION_MENU_CHANGED when the base is older than the latest", async () => {
+    it("fails with NavigationMenus/Menu/Changed when the base is older than the latest", async () => {
         const { container, root } = await setup();
         const stale = baseOf(root);
         const updated = await container.resolve(UpdateMenuUseCase).execute({
@@ -134,7 +134,7 @@ describe("WriteMenuBySystemUseCase", () => {
             content: { tree: [groupNode("node-dddddd")], base: stale }
         });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_CHANGED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Changed");
         const { latest } = await getLatestEntry(container, root.menuId);
         expect(latest.values.title).toBe("Renamed");
         expect(latest.values.systemStamp ?? null).toBe(null);
@@ -205,7 +205,7 @@ describe("WriteMenuBySystemUseCase", () => {
             }
         });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const { latest } = await getLatestEntry(container, root.menuId);
         expect(latest.values.systemStamp ?? null).toBe(null);
     });

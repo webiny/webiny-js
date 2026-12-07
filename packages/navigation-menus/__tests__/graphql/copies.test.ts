@@ -73,7 +73,7 @@ describe("Navigation menu copies GraphQL", () => {
             input: { menuId: root.menuId, language: "de" }
         });
         const error = taken.data.navigationMenus.createMenuCopy.error;
-        expect(error.code).toBe("NAVIGATION_MENU_LANGUAGE_TAKEN");
+        expect(error.code).toBe("NavigationMenus/Menu/LanguageTaken");
         expect(error.data).toEqual({ language: "de", menuId: result.data.menu.menuId });
     });
 
@@ -96,7 +96,7 @@ describe("Navigation menu copies GraphQL", () => {
 
         const missing = await run(PREVIEW_MENU_COPY, { menuId: "nope", language: "de" });
         expect(missing.data.navigationMenus.previewMenuCopy.error.code).toBe(
-            "NAVIGATION_MENU_NOT_FOUND"
+            "NavigationMenus/Menu/NotFound"
         );
     });
 
@@ -128,7 +128,7 @@ describe("Navigation menu copies GraphQL", () => {
             syncMode: "draft"
         });
         expect(refused.data.navigationMenus.changeMenuSyncMode.error.code).toBe(
-            "NAVIGATION_MENU_NOT_A_COPY"
+            "NavigationMenus/Menu/NotACopy"
         );
     });
 
@@ -172,7 +172,7 @@ describe("Navigation menu copies GraphQL", () => {
 
         const refused = await run(SYNC_MENU_COPY, { menuId: root.menuId });
         expect(refused.data.navigationMenus.syncMenuCopy.error.code).toBe(
-            "NAVIGATION_MENU_NOT_A_COPY"
+            "NavigationMenus/Menu/NotACopy"
         );
     });
 
@@ -207,7 +207,7 @@ describe("Navigation menu copies GraphQL", () => {
             token: removedResult.data.token
         });
         expect(stale.data.navigationMenus.restoreMenuNodes.error.code).toBe(
-            "NAVIGATION_MENU_STALE"
+            "NavigationMenus/Menu/Stale"
         );
     });
 
@@ -243,7 +243,7 @@ describe("Navigation menu copies GraphQL", () => {
 
         const missing = await run(GET_MENU_COPIES, { menuId: "nope" });
         expect(missing.data.navigationMenus.getMenuCopies.error.code).toBe(
-            "NAVIGATION_MENU_NOT_FOUND"
+            "NavigationMenus/Menu/NotFound"
         );
     });
 
@@ -288,7 +288,7 @@ describe("Navigation menu copies GraphQL", () => {
 
         const refused = await run(GET_MENU_SOURCE_CHANGES, { menuId: root.menuId });
         expect(refused.data.navigationMenus.getMenuSourceChanges.error.code).toBe(
-            "NAVIGATION_MENU_NOT_A_COPY"
+            "NavigationMenus/Menu/NotACopy"
         );
     });
 
@@ -304,7 +304,7 @@ describe("Navigation menu copies GraphQL", () => {
 
         const taken = await run(DETACH_MENU_COPY, { menuId: copy.menuId, slug: "main" });
         expect(taken.data.navigationMenus.detachMenuCopy.error.code).toBe(
-            "NAVIGATION_MENU_SLUG_TAKEN"
+            "NavigationMenus/MenuGroup/SlugTaken"
         );
 
         const detached = await run(DETACH_MENU_COPY, { menuId: copy.menuId, slug: "haupt" });
@@ -315,7 +315,7 @@ describe("Navigation menu copies GraphQL", () => {
 
         const refused = await run(DETACH_MENU_COPY, { menuId: root.menuId, slug: "other" });
         expect(refused.data.navigationMenus.detachMenuCopy.error.code).toBe(
-            "NAVIGATION_MENU_NOT_A_COPY"
+            "NavigationMenus/Menu/NotACopy"
         );
     });
 
@@ -342,7 +342,7 @@ describe("Navigation menu copies GraphQL", () => {
 
         const invalid = await run(CHECK_MENU_SLUG, { slug: "Not Valid!" });
         expect(invalid.data.navigationMenus.checkMenuSlug.error.code).toBe(
-            "NAVIGATION_MENU_VALIDATION_ERROR"
+            "NavigationMenus/Menu/ValidationError"
         );
     });
 
@@ -358,7 +358,7 @@ describe("Navigation menu copies GraphQL", () => {
             title: "Main two"
         });
         expect(taken.data.navigationMenus.duplicateMenuGroup.error.code).toBe(
-            "NAVIGATION_MENU_SLUG_TAKEN"
+            "NavigationMenus/MenuGroup/SlugTaken"
         );
 
         const duplicated = await run(DUPLICATE_MENU_GROUP, {
@@ -388,7 +388,7 @@ describe("Navigation menu copies GraphQL", () => {
 
         const refused = await run(RETRY_MENU_GROUP_DUPLICATE, { groupId: root.menuId });
         expect(refused.data.navigationMenus.retryMenuGroupDuplicate.error.code).toBe(
-            "NAVIGATION_MENU_VALIDATION_ERROR"
+            "NavigationMenus/Menu/ValidationError"
         );
     });
 });

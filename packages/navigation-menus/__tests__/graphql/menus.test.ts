@@ -266,11 +266,11 @@ describe("Navigation menus GraphQL", () => {
             input: { menuId: menu.menuId, token: details.data.token }
         });
         const error = response.data.navigationMenus.updateMenu.error;
-        expect(error.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(error.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(error.message).toMatch(/Nothing to update/);
     });
 
-    it("returns NAVIGATION_MENU_STALE with a cause for a stale token", async () => {
+    it("returns NavigationMenus/Menu/Stale with a cause for a stale token", async () => {
         const menu = await createMenu("stale-menu");
         const first = await getDetails(menu.menuId);
         const stale = first.data.token;
@@ -284,7 +284,7 @@ describe("Navigation menus GraphQL", () => {
             input: { menuId: menu.menuId, title: "Second", token: stale }
         });
         const error = second.data.navigationMenus.updateMenu.error;
-        expect(error.code).toBe("NAVIGATION_MENU_STALE");
+        expect(error.code).toBe("NavigationMenus/Menu/Stale");
         expect(error.data.cause).toBe("editor");
         expect(error.data.savedOn).toEqual(expect.any(String));
         expect(error.data).toHaveProperty("savedBy");
@@ -308,7 +308,7 @@ describe("Navigation menus GraphQL", () => {
             }
         });
         const error = response.data.navigationMenus.createMenu.error;
-        expect(error.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(error.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(error.data.issues[0].nodeId).toBe("node-cccccc");
     });
 
@@ -331,7 +331,7 @@ describe("Navigation menus GraphQL", () => {
         expect(response.errors[0].message).toMatch(/systemStamp/);
     });
 
-    it("returns NAVIGATION_MENU_SLUG_TAKEN when changing to a taken slug", async () => {
+    it("returns NavigationMenus/MenuGroup/SlugTaken when changing to a taken slug", async () => {
         await createMenu("slug-one");
         const second = await createMenu("slug-two");
         const details = await getDetails(second.menuId);
@@ -341,7 +341,7 @@ describe("Navigation menus GraphQL", () => {
             slug: "slug-one"
         });
         expect(response.data.navigationMenus.changeMenuSlug.error.code).toBe(
-            "NAVIGATION_MENU_SLUG_TAKEN"
+            "NavigationMenus/MenuGroup/SlugTaken"
         );
     });
 
@@ -365,11 +365,11 @@ describe("Navigation menus GraphQL", () => {
 
         const response = await run(DELETE_MENU_REVISION, { revisionId: menu.id });
         expect(response.data.navigationMenus.deleteMenuRevision.error.code).toBe(
-            "NAVIGATION_MENU_PUBLISHED_REVISION_DELETE"
+            "NavigationMenus/MenuRevision/PublishedDelete"
         );
     });
 
-    it("returns NAVIGATION_MENU_NOT_AUTHORIZED from createMenu for a read-only caller", async () => {
+    it("returns NavigationMenus/Menu/NotAuthorized from createMenu for a read-only caller", async () => {
         const readOnly = useGraphQLHandler({
             permissions: [{ name: "navigationMenus.menu", rwd: "r" }]
         });
@@ -380,7 +380,7 @@ describe("Navigation menus GraphQL", () => {
             }
         });
         expect(response.data.navigationMenus.createMenu.error.code).toBe(
-            "NAVIGATION_MENU_NOT_AUTHORIZED"
+            "NavigationMenus/Menu/NotAuthorized"
         );
     });
 
@@ -438,30 +438,30 @@ describe("Navigation menus GraphQL", () => {
         expect(result.data).toEqual({ fields: [{ id: "path" }], echo: {} });
     });
 
-    it("returns NAVIGATION_MENU_NOT_FOUND when describing an unknown type or a type without describe", async () => {
+    it("returns NavigationMenus/Menu/NotFound when describing an unknown type or a type without describe", async () => {
         for (const type of ["external", "doesNotExist"]) {
             const response = await run(DESCRIBE_NODE_TYPE, { type });
             const result = response.data.navigationMenus.describeNodeType;
             expect(result.data).toBeNull();
-            expect(result.error.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+            expect(result.error.code).toBe("NavigationMenus/Menu/NotFound");
         }
     });
 
-    it("returns NAVIGATION_MENU_NOT_AUTHORIZED from the node type and field queries without read permission", async () => {
+    it("returns NavigationMenus/Menu/NotAuthorized from the node type and field queries without read permission", async () => {
         const denied = useGraphQLHandler({ permissions: [] });
         const [types] = await denied.invoke({ body: { query: LIST_NODE_TYPES } });
         expect(types.data.navigationMenus.listNodeTypes.error.code).toBe(
-            "NAVIGATION_MENU_NOT_AUTHORIZED"
+            "NavigationMenus/Menu/NotAuthorized"
         );
         const [described] = await denied.invoke({
             body: { query: DESCRIBE_NODE_TYPE, variables: { type: "describable" } }
         });
         expect(described.data.navigationMenus.describeNodeType.error.code).toBe(
-            "NAVIGATION_MENU_NOT_AUTHORIZED"
+            "NavigationMenus/Menu/NotAuthorized"
         );
         const [fields] = await denied.invoke({ body: { query: LIST_NODE_FIELDS } });
         expect(fields.data.navigationMenus.listNodeFields.error.code).toBe(
-            "NAVIGATION_MENU_NOT_AUTHORIZED"
+            "NavigationMenus/Menu/NotAuthorized"
         );
     });
 

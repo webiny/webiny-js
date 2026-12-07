@@ -264,7 +264,7 @@ describe("DetachMenuCopyUseCase", () => {
         const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "main" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_SLUG_TAKEN");
+        expect(result.error!.code).toBe("NavigationMenus/MenuGroup/SlugTaken");
         expect((await ctx.records.get(ctx.copy.menuId)).value!.source).toBe(ctx.root.menuId);
         expect((await ctx.groups.get(ctx.copy.menuId)).value).toBeNull();
         expect(ctx.tasks.triggered.length).toBe(before);
@@ -285,7 +285,7 @@ describe("DetachMenuCopyUseCase", () => {
 
         const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "leftover" });
 
-        expect(result.error!.code).toBe("NAVIGATION_MENU_SLUG_TAKEN");
+        expect(result.error!.code).toBe("NavigationMenus/MenuGroup/SlugTaken");
         expect(groupCalls.creates).toBe(0);
     });
 
@@ -293,10 +293,10 @@ describe("DetachMenuCopyUseCase", () => {
         const ctx = await setup();
 
         const invalid = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "Not Valid!" });
-        expect(invalid.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(invalid.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         const unknown = await ctx.detach.execute({ menuId: "nope", slug: "haupt" });
-        expect(unknown.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(unknown.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("rejects a root as not a copy", async () => {
@@ -305,7 +305,7 @@ describe("DetachMenuCopyUseCase", () => {
         const result = await ctx.detach.execute({ menuId: ctx.root.menuId, slug: "other" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_A_COPY");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotACopy");
     });
 
     it("succeeds when repeated after a detach whose record update failed", async () => {

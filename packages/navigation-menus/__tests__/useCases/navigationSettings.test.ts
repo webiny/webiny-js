@@ -79,7 +79,7 @@ describe("NavigationSettings", () => {
 
         const b = await update.execute({ hash, languages: { fr: { baseUrl: "https://a.fr" } } });
         expect(b.isFail()).toBe(true);
-        expect(b.error!.code).toBe("NAVIGATION_SETTINGS_STALE");
+        expect(b.error!.code).toBe("NavigationMenus/Settings/Stale");
 
         const stored = (await get.execute()).value!;
         expect(stored.settings).toEqual({
@@ -140,7 +140,7 @@ describe("NavigationSettings", () => {
             global: { baseUrl: "ftp://a" }
         });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const issues = (result.error as any).data.issues as { path: string }[];
         expect(issues.map(issue => issue.path)).toEqual(["global.baseUrl"]);
 
@@ -257,7 +257,7 @@ describe("NavigationSettings", () => {
         }
         const second = await update.execute({ hash: first.value!.hash, languages: secondBatch });
         expect(second.isFail()).toBe(true);
-        expect(second.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(second.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(issuesOf(second.error)).toEqual([
             {
                 path: "languages",
@@ -303,9 +303,9 @@ describe("NavigationSettings", () => {
         const hash = hashNavigationSettings({ global: {}, languages: {} });
         const getResult = await none.get.execute();
         expect(getResult.isFail()).toBe(true);
-        expect(getResult.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(getResult.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
         const updateResult = await none.update.execute({ hash, global: {} });
-        expect(updateResult.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(updateResult.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
 
         const readOnly = await setup({
             permissions: [{ name: "navigationMenus.settings", rwd: "r" }]
@@ -313,6 +313,6 @@ describe("NavigationSettings", () => {
         expect((await readOnly.get.execute()).isOk()).toBe(true);
         const denied = await readOnly.update.execute({ hash, global: {} });
         expect(denied.isFail()).toBe(true);
-        expect(denied.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(denied.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });

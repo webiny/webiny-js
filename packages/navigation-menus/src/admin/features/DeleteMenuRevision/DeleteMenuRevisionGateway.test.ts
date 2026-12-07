@@ -53,7 +53,7 @@ describe("DeleteMenuRevisionGateway", () => {
                 deleteMenuRevision: {
                     data: null,
                     error: {
-                        code: "NAVIGATION_MENU_PUBLISHED_REVISION_DELETE",
+                        code: "NavigationMenus/MenuRevision/PublishedDelete",
                         message: "Refused.",
                         data: { menuId: "menu-1" }
                     }
@@ -65,7 +65,7 @@ describe("DeleteMenuRevisionGateway", () => {
         const error = (await catchError(gateway)) as NavigationMenuGatewayError;
 
         expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect(error.code).toBe("NAVIGATION_MENU_PUBLISHED_REVISION_DELETE");
+        expect(error.code).toBe("NavigationMenus/MenuRevision/PublishedDelete");
         expect(error.data).toEqual({ menuId: "menu-1" });
     });
 
