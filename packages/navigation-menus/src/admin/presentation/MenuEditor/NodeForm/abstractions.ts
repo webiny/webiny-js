@@ -19,6 +19,15 @@ export interface NodeTypeOption {
  */
 export type NodeFormKind = "editable" | "noForm" | "unknown" | "readOnly";
 
+/** Where an expanding node's items go: under it ("children") or in its place ("inline"). */
+export type NodePlacement = "children" | "inline";
+
+/** The placement control of an expanding type (Decision 4). */
+export interface NodePlacementVm {
+    label: string;
+    value: NodePlacement;
+}
+
 export interface NodeFormVm {
     /** The selected node; null without a selection. */
     node: EditorNode | null;
@@ -38,6 +47,16 @@ export interface NodeFormVm {
     /** Null when there are no custom fields or the type is unknown. */
     customFieldsForm: IFormModel | null;
     customFieldsCount: number;
+    /** Null unless the type expands. */
+    placement: NodePlacementVm | null;
+    /** The registration's `titleFallbackTag` while the title is empty (Decision 5). */
+    titleTag: string | null;
+    /** The form's last target title for a type with `titleFallbackTag`; else "". */
+    titlePlaceholder: string;
+    /** From the registration's `titleDescription(node)` only. */
+    titleDescription: string | undefined;
+    /** For a node from the original in a copy (Decision 19). */
+    copyNote: string | null;
 }
 
 export interface INodeFormPresenter {
@@ -48,6 +67,10 @@ export interface INodeFormPresenter {
     setType(type: string): void;
     setTitle(title: string): void;
     setData(data: Record<string, unknown>): void;
+    /** `"children"` is stored as absent; only for an expanding type. */
+    setExpandPlacement(value: NodePlacement): void;
+    /** The data form's picked target title (not stored); kept per node, dropped on a type change. */
+    setTargetTitle(nodeId: string, title: string | null): void;
     /** On: `openIn: "blank"`; off: `openIn` removed. */
     setOpenInNewTab(on: boolean): void;
     /** Off: `hidden: true`; on: `hidden` removed. */

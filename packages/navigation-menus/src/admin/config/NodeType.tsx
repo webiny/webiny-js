@@ -13,6 +13,10 @@ const BaseNodeType = makeDecoratable(
         titleRequired,
         linkless,
         defaultData,
+        placementLabel,
+        titleDescription,
+        titleFallbackTag,
+        itemNoun,
         after = undefined,
         before = undefined,
         remove = false
@@ -57,6 +61,30 @@ const BaseNodeType = makeDecoratable(
                         name={"defaultData"}
                         value={defaultData}
                     />
+                ) : null}
+                {placementLabel !== undefined ? (
+                    <Property
+                        id={getId(type, "placementLabel")}
+                        name={"placementLabel"}
+                        value={placementLabel}
+                    />
+                ) : null}
+                {titleDescription ? (
+                    <Property
+                        id={getId(type, "titleDescription")}
+                        name={"titleDescription"}
+                        value={titleDescription}
+                    />
+                ) : null}
+                {titleFallbackTag !== undefined ? (
+                    <Property
+                        id={getId(type, "titleFallbackTag")}
+                        name={"titleFallbackTag"}
+                        value={titleFallbackTag}
+                    />
+                ) : null}
+                {itemNoun !== undefined ? (
+                    <Property id={getId(type, "itemNoun")} name={"itemNoun"} value={itemNoun} />
                 ) : null}
             </Property>
         );

@@ -53,7 +53,17 @@ const EXTERNAL_ICON = React.createElement("span");
 
 /** Server order: a typed list first, then Basic, an unregistered bridge type and an ungrouped one. */
 const NODE_TYPES: EditorNodeType[] = [
-    nodeType("testList", "Test list", "Website", { type: "testList" }, true),
+    nodeType(
+        "testList",
+        "Test list",
+        "Website",
+        {
+            type: "testList",
+            placementLabel: "Show pages",
+            titleDescription: () => "Shown only when pages appear as children."
+        },
+        true
+    ),
     nodeType("group", "Group", "Basic", { type: "group", linkless: true }),
     nodeType("external", "External link", "Basic", {
         type: "external",
@@ -61,7 +71,11 @@ const NODE_TYPES: EditorNodeType[] = [
         titleRequired: item => item.data.url !== "none"
     }),
     nodeType("bridgePage", "Page", "Website", null),
-    nodeType("loose", "Loose", null, { type: "loose" })
+    nodeType("loose", "Loose", null, {
+        type: "loose",
+        titleFallbackTag: "Uses page title",
+        titleDescription: item => (item.title ? undefined : "Empty, so it shows the page's title.")
+    })
 ];
 
 const NODE_FIELDS: NodeFieldsData = {
@@ -84,7 +98,11 @@ const NODE_FIELDS: NodeFieldsData = {
     layout: [["description"], ["priority"]]
 };
 
-/** about(team(ext)), page, mystery — ext is an external link, page an unregistered type. */
+/**
+ * about(team(ext)), page, mystery, list, link, synced — ext is an external link, page an
+ * unregistered type, list an expanding type, link a type with an inherited title, synced a node
+ * from the original.
+ */
 const createTree = (): EditorNode[] => [
     node("about", "group", [
         node("team", "group", [
@@ -96,7 +114,10 @@ const createTree = (): EditorNode[] => [
         ])
     ]),
     node("page", "bridgePage"),
-    node("mystery", "mysteryType")
+    node("mystery", "mysteryType"),
+    node("list", "testList"),
+    node("link", "loose", [], { title: "" }),
+    node("synced", "external", [], { sourceNodeId: "src-1" })
 ];
 
 const NO_ISSUES: Record<string, NodeValidationIssues> = {};
@@ -108,6 +129,8 @@ class FakeEditorHost implements EditorHost {
     selectedId: string | null = null;
     readOnly = false;
     saving = false;
+    isCopy = false;
+    sourceLanguageLabel: string | null = null;
     nodeTypes: EditorNodeType[] = NODE_TYPES;
     nodeFields: NodeFieldsData = NODE_FIELDS;
     nodeIssues: Record<string, NodeValidationIssues> = NO_ISSUES;
@@ -136,8 +159,8 @@ class FakeEditorHost implements EditorHost {
             status: "draft",
             latestRevisionId: "main#0001",
             publishedRevisionId: null,
-            isCopy: false,
-            sourceLanguageLabel: null,
+            isCopy: this.isCopy,
+            sourceLanguageLabel: this.sourceLanguageLabel,
             syncMode: null,
             readOnly: this.readOnly,
             readOnlyReason: this.readOnly ? "permission" : null,
@@ -461,5 +484,138 @@ describe("NodeFormPresenter", () => {
         host.select("ext");
 
         expect(presenter.vm.customFieldsForm?.field("description").getValue()).toBe("Old");
+    });
+
+    describe("placement", () => {
+        it("is shown only for an expanding type, with the registration's label", () => {
+            host.select("list");
+            expect(presenter.vm.placement).toEqual({ label: "Show pages", value: "children" });
+
+            host.select("ext");
+            expect(presenter.vm.placement).toBeNull();
+
+            host.select("mystery");
+            expect(presenter.vm.placement).toBeNull();
+        });
+
+        it("falls back to the core label without a registration label", () => {
+            runInAction(() => {
+                host.nodeTypes = host.nodeTypes.map(item =>
+                    item.type === "testList" ? { ...item, config: { type: "testList" } } : item
+                );
+            });
+            host.select("list");
+            expect(presenter.vm.placement?.label).toBe("Show items");
+        });
+
+        it("stores inline and stores children as absent", () => {
+            host.select("list");
+
+            presenter.setExpandPlacement("inline");
+            expect(selected()?.expandPlacement).toBe("inline");
+            expect(presenter.vm.placement?.value).toBe("inline");
+
+            presenter.setExpandPlacement("children");
+            expect(selected()?.expandPlacement).toBeUndefined();
+            expect(presenter.vm.placement?.value).toBe("children");
+        });
+
+        it("writes nothing in a read-only editor or for a type that does not expand", () => {
+            host.select("list");
+            runInAction(() => {
+                host.saving = true;
+            });
+            presenter.setExpandPlacement("inline");
+            expect(selected()?.expandPlacement).toBeUndefined();
+
+            runInAction(() => {
+                host.saving = false;
+            });
+            host.select("ext");
+            presenter.setExpandPlacement("inline");
+            expect(selected()?.expandPlacement).toBeUndefined();
+        });
+    });
+
+    describe("inherited title", () => {
+        it("shows the tag only while the title is empty", () => {
+            host.select("link");
+            expect(presenter.vm.titleTag).toBe("Uses page title");
+
+            presenter.setTitle("Own title");
+            expect(presenter.vm.titleTag).toBeNull();
+
+            host.select("ext");
+            presenter.setTitle("");
+            expect(presenter.vm.titleTag).toBeNull();
+        });
+
+        it("keeps the target title per node as the placeholder", () => {
+            presenter.setTargetTitle("link", "Pricing");
+            host.select("link");
+            expect(presenter.vm.titlePlaceholder).toBe("Pricing");
+
+            presenter.setTargetTitle("link", null);
+            expect(presenter.vm.titlePlaceholder).toBe("");
+
+            presenter.setTargetTitle("link", "About us");
+            host.select("ext");
+            expect(presenter.vm.titlePlaceholder).toBe("");
+            host.select("link");
+            expect(presenter.vm.titlePlaceholder).toBe("About us");
+        });
+
+        it("has no placeholder for a type without a fallback tag", () => {
+            presenter.setTargetTitle("ext", "Partners");
+            host.select("ext");
+            expect(presenter.vm.titlePlaceholder).toBe("");
+        });
+
+        it("clears the target title on a type change and on reset", () => {
+            presenter.setTargetTitle("link", "Pricing");
+            host.select("link");
+            host.updateNode("link", { type: "external" });
+            host.updateNode("link", { type: "loose" });
+            expect(presenter.vm.titlePlaceholder).toBe("");
+
+            presenter.setTargetTitle("link", "Pricing");
+            presenter.reset();
+            expect(presenter.vm.titlePlaceholder).toBe("");
+        });
+
+        it("takes the description from the registration only", () => {
+            host.select("link");
+            expect(presenter.vm.titleDescription).toBe("Empty, so it shows the page's title.");
+
+            presenter.setTitle("Own title");
+            expect(presenter.vm.titleDescription).toBeUndefined();
+
+            host.select("list");
+            expect(presenter.vm.titleDescription).toBe("Shown only when pages appear as children.");
+
+            host.select("ext");
+            expect(presenter.vm.titleDescription).toBeUndefined();
+        });
+    });
+
+    describe("copy note", () => {
+        it("is set for a node from the original in a copy", () => {
+            runInAction(() => {
+                host.isCopy = true;
+                host.sourceLanguageLabel = "English (US)";
+            });
+            host.select("synced");
+            expect(presenter.vm.copyNote).toBe(
+                "From English (US). The next sync replaces these fields with the original's."
+            );
+
+            host.select("ext");
+            expect(presenter.vm.copyNote).toBeNull();
+        });
+
+        it("is not set outside a copy", () => {
+            host.select("synced");
+            expect(presenter.vm.copyNote).toBeNull();
+        });
     });
 });

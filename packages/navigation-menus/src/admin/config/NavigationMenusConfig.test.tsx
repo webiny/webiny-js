@@ -145,6 +145,25 @@ describe("NavigationMenusConfig", () => {
         expect(config.nodeTypes[0].defaultData?.()).toEqual({ a: 1 });
     });
 
+    it("passes placementLabel, titleDescription, titleFallbackTag and itemNoun through", async () => {
+        const titleDescription = () => "Shown only when pages appear as children.";
+        const config = await renderConfig(
+            <NavigationMenusConfig>
+                <NavigationMenusConfig.NodeType
+                    type="pageList"
+                    placementLabel="Show pages"
+                    titleDescription={titleDescription}
+                    titleFallbackTag="Uses page title"
+                    itemNoun="pages"
+                />
+            </NavigationMenusConfig>
+        );
+        expect(config.nodeTypes[0].placementLabel).toBe("Show pages");
+        expect(config.nodeTypes[0].titleDescription).toBe(titleDescription);
+        expect(config.nodeTypes[0].titleFallbackTag).toBe("Uses page title");
+        expect(config.nodeTypes[0].itemNoun).toBe("pages");
+    });
+
     it("registers the core group and external node types", async () => {
         const config = await renderConfig(<CoreNodeTypes />);
         const [group, external] = config.nodeTypes;
