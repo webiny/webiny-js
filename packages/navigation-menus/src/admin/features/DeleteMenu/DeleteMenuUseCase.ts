@@ -1,14 +1,14 @@
-import { DeleteMenuGateway, DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteMenuRepository, DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: DeleteMenuGateway.Interface) {}
+    constructor(private readonly repository: DeleteMenuRepository.Interface) {}
 
-    async execute(menuId: string): Promise<void> {
-        await this.gateway.execute(menuId);
+    async execute(menuId: string): UseCaseAbstraction.Return {
+        return this.repository.execute(menuId);
     }
 }
 
 export const DeleteMenuUseCase = UseCaseAbstraction.createImplementation({
     implementation: DeleteMenuUseCaseImpl,
-    dependencies: [DeleteMenuGateway]
+    dependencies: [DeleteMenuRepository]
 });

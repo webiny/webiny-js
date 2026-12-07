@@ -1,18 +1,17 @@
 import {
-    CheckMenuSlugGateway,
+    CheckMenuSlugRepository,
     CheckMenuSlugUseCase as UseCaseAbstraction
 } from "./abstractions.js";
-import type { MenuSlugCheck } from "./abstractions.js";
 
 class CheckMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: CheckMenuSlugGateway.Interface) {}
+    constructor(private readonly repository: CheckMenuSlugRepository.Interface) {}
 
-    async execute(slug: string): Promise<MenuSlugCheck> {
-        return this.gateway.execute(slug);
+    async execute(slug: string): UseCaseAbstraction.Return {
+        return this.repository.execute(slug);
     }
 }
 
 export const CheckMenuSlugUseCase = UseCaseAbstraction.createImplementation({
     implementation: CheckMenuSlugUseCaseImpl,
-    dependencies: [CheckMenuSlugGateway]
+    dependencies: [CheckMenuSlugRepository]
 });

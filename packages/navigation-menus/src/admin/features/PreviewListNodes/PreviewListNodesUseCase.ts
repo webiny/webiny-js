@@ -1,19 +1,18 @@
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import {
-    PreviewListNodesGateway,
+    PreviewListNodesRepository,
     PreviewListNodesUseCase as UseCaseAbstraction
 } from "./abstractions.js";
 
 class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: PreviewListNodesGateway.Interface) {}
+    constructor(private readonly repository: PreviewListNodesRepository.Interface) {}
 
-    async execute(menuId: string, nodes: EditorNode[]): Promise<ListNodePreview[]> {
-        return this.gateway.execute(menuId, nodes);
+    async execute(menuId: string, nodes: EditorNode[]): UseCaseAbstraction.Return {
+        return this.repository.execute(menuId, nodes);
     }
 }
 
 export const PreviewListNodesUseCase = UseCaseAbstraction.createImplementation({
     implementation: PreviewListNodesUseCaseImpl,
-    dependencies: [PreviewListNodesGateway]
+    dependencies: [PreviewListNodesRepository]
 });

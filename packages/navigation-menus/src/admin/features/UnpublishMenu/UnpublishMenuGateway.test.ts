@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import { UnpublishMenuGateway as GatewayAbstraction } from "./abstractions.js";
 import { UnpublishMenuGateway } from "./UnpublishMenuGateway.js";
@@ -90,8 +87,8 @@ describe("UnpublishMenuGateway", () => {
 
         const error = await catchError(gateway);
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        const gatewayError = error as NavigationMenuGatewayError;
+        expect(error).toBeInstanceOf(GatewayError);
+        const gatewayError = error as GatewayError;
         expect(gatewayError.code).toBe("NavigationMenus/Menu/Stale");
         expect(gatewayError.message).toBe("Menu is stale.");
         expect(gatewayError.data).toEqual({ cause: "saved-elsewhere" });
@@ -112,21 +109,21 @@ describe("UnpublishMenuGateway", () => {
         });
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as NavigationMenuGatewayError;
+        const error = (await catchError(gateway)) as GatewayError;
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
+        expect(error).toBeInstanceOf(GatewayError);
         expect(error.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(error.data).toEqual({ issues: [{ nodeId: "n1", message: "Bad" }] });
     });
 
-    it("throws the transport code when the request fails", async () => {
+    it("throws the default code when the request fails", async () => {
         const execute = vi.fn().mockRejectedValue(new Error("Network down"));
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as NavigationMenuGatewayError;
+        const error = (await catchError(gateway)) as GatewayError;
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect(error.code).toBe(TRANSPORT_ERROR_CODE);
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe(GatewayError.DEFAULT_CODE);
         expect(error.message).toBe("Network down");
     });
 });

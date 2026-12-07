@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { DeleteMenuGateway as GatewayAbstraction } from "./abstractions.js";
 import { DeleteMenuGateway } from "./DeleteMenuGateway.js";
 
@@ -64,33 +61,33 @@ describe("DeleteMenuGateway", () => {
 
         const error = await catchError(gateway);
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        const gatewayError = error as NavigationMenuGatewayError;
+        expect(error).toBeInstanceOf(GatewayError);
+        const gatewayError = error as GatewayError;
         expect(gatewayError.code).toBe("NavigationMenus/Menu/HasCopies");
         expect(gatewayError.message).toBe("Menu has copies.");
         expect(gatewayError.data).toEqual({ copyIds: ["c1"] });
     });
 
-    it("throws the transport code when the request fails", async () => {
+    it("throws the default code when the request fails", async () => {
         const execute = vi.fn().mockRejectedValue(new Error("Network down"));
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as NavigationMenuGatewayError;
+        const error = (await catchError(gateway)) as GatewayError;
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect(error.code).toBe(TRANSPORT_ERROR_CODE);
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe(GatewayError.DEFAULT_CODE);
         expect(error.message).toBe("Network down");
     });
 
-    it("throws the transport code when the response has no data and no error", async () => {
+    it("throws the default code when the response has no data and no error", async () => {
         const execute = vi.fn().mockResolvedValue({
             navigationMenus: { deleteMenu: { data: null, error: null } }
         });
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as NavigationMenuGatewayError;
+        const error = (await catchError(gateway)) as GatewayError;
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect(error.code).toBe(TRANSPORT_ERROR_CODE);
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe(GatewayError.DEFAULT_CODE);
     });
 });

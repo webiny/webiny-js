@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { CheckMenuSlugGateway as GatewayAbstraction } from "./abstractions.js";
 import { CheckMenuSlugGateway } from "./CheckMenuSlugGateway.js";
 
@@ -71,7 +68,7 @@ describe("CheckMenuSlugGateway", () => {
         });
     });
 
-    it("throws NavigationMenuGatewayError with the API code on an envelope error", async () => {
+    it("throws GatewayError with the API code on an envelope error", async () => {
         const execute = vi.fn().mockResolvedValue({
             navigationMenus: {
                 checkMenuSlug: {
@@ -84,17 +81,17 @@ describe("CheckMenuSlugGateway", () => {
 
         const error = await catchError(gateway);
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect((error as NavigationMenuGatewayError).code).toBe("NOT_AUTHORIZED");
+        expect(error).toBeInstanceOf(GatewayError);
+        expect((error as GatewayError).code).toBe("NOT_AUTHORIZED");
     });
 
-    it("throws the transport code when the request fails", async () => {
+    it("throws the default code when the request fails", async () => {
         const execute = vi.fn().mockRejectedValue(new Error("Network down"));
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as NavigationMenuGatewayError;
+        const error = (await catchError(gateway)) as GatewayError;
 
-        expect(error.code).toBe(TRANSPORT_ERROR_CODE);
+        expect(error.code).toBe(GatewayError.DEFAULT_CODE);
         expect(error.message).toBe("Network down");
     });
 });
