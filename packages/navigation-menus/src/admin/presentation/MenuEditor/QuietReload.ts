@@ -5,7 +5,8 @@ import type { QuietReloadHost } from "./QuietReloadHost.js";
 /**
  * A build ended in a clean latest view: reads the latest revision without the loading
  * overlay and adopts it as a save (Decision 5). The result is dropped when the editor
- * changed meanwhile (an edit, a save, a publish, a dialog or a newer load); an error
+ * changed meanwhile (an edit, a save, a publish, a dialog, a newer load or the view went
+ * away); an error
  * changes nothing.
  */
 export class QuietReload {
@@ -20,7 +21,6 @@ export class QuietReload {
         if (!menuId || host.viewingRevision || !host.canReloadQuietly()) {
             return;
         }
-        const sequence = host.loadSequence;
         const tree = host.tree;
         const token = host.token;
         const result = await this.getMenu.execute(menuId, "latest");
@@ -31,7 +31,7 @@ export class QuietReload {
         const details = result.value;
         const adopted = runInAction(() => {
             if (
-                sequence !== host.loadSequence ||
+                host.disposed ||
                 host.tree !== tree ||
                 // A publish adopted a newer token meanwhile; the read must not roll it back.
                 host.token !== token ||
