@@ -23,6 +23,8 @@ export const LanguageSwitcher = observer(({ presenter }: LanguageSwitcherProps) 
         <Select
             variant={"ghost"}
             size={"md"}
+            // Sized to its content so it sits right after the status tag.
+            width={"auto"}
             startIcon={<LanguageIcon />}
             displayResetAction={false}
             value={current?.menuId}
