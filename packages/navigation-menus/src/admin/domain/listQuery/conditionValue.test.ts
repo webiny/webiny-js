@@ -29,6 +29,21 @@ const CASES: ConversionCase[] = [
     { name: "zero", fieldId: "price", operator: "eq", input: "0", value: 0 },
     { name: "empty number", fieldId: "price", operator: "eq", input: "", value: undefined },
     { name: "not a number", fieldId: "price", operator: "eq", input: "12a", value: undefined },
+    { name: "infinite number", fieldId: "price", operator: "eq", input: "1e999", value: undefined },
+    {
+        name: "infinite list number",
+        fieldId: "price",
+        operator: "in",
+        input: ["1", "1e999"],
+        value: undefined
+    },
+    {
+        name: "infinite pair",
+        fieldId: "price",
+        operator: "between",
+        input: ["1", "-1e999"],
+        value: undefined
+    },
     { name: "boolean true", fieldId: "active", operator: "eq", input: "true", value: true },
     { name: "boolean false", fieldId: "active", operator: "not", input: "false", value: false },
     { name: "no boolean", fieldId: "active", operator: "eq", input: "", value: undefined },

@@ -15,6 +15,8 @@ import { notAvailableOptions } from "./notAvailableOptions.js";
 
 const MAX_TEXT_LENGTH = 200;
 const VALUE_LABEL = "Value";
+// Placeholder (Decision 8).
+const NOT_AVAILABLE_TEXT = "(not available)";
 const BOOLEAN_OPTIONS: SelectOptionDto[] = [
     { label: "Yes", value: "true" },
     { label: "No", value: "false" }
@@ -155,17 +157,23 @@ export const ConditionValueInput = ({
             );
         }
         case "date":
-        case "dateTime":
+        case "dateTime": {
+            /* The picker throws on a date it cannot parse: such a kept value shows as text only. */
+            const text = asText(input);
+            const parses = text !== "" && !Number.isNaN(Date.parse(text));
+            const kept = text !== "" && !parses ? `${text} ${NOT_AVAILABLE_TEXT}` : undefined;
             return (
                 <DatePicker
                     label={VALUE_LABEL}
                     type={kind === "date" ? "date" : "dateTimeLocal"}
-                    value={asText(input) || undefined}
+                    value={parses ? text : undefined}
+                    description={kept}
                     validation={validation}
                     disabled={readOnly}
                     onChange={(value: string | undefined) => onChange(value ?? "")}
                 />
             );
+        }
         default:
             return (
                 <Input

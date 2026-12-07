@@ -18,7 +18,8 @@ const toNumber = (input: unknown): number | undefined => {
     if (!NUMBER_TEXT.test(text)) {
         return undefined;
     }
-    return Number(text);
+    const value = Number(text);
+    return Number.isFinite(value) ? value : undefined;
 };
 
 const toText = (input: unknown): string | undefined => {
