@@ -6,7 +6,6 @@ import { GetWebsiteMenuUseCase } from "~/api/features/GetWebsiteMenu/abstraction
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import type { NodeFieldType } from "~/api/features/NodeFields/types.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
-import { nestMenuNodes } from "~/api/domain/nestMenuNodes.js";
 
 interface IWebsiteMenuArgs {
     slug: string;
@@ -47,6 +46,19 @@ const flatten = (
     }
     return into;
 };
+
+/** The public tree node: the typed node's fields plus children, no parentId. */
+const toTreeNode = (node: ResolvedNavigationNode): ResolvedNavigationNode => ({
+    id: node.id,
+    type: node.type,
+    title: node.title,
+    url: node.url,
+    path: node.path,
+    openIn: node.openIn,
+    generated: node.generated,
+    extensions: node.extensions,
+    children: node.children.map(toTreeNode)
+});
 
 class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
     constructor(private readonly nodeFields: NodeFieldRegistry.Interface) {}
@@ -109,7 +121,7 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
 
             extend type NavigationMenusQuery {
                 getNavigationMenu(slug: String!, language: String): NavigationWebsiteMenuResponse!
-                getNavigationMenuTree(slug: String!, language: String): NavigationMenuTreeResponse
+                getNavigationMenuTree(slug: String!, language: String): NavigationMenuTreeResponse!
             }
         `);
 
@@ -151,7 +163,7 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
                     return new Response({
                         slug: menu.slug,
                         language: menu.language ?? null,
-                        nodes: nestMenuNodes(flatten(menu.nodes, null, []))
+                        nodes: menu.nodes.map(toTreeNode)
                     });
                 };
             }
