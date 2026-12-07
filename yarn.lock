@@ -13817,7 +13817,7 @@ __metadata:
     fast-json-stable-stringify: "npm:^2.1.0"
     react: "npm:19.3.1"
     typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.1"
+    vitest: "npm:^5.1.2"
     zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
@@ -13840,7 +13840,7 @@ __metadata:
     "@webiny/utils": "npm:0.0.0"
     react: "npm:19.3.1"
     typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.1"
+    vitest: "npm:^5.1.2"
     zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
@@ -13878,7 +13878,7 @@ __metadata:
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     typescript: "npm:^7.0.2"
-    vitest: "npm:^5.1.1"
+    vitest: "npm:^5.1.2"
     zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
@@ -26326,7 +26326,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vitest@npm:^5.1.1, vitest@npm:^5.1.2":
+"vitest@npm:^5.1.2":
   version: 5.1.2
   resolution: "vitest@npm:5.1.2"
   dependencies:
