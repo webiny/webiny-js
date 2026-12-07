@@ -288,8 +288,50 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
                 () => this.watchKey(),
                 (key, previous) => this.follow(key, previous),
                 { equals: sameWatchKey, fireImmediately: true }
+            ),
+            // Expanding a node asks for its preview: a tree load that lands while idle is shown.
+            reaction(
+                () => this.idleTreePreview(),
+                preview => this.pickUp(preview)
             )
         );
+    }
+
+    /** The tree's preview of the selected node while the selection is not requested. */
+    private idleTreePreview(): ListNodePreview | null {
+        const target = this.target();
+        if (this.requested || !target) {
+            return null;
+        }
+        return this.treePreview(target);
+    }
+
+    private pickUp(preview: ListNodePreview | null): void {
+        const target = this.target();
+        if (!preview || this.requested || !target) {
+            return;
+        }
+        this.answer = { node: target.node, preview };
+        this.requested = true;
+    }
+
+    /**
+     * The generated rows' preview of an unchanged node, when it was sent with the node's current
+     * input (an adopted answer can be for an edit since reverted) and no load of the node runs.
+     */
+    private treePreview(target: PreviewTarget): ListNodePreview | null {
+        const host = this.host;
+        if (!host) {
+            return null;
+        }
+        const { generated } = host;
+        if (generated.vm.loadingIds.includes(target.node.id)) {
+            return null;
+        }
+        if (!host.isNodeDataUnchanged(target.node.id)) {
+            return null;
+        }
+        return generated.previewFor(target.node);
     }
 
     private follow(key: WatchKey, previous: WatchKey | undefined): void {
@@ -307,9 +349,8 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
     }
 
     /**
-     * A new selection: the generated rows' preview of an unchanged node, when it was sent with the
-     * node's current input (an adopted answer can be for an edit since reverted) and no load of the
-     * node runs, shown as requested (the user expanded the node); else idle until `load`.
+     * A new selection: the tree's preview of the node (`treePreview`), shown as requested (the
+     * user expanded the node); else idle until `load` or a tree load of the node.
      */
     private select(key: WatchKey): void {
         this.clearTimer();
@@ -320,18 +361,10 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         this.dialogOpen = false;
         this.requested = false;
         const target = this.target();
-        if (!key.visible || !target || !this.host) {
+        if (!key.visible || !target) {
             return;
         }
-        const { generated } = this.host;
-        const ownLoadRuns = generated.vm.loadingIds.includes(target.node.id);
-        if (!ownLoadRuns && this.host.isNodeDataUnchanged(target.node.id)) {
-            const preview = generated.previewFor(target.node);
-            if (preview) {
-                this.answer = { node: target.node, preview };
-                this.requested = true;
-            }
-        }
+        this.pickUp(this.treePreview(target));
     }
 
     /** An edit: older answers are dropped, one request follows the last edit. */
