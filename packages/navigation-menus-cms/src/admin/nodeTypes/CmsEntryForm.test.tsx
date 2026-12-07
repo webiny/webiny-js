@@ -164,6 +164,11 @@ const entryInput = (): HTMLInputElement => {
     return input;
 };
 
+/** The status shows as an admin-ui Tag: success-light "Published", neutral-muted "Draft". */
+const statusTagClass = (text: string): string => {
+    return screen.getByText(text).parentElement?.className ?? "";
+};
+
 const typeSearch = (text: string): void => {
     const input = entryInput();
     fireEvent.keyDown(input, { key: "a" });
@@ -188,7 +193,7 @@ describe("CmsEntryForm", () => {
         await waitFor(() => expect(entryInput().value).toBe("About (draft)"));
         expect(read).toHaveBeenCalledTimes(1);
         expect(read).toHaveBeenCalledWith("article", ["about"]);
-        expect(screen.getByText("Published")).toBeTruthy();
+        expect(statusTagClass("Published")).toContain("bg-success-subtle");
         expect(onTargetTitle).toHaveBeenLastCalledWith("About");
     });
 
@@ -248,8 +253,8 @@ describe("CmsEntryForm", () => {
         typeSearch("con");
         await waitFor(() => expect(search).toHaveBeenCalledWith("article", "con"));
         expect(await screen.findByText("Contact")).toBeTruthy();
-        expect(screen.getByText("Published")).toBeTruthy();
-        expect(screen.getByText("Draft")).toBeTruthy();
+        expect(statusTagClass("Published")).toContain("bg-success-subtle");
+        expect(statusTagClass("Draft")).toContain("bg-neutral-muted");
 
         fireEvent.click(screen.getByText("Contact"));
 
