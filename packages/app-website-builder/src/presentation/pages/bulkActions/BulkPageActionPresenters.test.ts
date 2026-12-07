@@ -6,9 +6,12 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { Page } from "~/domain/Page/Page.js";
-import { DuplicatePageUseCase } from "~/features/pages/duplicatePage/abstractions.js";
-import { MovePageUseCase } from "~/features/pages/movePage/abstractions.js";
-import { UnpublishPageUseCase } from "~/features/pages/unpublishPage/abstractions.js";
+import { DuplicatePageRepository } from "~/features/pages/duplicatePage/abstractions.js";
+import { MovePageRepository } from "~/features/pages/movePage/abstractions.js";
+import { UnpublishPageRepository } from "~/features/pages/unpublishPage/abstractions.js";
+import { BulkDuplicatePagesByIdsUseCase } from "~/features/pages/bulkDuplicatePagesByIds/BulkDuplicatePagesByIdsUseCase.js";
+import { BulkMovePagesByIdsUseCase } from "~/features/pages/bulkMovePagesByIds/BulkMovePagesByIdsUseCase.js";
+import { BulkUnpublishPagesByIdsUseCase } from "~/features/pages/bulkUnpublishPagesByIds/BulkUnpublishPagesByIdsUseCase.js";
 import {
     BulkDuplicatePresenter as DuplicateAbstraction,
     BulkMovePresenter as MoveAbstraction,
@@ -32,13 +35,16 @@ const failure = new DomainError({
 });
 
 /*
- * A use case that fails for the page with entry id `p1` and succeeds for the others.
+ * A repository that fails for the page with entry id `entryId` and succeeds for the others. The
+ * presenters run the real bulk use cases on top of it. Publish, unpublish, delete and duplicate
+ * repositories take a `Page`; move takes the id.
  */
-function useCaseFailingFor(entryId: string, value: unknown) {
+function repositoryFailingFor(entryId: string, value: unknown) {
     return {
-        execute: vi.fn(async (params: { id: string }) =>
-            params.id.startsWith(`${entryId}#`) ? Result.fail(failure) : Result.ok(value as any)
-        )
+        execute: vi.fn(async (target: Page | string, ..._rest: unknown[]) => {
+            const id = typeof target === "string" ? target : target.id;
+            return id.startsWith(`${entryId}#`) ? Result.fail(failure) : Result.ok(value as any);
+        })
     };
 }
 
@@ -48,8 +54,9 @@ const cases = [
         message: "Page successfully duplicated.",
         run: async () => {
             const container = new Container();
-            const useCase = useCaseFailingFor("p1", page("copy"));
-            container.registerInstance(DuplicatePageUseCase, useCase);
+            const useCase = repositoryFailingFor("p1", page("copy"));
+            container.registerInstance(DuplicatePageRepository, useCase);
+            container.register(BulkDuplicatePagesByIdsUseCase);
             container.register(BulkDuplicatePresenter);
             const presenter = container.resolve(DuplicateAbstraction);
             await presenter.execute([page("p1"), page("p2")]);
@@ -61,8 +68,9 @@ const cases = [
         message: "Page successfully moved.",
         run: async () => {
             const container = new Container();
-            const useCase = useCaseFailingFor("p1", undefined);
-            container.registerInstance(MovePageUseCase, useCase);
+            const useCase = repositoryFailingFor("p1", undefined);
+            container.registerInstance(MovePageRepository, useCase);
+            container.register(BulkMovePagesByIdsUseCase);
             container.register(BulkMovePresenter);
             const presenter = container.resolve(MoveAbstraction);
             await presenter.execute([page("p1"), page("p2")], "folder-2");
@@ -74,8 +82,9 @@ const cases = [
         message: "Page successfully unpublished.",
         run: async () => {
             const container = new Container();
-            const useCase = useCaseFailingFor("p1", undefined);
-            container.registerInstance(UnpublishPageUseCase, useCase);
+            const useCase = repositoryFailingFor("p1", undefined);
+            container.registerInstance(UnpublishPageRepository, useCase);
+            container.register(BulkUnpublishPagesByIdsUseCase);
             container.register(BulkUnpublishPresenter);
             const presenter = container.resolve(UnpublishAbstraction);
             await presenter.execute([page("p1"), page("p2")]);

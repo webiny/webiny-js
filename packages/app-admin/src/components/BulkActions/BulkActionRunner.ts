@@ -1,12 +1,8 @@
 import { makeAutoObservable, runInAction } from "mobx";
-import { Worker, type Report, type Result } from "./Worker.js";
+import { Worker, type Report } from "./Worker.js";
+import type { BulkActionViewModel } from "./BulkActionState.js";
 
-export type { Report };
-
-export interface BulkActionViewModel {
-    processing: boolean;
-    results: Result[];
-}
+export type { Report, BulkActionViewModel };
 
 interface BulkActionHandlers<T> {
     onItem: (item: T, report: Report) => Promise<void>;

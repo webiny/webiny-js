@@ -17,6 +17,7 @@ export * from "./cacheKey.js";
 export * from "./getObjectProperties.js";
 export * from "./middleware.js";
 export * from "./ConcurrencySlots.js";
+export * from "./mapWithConcurrency.js";
 export type { GenericRecord } from "./GenericRecord.js";
 
 import type { AsyncProcessor, NextAsyncProcessor } from "~/compose.js";

@@ -11,10 +11,12 @@ import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abs
 import { FeatureFlags } from "@webiny/feature-flags";
 import { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
 import { Result } from "@webiny/feature/admin";
+import { PageActionCancelledError } from "@webiny/app-website-builder/domain/Page/errors.js";
 import type { BaseError } from "@webiny/feature/admin";
 import { DeletePageUseCase } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
 import { DeletePageRevisionUseCase } from "@webiny/app-website-builder/features/pages/deletePageRevision/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-website-builder/presentation/pages/bulkActions/abstractions.js";
+import { BulkDeletePagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/abstractions.js";
 import { ReviewNotificationService } from "@webiny/app-workflows/review/notifications/abstractions.js";
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
 import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
@@ -171,11 +173,18 @@ describe("WbReviewTrashFeature", () => {
             vm: { processing: false, results: [] },
             execute: vi.fn(async () => undefined)
         });
+        container.registerInstance(BulkDeletePagesByIdsUseCase, {
+            execute: vi.fn(async () =>
+                Result.ok({
+                    items: [{ id: "p2#0001", result: Result.fail(new PageActionCancelledError()) }]
+                })
+            )
+        });
         WbReviewTrashFeature.register(container);
         return { container, guard, useCases };
     }
 
-    it("decorates the two delete use cases and the bulk presenter", async () => {
+    it("decorates the two delete use cases, the bulk delete use case and the bulk presenter", async () => {
         const { container, guard } = setup();
 
         await container
@@ -193,5 +202,12 @@ describe("WbReviewTrashFeature", () => {
         ]);
         expect(guard.runResult.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
+
+        // The bulk delete hands each failed page to the guard.
+        await container
+            .resolve(BulkDeletePagesByIdsUseCase)
+            .execute({ ids: ["p2#0001"], permanently: false });
+        expect(guard.runResult).toHaveBeenCalledTimes(3);
+        expect(guard.runResult.mock.calls[2][0].revisionId).toBeNull();
     });
 });
