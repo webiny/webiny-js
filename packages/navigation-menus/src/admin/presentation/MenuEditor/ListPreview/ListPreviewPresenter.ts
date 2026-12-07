@@ -281,7 +281,10 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         }
     }
 
-    /** A new selection: the generated rows' preview of an unchanged node, else a request now. */
+    /**
+     * A new selection: the generated rows' preview of an unchanged node, when it was sent with the
+     * node's current input (an adopted answer can be for an edit since reverted); else a request now.
+     */
     private select(key: WatchKey): void {
         this.clearTimer();
         this.sequence += 1;
@@ -294,9 +297,8 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             return;
         }
         const { generated } = this.host;
-        const nodeId = target.node.id;
-        if (!generated.vm.loading && this.host.isNodeDataUnchanged(nodeId)) {
-            const preview = generated.previewOf(nodeId);
+        if (!generated.vm.loading && this.host.isNodeDataUnchanged(target.node.id)) {
+            const preview = generated.previewFor(target.node);
             if (preview) {
                 this.answer = { node: target.node, preview };
                 return;
@@ -346,7 +348,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             this.failed = false;
         });
         // The tree's generated rows follow the widget with no extra call (review I6b).
-        this.host?.generated.adopt(node.id, node.expandPlacement ?? "children", preview);
+        this.host?.generated.adopt(node, preview);
     }
 
     private clearTimer(): void {

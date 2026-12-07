@@ -322,7 +322,7 @@ describe("GeneratedRowsPresenter", () => {
             await presenter.refresh(input(createTree()));
 
             const adopted = preview("news", previewNodes(7, "adopted"), { totalCount: 7 });
-            presenter.adopt("news", "inline", adopted);
+            presenter.adopt(node("news", "testList", { expandPlacement: "inline" }), adopted);
 
             expect(presenter.previewOf("news")).toEqual(adopted);
             expect(presenter.vm.rows["news"].placement).toBe("inline");
@@ -333,7 +333,7 @@ describe("GeneratedRowsPresenter", () => {
         it("adds an entry for a node the last refresh did not return", () => {
             const adopted = preview("news", previewNodes(1));
 
-            presenter.adopt("news", "children", adopted);
+            presenter.adopt(node("news", "testList"), adopted);
 
             expect(presenter.previewOf("news")).toEqual(adopted);
             expect(Object.keys(presenter.vm.rows)).toEqual(["news"]);
@@ -345,7 +345,7 @@ describe("GeneratedRowsPresenter", () => {
             const running = presenter.refresh(input(createTree()));
 
             const adopted = preview("news", previewNodes(3, "adopted"));
-            presenter.adopt("news", "children", adopted);
+            presenter.adopt(node("news", "testList"), adopted);
             pending.resolve(
                 Result.ok([
                     preview("news", previewNodes(1, "old")),
@@ -365,7 +365,7 @@ describe("GeneratedRowsPresenter", () => {
             const running = presenter.refresh(input(createTree()));
 
             const adopted = preview("news", previewNodes(3, "adopted"));
-            presenter.adopt("news", "children", adopted);
+            presenter.adopt(node("news", "testList"), adopted);
             pending.resolve(Result.fail(new DomainError({ message: "Network down." })));
             await running;
 
@@ -374,7 +374,7 @@ describe("GeneratedRowsPresenter", () => {
         });
 
         it("takes a refresh started after the adopt", async () => {
-            presenter.adopt("news", "children", preview("news", previewNodes(3, "adopted")));
+            presenter.adopt(node("news", "testList"), preview("news", previewNodes(3, "adopted")));
             const fresh = preview("news", previewNodes(1, "fresh"));
             previewListNodes.mockResolvedValue(Result.ok([fresh]));
 
@@ -383,8 +383,27 @@ describe("GeneratedRowsPresenter", () => {
             expect(presenter.previewOf("news")).toEqual(fresh);
         });
 
+        it("gives previewFor only for the input the preview was sent with", async () => {
+            const loaded = preview("news", previewNodes(2));
+            previewListNodes.mockResolvedValue(Result.ok([loaded]));
+            const news = node("news", "testList", { data: { limit: 3 } });
+            await presenter.refresh(input([news]));
+
+            expect(presenter.previewFor(news)).toEqual(loaded);
+            expect(presenter.previewFor({ ...news, title: "Other" })).toEqual(loaded);
+            expect(presenter.previewFor({ ...news, data: { limit: 4 } })).toBeNull();
+            expect(presenter.previewFor({ ...news, expandPlacement: "inline" })).toBeNull();
+            expect(presenter.previewFor({ ...news, title: "" })).toBeNull();
+
+            const edited = { ...news, data: { limit: 4 } };
+            const adopted = preview("news", previewNodes(1));
+            presenter.adopt(edited, adopted);
+            expect(presenter.previewFor(edited)).toEqual(adopted);
+            expect(presenter.previewFor(news)).toBeNull();
+        });
+
         it("drops adopted previews on reset", () => {
-            presenter.adopt("news", "children", preview("news", previewNodes(1)));
+            presenter.adopt(node("news", "testList"), preview("news", previewNodes(1)));
 
             presenter.reset();
 

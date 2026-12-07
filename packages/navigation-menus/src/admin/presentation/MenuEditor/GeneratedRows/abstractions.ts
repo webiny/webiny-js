@@ -34,12 +34,17 @@ export interface IGeneratedRowsPresenter {
     showAll(listNodeId: string): void;
     setShowGenerated(show: boolean): void;
     /**
-     * The list preview's answer for one node replaces its entry; a refresh started before keeps
-     * it (7c review I6b).
+     * The list preview's answer for the sent node replaces its entry (placement from the node); a
+     * refresh started before keeps it (7c review I6b).
      */
-    adopt(nodeId: string, placement: GeneratedRows["placement"], preview: ListNodePreview): void;
+    adopt(node: EditorNode, preview: ListNodePreview): void;
     /** The node's last whole preview, `issues` and `totalCount` included; null without one. */
     previewOf(nodeId: string): ListNodePreview | null;
+    /**
+     * The node's last preview only when it was sent with the node's current `data`, placement and
+     * title emptiness; else null.
+     */
+    previewFor(node: EditorNode): ListNodePreview | null;
     /** Clears the rows and drops a running refresh (called by the editor load). */
     reset(): void;
 }
