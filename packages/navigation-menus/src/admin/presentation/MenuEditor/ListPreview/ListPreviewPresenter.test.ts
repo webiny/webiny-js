@@ -15,7 +15,8 @@ import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstr
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
-import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
+import { GeneratedRowsPresenter as GeneratedRowsAbstraction } from "../GeneratedRows/abstractions.js";
+import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
 import { ListPreviewPresenter as Abstraction } from "./abstractions.js";
 import { ListPreviewPresenter } from "./ListPreviewPresenter.js";
 
@@ -29,7 +30,7 @@ type PreviewResult = Result<ListNodePreview[], DomainError>;
 /** The part of the generated rows the list preview reads and calls. */
 interface IFakeGenerated {
     vm: { loading: boolean };
-    previewOf: Mock;
+    previewFor: Mock;
     adopt: Mock;
 }
 
@@ -149,9 +150,11 @@ class FakeEditorHost implements EditorHost {
     unchanged = false;
     fakeGenerated: IFakeGenerated = {
         vm: { loading: false },
-        previewOf: vi.fn(() => null),
+        previewFor: vi.fn(() => null),
         adopt: vi.fn()
     };
+    /** A real generated rows presenter for the tests that need one. */
+    realGenerated: GeneratedRowsAbstraction.Interface | null = null;
     listPreview: Abstraction.Interface;
 
     constructor(listPreview: Abstraction.Interface) {
@@ -159,12 +162,16 @@ class FakeEditorHost implements EditorHost {
         makeAutoObservable(this, {
             tree: observableRef,
             fakeGenerated: false,
+            realGenerated: false,
             listPreview: false
         });
     }
 
-    get generated(): GeneratedRowsPresenter.Interface {
-        return this.fakeGenerated as unknown as GeneratedRowsPresenter.Interface;
+    get generated(): GeneratedRowsAbstraction.Interface {
+        return (
+            this.realGenerated ??
+            (this.fakeGenerated as unknown as GeneratedRowsAbstraction.Interface)
+        );
     }
 
     get vm(): MenuEditorVm {
@@ -286,7 +293,10 @@ describe("ListPreviewPresenter", () => {
         host.select("news");
         await flush();
 
-        expect(host.fakeGenerated.adopt).toHaveBeenCalledWith("news", "inline", answer);
+        expect(host.fakeGenerated.adopt).toHaveBeenCalledWith(
+            { ...createTree()[0], expandPlacement: "inline", children: [] },
+            answer
+        );
     });
 
     describe("debounce", () => {
@@ -354,13 +364,13 @@ describe("ListPreviewPresenter", () => {
         it("reuses the generated preview of an unchanged node without a request", async () => {
             const cached = preview("news", previewNodes(4), { totalCount: 12 });
             host.unchanged = true;
-            host.fakeGenerated.previewOf.mockReturnValue(cached);
+            host.fakeGenerated.previewFor.mockReturnValue(cached);
 
             host.select("news");
             await flush();
 
             expect(previewListNodes).not.toHaveBeenCalled();
-            expect(host.fakeGenerated.previewOf).toHaveBeenCalledWith("news");
+            expect(host.fakeGenerated.previewFor).toHaveBeenCalledWith(createTree()[0]);
             expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
             expect(presenter.vm.shown).toBe(4);
             expect(presenter.vm.total).toBe(12);
@@ -372,7 +382,7 @@ describe("ListPreviewPresenter", () => {
                 issue("nodes.news.data", "queryInvalid", "The query is no longer valid.")
             ];
             host.unchanged = true;
-            host.fakeGenerated.previewOf.mockReturnValue(preview("news", [], { issues }));
+            host.fakeGenerated.previewFor.mockReturnValue(preview("news", [], { issues }));
 
             host.select("news");
             await flush();
@@ -387,7 +397,7 @@ describe("ListPreviewPresenter", () => {
         it("requests while the generated rows load", async () => {
             host.unchanged = true;
             host.fakeGenerated.vm.loading = true;
-            host.fakeGenerated.previewOf.mockReturnValue(preview("news", previewNodes(4)));
+            host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
 
             host.select("news");
             await flush();
@@ -396,7 +406,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("requests for a changed node", async () => {
-            host.fakeGenerated.previewOf.mockReturnValue(preview("news", previewNodes(4)));
+            host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
 
             host.select("news");
             await flush();
@@ -484,6 +494,104 @@ describe("ListPreviewPresenter", () => {
 
             expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
             expect(presenter.vm.loading).toBe(false);
+        });
+    });
+
+    describe("reuse follows what the generated entry was sent with", () => {
+        let generated: GeneratedRowsAbstraction.Interface;
+
+        beforeEach(() => {
+            const container = new Container();
+            container.registerInstance(PreviewListNodesUseCase, {
+                execute: previewListNodes
+            } as unknown as PreviewListNodesUseCase.Interface);
+            container.register(GeneratedRowsPresenter);
+            generated = container.resolve(GeneratedRowsAbstraction);
+            host.realGenerated = generated;
+            host.unchanged = true;
+        });
+
+        it("requests after an edit was adopted and reverted, then the node reselected", async () => {
+            host.select("news");
+            await flush();
+            host.updateNode("news", { data: { modelId: "page" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+            expect(generated.previewOf("news")).not.toBeNull();
+
+            host.updateNode("news", { data: { modelId: "article" } });
+            host.select("about");
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(3);
+            expect(sentNodes(2)[0].data).toEqual({ modelId: "article" });
+        });
+
+        it("requests after an empty title was adopted and retyped, then the node reselected", async () => {
+            host.select("news");
+            await flush();
+            host.updateNode("news", { title: "" });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+
+            host.updateNode("news", { title: "News" });
+            host.select("about");
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(3);
+            expect(sentNodes(2)[0].title).toBe("News");
+        });
+
+        it("reuses the entry sent with the node's current input", async () => {
+            host.select("news");
+            await flush();
+            host.select("about");
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.shown).toBe(2);
+        });
+    });
+
+    describe("dispose and refresh", () => {
+        it("makes no request for a change pending at dispose", async () => {
+            host.select("news");
+            await flush();
+            host.updateNode("news", { data: { modelId: "page" } });
+
+            presenter.dispose();
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
+        it("adopts no answer that arrives after dispose", async () => {
+            const pending = deferred<PreviewResult>();
+            previewListNodes.mockReturnValueOnce(pending.promise);
+            host.select("news");
+
+            presenter.dispose();
+            pending.resolve(Result.ok([preview("news", previewNodes(1))]));
+            await flush();
+
+            expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
+        });
+
+        it("makes one call for a refresh during a pending change", async () => {
+            host.select("news");
+            await flush();
+            previewListNodes.mockClear();
+            host.updateNode("news", { data: { modelId: "page" } });
+
+            presenter.refresh();
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(sentNodes(0)[0].data).toEqual({ modelId: "page" });
         });
     });
 

@@ -1,9 +1,11 @@
 import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
 import type { ListNodePreview, ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { listNodesInOrder } from "~/admin/domain/menuTree/treeQueries.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
+import { sameListPreviewInput } from "../sameListPreviewInput.js";
 import { GeneratedRowsPresenter as Abstraction, PREVIEW_ROWS } from "./abstractions.js";
 import type {
     GeneratedRowsRefreshInput,
@@ -14,6 +16,8 @@ import type {
 /** The preview of one sent list node with the placement it had when sent. */
 interface GeneratedEntry {
     nodeId: string;
+    /** The node as sent: `previewFor` reuses the preview only for the same input. */
+    sent: EditorNode;
     placement: GeneratedRows["placement"];
     preview: ListNodePreview;
 }
@@ -115,6 +119,7 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
             if (preview) {
                 entries.push({
                     nodeId: node.id,
+                    sent: node,
                     placement: node.expandPlacement ?? "children",
                     preview
                 });
@@ -136,10 +141,16 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
         this.showGenerated = show;
     }
 
-    adopt(nodeId: string, placement: GeneratedRows["placement"], preview: ListNodePreview): void {
+    adopt(node: EditorNode, preview: ListNodePreview): void {
+        const nodeId = node.id;
         this.adoptions += 1;
         this.adoptedAt.set(nodeId, this.adoptions);
-        const entry: GeneratedEntry = { nodeId, placement, preview };
+        const entry: GeneratedEntry = {
+            nodeId,
+            sent: node,
+            placement: node.expandPlacement ?? "children",
+            preview
+        };
         const index = this.entries.findIndex(item => item.nodeId === nodeId);
         this.entries =
             index === -1
@@ -149,6 +160,11 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
 
     previewOf(nodeId: string): ListNodePreview | null {
         return this.entries.find(entry => entry.nodeId === nodeId)?.preview ?? null;
+    }
+
+    previewFor(node: EditorNode): ListNodePreview | null {
+        const entry = this.entries.find(item => item.nodeId === node.id);
+        return entry && sameListPreviewInput(entry.sent, node) ? entry.preview : null;
     }
 
     reset(): void {
