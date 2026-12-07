@@ -209,6 +209,18 @@ describe("ConditionBuilder", () => {
         );
     });
 
+    it("keeps a stored date that does not parse and shows it as not available", () => {
+        const state = renderBuilder({
+            where: { AND: [{ publishedOn_gt: "soon" }, { publishedOn: "later" }] }
+        });
+        expect(row(1).getByText("soon (not available)")).toBeTruthy();
+        expect(row(2).getByText("later (not available)")).toBeTruthy();
+        expect(row(1).getByRole("button", { name: "Value" }).textContent).not.toContain("soon");
+        expect(state.written().where).toEqual({
+            AND: [{ publishedOn_gt: "soon" }, { publishedOn: "later" }]
+        });
+    });
+
     it("shows no value input for is empty", () => {
         renderBuilder({ where: { title: null } });
         expect(row(1).getByRole("combobox", { name: "Operator" }).textContent).toContain(
