@@ -10,10 +10,14 @@ import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js"
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeDataFormProps } from "~/admin/config/NodeDataFormProps.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
-import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { ListNodePreview, ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
+import type {
+    ListNodePreview,
+    ListNodePreviewIssue,
+    ListPreviewNode
+} from "~/admin/domain/ListNodePreview.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -76,11 +80,20 @@ interface ISetupOptions {
     copy?: boolean;
     /** Every sent list node previews with these rows; without it the preview answers nothing. */
     previewRows?: ListPreviewNode[];
+    /** Preview issues by node id; a node with issues previews no rows. */
+    previewIssues?: Record<string, ListNodePreviewIssue[]>;
+    /** The latest build's node issues. */
+    buildNodeIssues?: Record<string, MenuNodeIssue[]>;
+    /** The loaded revision is the published one. */
+    published?: boolean;
+    /** Replaces fields of the "news" list node. */
+    news?: Partial<EditorNode>;
 }
 
 interface ISetupResult {
     presenter: Abstraction.Interface;
     updateMenu: ReturnType<typeof vi.fn>;
+    previewListNodes: ReturnType<typeof vi.fn>;
 }
 
 const node = (
@@ -102,7 +115,7 @@ const node = (
  * About(Company(PLC partners)), Shop (a type without registration), Legacy (unknown), Contact,
  * two list nodes (Products is from the original), Pricing (a link with an inherited title).
  */
-const createTree = (): EditorNode[] => [
+const createTree = (news: Partial<EditorNode> = {}): EditorNode[] => [
     node("about", "About", [
         node("company", "Company", [
             node("plc", "PLC partners", [], {
@@ -115,7 +128,7 @@ const createTree = (): EditorNode[] => [
     node("legacy", "Legacy", [node("old", "Old")], { type: "removedType" }),
     node("contact", "Contact", [], { type: "external", data: { url: "https://example.com" } }),
     node("products", "Products", [], { type: "testList", sourceNodeId: "src-products" }),
-    node("news", "News", [], { type: "testList" }),
+    node("news", "News", [], { type: "testList", ...news }),
     node("pricing", "", [], { type: "testLink", data: { target: "t1" } })
 ];
 
@@ -139,18 +152,23 @@ const NODE_TYPES: NodeTypeInfo[] = [
     { type: "testLink", label: "Test link", group: null, languageAware: false, expands: false }
 ];
 
-/** A data form with local state: two nodes of one type must not share it. */
+/** A data form with local state (two nodes of one type must not share it); lists its errors. */
 const TestListForm = (props: NodeDataFormProps) => {
     const [draft, setDraft] = useState("");
     return (
-        <label>
-            {"Draft"}
-            <input
-                value={draft}
-                disabled={props.readOnly}
-                onChange={event => setDraft(event.target.value)}
-            />
-        </label>
+        <>
+            <label>
+                {"Draft"}
+                <input
+                    value={draft}
+                    disabled={props.readOnly}
+                    onChange={event => setDraft(event.target.value)}
+                />
+            </label>
+            {Object.entries(props.errors).map(([key, message]) => (
+                <span key={key}>{`${key}: ${message}`}</span>
+            ))}
+        </>
     );
 };
 
@@ -169,7 +187,8 @@ const CONFIGS: NodeTypeConfig[] = [
         type: "testList",
         form: TestListForm,
         placementLabel: "Show pages",
-        titleDescription: () => "Shown only when pages appear as children."
+        titleDescription: () => "Shown only when pages appear as children.",
+        itemNoun: "pages"
     },
     {
         type: "testLink",
@@ -197,7 +216,7 @@ const ONE_FIELD: NodeFieldsData = {
     layout: [["badge"]]
 };
 
-const createDetails = (tree: EditorNode[], copy: boolean): MenuDetails => ({
+const createDetails = (tree: EditorNode[], copy: boolean, published: boolean): MenuDetails => ({
     menu: {
         id: "main#0002",
         menuId: "main",
@@ -217,12 +236,12 @@ const createDetails = (tree: EditorNode[], copy: boolean): MenuDetails => ({
         source: copy ? "main" : null,
         syncMode: null
     },
-    publishedRevisionId: null,
+    publishedRevisionId: published ? "main#0002" : null,
     token: {
         systemStamp: null,
         savedOn: "2026-12-04T10:00:00.000Z",
         latestRevisionId: "main#0002",
-        publishedRevisionId: null
+        publishedRevisionId: published ? "main#0002" : null
     }
 });
 
@@ -252,7 +271,11 @@ afterEach(() => {
 
 const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     const container = new Container();
-    const details = createDetails(createTree(), options.copy ?? false);
+    const details = createDetails(
+        createTree(options.news),
+        options.copy ?? false,
+        options.published ?? false
+    );
     const canEdit = options.canEdit ?? true;
     container.registerInstance(GetMenuUseCase, {
         execute: vi.fn(async () => Result.ok(details))
@@ -267,7 +290,9 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
         execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
     } as unknown as GetMenuCopiesUseCase.Interface);
     container.registerInstance(GetMenuBuildStatusUseCase, {
-        execute: vi.fn(async () => Result.ok(BUILD))
+        execute: vi.fn(async () =>
+            Result.ok({ ...BUILD, nodeIssues: options.buildNodeIssues ?? {} })
+        )
     } as unknown as GetMenuBuildStatusUseCase.Interface);
     container.registerInstance(LoadMenuEditorUseCase, createLoadMenuEditorFake(container));
     container.registerInstance(ListLanguagesUseCase, {
@@ -295,21 +320,25 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     container.registerInstance(StopMenuBuildUseCase, {
         execute: vi.fn(async () => Result.ok(true))
     } as unknown as StopMenuBuildUseCase.Interface);
-    const previewRows = options.previewRows;
-    container.registerInstance(PreviewListNodesUseCase, {
-        execute: vi.fn(async (_menuId: string, nodes: EditorNode[]) =>
-            Result.ok(
-                previewRows
-                    ? nodes.map((item): ListNodePreview => ({
+    const { previewRows, previewIssues } = options;
+    const previewListNodes = vi.fn(async (_menuId: string, nodes: EditorNode[]) =>
+        Result.ok(
+            previewRows || previewIssues
+                ? nodes.map((item): ListNodePreview => {
+                      const issues = previewIssues?.[item.id] ?? [];
+                      return {
                           nodeId: item.id,
-                          nodes: previewRows,
+                          nodes: issues.length > 0 ? [] : (previewRows ?? []),
                           totalCount: null,
                           queryError: null,
-                          issues: []
-                      }))
-                    : []
-            )
+                          issues
+                      };
+                  })
+                : []
         )
+    );
+    container.registerInstance(PreviewListNodesUseCase, {
+        execute: previewListNodes
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => canEdit),
@@ -335,7 +364,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     const presenter = container.resolve(Abstraction);
     presenter.setNodeTypeConfigs(CONFIGS);
     await presenter.load({ menuId: "main", revision: null });
-    return { presenter, updateMenu };
+    return { presenter, updateMenu, previewListNodes };
 };
 
 const renderPanels = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
@@ -794,6 +823,136 @@ describe("NodeFormPanel", () => {
             const second = await renderPanels();
             selectNode(second.presenter, "products");
             expect(form().queryByText(COPY_NOTE)).toBeNull();
+        });
+    });
+
+    describe("invalid query (PageListStates fixtures)", () => {
+        const LIMIT_MESSAGE = "Use 100 or less. The maximum changed after this rule was saved.";
+        const ALERT_TITLE = "This rule is no longer valid";
+        const CHILDREN_TEXT =
+            "The last build skipped it, so the live menu shows none of its pages. The whole node is hidden on the website until you fix the field marked below.";
+        const INLINE_TEXT =
+            "The last build skipped it, so its pages are missing from the live menu. The nodes around it are not affected. Fix the field marked below.";
+
+        /** A page list whose limit is above the new maximum, skipped by the last build. */
+        const LIMIT_STATE: ISetupOptions = {
+            news: { data: { limit: 150 } },
+            buildNodeIssues: {
+                news: [{ code: "queryInvalid", reason: "invalidData", field: "limit" }]
+            },
+            previewIssues: {
+                news: [
+                    { path: "nodes.news.data.limit", code: "invalidData", message: LIMIT_MESSAGE }
+                ]
+            }
+        };
+
+        /** A page list whose order is no longer available, shown in line. */
+        const SORT_STATE: ISetupOptions = {
+            news: { data: { sort: ["title_ASC"] }, expandPlacement: "inline" },
+            buildNodeIssues: {
+                news: [{ code: "queryInvalid", reason: "invalidData", field: "sort" }]
+            },
+            previewIssues: {
+                news: [
+                    {
+                        path: "nodes.news.data.sort.0",
+                        code: "invalidData",
+                        message: "This order is no longer available."
+                    }
+                ]
+            }
+        };
+
+        /** The preview answers of the editor load (the generated rows) have arrived. */
+        const settle = async (): Promise<void> => {
+            await act(async () => {
+                await Promise.resolve();
+            });
+        };
+
+        it("shows the header tag, the alert by placement and the field error (children)", async () => {
+            const { presenter } = await renderPanels(LIMIT_STATE);
+            await settle();
+            selectNode(presenter, "news");
+
+            const tag = await form().findByText("Query invalid");
+            expect(isBefore(formHeading(), tag)).toBe(true);
+            expect(form().getByText(ALERT_TITLE)).toBeTruthy();
+            expect(form().getByText(CHILDREN_TEXT)).toBeTruthy();
+            expect(form().getByText(`limit: ${LIMIT_MESSAGE}`)).toBeTruthy();
+        });
+
+        it("shows the in line text and the error on the sort entry", async () => {
+            const { presenter } = await renderPanels(SORT_STATE);
+            await settle();
+            selectNode(presenter, "news");
+
+            expect(await form().findByText(INLINE_TEXT)).toBeTruthy();
+            expect(form().getByText("sort.0: This order is no longer available.")).toBeTruthy();
+        });
+
+        it("shows an unedited invalid node's field error without a request", async () => {
+            const { presenter, previewListNodes } = await renderPanels(LIMIT_STATE);
+            await settle();
+            expect(presenter.generated.vm.loading).toBe(false);
+            const calls = previewListNodes.mock.calls.length;
+
+            selectNode(presenter, "news");
+
+            expect(form().getByText(`limit: ${LIMIT_MESSAGE}`)).toBeTruthy();
+            expect(previewListNodes.mock.calls.length).toBe(calls);
+        });
+
+        it("is not shown once the preview is clean", async () => {
+            const { presenter } = await renderPanels({
+                ...LIMIT_STATE,
+                previewIssues: {},
+                previewRows: []
+            });
+            await settle();
+            selectNode(presenter, "news");
+
+            expect(await form().findByText("Nothing matches yet.")).toBeTruthy();
+            expect(form().queryByText("Query invalid")).toBeNull();
+            expect(form().queryByText(ALERT_TITLE)).toBeNull();
+        });
+
+        it("without edit permission, only for the published latest revision", async () => {
+            const draft = await renderPanels({ ...LIMIT_STATE, canEdit: false });
+            await settle();
+            selectNode(draft.presenter, "news");
+            expect(form().queryByText("Query invalid")).toBeNull();
+            cleanup();
+
+            const published = await renderPanels({
+                ...LIMIT_STATE,
+                canEdit: false,
+                published: true
+            });
+            await settle();
+            selectNode(published.presenter, "news");
+            expect(form().getByText("Query invalid")).toBeTruthy();
+            expect(form().getByText(CHILDREN_TEXT)).toBeTruthy();
+        });
+
+        it("marks no field from a preview that is not ready", async () => {
+            const { presenter } = await renderPanels({
+                previewIssues: {
+                    news: [
+                        {
+                            path: "nodes.news.data.modelId",
+                            code: "invalidData",
+                            message: "Pick a model."
+                        }
+                    ]
+                }
+            });
+            await settle();
+            selectNode(presenter, "news");
+
+            expect(await form().findByText("Complete the form to see a preview.")).toBeTruthy();
+            expect(form().queryByText(/Pick a model/)).toBeNull();
         });
     });
 });
