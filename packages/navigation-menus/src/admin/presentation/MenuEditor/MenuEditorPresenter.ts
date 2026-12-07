@@ -53,6 +53,7 @@ import {
     countListNodes,
     depthOf,
     findNode,
+    listNodesInOrder,
     nodePath,
     visibleOrder
 } from "~/admin/domain/menuTree/treeQueries.js";
@@ -870,14 +871,10 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
 
     /**
      * Every expanded list node still in the tree reads again in one call, loaded, failed or
-     * loading alike.
+     * loading alike; at most `MAX_LIST_NODES` of them, the API's cap.
      */
     reloadExpandedPreviews(): void {
-        const kinds = this.kinds();
-        const nodes = this.expandedIds
-            .map(id => findNode(this.tree, id))
-            .filter((node): node is EditorNode => node !== null && kinds.expands(node.type));
-        void this.generated.load(this.generatedRowsLoadInput(nodes));
+        void this.generated.load(this.generatedRowsLoadInput(this.listNodesOf(this.expandedIds)));
     }
 
     /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
@@ -1131,19 +1128,29 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     }
 
     /**
-     * The one way the open rows change: only tree nodes stay (preview row ids go), a list node
-     * newly in the list loads its preview anew (all of them in one call), a list node that left it
-     * drops its preview.
+     * The list nodes among the ids, in tree order; at most `MAX_LIST_NODES`, since the preview
+     * API rejects a bigger batch and would fail every node in it.
+     */
+    private listNodesOf(ids: string[]): EditorNode[] {
+        return listNodesInOrder(this.tree, this.kinds())
+            .filter(node => ids.includes(node.id))
+            .slice(0, MAX_LIST_NODES);
+    }
+
+    /**
+     * Opening and closing rows from the tree (`setExpandedIds`, `select`, search) and a type change
+     * that collapses a node pass here: only tree nodes stay (preview row ids go), a list node newly
+     * in the list loads its preview anew (all of them in one call), a list node that left it drops
+     * its preview. Two paths write `expandedIds` directly and are safe without it: `applyMove`
+     * only opens parents, which are never list nodes, and `replaceTree` only removes ids of nodes
+     * that left the tree.
      */
     private applyExpanded(ids: string[]): void {
         const kinds = this.kinds();
         const previous = this.expandedIds;
         const next = [...new Set(ids)].filter(id => findNode(this.tree, id) !== null);
         this.expandedIds = next;
-        const opened = next
-            .filter(id => !previous.includes(id))
-            .map(id => findNode(this.tree, id))
-            .filter((node): node is EditorNode => node !== null && kinds.expands(node.type));
+        const opened = this.listNodesOf(next.filter(id => !previous.includes(id)));
         void this.generated.load(this.generatedRowsLoadInput(opened));
         for (const id of previous) {
             const node = findNode(this.tree, id);
@@ -1194,7 +1201,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
 
     /**
      * Sets the type with the new type's default data; `overrides` and `expandPlacement` go (the
-     * server rejects a leftover); title, visibility, open-in, extensions and children stay.
+     * server rejects a leftover); title, visibility, open-in, extensions and children stay. The old
+     * query's preview goes; an expanded node reads again under a list type or collapses otherwise.
      */
     private applyTypeChange(id: string, nodeType: EditorNodeType): void {
         this.updateNode(id, {
@@ -1203,6 +1211,15 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             overrides: undefined,
             expandPlacement: undefined
         });
+        this.generated.drop(id);
+        if (!this.expandedIds.includes(id)) {
+            return;
+        }
+        if (!nodeType.expands) {
+            this.applyExpanded(this.expandedIds.filter(item => item !== id));
+            return;
+        }
+        void this.generated.load(this.generatedRowsLoadInput(this.listNodesOf([id])));
     }
 
     /** A selection inside the removed subtree moves to the removed node's parent. */
