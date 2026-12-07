@@ -152,7 +152,7 @@ export const NodeTreeRow = observer(({ presenter, row, node }: NodeTreeRowProps)
     if (row.kind === "generated") {
         return (
             <>
-                <Text className={MUTED}>{row.label}</Text>
+                <Text className={`${MUTED} min-w-0 truncate`}>{row.label}</Text>
                 <span className={"shrink-0"}>
                     <Tag content={PREVIEW_TAG.text} variant={PREVIEW_TAG.variant} />
                 </span>
