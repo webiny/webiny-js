@@ -276,9 +276,11 @@ Scope boundaries: **7d** URL override block on nodes (`overrides`, "Overridden o
 **Interfaces:**
 - Produces: no code interface; the seed's `--prefix seed7c` menu nodes and the throwaway model of Decision 17.
 
-- [ ] **Step 1:** Extend the seed (list nodes; the throwaway model, the list filtering on its extra field, publish, then remove the field; review I11); run it against dev (`WEBINY_API_URL`, `WEBINY_API_KEY` from the user, `--prefix seed7c`).
-- [ ] **Step 2:** `yarn build`, deploy API and Admin to dev, then check in the browser at 1440 × 1040 and compare with the artboards: every form (pick a page, a model, an entry), placement, conditions incl. folder and "is empty" (on a CMS field; absent on the Folder row and in the page list, check N1), Raw on both lists, order, limit, the preview with its count and "Show all", a date "on or before" condition against a known entry (review M8), the CMS invalid state on the seeded list (Tag, Alert, the row error), a node from the original in a copy (the note), read-only revision view. Page list invalid states are covered by Tasks 6 and 10 fixtures. Screenshots to the scratchpad; look at each one.
-- [ ] **Step 3: Commit** — `test(navigation-menus): seed list nodes for the deployed check`
+- [x] **Step 1:** Extend the seed (list nodes; the throwaway model, the list filtering on its extra field, publish, then remove the field; review I11); run it against dev (`WEBINY_API_URL`, `WEBINY_API_KEY` from the user, `--prefix seed7c`).
+- [x] **Step 2:** `yarn build`, deploy API and Admin to dev, then check in the browser at 1440 × 1040 and compare with the artboards: every form (pick a page, a model, an entry), placement, conditions incl. folder and "is empty" (on a CMS field; absent on the Folder row and in the page list, check N1), Raw on both lists, order, limit, the preview with its count and "Show all", a date "on or before" condition against a known entry (review M8), the CMS invalid state on the seeded list (Tag, Alert, the row error), a node from the original in a copy (the note), read-only revision view. Page list invalid states are covered by Tasks 6 and 10 fixtures. Screenshots to the scratchpad; look at each one.
+- [x] **Step 3: Commit** — `test(navigation-menus): seed list nodes for the deployed check`
+
+Done 2026-12-07. The browser check found a render loop on the CMS model node form, the list header and preview layout, and the doubled operator text; all fixed by `docs/.bruno/plans/2026-12-07-navigation-menus-7c-browser-check-fixes.md`, which also extended the seed (`--prefix seed7cfix`) and rechecked every item on dev.
 
 ### Task 15: Roadmap, spec and designer questions
 
