@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { makeDecoratable } from "@webiny/react-composition";
 import type { IFieldVM, IObjectFieldVM, FieldRendererSettings } from "./abstractions.js";
-import { flashFocusTarget } from "./flashFocusTarget.js";
+import { afterScrollSettles, flashFocusTarget } from "./flashFocusTarget.js";
 
 /**
  * Decoratable wrapper rendered around every leaf field's content. Features can decorate it to
@@ -47,8 +47,13 @@ const ScrollOnFocus = observer(
                     if (!ref.current) {
                         return;
                     }
-                    ref.current.scrollIntoView({ behavior: "smooth", block: "center" });
-                    cancelHighlight.current = flashFocusTarget(ref.current, FOCUS_HIGHLIGHT_MS);
+                    const el = ref.current;
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    // Marked once the scroll stops, so the user sees the cue appear rather than
+                    // finding it half faded at the end of the scroll.
+                    cancelHighlight.current = afterScrollSettles(el, () => {
+                        cancelHighlight.current = flashFocusTarget(el, FOCUS_HIGHLIGHT_MS);
+                    });
                 }, 150);
                 cancelHighlight.current = () => window.clearTimeout(timer);
             }
