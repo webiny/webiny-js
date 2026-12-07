@@ -200,7 +200,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
                 ...HIDDEN_VM,
                 visible: true,
                 loading: this.loading,
-                title: target.node.title,
+                title: target.node.title ?? "",
                 dialogOpen: this.dialogOpen,
                 failed: this.failed,
                 signal
@@ -212,7 +212,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         return {
             visible: true,
             loading: this.loading,
-            title: target.node.title,
+            title: target.node.title ?? "",
             rows: rows.slice(0, PREVIEW_ROWS),
             allRows: rows,
             dialogOpen: this.dialogOpen,
