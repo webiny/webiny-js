@@ -72,7 +72,7 @@ import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import { RevisionsPresenter } from "./Revisions/abstractions.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
-import type { GeneratedRowsRefreshInput } from "./GeneratedRows/abstractions.js";
+import type { GeneratedRowsLoadInput } from "./GeneratedRows/abstractions.js";
 import { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type {
@@ -412,7 +412,6 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
                 latest: !isRevisionView
             });
         });
-        void this.generated.refresh(this.generatedRowsInput());
         this.buildEndReaction = reaction(
             () => this.build.vm.building,
             (building, wasBuilding) => {
@@ -431,12 +430,20 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         const ancestorIds = nodePath(this.tree, nodeId).map(ancestor => ancestor.id);
         const missing = ancestorIds.filter(id => !this.expandedIds.includes(id));
         if (missing.length > 0) {
-            this.expandedIds = [...this.expandedIds, ...missing];
+            this.applyExpanded([...this.expandedIds, ...missing]);
         }
     }
 
     setExpandedIds(ids: string[]): void {
-        this.expandedIds = ids;
+        this.applyExpanded(ids);
+    }
+
+    refreshPreview(nodeId: string): void {
+        const node = findNode(this.tree, nodeId);
+        if (!node || !this.kinds().expands(node.type)) {
+            return;
+        }
+        void this.generated.load(this.generatedRowsLoadInput(node));
     }
 
     openAddNode(parentId: string | null): void {
@@ -659,7 +666,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         );
         const missing = ancestorIds.filter(id => !this.expandedIds.includes(id));
         if (missing.length > 0) {
-            this.expandedIds = [...this.expandedIds, ...missing];
+            this.applyExpanded([...this.expandedIds, ...missing]);
         }
     }
 
@@ -758,7 +765,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             this.generalIssues = [];
         });
         void this.build.refresh();
-        void this.generated.refresh(this.generatedRowsInput());
+        this.reloadExpandedPreviews();
         this.notifier?.success(SAVED_TEXT);
         return true;
     }
@@ -852,14 +859,24 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.listPreview.dispose();
     }
 
-    /** The list nodes of the working tree go to one preview call (Decision 15). */
-    generatedRowsInput(): GeneratedRowsRefreshInput {
+    /** One list node goes to one preview call; without `canEdit("menu")` none is made. */
+    generatedRowsLoadInput(node: EditorNode): GeneratedRowsLoadInput {
         return {
             menuId: this.lastLoadInput?.menuId ?? "",
-            tree: this.tree,
-            kinds: this.kinds(),
+            node,
             enabled: this.permissions.canEdit("menu")
         };
+    }
+
+    /** Every expanded list node still in the tree reads again, loaded, failed or loading alike. */
+    reloadExpandedPreviews(): void {
+        const kinds = this.kinds();
+        for (const id of this.expandedIds) {
+            const node = findNode(this.tree, id);
+            if (node && kinds.expands(node.type)) {
+                void this.generated.load(this.generatedRowsLoadInput(node));
+            }
+        }
     }
 
     /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
@@ -1109,6 +1126,29 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
                 return indentPosition(this.tree, id);
             case "outdent":
                 return outdentPosition(this.tree, id);
+        }
+    }
+
+    /**
+     * The one way the open rows change: only tree nodes stay (preview row ids go), a list node
+     * newly in the list loads its preview anew, a list node that left it drops its preview.
+     */
+    private applyExpanded(ids: string[]): void {
+        const kinds = this.kinds();
+        const previous = this.expandedIds;
+        const next = [...new Set(ids)].filter(id => findNode(this.tree, id) !== null);
+        this.expandedIds = next;
+        for (const id of next) {
+            const node = findNode(this.tree, id);
+            if (node && !previous.includes(id) && kinds.expands(node.type)) {
+                void this.generated.load(this.generatedRowsLoadInput(node));
+            }
+        }
+        for (const id of previous) {
+            const node = findNode(this.tree, id);
+            if (!next.includes(id) && (!node || kinds.expands(node.type))) {
+                this.generated.drop(id);
+            }
         }
     }
 
