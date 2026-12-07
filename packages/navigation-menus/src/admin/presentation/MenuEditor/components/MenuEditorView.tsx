@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Alert, Button, EmptyState, OverlayLoader } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
 import { useRouter } from "@webiny/app/router.js";
+import { Breadcrumb } from "@webiny/app-admin/config/AdminConfig/Breadcrumbs.js";
 import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
@@ -111,6 +112,8 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
 
     return (
         <>
+            {/* The trail ends with the menu's title (`Main` artboard: "Navigation › Main header"). */}
+            <Breadcrumb name="navigation.editor" label={vm.title} />
             <EditorToolbar presenter={presenter} />
             <ReadOnlyAlerts presenter={presenter} />
             <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
