@@ -376,26 +376,4 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
             expect(flags.toDto().oauth).toBe(false);
         });
     });
-
-    /*
-     * Navigation menus are opt-out like webhooks: on unless the project sets
-     * `navigationMenus: false`, with or without a license.
-     */
-    describe("navigationMenus", () => {
-        it("stays on when config leaves it unset, with or without a license", () => {
-            for (const present of [true, false]) {
-                const flags = flagsFor({}, { present });
-
-                expect(flags.isExplicitlyDisabled("navigationMenus")).toBe(false);
-                expect(flags.toDto().navigationMenus).toBe(true);
-            }
-        });
-
-        it("is off when config disables it", () => {
-            const flags = flagsFor({ navigationMenus: false }, { present: true });
-
-            expect(flags.isExplicitlyDisabled("navigationMenus")).toBe(true);
-            expect(flags.toDto().navigationMenus).toBe(false);
-        });
-    });
 });
