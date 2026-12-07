@@ -163,6 +163,7 @@
     "./api/db": "./api/db.js",
     "./admin/languages": "./admin/languages.js",
     "./api/languages": "./api/languages.js",
+    "./admin/navigation-menus": "./admin/navigation-menus.js",
     "./api/navigation-menus": "./api/navigation-menus.js",
     "./infra/admin": "./infra/admin.js",
     "./infra/api": "./infra/api.js",
@@ -170,7 +171,7 @@
     "./infra": "./infra.js",
     "./api/tenant-manager": "./api/tenant-manager.js"
   },
-  "exportGenerationHash": "d56282f4963a69fe87cbb644ed4c43950075319d9467c1a470f2b4de655f3afb",
+  "exportGenerationHash": "2670f146193729d68e6b456a0da909607bf85ac593e54afd7c6fa4525e4c082d",
   "webiny": {
     "publishFrom": "dist"
   }
