@@ -1,0 +1,654 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
+import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
+import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
+import { CmsEntryListFormPresenterFeature } from "./feature.js";
+import type { ICmsEntryListFormPresenter } from "./abstractions.js";
+
+type DescribeResult = Result<unknown, DomainError>;
+type FoldersResult = Result<FolderOption[], DomainError>;
+type DescribeAnswer = (type: string, input: Record<string, unknown>) => Promise<DescribeResult>;
+type FoldersAnswer = (type: string) => Promise<FoldersResult>;
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve: (value: T) => void;
+}
+
+interface ISetupOptions {
+    describe?: DescribeAnswer;
+    folders?: FoldersAnswer;
+}
+
+interface ISetup {
+    presenter: ICmsEntryListFormPresenter;
+    describe: Mock<DescribeAnswer>;
+    folders: Mock<FoldersAnswer>;
+}
+
+interface IFieldOptionFixture {
+    label: string;
+    value: string;
+}
+
+interface IFieldFixture {
+    id: string;
+    label: string;
+    valueType: string;
+    operators: string[];
+    sortable: boolean;
+    options?: IFieldOptionFixture[];
+}
+
+interface IDescriptionFixture {
+    fields: IFieldFixture[];
+    maxLimit: number;
+}
+
+interface IFormHarness {
+    data: Record<string, unknown>;
+    onChange: Mock<(data: Record<string, unknown>) => void>;
+}
+
+const NOT_FOUND = "NavigationMenusCms/Model/NotFound";
+const FOLDER_NOTE = "This folder only. Entries in its subfolders are not included.";
+
+const deferred = <T>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
+
+/** As `CmsEntryListNodeType.describe()` answers (`cmsListFields`). */
+const description = (
+    patch: Partial<Record<string, Partial<IFieldFixture>>> = {},
+    maxLimit = 100
+): IDescriptionFixture => {
+    const fields: IFieldFixture[] = [
+        {
+            id: "title",
+            label: "Title",
+            valueType: "text",
+            operators: ["eq", "not", "in", "not_in", "contains", "not_contains"],
+            sortable: true
+        },
+        {
+            id: "body",
+            label: "Body",
+            valueType: "text",
+            operators: ["contains", "not_contains"],
+            sortable: false
+        },
+        {
+            id: "price",
+            label: "Price",
+            valueType: "number",
+            operators: ["eq", "not", "lt", "gt", "between"],
+            sortable: true
+        },
+        {
+            id: "category",
+            label: "Category",
+            valueType: "choice",
+            operators: ["eq", "not", "in", "not_in"],
+            sortable: true,
+            options: [{ label: "News", value: "news" }]
+        },
+        { id: "folderId", label: "Folder", valueType: "text", operators: ["eq"], sortable: false },
+        { id: "createdOn", label: "Created on", valueType: "date", operators: [], sortable: true },
+        {
+            id: "firstPublishedOn",
+            label: "First published on",
+            valueType: "date",
+            operators: [],
+            sortable: true
+        }
+    ];
+    return { fields: fields.map(field => ({ ...field, ...patch[field.id] })), maxLimit };
+};
+
+const FOLDERS: FolderOption[] = [
+    { id: "company", label: "Company" },
+    { id: "products", label: "Products" }
+];
+
+const setup = (options: ISetupOptions = {}): ISetup => {
+    const describe = vi.fn<DescribeAnswer>(
+        options.describe ?? (async () => Result.ok(description()))
+    );
+    const folders = vi.fn<FoldersAnswer>(options.folders ?? (async () => Result.ok(FOLDERS)));
+    const container = new Container();
+    container.registerInstance(DescribeNodeTypeUseCase, {
+        execute: describe
+    } as unknown as DescribeNodeTypeUseCase.Interface);
+    container.registerInstance(ListFolderOptionsUseCase, {
+        execute: folders
+    } as unknown as ListFolderOptionsUseCase.Interface);
+    CmsEntryListFormPresenterFeature.register(container);
+    const { presenter } = CmsEntryListFormPresenterFeature.resolve(container);
+    return { presenter, describe, folders };
+};
+
+/** Lets pending promise callbacks run. */
+const flush = async (): Promise<void> => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+};
+
+/** Inits the presenter with data and feeds every `onChange` back as the next props (adopted). */
+const open = (
+    presenter: ICmsEntryListFormPresenter,
+    data: Record<string, unknown>,
+    errors: Record<string, string> = {}
+): IFormHarness => {
+    const harness: IFormHarness = {
+        data,
+        onChange: vi.fn<(data: Record<string, unknown>) => void>()
+    };
+    const onChange = (next: Record<string, unknown>): void => {
+        harness.data = next;
+        harness.onChange(next);
+        presenter.update({ data: next, errors, onChange });
+    };
+    presenter.init({ data, errors, onChange });
+    return harness;
+};
+
+const STORED = { modelId: "article", sort: ["firstPublishedOn_DESC"], limit: 10 };
+
+describe("CmsEntryListFormPresenter", () => {
+    describe("fields", () => {
+        it("are the model's described fields: folders on the folder field, empty operators on the others", async () => {
+            const { presenter, describe, folders } = setup();
+            open(presenter, STORED);
+            expect(presenter.vm.loading).toBe(true);
+            await flush();
+
+            expect(describe).toHaveBeenCalledTimes(1);
+            expect(describe).toHaveBeenCalledWith("cmsEntryList", { modelId: "article" });
+            expect(folders).toHaveBeenCalledWith("cms:article");
+            expect(presenter.vm.loading).toBe(false);
+            expect(presenter.vm.modelId).toBe("article");
+            expect(presenter.vm.maxLimit).toBe(100);
+            const folder = presenter.vm.fields.find(field => field.id === "folderId");
+            expect(folder).toEqual({
+                id: "folderId",
+                label: "Folder",
+                valueType: "choice",
+                operators: ["eq"],
+                sortable: false,
+                options: [
+                    { label: "Company", value: "company" },
+                    { label: "Products", value: "products" }
+                ],
+                note: FOLDER_NOTE
+            });
+            const others = presenter.vm.fields.filter(field => field.id !== "folderId");
+            expect(others.length).toBe(6);
+            expect(others.every(field => field.emptyOperators === true)).toBe(true);
+            expect(presenter.vm.sortFields.map(field => field.id)).toEqual([
+                "title",
+                "price",
+                "category",
+                "createdOn",
+                "firstPublishedOn"
+            ]);
+        });
+
+        it("describes nothing without a model", async () => {
+            const { presenter, describe, folders } = setup();
+            open(presenter, { sort: ["firstPublishedOn_DESC"], limit: 10 });
+            await flush();
+
+            expect(describe).not.toHaveBeenCalled();
+            expect(folders).not.toHaveBeenCalled();
+            expect(presenter.vm.loading).toBe(false);
+            expect(presenter.vm.modelId).toBe("");
+            expect(presenter.vm.fields).toEqual([]);
+        });
+
+        it("shows the not-found model's text and marks no row", async () => {
+            const { presenter } = setup({
+                describe: async () =>
+                    Result.fail(new DomainError({ message: "Not found.", code: NOT_FOUND }))
+            });
+            open(presenter, { ...STORED, where: { body_startsWith: "x" } });
+            await flush();
+
+            expect(presenter.vm.modelError).toBe("This model can't be used in menus.");
+            expect(presenter.vm.fields).toEqual([]);
+            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.vm.errors.conditions.rows).toEqual({});
+        });
+
+        it("shows any other failed describe's message", async () => {
+            const { presenter } = setup({
+                describe: async () => Result.fail(new DomainError({ message: "No access." }))
+            });
+            open(presenter, STORED);
+            await flush();
+
+            expect(presenter.vm.loading).toBe(false);
+            expect(presenter.vm.modelError).toBe("No access.");
+        });
+
+        it("shows the modelId save error before the describe text", async () => {
+            const { presenter } = setup({
+                describe: async () => Result.fail(new DomainError({ message: "No access." }))
+            });
+            open(presenter, {}, { modelId: "Pick a model." });
+            await flush();
+
+            expect(presenter.vm.modelError).toBe("Pick a model.");
+        });
+
+        it("marks a disallowed row only after the describe answer", async () => {
+            const answer = deferred<DescribeResult>();
+            const { presenter } = setup({ describe: () => answer.promise });
+            open(presenter, { ...STORED, where: { body_startsWith: "x" } });
+            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.vm.errors.conditions.rows).toEqual({});
+
+            answer.resolve(Result.ok(description()));
+            await flush();
+
+            const row = presenter.vm.query.rows[0];
+            expect(row.unavailable).toBe("operator");
+            expect(presenter.vm.errors.conditions.rows[row.key]).toBe(
+                "Body starts with is no longer allowed."
+            );
+        });
+
+        it("marks a removed field only after the describe, also when the folders answer first", async () => {
+            const answer = deferred<DescribeResult>();
+            const { presenter } = setup({ describe: () => answer.promise });
+            open(presenter, { ...STORED, where: { title_contains: "a", subtitle: "x" } });
+            await flush();
+
+            expect(presenter.vm.query.rows.every(row => row.unavailable === null)).toBe(true);
+
+            answer.resolve(Result.ok(description()));
+            await flush();
+
+            const [title, subtitle] = presenter.vm.query.rows;
+            expect(title.unavailable).toBeNull();
+            expect(subtitle.unavailable).toBe("field");
+            expect(presenter.vm.errors.conditions.rows[subtitle.key]).toBe(
+                "subtitle is is no longer allowed."
+            );
+        });
+
+        it("gives the folder field its options when the folders answer after the describe", async () => {
+            const folderAnswer = deferred<FoldersResult>();
+            const { presenter } = setup({ folders: () => folderAnswer.promise });
+            open(presenter, { ...STORED, where: { folderId: "company" } });
+            await flush();
+
+            const before = presenter.vm.fields.find(field => field.id === "folderId");
+            expect(before?.options).toEqual([]);
+
+            folderAnswer.resolve(Result.ok(FOLDERS));
+            await flush();
+
+            const after = presenter.vm.fields.find(field => field.id === "folderId");
+            expect(after?.options?.map(option => option.value)).toEqual(["company", "products"]);
+            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+        });
+
+        it("shows a failed folder read's text with no folder options", async () => {
+            const { presenter } = setup({
+                folders: async () => Result.fail(new DomainError({ message: "No folders." }))
+            });
+            open(presenter, { ...STORED, where: { folderId: "company" } });
+            await flush();
+
+            expect(presenter.vm.foldersError).toBe("No folders.");
+            const folder = presenter.vm.fields.find(field => field.id === "folderId");
+            expect(folder?.options).toEqual([]);
+            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+        });
+
+        it("drops a describe or folder answer that returns after dispose", async () => {
+            const fieldsAnswer = deferred<DescribeResult>();
+            const foldersAnswer = deferred<FoldersResult>();
+            const { presenter } = setup({
+                describe: () => fieldsAnswer.promise,
+                folders: () => foldersAnswer.promise
+            });
+            open(presenter, STORED);
+            presenter.dispose();
+
+            fieldsAnswer.resolve(Result.ok(description()));
+            foldersAnswer.resolve(Result.ok(FOLDERS));
+            await flush();
+
+            expect(presenter.vm.fields).toEqual([]);
+            expect(presenter.vm.loading).toBe(false);
+        });
+    });
+
+    describe("model", () => {
+        it("a change resets where, sort and the rows, keeps the limit, and describes the new model once", async () => {
+            const { presenter, describe, folders } = setup();
+            const form = open(presenter, {
+                ...STORED,
+                where: { title_contains: "a" },
+                sort: ["price_ASC"],
+                limit: 5
+            });
+            await flush();
+            expect(presenter.vm.query.rows.length).toBe(1);
+
+            presenter.setModel("product");
+            await flush();
+
+            expect(form.data).toEqual({
+                modelId: "product",
+                sort: ["firstPublishedOn_DESC"],
+                limit: 5
+            });
+            expect(presenter.vm.query.rows).toEqual([]);
+            expect(presenter.vm.sortField).toBe("firstPublishedOn");
+            expect(presenter.vm.sortDirection).toBe("DESC");
+            expect(describe.mock.calls).toEqual([
+                ["cmsEntryList", { modelId: "article" }],
+                ["cmsEntryList", { modelId: "product" }]
+            ]);
+            expect(folders.mock.calls).toEqual([["cms:article"], ["cms:product"]]);
+        });
+
+        it("picking the same model changes nothing", async () => {
+            const { presenter, describe } = setup();
+            const form = open(presenter, STORED);
+            await flush();
+
+            presenter.setModel("article");
+
+            expect(form.onChange).not.toHaveBeenCalled();
+            expect(describe).toHaveBeenCalledTimes(1);
+        });
+
+        it("drops the old model's describe and folder answers after a change", async () => {
+            const answers: Record<string, IDeferred<DescribeResult>> = {
+                article: deferred<DescribeResult>(),
+                product: deferred<DescribeResult>()
+            };
+            const folderAnswers: Record<string, IDeferred<FoldersResult>> = {
+                "cms:article": deferred<FoldersResult>(),
+                "cms:product": deferred<FoldersResult>()
+            };
+            const { presenter } = setup({
+                describe: (_, input) => answers[String(input.modelId)].promise,
+                folders: type => folderAnswers[type].promise
+            });
+            open(presenter, STORED);
+            presenter.setModel("product");
+
+            answers.product.resolve(Result.ok(description({}, 50)));
+            folderAnswers["cms:product"].resolve(Result.ok([{ id: "shop", label: "Shop" }]));
+            await flush();
+            answers.article.resolve(Result.ok(description({}, 100)));
+            folderAnswers["cms:article"].resolve(Result.ok(FOLDERS));
+            await flush();
+
+            expect(presenter.vm.maxLimit).toBe(50);
+            const folder = presenter.vm.fields.find(field => field.id === "folderId");
+            expect(folder?.options).toEqual([{ label: "Shop", value: "shop" }]);
+        });
+
+        it("describes again when the model changes from outside", async () => {
+            const { presenter, describe } = setup();
+            const onChange = vi.fn();
+            presenter.init({ data: STORED, errors: {}, onChange });
+            await flush();
+
+            presenter.update({ data: { ...STORED, modelId: "product" }, errors: {}, onChange });
+            await flush();
+
+            expect(describe).toHaveBeenLastCalledWith("cmsEntryList", { modelId: "product" });
+            expect(presenter.vm.modelId).toBe("product");
+        });
+    });
+
+    describe("conditions", () => {
+        it("writes is empty and is not empty as null on a described field", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, STORED);
+            await flush();
+            const query = presenter.vm.query;
+
+            query.addRow();
+            const [row] = query.rows;
+            query.setOperator(row.key, "empty");
+            presenter.writeQuery();
+            expect(form.data.where).toEqual({ title: null });
+
+            query.setOperator(row.key, "not_empty");
+            presenter.writeQuery();
+            expect(form.data.where).toEqual({ title_not: null });
+        });
+
+        it("never offers is empty on the Folder row", async () => {
+            const { presenter } = setup();
+            open(presenter, { ...STORED, where: { folderId: null } });
+            await flush();
+
+            expect(presenter.vm.query.rows[0].unavailable).toBe("operator");
+        });
+
+        it("writes a folder condition", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, STORED);
+            await flush();
+            const query = presenter.vm.query;
+
+            query.addRow();
+            const [row] = query.rows;
+            query.setField(row.key, "folderId");
+            query.setValue(row.key, "company");
+            presenter.writeQuery();
+
+            expect(form.data.where).toEqual({ folderId: "company" });
+        });
+
+        it("writes any with one row as OR", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
+            await flush();
+
+            presenter.vm.query.setMatch("any");
+            presenter.writeQuery();
+
+            expect(form.data.where).toEqual({ OR: [{ title_contains: "a" }] });
+        });
+
+        it("keeps an unfilled row through an edit of another row and the adopted save", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
+            await flush();
+            const query = presenter.vm.query;
+
+            query.addRow();
+            const [first, second] = query.rows;
+            query.setValue(first.key, "b");
+            presenter.writeQuery();
+
+            expect(form.data.where).toEqual({ title_contains: "b" });
+            expect(query.rows.map(row => row.key)).toEqual([first.key, second.key]);
+            expect(query.rows[1].filled).toBe(false);
+        });
+
+        it("keeps a removed field's row through an edit of another row", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, {
+                ...STORED,
+                where: { AND: [{ title_contains: "a" }, { subtitle: "x" }] }
+            });
+            await flush();
+            const query = presenter.vm.query;
+
+            query.setValue(query.rows[0].key, "b");
+            presenter.writeQuery();
+
+            expect(form.data.where).toEqual({ AND: [{ title_contains: "b" }, { subtitle: "x" }] });
+            expect(query.rows[1].unavailable).toBe("field");
+        });
+
+        it("writes valid Raw JSON on commit and keeps the where for invalid JSON", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
+            await flush();
+            const query = presenter.vm.query;
+
+            query.setMode("raw");
+            query.setRawText("{ nope");
+            query.commitRaw();
+            presenter.writeQuery();
+            expect(query.rawError).not.toBeNull();
+            expect(form.onChange).not.toHaveBeenCalled();
+
+            query.setRawText(JSON.stringify({ price_gt: 5 }));
+            query.commitRaw();
+            presenter.writeQuery();
+            expect(form.data.where).toEqual({ price_gt: 5 });
+
+            query.setMode("conditions");
+            expect(query.rows.map(row => row.fieldId)).toEqual(["price"]);
+        });
+
+        it("opens a where it cannot show as rows in Raw, untouched", async () => {
+            const { presenter } = setup();
+            const where = { AND: [{ OR: [{ title: "a" }, { title: "b" }] }, { price_gt: 1 }] };
+            const form = open(presenter, { ...STORED, where });
+            await flush();
+
+            expect(presenter.vm.query.mode).toBe("raw");
+            expect(presenter.vm.query.representable).toBe(false);
+            expect(presenter.vm.query.written().where).toEqual(where);
+            expect(form.onChange).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("sort and limit", () => {
+        it("reads the stored sort, the default when none is stored", async () => {
+            const { presenter } = setup();
+            open(presenter, { modelId: "article" });
+            await flush();
+
+            expect(presenter.vm.sortField).toBe("firstPublishedOn");
+            expect(presenter.vm.sortDirection).toBe("DESC");
+        });
+
+        it("writes the sort field and the direction", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, STORED);
+            await flush();
+
+            presenter.setSortField("price");
+            expect(form.data.sort).toEqual(["price_DESC"]);
+            presenter.setSortDirection("ASC");
+            expect(form.data.sort).toEqual(["price_ASC"]);
+            expect(presenter.vm.sortField).toBe("price");
+            expect(presenter.vm.sortDirection).toBe("ASC");
+        });
+
+        it("writes an integer limit of at least 1 and removes it otherwise", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, STORED);
+            await flush();
+
+            presenter.setLimit("25");
+            expect(form.data.limit).toBe(25);
+            presenter.setLimit("");
+            expect("limit" in form.data).toBe(false);
+            presenter.setLimit("0");
+            expect("limit" in form.data).toBe(false);
+            expect(presenter.vm.limitText).toBe("0");
+        });
+
+        it("follows a limit changed from outside", async () => {
+            const { presenter } = setup();
+            const onChange = vi.fn();
+            presenter.init({ data: STORED, errors: {}, onChange });
+            presenter.update({ data: { ...STORED, limit: 30 }, errors: {}, onChange });
+
+            expect(presenter.vm.limitText).toBe("30");
+        });
+    });
+
+    describe("errors", () => {
+        it("land on rows through the layout, Sort, Limit and Raw", async () => {
+            const { presenter } = setup();
+            const where = { AND: [{ title: "a" }, { price_gt: 3 }] };
+            open(
+                presenter,
+                { ...STORED, where },
+                {
+                    "where.AND.1.price_gt": "Too small.",
+                    "sort.0": "Bad sort.",
+                    limit: "Bad limit."
+                }
+            );
+            await flush();
+            const [title, price] = presenter.vm.query.rows;
+            const errors = presenter.vm.errors;
+
+            expect(errors.conditions.rows[price.key]).toBe("Too small.");
+            expect(errors.conditions.rows[title.key]).toBeUndefined();
+            expect(errors.sort).toBe("Bad sort.");
+            expect(errors.limit).toBe("Bad limit.");
+            expect(errors.raw).toEqual(["where.AND.1.price_gt: Too small."]);
+        });
+
+        it("a block error names the area only", async () => {
+            const { presenter } = setup();
+            const where = { AND: [{ title: "a" }, { price_gt: 3 }] };
+            open(presenter, { ...STORED, where }, { where: "Not allowed." });
+            await flush();
+
+            expect(presenter.vm.errors.conditions.block).toBe(
+                "One of these conditions is no longer allowed. Check each condition."
+            );
+            expect(presenter.vm.errors.conditions.rows).toEqual({});
+        });
+
+        it("an unknown or unsortable sort field is an order no longer available", async () => {
+            const { presenter } = setup();
+            open(presenter, { ...STORED, sort: ["body_ASC"] }, { "sort.0": "Cannot sort." });
+            await flush();
+
+            expect(presenter.vm.errors.sort).toBe(
+                "This order is no longer available. Pick another order."
+            );
+
+            presenter.setSortField("subtitle");
+            expect(presenter.vm.sortField).toBe("subtitle");
+            expect(presenter.vm.errors.sort).toBe(
+                "This order is no longer available. Pick another order."
+            );
+
+            presenter.setSortField("title");
+            expect(presenter.vm.errors.sort).toBe("Cannot sort.");
+        });
+
+        it("a limit over the maximum, the changed sentence only for the stored limit", async () => {
+            const { presenter } = setup();
+            open(presenter, { ...STORED, limit: 250 }, { limit: "Too big." });
+            await flush();
+
+            expect(presenter.vm.errors.limit).toBe(
+                "Use 100 or less. The maximum changed after this rule was saved."
+            );
+
+            presenter.setLimit("300");
+            expect(presenter.vm.errors.limit).toBe("Use 100 or less.");
+
+            presenter.setLimit("50");
+            expect(presenter.vm.errors.limit).toBe("Too big.");
+        });
+    });
+});
