@@ -1,11 +1,9 @@
 import { WebinyError } from "@webiny/error";
-import {
-    getConnectionKey,
-    getSchemaMemory,
-    KnexClient,
-    SqlSchemaConfig,
-    SqlSchemaSetup
-} from "@webiny/api-core-sql";
+import type { Knex } from "knex";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
+import { SqlSchemaSetup } from "@webiny/api-core-sql";
+import { TableManager } from "@webiny/api-core-sql";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { TableName } from "~/TableName/abstractions.js";
 import { toIsoString } from "~/toIsoString.js";
@@ -52,14 +50,30 @@ const applyOnce = async (
 class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
     private readonly knex;
     private readonly tableName;
+    private readonly tables: TableManager;
+    /*
+     * Creates or upgrades the table on first use. The registry is built for every request;
+     * `TableManager` keeps what it learned for the process, so this checks the table once per
+     * process and connection, and never when the schema is managed (`SqlSchemaConfig`).
+     */
+    private readonly prepareTable: () => Promise<void>;
 
     public constructor(
         knex: KnexClient.Interface,
         tableName: TableName.Interface,
-        private readonly schemaConfig?: SqlSchemaConfig.Interface
+        schemaConfig?: SqlSchemaConfig.Interface
     ) {
         this.knex = knex;
         this.tableName = tableName.resolve(BASE_TABLE_NAME);
+        // `tableName` already carries the prefix, so the manager adds none.
+        this.tables = new TableManager(knex.client, "", {
+            schemaManaged: () => schemaConfig?.isManaged() === true
+        });
+        this.prepareTable = this.tables.define(
+            this.tableName,
+            table => this.createColumns(table),
+            () => this.upgradeTable()
+        );
     }
 
     public async register(
@@ -228,57 +242,37 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
         }
     }
 
-    /*
-     * At runtime: nothing when the schema is managed (`SqlSchemaConfig`). Otherwise the table is set
-     * up once per process and connection. The registry is built for every request, so what it learned
-     * is kept in the process's schema memory, not on the instance.
-     */
-    private async prepareTable(): Promise<void> {
-        if (this.schemaConfig?.isManaged()) {
-            return;
-        }
-        const memory = getSchemaMemory(
-            `websockets.sql.connections:${getConnectionKey(this.knex.client)}:${this.tableName}`
-        );
-        await memory.once(() => this.setupSchema());
+    /* Creates the table, or upgrades one that exists, whatever the mode (deploy-time schema setup). */
+    public setupSchema(): Promise<void> {
+        return this.tables.setup();
     }
 
-    /* Creates and migrates the table, whatever the mode (deploy-time schema setup). */
-    public async setupSchema(): Promise<void> {
-        await this.ensureTable();
-        await this.migrateTable();
+    private createColumns(table: Knex.CreateTableBuilder): void {
+        table.text("connectionId").notNullable().primary();
+        table.text("identityId").notNullable();
+        table.text("identityDisplayName").notNullable();
+        table.text("identityType").notNullable();
+        table.text("tenant").notNullable();
+        table.text("endpoint").notNullable();
+        table.datetime("connectedOn").notNullable();
+        table.datetime("lastSeen").nullable();
+        table.text("owner").nullable();
+        table.index(["identityId"]);
+        table.index(["tenant"]);
+    }
+
+    /*
+     * Brings a table created by an older version up to date. Runs once per process on a table that
+     * already existed. `schema` is read fresh in each call below: it is a new builder on every read,
+     * and one builder reused would run the statements queued on it before.
+     */
+    private async upgradeTable(): Promise<void> {
+        await this.migrateEndpoint();
         await this.migrateLastSeen();
         await this.migrateOwner();
     }
 
-    /*
-     * `schema` is read fresh in each call below: it is a new builder on every read, and one builder
-     * reused would run the statements queued on it before.
-     */
-    private async ensureTable(): Promise<void> {
-        await applyOnce(
-            () => this.knex.client.schema.hasTable(this.tableName),
-            () => this.createTable()
-        );
-    }
-
-    private async createTable(): Promise<void> {
-        await this.knex.client.schema.createTable(this.tableName, table => {
-            table.text("connectionId").notNullable().primary();
-            table.text("identityId").notNullable();
-            table.text("identityDisplayName").notNullable();
-            table.text("identityType").notNullable();
-            table.text("tenant").notNullable();
-            table.text("endpoint").notNullable();
-            table.datetime("connectedOn").notNullable();
-            table.datetime("lastSeen").nullable();
-            table.text("owner").nullable();
-            table.index(["identityId"]);
-            table.index(["tenant"]);
-        });
-    }
-
-    private async migrateTable(): Promise<void> {
+    private async migrateEndpoint(): Promise<void> {
         const hasEndpoint = await this.knex.client.schema.hasColumn(this.tableName, "endpoint");
         if (hasEndpoint) {
             return;
@@ -352,7 +346,8 @@ class WebsocketsSchemaSetupImpl implements SqlSchemaSetup.Interface {
     ) {}
 
     public setup(): Promise<void> {
-        return new WebsocketsConnectionRegistryImpl(this.knex, this.tableName).setupSchema();
+        const registry = new WebsocketsConnectionRegistryImpl(this.knex, this.tableName);
+        return registry.setupSchema();
     }
 }
 

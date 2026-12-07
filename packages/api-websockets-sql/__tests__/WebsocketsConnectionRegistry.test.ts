@@ -3,10 +3,12 @@ import knexLib from "knex";
 import type { Knex } from "knex";
 import { Container } from "@webiny/di";
 import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaSetup } from "@webiny/api-core-sql";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { TableName } from "../src/TableName/abstractions.js";
 import { TableName as TableNameImpl } from "../src/TableName/TableName.js";
 import { WebsocketsConnectionRegistry } from "../src/WebsocketsConnectionRegistry.js";
+import { WebsocketsSchemaSetup } from "../src/WebsocketsConnectionRegistry.js";
 
 const makeRegisterParams = (connectionId: string): ConnectionRegistry.RegisterParams => ({
     connectionId,
@@ -254,6 +256,26 @@ describe("WebsocketsConnectionRegistry (SQL)", () => {
 
             expect(checksOnFirstUse).toBeGreaterThan(0);
             expect(schemaQueries).toHaveLength(checksOnFirstUse);
+        });
+
+        // Schema setup at start creates the table; requests after it don't check it again.
+        it("does not check a table that schema setup created", async () => {
+            const container = new Container();
+            container.registerInstance(KnexClient, { client: knex });
+            container.registerInstance(TableName, new TableNameImpl());
+            container.register(WebsocketsSchemaSetup);
+            const setup = container.resolve(SqlSchemaSetup);
+            await setup.setup();
+
+            const schemaQueries: string[] = [];
+            knex.on("query", (query: { sql: string }) => {
+                if (/sqlite_master|table_info|information_schema/i.test(query.sql)) {
+                    schemaQueries.push(query.sql);
+                }
+            });
+            await registry.register(makeRegisterParams("conn-1"));
+
+            expect(schemaQueries).toHaveLength(0);
         });
 
         // After an upgrade every browser reconnects at once; each first call finds the column missing.
