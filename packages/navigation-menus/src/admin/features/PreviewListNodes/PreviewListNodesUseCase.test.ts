@@ -26,7 +26,9 @@ describe("PreviewListNodesUseCase", () => {
         const container = withResponse(() => ({
             navigationMenus: {
                 previewListNodes: {
-                    data: [{ nodeId: "n1", nodes: [], totalCount: 0, queryError: null }],
+                    data: [
+                        { nodeId: "n1", nodes: [], totalCount: 0, queryError: null, issues: [] }
+                    ],
                     error: null
                 }
             }
@@ -36,7 +38,7 @@ describe("PreviewListNodesUseCase", () => {
 
         expect(result.isOk()).toBe(true);
         expect(result.value).toEqual([
-            { nodeId: "n1", nodes: [], totalCount: 0, queryError: null }
+            { nodeId: "n1", nodes: [], totalCount: 0, queryError: null, issues: [] }
         ]);
     });
 
