@@ -56,7 +56,7 @@ describe("navigationMenus SDK", () => {
         const menu = result.value!;
         expect(menu.slug).toBe("main");
         expect(menu.language).toBe("en");
-        expect(menu.nodes).toEqual(nodes);
+        expect(menu.nodes).toEqual(nodes.map(n => ({ ...n, extensions: {} })));
         expect(menu.nodes.map(n => [n.id, n.parentId])).toEqual([
             ["a", null],
             ["a1", "a"],
