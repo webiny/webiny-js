@@ -3,21 +3,18 @@ import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
-import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/conditionErrors.js";
 import type { ListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/parseListQueryDescription.js";
 import { parseListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/parseListQueryDescription.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
 import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
-import { limitErrorText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitErrorText.js";
+import { followLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/followLimitText.js";
 import { limitToText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitToText.js";
-import {
-    CONDITIONS_UNAVAILABLE_TEXT,
-    ORDER_UNAVAILABLE_TEXT
-} from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
-import { parseLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/parseLimitText.js";
+import { listConditionErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/listConditionErrors.js";
+import { listLimitError } from "@webiny/navigation-menus/admin/presentation/ListQuery/listLimitError.js";
+import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
 import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
-import { sameWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/sameWhere.js";
-import { unavailableRowText } from "@webiny/navigation-menus/admin/presentation/ListQuery/unavailableRowText.js";
+import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
+import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
 import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
 import type {
     CmsEntryListErrors,
@@ -165,28 +162,20 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     }
 
     update(input: ListFormInput): void {
-        if (parseLimitText(this.limitText) !== input.data.limit) {
-            this.limitText = limitToText(input.data.limit);
-        }
-        this.follow(input);
+        this.limitText = followLimitText(this.limitText, input.data.limit);
+        // Load first: it forgets the old model's fields before the rows are read.
         const modelId = storedModelId(input.data);
         if (modelId !== this.modelId) {
             this.load(modelId);
         }
+        this.follow(input);
     }
 
     writeQuery(): void {
-        const where = this.query.written().where;
-        if (sameWhere(where, this.data.where)) {
-            return;
+        const next = withWhere(this.data, this.query.written().where);
+        if (next) {
+            this.write(next);
         }
-        const next = { ...this.data };
-        if (where === undefined) {
-            delete next.where;
-        } else {
-            next.where = where;
-        }
-        this.write(next);
     }
 
     setModel(modelId: string): void {
@@ -219,17 +208,10 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
 
     setLimit(text: string): void {
         this.limitText = text;
-        const limit = parseLimitText(text);
-        if (limit === this.data.limit) {
-            return;
+        const next = withLimitText(this.data, text);
+        if (next) {
+            this.write(next);
         }
-        const next = { ...this.data };
-        if (limit === undefined) {
-            delete next.limit;
-        } else {
-            next.limit = limit;
-        }
-        this.write(next);
     }
 
     dispose(): void {
@@ -263,6 +245,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
         this.foldersError = null;
         this.describeSequence += 1;
         this.folderSequence += 1;
+        this.query.clearFields();
         this.loading = modelId !== "";
         if (!modelId) {
             return;
@@ -276,24 +259,18 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
      * knows the cause: an unavailable row, an order or a limit the description no longer allows.
      */
     private formErrors(fields: QueryField[]): CmsEntryListErrors {
+        const mapped = this.query.errorsFor(this.errors);
         return {
-            conditions: this.conditionErrors(fields),
+            conditions: listConditionErrors(mapped, this.query.rows, fields),
             sort: this.sortError(fields),
-            limit: this.limitError(),
+            limit: listLimitError({
+                limit: this.data.limit,
+                maxLimit: this.description ? this.description.maxLimit : 0,
+                initLimit: this.initLimit,
+                errors: this.errors
+            }),
             raw: rawWhereErrors(this.errors)
         };
-    }
-
-    private conditionErrors(fields: QueryField[]): ConditionErrors {
-        const result = this.query.errorsFor(this.errors);
-        const rows = { ...result.rows };
-        for (const row of this.query.rows) {
-            if (row.unavailable) {
-                rows[row.key] = unavailableRowText(row, fields);
-            }
-        }
-        const block = result.block ? CONDITIONS_UNAVAILABLE_TEXT : null;
-        return { rows, extra: result.extra, block };
     }
 
     private sortError(fields: QueryField[]): string | null {
@@ -305,15 +282,6 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             }
         }
         return this.errors["sort.0"] ?? this.errors.sort ?? null;
-    }
-
-    private limitError(): string | null {
-        const limit = this.data.limit;
-        const maxLimit = this.description ? this.description.maxLimit : 0;
-        if (maxLimit > 0 && typeof limit === "number" && limit > maxLimit) {
-            return limitErrorText(maxLimit, limit === this.initLimit);
-        }
-        return this.errors.limit ?? null;
     }
 
     private async loadFields(modelId: string): Promise<void> {
