@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
@@ -307,7 +307,7 @@ describe("NodeTreePanel", () => {
         const presenter = await renderPanel();
         act(() => presenter.setExpandedIds(["about", "company", "legacy"]));
 
-        await screen.findByText("7 nodes · 12 generated");
+        await screen.findByText("7 nodes");
         const titles = ["About", "Company", "PLC partners", "News", "Legacy", "Old"];
         const positions = titles.map(title => screen.getByText(title));
         for (let index = 1; index < positions.length; index++) {
@@ -452,19 +452,6 @@ describe("NodeTreePanel", () => {
         expect(menuItem(items, "Delete").hasAttribute("data-disabled")).toBe(false);
     });
 
-    it("hides and shows generated rows with the toggle", async () => {
-        const presenter = await renderPanel();
-        act(() => presenter.setExpandedIds(["news"]));
-        await screen.findByText("Article 1");
-
-        fireEvent.click(screen.getByRole("button", { name: "Hide generated nodes" }));
-        expect(screen.queryByText("Article 1")).toBeNull();
-        expect(screen.queryByText("Show all (12)")).toBeNull();
-
-        fireEvent.click(screen.getByRole("button", { name: "Show generated nodes" }));
-        expect(screen.getByText("Article 1")).toBeTruthy();
-    });
-
     it("shows the chevron only on rows with rows under them", async () => {
         const presenter = await renderPanel();
         act(() => presenter.setExpandedIds(["about", "company"]));
@@ -472,15 +459,6 @@ describe("NodeTreePanel", () => {
         await screen.findByText("PLC partners");
         expect(within(rowOf("Company")).getByText("Open / Close tree item")).toBeTruthy();
         expect(within(rowOf("PLC partners")).queryByText("Open / Close tree item")).toBeNull();
-    });
-
-    it("shows the chevron and the generated count on a collapsed list node", async () => {
-        await renderPanel();
-
-        const news = rowOf("News");
-        await waitFor(() => expect(within(news).getByText("12 generated")).toBeTruthy());
-        expect(within(news).getByText("Open / Close tree item")).toBeTruthy();
-        expect(screen.queryByText("Article 1")).toBeNull();
     });
 
     it("lists a repeated general issue twice, without a key warning", async () => {

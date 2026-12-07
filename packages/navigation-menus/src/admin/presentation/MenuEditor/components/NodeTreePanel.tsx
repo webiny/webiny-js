@@ -8,7 +8,6 @@ import {
     Grid,
     Heading,
     Icon,
-    IconButton,
     Input,
     ProgressBar,
     Separator,
@@ -19,8 +18,6 @@ import {
 } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
-import { ReactComponent as VisibilityIcon } from "@webiny/icons/visibility.svg";
-import { ReactComponent as VisibilityOffIcon } from "@webiny/icons/visibility_off.svg";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { toTreeNodes, type EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { countNodes } from "~/admin/domain/menuTree/treeQueries.js";
@@ -50,9 +47,8 @@ export interface NodeTreePanelProps {
 
 const listUsageText = (count: number, max: number): string => `${count} of ${max} in this menu`;
 
-/** "<hand-made count> nodes · <generated count> generated" (Decision 15). */
-const countText = (nodes: number, generated: number): string =>
-    generated > 0 ? `${nodes} nodes · ${generated} generated` : `${nodes} nodes`;
+/** "<hand-made count> nodes". */
+const countText = (nodes: number): string => `${nodes} nodes`;
 
 /**
  * Rows without rows under them: admin-ui `Tree` shows no collapse trigger on a locked row, so a
@@ -83,13 +79,12 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     const focusRef = useRef<HTMLDivElement>(null);
     const { vm, generated } = presenter;
     const kinds = createNodeKinds(vm.nodeTypes);
-    const showGenerated = generated.vm.showGenerated;
     const rows = toTreeNodes({
         tree: vm.tree,
         kinds,
         selectedId: vm.selectedId,
         generated: generated.vm.rows,
-        showGenerated,
+        showGenerated: true,
         filterIds: vm.filterIds ? new Set(vm.filterIds) : null
     });
     const nodesById = indexNodes(vm.tree);
@@ -133,19 +128,7 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
         />
     );
 
-    const showGeneratedLabel = showGenerated ? "Hide generated nodes" : "Show generated nodes";
-
-    const toggleGenerated =
-        generated.vm.generatedCount > 0 ? (
-            <IconButton
-                icon={showGenerated ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                variant={"ghost"}
-                size={"sm"}
-                aria-label={showGeneratedLabel}
-                onClick={() => generated.setShowGenerated(!showGenerated)}
-            />
-        ) : null;
-    const hasActions = toggleGenerated !== null || addNodeButton !== null;
+    const hasActions = addNodeButton !== null;
 
     // The `ListView.Header` layout (`Main` artboard): title, count, then search and actions.
     return (
@@ -155,7 +138,7 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                     {"Nodes"}
                 </Heading>
             }
-            description={countText(countNodes(vm.tree), generated.vm.generatedCount)}
+            description={countText(countNodes(vm.tree))}
             elevation={"none"}
         >
             <Grid gap={"small"}>
@@ -172,7 +155,6 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                 </Grid.Column>
                 {hasActions ? (
                     <Grid.Column span={5} align={"middle"}>
-                        {toggleGenerated}
                         {addNodeButton}
                     </Grid.Column>
                 ) : null}

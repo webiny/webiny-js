@@ -467,21 +467,13 @@ describe("MenuEditorPresenter load", () => {
         expect(presenter.vm.readOnlyReason).toBe("duplicating");
     });
 
-    it("previews the list nodes once after the load", async () => {
+    it("opening a menu with list nodes runs no preview call", async () => {
         const list = node("news", [], { type: "cmsList" });
         setup({ menus: { main: createDetails({ tree: [node("a"), list] }) } });
         await presenter.load({ menuId: "main", revision: null });
 
-        expect(previewListNodes).toHaveBeenCalledTimes(1);
-        expect(previewListNodes).toHaveBeenCalledWith("main", [list]);
-    });
-
-    it("makes no preview call without canEdit", async () => {
-        const list = node("news", [], { type: "cmsList" });
-        setup({ canEdit: false, menus: { main: createDetails({ tree: [list] }) } });
-        await presenter.load({ menuId: "main", revision: null });
-
         expect(previewListNodes).not.toHaveBeenCalled();
+        expect(presenter.vm.expandedIds).toEqual([]);
         expect(presenter.generated.vm.rows).toEqual({});
     });
 
