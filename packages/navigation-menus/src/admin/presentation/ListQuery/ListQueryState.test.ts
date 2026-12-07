@@ -246,6 +246,45 @@ describe("ListQueryState", () => {
         expect(errors.rows[state.rows[1].key]).toBe("Too big.");
     });
 
+    it("keeps a stored flat multi-key where untouched until an edit and maps its key errors", () => {
+        const state = createState();
+        state.sync({ category: "energy", price_gte: 10 });
+        const [category, price] = state.rows.map(row => row.key);
+
+        expect(state.written().where).toEqual({ category: "energy", price_gte: 10 });
+        state.addRow();
+        expect(state.written().where).toEqual({ category: "energy", price_gte: 10 });
+        const errors = state.errorsFor({
+            "where.price_gte": "Too big.",
+            "where.category": "Gone."
+        });
+        expect(errors.rows).toEqual({ [price]: "Too big.", [category]: "Gone." });
+
+        state.setValue(price, "12");
+        expect(state.written().where).toEqual({ AND: [{ category: "energy" }, { price_gte: 12 }] });
+        expect(state.errorsFor({ "where.AND.1.price_gte": "Too big." }).rows).toEqual({
+            [price]: "Too big."
+        });
+    });
+
+    it("maps errors of a stored multi-key AND entry to its rows", () => {
+        const state = createState();
+        state.sync({ AND: [{ title: "A", price_gte: 1 }, { active: true }] });
+        const [title, price, active] = state.rows.map(row => row.key);
+
+        const errors = state.errorsFor({
+            "where.AND.0.price_gte": "Too big.",
+            "where.AND.1": "No.",
+            "where.AND.0": "Bad entry."
+        });
+        expect(errors.rows).toEqual({ [price]: "Too big.", [active]: "No." });
+        expect(errors.block).toBe("Bad entry.");
+        expect(title).toEqual(expect.any(String));
+        expect(state.written().where).toEqual({
+            AND: [{ title: "A", price_gte: 1 }, { active: true }]
+        });
+    });
+
     it("switches to Raw with the current where as pretty JSON and commits valid JSON on blur", () => {
         const state = createState();
         state.sync({ title: "A" });

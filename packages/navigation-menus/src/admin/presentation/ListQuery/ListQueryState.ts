@@ -6,7 +6,7 @@ import type { ConditionErrors } from "~/admin/domain/listQuery/conditionErrors.j
 import { conditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
 import { conditionKey } from "~/admin/domain/listQuery/conditionKey.js";
 import { toConditionValue } from "~/admin/domain/listQuery/conditionValue.js";
-import type { WrittenWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
+import type { WhereLayout, WrittenWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
 import { conditionsToWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
 import { createRowKey } from "~/admin/domain/listQuery/createRowKey.js";
 import { MAX_CONDITION_ROWS } from "~/admin/domain/listQuery/maxConditionRows.js";
@@ -77,19 +77,24 @@ export class ListQueryState {
     /** The `where` committed in Raw (or read while not representable), written as it is. */
     private rawWhere: Where = undefined;
     private inputErrors: Record<string, string> = {};
+    /** The layout of the stored `where` as read, valid until a row, match or extra edit. */
+    private readLayout: WhereLayout | null = null;
+    /** A row, match or extra edit since the last read: `written()` then writes the rows. */
+    private edited = false;
     /** The `where` last read or written; `null` before the first `sync`. */
     private lastWhere: string | null = null;
 
     public constructor(private readonly options: ListQueryStateOptions) {
         makeAutoObservable<
             ListQueryState,
-            "fields" | "rawWhere" | "inputErrors" | "lastWhere" | "options"
+            "fields" | "rawWhere" | "inputErrors" | "lastWhere" | "options" | "readLayout"
         >(this, {
             rows: observableRef,
             extra: observableRef,
             fields: observableRef,
             rawWhere: observableRef,
             inputErrors: observableRef,
+            readLayout: observableRef,
             lastWhere: false,
             options: false,
             written: false,
@@ -101,11 +106,15 @@ export class ListQueryState {
         return this.representable ? null : TOO_COMPLEX_TEXT;
     }
 
+    /**
+     * Until an edit, the stored `where` exactly as read (with its stored layout), so a filter is
+     * never rewritten before the editor changes it; Raw and a non-representable filter likewise.
+     */
     public written(): WrittenWhere {
         const extra = this.match === "all" ? this.extra : null;
         const written = conditionsToWhere(this.rows, this.match, extra);
-        if (this.mode === "raw" || !this.representable) {
-            return { where: this.rawWhere, layout: written.layout };
+        if (this.mode === "raw" || !this.representable || !this.edited) {
+            return { where: this.rawWhere, layout: this.readLayout ?? written.layout };
         }
         return written;
     }
@@ -147,6 +156,8 @@ export class ListQueryState {
         this.extra = null;
         this.representable = true;
         this.rawWhere = undefined;
+        this.readLayout = null;
+        this.edited = false;
         this.inputErrors = {};
         this.lastWhere = whereKey(undefined);
     }
@@ -170,7 +181,7 @@ export class ListQueryState {
     public removeRow(key: string): void {
         this.rows = this.rows.filter(row => row.key !== key);
         this.clearInputError(key);
-        this.remember();
+        this.changed();
     }
 
     public setField(key: string, fieldId: string): void {
@@ -187,7 +198,7 @@ export class ListQueryState {
             input: undefined
         });
         this.clearInputError(key);
-        this.remember();
+        this.changed();
     }
 
     public setOperator(key: string, operator: string): void {
@@ -219,7 +230,7 @@ export class ListQueryState {
             this.updateRow(key, { operator, unavailable });
         }
         this.clearInputError(key);
-        this.remember();
+        this.changed();
     }
 
     public setValue(key: string, input: unknown): void {
@@ -237,7 +248,7 @@ export class ListQueryState {
         } else {
             this.clearInputError(key);
         }
-        this.remember();
+        this.changed();
     }
 
     public setMatch(match: ConditionMatch): void {
@@ -245,7 +256,7 @@ export class ListQueryState {
             return;
         }
         this.match = match;
-        this.remember();
+        this.changed();
     }
 
     public setExtra(extra: Record<string, unknown> | null): void {
@@ -253,7 +264,7 @@ export class ListQueryState {
         if (extra) {
             this.match = "all";
         }
-        this.remember();
+        this.changed();
     }
 
     /** Conditions is refused while the `where` is not representable. */
@@ -270,8 +281,11 @@ export class ListQueryState {
             this.remember();
             return;
         }
-        const where = this.written().where;
+        const written = this.written();
+        const where = written.where;
         this.rawWhere = where;
+        this.readLayout = written.layout;
+        this.edited = false;
         this.rawText = prettyJson(where);
         this.rawError = null;
         this.mode = "raw";
@@ -297,7 +311,9 @@ export class ListQueryState {
     private apply(where: unknown): void {
         this.rawWhere = isRecord(where) ? { ...where } : undefined;
         const result = whereToConditions(where, this.fields ?? [], this.options);
+        this.edited = false;
         if (!result.representable) {
+            this.readLayout = null;
             this.rows = [];
             this.match = "all";
             this.extra = null;
@@ -307,6 +323,7 @@ export class ListQueryState {
         this.rows = this.fields ? result.rows : result.rows.map(unmarkRow);
         this.match = result.match;
         this.extra = result.extra;
+        this.readLayout = result.layout;
         this.representable = true;
     }
 
@@ -325,6 +342,11 @@ export class ListQueryState {
         const errors = { ...this.inputErrors };
         delete errors[key];
         this.inputErrors = errors;
+    }
+
+    private changed(): void {
+        this.edited = true;
+        this.remember();
     }
 
     private remember(): void {

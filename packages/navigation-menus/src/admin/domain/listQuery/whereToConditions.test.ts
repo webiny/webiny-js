@@ -187,6 +187,36 @@ describe("whereToConditions", () => {
         }
     });
 
+    it("describes the stored shape in its layout", () => {
+        const result = whereToConditions(
+            { AND: [{ title: "A", price_gte: 1 }, { folderId: "f1" }] },
+            FIELDS,
+            PAGES
+        );
+        if (!result.representable) {
+            throw new Error("Not representable.");
+        }
+        const [title, price] = result.rows.map(item => item.key);
+        expect(result.layout).toEqual({
+            written: [title, price],
+            match: "all",
+            shape: "AND",
+            entries: [
+                { rows: { title, price_gte: price }, extraKeys: [] },
+                { rows: {}, extraKeys: ["folderId"] }
+            ],
+            extraIndex: 1,
+            extraKeys: []
+        });
+
+        const flat = whereToConditions({ category: "energy", price_gte: 10 }, FIELDS, CMS);
+        if (!flat.representable) {
+            throw new Error("Not representable.");
+        }
+        expect(flat.layout.shape).toBe("flat");
+        expect(Object.keys(flat.layout.entries[0].rows)).toEqual(["category", "price_gte"]);
+    });
+
     it("refuses OR when the match is fixed to all", () => {
         expect(read({ OR: [{ path: "/a" }] }, PAGES)).toBeNull();
     });
