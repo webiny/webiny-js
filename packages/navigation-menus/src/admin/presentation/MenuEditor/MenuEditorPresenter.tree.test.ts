@@ -792,6 +792,24 @@ describe("MenuEditorPresenter tree commands", () => {
             expect(sentIds(previewListNodes)).toEqual([["legacy"]]);
         });
 
+        it("a search that expands two list nodes sends one preview call with both", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({
+                // "plain" first: the load selects it, so the list preview widget reads nothing.
+                tree: [
+                    node("plain"),
+                    node("first", [node("zebra1")], { type: "testList" }),
+                    node("second", [node("zebra2")], { type: "testList" })
+                ],
+                previewListNodes
+            });
+
+            presenter.setSearch("zebra");
+
+            expect(presenter.vm.expandedIds).toEqual(["first", "second"]);
+            expect(sentIds(previewListNodes)).toEqual([["first", "second"]]);
+        });
+
         it("preview row ids passed to setExpandedIds are ignored", async () => {
             const previewListNodes = vi.fn(answer);
             await setup({ tree: expandTree(), previewListNodes });

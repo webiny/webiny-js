@@ -443,7 +443,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         if (!node || !this.kinds().expands(node.type)) {
             return;
         }
-        void this.generated.load(this.generatedRowsLoadInput(node));
+        void this.generated.load(this.generatedRowsLoadInput([node]));
     }
 
     openAddNode(parentId: string | null): void {
@@ -859,24 +859,25 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.listPreview.dispose();
     }
 
-    /** One list node goes to one preview call; without `canEdit("menu")` none is made. */
-    generatedRowsLoadInput(node: EditorNode): GeneratedRowsLoadInput {
+    /** The list nodes go to one preview call; without `canEdit("menu")` none is made. */
+    generatedRowsLoadInput(nodes: EditorNode[]): GeneratedRowsLoadInput {
         return {
             menuId: this.lastLoadInput?.menuId ?? "",
-            node,
+            nodes,
             enabled: this.permissions.canEdit("menu")
         };
     }
 
-    /** Every expanded list node still in the tree reads again, loaded, failed or loading alike. */
+    /**
+     * Every expanded list node still in the tree reads again in one call, loaded, failed or
+     * loading alike.
+     */
     reloadExpandedPreviews(): void {
         const kinds = this.kinds();
-        for (const id of this.expandedIds) {
-            const node = findNode(this.tree, id);
-            if (node && kinds.expands(node.type)) {
-                void this.generated.load(this.generatedRowsLoadInput(node));
-            }
-        }
+        const nodes = this.expandedIds
+            .map(id => findNode(this.tree, id))
+            .filter((node): node is EditorNode => node !== null && kinds.expands(node.type));
+        void this.generated.load(this.generatedRowsLoadInput(nodes));
     }
 
     /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
@@ -1131,19 +1132,19 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
 
     /**
      * The one way the open rows change: only tree nodes stay (preview row ids go), a list node
-     * newly in the list loads its preview anew, a list node that left it drops its preview.
+     * newly in the list loads its preview anew (all of them in one call), a list node that left it
+     * drops its preview.
      */
     private applyExpanded(ids: string[]): void {
         const kinds = this.kinds();
         const previous = this.expandedIds;
         const next = [...new Set(ids)].filter(id => findNode(this.tree, id) !== null);
         this.expandedIds = next;
-        for (const id of next) {
-            const node = findNode(this.tree, id);
-            if (node && !previous.includes(id) && kinds.expands(node.type)) {
-                void this.generated.load(this.generatedRowsLoadInput(node));
-            }
-        }
+        const opened = next
+            .filter(id => !previous.includes(id))
+            .map(id => findNode(this.tree, id))
+            .filter((node): node is EditorNode => node !== null && kinds.expands(node.type));
+        void this.generated.load(this.generatedRowsLoadInput(opened));
         for (const id of previous) {
             const node = findNode(this.tree, id);
             if (!next.includes(id) && (!node || kinds.expands(node.type))) {

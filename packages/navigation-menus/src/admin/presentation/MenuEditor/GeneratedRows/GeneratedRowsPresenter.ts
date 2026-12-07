@@ -95,37 +95,47 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
     }
 
     async load(input: GeneratedRowsLoadInput): Promise<void> {
-        if (!input.enabled) {
+        const { nodes } = input;
+        if (!input.enabled || nodes.length === 0) {
             return;
         }
-        const { node } = input;
-        const nodeId = node.id;
+        const ids = nodes.map(node => node.id);
         this.sequence += 1;
         const token = this.sequence;
-        this.tokens.set(nodeId, token);
+        for (const id of ids) {
+            this.tokens.set(id, token);
+        }
         const startedAt = this.adoptions;
-        this.loadingIds = [...without(this.loadingIds, nodeId), nodeId];
-        this.failedIds = without(this.failedIds, nodeId);
-        const result = await this.previewListNodes.execute(input.menuId, [node]);
-        if (this.tokens.get(nodeId) !== token) {
+        this.loadingIds = [...this.loadingIds.filter(id => !ids.includes(id)), ...ids];
+        this.failedIds = this.failedIds.filter(id => !ids.includes(id));
+        const result = await this.previewListNodes.execute(input.menuId, nodes);
+        // A node dropped, reset or loaded again meanwhile ignores its part of the answer.
+        const current = nodes.filter(node => this.tokens.get(node.id) === token);
+        if (current.length === 0) {
             return;
         }
-        const preview = result.isFail()
-            ? null
-            : (result.value.find(item => item.nodeId === nodeId) ?? null);
+        const previews = result.isFail() ? [] : result.value;
         runInAction(() => {
-            this.tokens.delete(nodeId);
-            this.loadingIds = without(this.loadingIds, nodeId);
-            // A selection preview adopted after the load started is newer: it stays.
-            if ((this.adoptedAt.get(nodeId) ?? 0) > startedAt) {
-                return;
+            const currentIds = current.map(node => node.id);
+            const failed: string[] = [];
+            this.loadingIds = this.loadingIds.filter(id => !currentIds.includes(id));
+            for (const node of current) {
+                this.tokens.delete(node.id);
+                // A selection preview adopted after the load started is newer: it stays.
+                if ((this.adoptedAt.get(node.id) ?? 0) > startedAt) {
+                    continue;
+                }
+                const preview = previews.find(item => item.nodeId === node.id);
+                if (!preview) {
+                    this.removeEntry(node.id);
+                    failed.push(node.id);
+                    continue;
+                }
+                this.putEntry(node, preview);
             }
-            if (!preview) {
-                this.removeEntry(nodeId);
-                this.failedIds = [...this.failedIds, nodeId];
-                return;
+            if (failed.length > 0) {
+                this.failedIds = [...this.failedIds, ...failed];
             }
-            this.putEntry(node, preview);
         });
     }
 
