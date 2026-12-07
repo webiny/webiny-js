@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Button, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
+import { Button, ButtonGroup, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
@@ -11,6 +11,7 @@ import { STATUS_TAGS } from "../../statusTag.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
 import { LanguageSwitcher } from "./LanguageSwitcher.js";
 
+const TOOLBAR_ACTIONS_LABEL = "Editor actions";
 const BACK_TEXT = "Back to menus";
 
 export interface EditorToolbarProps {
@@ -67,7 +68,8 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
             }
             middle={showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
             end={
-                <>
+                // `ButtonGroup` spaces the build status, its action and the toolbar buttons evenly.
+                <ButtonGroup label={TOOLBAR_ACTIONS_LABEL} size={"sm"}>
                     <BuildStatusControl presenter={presenter} />
                     <Button
                         variant={"ghost"}
@@ -86,7 +88,7 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         />
                     )}
                     <PublishButton presenter={presenter} />
-                </>
+                </ButtonGroup>
             }
         />
     );
