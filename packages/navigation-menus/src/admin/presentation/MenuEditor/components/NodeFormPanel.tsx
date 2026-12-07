@@ -84,7 +84,11 @@ const groupOptions = (options: NodeTypeOption[]): SelectOptionDto[] => {
 const customFieldsText = (count: number): string =>
     count === 1 ? "1 field added by your developers" : `${count} fields added by your developers`;
 
-const HeaderActions = observer(({ presenter, node }: NodeFormProps) => {
+const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
+    const actions = <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />;
+    if (!vm.showAddChild) {
+        return actions;
+    }
     const addChildReason = presenter.addChildDisabledReason(node.id);
     const addChild = (
         <Button
@@ -103,7 +107,7 @@ const HeaderActions = observer(({ presenter, node }: NodeFormProps) => {
             ) : (
                 addChild
             )}
-            <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />
+            {actions}
         </>
     );
 });
@@ -358,7 +362,7 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
                 title={
                     <>
                         <Heading level={4}>{title}</Heading>
-                        <Tag content={vm.typeLabel} variant={"neutral-muted"} />
+                        <Tag content={vm.headerTag} variant={"neutral-muted"} />
                         {vm.queryInvalid ? (
                             <Tag content={vm.queryInvalid.tag} variant={"destructive-light"} />
                         ) : null}
