@@ -35,6 +35,7 @@ const DATA_PREFIX = "data.";
 
 const HIDDEN_VM: ListPreviewVm = {
     visible: false,
+    requested: false,
     loading: false,
     title: "",
     rows: [],
@@ -157,6 +158,8 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
     private loading = false;
     private failed = false;
     private dialogOpen = false;
+    /** The user asked for the selected node's preview, or the tree's preview was shown. */
+    private requested = false;
     /** Each request, selection and edit takes the next number; an older answer is dropped. */
     private sequence = 0;
     private timer: ReturnType<typeof setTimeout> | null = null;
@@ -170,6 +173,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             | "loading"
             | "failed"
             | "dialogOpen"
+            | "requested"
             | "sequence"
             | "timer"
             | "disposers"
@@ -181,6 +185,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             loading: true,
             failed: true,
             dialogOpen: true,
+            requested: true,
             sequence: false,
             timer: false,
             disposers: false,
@@ -199,6 +204,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             return {
                 ...HIDDEN_VM,
                 visible: true,
+                requested: this.requested,
                 loading: this.loading,
                 title: target.node.title ?? "",
                 dialogOpen: this.dialogOpen,
@@ -211,6 +217,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         const notReady = notReadyOf(answer);
         return {
             visible: true,
+            requested: this.requested,
             loading: this.loading,
             title: target.node.title ?? "",
             rows: rows.slice(0, PREVIEW_ROWS),
@@ -232,8 +239,16 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         this.watch();
     }
 
-    refresh(): void {
+    load(): void {
+        if (!this.target()) {
+            return;
+        }
+        this.requested = true;
         void this.request();
+    }
+
+    refresh(): void {
+        this.load();
     }
 
     openDialog(): void {
@@ -251,6 +266,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         this.loading = false;
         this.failed = false;
         this.dialogOpen = false;
+        this.requested = false;
         // A view mounted again (StrictMode, Fast Refresh) loads again on the same presenter.
         if (this.host && this.disposers.length === 0) {
             this.watch();
@@ -285,7 +301,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             this.select(key);
             return;
         }
-        if (key.visible) {
+        if (key.visible && this.requested) {
             this.schedule();
         }
     }
@@ -293,7 +309,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
     /**
      * A new selection: the generated rows' preview of an unchanged node, when it was sent with the
      * node's current input (an adopted answer can be for an edit since reverted) and no load of the
-     * node runs; else a request now.
+     * node runs, shown as requested (the user expanded the node); else idle until `load`.
      */
     private select(key: WatchKey): void {
         this.clearTimer();
@@ -302,6 +318,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         this.loading = false;
         this.failed = false;
         this.dialogOpen = false;
+        this.requested = false;
         const target = this.target();
         if (!key.visible || !target || !this.host) {
             return;
@@ -312,10 +329,9 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             const preview = generated.previewFor(target.node);
             if (preview) {
                 this.answer = { node: target.node, preview };
-                return;
+                this.requested = true;
             }
         }
-        void this.request();
     }
 
     /** An edit: older answers are dropped, one request follows the last edit. */

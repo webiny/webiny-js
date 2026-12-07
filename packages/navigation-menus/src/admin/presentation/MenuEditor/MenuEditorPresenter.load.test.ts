@@ -477,6 +477,18 @@ describe("MenuEditorPresenter load", () => {
         expect(presenter.generated.vm.rows).toEqual({});
     });
 
+    it("opening a menu whose first node is a list node runs no preview call", async () => {
+        const list = node("news", [], { type: "cmsList", data: { modelId: "article" } });
+        setup({ menus: { main: createDetails({ tree: [list, node("a")] }) } });
+        await presenter.load({ menuId: "main", revision: null });
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        expect(presenter.vm.selectedId).toBe("news");
+        expect(previewListNodes).not.toHaveBeenCalled();
+        expect(presenter.listPreview.vm.visible).toBe(true);
+        expect(presenter.listPreview.vm.requested).toBe(false);
+    });
+
     it("keeps tombstones out of the tree", async () => {
         const tombstone = node("gone", [node("gone-child")], { excludedFromSync: true });
         setup({

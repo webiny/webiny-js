@@ -213,6 +213,12 @@ describe("ListPreviewPresenter", () => {
         await vi.advanceTimersByTimeAsync(0);
     };
 
+    /** Selects the node and asks for its preview, as the widget's "Load preview" does. */
+    const selectAndLoad = (id: string): void => {
+        host.select(id);
+        presenter.load();
+    };
+
     beforeEach(() => {
         vi.useFakeTimers();
         const container = new Container();
@@ -239,8 +245,113 @@ describe("ListPreviewPresenter", () => {
         expect(previewListNodes).not.toHaveBeenCalled();
     });
 
-    it("requests the selected list node at once, without its children", async () => {
-        host.select("news");
+    describe("on request", () => {
+        it("selecting a list node requests nothing and is idle", async () => {
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(presenter.vm).toMatchObject({
+                visible: true,
+                requested: false,
+                loading: false,
+                rows: [],
+                shown: 0,
+                failed: false
+            });
+        });
+
+        it("load requests now and marks the selection requested", async () => {
+            host.select("news");
+            presenter.load();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(sentNodes(0)).toEqual([{ ...createTree()[0], children: [] }]);
+            expect(presenter.vm).toMatchObject({ requested: true, loading: true });
+
+            await flush();
+            expect(presenter.vm).toMatchObject({ requested: true, loading: false, shown: 2 });
+        });
+
+        it("an edit before load requests nothing", async () => {
+            host.select("news");
+            host.updateNode("news", { data: { modelId: "page" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+
+            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(presenter.vm.requested).toBe(false);
+        });
+
+        it("after load, edits request once 600 ms after the last edit", async () => {
+            host.select("news");
+            presenter.load();
+            await flush();
+            previewListNodes.mockClear();
+
+            host.updateNode("news", { data: { modelId: "a" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS - 100);
+            host.updateNode("news", { data: { modelId: "ab" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS - 1);
+            expect(previewListNodes).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(1);
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(sentNodes(0)[0].data).toEqual({ modelId: "ab" });
+        });
+
+        it("selecting another node and coming back is idle again", async () => {
+            host.select("news");
+            presenter.load();
+            await flush();
+
+            host.select("fresh");
+            host.select("news");
+            host.updateNode("news", { data: { modelId: "page" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(presenter.vm).toMatchObject({ requested: false, rows: [], shown: 0 });
+        });
+
+        it("selecting a node the tree loaded shows its rows without a request and is requested", async () => {
+            host.unchanged = true;
+            host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
+
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 4 });
+
+            host.updateNode("news", { data: { modelId: "page" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
+        it("load while a debounced request is pending shows only the newest answer", async () => {
+            const first = deferred<PreviewResult>();
+            const second = deferred<PreviewResult>();
+            previewListNodes.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+            host.select("news");
+            presenter.load();
+            host.updateNode("news", { data: { modelId: "page" } });
+            presenter.load();
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+
+            second.resolve(Result.ok([preview("news", previewNodes(1))]));
+            await flush();
+            first.resolve(Result.ok([preview("news", previewNodes(5))]));
+            await flush();
+
+            expect(presenter.vm.shown).toBe(1);
+            expect(host.fakeGenerated.adopt).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it("requests the loaded list node without its children", async () => {
+        selectAndLoad("news");
         await flush();
 
         expect(previewListNodes).toHaveBeenCalledTimes(1);
@@ -265,7 +376,7 @@ describe("ListPreviewPresenter", () => {
         const pending = deferred<PreviewResult>();
         previewListNodes.mockReturnValueOnce(pending.promise);
 
-        host.select("news");
+        selectAndLoad("news");
         expect(presenter.vm.loading).toBe(true);
         pending.resolve(Result.ok([preview("news", previewNodes(1))]));
         await flush();
@@ -296,7 +407,7 @@ describe("ListPreviewPresenter", () => {
         const answer = preview("news", previewNodes(3), { totalCount: 30 });
         previewListNodes.mockResolvedValueOnce(Result.ok([answer]));
 
-        host.select("news");
+        selectAndLoad("news");
         await flush();
 
         expect(host.fakeGenerated.adopt).toHaveBeenCalledWith(
@@ -306,24 +417,8 @@ describe("ListPreviewPresenter", () => {
     });
 
     describe("debounce", () => {
-        it("requests once, 600 ms after the last data change", async () => {
-            host.select("news");
-            await flush();
-            previewListNodes.mockClear();
-
-            host.updateNode("news", { data: { modelId: "a" } });
-            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS - 100);
-            host.updateNode("news", { data: { modelId: "ab" } });
-            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS - 1);
-            expect(previewListNodes).not.toHaveBeenCalled();
-
-            await vi.advanceTimersByTimeAsync(1);
-            expect(previewListNodes).toHaveBeenCalledTimes(1);
-            expect(sentNodes(0)[0].data).toEqual({ modelId: "ab" });
-        });
-
         it("requests after a placement change", async () => {
-            host.select("news");
+            selectAndLoad("news");
             await flush();
             previewListNodes.mockClear();
 
@@ -335,7 +430,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("requests when the title becomes empty or filled, not for other title edits", async () => {
-            host.select("news");
+            selectAndLoad("news");
             await flush();
             previewListNodes.mockClear();
 
@@ -352,8 +447,8 @@ describe("ListPreviewPresenter", () => {
             expect(previewListNodes).toHaveBeenCalledTimes(2);
         });
 
-        it("drops a pending change on selection and requests the new node at once", async () => {
-            host.select("news");
+        it("drops a pending change on selection and requests nothing for the new node", async () => {
+            selectAndLoad("news");
             await flush();
             previewListNodes.mockClear();
 
@@ -361,8 +456,8 @@ describe("ListPreviewPresenter", () => {
             host.select("fresh");
             await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
-            expect(previewListNodes).toHaveBeenCalledTimes(1);
-            expect(sentNodes(0)[0].id).toBe("fresh");
+            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(presenter.vm.requested).toBe(false);
         });
     });
 
@@ -400,7 +495,7 @@ describe("ListPreviewPresenter", () => {
             expect(presenter.vm.signal).toEqual({ hasDataIssue: true, hasQueryError: false });
         });
 
-        it("waits while the node's own load runs", async () => {
+        it("is idle while the node's own load runs", async () => {
             host.unchanged = true;
             host.fakeGenerated.vm.loadingIds = ["news"];
             host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
@@ -409,7 +504,8 @@ describe("ListPreviewPresenter", () => {
             await flush();
 
             expect(host.fakeGenerated.previewFor).not.toHaveBeenCalled();
-            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(presenter.vm.requested).toBe(false);
         });
 
         it("reuses the generated preview while another node's load runs", async () => {
@@ -424,27 +520,29 @@ describe("ListPreviewPresenter", () => {
             expect(presenter.vm.shown).toBe(4);
         });
 
-        it("requests for a changed node", async () => {
+        it("is idle for a changed node", async () => {
             host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
 
             host.select("news");
             await flush();
 
-            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(presenter.vm).toMatchObject({ requested: false, shown: 0 });
         });
 
-        it("requests when the generated rows have no entry", async () => {
+        it("is idle when the generated rows have no entry", async () => {
             host.unchanged = true;
 
             host.select("news");
             await flush();
 
-            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(presenter.vm.requested).toBe(false);
         });
     });
 
     it("requests again on refresh", async () => {
-        host.select("news");
+        selectAndLoad("news");
         await flush();
 
         presenter.refresh();
@@ -458,7 +556,7 @@ describe("ListPreviewPresenter", () => {
             Result.fail(new DomainError({ message: "Network down." }))
         );
 
-        host.select("news");
+        selectAndLoad("news");
         await flush();
 
         expect(presenter.vm).toMatchObject({ failed: true, loading: false, rows: [] });
@@ -476,7 +574,7 @@ describe("ListPreviewPresenter", () => {
             const second = deferred<PreviewResult>();
             previewListNodes.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
 
-            host.select("news");
+            selectAndLoad("news");
             host.updateNode("news", { data: { modelId: "page" } });
             await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
             second.resolve(Result.ok([preview("news", previewNodes(1))]));
@@ -492,7 +590,7 @@ describe("ListPreviewPresenter", () => {
             const first = deferred<PreviewResult>();
             previewListNodes.mockReturnValueOnce(first.promise);
 
-            host.select("news");
+            selectAndLoad("news");
             host.select("about");
             first.resolve(Result.ok([preview("news", previewNodes(5))]));
             await flush();
@@ -506,7 +604,7 @@ describe("ListPreviewPresenter", () => {
             const first = deferred<PreviewResult>();
             previewListNodes.mockReturnValueOnce(first.promise);
 
-            host.select("news");
+            selectAndLoad("news");
             host.updateNode("news", { data: { modelId: "page" } });
             first.resolve(Result.ok([preview("news", previewNodes(5))]));
             await flush();
@@ -530,8 +628,8 @@ describe("ListPreviewPresenter", () => {
             host.unchanged = true;
         });
 
-        it("requests after an edit was adopted and reverted, then the node reselected", async () => {
-            host.select("news");
+        it("is idle after an edit was adopted and reverted, then the node reselected", async () => {
+            selectAndLoad("news");
             await flush();
             host.updateNode("news", { data: { modelId: "page" } });
             await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
@@ -544,13 +642,16 @@ describe("ListPreviewPresenter", () => {
 
             host.select("news");
             await flush();
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.requested).toBe(false);
 
+            presenter.load();
             expect(previewListNodes).toHaveBeenCalledTimes(3);
             expect(sentNodes(2)[0].data).toEqual({ modelId: "article" });
         });
 
-        it("requests after an empty title was adopted and retyped, then the node reselected", async () => {
-            host.select("news");
+        it("is idle after an empty title was adopted and retyped, then the node reselected", async () => {
+            selectAndLoad("news");
             await flush();
             host.updateNode("news", { title: "" });
             await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
@@ -559,24 +660,27 @@ describe("ListPreviewPresenter", () => {
             host.select("about");
             host.select("news");
             await flush();
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.requested).toBe(false);
 
+            presenter.load();
             expect(previewListNodes).toHaveBeenCalledTimes(3);
             expect(sentNodes(2)[0].title).toBe("News");
         });
 
         it("reuses the entry sent with the node's current input", async () => {
-            host.select("news");
+            selectAndLoad("news");
             await flush();
             host.select("about");
             host.select("news");
             await flush();
 
             expect(previewListNodes).toHaveBeenCalledTimes(1);
-            expect(presenter.vm.shown).toBe(2);
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 2 });
         });
 
         it("reuses a selection preview for a collapsed list node", async () => {
-            host.select("news");
+            selectAndLoad("news");
             await flush();
             const pending = deferred<PreviewResult>();
             previewListNodes.mockReturnValueOnce(pending.promise);
@@ -600,7 +704,7 @@ describe("ListPreviewPresenter", () => {
 
     describe("dispose and refresh", () => {
         it("makes no request for a change pending at dispose", async () => {
-            host.select("news");
+            selectAndLoad("news");
             await flush();
             host.updateNode("news", { data: { modelId: "page" } });
 
@@ -613,7 +717,7 @@ describe("ListPreviewPresenter", () => {
         it("adopts no answer that arrives after dispose", async () => {
             const pending = deferred<PreviewResult>();
             previewListNodes.mockReturnValueOnce(pending.promise);
-            host.select("news");
+            selectAndLoad("news");
 
             presenter.dispose();
             pending.resolve(Result.ok([preview("news", previewNodes(1))]));
@@ -623,7 +727,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("makes one call for a refresh during a pending change", async () => {
-            host.select("news");
+            selectAndLoad("news");
             await flush();
             previewListNodes.mockClear();
             host.updateNode("news", { data: { modelId: "page" } });
@@ -644,7 +748,7 @@ describe("ListPreviewPresenter", () => {
                 })
             ])
         );
-        host.select("news");
+        selectAndLoad("news");
         await flush();
         expect(presenter.vm.signal).toEqual({ hasDataIssue: false, hasQueryError: true });
         expect(presenter.vm.queryError).toBe("Removed.");
@@ -668,7 +772,7 @@ describe("ListPreviewPresenter", () => {
 
         const answerWith = async (issues: ListNodePreviewIssue[]): Promise<void> => {
             previewListNodes.mockResolvedValueOnce(Result.ok([preview("fresh", [], { issues })]));
-            host.select("fresh");
+            selectAndLoad("fresh");
             await flush();
         };
 
@@ -705,7 +809,7 @@ describe("ListPreviewPresenter", () => {
             previewListNodes.mockResolvedValueOnce(
                 Result.ok([preview("news", previewNodes(7), { totalCount: 40 })])
             );
-            host.select("news");
+            selectAndLoad("news");
             await flush();
 
             expect(presenter.vm.rows).toHaveLength(5);
@@ -733,7 +837,7 @@ describe("ListPreviewPresenter", () => {
                     ])
                 ])
             );
-            host.select("news");
+            selectAndLoad("news");
             await flush();
 
             expect(presenter.vm.rows).toEqual([
@@ -744,7 +848,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("closes the dialog on another selection", async () => {
-            host.select("news");
+            selectAndLoad("news");
             await flush();
             presenter.openDialog();
 

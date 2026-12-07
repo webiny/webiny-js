@@ -130,6 +130,7 @@ const NO_ISSUES: Record<string, NodeValidationIssues> = {};
 
 const HIDDEN_PREVIEW: ListPreviewVm = {
     visible: false,
+    requested: false,
     loading: false,
     rows: [],
     shown: 0,
