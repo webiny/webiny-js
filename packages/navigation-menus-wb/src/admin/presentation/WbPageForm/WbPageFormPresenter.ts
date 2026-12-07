@@ -104,6 +104,8 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
 
     setSearch(text: string): void {
         this.search = text;
+        // Searching from the keystroke on, so the empty message does not show during the debounce.
+        this.searching = true;
         this.clearTimer();
         this.searchSequence += 1;
         this.timer = setTimeout(() => {
@@ -117,7 +119,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
         this.entryId = option.entryId;
         this.picked = option;
         this.pickedState = "found";
-        this.onTargetTitle(option.title);
+        this.onTargetTitle(option.title || null);
         return { entryId: option.entryId, rootEntryId: option.rootEntryId };
     }
 
@@ -126,7 +128,8 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
         this.searchSequence += 1;
         this.readSequence += 1;
         this.searching = false;
-        // A view mounted again (StrictMode, Fast Refresh) reads the stored page again.
+        // Forgets the followed id, so the next `init` (a remount under StrictMode or Fast Refresh)
+        // reads the stored page again.
         this.entryId = undefined;
     }
 
@@ -170,7 +173,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
             this.picked = page;
             this.pickedState = page ? "found" : "missing";
         });
-        this.onTargetTitle(page ? page.title : null);
+        this.onTargetTitle(page?.title || null);
     }
 
     private clearTimer(): void {

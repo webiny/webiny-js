@@ -10,6 +10,7 @@ import type { WbPageFormVm } from "~/admin/presentation/WbPageForm/abstractions.
 const MISSING_TEXT = "This page no longer exists or you can't open it.";
 const FAILED_TEXT = "The page could not be loaded.";
 const EMPTY_TEXT = "No pages found.";
+const LOADING_PAGE_TEXT = "Loading page…";
 
 /** An admin-ui AutoComplete option; `item` is what `optionRenderer` gets. */
 interface PageAutoCompleteOption {
@@ -65,7 +66,8 @@ const shownValue = (vm: WbPageFormVm, entryId: string | null): string | undefine
 
 /**
  * The searched pages, with the stored page first so the field shows it: the read-back page, or
- * the bare id when it cannot be read.
+ * the bare id when it cannot be read. Once the user searches, the stored page stays only when the
+ * search returned it, so a failed or empty search shows its message instead of the stored page.
  */
 const autoCompleteOptions = (
     vm: WbPageFormVm,
@@ -73,7 +75,7 @@ const autoCompleteOptions = (
 ): PageAutoCompleteOption[] => {
     const options = vm.options.map(toOption);
     const value = shownValue(vm, entryId);
-    if (!value || vm.options.some(page => page.entryId === value)) {
+    if (!value || vm.search !== "" || vm.options.some(page => page.entryId === value)) {
         return options;
     }
     const stored = vm.picked ? toOption(vm.picked) : { label: value, value };
@@ -133,6 +135,7 @@ export const WbPageForm = observer((props: NodeDataFormProps) => {
                 onValueSearch={onValueSearch}
                 shouldFilter={false}
                 loading={vm.searching}
+                placeholder={vm.pickedState === "loading" ? LOADING_PAGE_TEXT : undefined}
                 emptyMessage={vm.searchError ?? EMPTY_TEXT}
                 description={
                     picked ? (
