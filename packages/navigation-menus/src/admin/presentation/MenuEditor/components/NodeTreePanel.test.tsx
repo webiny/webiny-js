@@ -383,6 +383,19 @@ describe("NodeTreePanel", () => {
         expect(url.classList.contains("truncate")).toBe(true);
     });
 
+    it("a preview row's title truncates and its tag wrapper never shrinks", async () => {
+        await renderPanel({ tree: inlineNewsTree() });
+        fireEvent.click(within(rowOf("News")).getByText(TRIGGER));
+        await screen.findByText("Article 1");
+
+        const article = rowOf("Article 1");
+        const title = within(article).getByText("Article 1");
+        const tag = within(article).getByText("Preview");
+        expect(title.classList.contains("truncate")).toBe(true);
+        expect(title.classList.contains("min-w-0")).toBe(true);
+        expect(tag.closest(".shrink-0")).toBeTruthy();
+    });
+
     it("reads the preview again from Refresh on the info row", async () => {
         const presenter = await renderPanel();
         act(() => presenter.setExpandedIds(["news"]));
