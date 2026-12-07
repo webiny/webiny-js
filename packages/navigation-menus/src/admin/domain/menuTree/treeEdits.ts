@@ -78,6 +78,17 @@ export const moveNode = (tree: EditorNode[], id: string, to: NodePosition): Edit
     return insertNode(removeNode(tree, id), node, to.parentId, to.index);
 };
 
+/** The node with the patch applied; a key whose patch value is `undefined` is removed. */
+const patchNode = (node: EditorNode, patch: EditorNodePatch): EditorNode => {
+    const next: EditorNode = { ...node, ...patch };
+    for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) {
+            delete next[key as keyof EditorNodePatch];
+        }
+    }
+    return next;
+};
+
 export const updateNode = (
     tree: EditorNode[],
     id: string,
@@ -88,7 +99,7 @@ export const updateNode = (
         const next = nodes.map(node => {
             if (node.id === id) {
                 changed = true;
-                return { ...node, ...patch };
+                return patchNode(node, patch);
             }
             const children = walk(node.children);
             return children === node.children ? node : { ...node, children };
