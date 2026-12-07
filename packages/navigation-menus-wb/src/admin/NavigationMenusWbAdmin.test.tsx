@@ -11,6 +11,9 @@ import type { NavigationMenusConfigData } from "@webiny/navigation-menus/admin/c
 import type { NavigationMenuNode } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { NavigationMenusWbAdmin } from "./NavigationMenusWbAdmin.js";
 import { WbPageFormPresenterFeature } from "./presentation/WbPageForm/feature.js";
+import { WbPageListFormPresenterFeature } from "./presentation/WbPageListForm/feature.js";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
+import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 
 interface ProbeProps {
     onConfig: (config: NavigationMenusConfigData) => void;
@@ -64,6 +67,26 @@ describe("NavigationMenusWbAdmin", () => {
         const second = WbPageFormPresenterFeature.resolve(container).presenter;
 
         expect(first.vm.pickedState).toBe("none");
+        expect(first).not.toBe(second);
+    });
+
+    it("registers the page list form's presenter", async () => {
+        const container = new Container();
+        // Editor-scoped in the app (Decision 6); instances stand in for them here.
+        container.registerInstance(DescribeNodeTypeUseCase, {
+            execute: async () => undefined
+        } as unknown as DescribeNodeTypeUseCase.Interface);
+        container.registerInstance(ListFolderOptionsUseCase, {
+            execute: async () => undefined
+        } as unknown as ListFolderOptionsUseCase.Interface);
+        let config: NavigationMenusConfigData | undefined;
+        renderAdmin(container, value => (config = value));
+        await waitFor(() => expect(config?.nodeTypes.length).toBeGreaterThan(0));
+
+        const first = WbPageListFormPresenterFeature.resolve(container).presenter;
+        const second = WbPageListFormPresenterFeature.resolve(container).presenter;
+
+        expect(first.vm.loading).toBe(false);
         expect(first).not.toBe(second);
     });
 
