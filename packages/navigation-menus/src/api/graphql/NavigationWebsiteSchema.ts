@@ -47,19 +47,6 @@ const flatten = (
     return into;
 };
 
-/** The public tree node: the typed node's fields plus children, no parentId. */
-const toTreeNode = (node: ResolvedNavigationNode): ResolvedNavigationNode => ({
-    id: node.id,
-    type: node.type,
-    title: node.title,
-    url: node.url,
-    path: node.path,
-    openIn: node.openIn,
-    generated: node.generated,
-    extensions: node.extensions,
-    children: node.children.map(toTreeNode)
-});
-
 class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
     constructor(private readonly nodeFields: NodeFieldRegistry.Interface) {}
 
@@ -108,20 +95,8 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
-            type NavigationMenuTree {
-                slug: String!
-                language: String
-                nodes: JSON!
-            }
-
-            type NavigationMenuTreeResponse {
-                data: NavigationMenuTree
-                error: NavigationMenuError
-            }
-
             extend type NavigationMenusQuery {
                 getNavigationMenu(slug: String!, language: String): NavigationWebsiteMenuResponse!
-                getNavigationMenuTree(slug: String!, language: String): NavigationMenuTreeResponse!
             }
         `);
 
@@ -142,28 +117,6 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
                         slug: menu.slug,
                         language: menu.language ?? null,
                         nodes: flatten(menu.nodes, null, [])
-                    });
-                };
-            }
-        });
-
-        builder.addResolver<IWebsiteMenuArgs>({
-            path: "NavigationMenusQuery.getNavigationMenuTree",
-            dependencies: [GetWebsiteMenuUseCase],
-            resolver: (getWebsiteMenu: GetWebsiteMenuUseCase.Interface) => {
-                return async ({ args }) => {
-                    const result = await getWebsiteMenu.execute({
-                        slug: args.slug,
-                        language: args.language
-                    });
-                    if (result.isFail()) {
-                        return new ErrorResponse(result.error);
-                    }
-                    const menu = result.value;
-                    return new Response({
-                        slug: menu.slug,
-                        language: menu.language ?? null,
-                        nodes: menu.nodes.map(toTreeNode)
                     });
                 };
             }
