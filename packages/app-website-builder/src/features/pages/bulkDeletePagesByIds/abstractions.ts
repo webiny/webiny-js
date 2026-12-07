@@ -39,7 +39,7 @@ export interface IBulkDeletePagesByIdsUseCase {
      */
     execute(
         params: BulkDeletePagesByIdsParams
-    ): Promise<Result<{ items: BulkDeletePagesByIdsItem[] }, UseCaseError>>;
+    ): Promise<Result<BulkDeletePagesByIdsItem[], UseCaseError>>;
 }
 
 export const BulkDeletePagesByIdsUseCase = createAbstraction<IBulkDeletePagesByIdsUseCase>(
@@ -51,5 +51,5 @@ export namespace BulkDeletePagesByIdsUseCase {
     export type Params = BulkDeletePagesByIdsParams;
     export type Item = BulkDeletePagesByIdsItem;
     export type Error = UseCaseError;
-    export type Return = Promise<Result<{ items: BulkDeletePagesByIdsItem[] }, UseCaseError>>;
+    export type Return = Promise<Result<BulkDeletePagesByIdsItem[], UseCaseError>>;
 }

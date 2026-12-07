@@ -4,7 +4,7 @@ import { BulkMoveEntriesByIdsUseCase } from "~/features/contentEntry/bulkMoveEnt
 import { BulkMoveEntriesByQueryUseCase } from "~/features/contentEntry/bulkMoveEntriesByQuery/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { BulkMovePresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionResults } from "./toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkMovePresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -41,9 +41,13 @@ class BulkMovePresenterImpl implements Abstraction.Interface {
                 ids: items.map(i => i.id),
                 folderId
             });
-            return toBulkActionResults(items, outcome, {
-                success: "Entry successfully moved."
-            });
+            return BulkActionResult.fromOutcome(
+                items.map(entry => ({ id: entry.id, title: entry.meta.title })),
+                outcome,
+                {
+                    success: "Entry successfully moved."
+                }
+            );
         });
     }
 }

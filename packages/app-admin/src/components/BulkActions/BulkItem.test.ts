@@ -1,17 +1,38 @@
 import { describe, it, expect } from "vitest";
 import { DomainError, Result } from "@webiny/feature/admin";
-import { runForEachId } from "./runForEachId.js";
+import { BulkItem } from "./BulkItem.js";
 
-describe("runForEachId", () => {
+describe("BulkItem.collect", () => {
     it("returns one item per id, in the order of the ids", async () => {
-        const items = await runForEachId(["a", "b", "c"], async id => Result.ok(id.toUpperCase()));
+        const items = await BulkItem.collect(["a", "b", "c"], async id =>
+            Result.ok(id.toUpperCase())
+        );
 
         expect(items.map(item => item.id)).toEqual(["a", "b", "c"]);
         expect(items.map(item => item.result.value)).toEqual(["A", "B", "C"]);
     });
 
+    it("never runs more than CONCURRENCY ids at once and starts the next as soon as one finishes", async () => {
+        const ids = Array.from({ length: 25 }, (_, index) => `id-${index}`);
+        let running = 0;
+        let mostRunning = 0;
+
+        const items = await BulkItem.collect(ids, async id => {
+            running++;
+            mostRunning = Math.max(mostRunning, running);
+            // The first id is slow: the others must not wait for it.
+            const delay = id === "id-0" ? 30 : 1;
+            await new Promise(resolve => setTimeout(resolve, delay));
+            running--;
+            return Result.ok(id);
+        });
+
+        expect(mostRunning).toBe(BulkItem.CONCURRENCY);
+        expect(items.map(item => item.id)).toEqual(ids);
+    });
+
     it("keeps a failed Result as that item's result", async () => {
-        const items = await runForEachId(["a", "b"], async id =>
+        const items = await BulkItem.collect(["a", "b"], async id =>
             id === "a" ? Result.fail(new DomainError({ message: "a failed" })) : Result.ok(id)
         );
 
@@ -24,7 +45,7 @@ describe("runForEachId", () => {
         const ids = Array.from({ length: 25 }, (_, index) => `id-${index}`);
         const attempted: string[] = [];
 
-        const items = await runForEachId(ids, async id => {
+        const items = await BulkItem.collect(ids, async id => {
             attempted.push(id);
             if (id === "id-2") {
                 throw new Error("An event handler threw.");

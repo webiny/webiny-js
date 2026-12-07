@@ -35,11 +35,11 @@ export interface IBulkPublishPagesByIdsUseCase {
     /**
      * Publishes every page, at most 10 at once, and returns one item per id in the order of `ids`.
      * It doesn't go through `PublishPageUseCase`, so its decorators don't run and no
-     * `PageAfterPublishFailedEvent` is published.
+     * `PagePublishErrorEvent` is published.
      */
     execute(
         params: BulkPublishPagesByIdsParams
-    ): Promise<Result<{ items: BulkPublishPagesByIdsItem[] }, UseCaseError>>;
+    ): Promise<Result<BulkPublishPagesByIdsItem[], UseCaseError>>;
 }
 
 export const BulkPublishPagesByIdsUseCase = createAbstraction<IBulkPublishPagesByIdsUseCase>(
@@ -51,5 +51,5 @@ export namespace BulkPublishPagesByIdsUseCase {
     export type Params = BulkPublishPagesByIdsParams;
     export type Item = BulkPublishPagesByIdsItem;
     export type Error = UseCaseError;
-    export type Return = Promise<Result<{ items: BulkPublishPagesByIdsItem[] }, UseCaseError>>;
+    export type Return = Promise<Result<BulkPublishPagesByIdsItem[], UseCaseError>>;
 }

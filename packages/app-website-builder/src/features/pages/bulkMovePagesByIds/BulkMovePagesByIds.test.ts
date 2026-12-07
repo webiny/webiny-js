@@ -39,7 +39,7 @@ describe("BulkMovePagesByIdsUseCase", () => {
         expect(gateway.execute).toHaveBeenCalledWith("p1", "folder-2");
         expect(gateway.execute).toHaveBeenCalledWith("p2", "folder-2");
 
-        const [first, second] = outcome.value.items;
+        const [first, second] = outcome.value;
         expect(first.id).toBe("p1");
         expect(first.result.error?.code).toBe("NOT_AUTHORIZED");
         expect(second.id).toBe("p2");

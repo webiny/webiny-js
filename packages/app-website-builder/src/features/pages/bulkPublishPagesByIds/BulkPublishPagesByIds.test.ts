@@ -14,7 +14,7 @@ import {
     PageRevisionsCache
 } from "~/features/pages/shared/abstractions.js";
 import {
-    PageAfterPublishFailedEventHandler,
+    PagePublishErrorEventHandler,
     PublishPageGateway
 } from "~/features/pages/publishPage/abstractions.js";
 import { PublishPageRepository } from "~/features/pages/publishPage/PublishPageRepository.js";
@@ -44,7 +44,7 @@ const draft = (entryId: string) =>
 /*
  * The real bulk use case and publish repository, with only the gateway mocked. Ids listed in
  * `failing` are rejected the way a backend `PageBeforePublishEventHandler` rejects them.
- * `PublishPageUseCase` and an extension's `PageAfterPublishFailedEvent` handler are registered too,
+ * `PublishPageUseCase` and an extension's `PagePublishErrorEvent` handler are registered too,
  * to show the bulk run never reaches them.
  */
 function setup(failing: string[] = []) {
@@ -69,8 +69,8 @@ function setup(failing: string[] = []) {
     };
     const handled = vi.fn();
 
-    class ExtensionHandler implements PageAfterPublishFailedEventHandler.Interface {
-        async handle(event: PageAfterPublishFailedEventHandler.Event) {
+    class ExtensionHandler implements PagePublishErrorEventHandler.Interface {
+        async handle(event: PagePublishErrorEventHandler.Event) {
             handled(event);
         }
     }
@@ -86,7 +86,7 @@ function setup(failing: string[] = []) {
     container.register(PublishPageRepository).inSingletonScope();
     container.register(PublishPageUseCase);
     container.register(
-        PageAfterPublishFailedEventHandler.createImplementation({
+        PagePublishErrorEventHandler.createImplementation({
             implementation: ExtensionHandler,
             dependencies: []
         })
@@ -111,7 +111,7 @@ describe("BulkPublishPagesByIdsUseCase", () => {
         expect(outcome.isOk()).toBe(true);
         expect(gateway.execute).toHaveBeenCalledTimes(3);
 
-        const [first, second, third] = outcome.value.items;
+        const [first, second, third] = outcome.value;
         expect(first.id).toBe("p1#0001");
         expect(first.result.value?.status).toBe(WbPageStatus.Published);
         expect(third.id).toBe("p3#0001");
@@ -127,12 +127,12 @@ describe("BulkPublishPagesByIdsUseCase", () => {
         expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
     });
 
-    it("does not publish PageAfterPublishFailedEvent for a failed page", async () => {
+    it("does not publish PagePublishErrorEvent for a failed page", async () => {
         const { handled, useCase } = setup(["p1#0001", "p2#0001"]);
 
         const outcome = await useCase.execute({ ids: ["p1#0001", "p2#0001"] });
 
-        expect(outcome.value.items.every(item => item.result.isFail())).toBe(true);
+        expect(outcome.value.every(item => item.result.isFail())).toBe(true);
         expect(handled).not.toHaveBeenCalled();
     });
 
@@ -157,6 +157,6 @@ describe("BulkPublishPagesByIdsUseCase", () => {
 
         expect(gateway.execute).toHaveBeenCalledTimes(25);
         expect(maxInFlight()).toBe(10);
-        expect(outcome.value.items.map(item => item.id)).toEqual(ids);
+        expect(outcome.value.map(item => item.id)).toEqual(ids);
     });
 });

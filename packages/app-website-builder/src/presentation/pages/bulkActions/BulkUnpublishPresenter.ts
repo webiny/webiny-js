@@ -2,7 +2,7 @@ import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkAc
 import type { Page } from "~/domain/Page/Page.js";
 import { BulkUnpublishPagesByIdsUseCase } from "~/features/pages/bulkUnpublishPagesByIds/abstractions.js";
 import { BulkUnpublishPresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionResults } from "./toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkUnpublishPresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -16,9 +16,13 @@ class BulkUnpublishPresenterImpl implements Abstraction.Interface {
     async execute(items: Page[]): Promise<void> {
         await this.state.run(async () => {
             const outcome = await this.bulkUnpublishPages.execute({ ids: items.map(i => i.id) });
-            return toBulkActionResults(items, outcome, {
-                success: "Page successfully unpublished."
-            });
+            return BulkActionResult.fromOutcome(
+                items.map(page => ({ id: page.id, title: page.properties.title })),
+                outcome,
+                {
+                    success: "Page successfully unpublished."
+                }
+            );
         });
     }
 }

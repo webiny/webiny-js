@@ -187,9 +187,7 @@ describe("CmsReviewTrashFeature", () => {
         container.registerInstance(BulkDeletePresenter, bulkDecoratee);
         container.registerInstance(BulkDeleteEntriesByIdsUseCase, {
             execute: vi.fn(async () =>
-                Result.ok({
-                    items: [{ id: "e2", result: Result.fail(new EntryActionCancelledError()) }]
-                })
+                Result.ok([{ id: "e2", result: Result.fail(new EntryActionCancelledError()) }])
             )
         });
         CmsReviewTrashFeature.register(container);

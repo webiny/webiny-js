@@ -11,7 +11,7 @@ import type {
     PagePersistenceError,
     PageValidationError
 } from "~/domain/Page/errors.js";
-import type { PageAfterPublishFailedEvent } from "./events.js";
+import type { PagePublishErrorEvent } from "./events.js";
 
 // Use Case
 
@@ -59,7 +59,7 @@ export namespace PublishPageUseCase {
 
 // Events
 
-export interface PageAfterPublishFailedEventPayload {
+export interface PagePublishErrorEventPayload {
     /** The id of the page revision that failed to publish. */
     id: string;
     /**
@@ -71,13 +71,13 @@ export interface PageAfterPublishFailedEventPayload {
 }
 
 /** Reacts to a single page that failed to publish. */
-export const PageAfterPublishFailedEventHandler = createAbstraction<
-    IEventHandler<PageAfterPublishFailedEvent>
->("WebsiteBuilder/PageAfterPublishFailedEventHandler");
+export const PagePublishErrorEventHandler = createAbstraction<IEventHandler<PagePublishErrorEvent>>(
+    "WebsiteBuilder/PagePublishErrorEventHandler"
+);
 
-export namespace PageAfterPublishFailedEventHandler {
-    export type Interface = IEventHandler<PageAfterPublishFailedEvent>;
-    export type Event = PageAfterPublishFailedEvent;
+export namespace PagePublishErrorEventHandler {
+    export type Interface = IEventHandler<PagePublishErrorEvent>;
+    export type Event = PagePublishErrorEvent;
 }
 
 // Repository

@@ -856,7 +856,7 @@ export const PublishPageWithIssues = PublishPageUseCase.createDecorator({
 });
 ```
 
-Register it with `container.registerDecorator(PublishPageWithIssues)` in your feature. This decorator covers single-page publishing only. Bulk publishing in the Pages list is a separate process: it runs `BulkPublishPagesByIdsUseCase`, which doesn't call `PublishPageUseCase` and doesn't publish `PageAfterPublishFailedEvent`. To react to failures in bulk runs, decorate `BulkPublishPagesByIdsUseCase` (exported from `webiny/admin/website-builder/pages`) and read the per-page `Result`s it returns. The bulk results dialog lists each failed page with its error.
+Register it with `container.registerDecorator(PublishPageWithIssues)` in your feature. This decorator covers single-page publishing only. Bulk publishing in the Pages list is a separate process: it runs `BulkPublishPagesByIdsUseCase`, which doesn't call `PublishPageUseCase` and doesn't publish `PagePublishErrorEvent`. To react to failures in bulk runs, decorate `BulkPublishPagesByIdsUseCase` (exported from `webiny/admin/website-builder/pages`) and read the per-page `Result`s it returns. The bulk results dialog lists each failed page with its error.
 
 ## Reading Admin BuildParams
 

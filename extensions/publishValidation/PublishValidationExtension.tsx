@@ -9,7 +9,7 @@ import { Admin, Api } from "webiny/extensions";
  * issue in `data.issues`; a `ScheduleActionUseCase` decorator refuses to schedule a publish of such
  * a page the same way.
  *
- * Admin: `PageAfterPublishFailedEvent` and `ScheduledActionAfterScheduleFailedEvent` handlers receive
+ * Admin: `PagePublishErrorEvent` and `ScheduleActionErrorEvent` handlers receive
  * the page id and the API's error (narrowed with `error.is("PUBLISH_VALIDATION_FAILED")`), and show
  * what they got next to Webiny's own toast. Bulk publishing does not call them.
  *

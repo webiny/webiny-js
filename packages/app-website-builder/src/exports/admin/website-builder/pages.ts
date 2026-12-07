@@ -19,11 +19,11 @@ export type { IUpdatePageErrors } from "~/features/pages/updatePage/abstractions
 export { PublishPageUseCase } from "~/features/pages/publishPage/abstractions.js";
 export type { IPublishPageErrors } from "~/features/pages/publishPage/abstractions.js";
 // Published when publishing a single page fails (editor, page list, revision history); never in bulk.
-export { PageAfterPublishFailedEventHandler } from "~/features/pages/publishPage/abstractions.js";
-export type { PageAfterPublishFailedEventPayload } from "~/features/pages/publishPage/abstractions.js";
+export { PagePublishErrorEventHandler } from "~/features/pages/publishPage/abstractions.js";
+export type { PagePublishErrorEventPayload } from "~/features/pages/publishPage/abstractions.js";
 export { PublishPageFeature } from "~/features/pages/publishPage/feature.js";
 // Bulk page actions by ids: one `Result` per page, at most 10 in flight. They don't go through the
-// single-page use cases, so those use cases' decorators and PageAfterPublishFailedEvent never run.
+// single-page use cases, so those use cases' decorators and PagePublishErrorEvent never run.
 export { BulkPublishPagesByIdsUseCase } from "~/features/pages/bulkPublishPagesByIds/abstractions.js";
 export type { IBulkPublishPagesByIdsErrors } from "~/features/pages/bulkPublishPagesByIds/abstractions.js";
 export { BulkPublishPagesByIdsFeature } from "~/features/pages/bulkPublishPagesByIds/feature.js";

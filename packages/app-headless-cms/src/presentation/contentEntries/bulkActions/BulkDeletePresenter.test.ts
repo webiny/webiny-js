@@ -28,12 +28,12 @@ function setup(outcomes: Record<string, Outcome> = {}, queryFailure?: DomainErro
     const container = new Container();
     const byIds = {
         execute: vi.fn(async (params: { ids: string[] }) =>
-            Result.ok({
-                items: params.ids.map(id => ({
+            Result.ok(
+                params.ids.map(id => ({
                     id,
                     result: outcomes[id] ? Result.fail(outcomes[id]) : Result.ok()
                 }))
-            })
+            )
         )
     };
     const byQuery = {
@@ -57,8 +57,8 @@ describe("BulkDeletePresenter", () => {
         expect(byIds.execute).toHaveBeenCalledTimes(1);
         expect(byIds.execute).toHaveBeenCalledWith({ model: MODEL, ids: ["e1", "e2"] });
         expect(presenter.vm.results).toMatchObject([
-            { status: "success", id: "e1#0001", message: "Entry successfully moved to trash." },
-            { status: "success", id: "e2#0001", message: "Entry successfully moved to trash." }
+            { status: "success", id: "e1", message: "Entry successfully moved to trash." },
+            { status: "success", id: "e2", message: "Entry successfully moved to trash." }
         ]);
     });
 
@@ -76,7 +76,7 @@ describe("BulkDeletePresenter", () => {
         expect(byTitle["Title e3"].status).toBe("success");
     });
 
-    it("reports an entry whose trash failed with its revision id and error", async () => {
+    it("reports an entry whose trash failed with its entry id and error", async () => {
         const failure = new DomainError({
             code: "Cms/Entry/NotAuthorized",
             message: "No access."
@@ -88,7 +88,7 @@ describe("BulkDeletePresenter", () => {
         const [first, second] = presenter.vm.results;
         expect(first).toMatchObject({
             status: "failure",
-            id: "e1#0001",
+            id: "e1",
             title: "Title e1",
             message: "No access.",
             error: failure

@@ -223,8 +223,8 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and
         expect(deleted).toEqual(["e2", "e1", "e3"]);
         // The results dialog shows the retry, which moved both blocked entries to the trash.
         expect(presenter.vm.results).toMatchObject([
-            { id: "e1#0001", status: "success", message: "Entry successfully moved to trash." },
-            { id: "e3#0001", status: "success", message: "Entry successfully moved to trash." }
+            { id: "e1", status: "success", message: "Entry successfully moved to trash." },
+            { id: "e3", status: "success", message: "Entry successfully moved to trash." }
         ]);
     });
 

@@ -107,7 +107,7 @@ describe("BulkDeletePagesByIdsUseCaseReviewDecorator", () => {
         // The repeat keeps the caller's params.
         expect(repository.execute.mock.calls[3][1]).toBe(false);
 
-        const items = outcome.value.items;
+        const items = outcome.value;
         expect(items.map(item => item.id)).toEqual(ids);
         expect(items[0].result.isOk()).toBe(true);
         expect(items[1].result.isOk()).toBe(true);
@@ -121,7 +121,7 @@ describe("BulkDeletePagesByIdsUseCaseReviewDecorator", () => {
         const outcome = await useCase.execute({ ids, permanently: false });
 
         expect(repository.execute).toHaveBeenCalledTimes(3);
-        const [first, second] = outcome.value.items;
+        const [first, second] = outcome.value;
         expect(first.result.error?.code).toBe("WebsiteBuilder/Page/ActionCancelled");
         expect(second.result.isOk()).toBe(true);
     });

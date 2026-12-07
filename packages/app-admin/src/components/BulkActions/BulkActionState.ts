@@ -10,7 +10,7 @@ export interface BulkActionViewModel {
  * The observable state of a bulk action presenter: whether a run is in progress, and the results
  * of the last run, one per item, for the results dialog.
  *
- * The presenter calls its bulk use case inside `run` and maps the use case's `items` to results.
+ * The presenter calls its bulk use case inside `run` and maps the items it returns to results.
  * Each `run` replaces the results of the one before.
  *
  * ```ts

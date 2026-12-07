@@ -35,7 +35,7 @@ export interface IBulkDuplicatePagesByIdsUseCase {
      */
     execute(
         params: BulkDuplicatePagesByIdsParams
-    ): Promise<Result<{ items: BulkDuplicatePagesByIdsItem[] }, UseCaseError>>;
+    ): Promise<Result<BulkDuplicatePagesByIdsItem[], UseCaseError>>;
 }
 
 export const BulkDuplicatePagesByIdsUseCase = createAbstraction<IBulkDuplicatePagesByIdsUseCase>(
@@ -47,5 +47,5 @@ export namespace BulkDuplicatePagesByIdsUseCase {
     export type Params = BulkDuplicatePagesByIdsParams;
     export type Item = BulkDuplicatePagesByIdsItem;
     export type Error = UseCaseError;
-    export type Return = Promise<Result<{ items: BulkDuplicatePagesByIdsItem[] }, UseCaseError>>;
+    export type Return = Promise<Result<BulkDuplicatePagesByIdsItem[], UseCaseError>>;
 }

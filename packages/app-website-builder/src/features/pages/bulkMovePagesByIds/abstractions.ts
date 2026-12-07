@@ -35,7 +35,7 @@ export interface IBulkMovePagesByIdsUseCase {
      */
     execute(
         params: BulkMovePagesByIdsParams
-    ): Promise<Result<{ items: BulkMovePagesByIdsItem[] }, UseCaseError>>;
+    ): Promise<Result<BulkMovePagesByIdsItem[], UseCaseError>>;
 }
 
 export const BulkMovePagesByIdsUseCase = createAbstraction<IBulkMovePagesByIdsUseCase>(
@@ -47,5 +47,5 @@ export namespace BulkMovePagesByIdsUseCase {
     export type Params = BulkMovePagesByIdsParams;
     export type Item = BulkMovePagesByIdsItem;
     export type Error = UseCaseError;
-    export type Return = Promise<Result<{ items: BulkMovePagesByIdsItem[] }, UseCaseError>>;
+    export type Return = Promise<Result<BulkMovePagesByIdsItem[], UseCaseError>>;
 }

@@ -4,7 +4,7 @@ import { BulkUnpublishEntriesByIdsUseCase } from "~/features/contentEntry/bulkUn
 import { BulkUnpublishEntriesByQueryUseCase } from "~/features/contentEntry/bulkUnpublishEntriesByQuery/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { BulkUnpublishPresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionResults } from "./toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkUnpublishPresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -39,9 +39,13 @@ class BulkUnpublishPresenterImpl implements Abstraction.Interface {
                 model,
                 ids: items.map(i => i.id)
             });
-            return toBulkActionResults(items, outcome, {
-                success: "Entry successfully unpublished."
-            });
+            return BulkActionResult.fromOutcome(
+                items.map(entry => ({ id: entry.id, title: entry.meta.title })),
+                outcome,
+                {
+                    success: "Entry successfully unpublished."
+                }
+            );
         });
     }
 }

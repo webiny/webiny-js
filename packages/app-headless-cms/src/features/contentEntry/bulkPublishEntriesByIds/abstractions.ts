@@ -39,7 +39,7 @@ export interface IBulkPublishEntriesByIdsUseCase {
      */
     execute(
         params: BulkPublishEntriesByIdsParams
-    ): Promise<Result<{ items: BulkPublishEntriesByIdsItem[] }, UseCaseError>>;
+    ): Promise<Result<BulkPublishEntriesByIdsItem[], UseCaseError>>;
 }
 
 export const BulkPublishEntriesByIdsUseCase = createAbstraction<IBulkPublishEntriesByIdsUseCase>(
@@ -51,5 +51,5 @@ export namespace BulkPublishEntriesByIdsUseCase {
     export type Params = BulkPublishEntriesByIdsParams;
     export type Item = BulkPublishEntriesByIdsItem;
     export type Error = UseCaseError;
-    export type Return = Promise<Result<{ items: BulkPublishEntriesByIdsItem[] }, UseCaseError>>;
+    export type Return = Promise<Result<BulkPublishEntriesByIdsItem[], UseCaseError>>;
 }

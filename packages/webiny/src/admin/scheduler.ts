@@ -1,5 +1,5 @@
-export { ScheduledActionAfterScheduleFailedEventHandler } from "@webiny/app-scheduler/features/scheduledActionAfterScheduleFailed/abstractions.js";
-export type { ScheduledActionAfterScheduleFailedEventPayload } from "@webiny/app-scheduler/features/scheduledActionAfterScheduleFailed/abstractions.js";
+export { ScheduleActionErrorEventHandler } from "@webiny/app-scheduler/features/scheduleActionError/abstractions.js";
+export type { ScheduleActionErrorEventPayload } from "@webiny/app-scheduler/features/scheduleActionError/abstractions.js";
 export { SchedulePublishActionUseCase } from "@webiny/app-scheduler/features/schedulePublishAction/abstractions.js";
 export type { ISchedulePublishActionErrors } from "@webiny/app-scheduler/features/schedulePublishAction/abstractions.js";
 export { ScheduleUnpublishActionUseCase } from "@webiny/app-scheduler/features/scheduleUnpublishAction/abstractions.js";

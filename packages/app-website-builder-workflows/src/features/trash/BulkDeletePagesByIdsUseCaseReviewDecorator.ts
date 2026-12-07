@@ -31,11 +31,11 @@ class BulkDeletePagesByIdsUseCaseReviewDecoratorImpl
 
         const items: Item[] = [];
         // One at a time, so that outside a bulk run the warnings never stack up.
-        for (const item of outcome.value.items) {
+        for (const item of outcome.value) {
             items.push(item.result.isOk() ? item : await this.guardItem(item, params));
         }
 
-        return Result.ok({ items });
+        return Result.ok(items);
     }
 
     private async guardItem(item: Item, params: BulkDeletePagesByIdsUseCase.Params): Promise<Item> {
@@ -63,7 +63,7 @@ class BulkDeletePagesByIdsUseCaseReviewDecoratorImpl
         if (outcome.isFail()) {
             return Result.fail(outcome.error);
         }
-        return outcome.value.items[0].result;
+        return outcome.value[0].result;
     }
 }
 

@@ -1,9 +1,8 @@
 import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkActionState.js";
-import { toBulkActionResults } from "@webiny/app-admin/components/BulkActions/toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 import type { FmFile } from "~/features/shared/types.js";
 import { BulkMoveFilesByIdsUseCase } from "~/features/bulkMoveFilesByIds/abstractions.js";
 import { BulkMoveFilesPresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionTargets } from "./toBulkActionTargets.js";
 
 class BulkMoveFilesPresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -20,9 +19,13 @@ class BulkMoveFilesPresenterImpl implements Abstraction.Interface {
                 ids: files.map(file => file.id),
                 folderId
             });
-            return toBulkActionResults(toBulkActionTargets(files), outcome, {
-                success: "File successfully moved."
-            });
+            return BulkActionResult.fromOutcome(
+                files.map(file => ({ id: file.id, title: file.name })),
+                outcome,
+                {
+                    success: "File successfully moved."
+                }
+            );
         });
     }
 }

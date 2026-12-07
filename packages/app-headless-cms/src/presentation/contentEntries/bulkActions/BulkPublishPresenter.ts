@@ -4,7 +4,7 @@ import { BulkPublishEntriesByIdsUseCase } from "~/features/contentEntry/bulkPubl
 import { BulkPublishEntriesByQueryUseCase } from "~/features/contentEntry/bulkPublishEntriesByQuery/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { BulkPublishPresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionResults } from "./toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkPublishPresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -39,9 +39,13 @@ class BulkPublishPresenterImpl implements Abstraction.Interface {
                 model,
                 ids: items.map(i => i.id)
             });
-            return toBulkActionResults(items, outcome, {
-                success: "Entry successfully published."
-            });
+            return BulkActionResult.fromOutcome(
+                items.map(entry => ({ id: entry.id, title: entry.meta.title })),
+                outcome,
+                {
+                    success: "Entry successfully published."
+                }
+            );
         });
     }
 }

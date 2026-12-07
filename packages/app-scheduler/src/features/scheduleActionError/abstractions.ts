@@ -2,9 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { IEventHandler } from "@webiny/app/features/eventPublisher/index.js";
 import type { SchedulePublishActionUseCase } from "~/features/schedulePublishAction/abstractions.js";
 import type { ScheduleUnpublishActionUseCase } from "~/features/scheduleUnpublishAction/abstractions.js";
-import type { ScheduledActionAfterScheduleFailedEvent } from "./events.js";
+import type { ScheduleActionErrorEvent } from "./events.js";
 
-interface ScheduledActionAfterScheduleFailedEventPayloadBase {
+interface ScheduleActionErrorEventPayloadBase {
     /** The id of the record the action was scheduled for (a page or entry revision). */
     id: string;
     /**
@@ -19,22 +19,22 @@ interface ScheduledActionAfterScheduleFailedEventPayloadBase {
  * `error.is(code)`: the API's own code and `data` are kept as they are, and the gateway's error is
  * in `error.reason`.
  */
-export type ScheduledActionAfterScheduleFailedEventPayload =
-    | (ScheduledActionAfterScheduleFailedEventPayloadBase & {
+export type ScheduleActionErrorEventPayload =
+    | (ScheduleActionErrorEventPayloadBase & {
           action: "publish";
           error: SchedulePublishActionUseCase.Error;
       })
-    | (ScheduledActionAfterScheduleFailedEventPayloadBase & {
+    | (ScheduleActionErrorEventPayloadBase & {
           action: "unpublish";
           error: ScheduleUnpublishActionUseCase.Error;
       });
 
 /** Reacts to an action the API refused to schedule. */
-export const ScheduledActionAfterScheduleFailedEventHandler = createAbstraction<
-    IEventHandler<ScheduledActionAfterScheduleFailedEvent>
->("Scheduler/ScheduledActionAfterScheduleFailedEventHandler");
+export const ScheduleActionErrorEventHandler = createAbstraction<
+    IEventHandler<ScheduleActionErrorEvent>
+>("Scheduler/ScheduleActionErrorEventHandler");
 
-export namespace ScheduledActionAfterScheduleFailedEventHandler {
-    export type Interface = IEventHandler<ScheduledActionAfterScheduleFailedEvent>;
-    export type Event = ScheduledActionAfterScheduleFailedEvent;
+export namespace ScheduleActionErrorEventHandler {
+    export type Interface = IEventHandler<ScheduleActionErrorEvent>;
+    export type Event = ScheduleActionErrorEvent;
 }

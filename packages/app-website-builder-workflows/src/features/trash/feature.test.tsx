@@ -175,9 +175,7 @@ describe("WbReviewTrashFeature", () => {
         });
         container.registerInstance(BulkDeletePagesByIdsUseCase, {
             execute: vi.fn(async () =>
-                Result.ok({
-                    items: [{ id: "p2#0001", result: Result.fail(new PageActionCancelledError()) }]
-                })
+                Result.ok([{ id: "p2#0001", result: Result.fail(new PageActionCancelledError()) }])
             )
         });
         WbReviewTrashFeature.register(container);

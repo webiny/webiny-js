@@ -77,7 +77,7 @@ describe("BulkDeleteRedirectsByIdsUseCase", () => {
         expect(outcome.isOk()).toBe(true);
         expect(calls.map(call => call.variables.id).sort()).toEqual(["r1", "r2", "r3"]);
 
-        const [first, second, third] = outcome.value.items;
+        const [first, second, third] = outcome.value;
         expect(first.id).toBe("r1");
         expect(first.result.isOk()).toBe(true);
         expect(second.id).toBe("r2");
@@ -99,7 +99,7 @@ describe("BulkDeleteRedirectsByIdsUseCase", () => {
         const outcome = await bulkDelete.execute({ ids });
 
         expect(calls).toHaveLength(25);
-        expect(outcome.value.items.map(item => item.id)).toEqual(ids);
+        expect(outcome.value.map(item => item.id)).toEqual(ids);
         expect(maxInFlight()).toBe(10);
     });
 });
@@ -116,7 +116,7 @@ describe("BulkMoveRedirectsByIdsUseCase", () => {
             { id: "r2", folderId: "folder-2" }
         ]);
 
-        const [first, second] = outcome.value.items;
+        const [first, second] = outcome.value;
         expect(first.id).toBe("r1");
         expect(first.result.error?.code).toBe(notAuthorized.code);
         expect(second.id).toBe("r2");

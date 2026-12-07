@@ -35,12 +35,12 @@ function entry(entryId: string): CmsContentEntry {
 function byIds(failures: Record<string, DomainError> = {}) {
     return {
         execute: vi.fn(async (params: { ids: string[] }) =>
-            Result.ok({
-                items: params.ids.map(id => ({
+            Result.ok(
+                params.ids.map(id => ({
                     id,
                     result: failures[id] ? Result.fail(failures[id]) : Result.ok({ id })
                 }))
-            })
+            )
         )
     };
 }

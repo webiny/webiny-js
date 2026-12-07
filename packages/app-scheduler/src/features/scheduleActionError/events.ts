@@ -1,7 +1,7 @@
 import { BaseEvent } from "@webiny/app/features/eventPublisher/index.js";
 import {
-    ScheduledActionAfterScheduleFailedEventHandler,
-    type ScheduledActionAfterScheduleFailedEventPayload
+    ScheduleActionErrorEventHandler,
+    type ScheduleActionErrorEventPayload
 } from "./abstractions.js";
 
 /**
@@ -13,10 +13,10 @@ import {
  * publishes nothing here. A handler that throws is logged and changes nothing about the use case's
  * `Result`.
  */
-export class ScheduledActionAfterScheduleFailedEvent extends BaseEvent<ScheduledActionAfterScheduleFailedEventPayload> {
-    readonly eventType = "scheduledAction.afterScheduleFailed" as const;
+export class ScheduleActionErrorEvent extends BaseEvent<ScheduleActionErrorEventPayload> {
+    readonly eventType = "scheduleAction.error" as const;
 
     getHandlerAbstraction() {
-        return ScheduledActionAfterScheduleFailedEventHandler;
+        return ScheduleActionErrorEventHandler;
     }
 }

@@ -3,5 +3,5 @@ export { useDialogWithReport as useBulkActionDialog } from "./useDialogWithRepor
 export * from "./Worker.js";
 export * from "./BulkActionState.js";
 export * from "./BulkActionButton.js";
-export * from "./runForEachId.js";
-export * from "./toBulkActionResults.js";
+export * from "./BulkItem.js";
+export * from "./BulkActionResult.js";

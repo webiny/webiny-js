@@ -2,7 +2,7 @@ import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkAc
 import type { Page } from "~/domain/Page/Page.js";
 import { BulkDeletePagesByIdsUseCase } from "~/features/pages/bulkDeletePagesByIds/abstractions.js";
 import { BulkDeletePresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionResults } from "./toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkDeletePresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -19,14 +19,18 @@ class BulkDeletePresenterImpl implements Abstraction.Interface {
                 ids: items.map(i => i.id),
                 permanently: false
             });
-            return toBulkActionResults(items, outcome, {
-                success: "Page successfully deleted.",
-                // A delete a decorator cancelled (e.g. a review in progress) is not a server error.
-                failure: error =>
-                    error.is("WebsiteBuilder/Page/ActionCancelled")
-                        ? "The page was not deleted."
-                        : error.message
-            });
+            return BulkActionResult.fromOutcome(
+                items.map(page => ({ id: page.id, title: page.properties.title })),
+                outcome,
+                {
+                    success: "Page successfully deleted.",
+                    // A delete a decorator cancelled (e.g. a review in progress) is not a server error.
+                    failure: error =>
+                        error.is("WebsiteBuilder/Page/ActionCancelled")
+                            ? "The page was not deleted."
+                            : error.message
+                }
+            );
         });
     }
 }

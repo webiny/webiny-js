@@ -108,7 +108,7 @@ describe("BulkDeleteEntriesByIdsUseCaseReviewDecorator", () => {
         // The repeat keeps the caller's model.
         expect(repository.execute.mock.calls[3][0].model).toBe(MODEL);
 
-        const items = outcome.value.items;
+        const items = outcome.value;
         expect(items.map(item => item.id)).toEqual(ids);
         expect(items[0].result.isOk()).toBe(true);
         expect(items[1].result.isOk()).toBe(true);
@@ -122,7 +122,7 @@ describe("BulkDeleteEntriesByIdsUseCaseReviewDecorator", () => {
         const outcome = await useCase.execute({ model: MODEL, ids });
 
         expect(repository.execute).toHaveBeenCalledTimes(3);
-        const [first, second] = outcome.value.items;
+        const [first, second] = outcome.value;
         expect(first.result.error?.code).toBe("Cms/Entry/ActionCancelled");
         expect(second.result.isOk()).toBe(true);
     });

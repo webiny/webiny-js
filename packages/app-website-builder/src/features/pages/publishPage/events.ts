@@ -1,8 +1,5 @@
 import { BaseEvent } from "@webiny/app/features/eventPublisher/index.js";
-import {
-    PageAfterPublishFailedEventHandler,
-    type PageAfterPublishFailedEventPayload
-} from "./abstractions.js";
+import { PagePublishErrorEventHandler, type PagePublishErrorEventPayload } from "./abstractions.js";
 
 /**
  * Published by `PublishPageUseCase` when publishing a single page fails, wherever core's UI publishes
@@ -12,10 +9,10 @@ import {
  * Bulk publishing does not publish this event. A handler that throws is logged and changes nothing
  * about the use case's `Result`.
  */
-export class PageAfterPublishFailedEvent extends BaseEvent<PageAfterPublishFailedEventPayload> {
-    readonly eventType = "page.afterPublishFailed" as const;
+export class PagePublishErrorEvent extends BaseEvent<PagePublishErrorEventPayload> {
+    readonly eventType = "page.publishError" as const;
 
     getHandlerAbstraction() {
-        return PageAfterPublishFailedEventHandler;
+        return PagePublishErrorEventHandler;
     }
 }

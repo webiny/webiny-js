@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { runForEachId } from "@webiny/app-admin/components/BulkActions/runForEachId.js";
+import { BulkItem } from "@webiny/app-admin/components/BulkActions/BulkItem.js";
 import { DeleteRedirectRepository } from "~/features/redirects/deleteRedirect/abstractions.js";
 import { BulkDeleteRedirectsByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -7,9 +7,9 @@ class BulkDeleteRedirectsByIdsUseCaseImpl implements UseCaseAbstraction.Interfac
     constructor(private repository: DeleteRedirectRepository.Interface) {}
 
     async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
-        const items = await runForEachId(params.ids, id => this.repository.execute({ id }));
+        const items = await BulkItem.collect(params.ids, id => this.repository.execute({ id }));
 
-        return Result.ok({ items });
+        return Result.ok(items);
     }
 }
 

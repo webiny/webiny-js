@@ -1,9 +1,8 @@
 import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkActionState.js";
-import { toBulkActionResults } from "@webiny/app-admin/components/BulkActions/toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 import type { Redirect } from "~/domain/Redirect/Redirect.js";
 import { BulkMoveRedirectsByIdsUseCase } from "~/features/redirects/bulkMoveRedirectsByIds/abstractions.js";
 import { BulkMoveRedirectsPresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionTargets } from "./toBulkActionTargets.js";
 
 class BulkMoveRedirectsPresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -20,9 +19,13 @@ class BulkMoveRedirectsPresenterImpl implements Abstraction.Interface {
                 ids: items.map(item => item.id),
                 folderId
             });
-            return toBulkActionResults(toBulkActionTargets(items), outcome, {
-                success: "Redirect successfully moved."
-            });
+            return BulkActionResult.fromOutcome(
+                items.map(redirect => ({ id: redirect.id, title: redirect.redirectFrom })),
+                outcome,
+                {
+                    success: "Redirect successfully moved."
+                }
+            );
         });
     }
 }

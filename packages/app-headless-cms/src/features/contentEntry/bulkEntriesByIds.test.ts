@@ -120,7 +120,7 @@ describe("BulkPublishEntriesByIdsUseCase", () => {
         });
 
         expect(outcome.isOk()).toBe(true);
-        const items = outcome.value.items;
+        const items = outcome.value;
         expect(items.map(item => item.id)).toEqual(["e1#0001", "e2#0001", "e3#0001"]);
         expect(items[0].result.value?.meta.status).toBe("published");
         expect(items[2].result.isOk()).toBe(true);
@@ -151,7 +151,7 @@ describe("BulkPublishEntriesByIdsUseCase", () => {
 
         const outcome = await publish.execute({ model, ids });
 
-        expect(outcome.value.items).toHaveLength(25);
+        expect(outcome.value).toHaveLength(25);
         expect(gateways.publish.execute).toHaveBeenCalledTimes(25);
         expect(maxInFlight()).toBe(10);
     });
@@ -163,7 +163,7 @@ describe("BulkUnpublishEntriesByIdsUseCase", () => {
 
         const outcome = await unpublish.execute({ model, ids: ["e1#0001", "e2#0001"] });
 
-        const [first, second] = outcome.value.items;
+        const [first, second] = outcome.value;
         expect(first.result.error?.code).toBe("VALIDATION_FAILED");
         expect(second.result.value?.meta.status).toBe("unpublished");
         expect(gateways.unpublish.execute).toHaveBeenCalledWith({ model, revisionId: "e2#0001" });
@@ -177,7 +177,7 @@ describe("BulkDeleteEntriesByIdsUseCase", () => {
 
         const outcome = await trash.execute({ model, ids: ["e1", "e2", "e3"] });
 
-        const items = outcome.value.items;
+        const items = outcome.value;
         expect(items.map(item => item.result.isOk())).toEqual([true, false, true]);
         expect(items[1].result.error?.code).toBe("VALIDATION_FAILED");
         expect(gateways.delete.execute).toHaveBeenCalledWith({ model, id: "e1" });
@@ -197,7 +197,7 @@ describe("BulkMoveEntriesByIdsUseCase", () => {
             folderId: "folder-1"
         });
 
-        expect(outcome.value.items.map(item => item.result.isOk())).toEqual([true, false]);
+        expect(outcome.value.map(item => item.result.isOk())).toEqual([true, false]);
         expect(gateways.move.execute).toHaveBeenCalledWith({
             model,
             id: "e1#0001",

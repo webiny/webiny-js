@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { runForEachId } from "@webiny/app-admin/components/BulkActions/runForEachId.js";
+import { BulkItem } from "@webiny/app-admin/components/BulkActions/BulkItem.js";
 import { UpdateFileRepository } from "~/features/updateFile/abstractions.js";
 import { BulkMoveFilesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -7,7 +7,7 @@ class BulkMoveFilesByIdsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateFileRepository.Interface) {}
 
     async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
-        const items = await runForEachId(params.ids, id =>
+        const items = await BulkItem.collect(params.ids, id =>
             // No `fields`: the repository then asks for the file fields the File Manager loads.
             this.repository.execute({
                 id,
@@ -16,7 +16,7 @@ class BulkMoveFilesByIdsUseCaseImpl implements UseCaseAbstraction.Interface {
             })
         );
 
-        return Result.ok({ items });
+        return Result.ok(items);
     }
 }
 

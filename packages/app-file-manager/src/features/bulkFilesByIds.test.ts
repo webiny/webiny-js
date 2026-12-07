@@ -105,7 +105,7 @@ describe("BulkDeleteFilesByIdsUseCase", () => {
         expect(outcome.isOk()).toBe(true);
         expect(deleteGateway.execute).toHaveBeenCalledTimes(3);
 
-        const [first, second, third] = outcome.value.items;
+        const [first, second, third] = outcome.value;
         expect(first.id).toBe("f1");
         expect(first.result.isOk()).toBe(true);
         expect(second.id).toBe("f2");
@@ -127,7 +127,7 @@ describe("BulkDeleteFilesByIdsUseCase", () => {
         const outcome = await bulkDelete.execute({ ids });
 
         expect(deleteGateway.execute).toHaveBeenCalledTimes(25);
-        expect(outcome.value.items.map(item => item.id)).toEqual(ids);
+        expect(outcome.value.map(item => item.id)).toEqual(ids);
         expect(maxInFlight()).toBe(10);
     });
 });
@@ -149,7 +149,7 @@ describe("BulkMoveFilesByIdsUseCase", () => {
             fields: FILE_FIELDS
         });
 
-        const [first, second] = outcome.value.items;
+        const [first, second] = outcome.value;
         expect(first.id).toBe("f1");
         expect(first.result.error?.code).toBe("FileManager/File/NotAuthorizedError");
         expect(second.id).toBe("f2");

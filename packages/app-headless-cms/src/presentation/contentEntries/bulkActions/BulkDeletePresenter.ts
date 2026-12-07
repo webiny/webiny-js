@@ -5,7 +5,7 @@ import { BulkDeleteEntriesByIdsUseCase } from "~/features/contentEntry/bulkDelet
 import { BulkDeleteEntriesByQueryUseCase } from "~/features/contentEntry/bulkDeleteEntriesByQuery/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { BulkDeletePresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionResults } from "./toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkDeletePresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -36,12 +36,19 @@ class BulkDeletePresenterImpl implements Abstraction.Interface {
                 return [];
             }
 
-            // The trash takes the whole entry, so each item goes by its entry id.
+            /*
+             * The trash takes the whole entry, so each item goes by its entry id, and its row is
+             * matched to the use case's item by that same id.
+             */
+            const targets = items.map(entry => ({
+                id: parseIdentifier(entry.id).id,
+                title: entry.meta.title
+            }));
             const outcome = await this.bulkDeleteByIds.execute({
                 model,
-                ids: items.map(i => parseIdentifier(i.id).id)
+                ids: targets.map(target => target.id)
             });
-            return toBulkActionResults(items, outcome, {
+            return BulkActionResult.fromOutcome(targets, outcome, {
                 success: "Entry successfully moved to trash.",
                 // A trash a decorator cancelled (e.g. a review in progress) is not a server error.
                 failure: error =>

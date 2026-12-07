@@ -2,7 +2,7 @@ import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkAc
 import type { Page } from "~/domain/Page/Page.js";
 import { BulkMovePagesByIdsUseCase } from "~/features/pages/bulkMovePagesByIds/abstractions.js";
 import { BulkMovePresenter as Abstraction } from "./abstractions.js";
-import { toBulkActionResults } from "./toBulkActionResults.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkMovePresenterImpl implements Abstraction.Interface {
     private state = new BulkActionState();
@@ -19,9 +19,13 @@ class BulkMovePresenterImpl implements Abstraction.Interface {
                 ids: items.map(i => i.id),
                 folderId
             });
-            return toBulkActionResults(items, outcome, {
-                success: "Page successfully moved."
-            });
+            return BulkActionResult.fromOutcome(
+                items.map(page => ({ id: page.id, title: page.properties.title })),
+                outcome,
+                {
+                    success: "Page successfully moved."
+                }
+            );
         });
     }
 }

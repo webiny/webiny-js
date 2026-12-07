@@ -30,11 +30,11 @@ export type { IUpdatePageErrors } from "@webiny/app-website-builder/features/pag
 export { PublishPageUseCase } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
 export type { IPublishPageErrors } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
 // Published when publishing a single page fails (editor, page list, revision history); never in bulk.
-export { PageAfterPublishFailedEventHandler } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
-export type { PageAfterPublishFailedEventPayload } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
+export { PagePublishErrorEventHandler } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
+export type { PagePublishErrorEventPayload } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
 export { PublishPageFeature } from "@webiny/app-website-builder/features/pages/publishPage/feature.js";
 // Bulk page actions by ids: one `Result` per page, at most 10 in flight. They don't go through the
-// single-page use cases, so those use cases' decorators and PageAfterPublishFailedEvent never run.
+// single-page use cases, so those use cases' decorators and PagePublishErrorEvent never run.
 export { BulkPublishPagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkPublishPagesByIds/abstractions.js";
 export type { IBulkPublishPagesByIdsErrors } from "@webiny/app-website-builder/features/pages/bulkPublishPagesByIds/abstractions.js";
 export { BulkPublishPagesByIdsFeature } from "@webiny/app-website-builder/features/pages/bulkPublishPagesByIds/feature.js";

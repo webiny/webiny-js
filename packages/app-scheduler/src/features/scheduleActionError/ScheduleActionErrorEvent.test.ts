@@ -10,8 +10,8 @@ import { SchedulePublishActionFeature } from "~/features/schedulePublishAction/f
 import { SchedulePublishActionUseCase } from "~/features/schedulePublishAction/abstractions.js";
 import { ScheduleUnpublishActionFeature } from "~/features/scheduleUnpublishAction/feature.js";
 import { ScheduleUnpublishActionUseCase } from "~/features/scheduleUnpublishAction/abstractions.js";
-import { ScheduledActionAfterScheduleFailedEventHandler } from "./abstractions.js";
-import type { ScheduledActionAfterScheduleFailedEvent } from "./events.js";
+import { ScheduleActionErrorEventHandler } from "./abstractions.js";
+import type { ScheduleActionErrorEvent } from "./events.js";
 
 const NAMESPACE = "WbPage";
 const TARGET_ID = "page-1#0001";
@@ -56,14 +56,14 @@ const scheduled = (actionType: ScheduleActionType) => ({
  */
 function setup(
     envelope: Record<string, unknown>,
-    onEvent: (event: ScheduledActionAfterScheduleFailedEvent) => void
+    onEvent: (event: ScheduleActionErrorEvent) => void
 ) {
     const client: MainGraphQLClient.Interface = {
         execute: async () => ({ scheduler: { scheduleAction: envelope } }) as any
     };
 
-    class ExtensionHandler implements ScheduledActionAfterScheduleFailedEventHandler.Interface {
-        async handle(event: ScheduledActionAfterScheduleFailedEventHandler.Event) {
+    class ExtensionHandler implements ScheduleActionErrorEventHandler.Interface {
+        async handle(event: ScheduleActionErrorEventHandler.Event) {
             onEvent(event);
         }
     }
@@ -75,7 +75,7 @@ function setup(
     SchedulePublishActionFeature.register(container);
     ScheduleUnpublishActionFeature.register(container);
     container.register(
-        ScheduledActionAfterScheduleFailedEventHandler.createImplementation({
+        ScheduleActionErrorEventHandler.createImplementation({
             implementation: ExtensionHandler,
             dependencies: []
         })
@@ -93,7 +93,7 @@ const params = {
     scheduleOn: new Date("2030-01-01T10:00:00.000Z")
 };
 
-describe("ScheduledActionAfterScheduleFailedEvent", () => {
+describe("ScheduleActionErrorEvent", () => {
     afterEach(() => {
         vi.restoreAllMocks();
     });
@@ -104,7 +104,7 @@ describe("ScheduledActionAfterScheduleFailedEvent", () => {
     ] as const)(
         "tells a handler which %s the API refused to schedule, with the API's error",
         async (action, useCase) => {
-            const events: ScheduledActionAfterScheduleFailedEvent[] = [];
+            const events: ScheduleActionErrorEvent[] = [];
             const useCases = setup(rejected, event => events.push(event));
 
             const result = await useCases[useCase].execute(params);
@@ -145,7 +145,7 @@ describe("ScheduledActionAfterScheduleFailedEvent", () => {
         ["schedulePublish", ScheduleActionType.publish],
         ["scheduleUnpublish", ScheduleActionType.unpublish]
     ] as const)("%s publishes nothing when the action is scheduled", async (useCase, type) => {
-        const events: ScheduledActionAfterScheduleFailedEvent[] = [];
+        const events: ScheduleActionErrorEvent[] = [];
         const useCases = setup(scheduled(type), event => events.push(event));
 
         const result = await useCases[useCase].execute(params);

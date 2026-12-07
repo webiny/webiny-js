@@ -57,12 +57,10 @@ describe("BulkDeletePresenter", () => {
         const container = new Container();
         container.registerInstance(BulkDeleteAbstraction, {
             execute: vi.fn(async () =>
-                Result.ok({
-                    items: [
-                        { id: "p1#0001", result: Result.fail(new PageActionCancelledError()) },
-                        { id: "p2#0001", result: Result.ok() }
-                    ]
-                })
+                Result.ok([
+                    { id: "p1#0001", result: Result.fail(new PageActionCancelledError()) },
+                    { id: "p2#0001", result: Result.ok() }
+                ])
             )
         });
         container.register(BulkDeletePresenter);

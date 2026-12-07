@@ -1,7 +1,7 @@
 // Published when the API refuses to schedule a publish or unpublish (Website Builder pages and CMS
 // entries alike; `namespace` says which).
-export { ScheduledActionAfterScheduleFailedEventHandler } from "~/features/scheduledActionAfterScheduleFailed/abstractions.js";
-export type { ScheduledActionAfterScheduleFailedEventPayload } from "~/features/scheduledActionAfterScheduleFailed/abstractions.js";
+export { ScheduleActionErrorEventHandler } from "~/features/scheduleActionError/abstractions.js";
+export type { ScheduleActionErrorEventPayload } from "~/features/scheduleActionError/abstractions.js";
 // Scheduler use cases, for extensions that schedule actions themselves or decorate them. Each
 // exports its errors interface, so an extension can add its own error class by module augmentation.
 export { SchedulePublishActionUseCase } from "~/features/schedulePublishAction/abstractions.js";

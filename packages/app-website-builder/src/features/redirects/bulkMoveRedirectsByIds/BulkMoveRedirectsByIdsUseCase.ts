@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/admin";
-import { runForEachId } from "@webiny/app-admin/components/BulkActions/runForEachId.js";
+import { BulkItem } from "@webiny/app-admin/components/BulkActions/BulkItem.js";
 import { MoveRedirectRepository } from "~/features/redirects/moveRedirect/abstractions.js";
 import { BulkMoveRedirectsByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -7,11 +7,11 @@ class BulkMoveRedirectsByIdsUseCaseImpl implements UseCaseAbstraction.Interface 
     constructor(private repository: MoveRedirectRepository.Interface) {}
 
     async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
-        const items = await runForEachId(params.ids, id =>
+        const items = await BulkItem.collect(params.ids, id =>
             this.repository.execute({ id, folderId: params.folderId })
         );
 
-        return Result.ok({ items });
+        return Result.ok(items);
     }
 }
 

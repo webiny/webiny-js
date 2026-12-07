@@ -18,8 +18,8 @@ import { PublishPageUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { PublishPageUseCase } from "./PublishPageUseCase.js";
 import { PublishPageRepository } from "./PublishPageRepository.js";
 import { PublishPageGateway } from "./PublishPageGateway.js";
-import { PageAfterPublishFailedEventHandler } from "./abstractions.js";
-import type { PageAfterPublishFailedEvent } from "./events.js";
+import { PagePublishErrorEventHandler } from "./abstractions.js";
+import type { PagePublishErrorEvent } from "./events.js";
 
 const PAGE_ID = "page-1#0001";
 
@@ -61,16 +61,13 @@ const published = {
  * The real use case, repository, gateway and event publisher. Only the GraphQL client is mocked:
  * it answers with the given `publishPage` envelope. `onEvent` is an extension's handler.
  */
-function setup(
-    envelope: Record<string, unknown>,
-    onEvent: (event: PageAfterPublishFailedEvent) => void
-) {
+function setup(envelope: Record<string, unknown>, onEvent: (event: PagePublishErrorEvent) => void) {
     const client: MainGraphQLClient.Interface = {
         execute: async () => ({ websiteBuilder: { publishPage: envelope } }) as any
     };
 
-    class ExtensionHandler implements PageAfterPublishFailedEventHandler.Interface {
-        async handle(event: PageAfterPublishFailedEventHandler.Event) {
+    class ExtensionHandler implements PagePublishErrorEventHandler.Interface {
+        async handle(event: PagePublishErrorEventHandler.Event) {
             onEvent(event);
         }
     }
@@ -86,7 +83,7 @@ function setup(
     container.register(PublishPageRepository).inSingletonScope();
     container.register(PublishPageUseCase);
     container.register(
-        PageAfterPublishFailedEventHandler.createImplementation({
+        PagePublishErrorEventHandler.createImplementation({
             implementation: ExtensionHandler,
             dependencies: []
         })
@@ -95,13 +92,13 @@ function setup(
     return container.resolve(UseCaseAbstraction);
 }
 
-describe("PageAfterPublishFailedEvent", () => {
+describe("PagePublishErrorEvent", () => {
     afterEach(() => {
         vi.restoreAllMocks();
     });
 
     it("tells a handler which page failed, with every issue the backend sent", async () => {
-        const events: PageAfterPublishFailedEvent[] = [];
+        const events: PagePublishErrorEvent[] = [];
         const publishPage = setup(rejected, event => events.push(event));
 
         const result = await publishPage.execute({ id: PAGE_ID });
@@ -135,7 +132,7 @@ describe("PageAfterPublishFailedEvent", () => {
     });
 
     it("is not published when the page publishes", async () => {
-        const events: PageAfterPublishFailedEvent[] = [];
+        const events: PagePublishErrorEvent[] = [];
         const publishPage = setup(published, event => events.push(event));
 
         const result = await publishPage.execute({ id: PAGE_ID });
