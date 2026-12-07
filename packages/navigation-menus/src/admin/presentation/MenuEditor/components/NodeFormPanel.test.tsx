@@ -687,6 +687,24 @@ describe("NodeFormPanel", () => {
             expect(inline.getAttribute("aria-checked")).toBe("true");
         });
 
+        it("shows a list node's header like the NodeList artboard", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "news");
+
+            expect(form().getByText("Updates by itself")).toBeTruthy();
+            expect(form().queryByRole("button", { name: "Add child" })).toBeNull();
+            expect(form().getByRole("button", { name: "Node actions" })).toBeTruthy();
+        });
+
+        it("keeps the type label and Add child on a node that does not expand", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "pricing");
+
+            expect(form().queryByText("Updates by itself")).toBeNull();
+            expect(form().getAllByText("Test link").length).toBeGreaterThan(0);
+            expect(form().getByRole("button", { name: "Add child" })).toBeTruthy();
+        });
+
         it("removes the placement again with As children, so the editor is not dirty", async () => {
             const { presenter } = await renderPanels();
             selectNode(presenter, "news");
@@ -912,6 +930,7 @@ describe("NodeFormPanel", () => {
 
             const tag = await form().findByText("Query invalid");
             expect(isBefore(formHeading(), tag)).toBe(true);
+            expect(isBefore(form().getByText("Updates by itself"), tag)).toBe(true);
             expect(form().getByText(ALERT_TITLE)).toBeTruthy();
             expect(form().getByText(CHILDREN_TEXT)).toBeTruthy();
             expect(form().getByText(`limit: ${LIMIT_MESSAGE}`)).toBeTruthy();
