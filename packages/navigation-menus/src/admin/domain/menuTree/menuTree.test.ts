@@ -23,7 +23,7 @@ import {
 } from "./movePositions.js";
 import { canMoveTo } from "./canMoveTo.js";
 import { toTreeNodes } from "./toTreeNodes.js";
-import type { GeneratedRows } from "./toTreeNodes.js";
+import type { GeneratedRows, ListPreviewState } from "./toTreeNodes.js";
 
 const node = (id: string, type: string, children: EditorNode[] = []): EditorNode => ({
     id,
@@ -234,12 +234,14 @@ describe("treeQueries", () => {
 describe("toTreeNodes", () => {
     const generatedRows = (placement: "children" | "inline"): GeneratedRows => ({
         placement,
-        rows: [
-            { key: "k1", title: "One", url: "/one" },
-            { key: "k2", title: "Two", url: null }
-        ],
+        rows: Array.from({ length: 5 }, (_, index) => ({
+            key: `k${index + 1}`,
+            title: `Row ${index + 1}`,
+            url: index === 0 ? null : `/row-${index + 1}`
+        })),
         showAllCount: 7
     });
+    const LOADED: ListPreviewState = { status: "loaded", readLabel: "14:32" };
     const build = (
         overrides: Partial<Parameters<typeof toTreeNodes>[0]> = {}
     ): ReturnType<typeof toTreeNodes> =>
@@ -248,12 +250,20 @@ describe("toTreeNodes", () => {
             kinds,
             selectedId: "b1",
             generated: {},
-            showGenerated: true,
+            expandedIds: new Set(),
+            previewStates: {},
+            previewsEnabled: true,
             filterIds: null,
             ...overrides
         });
+    const withPlacement = (placement: "children" | "inline"): EditorNode[] =>
+        fixture().map(item =>
+            item.id === "list" ? { ...item, expandPlacement: placement } : item
+        );
     const byId = (rows: ReturnType<typeof toTreeNodes>, id: string) =>
         rows.find(row => row.id === id);
+    const childrenOf = (rows: ReturnType<typeof toTreeNodes>, id: string) =>
+        rows.filter(row => row.parentId === id);
 
     it("uses the root id and marks the selected node", () => {
         const rows = build();
@@ -265,60 +275,109 @@ describe("toTreeNodes", () => {
 
     it("computes droppable", () => {
         expect(byId(build(), "a")?.droppable).toBe(true);
-        expect(byId(build(), "list")?.droppable).toBe(false);
         expect(byId(build(), "odd")?.droppable).toBe(true);
-        expect(
-            byId(build({ generated: { list: generatedRows("children") } }), "list")?.droppable
-        ).toBe(true);
-        expect(
-            byId(build({ generated: { list: generatedRows("inline") } }), "list")?.droppable
-        ).toBe(false);
-        expect(
-            byId(
-                build({ generated: { list: generatedRows("children") }, showGenerated: false }),
-                "list"
-            )?.droppable
-        ).toBe(true);
+        expect(byId(build(), "list")?.droppable).toBe(true);
+        expect(byId(build({ previewsEnabled: false }), "list")?.droppable).toBe(false);
     });
 
-    it("places children rows under the list node", () => {
-        const rows = build({ generated: { list: generatedRows("children") } });
-        expect(byId(rows, "gen:list:k1")).toMatchObject({
-            parentId: "list",
-            droppable: false,
-            data: { kind: "generated", nodeId: "list", generatedKey: "k1" }
-        });
-        expect(byId(rows, "all:list")).toMatchObject({
-            parentId: "list",
-            label: "Show all (7)",
-            droppable: false,
-            data: { kind: "showAll", nodeId: "list" }
-        });
+    it("gives a collapsed list node of either placement the arrow and no child rows", () => {
+        for (const placement of ["children", "inline"] as const) {
+            const rows = build({
+                tree: withPlacement(placement),
+                generated: { list: generatedRows(placement) },
+                previewStates: { list: LOADED }
+            });
+            expect(byId(rows, "list")?.droppable).toBe(true);
+            expect(byId(rows, "list")?.data?.loading).toBeFalsy();
+            expect(childrenOf(rows, "list")).toEqual([]);
+            expect(rows.some(row => row.data?.kind !== "node")).toBe(false);
+        }
     });
 
-    it("places inline rows after the list node with its parent", () => {
-        const rows = build({ generated: { list: generatedRows("inline") } });
-        const order = rows.map(row => row.id);
-        expect(order.slice(order.indexOf("list"), order.indexOf("list") + 4)).toEqual([
-            "list",
-            "gen:list:k1",
-            "gen:list:k2",
-            "all:list"
-        ]);
-        expect(byId(rows, "gen:list:k1")?.parentId).toBe("0");
+    it("marks an expanded loading list node as loading, without child rows", () => {
+        const rows = build({
+            generated: { list: generatedRows("children") },
+            expandedIds: new Set(["list"]),
+            previewStates: { list: { status: "loading", readLabel: "14:32" } }
+        });
+        expect(byId(rows, "list")?.data).toMatchObject({ kind: "node", loading: true });
+        expect(childrenOf(rows, "list")).toEqual([]);
+    });
+
+    it("puts the info row, the rows and Show all under an expanded loaded list node", () => {
+        for (const placement of ["children", "inline"] as const) {
+            const rows = build({
+                tree: withPlacement(placement),
+                generated: { list: generatedRows(placement) },
+                expandedIds: new Set(["list"]),
+                previewStates: { list: LOADED }
+            });
+            const under = childrenOf(rows, "list");
+            expect(under.map(row => row.label)).toEqual([
+                "Preview from 14:32 · may differ from the live menu",
+                "Row 1",
+                "Row 2",
+                "Row 3",
+                "Row 4",
+                "Row 5",
+                "Show all (7)"
+            ]);
+            expect(under.every(row => row.droppable === false)).toBe(true);
+            expect(under[0].data).toEqual({ kind: "previewInfo", nodeId: "list" });
+            expect(under[1].data).toEqual({
+                kind: "generated",
+                nodeId: "list",
+                generatedKey: "k1",
+                url: null
+            });
+            expect(under[2].data?.url).toBe("/row-2");
+            expect(under[6].data).toEqual({ kind: "showAll", nodeId: "list" });
+            expect(byId(rows, "list")?.data?.loading).toBeFalsy();
+            // Every preview row comes right after its list node.
+            const order = rows.map(row => row.id);
+            expect(order.slice(order.indexOf("list") + 1, order.indexOf("list") + 8)).toEqual(
+                under.map(row => row.id)
+            );
+        }
     });
 
     it("omits the show-all row without a count", () => {
         const rows = build({
-            generated: { list: { ...generatedRows("children"), showAllCount: null } }
+            generated: { list: { ...generatedRows("children"), showAllCount: null } },
+            expandedIds: new Set(["list"]),
+            previewStates: { list: LOADED }
         });
         expect(byId(rows, "all:list")).toBeUndefined();
     });
 
-    it("hides generated rows when not shown", () => {
+    it("shows only the info row under a loaded list node without rows", () => {
+        const rows = build({
+            expandedIds: new Set(["list"]),
+            previewStates: { list: LOADED }
+        });
+        expect(childrenOf(rows, "list").map(row => row.data?.kind)).toEqual(["previewInfo"]);
+    });
+
+    it("puts one info row under an expanded failed list node", () => {
+        const rows = build({
+            expandedIds: new Set(["list"]),
+            previewStates: { list: { status: "failed", readLabel: null } }
+        });
+        const under = childrenOf(rows, "list");
+        expect(under).toHaveLength(1);
+        expect(under[0]).toMatchObject({
+            label: "Couldn't load the preview.",
+            droppable: false,
+            data: { kind: "previewInfo", nodeId: "list" }
+        });
+    });
+
+    it("shows no preview rows when previews are off", () => {
         const rows = build({
             generated: { list: generatedRows("children") },
-            showGenerated: false
+            expandedIds: new Set(["list"]),
+            previewStates: { list: LOADED },
+            previewsEnabled: false
         });
         expect(rows.some(row => row.data?.kind !== "node")).toBe(false);
     });
@@ -326,5 +385,26 @@ describe("toTreeNodes", () => {
     it("keeps only filtered ids", () => {
         const rows = build({ filterIds: new Set(["b", "b1"]) });
         expect(rows.map(row => row.id)).toEqual(["b", "b1"]);
+    });
+
+    it("never keeps a list node visible for its preview rows in a search", () => {
+        const rows = build({
+            generated: { list: generatedRows("children") },
+            expandedIds: new Set(["list"]),
+            previewStates: { list: LOADED },
+            filterIds: new Set(["b", "b1"])
+        });
+        expect(rows.map(row => row.id)).toEqual(["b", "b1"]);
+    });
+
+    it("shows the preview of a list node that is a search hit, its rows not being hits", () => {
+        const rows = build({
+            generated: { list: generatedRows("children") },
+            expandedIds: new Set(["list"]),
+            previewStates: { list: LOADED },
+            filterIds: new Set(["list"])
+        });
+        expect(rows[0].id).toBe("list");
+        expect(childrenOf(rows, "list")).toHaveLength(7);
     });
 });
