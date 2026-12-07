@@ -2,7 +2,7 @@ import { Result } from "../../Result.js";
 import { ApiError } from "../../errors.js";
 import type { WebinyConfig } from "../../types.js";
 import { executeGraphQL } from "../executeGraphQL.js";
-import type { NavigationMenu } from "./navigationMenusTypes.js";
+import type { NavigationMenu, NavigationMenuNode } from "./navigationMenusTypes.js";
 
 export interface GetNavigationMenuParams {
     slug: string;
@@ -67,9 +67,14 @@ export const fetchNavigationMenu = async <TExtensions>(
     const data = response.data as {
         slug: string;
         language?: string | null;
-        nodes: NavigationMenu<TExtensions>["nodes"];
+        nodes: Partial<NavigationMenuNode<TExtensions>>[];
     };
-    const menu: NavigationMenu<TExtensions> = { slug: data.slug, nodes: data.nodes };
+    // The API returns no "extensions" when no extension fields are selected, the type promises an object.
+    const nodes = data.nodes.map(node => ({
+        ...node,
+        extensions: node.extensions ?? ({} as TExtensions)
+    })) as NavigationMenuNode<TExtensions>[];
+    const menu: NavigationMenu<TExtensions> = { slug: data.slug, nodes };
     if (data.language) {
         menu.language = data.language;
     }
