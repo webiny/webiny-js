@@ -114,7 +114,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         this.unsubscribe = this.buildMessages.subscribe(groupId => this.buildEnded(groupId));
         this.listPresenter.init({
             dataSource,
-            initialSort: { field: "title", direction: "ASC" },
+            initialSort: { field: "savedOn", direction: "DESC" },
             itemLabel: { singular: "menu", plural: "menus" },
             assistant: {
                 view: () => "Navigation menus",
