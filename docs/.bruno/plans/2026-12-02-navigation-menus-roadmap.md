@@ -416,3 +416,10 @@ Plans: `2026-12-07-navigation-menus-7c-browser-check-fixes.md` (done), `2026-12-
 - `GeneratedRowsPresenter.load` applies after dispose (harmless, one presenter per route); `applyMove` and `replaceTree` change `expandedIds` without `applyExpanded`.
 - The preview spinner relies on admin-ui `NodeFormatter` spreading `data` after `loading`; the public prop is `Tree` `loadingNodeIds`.
 - The admin-ui `Dialog` close icon has no accessible name.
+
+### The form preview loads on request (2026-12-07, plan `2026-12-07-navigation-menus-preview-on-request.md`)
+
+- Selecting a list node runs no query. The widget shows "Load the preview to see what this list returns now." and "Load preview" (placeholders, designer list). After a load, edits re-run it 600 ms after the last change, until another node is selected; coming back is idle again.
+- Expanding the node in the tree counts as asking: the widget shows the tree's rows without its own request, also when the tree load lands after the selection.
+- Side effect: the form's preview field errors ("Use 100 or less.", unknown fields) and, on a draft, the "Query invalid" tag and alert of a skipped node show only after a load; on save the server checks the query anyway.
+- Parked: a tree load of a node edited since the menu loaded is not picked up by the widget (the unchanged-node check).
