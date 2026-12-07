@@ -46,6 +46,7 @@ import type { GatewayValidationIssue } from "./mapValidationIssues.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
@@ -227,6 +228,8 @@ describe("MenuEditorPresenter save and publish", () => {
     let getMenu: Mock;
     let updateMenu: Mock;
     let publishMenu: Mock;
+    let getBuildStatus: Mock;
+    let buildMessages: MenuBuildMessagesAbstraction.Interface;
     let notifier: INotifierMocks;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
@@ -246,8 +249,9 @@ describe("MenuEditorPresenter save and publish", () => {
         container.registerInstance(GetMenuCopiesUseCase, {
             execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
         } as unknown as GetMenuCopiesUseCase.Interface);
+        getBuildStatus = vi.fn(async () => BUILD);
         container.registerInstance(GetMenuBuildStatusUseCase, {
-            execute: vi.fn(async () => BUILD)
+            execute: getBuildStatus
         } as unknown as GetMenuBuildStatusUseCase.Interface);
         container.registerInstance(ListLanguagesUseCase, {
             execute: vi.fn(async () => LANGUAGES)
@@ -305,6 +309,7 @@ describe("MenuEditorPresenter save and publish", () => {
         container.register(NodeFormPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
+        buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
@@ -841,6 +846,42 @@ describe("MenuEditorPresenter save and publish", () => {
 
             presenter.updateNode("e", { title: "Contact" });
             expect(presenter.vm.publishDisabledReason).toBeNull();
+        });
+
+        it("keeps the read of an early build message when the publish resolves after it", async () => {
+            await setup();
+            const pending = deferred<MenuWriteResult>();
+            publishMenu.mockReturnValue(pending.promise);
+
+            const publishing = presenter.publish();
+            expect(presenter.vm.building).toBe(true);
+            buildMessages.received("group-main");
+            await new Promise(resolve => setTimeout(resolve, 0));
+            expect(presenter.vm.building).toBe(false);
+
+            pending.resolve(
+                writeResult(
+                    "main",
+                    presenter.vm.tree,
+                    { publishedRevisionId: "main#0002" },
+                    { status: "published" }
+                )
+            );
+            await publishing;
+
+            expect(presenter.vm.building).toBe(false);
+        });
+
+        it("takes the building mark back with a read when the publish fails", async () => {
+            await setup();
+            publishMenu.mockRejectedValueOnce(new Error("Publish failed."));
+            getBuildStatus.mockClear();
+
+            await presenter.publish();
+            await new Promise(resolve => setTimeout(resolve, 0));
+
+            expect(getBuildStatus).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.building).toBe(false);
         });
 
         it("is refused while saving", async () => {
