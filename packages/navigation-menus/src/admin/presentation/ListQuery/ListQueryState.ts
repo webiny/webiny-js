@@ -1,0 +1,334 @@
+import { makeAutoObservable, observableRef } from "mobx";
+import stableStringify from "fast-json-stable-stringify";
+import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
+import type { ConditionMatch, QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
+import type { ConditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
+import { conditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
+import { conditionKey } from "~/admin/domain/listQuery/conditionKey.js";
+import { toConditionValue } from "~/admin/domain/listQuery/conditionValue.js";
+import type { WrittenWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
+import { conditionsToWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
+import { createRowKey } from "~/admin/domain/listQuery/createRowKey.js";
+import { MAX_CONDITION_ROWS } from "~/admin/domain/listQuery/maxConditionRows.js";
+import { parseRawWhere } from "~/admin/domain/listQuery/parseRawWhere.js";
+import { readConditionKey } from "~/admin/domain/listQuery/readConditionKey.js";
+import { rowUnavailable } from "~/admin/domain/listQuery/rowUnavailable.js";
+import { valueInputKind } from "~/admin/domain/listQuery/valueInputKind.js";
+import { whereToConditions } from "~/admin/domain/listQuery/whereToConditions.js";
+import type { ListQueryMode } from "./ListQueryMode.js";
+
+// Placeholders (Decision 8).
+const TOO_COMPLEX_TEXT = "This filter is too complex for conditions. Edit it as raw JSON.";
+const NUMBERS_ONLY_TEXT = "Use numbers only.";
+
+export interface ListQueryStateOptions {
+    /** One `{ folderId }` entry or key is kept as `extra` (the page list folder). */
+    extractFolder: boolean;
+    /** `"all"`: only `all` is offered and a stored `{ OR: [...] }` opens Raw (the page list). */
+    matchFixed: "all" | null;
+}
+
+type Where = Record<string, unknown> | undefined;
+
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+};
+
+/** Compares by content; `undefined` and `null` are the same "no filter". */
+const whereKey = (where: unknown): string => {
+    return stableStringify(where ?? null);
+};
+
+const prettyJson = (where: unknown): string => {
+    if (where === undefined || where === null) {
+        return "";
+    }
+    return JSON.stringify(where, null, 2);
+};
+
+/** Recomputes a row's availability against the described fields. */
+const markRow = (row: QueryRow, fields: QueryField[]): QueryRow => {
+    if (!row.filled) {
+        const unavailable = rowUnavailable(row.fieldId, row.operator, fields);
+        return { ...row, unavailable };
+    }
+    const key = conditionKey(row.fieldId, row.operator);
+    const parsed = readConditionKey(key, row.value, fields);
+    return { ...row, ...parsed };
+};
+
+const unmarkRow = (row: QueryRow): QueryRow => ({ ...row, unavailable: null });
+
+/**
+ * The rows, match and mode of one list form's `where`, owned by the bridge's form presenter. Its
+ * own rows win over a `where` it wrote itself, so an unfilled row survives edits of other rows.
+ */
+export class ListQueryState {
+    public rows: QueryRow[] = [];
+    public match: ConditionMatch = "all";
+    public mode: ListQueryMode = "conditions";
+    public rawText = "";
+    public rawError: string | null = null;
+    public extra: Record<string, unknown> | null = null;
+    /** False while the `where` cannot be shown as rows: the Conditions option is disabled. */
+    public representable = true;
+    /** `null` until the first `setFields`: nothing is marked unavailable before then. */
+    private fields: QueryField[] | null = null;
+    /** The `where` committed in Raw (or read while not representable), written as it is. */
+    private rawWhere: Where = undefined;
+    private inputErrors: Record<string, string> = {};
+    /** The `where` last read or written; `null` before the first `sync`. */
+    private lastWhere: string | null = null;
+
+    public constructor(private readonly options: ListQueryStateOptions) {
+        makeAutoObservable<
+            ListQueryState,
+            "fields" | "rawWhere" | "inputErrors" | "lastWhere" | "options"
+        >(this, {
+            rows: observableRef,
+            extra: observableRef,
+            fields: observableRef,
+            rawWhere: observableRef,
+            inputErrors: observableRef,
+            lastWhere: false,
+            options: false,
+            written: false,
+            errorsFor: false
+        });
+    }
+
+    public get rawNote(): string | null {
+        return this.representable ? null : TOO_COMPLEX_TEXT;
+    }
+
+    public written(): WrittenWhere {
+        const extra = this.match === "all" ? this.extra : null;
+        const written = conditionsToWhere(this.rows, this.match, extra);
+        if (this.mode === "raw" || !this.representable) {
+            return { where: this.rawWhere, layout: written.layout };
+        }
+        return written;
+    }
+
+    /** Maps server errors through the written layout; a value the input refused wins on its row. */
+    public errorsFor(errors: Record<string, string>): ConditionErrors {
+        const layout = this.written().layout;
+        const result = conditionErrors(errors, layout);
+        return { ...result, rows: { ...result.rows, ...this.inputErrors } };
+    }
+
+    public setFields(fields: QueryField[]): void {
+        this.fields = fields;
+        this.rows = this.rows.map(row => markRow(row, fields));
+    }
+
+    /** Reads `where` unless it is the value this state last read or wrote. */
+    public sync(where: unknown): void {
+        const key = whereKey(where);
+        if (this.lastWhere === key) {
+            return;
+        }
+        this.lastWhere = key;
+        this.inputErrors = {};
+        this.rawError = null;
+        this.rawText = prettyJson(where);
+        this.apply(where);
+        if (!this.representable) {
+            this.mode = "raw";
+        }
+    }
+
+    public reset(): void {
+        this.rows = [];
+        this.match = "all";
+        this.mode = "conditions";
+        this.rawText = "";
+        this.rawError = null;
+        this.extra = null;
+        this.representable = true;
+        this.rawWhere = undefined;
+        this.inputErrors = {};
+        this.lastWhere = whereKey(undefined);
+    }
+
+    public addRow(): void {
+        const field = (this.fields ?? []).find(item => item.operators.length > 0);
+        if (!field || this.rows.length >= MAX_CONDITION_ROWS) {
+            return;
+        }
+        const row: QueryRow = {
+            key: createRowKey(),
+            fieldId: field.id,
+            operator: field.operators[0],
+            value: null,
+            filled: false,
+            unavailable: null
+        };
+        this.rows = [...this.rows, row];
+    }
+
+    public removeRow(key: string): void {
+        this.rows = this.rows.filter(row => row.key !== key);
+        this.clearInputError(key);
+        this.remember();
+    }
+
+    public setField(key: string, fieldId: string): void {
+        const field = this.fieldOf(fieldId);
+        if (!field || field.operators.length === 0) {
+            return;
+        }
+        this.updateRow(key, {
+            fieldId,
+            operator: field.operators[0],
+            value: null,
+            filled: false,
+            unavailable: null,
+            input: undefined
+        });
+        this.clearInputError(key);
+        this.remember();
+    }
+
+    public setOperator(key: string, operator: string): void {
+        const row = this.rows.find(item => item.key === key);
+        const field = row ? this.fieldOf(row.fieldId) : null;
+        if (!row || !field) {
+            return;
+        }
+        const before = valueInputKind(field, row.operator);
+        const after = valueInputKind(field, operator);
+        const unavailable = rowUnavailable(field.id, operator, this.fields ?? []);
+        if (after === "none") {
+            this.updateRow(key, {
+                operator,
+                value: null,
+                filled: true,
+                unavailable,
+                input: undefined
+            });
+        } else if (before !== after) {
+            this.updateRow(key, {
+                operator,
+                value: null,
+                filled: false,
+                unavailable,
+                input: undefined
+            });
+        } else {
+            this.updateRow(key, { operator, unavailable });
+        }
+        this.clearInputError(key);
+        this.remember();
+    }
+
+    public setValue(key: string, input: unknown): void {
+        const row = this.rows.find(item => item.key === key);
+        const field = row ? this.fieldOf(row.fieldId) : null;
+        if (!row || !field) {
+            return;
+        }
+        const value = toConditionValue(field, row.operator, input);
+        this.updateRow(key, { value: value ?? null, filled: value !== undefined, input });
+        const kind = valueInputKind(field, row.operator);
+        const refused = Array.isArray(input) && input.length > 0 && value === undefined;
+        if (kind === "numberList" && refused) {
+            this.inputErrors = { ...this.inputErrors, [key]: NUMBERS_ONLY_TEXT };
+        } else {
+            this.clearInputError(key);
+        }
+        this.remember();
+    }
+
+    public setMatch(match: ConditionMatch): void {
+        if (match === "any" && (this.options.matchFixed === "all" || this.extra)) {
+            return;
+        }
+        this.match = match;
+        this.remember();
+    }
+
+    public setExtra(extra: Record<string, unknown> | null): void {
+        this.extra = extra ? { ...extra } : null;
+        if (extra) {
+            this.match = "all";
+        }
+        this.remember();
+    }
+
+    /** Conditions is refused while the `where` is not representable. */
+    public setMode(mode: ListQueryMode): void {
+        if (mode === this.mode) {
+            return;
+        }
+        if (mode === "conditions") {
+            if (!this.representable) {
+                return;
+            }
+            this.mode = "conditions";
+            this.rawError = null;
+            this.remember();
+            return;
+        }
+        const where = this.written().where;
+        this.rawWhere = where;
+        this.rawText = prettyJson(where);
+        this.rawError = null;
+        this.mode = "raw";
+    }
+
+    public setRawText(text: string): void {
+        this.rawText = text;
+    }
+
+    /** Parses the raw text; invalid text shows its error and keeps the old `where`. */
+    public commitRaw(): void {
+        const result = parseRawWhere(this.rawText);
+        if (!result.ok) {
+            this.rawError = result.error;
+            return;
+        }
+        this.rawError = null;
+        this.inputErrors = {};
+        this.apply(result.where);
+        this.remember();
+    }
+
+    private apply(where: unknown): void {
+        this.rawWhere = isRecord(where) ? { ...where } : undefined;
+        const result = whereToConditions(where, this.fields ?? [], this.options);
+        if (!result.representable) {
+            this.rows = [];
+            this.match = "all";
+            this.extra = null;
+            this.representable = false;
+            return;
+        }
+        this.rows = this.fields ? result.rows : result.rows.map(unmarkRow);
+        this.match = result.match;
+        this.extra = result.extra;
+        this.representable = true;
+    }
+
+    private fieldOf(fieldId: string): QueryField | null {
+        return (this.fields ?? []).find(field => field.id === fieldId) ?? null;
+    }
+
+    private updateRow(key: string, changes: Partial<QueryRow>): void {
+        this.rows = this.rows.map(row => (row.key === key ? { ...row, ...changes } : row));
+    }
+
+    private clearInputError(key: string): void {
+        if (!(key in this.inputErrors)) {
+            return;
+        }
+        const errors = { ...this.inputErrors };
+        delete errors[key];
+        this.inputErrors = errors;
+    }
+
+    private remember(): void {
+        const where = this.written().where;
+        this.lastWhere = whereKey(where);
+    }
+}
