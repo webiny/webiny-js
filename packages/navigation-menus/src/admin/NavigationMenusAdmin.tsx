@@ -19,6 +19,7 @@ import { ListNodeTypesFeature } from "./features/ListNodeTypes/index.js";
 import { ListNodeFieldsFeature } from "./features/ListNodeFields/index.js";
 import { PreviewListNodesFeature } from "./features/PreviewListNodes/index.js";
 import { GetMenuCopiesFeature } from "./features/GetMenuCopies/index.js";
+import { LoadMenuEditorFeature } from "./features/LoadMenuEditor/index.js";
 import { MenuBuildMessagesFeature } from "./features/MenuBuildMessages/index.js";
 import { MenuListPresenterFeature } from "./presentation/MenuList/index.js";
 import { NewMenuPresenterFeature } from "./presentation/NewMenu/index.js";
@@ -49,6 +50,7 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={ListNodeFieldsFeature} />
             <RegisterFeature feature={PreviewListNodesFeature} />
             <RegisterFeature feature={GetMenuCopiesFeature} />
+            <RegisterFeature feature={LoadMenuEditorFeature} />
             <RegisterFeature feature={MenuBuildMessagesFeature} />
             <RegisterFeature feature={MenuListPresenterFeature} />
             <RegisterFeature feature={NewMenuPresenterFeature} />

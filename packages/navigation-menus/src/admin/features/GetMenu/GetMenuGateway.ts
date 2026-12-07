@@ -3,53 +3,13 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import { GetMenuGateway as GatewayAbstraction } from "./abstractions.js";
+import { GET_MENU_SELECTION } from "./getMenuSelection.js";
 
 const GET_MENU = /* GraphQL */ `
     query GetMenu($menuId: ID!, $revision: String) {
         navigationMenus {
             getMenu(menuId: $menuId, revision: $revision) {
-                data {
-                    menu {
-                        id
-                        menuId
-                        version
-                        status
-                        locked
-                        title
-                        language
-                        tree
-                        savedOn
-                        savedBy {
-                            id
-                            displayName
-                            type
-                        }
-                    }
-                    group {
-                        groupId
-                        rootMenuId
-                        slug
-                        duplicating
-                    }
-                    record {
-                        menuId
-                        groupId
-                        source
-                        syncMode
-                    }
-                    publishedRevisionId
-                    token {
-                        systemStamp
-                        savedOn
-                        latestRevisionId
-                        publishedRevisionId
-                    }
-                }
-                error {
-                    code
-                    message
-                    data
-                }
+                ${GET_MENU_SELECTION}
             }
         }
     }

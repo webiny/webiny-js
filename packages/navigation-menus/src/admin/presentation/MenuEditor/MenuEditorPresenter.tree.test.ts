@@ -24,6 +24,8 @@ import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
+import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
@@ -192,6 +194,7 @@ describe("MenuEditorPresenter tree commands", () => {
         container.registerInstance(GetMenuBuildStatusUseCase, {
             execute: vi.fn(async () => Result.ok(BUILD))
         } as unknown as GetMenuBuildStatusUseCase.Interface);
+        container.registerInstance(LoadMenuEditorUseCase, createLoadMenuEditorFake(container));
         container.registerInstance(ListLanguagesUseCase, {
             execute: vi.fn(async () => Result.ok(LANGUAGES))
         } as unknown as ListLanguagesUseCase.Interface);
