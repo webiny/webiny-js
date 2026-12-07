@@ -32,6 +32,8 @@ interface ISetupOptions {
     errors?: Record<string, string>;
     readOnly?: boolean;
     read?: PagesResult;
+    /** The read-back never answers. */
+    readPending?: boolean;
     search?: PagesResult;
 }
 
@@ -75,7 +77,12 @@ afterEach(() => {
 
 const setup = (options: ISetupOptions = {}): ISetup => {
     const search = vi.fn(async () => options.search ?? Result.ok([ABOUT, CONTACT]));
-    const read = vi.fn(async () => options.read ?? Result.ok([ABOUT]));
+    const read = vi.fn(async (): Promise<PagesResult> => {
+        if (options.readPending) {
+            return new Promise<PagesResult>(() => undefined);
+        }
+        return options.read ?? Result.ok([ABOUT]);
+    });
     const container = new Container();
     container.registerInstance(SearchPagesUseCase, {
         execute: search
@@ -189,6 +196,41 @@ describe("WbPageForm", () => {
         await waitFor(() => expect(search).toHaveBeenCalled());
 
         expect(await screen.findByText("Not authorized!")).toBeTruthy();
+    });
+
+    it("shows the message of a failed search while a page is stored", async () => {
+        const { search } = setup({
+            data: { entryId: "about", rootEntryId: "about" },
+            search: Result.fail(new DomainError({ message: "Not authorized!" }))
+        });
+        await waitFor(() => expect(pageInput().value).toBe("About"));
+
+        typeSearch("con");
+        await waitFor(() => expect(search).toHaveBeenCalled());
+
+        expect(await screen.findByText("Not authorized!")).toBeTruthy();
+        expect(screen.queryByRole("option", { name: /About/ })).toBeNull();
+    });
+
+    it("shows no pages for a search without matches while a page is stored", async () => {
+        const { search } = setup({
+            data: { entryId: "about", rootEntryId: "about" },
+            search: Result.ok([])
+        });
+        await waitFor(() => expect(pageInput().value).toBe("About"));
+
+        typeSearch("xyz");
+        await waitFor(() => expect(search).toHaveBeenCalledWith("xyz"));
+
+        expect(await screen.findByText("No pages found.")).toBeTruthy();
+        expect(screen.queryByRole("option", { name: /About/ })).toBeNull();
+    });
+
+    it("shows the loading placeholder while the stored page is read", async () => {
+        setup({ data: { entryId: "about", rootEntryId: "about" }, readPending: true });
+
+        await waitFor(() => expect(pageInput().placeholder).toBe("Loading page…"));
+        expect(pageInput().value).toBe("");
     });
 
     it("is disabled when read-only", async () => {
