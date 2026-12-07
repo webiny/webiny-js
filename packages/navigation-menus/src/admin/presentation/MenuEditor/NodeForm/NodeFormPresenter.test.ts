@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
-import { makeAutoObservable, observableRef, runInAction } from "mobx";
+import { makeAutoObservable, observableRef, reaction, runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
@@ -606,6 +606,22 @@ describe("NodeFormPresenter", () => {
             expect(presenter.vm.titlePlaceholder).toBe("");
             host.select("link");
             expect(presenter.vm.titlePlaceholder).toBe("About us");
+        });
+
+        it("keeps the stored entry when the target title did not change", () => {
+            host.select("link");
+            const placeholders: string[] = [];
+            const stop = reaction(
+                () => presenter.vm.titlePlaceholder,
+                value => placeholders.push(value),
+                { equals: () => false }
+            );
+
+            presenter.setTargetTitle("link", "Pricing");
+            presenter.setTargetTitle("link", "Pricing");
+            stop();
+
+            expect(placeholders).toEqual(["Pricing"]);
         });
 
         it("has no placeholder for a type without a fallback tag", () => {
