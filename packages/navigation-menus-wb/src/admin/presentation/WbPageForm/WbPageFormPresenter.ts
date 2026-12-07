@@ -1,0 +1,187 @@
+import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import type { WbPageData } from "~/admin/domain/WbPageData.js";
+import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
+import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions.js";
+import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions.js";
+import { WbPageFormPresenter as Abstraction } from "./abstractions.js";
+import type {
+    IWbPageFormPresenter,
+    WbPageFormInput,
+    WbPageFormVm,
+    WbPagePickedState
+} from "./abstractions.js";
+
+/** After the last keystroke (Decision 11). */
+const DEBOUNCE_MS = 300;
+
+const noTitle = (): void => undefined;
+
+class WbPageFormPresenterImpl implements IWbPageFormPresenter {
+    private search = "";
+    private options: WbPageOption[] = [];
+    private searching = false;
+    private searchError: string | null = null;
+    private picked: WbPageOption | null = null;
+    private pickedState: WbPagePickedState = "none";
+    /** The stored id the presenter follows; `undefined` until `init` (and after `dispose`). */
+    private entryId: string | null | undefined = undefined;
+    private onTargetTitle: (title: string | null) => void = noTitle;
+    /** Each search and keystroke takes the next number; an older answer is dropped. */
+    private searchSequence = 0;
+    /** Each read, pick and stored id change takes the next number; an older read is dropped. */
+    private readSequence = 0;
+    private timer: ReturnType<typeof setTimeout> | null = null;
+
+    constructor(
+        private readonly searchPages: SearchPagesUseCase.Interface,
+        private readonly getPages: GetPagesByEntryIdsUseCase.Interface
+    ) {
+        makeAutoObservable<
+            WbPageFormPresenterImpl,
+            | "search"
+            | "options"
+            | "searching"
+            | "searchError"
+            | "picked"
+            | "pickedState"
+            | "entryId"
+            | "onTargetTitle"
+            | "searchSequence"
+            | "readSequence"
+            | "timer"
+            | "searchPages"
+            | "getPages"
+        >(this, {
+            vm: computed,
+            search: true,
+            options: observableRef,
+            searching: true,
+            searchError: true,
+            picked: observableRef,
+            pickedState: true,
+            entryId: false,
+            onTargetTitle: false,
+            searchSequence: false,
+            readSequence: false,
+            timer: false,
+            searchPages: false,
+            getPages: false
+        });
+    }
+
+    get vm(): WbPageFormVm {
+        return {
+            search: this.search,
+            options: this.options,
+            searching: this.searching,
+            searchError: this.searchError,
+            picked: this.picked,
+            pickedState: this.pickedState
+        };
+    }
+
+    init(input: WbPageFormInput): void {
+        this.onTargetTitle = input.onTargetTitle;
+        if (input.entryId === this.entryId) {
+            return;
+        }
+        this.entryId = input.entryId;
+        this.readSequence += 1;
+        if (input.entryId === null) {
+            this.picked = null;
+            this.pickedState = "none";
+            this.onTargetTitle(null);
+            return;
+        }
+        // The page just picked: the search answer already holds it.
+        if (this.picked?.entryId === input.entryId) {
+            this.pickedState = "found";
+            return;
+        }
+        this.picked = null;
+        void this.read(input.entryId);
+    }
+
+    setSearch(text: string): void {
+        this.search = text;
+        this.clearTimer();
+        this.searchSequence += 1;
+        this.timer = setTimeout(() => {
+            this.timer = null;
+            void this.runSearch(text);
+        }, DEBOUNCE_MS);
+    }
+
+    pick(option: WbPageOption): WbPageData {
+        this.readSequence += 1;
+        this.entryId = option.entryId;
+        this.picked = option;
+        this.pickedState = "found";
+        this.onTargetTitle(option.title);
+        return { entryId: option.entryId, rootEntryId: option.rootEntryId };
+    }
+
+    dispose(): void {
+        this.clearTimer();
+        this.searchSequence += 1;
+        this.readSequence += 1;
+        this.searching = false;
+        // A view mounted again (StrictMode, Fast Refresh) reads the stored page again.
+        this.entryId = undefined;
+    }
+
+    private async runSearch(text: string): Promise<void> {
+        this.searchSequence += 1;
+        const sequence = this.searchSequence;
+        this.searching = true;
+        const result = await this.searchPages.execute(text);
+        if (sequence !== this.searchSequence) {
+            return;
+        }
+        runInAction(() => {
+            this.searching = false;
+            if (result.isFail()) {
+                this.options = [];
+                this.searchError = result.error.message;
+                return;
+            }
+            this.options = result.value;
+            this.searchError = null;
+        });
+    }
+
+    /** One read of the stored page: its title, path and status. */
+    private async read(entryId: string): Promise<void> {
+        const sequence = this.readSequence;
+        this.pickedState = "loading";
+        const result = await this.getPages.execute([entryId]);
+        if (sequence !== this.readSequence) {
+            return;
+        }
+        if (result.isFail()) {
+            runInAction(() => {
+                this.pickedState = "failed";
+            });
+            this.onTargetTitle(null);
+            return;
+        }
+        const page = result.value.find(item => item.entryId === entryId) ?? null;
+        runInAction(() => {
+            this.picked = page;
+            this.pickedState = page ? "found" : "missing";
+        });
+        this.onTargetTitle(page ? page.title : null);
+    }
+
+    private clearTimer(): void {
+        if (this.timer !== null) {
+            clearTimeout(this.timer);
+            this.timer = null;
+        }
+    }
+}
+
+export const WbPageFormPresenter = Abstraction.createImplementation({
+    implementation: WbPageFormPresenterImpl,
+    dependencies: [SearchPagesUseCase, GetPagesByEntryIdsUseCase]
+});
