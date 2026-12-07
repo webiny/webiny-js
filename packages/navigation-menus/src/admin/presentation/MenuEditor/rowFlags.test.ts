@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { TagProps } from "@webiny/admin-ui";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { RowFlagsInput, RowTag } from "./rowFlags.js";
-import { GENERATED_TAG, rowFlags } from "./rowFlags.js";
+import { PREVIEW_TAG, rowFlags } from "./rowFlags.js";
 
 type TagVariant = NonNullable<TagProps["variant"]>;
 
@@ -39,7 +39,7 @@ const input = (overrides: Partial<RowFlagsInput> = {}): RowFlagsInput => ({
     queryError: null,
     hasValidationIssues: false,
     collapsedDescendants: null,
-    collapsedGenerated: null,
+    previewLoaded: false,
     ...overrides
 });
 
@@ -91,6 +91,7 @@ describe("rowFlags", () => {
             rowFlags(
                 input({
                     expands: true,
+                    previewLoaded: true,
                     queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
                 })
             )
@@ -100,6 +101,7 @@ describe("rowFlags", () => {
                 rowFlags(
                     input({
                         expands: true,
+                        previewLoaded: true,
                         queryError: {
                             code: "operatorNotAllowed",
                             field: "Tags",
@@ -133,6 +135,7 @@ describe("rowFlags", () => {
         const tags = rowFlags(
             input({
                 expands: true,
+                previewLoaded: true,
                 issues: [{ code: "queryInvalid", reason: "fieldRemoved", field: "Region" }],
                 queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
             })
@@ -185,10 +188,38 @@ describe("rowFlags", () => {
         ]);
     });
 
-    it("tags a collapsed list node with its generated count", () => {
+    it("shows the preview query error only on an expanded list node with a loaded preview", () => {
+        const queryError = { code: "fieldRemoved", field: "Region", message: "Removed." } as const;
+        // Collapsed, or expanded while the read runs or after it failed.
+        expect(rowFlags(input({ expands: true, queryError }))).toEqual([]);
+    });
+
+    it("ignores a stale preview query error on a node whose type no longer expands", () => {
         expect(
-            rowFlags(input({ expands: true, collapsedDescendants: 2, collapsedGenerated: 12 }))
-        ).toEqual([{ text: "12 generated", variant: "neutral-muted" }]);
+            rowFlags(
+                input({
+                    previewLoaded: true,
+                    queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
+                })
+            )
+        ).toEqual([]);
+    });
+
+    it("gives a collapsed list node no count tag and keeps its build issue tags", () => {
+        expect(rowFlags(input({ expands: true }))).toEqual([]);
+        expect(
+            texts(
+                rowFlags(
+                    input({
+                        expands: true,
+                        issues: [
+                            { code: "generatedUrlNotBuilt", count: 3 },
+                            { code: "queryInvalid", reason: "fieldRemoved", field: "Region" }
+                        ]
+                    })
+                )
+            )
+        ).toEqual(["3 URLs not built", "Query invalid: field Region removed"]);
     });
 
     it("orders the tags", () => {
@@ -205,7 +236,7 @@ describe("rowFlags", () => {
                 issues: [{ code: "notLive" }],
                 queryError: { code: "fieldRemoved", field: "Region", message: "Removed." },
                 hasValidationIssues: true,
-                collapsedGenerated: 12
+                previewLoaded: true
             })
         );
 
@@ -216,13 +247,12 @@ describe("rowFlags", () => {
             "Query invalid: field Region removed",
             "Moved by sync",
             "List · in line",
-            "Hidden",
-            "12 generated"
+            "Hidden"
         ]);
     });
 
-    it("tags generated rows as generated", () => {
-        expect(GENERATED_TAG).toEqual({ text: "Generated", variant: "neutral-light" });
+    it("tags preview rows as preview", () => {
+        expect(PREVIEW_TAG).toEqual({ text: "Preview", variant: "neutral-light" });
     });
 
     it("uses admin-ui Tag variants only", () => {
@@ -244,12 +274,12 @@ describe("rowFlags", () => {
                 ],
                 queryError: { code: "fieldRemoved", field: "Region", message: "Removed." },
                 hasValidationIssues: true,
-                collapsedGenerated: 4
+                previewLoaded: true
             })
         );
 
         expect(tags.length).toBeGreaterThan(0);
-        for (const tag of [...tags, GENERATED_TAG]) {
+        for (const tag of [...tags, PREVIEW_TAG]) {
             expect(TAG_VARIANTS).toContain(tag.variant);
         }
     });
