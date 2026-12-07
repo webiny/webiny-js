@@ -382,3 +382,37 @@ Final review plan-later items:
 - Cleanups: `MenuLanguageMapper` double type lookup and non-null assertions; language codes compared case-sensitively (de vs DE) in the clone check; validator `maxDepth` / `maxListNodes` messages quote the constants after the raised limit; `translatableFieldIds` derivation duplicated in Create, Update and `PrepareMenuCopy`; `GroupMembers` re-reads the group request per pass; duplicate import in `BuildGroupTask.ts`; the loser's error is rewritten each pass and an unpublished loser keeps it; `doneMenuIds` edge on a demoted winner; diff and sync tie-break on `moved` with copy-only siblings (cosmetic).
 - Duplicate task: an orphan derived menu if the old copy is deleted between iterations; log the old menu id on failures; the duplicate test task-id reset is fragile.
 - Restore or update fails after a revision is written when the settings update fails; confirm it is consistent in the branch review.
+
+## Notes from the 7c browser check and the preview change (2026-12-07)
+
+Plans: `2026-12-07-navigation-menus-7c-browser-check-fixes.md` (done), `2026-12-07-navigation-menus-preview-rows-on-expand.md` (done). Plan 7c Task 15 takes these into its designer list.
+
+### Decision 15 (plan 7b) changed: previews load on expand
+
+- Opening a menu runs no list queries. A list node's results load into the tree only when the node is expanded (mouse or ArrowRight), in one batched `previewListNodes` call per expand, save or quiet reload, and only for expanded list nodes. Collapsing drops them; expanding again reads again.
+- The rows are a preview, not menu nodes: an info row "Preview from <HH:mm> · may differ from the live menu" with "Refresh", then the rows tagged "Preview". The live menu is the last build; the preview is the query now.
+- In-line lists show their preview rows one level in, like children lists (the tree can't draw rows beside a node it collapses).
+- Without `canEdit("menu")` list nodes have no expand trigger.
+- The node form's preview widget still loads on selection; its "Show all (n)" opens a dialog "<node title> · preview".
+- Gone: the show-generated toggle, the generated count in the tree header, the count and "URLs not built" tags on collapsed list rows.
+
+### Editor lifecycle (plan 7b Decision 22 changed)
+
+- One editor presenter per route (`menuId` + `revision`, a React `key` on the scope); no load counter. A write shows `OverlayLoader` ("Saving..." / "Publishing...") over the editor. A `disposed` flag drops a load, quiet reload or revision delete that ends after unmount.
+
+### Designer questions (placeholders, add to the 7c Task 15 list)
+
+- "Preview" tag; "Preview from <HH:mm> · may differ from the live menu"; "Couldn't load the preview."; "Refresh"; tree note "Preview rows show what a list returns now. They can't be dragged or edited."; dialog title "<node title> · preview".
+- In-line list previews shown one level in, not at sibling level.
+- "Saving..." / "Publishing..." overlay texts; unpublish, rollback and revision delete say "Saving...".
+- List node header Tag "Updates by itself" and no "Add child" (from the `NodeList` artboard).
+- `The condition "<label> <operator>" is no longer allowed.` (replaces the doubled "region is is no longer allowed.").
+- List form and preview in one `SimpleForm size="xl"` row (side by side above about 1250 px of panel width, stacked below).
+
+### Parked minor items
+
+- OpenSearch caps `aco.listFolders` at 9999 folders; `ListFolderOptions` has no paging.
+- The overlay blocks the pointer only; Tab can still reach the language switch and Revisions during a write.
+- `GeneratedRowsPresenter.load` applies after dispose (harmless, one presenter per route); `applyMove` and `replaceTree` change `expandedIds` without `applyExpanded`.
+- The preview spinner relies on admin-ui `NodeFormatter` spreading `data` after `loading`; the public prop is `Tree` `loadingNodeIds`.
+- The admin-ui `Dialog` close icon has no accessible name.
