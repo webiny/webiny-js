@@ -20,11 +20,15 @@ import type {
 } from "./abstractions.js";
 import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
 import { writeExtensionValue } from "./nodeFieldValues.js";
+import { previewFieldErrors } from "./previewFieldErrors.js";
+import { queryInvalidState } from "./queryInvalidState.js";
 
 const PATH_SEPARATOR = " › ";
 const NO_ISSUES: NodeValidationIssues = { title: null, data: {}, extensions: {}, other: [] };
 // Placeholders (Decisions 4, 19).
 const PLACEMENT_LABEL = "Show items";
+// Placeholder (Decision 10): a list type without `itemNoun`.
+const ITEM_NOUN = "items";
 const copyNoteText = (sourceLanguageLabel: string): string =>
     `From ${sourceLanguageLabel}. The next sync replaces these fields with the original's.`;
 
@@ -120,6 +124,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 titleRequired: false,
                 showOpenIn: false,
                 issues: NO_ISSUES,
+                queryInvalid: null,
                 customFieldsForm: null,
                 customFieldsCount: 0,
                 placement: null,
@@ -145,9 +150,18 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             // Decision 4: required by default with a registration, not without one.
             titleRequired: config ? (config.titleRequired?.(node) ?? true) : false,
             showOpenIn: !(config?.linkless ?? false),
-            issues: Object.hasOwn(host.vm.nodeIssues, node.id)
-                ? host.vm.nodeIssues[node.id]
-                : NO_ISSUES,
+            issues: this.issues(host, node),
+            queryInvalid: queryInvalidState({
+                buildIssues: host.nodeBuildIssues(node.id),
+                // Kept while a newer request loads and after a failed request (check N10).
+                preview: host.listPreview.vm.signal,
+                publishedIsLatest:
+                    host.vm.publishedRevisionId !== null &&
+                    host.vm.publishedRevisionId === host.vm.latestRevisionId,
+                dataUnchanged: host.isNodeDataUnchanged(node.id),
+                placement: node.expandPlacement === "inline" ? "inline" : "children",
+                itemNoun: config?.itemNoun ?? ITEM_NOUN
+            }),
             customFieldsForm: this.form,
             customFieldsCount: host.vm.nodeFields.fields.length,
             placement: this.placement(node, nodeType),
@@ -321,6 +335,26 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const extensions = writeExtensionValue(definition, value, node.extensions);
         this.lastWritten = extensions;
         host.updateNode(nodeId, { extensions });
+    }
+
+    /**
+     * The save issues, with the selected node's preview field errors under them (save issues win
+     * per key); nothing from a preview that is not ready (Decision 9, check N4).
+     */
+    private issues(host: EditorHost, node: EditorNode): NodeValidationIssues {
+        const saved = Object.hasOwn(host.vm.nodeIssues, node.id)
+            ? host.vm.nodeIssues[node.id]
+            : NO_ISSUES;
+        const preview = host.listPreview.vm;
+        if (!preview.visible || preview.notReady !== null || preview.issues.length === 0) {
+            return saved;
+        }
+        const fromPreview = previewFieldErrors(node.id, preview.issues);
+        return {
+            ...saved,
+            title: saved.title ?? fromPreview.title,
+            data: { ...fromPreview.data, ...saved.data }
+        };
     }
 
     private placement(node: EditorNode, nodeType: EditorNodeType | null): NodePlacementVm | null {

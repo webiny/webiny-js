@@ -68,6 +68,7 @@ describe("RevisionsPresenter", () => {
             updateNode: vi.fn(),
             changeNodeType: vi.fn(() => null),
             isNodeDataUnchanged: vi.fn(() => true),
+            nodeBuildIssues: vi.fn(() => []),
             // The revisions presenter reads neither.
             generated: {} as unknown as GeneratedRowsPresenter.Interface,
             listPreview: {} as unknown as ListPreviewPresenter.Interface
