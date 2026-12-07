@@ -321,6 +321,15 @@ interface ContentModelField {
     label: string;
     storageId?: string;
     renderer: { name: string };
+    settings?: Record<string, unknown>;
+}
+
+/** A content model the seed creates once; a rerun finds it and skips it. */
+interface SeedModel {
+    modelId: string;
+    name: string;
+    apiName: string;
+    fields: ContentModelField[];
 }
 
 interface ContentModelState {
@@ -347,6 +356,31 @@ const THROWAWAY_FIELDS = [
     textField("slug", "Slug"),
     textField("region", "Region")
 ];
+
+const THROWAWAY_MODEL: SeedModel = {
+    modelId: THROWAWAY_MODEL_ID,
+    name: "Seed 7c throwaway",
+    apiName: THROWAWAY_API_NAME,
+    fields: THROWAWAY_FIELDS
+};
+
+const DATED_MODEL: SeedModel = {
+    modelId: "seed7cDated",
+    name: "Seed 7c dated",
+    apiName: "SeedDated",
+    fields: [
+        textField("title", "Title"),
+        textField("slug", "Slug"),
+        {
+            id: "releasedOn",
+            fieldId: "releasedOn",
+            type: "datetime",
+            label: "Released on",
+            renderer: { name: "date-time-input" },
+            settings: { type: "date" }
+        }
+    ]
+};
 
 const listNode = (
     id: string,
@@ -490,7 +524,7 @@ const UPDATE_MODEL = /* GraphQL */ `
     }
 `;
 
-const createThrowawayModel = async (): Promise<boolean> => {
+const createSeedModel = async (model: SeedModel): Promise<boolean> => {
     const existing = await post(
         cmsUrl,
         /* GraphQL */ `
@@ -502,10 +536,10 @@ const createThrowawayModel = async (): Promise<boolean> => {
                 }
             }
         `,
-        { modelId: THROWAWAY_MODEL_ID }
+        { modelId: model.modelId }
     ).catch(() => undefined);
     if (existing?.getContentModel?.data) {
-        console.log(`skipped   throwaway model "${THROWAWAY_MODEL_ID}" exists already`);
+        console.log(`skipped   model "${model.modelId}" exists already`);
         return false;
     }
     const groups = (await cmsOperation(
@@ -526,32 +560,47 @@ const createThrowawayModel = async (): Promise<boolean> => {
     )) as ContentModelGroup[];
     const group = groups.find(item => item.slug === "ungrouped") ?? groups[0];
     if (!group) {
-        console.log("skipped   throwaway model: dev has no content model group");
+        console.log(`skipped   model ${model.modelId}: dev has no content model group`);
         return false;
     }
     await cmsOperation("createContentModel", CREATE_MODEL, {
         data: {
-            name: "Seed 7c throwaway",
-            modelId: THROWAWAY_MODEL_ID,
-            singularApiName: THROWAWAY_API_NAME,
-            pluralApiName: `${THROWAWAY_API_NAME}s`,
+            name: model.name,
+            modelId: model.modelId,
+            singularApiName: model.apiName,
+            pluralApiName: `${model.apiName}s`,
             group: group.id,
             titleFieldId: "title",
-            fields: THROWAWAY_FIELDS,
-            layout: THROWAWAY_FIELDS.map(field => [field.id])
+            fields: model.fields,
+            layout: model.fields.map(field => [field.id])
         }
     });
-    console.log(`created   throwaway model ${THROWAWAY_MODEL_ID} (fields title, slug, region)`);
+    const fieldIds = model.fields.map(field => field.fieldId).join(", ");
+    console.log(`created   model ${model.modelId} (fields ${fieldIds})`);
     return true;
 };
 
-const createPublishedEntry = async (values: Record<string, string>, attempt = 0): Promise<void> => {
+/** The entry's values and, for an entry in a folder, the folder id. */
+interface SeedEntry {
+    values: Record<string, string>;
+    folderId?: string;
+}
+
+const createPublishedEntry = async (
+    model: SeedModel,
+    entry: SeedEntry,
+    attempt = 0
+): Promise<void> => {
+    const apiName = model.apiName;
+    const data = entry.folderId
+        ? { values: entry.values, wbyAco_location: { folderId: entry.folderId } }
+        : { values: entry.values };
     try {
         const created = (await cmsOperation(
-            `create ${THROWAWAY_API_NAME}`,
+            `create ${apiName}`,
             /* GraphQL */ `
-                mutation SeedCreateEntry($data: ${THROWAWAY_API_NAME}Input!) {
-                    create${THROWAWAY_API_NAME}(data: $data) {
+                mutation SeedCreateEntry($data: ${apiName}Input!) {
+                    create${apiName}(data: $data) {
                         data {
                             id
                         }
@@ -562,13 +611,13 @@ const createPublishedEntry = async (values: Record<string, string>, attempt = 0)
                     }
                 }
             `,
-            { data: { values } }
+            { data }
         )) as ListedEntry;
         await cmsOperation(
-            `publish ${THROWAWAY_API_NAME}`,
+            `publish ${apiName}`,
             /* GraphQL */ `
                 mutation SeedPublishEntry($revision: ID!) {
-                    publish${THROWAWAY_API_NAME}(revision: $revision) {
+                    publish${apiName}(revision: $revision) {
                         data {
                             id
                         }
@@ -581,14 +630,14 @@ const createPublishedEntry = async (values: Record<string, string>, attempt = 0)
             `,
             { revision: created.id }
         );
-        console.log(`entry     ${values.slug} published`);
+        console.log(`entry     ${entry.values.slug} published`);
     } catch (error) {
         // The entry API of a new model appears after the schema refreshes.
         if (attempt >= 5) {
             throw error;
         }
         await sleep(3000);
-        return createPublishedEntry(values, attempt + 1);
+        return createPublishedEntry(model, entry, attempt + 1);
     }
 };
 
@@ -717,11 +766,15 @@ const seedEditorLists = async (prefix: string): Promise<void> => {
     await publishMenu(lists);
 
     // 8. The invalid CMS list: filter on a field of a throwaway model, then remove the field.
-    if (!(await createThrowawayModel())) {
+    if (!(await createSeedModel(THROWAWAY_MODEL))) {
         return;
     }
-    await createPublishedEntry({ title: "North one", slug: "north-one", region: "north" });
-    await createPublishedEntry({ title: "South one", slug: "south-one", region: "south" });
+    await createPublishedEntry(THROWAWAY_MODEL, {
+        values: { title: "North one", slug: "north-one", region: "north" }
+    });
+    await createPublishedEntry(THROWAWAY_MODEL, {
+        values: { title: "South one", slug: "south-one", region: "south" }
+    });
     const invalid = await createMenu({
         title: `${prefix} Invalid list`,
         slug: `${prefix}-invalid`,
@@ -747,6 +800,88 @@ const seedEditorLists = async (prefix: string): Promise<void> => {
     console.log(
         `invalid   menuId=${published.menu.menuId} nodeIssues=${JSON.stringify(status.nodeIssues)}`
     );
+};
+
+const CREATE_FOLDER = /* GraphQL */ `
+    mutation SeedCreateFolder($data: FolderCreateInput!) {
+        aco {
+            createFolder(data: $data) {
+                data {
+                    id
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+interface CreatedFolder {
+    id: string;
+}
+
+const createFolder = async (
+    title: string,
+    slug: string,
+    parentId: string | null
+): Promise<CreatedFolder> => {
+    const folder = (await nestedOperation(`createFolder ${slug}`, "aco", CREATE_FOLDER, {
+        data: { title, slug, type: `cms:${DATED_MODEL.modelId}`, parentId }
+    })) as CreatedFolder;
+    console.log(`folder    ${title}  id=${folder.id}`);
+    return folder;
+};
+
+/** Released-on dates of the dated entries: seven in a row, then one apart. */
+const DATED_DAYS = ["10", "11", "12", "13", "14", "15", "16", "20"];
+
+const seedListExtra = async (prefix: string): Promise<void> => {
+    // 9. A list with more than five rows ("Show all"), dated entries ("on or before"), nested
+    // folders (path labels), a language copy (the copy note) and a second revision (read-only).
+    if (await createSeedModel(DATED_MODEL)) {
+        const parent = await createFolder("Seed parent", "seed-parent", null);
+        const child = await createFolder("Seed child", "seed-child", parent.id);
+        for (const [index, day] of DATED_DAYS.entries()) {
+            await createPublishedEntry(DATED_MODEL, {
+                values: {
+                    title: `Dated ${day}`,
+                    slug: `dated-${day}`,
+                    releasedOn: `2026-01-${day}`
+                },
+                folderId: index === 0 ? child.id : undefined
+            });
+        }
+    }
+    const extra = await createMenu({
+        title: `${prefix} List extra`,
+        slug: `${prefix}-list-extra`,
+        language: EDITOR_LANGUAGE,
+        tree: [
+            listNode(
+                "node-dated-list",
+                "cmsEntryList",
+                "Dated entries",
+                { modelId: DATED_MODEL.modelId, limit: 10 },
+                "children"
+            )
+        ]
+    });
+    const published = await publishMenu(extra);
+    await waitForBuild(published.menu.menuId);
+    await createCopy(published.menu.menuId, "de-de");
+    unwrap(
+        `updateMenu ${published.menu.menuId}`,
+        await request(UPDATE_MENU, {
+            input: {
+                menuId: published.menu.menuId,
+                token: published.token,
+                title: `${prefix} List extra (edited)`
+            }
+        })
+    );
+    console.log(`edited    menuId=${published.menu.menuId} (a second revision)`);
 };
 
 const main = async (): Promise<void> => {
@@ -872,6 +1007,7 @@ const main = async (): Promise<void> => {
     await createCopy(editor.menu.menuId, "de");
 
     await seedEditorLists(prefix);
+    await seedListExtra(prefix);
 
     console.log("Done. Delete by prefix in the list: copies before roots.");
 };
