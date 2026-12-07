@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { DropdownMenu, IconButton } from "@webiny/admin-ui";
+import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
@@ -31,6 +31,10 @@ interface ItemWithReasonProps {
     children: React.ReactElement;
 }
 
+// Designer answer: the node form footer is gone; the id is copied from the node actions.
+const COPY_ID_TEXT = "Copy node id";
+const ID_COPIED_TEXT = "Node id copied";
+
 const ItemWithReason = ({ reason, children }: ItemWithReasonProps) =>
     reason ? <DisabledWithReason reason={reason}>{children}</DisabledWithReason> : children;
 
@@ -40,10 +44,16 @@ export const NodeActionsMenu = observer(
         const { vm } = presenter;
         const addChildReason = presenter.addChildDisabledReason(nodeId);
         const moveReason = vm.moveDisabledReason;
+        const toast = useToast();
 
         const move = (direction: MoveDirection): void => {
             presenter.select(nodeId);
             presenter.moveSelected(direction);
+        };
+
+        const copyId = async (): Promise<void> => {
+            await navigator.clipboard.writeText(nodeId);
+            toast.showSuccessToast({ title: ID_COPIED_TEXT });
         };
 
         return (
@@ -74,6 +84,7 @@ export const NodeActionsMenu = observer(
                         />
                     </ItemWithReason>
                 ))}
+                <DropdownMenu.Item text={COPY_ID_TEXT} onClick={() => void copyId()} />
                 <DropdownMenu.Separator />
                 <DropdownMenu.Item
                     text={"Delete"}

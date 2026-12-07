@@ -394,6 +394,21 @@ describe("NodeTreePanel", () => {
         expect(topLevelIds(presenter)).toEqual(["about", "legacy", "contact"]);
     });
 
+    it("copies the node id from the node actions, before Delete", async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+        const presenter = await renderPanel();
+        act(() => presenter.select("about"));
+
+        const items = await openNodeActions();
+        const texts = items.map(item => item.textContent);
+        expect(texts.indexOf("Copy node id")).toBe(texts.indexOf("Delete") - 1);
+
+        clickMenuItem(items, "Copy node id");
+        expect(writeText).toHaveBeenCalledWith("about");
+        expect(await screen.findByText("Node id copied")).toBeTruthy();
+    });
+
     it("hides Add node, node actions and drag handles when read-only", async () => {
         const presenter = await renderPanel({ canEdit: false });
         act(() => presenter.select("about"));

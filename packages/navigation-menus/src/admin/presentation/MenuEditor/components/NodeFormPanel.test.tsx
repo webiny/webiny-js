@@ -332,7 +332,7 @@ describe("NodeFormPanel", () => {
                 .getByRole("switch", { name: /Visible/ })
                 .getAttribute("aria-checked")
         ).toBe("true");
-        expect(screen.getByText("Node plc")).toBeTruthy();
+        expect(screen.queryByText("Node plc")).toBeNull();
         expect(form().getByRole("button", { name: "Add child" })).toBeTruthy();
         expect(form().getByRole("button", { name: "Node actions" })).toBeTruthy();
         expect(screen.queryByText("Custom fields")).toBeNull();
