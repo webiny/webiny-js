@@ -114,9 +114,13 @@ function borderedBox(control: HTMLElement, field: HTMLElement) {
 }
 
 // Runs over the halo `flashStyle` sets, and leaves it at its resting width when done. The colour is
-// read from the element, because an animation does not interpolate between `var()` values.
+// read from the element, because an animation does not interpolate between `var()` values. Skipped
+// when the user asked the OS for less motion: the halo and the label still show.
 function pulseHalo(el: HTMLElement): Animation | null {
     if (typeof el.animate !== "function") {
+        return null;
+    }
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
         return null;
     }
     const color = getComputedStyle(el).getPropertyValue("--ring-color-primary-dimmed").trim();
