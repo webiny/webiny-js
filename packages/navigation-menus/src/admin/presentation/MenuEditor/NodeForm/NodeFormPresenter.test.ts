@@ -50,6 +50,7 @@ const nodeType = (
 });
 
 const EXTERNAL_ICON = React.createElement("span");
+const ExternalForm = (): null => null;
 
 /** Server order: a typed list first, then Basic, an unregistered bridge type and an ungrouped one. */
 const NODE_TYPES: EditorNodeType[] = [
@@ -68,6 +69,7 @@ const NODE_TYPES: EditorNodeType[] = [
     nodeType("external", "External link", "Basic", {
         type: "external",
         icon: EXTERNAL_ICON,
+        form: ExternalForm,
         titleRequired: item => item.data.url !== "none"
     }),
     nodeType("bridgePage", "Page", "Website", null),
@@ -516,7 +518,7 @@ describe("NodeFormPresenter", () => {
             expect(presenter.vm.placement?.value).toBe("inline");
 
             presenter.setExpandPlacement("children");
-            expect(selected()?.expandPlacement).toBeUndefined();
+            expect(Object.hasOwn(selected() ?? {}, "expandPlacement")).toBe(false);
             expect(presenter.vm.placement?.value).toBe("children");
         });
 
@@ -599,6 +601,26 @@ describe("NodeFormPresenter", () => {
     });
 
     describe("copy note", () => {
+        it("is set for a list node from the original in a copy", () => {
+            runInAction(() => {
+                host.isCopy = true;
+                host.sourceLanguageLabel = "English (US)";
+                host.tree = updateNode(host.tree, "list", { sourceNodeId: "src-2" });
+            });
+            host.select("list");
+            expect(presenter.vm.copyNote).not.toBeNull();
+        });
+
+        it("is not set for a node from the original without a data form or placement", () => {
+            runInAction(() => {
+                host.isCopy = true;
+                host.sourceLanguageLabel = "English (US)";
+                host.tree = updateNode(host.tree, "about", { sourceNodeId: "src-3" });
+            });
+            host.select("about");
+            expect(presenter.vm.copyNote).toBeNull();
+        });
+
         it("is set for a node from the original in a copy", () => {
             runInAction(() => {
                 host.isCopy = true;

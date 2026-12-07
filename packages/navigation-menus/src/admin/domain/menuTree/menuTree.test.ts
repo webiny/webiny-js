@@ -131,6 +131,15 @@ describe("treeEdits", () => {
         expect(findNode(tree, "b2a")?.title).toBe("b2a");
         expect(findNode(next, "b2a")?.children).toHaveLength(1);
     });
+
+    it("removes a key whose patch value is undefined", () => {
+        const tree = updateNode(fixture(), "b2a", { expandPlacement: "inline", hidden: true });
+        const next = updateNode(tree, "b2a", { expandPlacement: undefined, hidden: undefined });
+        const node = findNode(next, "b2a") ?? {};
+        expect(Object.hasOwn(node, "expandPlacement")).toBe(false);
+        expect(Object.hasOwn(node, "hidden")).toBe(false);
+        expect(findNode(next, "b2a")?.title).toBe("b2a");
+    });
 });
 
 describe("movePositions", () => {
