@@ -18,6 +18,8 @@ import { StopMenuBuildFeature } from "./features/StopMenuBuild/index.js";
 import { ListNodeTypesFeature } from "./features/ListNodeTypes/index.js";
 import { ListNodeFieldsFeature } from "./features/ListNodeFields/index.js";
 import { PreviewListNodesFeature } from "./features/PreviewListNodes/index.js";
+import { DescribeNodeTypeFeature } from "./features/DescribeNodeType/index.js";
+import { ListFolderOptionsFeature } from "./features/ListFolderOptions/index.js";
 import { GetMenuCopiesFeature } from "./features/GetMenuCopies/index.js";
 import { LoadMenuEditorFeature } from "./features/LoadMenuEditor/index.js";
 import { MenuBuildMessagesFeature } from "./features/MenuBuildMessages/index.js";
@@ -49,6 +51,8 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={ListNodeTypesFeature} />
             <RegisterFeature feature={ListNodeFieldsFeature} />
             <RegisterFeature feature={PreviewListNodesFeature} />
+            <RegisterFeature feature={DescribeNodeTypeFeature} />
+            <RegisterFeature feature={ListFolderOptionsFeature} />
             <RegisterFeature feature={GetMenuCopiesFeature} />
             <RegisterFeature feature={LoadMenuEditorFeature} />
             <RegisterFeature feature={MenuBuildMessagesFeature} />

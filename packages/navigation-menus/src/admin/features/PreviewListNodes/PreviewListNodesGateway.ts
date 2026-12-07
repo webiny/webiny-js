@@ -24,6 +24,11 @@ const PREVIEW_LIST_NODES = /* GraphQL */ `
                         field
                         message
                     }
+                    issues {
+                        path
+                        code
+                        message
+                    }
                 }
                 error {
                     code
