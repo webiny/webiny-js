@@ -22,11 +22,12 @@
 
 - Branch: `bruno/feat/headless-cms/tree-structure-field`, nothing pushed.
 - Lint and format: clean (`yarn lint`, `yarn format:check`). Full test suite not run (tests run per file by rule); every touched test file passed per task reviews.
-- In flight at pause: a full `yarn build` + dev deploy of API and Admin (status in `/private/tmp/claude-501/s/009503955829/scratchpad/deploy-7c.status`) and the plan 7c Task 14 Step 1 seed agent (extends `__tests__/deployed/seedMenuListStates.ts` with `--prefix seed7c`, runs it on dev, commits). Check `git log -3` and the status file.
+- Dev is deployed with everything through plan 7c Task 13 (build, API, Admin all exit 0).
+- Plan 7c Task 14 Step 1 done (`44b6e42162`): the seed with `--prefix seed7c` ran on dev. `seed7c-list-nodes` (menuId `6b16af8d55508300020fe548`, en-gb, published) holds a children `wbPageList` "Pages by path", an inline limit-5 `cmsEntryList` on `code-article`, a `cmsEntry`, a `cmsModel` and a `wbPage`. `seed7c-invalid` (menuId `6b16af8f55508300020fe555`) has build issue `queryInvalid` / `fieldRemoved` / `region` on node `node-invalid-list`. Throwaway CMS model `seed7cThrowaway` (two published entries; its `region` field was removed). A rerun with the same prefix fails on taken slugs; the model is not deleted by the seed.
 
 ## What might come next
 
-1. Plan 7c Task 14 Step 2: browser check on dev at 1440×1040 of every form, placement, conditions incl. folder and "is empty", Raw on both lists, order, limit, preview count and "Show all", a date "on or before" condition, the CMS invalid state on `seed7c-invalid`, the copy note, read-only revision view. Also verify: AutoComplete never clears a stored page/entry on blur; `CmsGraphQLClient` is registered in the real admin; `aco.listFolders` limit behaviour.
+1. Plan 7c Task 14 Step 2 (Step 1 and the deploy are done): browser check on dev at 1440×1040 of every form, placement, conditions incl. folder and "is empty", Raw on both lists, order, limit, preview count and "Show all", a date "on or before" condition, the CMS invalid state on `seed7c-invalid`, the copy note, read-only revision view. Also verify: AutoComplete never clears a stored page/entry on blur; `CmsGraphQLClient` is registered in the real admin; `aco.listFolders` limit behaviour.
 2. Plan 7c Task 15: roadmap notes for 7d/7e, the designer question list (every placeholder plus the deferred items in the ledger), spec deviations (5.9 type change, preview "missing" includes empty values, bridge wording vs save issues).
 3. Final whole-branch review of plan 7c (most capable model) with the ledger's deferred minors, one fix wave, then delete the SDD workspace.
 4. Then plan 7d (settings page under the Navigation nav item, menu settings drawer, URL overrides, code-changed banner).
