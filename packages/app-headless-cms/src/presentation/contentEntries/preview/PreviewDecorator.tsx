@@ -155,8 +155,15 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                             />
                         </div>
                         <div className={"min-h-0 flex-1 overflow-y-auto"}>
-                            {/* The card is white on the white pane, so its padding is the margin. */}
-                            <Original {...props} width={"100%"} className={"p-0 [&>div]:pt-sm"} />
+                            {/*
+                             * The card is white on the white pane, so its padding is the margin:
+                             * 16px, in line with the header's label, to leave the nested blocks room.
+                             */}
+                            <Original
+                                {...props}
+                                width={"100%"}
+                                className={"p-0 [&>div]:px-md [&>div]:pt-sm"}
+                            />
                         </div>
                     </div>
                 </CollapsibleSidePanel>
@@ -219,7 +226,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                      * split, the preview gives up its width first.
                      */}
                     <LeftPanel
-                        span={5}
+                        span={6}
                         minSize={420}
                         collapsible={true}
                         collapsedSize={COLLAPSED_SIZE}
@@ -230,7 +237,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         {formPane}
                     </LeftPanel>
                     <RightPanel
-                        span={7}
+                        span={6}
                         minSize={"20%"}
                         collapsible={true}
                         collapsedSize={COLLAPSED_SIZE}
