@@ -48,6 +48,7 @@ const preview = (
     nodes,
     totalCount: null,
     queryError: null,
+    issues: [],
     ...extra
 });
 

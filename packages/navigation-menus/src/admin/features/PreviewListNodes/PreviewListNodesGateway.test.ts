@@ -29,7 +29,8 @@ const previews: ListNodePreview[] = [
         nodeId: "n1",
         nodes: [{ key: "k1", title: "One", url: "/one", reason: null }],
         totalCount: null,
-        queryError: { code: "BAD", field: "pageSize", message: "Too large." }
+        queryError: { code: "BAD", field: "pageSize", message: "Too large." },
+        issues: [{ path: "nodes.n1.data.where.title", code: "invalidData", message: "Too long." }]
     }
 ];
 
@@ -54,6 +55,7 @@ describe("PreviewListNodesGateway", () => {
         expect(execute).toHaveBeenCalledTimes(1);
         const params = execute.mock.calls[0][0];
         expect(params.query).toContain("previewListNodes(input: $input)");
+        expect(params.query).toMatch(/issues\s*{\s*path\s+code\s+message\s*}/);
         expect(params.variables).toEqual({ input: { menuId: "menu-1", nodes } });
     });
 

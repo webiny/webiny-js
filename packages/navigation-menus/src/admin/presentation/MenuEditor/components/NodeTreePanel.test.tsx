@@ -126,7 +126,8 @@ const PREVIEW: ListNodePreview[] = [
             reason: null
         })),
         totalCount: 12,
-        queryError: null
+        queryError: null,
+        issues: []
     }
 ];
 
