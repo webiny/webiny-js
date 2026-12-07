@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Button, ButtonGroup, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
+import { Button, ButtonGroup, Grid, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
@@ -38,8 +38,7 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
 /**
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
  * Revisions, Save and Publish. The title is not editable in 7b (7d). Read-only has no Save
- * (Decision 17). The switcher sits in `HeaderBar`'s `middle`: there the full-width `Select` takes
- * its content width instead of squeezing the title and the status tag.
+ * (Decision 17).
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
@@ -51,22 +50,29 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     return (
         <HeaderBar
             start={
-                <>
-                    <IconButton
-                        icon={<ChevronLeftIcon />}
-                        variant={"ghost"}
-                        size={"sm"}
-                        aria-label={BACK_TEXT}
-                        onClick={() => goToRoute(Routes.List)}
-                    />
-                    {/* `HeaderBar` has no gap between its start items; same layout-only wrapper as the CMS model editor header. */}
-                    <div className={"flex items-center gap-sm min-w-0"}>
-                        <Heading level={5}>{vm.title}</Heading>
-                        <Tag variant={status.variant} content={status.text} />
-                    </div>
-                </>
+                // A 12-column `Grid` (`Main` artboard): back, title and status, then the language
+                // switcher right after them, in its own column (the `Select` fills its column).
+                <Grid gap={"small"} className={"w-full items-center"}>
+                    <Grid.Column span={showLanguages ? 8 : 12}>
+                        <div className={"flex items-center gap-sm min-w-0"}>
+                            <IconButton
+                                icon={<ChevronLeftIcon />}
+                                variant={"ghost"}
+                                size={"sm"}
+                                aria-label={BACK_TEXT}
+                                onClick={() => goToRoute(Routes.List)}
+                            />
+                            <Heading level={5}>{vm.title}</Heading>
+                            <Tag variant={status.variant} content={status.text} />
+                        </div>
+                    </Grid.Column>
+                    {showLanguages ? (
+                        <Grid.Column span={4}>
+                            <LanguageSwitcher presenter={presenter} />
+                        </Grid.Column>
+                    ) : null}
+                </Grid>
             }
-            middle={showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
             end={
                 // `ButtonGroup` spaces the build status, its action and the toolbar buttons evenly.
                 <ButtonGroup label={TOOLBAR_ACTIONS_LABEL} size={"sm"}>
