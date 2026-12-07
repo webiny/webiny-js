@@ -16,6 +16,7 @@ vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
 
 interface IFakePreview {
     vm: ListPreviewVm;
+    load: Mock;
     refresh: Mock;
     openDialog: Mock;
     closeDialog: Mock;
@@ -31,6 +32,7 @@ const row = (index: number, extra: Partial<ListPreviewRow> = {}): ListPreviewRow
 
 const VM: ListPreviewVm = {
     visible: true,
+    requested: true,
     loading: false,
     rows: [row(1), row(2)],
     shown: 2,
@@ -62,6 +64,7 @@ afterEach(() => {
 const renderWidget = (overrides: Partial<ListPreviewVm> = {}): IFakePreview => {
     const preview: IFakePreview = {
         vm: { ...VM, ...overrides },
+        load: vi.fn(),
         refresh: vi.fn(),
         openDialog: vi.fn(),
         closeDialog: vi.fn()
@@ -79,6 +82,27 @@ describe("ListPreviewWidget", () => {
         renderWidget({ visible: false });
 
         expect(screen.queryByText("Preview")).toBeNull();
+    });
+
+    it("is idle until the preview is loaded, with a Load preview button", () => {
+        const all = [1, 2, 3, 4, 5, 6, 7].map(index => row(index));
+        const preview = renderWidget({
+            requested: false,
+            rows: all.slice(0, 5),
+            allRows: all,
+            shown: 7
+        });
+
+        expect(
+            screen.getByText("Load the preview to see what this list returns now.")
+        ).toBeTruthy();
+        expect(screen.queryByText("Row 1")).toBeNull();
+        expect(screen.queryByText("Show all (7)")).toBeNull();
+        expect(screen.queryByText("7 matching · read only")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Load preview" }));
+
+        expect(preview.load).toHaveBeenCalledTimes(1);
     });
 
     it("shows the rows with their URLs and the matching count", () => {
