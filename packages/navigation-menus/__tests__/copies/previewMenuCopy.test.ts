@@ -82,6 +82,7 @@ describe("PreviewMenuCopyUseCase", () => {
             mapped: 2,
             missingTranslation: 1,
             needsTranslation: 4,
+            translated: 0,
             languageTaken: false
         });
 
