@@ -574,26 +574,18 @@ describe("MenuEditorPresenter load", () => {
         expect(presenter.vm.selectedId).toBe("f");
     });
 
-    it("drops the result of a load a newer load superseded", async () => {
+    it("changes nothing when a load ends after dispose", async () => {
         const slow = deferred<Result<MenuDetails, DomainError>>();
-        setup({
-            menus: {
-                main: createDetails(),
-                footer: createDetails({ menuId: "footer", title: "Footer", tree: [node("f")] })
-            }
-        });
-
+        setup();
         getMenu.mockImplementationOnce(() => slow.promise);
-        const first = presenter.load({ menuId: "main", revision: null });
-        await presenter.load({ menuId: "footer", revision: null });
 
+        const loading = presenter.load({ menuId: "main", revision: null });
+        presenter.dispose();
         slow.resolve(Result.ok(createDetails()));
-        await first;
+        await loading;
 
-        expect(presenter.vm.menuId).toBe("footer");
-        expect(presenter.vm.title).toBe("Footer");
-        expect(presenter.vm.selectedId).toBe("f");
-        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.tree).toEqual([]);
+        expect(previewListNodes).not.toHaveBeenCalled();
     });
 
     it("shows a gateway error", async () => {

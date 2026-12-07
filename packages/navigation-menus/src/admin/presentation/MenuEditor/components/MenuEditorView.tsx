@@ -77,7 +77,7 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
         presenter.setNodeTypeConfigs(nodeTypes);
     }, [presenter, nodeTypes]);
 
-    // The language switch and a revision "Open" keep the view mounted (Decision 22).
+    // One presenter per route (Decision 22): the scope's key mounts a new one on a new route.
     useEffect(() => {
         void presenter.load({ menuId, revision });
     }, [presenter, menuId, revision]);
@@ -126,15 +126,14 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
             </SplitView>
             <EditorDialogs presenter={presenter} />
             <RevisionsDrawer presenter={presenter} />
+            {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
+            {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}
         </>
     );
 });
 
-/**
- * The menu editor (Decision 22): one transient presenter per visit, in its own child container,
- * loaded again on every change of the route params.
- */
-export const MenuEditorView = (props: MenuEditorViewProps) => {
+/** One route's editor: a transient presenter in its own child container. */
+const MenuEditorScope = (props: MenuEditorViewProps) => {
     const container = useContainer();
 
     const scopedContainer = useMemo(() => {
@@ -151,3 +150,11 @@ export const MenuEditorView = (props: MenuEditorViewProps) => {
         </NavigationMenusWithConfig>
     );
 };
+
+/**
+ * The menu editor (Decision 22): one presenter per route. A language switch, a revision "Open"
+ * or Back mounts a new scope, so a load of the route before can't show its menu here.
+ */
+export const MenuEditorView = (props: MenuEditorViewProps) => (
+    <MenuEditorScope key={`${props.menuId}:${props.revision ?? "latest"}`} {...props} />
+);

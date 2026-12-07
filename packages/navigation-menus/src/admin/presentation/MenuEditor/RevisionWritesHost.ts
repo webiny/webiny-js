@@ -21,7 +21,8 @@ export interface RevisionWritesHost {
     readonly saving: boolean;
     readonly dialog: EditorDialog | null;
     readonly lastLoadInput: MenuEditorLoadInput | null;
-    readonly loadSequence: number;
+    /** The view went away: a reload after a delete opens no drawer. */
+    readonly disposed: boolean;
     readonly viewingRevision: ViewedRevision | null;
     readonly revisions: RevisionsPresenter.Interface;
     readonly build: BuildStatusPresenter.Interface;
@@ -34,7 +35,7 @@ export interface RevisionWritesHost {
     languageLabel(language: string | null): string;
     rootLanguage(): string | null;
     /** A MobX action. */
-    setSaving(value: boolean): void;
+    setSaving(value: boolean, text?: string): void;
     /** A MobX action. */
     setDialog(dialog: EditorDialog | null): void;
     /** A MobX action. */

@@ -119,6 +119,7 @@ const BASE_VM: MenuEditorVm = {
     viewingRevision: null,
     dirty: false,
     saving: false,
+    savingText: null,
     building: false,
     duplicating: false,
     tree: [],

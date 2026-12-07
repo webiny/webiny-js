@@ -137,6 +137,8 @@ export interface MenuEditorVm {
     viewingRevision: ViewedRevision | null;
     dirty: boolean;
     saving: boolean;
+    /** The loader text over the editor while a write runs ("Saving...", "Publishing..."). */
+    savingText: string | null;
     /** Mirrors `build.vm.building`, for `EditorHost` consumers. */
     building: boolean;
     /** The group is being duplicated: no edit, publish, rollback or unpublish (Decision 17). */
