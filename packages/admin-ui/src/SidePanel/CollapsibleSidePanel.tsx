@@ -23,7 +23,8 @@ interface CollapsibleSidePanelProps extends Omit<React.HTMLAttributes<HTMLDivEle
     /**
      * Always fills the parent, open or collapsed, and ignores `width`: for a panel whose width is
      * set from outside, such as a split view pane that shrinks to the rail's width. The parent
-     * animates the width, so the panel does not; only the content and the rail cross-fade.
+     * animates the width, so the panel does not; only the content and the rail cross-fade. The
+     * parent draws the border too (a split view's resize handle), so the rail draws none.
      */
     fill?: boolean;
     /**
@@ -148,7 +149,7 @@ const CollapsibleSidePanelBase = ({
                     label={label}
                     side={side}
                     icon={icon}
-                    bordered={!bordered}
+                    bordered={!bordered && !fill}
                     onExpand={onExpand}
                 />
             </div>
