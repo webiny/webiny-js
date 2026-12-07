@@ -15,6 +15,7 @@ Read every rule in this folder before writing or editing code.
 | [no-console-in-backend.md](./no-console-in-backend.md)                                                 | No `console.*` in `api-*` code; use the DI `Logger`.                                           |
 | [no-inline-class-in-create-implementation.md](./no-inline-class-in-create-implementation.md)           | Declare implementation classes separately with an `implements` clause.                         |
 | [compose-css-class-names.md](./compose-css-class-names.md)                                             | Compose class names with a `cn` helper, never `+` or template literals.                        |
+| [style-with-tailwind.md](./style-with-tailwind.md)                                                     | Style admin UI with Tailwind classes and admin-ui tokens; no injected CSS or `.css` rules.     |
 | [no-inline-conditional-spreads.md](./no-inline-conditional-spreads.md)                                 | Build objects with `if` statements, not inline conditional spreads/casts.                      |
 | [no-nested-call-arguments.md](./no-nested-call-arguments.md)                                           | Name each step; don't nest calls as arguments to other calls.                                  |
 | [one-public-function-per-file.md](./one-public-function-per-file.md)                                   | One exported function per file; composition steps always get their own.                        |

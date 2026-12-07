@@ -88,6 +88,14 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
         this.activeLocator = locator;
     }
 
+    toggleField(locator: string) {
+        if (this.isOpen && this.filterLocator === locator) {
+            this.closePanel();
+            return;
+        }
+        this.openForField(locator);
+    }
+
     clearFieldFilter() {
         this.filterLocator = null;
     }
@@ -113,6 +121,10 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
         const resolved = active.filter(thread => thread.resolved);
         // Only field-anchored threads count toward "across N fields".
         const fields = new Set(open.filter(thread => thread.locator).map(thread => thread.locator));
+        const threadCountByLocator: Record<string, number> = {};
+        for (const thread of open) {
+            threadCountByLocator[thread.locator] = (threadCountByLocator[thread.locator] ?? 0) + 1;
+        }
 
         return {
             loading: this.loading,
@@ -127,6 +139,8 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
             resolvedThreads: toJS(resolved),
             unresolvedCount: open.length + outdated.length,
             fieldCount: fields.size,
+            threadCountByLocator,
+            openFieldLocator: this.isOpen ? this.filterLocator : null,
             mentionableUsers: toJS(this.users),
             composer: {
                 body: this.composerBody,
