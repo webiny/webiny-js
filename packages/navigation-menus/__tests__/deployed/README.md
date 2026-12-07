@@ -38,6 +38,7 @@ Find each one in the list by the prefix (search box).
 | `<prefix> Editor tree`              | Published `en` menu for the menu editor, with a `de` copy       |
 | `<prefix> List nodes`               | Published `en-gb` menu with list and single-target nodes        |
 | `<prefix> Invalid list`             | Published `en-gb` menu whose entry list is `queryInvalid`       |
+| `<prefix> List extra (edited)`      | Dated entry list over 6 rows, `de-de` copy, a second revision   |
 
 ### Needs attention (`queryInvalid`), optional
 
@@ -88,6 +89,14 @@ Real ids are resolved at run time (`describeNodeType("cmsModel")`, the CMS manag
   filters on `region`, waits for its build, removes `region` from the model and triggers
   `rebuildMenu`. It prints the final `nodeIssues` (`queryInvalid`, `fieldRemoved`). The model
   stays on the environment; a second run skips this step because the model exists.
+- `<prefix> List extra (edited)`: the script creates the model `seed7cDated` (fields `title`,
+  `slug`, `releasedOn` as a date) with eight published entries released on 2026-01-10 to
+  2026-01-16 and 2026-01-20, and the folders "Seed parent" / "Seed child" with the first entry in
+  the child. It publishes a menu with a `cmsEntryList` over the model (children placement, limit
+  10), waits for its build, creates the `de-de` copy and saves a new draft on the original. Checks:
+  "Show all (n)" in the preview and the tree, the copy note on the copy's list node, the first
+  revision's list form read-only, "Released on" "on or before" 2026-01-15, and the folder option
+  "Seed parent / Seed child". The model and folders stay; a second run skips creating them.
 
 ## Not seedable, covered by tests
 
