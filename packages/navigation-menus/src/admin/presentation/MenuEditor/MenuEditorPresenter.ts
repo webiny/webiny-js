@@ -126,6 +126,9 @@ const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const NOTHING_TO_PUBLISH_REASON = "Nothing to publish: the latest revision is live.";
 // Placeholders (Decisions 7, 9).
 const SAVED_TEXT = "Menu saved.";
+// Placeholders: the loader over the editor while a write runs.
+const SAVING_TEXT = "Saving...";
+const PUBLISHING_TEXT = "Publishing...";
 const PUBLISHED_TEXT = "Menu published.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
 const EDITS_COPIED_TEXT = "Edits copied.";
@@ -145,8 +148,13 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     private configs: NodeTypeConfig[] = [];
     /** The route params of the last `load`; a delete of the latest revision loads them again. */
     lastLoadInput: MenuEditorLoadInput | null = null;
-    /** Each `load` takes the next number; a result of an older number is dropped. */
-    loadSequence = 0;
+    /**
+     * Set when the view goes away. One presenter serves one route (Decision 22), so a load or a
+     * quiet reload that ends later has nothing to show and must start nothing.
+     */
+    disposed = false;
+    /** The overlay text while `saving`: a publish says so, every other write saves. */
+    private savingText: string = SAVING_TEXT;
     private loading = false;
     private loadError: string | null = null;
     saving = false;
@@ -233,7 +241,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             notifier: false,
             configs: observableRef,
             lastLoadInput: false,
-            loadSequence: false,
+            disposed: false,
             menu: observableRef,
             group: observableRef,
             record: observableRef,
@@ -302,6 +310,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             viewingRevision: this.viewingRevision,
             dirty: this.isDirty(),
             saving: this.saving,
+            savingText: this.saving ? this.savingText : null,
             building: this.build.vm.building,
             duplicating: this.group?.duplicating ?? false,
             tree: this.tree,
@@ -335,8 +344,6 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     }
 
     async load(input: MenuEditorLoadInput): Promise<void> {
-        this.loadSequence += 1;
-        const sequence = this.loadSequence;
         this.reset(input);
 
         const languages = this.listLanguages ? this.listLanguages.execute() : Promise.resolve(null);
@@ -349,7 +356,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             this.listNodeFields.execute(),
             languages
         ]);
-        if (sequence !== this.loadSequence) {
+        if (this.disposed) {
             return;
         }
         if (loadResult.isFail()) {
@@ -733,12 +740,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         if (!this.isDirty()) {
             return true;
         }
-        const sequence = this.loadSequence;
-        this.saving = true;
+        this.setSaving(true);
         const result = await this.updateMenu.execute({ menuId, token, tree: this.tree });
-        if (sequence !== this.loadSequence) {
-            return false;
-        }
         if (result.isFail()) {
             const error = result.error;
             runInAction(() => {
@@ -771,19 +774,15 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         if (!token || this.saving) {
             return;
         }
-        const sequence = this.loadSequence;
         // After the save's `await`, so outside the action (MobX strict mode).
         runInAction(() => {
-            this.saving = true;
+            this.setSaving(true, PUBLISHING_TEXT);
             // Publishing starts the group build; its message reads the status back. Marked before
             // the request: the message can come back before the response, and a mark made after
             // it would drop that read.
             this.build.markBuilding();
         });
         const result = await this.publishMenu.execute(token.latestRevisionId, token);
-        if (sequence !== this.loadSequence) {
-            return;
-        }
         if (result.isFail()) {
             const error = result.error;
             runInAction(() => {
@@ -844,8 +843,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     }
 
     dispose(): void {
-        // A load still running when the view goes away is dropped.
-        this.loadSequence += 1;
+        // A load or a quiet reload still running when the view goes away is dropped.
+        this.disposed = true;
         this.buildEndReaction?.();
         this.buildEndReaction = null;
         this.build.dispose();
@@ -878,8 +877,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.replaceTree(details.menu.tree);
     }
 
-    setSaving(value: boolean): void {
+    setSaving(value: boolean, text: string = SAVING_TEXT): void {
         this.saving = value;
+        this.savingText = text;
     }
 
     setDialog(dialog: EditorDialog | null): void {

@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/admin";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CompositionProvider, DiContainerProvider } from "@webiny/app";
 import { Properties } from "@webiny/react-properties";
@@ -105,6 +105,7 @@ interface ISetupResult {
     router: FakeRouter;
     getMenu: ReturnType<typeof vi.fn>;
     updateMenu: ReturnType<typeof vi.fn>;
+    publishMenu: ReturnType<typeof vi.fn>;
     rebuildMenu: ReturnType<typeof vi.fn>;
     paletteKey: ReturnType<typeof vi.fn>;
     rerender: (props: IViewProps) => void;
@@ -370,8 +371,9 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     container.registerInstance(UpdateMenuUseCase, {
         execute: updateMenu
     } as unknown as UpdateMenuUseCase.Interface);
+    const publishMenu = vi.fn();
     container.registerInstance(PublishMenuUseCase, {
-        execute: vi.fn()
+        execute: publishMenu
     } as unknown as PublishMenuUseCase.Interface);
     container.registerInstance(UnpublishMenuUseCase, {
         execute: vi.fn()
@@ -445,10 +447,12 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     await waitFor(() => expect(screen.queryByText(/Live · built/)).not.toBeNull());
 
     return {
-        presenter: () => resolve.mock.results[0].value.presenter as IMenuEditorPresenter,
+        // A route change mounts a new editor with its own presenter: the last one is shown.
+        presenter: () => resolve.mock.results.at(-1)?.value.presenter as IMenuEditorPresenter,
         router,
         getMenu,
         updateMenu,
+        publishMenu,
         rebuildMenu,
         paletteKey,
         rerender: (props: IViewProps) => result.rerender(tree(props))
@@ -741,6 +745,103 @@ describe("MenuEditorView", () => {
         await waitFor(() => expect(getMenu).toHaveBeenLastCalledWith("main-de", "latest"));
         await waitFor(() => expect(presenter().vm.selectedId).toBe("produkte"));
         expect(screen.getByRole("heading", { level: 5 }).textContent).toBe("Hauptmenü");
+    });
+
+    it("shows the route's menu when an older route's load ends last", async () => {
+        const { getMenu, rerender } = await renderView();
+        const reads = new Map<string, (details: MenuDetails) => void>();
+        const original = getMenu.getMockImplementation();
+        getMenu.mockImplementation(
+            (menuId: string) =>
+                new Promise(resolve => {
+                    reads.set(menuId, details => resolve(Result.ok(details)));
+                })
+        );
+
+        rerender({ menuId: "main-de", revision: null });
+        await waitFor(() => expect(reads.has("main-de")).toBe(true));
+        rerender({ menuId: "main", revision: null });
+        await waitFor(() => expect(reads.has("main")).toBe(true));
+
+        getMenu.mockImplementation(original as never);
+        act(() => {
+            reads.get("main")?.(createDetails("main", "en-US", createTree()));
+        });
+        await screen.findByRole("heading", { level: 5 });
+        act(() => {
+            reads.get("main-de")?.(
+                createDetails("main-de", "de-DE", [node("produkte", "Produkte")])
+            );
+        });
+
+        await waitFor(() =>
+            expect(screen.getByRole("heading", { level: 5 }).textContent).not.toBe("Hauptmenü")
+        );
+        expect(screen.queryByText("Produkte")).toBeNull();
+    });
+
+    it("covers the editor with a loader while a save runs", async () => {
+        const { presenter, updateMenu } = await renderView();
+        const original = updateMenu.getMockImplementation() as (
+            input: UpdateMenuInput
+        ) => Promise<unknown>;
+        let finish: () => void = () => undefined;
+        updateMenu.mockImplementationOnce(
+            (input: UpdateMenuInput) =>
+                new Promise(resolve => {
+                    finish = () => resolve(original(input));
+                })
+        );
+        makeDirty(presenter());
+
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText("Saving...")).toBeTruthy();
+        await act(async () => {
+            finish();
+        });
+        await waitFor(() => expect(screen.queryByText("Saving...")).toBeNull());
+    });
+
+    it("removes the loader after a failed save and keeps the editor editable", async () => {
+        const { presenter, updateMenu } = await renderView();
+        updateMenu.mockResolvedValueOnce(
+            Result.fail(new DomainError({ code: "Test/Menu/Failed", message: "Save failed." }))
+        );
+        makeDirty(presenter());
+
+        fireEvent.click(saveButton());
+
+        await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(screen.queryByText("Saving...")).toBeNull());
+        expect(presenter().vm.saving).toBe(false);
+        expect(saveButton().disabled).toBe(false);
+    });
+
+    it("covers the editor with a publishing loader while a publish runs", async () => {
+        const { presenter, publishMenu } = await renderView();
+        let finish: () => void = () => undefined;
+        publishMenu.mockImplementationOnce(
+            () =>
+                new Promise(resolve => {
+                    finish = () =>
+                        resolve(
+                            Result.fail(
+                                new DomainError({ code: "Test/Menu/Failed", message: "Nope." })
+                            )
+                        );
+                })
+        );
+
+        act(() => {
+            void presenter().publish();
+        });
+
+        expect(await screen.findByText("Publishing...")).toBeTruthy();
+        await act(async () => {
+            finish();
+        });
+        await waitFor(() => expect(screen.queryByText("Publishing...")).toBeNull());
     });
 
     it("asks before switching the language while dirty; Stay keeps the route", async () => {

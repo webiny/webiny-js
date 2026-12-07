@@ -88,7 +88,6 @@ export class RevisionWrites {
         if (!input || !row || row.deleteDisabledReason !== null || host.saving) {
             return "failed";
         }
-        const sequence = host.loadSequence;
         const wasLatest = row.isLatest;
         const wasViewed = host.viewingRevision?.id === revisionId;
         const drawerOpen = host.revisions.vm.open;
@@ -96,9 +95,6 @@ export class RevisionWrites {
         host.revisions.setError(null);
         const result = await this.deleteMenuRevision.execute(revisionId);
         if (result.isFail()) {
-            if (sequence !== host.loadSequence) {
-                return "failed";
-            }
             host.setSaving(false);
             await host.revisions.reload();
             // A delete sends no token, so it is never stale (Decision 11).
@@ -106,14 +102,11 @@ export class RevisionWrites {
             void host.build.refresh();
             return "failed";
         }
-        if (sequence !== host.loadSequence) {
-            return "deleted";
-        }
         host.setSaving(false);
         if (!wasViewed && wasLatest) {
             // The load reads the build status again and resets the drawer, so it opens again.
             await host.load(input);
-            if (drawerOpen && sequence + 1 === host.loadSequence) {
+            if (drawerOpen && !host.disposed) {
                 await host.revisions.show();
             }
             return "deleted";
@@ -178,16 +171,12 @@ export class RevisionWrites {
         write: () => Promise<Result<MenuWriteResult, MenuWriteError>>
     ): Promise<void> {
         const host = this.host;
-        const sequence = host.loadSequence;
         // Callers may have awaited before, so outside the action (MobX strict mode).
         runInAction(() => {
             host.setSaving(true);
             host.revisions.setError(null);
         });
         const result = await write();
-        if (sequence !== host.loadSequence) {
-            return;
-        }
         if (result.isFail()) {
             const error = result.error;
             runInAction(() => {
