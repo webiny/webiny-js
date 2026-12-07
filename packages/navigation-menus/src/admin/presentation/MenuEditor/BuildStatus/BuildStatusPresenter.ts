@@ -210,14 +210,16 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         if (!input?.canEdit || !input.hasPublished) {
             return;
         }
+        // Marked before the request: the build message can come back before the response,
+        // and a mark made after it would drop that message's read.
+        this.markBuilding();
         try {
             await this.rebuildMenu.execute(input.menuId);
         } catch (error) {
             this.host?.notifier?.error(error instanceof Error ? error.message : String(error));
-            return;
+            // No build started: a read takes the mark back.
+            void this.refresh();
         }
-        // The build message reads the status back when the build ends.
-        this.markBuilding();
     }
 
     async stop(): Promise<void> {

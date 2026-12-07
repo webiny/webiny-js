@@ -890,6 +890,25 @@ describe("MenuListPresenter", () => {
             expect(rowById("footer").build.kind).toBe("building");
         });
 
+        it("keeps the read of an early build message when the rebuild resolves after it", async () => {
+            await setup({ summaries: [publishedFooter, footerDe] });
+            let resolveWrite: (value: boolean) => void = () => undefined;
+            rebuildMenu.mockImplementationOnce(
+                () => new Promise<boolean>(resolve => (resolveWrite = resolve))
+            );
+
+            const rebuilding = presenter.rebuild("footer");
+            expect(rowById("footer").build.kind).toBe("building");
+            buildMessages.received("footer");
+            await settle();
+            expect(rowById("footer").build.kind).toBe("notBuilt");
+            resolveWrite(true);
+            await rebuilding;
+            await settle();
+
+            expect(rowById("footer").build.kind).toBe("notBuilt");
+        });
+
         it("shows the group as building at once, without reading the list", async () => {
             await setup({ summaries: [publishedFooter, footerDe] });
             expect(rowById("footer").build.kind).toBe("notBuilt");
@@ -904,16 +923,16 @@ describe("MenuListPresenter", () => {
             expect(listMenuSummaries).toHaveBeenCalledTimes(1);
         });
 
-        it("returns the message of a failing rebuild and changes nothing", async () => {
+        it("returns the message of a failing rebuild and takes the mark back with a read", async () => {
             await setup({ summaries: [publishedFooter] });
             rebuildMenu.mockRejectedValueOnce(new Error("Rebuild failed."));
 
             const result = await presenter.rebuild("footer");
 
             expect(result).toEqual({ error: "Rebuild failed." });
-            expect(rowById("footer").build.kind).toBe("notBuilt");
             await settle();
-            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+            expect(rowById("footer").build.kind).toBe("notBuilt");
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
         });
 
         it("explains why a row cannot be rebuilt without the edit permission", async () => {

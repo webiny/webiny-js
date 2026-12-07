@@ -756,6 +756,10 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         // After the save's `await`, so outside the action (MobX strict mode).
         runInAction(() => {
             this.saving = true;
+            // Publishing starts the group build; its message reads the status back. Marked before
+            // the request: the message can come back before the response, and a mark made after
+            // it would drop that read.
+            this.build.markBuilding();
         });
         try {
             const result = await this.publishMenu.execute(token.latestRevisionId, token);
@@ -765,8 +769,6 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             runInAction(() => {
                 this.saving = false;
                 this.adoptPublish(result);
-                // Publishing starts the group build; its message reads the status back.
-                this.build.markBuilding();
             });
             void this.revisions.reload();
             this.notifier?.success(PUBLISHED_TEXT);
@@ -778,6 +780,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
                 this.saving = false;
                 this.showWriteError(error);
             });
+            // No build started: a read takes the mark back.
+            void this.build.refresh();
         }
     }
 
