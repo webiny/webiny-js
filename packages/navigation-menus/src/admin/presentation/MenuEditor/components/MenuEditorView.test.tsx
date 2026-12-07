@@ -6,6 +6,7 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CompositionProvider, DiContainerProvider } from "@webiny/app";
+import { Properties } from "@webiny/react-properties";
 import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
 import type { RouteTransitionGuardConfig } from "@webiny/app/features/router/abstractions.js";
 import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
@@ -412,20 +413,26 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         const view = <MenuEditorView menuId={props.menuId} revision={props.revision} />;
         return (
             <CompositionProvider>
-                <AdminUiProvider>
-                    <DiContainerProvider container={container}>
-                        <TestDialogs>
-                            <NavigationMenusConfig>
-                                <NavigationMenusConfig.NodeType type={"group"} linkless={true} />
-                            </NavigationMenusConfig>
-                            {options.withHotkeyLayer ? (
-                                <HotkeyLayer onKey={paletteKey}>{view}</HotkeyLayer>
-                            ) : (
-                                view
-                            )}
-                        </TestDialogs>
-                    </DiContainerProvider>
-                </AdminUiProvider>
+                {/* The admin's config root: the editor declares its breadcrumb into it. */}
+                <Properties name={"AdminConfig"}>
+                    <AdminUiProvider>
+                        <DiContainerProvider container={container}>
+                            <TestDialogs>
+                                <NavigationMenusConfig>
+                                    <NavigationMenusConfig.NodeType
+                                        type={"group"}
+                                        linkless={true}
+                                    />
+                                </NavigationMenusConfig>
+                                {options.withHotkeyLayer ? (
+                                    <HotkeyLayer onKey={paletteKey}>{view}</HotkeyLayer>
+                                ) : (
+                                    view
+                                )}
+                            </TestDialogs>
+                        </DiContainerProvider>
+                    </AdminUiProvider>
+                </Properties>
             </CompositionProvider>
         );
     };

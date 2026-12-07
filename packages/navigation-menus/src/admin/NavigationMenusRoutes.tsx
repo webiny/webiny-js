@@ -42,7 +42,6 @@ export const NavigationMenusRoutes = () => {
                     element={
                         <AdminLayout title="Menu">
                             <NavigationBreadcrumbsRoot />
-                            <AdminConfig.Breadcrumb name="navigation.editor" label="Menu" />
                             <MenuEditorRoute />
                         </AdminLayout>
                     }
