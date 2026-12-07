@@ -2,21 +2,22 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
+import { createNodeKinds } from "../editorNodeKinds.js";
 
 export interface NodeTreeFocusAreaProps {
     presenter: IMenuEditorPresenter;
     children: React.ReactNode;
 }
 
-/** A row that can open: it has children or generated rows under it. */
+/** A row that can open: it has children, or it is a list node and previews are on (`canEdit`). */
 const hasChildRows = (presenter: IMenuEditorPresenter, id: string): boolean => {
     const node = findNode(presenter.vm.tree, id);
     if (!node) {
         return false;
     }
-    const rows = presenter.generated.vm.rows;
     return (
-        node.children.length > 0 || (Object.hasOwn(rows, id) && rows[id].placement === "children")
+        node.children.length > 0 ||
+        (presenter.vm.canEdit && createNodeKinds(presenter.vm.nodeTypes).expands(node.type))
     );
 };
 

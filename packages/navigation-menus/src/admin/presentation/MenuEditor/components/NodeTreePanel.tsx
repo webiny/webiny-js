@@ -24,6 +24,7 @@ import { countNodes } from "~/admin/domain/menuTree/treeQueries.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
+import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
 import { NodeTreeFocusArea } from "./NodeTreeFocusArea.js";
 import { NodeTreeRow } from "./NodeTreeRow.js";
 import { canDropOnRow, handleTreeDrop, TREE_ROOT_ID } from "./treeDrop.js";
@@ -34,9 +35,8 @@ const SEARCH_PLACEHOLDER = "Search titles, targets, URLs";
 const ADD_NODE_TEXT = "Add node";
 const EMPTY_TITLE = "No nodes yet";
 const EMPTY_DESCRIPTION = "Add the first node to build this menu.";
-// Placeholders (Decision 16).
-const GENERATED_NOTE =
-    "Generated nodes can't be dragged or edited. Edit their list node to change them.";
+// Placeholders (designer list, plan 7c Task 15; Decision 16).
+const PREVIEW_NOTE = "Preview rows show what a list returns now. They can't be dragged or edited.";
 const LIST_NODES_LABEL = "List nodes";
 
 type Row = NodeDto<EditorTreeRowData>;
@@ -50,13 +50,22 @@ const listUsageText = (count: number, max: number): string => `${count} of ${max
 /** "<hand-made count> nodes". */
 const countText = (nodes: number): string => `${nodes} nodes`;
 
+/** A preview read's time as `HH:mm` in the browser's time zone. */
+const formatReadTime = (iso: string): string =>
+    new Date(iso).toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+    });
+
 /**
  * Rows without rows under them: admin-ui `Tree` shows no collapse trigger on a locked row, so a
- * leaf has no chevron (a row stays `droppable`, so a node still drops into it).
+ * leaf has no chevron (a row stays `droppable`, so a node still drops into it). A list node keeps
+ * its trigger while previews are on: expanding it loads its preview.
  */
-const leafIds = (rows: Row[]): string[] => {
+const leafIds = (rows: Row[], keepIds: ReadonlySet<string>): string[] => {
     const parentIds = new Set(rows.map(row => row.parentId));
-    return rows.filter(row => !parentIds.has(row.id)).map(row => row.id);
+    return rows.filter(row => !parentIds.has(row.id) && !keepIds.has(row.id)).map(row => row.id);
 };
 
 const indexNodes = (tree: EditorNode[]): Map<string, EditorNode> => {
@@ -84,11 +93,18 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
         kinds,
         selectedId: vm.selectedId,
         generated: generated.vm.rows,
-        showGenerated: true,
+        expandedIds: new Set(vm.expandedIds),
+        previewStates: listPreviewStates(generated.vm, formatReadTime),
+        previewsEnabled: vm.canEdit,
         filterIds: vm.filterIds ? new Set(vm.filterIds) : null
     });
     const nodesById = indexNodes(vm.tree);
-    const leafKey = leafIds(rows).join("\n");
+    const listIds = new Set(
+        vm.canEdit
+            ? [...nodesById.values()].filter(node => kinds.expands(node.type)).map(node => node.id)
+            : []
+    );
+    const leafKey = leafIds(rows, listIds).join("\n");
     // A stable array while the leaves stay the same: a new one starts the `Tree` over.
     const lockedIds = useMemo(() => (leafKey ? leafKey.split("\n") : []), [leafKey]);
     const canMove = !vm.readOnly && !vm.saving && vm.moveDisabledReason === null;
@@ -214,10 +230,10 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                 </NodeTreeFocusArea>
             )}
             {vm.listNodeCount > 0 ? (
-                // Below the tree (Decision 16): the note on generated rows and the list usage.
+                // Below the tree (Decision 16): the note on preview rows and the list usage.
                 <div className={"flex flex-col gap-sm"}>
                     <Alert type={"info"} variant={"subtle"} size={"sm"}>
-                        {GENERATED_NOTE}
+                        {PREVIEW_NOTE}
                     </Alert>
                     <Text size={"sm"}>{LIST_NODES_LABEL}</Text>
                     <ProgressBar

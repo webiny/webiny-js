@@ -1,6 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import {
+    Button,
     ButtonGroup,
     IconButton,
     Link,
@@ -17,17 +18,20 @@ import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { countDescendants } from "~/admin/domain/menuTree/treeQueries.js";
 import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
-import { GENERATED_TAG, rowFlags } from "../rowFlags.js";
+import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
+import { PREVIEW_TAG, rowFlags } from "../rowFlags.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
 
 const ROW_ACTIONS_LABEL = "Row actions";
 const MUTED = "text-neutral-strong";
 const ADD_CHILD_LABEL = "Add child node";
+// Placeholder (designer list, plan 7c Task 15).
+const REFRESH_TEXT = "Refresh";
 
 export interface NodeTreeRowProps {
     presenter: IMenuEditorPresenter;
     row: WithDefaultNodeData<EditorTreeRowData>;
-    /** The hand-made node of a `kind: "node"` row; null for generated and show-all rows. */
+    /** The hand-made node of a `kind: "node"` row; null for preview, info and show-all rows. */
     node: EditorNode | null;
 }
 
@@ -60,7 +64,8 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
             nodeType !== null && !expanded && node.children.length > 0
                 ? countDescendants(node)
                 : null,
-        collapsedGenerated: null
+        previewLoaded:
+            expanded && listPreviewStates(generated.vm, iso => iso)[node.id]?.status === "loaded"
     });
     const typeLabel = nodeType?.label ?? node.type;
     const selected = vm.selectedId === node.id && !vm.readOnly;
@@ -109,8 +114,27 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
     );
 });
 
-/** One tree row: a hand-made node, a generated row or the "Show all (n)" row (Decisions 15, 16). */
+/** One tree row: a hand-made node, a list node's preview info row, a preview row or "Show all (n)". */
 export const NodeTreeRow = observer(({ presenter, row, node }: NodeTreeRowProps) => {
+    if (row.kind === "previewInfo") {
+        return (
+            <>
+                <Text size={"sm"} className={MUTED}>
+                    {row.label}
+                </Text>
+                <Button
+                    variant={"ghost"}
+                    size={"sm"}
+                    text={REFRESH_TEXT}
+                    onClick={event => {
+                        // The row's own click must not reach the tree.
+                        event.stopPropagation();
+                        presenter.refreshPreview(row.nodeId);
+                    }}
+                />
+            </>
+        );
+    }
     if (row.kind === "showAll") {
         return (
             <Link
@@ -129,7 +153,12 @@ export const NodeTreeRow = observer(({ presenter, row, node }: NodeTreeRowProps)
         return (
             <>
                 <Text className={MUTED}>{row.label}</Text>
-                <Tag content={GENERATED_TAG.text} variant={GENERATED_TAG.variant} />
+                {row.url ? (
+                    <Text size={"sm"} className={MUTED}>
+                        {row.url}
+                    </Text>
+                ) : null}
+                <Tag content={PREVIEW_TAG.text} variant={PREVIEW_TAG.variant} />
             </>
         );
     }

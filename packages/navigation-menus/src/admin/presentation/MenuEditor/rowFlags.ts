@@ -15,13 +15,13 @@ export interface RowFlagsInput {
     expands: boolean;
     /** `getMenuBuildStatus.nodeIssues[nodeId]` (latest revision only). */
     issues: MenuNodeIssue[];
-    /** The preview's query error of a list node. */
+    /** The preview's query error of a list node; shown only with `expands` and `previewLoaded`. */
     queryError: ListNodeQueryError | null;
     hasValidationIssues: boolean;
     /** All descendants of a collapsed node with children; null otherwise. */
     collapsedDescendants: number | null;
-    /** `nodes.length` of a collapsed list node with generated rows; null otherwise. */
-    collapsedGenerated: number | null;
+    /** The node is expanded and its preview loaded. */
+    previewLoaded: boolean;
 }
 
 const DESTRUCTIVE: TagProps["variant"] = "destructive-light";
@@ -38,8 +38,8 @@ const MOVED_BY_SYNC_TEXT = "Moved by sync";
 const INLINE_LIST_TEXT = "List · in line";
 const HIDDEN_TEXT = "Hidden";
 
-/** The tag of a generated row (Decision 15; the variant is a placeholder, designer question). */
-export const GENERATED_TAG: RowTag = { text: "Generated", variant: "neutral-light" };
+/** The tag of a preview row (placeholder wording; the variant is a designer question). */
+export const PREVIEW_TAG: RowTag = { text: "Preview", variant: "neutral-light" };
 
 /**
  * "Query invalid: <reason>"; a reason Decision 15 does not name shows "Query invalid" alone, and
@@ -100,7 +100,8 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
             add(text, DESTRUCTIVE);
         }
     }
-    if (input.queryError) {
+    // A node retyped away from a list type can keep a stale preview entry.
+    if (input.queryError && input.expands && input.previewLoaded) {
         add(queryInvalidText(input.queryError.code, input.queryError.field), DESTRUCTIVE);
     }
     if (node.needsTranslation) {
@@ -118,9 +119,7 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     if (node.hidden) {
         add(HIDDEN_TEXT, MUTED);
     }
-    if (input.collapsedGenerated !== null) {
-        add(`${input.collapsedGenerated} generated`, MUTED);
-    } else if (input.collapsedDescendants !== null) {
+    if (input.collapsedDescendants !== null) {
         add(String(input.collapsedDescendants), MUTED);
     }
     return tags;
