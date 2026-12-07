@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { observer } from "mobx-react-lite";
 import {
     Alert,
@@ -129,6 +129,16 @@ const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
  * node id, so two nodes of one type never share form state.
  */
 const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
+    const nodeId = node.id;
+    // Stable for one node (`NodeDataFormProps`): a form may list them in its effects.
+    const onChange = useCallback(
+        (data: Record<string, unknown>) => presenter.nodeForm.setData(data),
+        [presenter]
+    );
+    const onTargetTitle = useCallback(
+        (title: string | null) => presenter.nodeForm.setTargetTitle(nodeId, title),
+        [presenter, nodeId]
+    );
     const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.form;
     if (!Form) {
         return null;
@@ -138,10 +148,10 @@ const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
             key={node.id}
             node={node}
             data={node.data}
-            onChange={data => presenter.nodeForm.setData(data)}
+            onChange={onChange}
             errors={vm.issues.data}
             readOnly={vm.kind === "readOnly"}
-            onTargetTitle={title => presenter.nodeForm.setTargetTitle(node.id, title)}
+            onTargetTitle={onTargetTitle}
         />
     );
 });

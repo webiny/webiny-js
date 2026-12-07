@@ -216,6 +216,11 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         if (!node) {
             return;
         }
+        const stored = this.targetTitles.get(nodeId);
+        // A form may report on every render; an unchanged title must not render it again.
+        if (stored && stored.type === node.type && stored.title === title) {
+            return;
+        }
         this.targetTitles.set(nodeId, { type: node.type, title });
     }
 
