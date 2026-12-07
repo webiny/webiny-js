@@ -2,7 +2,7 @@
 import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type {
     ListPreviewPresenter,
@@ -17,7 +17,8 @@ vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
 interface IFakePreview {
     vm: ListPreviewVm;
     refresh: Mock;
-    toggleShowAll: Mock;
+    openDialog: Mock;
+    closeDialog: Mock;
 }
 
 const row = (index: number, extra: Partial<ListPreviewRow> = {}): ListPreviewRow => ({
@@ -34,7 +35,9 @@ const VM: ListPreviewVm = {
     rows: [row(1), row(2)],
     shown: 2,
     total: null,
-    showAll: false,
+    allRows: [row(1), row(2)],
+    dialogOpen: false,
+    title: "News",
     notReady: null,
     issues: [],
     generalIssues: [],
@@ -60,7 +63,8 @@ const renderWidget = (overrides: Partial<ListPreviewVm> = {}): IFakePreview => {
     const preview: IFakePreview = {
         vm: { ...VM, ...overrides },
         refresh: vi.fn(),
-        toggleShowAll: vi.fn()
+        openDialog: vi.fn(),
+        closeDialog: vi.fn()
     };
     render(
         <AdminUiProvider>
@@ -109,17 +113,45 @@ describe("ListPreviewWidget", () => {
 
         fireEvent.click(screen.getByText("Show all (7)"));
 
-        expect(preview.toggleShowAll).toHaveBeenCalledTimes(1);
+        expect(preview.openDialog).toHaveBeenCalledTimes(1);
     });
 
     it("has no show all when every row is shown", () => {
         renderWidget({
             rows: [1, 2, 3, 4, 5, 6, 7].map(index => row(index)),
-            shown: 7,
-            showAll: true
+            allRows: [1, 2, 3, 4, 5, 6, 7].map(index => row(index)),
+            shown: 7
         });
 
         expect(screen.queryByText("Show all (7)")).toBeNull();
+    });
+
+    it("shows every row in a dialog titled with the node, the widget keeping its first rows", () => {
+        const all = [1, 2, 3, 4, 5, 6, 7].map(index => row(index));
+        renderWidget({ rows: all.slice(0, 5), allRows: all, shown: 7, dialogOpen: true });
+
+        const dialog = screen.getByRole("dialog");
+        expect(within(dialog).getByText("News · preview")).toBeTruthy();
+        for (const item of all) {
+            expect(within(dialog).getByText(item.title)).toBeTruthy();
+            expect(within(dialog).getByText(item.url as string)).toBeTruthy();
+        }
+        expect(screen.getAllByText("Row 1")).toHaveLength(2);
+        expect(screen.getAllByText("Row 6")).toHaveLength(1);
+    });
+
+    it("has no dialog while closed", () => {
+        renderWidget({ allRows: [row(1)], dialogOpen: false });
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("closes the dialog", () => {
+        const preview = renderWidget({ allRows: [row(1)], dialogOpen: true });
+
+        fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+        expect(preview.closeDialog).toHaveBeenCalledTimes(1);
     });
 
     it("names why a row has no URL", () => {

@@ -36,10 +36,12 @@ const DATA_PREFIX = "data.";
 const HIDDEN_VM: ListPreviewVm = {
     visible: false,
     loading: false,
+    title: "",
     rows: [],
+    allRows: [],
+    dialogOpen: false,
     shown: 0,
     total: null,
-    showAll: false,
     notReady: null,
     issues: [],
     generalIssues: [],
@@ -154,7 +156,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
     private answer: PreviewAnswer | null = null;
     private loading = false;
     private failed = false;
-    private showAll = false;
+    private dialogOpen = false;
     /** Each request, selection and edit takes the next number; an older answer is dropped. */
     private sequence = 0;
     private timer: ReturnType<typeof setTimeout> | null = null;
@@ -167,7 +169,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             | "answer"
             | "loading"
             | "failed"
-            | "showAll"
+            | "dialogOpen"
             | "sequence"
             | "timer"
             | "disposers"
@@ -178,7 +180,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             answer: observableRef,
             loading: true,
             failed: true,
-            showAll: true,
+            dialogOpen: true,
             sequence: false,
             timer: false,
             disposers: false,
@@ -198,7 +200,8 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
                 ...HIDDEN_VM,
                 visible: true,
                 loading: this.loading,
-                showAll: this.showAll,
+                title: target.node.title,
+                dialogOpen: this.dialogOpen,
                 failed: this.failed,
                 signal
             };
@@ -209,10 +212,12 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         return {
             visible: true,
             loading: this.loading,
-            rows: this.showAll ? rows : rows.slice(0, PREVIEW_ROWS),
+            title: target.node.title,
+            rows: rows.slice(0, PREVIEW_ROWS),
+            allRows: rows,
+            dialogOpen: this.dialogOpen,
             shown: rows.length,
             total: preview.totalCount,
-            showAll: this.showAll,
             notReady,
             issues: preview.issues,
             generalIssues: notReady ? [] : generalIssuesOf(answer.node.id, preview.issues),
@@ -231,8 +236,12 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         void this.request();
     }
 
-    toggleShowAll(): void {
-        this.showAll = !this.showAll;
+    openDialog(): void {
+        this.dialogOpen = true;
+    }
+
+    closeDialog(): void {
+        this.dialogOpen = false;
     }
 
     reset(): void {
@@ -241,7 +250,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         this.answer = null;
         this.loading = false;
         this.failed = false;
-        this.showAll = false;
+        this.dialogOpen = false;
         // A view mounted again (StrictMode, Fast Refresh) loads again on the same presenter.
         if (this.host && this.disposers.length === 0) {
             this.watch();
@@ -292,7 +301,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         this.answer = null;
         this.loading = false;
         this.failed = false;
-        this.showAll = false;
+        this.dialogOpen = false;
         const target = this.target();
         if (!key.visible || !target || !this.host) {
             return;

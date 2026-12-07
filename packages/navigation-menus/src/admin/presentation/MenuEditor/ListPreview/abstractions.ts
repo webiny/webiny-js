@@ -25,13 +25,18 @@ export interface ListPreviewVm {
     /** The selected node's type expands and the user may edit menus. */
     visible: boolean;
     loading: boolean;
-    /** The first rows, or every row after "Show all (n)". */
+    /** The selected node's title, for the dialog's heading. */
+    title: string;
+    /** The first rows. */
     rows: ListPreviewRow[];
+    /** Every returned row, for the "Show all (n)" dialog. */
+    allRows: ListPreviewRow[];
+    /** The "Show all (n)" dialog is open. */
+    dialogOpen: boolean;
     /** The returned rows. */
     shown: number;
     /** The answer's `totalCount`; null when the type does not count. */
     total: number | null;
-    showAll: boolean;
     notReady: ListPreviewNotReady | null;
     /** The answer's issues, as the API sent them. */
     issues: ListNodePreviewIssue[];
@@ -50,7 +55,8 @@ export interface IListPreviewPresenter {
     attach(host: EditorHost): void;
     /** Requests the selected node's preview now. */
     refresh(): void;
-    toggleShowAll(): void;
+    openDialog(): void;
+    closeDialog(): void;
     /** Drops the preview (called by the editor load). */
     reset(): void;
     dispose(): void;
