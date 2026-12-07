@@ -1,41 +1,42 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { ListNodePreview, ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
-import type { EditorNode, NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
 
 /** Rows shown under a list node before "Show all (n)" (Decision 15). */
 export const PREVIEW_ROWS = 5;
 
-export interface GeneratedRowsRefreshInput {
+export interface GeneratedRowsLoadInput {
     menuId: string;
-    tree: EditorNode[];
-    kinds: NodeKindResolver;
-    /** `canEdit("menu")`: without it no preview call and no generated rows. */
+    /** The list node to read; sent as it is. */
+    node: EditorNode;
+    /** `canEdit("menu")`: without it no preview call. */
     enabled: boolean;
 }
 
 export interface GeneratedRowsVm {
-    /** List node id to the rows to show. */
+    /** List node id to the rows to show: the first ones, then "Show all (n)" until `showAll`. */
     rows: Record<string, GeneratedRows>;
-    /** List node id to the returned `nodes.length`. */
-    counts: Record<string, number>;
     queryErrors: Record<string, ListNodeQueryError>;
-    /** The sum of `nodes.length` over all list nodes. */
-    generatedCount: number;
-    showGenerated: boolean;
-    loading: boolean;
+    /** List node id to the ISO time of the read its rows come from. */
+    readAt: Record<string, string>;
+    /** List nodes whose read runs. */
+    loadingIds: string[];
+    /** List nodes whose last read failed; they have no rows. */
+    failedIds: string[];
 }
 
 export interface IGeneratedRowsPresenter {
     vm: GeneratedRowsVm;
-    /** One preview call for the list nodes of the tree; never rejects, an error shows no rows. */
-    refresh(input: GeneratedRowsRefreshInput): Promise<void>;
+    /** One preview call for the list node; never rejects, a failure marks the node failed. */
+    load(input: GeneratedRowsLoadInput): Promise<void>;
+    /** Removes the node's entry and state; a running load of it is ignored when it returns. */
+    drop(nodeId: string): void;
     /** Shows every returned row of the list node. */
     showAll(listNodeId: string): void;
-    setShowGenerated(show: boolean): void;
     /**
-     * The list preview's answer for the sent node replaces its entry (placement from the node); a
-     * refresh started before keeps it (7c review I6b).
+     * The list preview's answer for the sent node replaces its entry (placement from the node),
+     * expanded or not; a load of the node started before keeps it (7c review I6b).
      */
     adopt(node: EditorNode, preview: ListNodePreview): void;
     /** The node's last whole preview, `issues` and `totalCount` included; null without one. */
@@ -45,7 +46,7 @@ export interface IGeneratedRowsPresenter {
      * title emptiness; else null.
      */
     previewFor(node: EditorNode): ListNodePreview | null;
-    /** Clears the rows and drops a running refresh (called by the editor load). */
+    /** Clears every entry and drops running loads (called by the editor load). */
     reset(): void;
 }
 

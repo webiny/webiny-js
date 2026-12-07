@@ -1,14 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
 import type { ListNodePreview, ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
-import type { EditorNode, NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
-import { toTreeNodes } from "~/admin/domain/menuTree/toTreeNodes.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
-import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import { GeneratedRowsPresenter as Abstraction, PREVIEW_ROWS } from "./abstractions.js";
-import type { GeneratedRowsRefreshInput } from "./abstractions.js";
+import type { GeneratedRowsLoadInput } from "./abstractions.js";
 import { GeneratedRowsPresenter } from "./GeneratedRowsPresenter.js";
 
 interface IDeferred<T> {
@@ -25,11 +23,6 @@ const node = (id: string, type: string, extra: Partial<EditorNode> = {}): Editor
     children: [],
     ...extra
 });
-
-const kinds: NodeKindResolver = {
-    isKnown: type => type !== "mystery",
-    expands: type => type === "testList"
-};
 
 const previewNodes = (count: number, prefix = "row"): ListPreviewNode[] =>
     Array.from({ length: count }, (_, index) => ({
@@ -60,21 +53,19 @@ const deferred = <T>(): IDeferred<T> => {
     return { promise, resolve };
 };
 
-/** news (list), about (group with the inline list "posts"). */
-const createTree = (): EditorNode[] => [
-    node("news", "testList"),
-    node("about", "group", {
-        children: [node("posts", "testList", { expandPlacement: "inline" })]
-    })
-];
+type PreviewResult = Result<ListNodePreview[], DomainError>;
+
+const READ_AT = "2026-12-07T14:32:00.000Z";
+
+const news = (): EditorNode => node("news", "testList");
+const posts = (): EditorNode => node("posts", "testList", { expandPlacement: "inline" });
 
 const input = (
-    tree: EditorNode[],
-    overrides: Partial<GeneratedRowsRefreshInput> = {}
-): GeneratedRowsRefreshInput => ({
+    listNode: EditorNode,
+    overrides: Partial<GeneratedRowsLoadInput> = {}
+): GeneratedRowsLoadInput => ({
     menuId: "main",
-    tree,
-    kinds,
+    node: listNode,
     enabled: true,
     ...overrides
 });
@@ -85,6 +76,8 @@ describe("GeneratedRowsPresenter", () => {
 
     beforeEach(() => {
         vi.restoreAllMocks();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(READ_AT));
         const container = new Container();
         previewListNodes = vi.fn(async () => Result.ok([]));
         container.registerInstance(PreviewListNodesUseCase, {
@@ -94,57 +87,30 @@ describe("GeneratedRowsPresenter", () => {
         presenter = container.resolve(Abstraction);
     });
 
-    it("previews all list nodes of the tree with one call", async () => {
-        previewListNodes.mockResolvedValue(
-            Result.ok([preview("news", previewNodes(2)), preview("posts", previewNodes(1))])
-        );
-
-        await presenter.refresh(input(createTree()));
-
-        expect(previewListNodes).toHaveBeenCalledTimes(1);
-        const [menuId, nodes] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
-        expect(menuId).toBe("main");
-        expect(nodes.map(item => item.id)).toEqual(["news", "posts"]);
-        expect(Object.keys(presenter.vm.rows)).toEqual(["news", "posts"]);
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
-    it("makes no call for a tree without list nodes", async () => {
-        await presenter.refresh(input([node("a", "group")]));
+    it("loads one list node with one preview call and records the read time", async () => {
+        const listNode = news();
+        previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(2))]));
 
-        expect(previewListNodes).not.toHaveBeenCalled();
-        expect(presenter.vm.rows).toEqual({});
-        expect(presenter.vm.generatedCount).toBe(0);
+        await presenter.load(input(listNode));
+
+        expect(previewListNodes).toHaveBeenCalledTimes(1);
+        expect(previewListNodes).toHaveBeenCalledWith("main", [listNode]);
+        expect(Object.keys(presenter.vm.rows)).toEqual(["news"]);
+        expect(presenter.vm.readAt).toEqual({ news: READ_AT });
+        expect(presenter.vm.loadingIds).toEqual([]);
+        expect(presenter.vm.failedIds).toEqual([]);
     });
 
     it("makes no call and shows no rows without edit permission", async () => {
-        previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(3))]));
-        await presenter.refresh(input(createTree()));
+        await presenter.load(input(news(), { enabled: false }));
 
-        await presenter.refresh(input(createTree(), { enabled: false }));
-
-        expect(previewListNodes).toHaveBeenCalledTimes(1);
+        expect(previewListNodes).not.toHaveBeenCalled();
         expect(presenter.vm.rows).toEqual({});
-        expect(presenter.vm.counts).toEqual({});
-        expect(presenter.vm.generatedCount).toBe(0);
-    });
-
-    it("sends the first list nodes in display order over the list limit", async () => {
-        const count = MAX_LIST_NODES + 2;
-        const tree = Array.from({ length: count }, (_, index) => node(`list-${index}`, "testList"));
-        previewListNodes.mockImplementation(async (_menuId: string, nodes: EditorNode[]) =>
-            Result.ok(nodes.map(item => preview(item.id, previewNodes(1))))
-        );
-
-        await presenter.refresh(input(tree));
-
-        expect(previewListNodes).toHaveBeenCalledTimes(1);
-        const [, nodes] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
-        expect(nodes.map(item => item.id)).toEqual(
-            tree.slice(0, MAX_LIST_NODES).map(item => item.id)
-        );
-        expect(Object.hasOwn(presenter.vm.rows, `list-${count - 2}`)).toBe(false);
-        expect(Object.hasOwn(presenter.vm.rows, `list-${count - 1}`)).toBe(false);
-        expect(Object.keys(presenter.vm.rows)).toHaveLength(MAX_LIST_NODES);
+        expect(presenter.vm.loadingIds).toEqual([]);
     });
 
     it("shows the first rows and a show-all count of the returned nodes, ignoring totalCount", async () => {
@@ -152,7 +118,7 @@ describe("GeneratedRowsPresenter", () => {
             Result.ok([preview("news", previewNodes(12), { totalCount: 500 })])
         );
 
-        await presenter.refresh(input([node("news", "testList")]));
+        await presenter.load(input(news()));
 
         const rows = presenter.vm.rows["news"];
         expect(rows.rows).toHaveLength(PREVIEW_ROWS);
@@ -165,13 +131,11 @@ describe("GeneratedRowsPresenter", () => {
         ]);
         expect(rows.rows[0]).toEqual({ key: "row-1", title: "row 1", url: "/row-1" });
         expect(rows.showAllCount).toBe(12);
-        expect(presenter.vm.counts["news"]).toBe(12);
-        expect(presenter.vm.generatedCount).toBe(12);
     });
 
     it("shows all returned rows after show all", async () => {
         previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(12))]));
-        await presenter.refresh(input([node("news", "testList")]));
+        await presenter.load(input(news()));
 
         presenter.showAll("news");
 
@@ -184,142 +148,240 @@ describe("GeneratedRowsPresenter", () => {
             Result.ok([preview("news", previewNodes(PREVIEW_ROWS))])
         );
 
-        await presenter.refresh(input([node("news", "testList")]));
+        await presenter.load(input(news()));
 
         expect(presenter.vm.rows["news"].showAllCount).toBeNull();
     });
 
     it("carries the placement of each list node", async () => {
-        previewListNodes.mockResolvedValue(
-            Result.ok([preview("news", previewNodes(2)), preview("posts", previewNodes(3))])
+        previewListNodes.mockImplementation(async (_menuId: string, nodes: EditorNode[]) =>
+            Result.ok(nodes.map(item => preview(item.id, previewNodes(2))))
         );
 
-        await presenter.refresh(input(createTree()));
+        await presenter.load(input(news()));
+        await presenter.load(input(posts()));
 
         expect(presenter.vm.rows["news"].placement).toBe("children");
         expect(presenter.vm.rows["posts"].placement).toBe("inline");
-    });
-
-    it("sums the returned nodes of all list nodes", async () => {
-        previewListNodes.mockResolvedValue(
-            Result.ok([preview("news", previewNodes(12)), preview("posts", previewNodes(3))])
-        );
-
-        await presenter.refresh(input(createTree()));
-
-        expect(presenter.vm.counts).toEqual({ news: 12, posts: 3 });
-        expect(presenter.vm.generatedCount).toBe(15);
     });
 
     it("keeps the query error of a list node", async () => {
         const queryError = { code: "fieldRemoved", field: "Region", message: "Removed." };
         previewListNodes.mockResolvedValue(Result.ok([preview("news", [], { queryError })]));
 
-        await presenter.refresh(input([node("news", "testList")]));
+        await presenter.load(input(news()));
 
         expect(presenter.vm.queryErrors).toEqual({ news: queryError });
         expect(presenter.vm.rows["news"].rows).toEqual([]);
     });
 
-    it("hides the generated rows when the toggle is off", async () => {
-        const tree = [node("news", "testList")];
-        previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(2))]));
-        await presenter.refresh(input(tree));
-
-        presenter.setShowGenerated(false);
-
-        expect(presenter.vm.showGenerated).toBe(false);
-        const dtos = toTreeNodes({
-            tree,
-            kinds,
-            selectedId: null,
-            generated: presenter.vm.rows,
-            showGenerated: presenter.vm.showGenerated,
-            filterIds: null
-        });
-        expect(dtos.map(dto => dto.id)).toEqual(["news"]);
-    });
-
-    it("shows no rows after a preview error", async () => {
-        previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(2))]));
-        await presenter.refresh(input([node("news", "testList")]));
-        previewListNodes.mockResolvedValueOnce(
+    it("marks a failed read", async () => {
+        previewListNodes.mockResolvedValue(
             Result.fail(new DomainError({ message: "Network down." }))
         );
 
-        await expect(presenter.refresh(input([node("news", "testList")]))).resolves.toBe(undefined);
+        await expect(presenter.load(input(news()))).resolves.toBe(undefined);
 
+        expect(presenter.vm.failedIds).toEqual(["news"]);
         expect(presenter.vm.rows).toEqual({});
-        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.loadingIds).toEqual([]);
     });
 
-    it("is loading while the preview runs", async () => {
-        const pending = deferred<Result<ListNodePreview[], DomainError>>();
+    it("drops the rows of a node whose next read fails and clears the mark on the next answer", async () => {
+        previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(2))]));
+        await presenter.load(input(news()));
+        previewListNodes.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down." }))
+        );
+        await presenter.load(input(news()));
+        expect(presenter.vm.rows).toEqual({});
+        expect(presenter.vm.failedIds).toEqual(["news"]);
+
+        previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(1))]));
+        await presenter.load(input(news()));
+
+        expect(presenter.vm.failedIds).toEqual([]);
+        expect(presenter.vm.rows["news"].rows).toHaveLength(1);
+    });
+
+    it("marks a read without the node's preview as failed", async () => {
+        previewListNodes.mockResolvedValue(Result.ok([]));
+
+        await presenter.load(input(news()));
+
+        expect(presenter.vm.failedIds).toEqual(["news"]);
+        expect(presenter.vm.rows).toEqual({});
+    });
+
+    it("lists the node as loading while its read runs", async () => {
+        const pending = deferred<PreviewResult>();
         previewListNodes.mockReturnValue(pending.promise);
 
-        const running = presenter.refresh(input([node("news", "testList")]));
-        expect(presenter.vm.loading).toBe(true);
+        const running = presenter.load(input(news()));
+        expect(presenter.vm.loadingIds).toEqual(["news"]);
         pending.resolve(Result.ok([preview("news", previewNodes(1))]));
         await running;
 
-        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.loadingIds).toEqual([]);
     });
 
-    it("drops the result of a refresh a reset superseded", async () => {
-        const pending = deferred<Result<ListNodePreview[], DomainError>>();
+    it("drops a load whose node was dropped meanwhile", async () => {
+        const pending = deferred<PreviewResult>();
         previewListNodes.mockReturnValue(pending.promise);
 
-        const running = presenter.refresh(input([node("news", "testList")]));
+        const running = presenter.load(input(news()));
+        presenter.drop("news");
+        pending.resolve(Result.ok([preview("news", previewNodes(1))]));
+        await running;
+
+        expect(presenter.vm.rows).toEqual({});
+        expect(presenter.vm.readAt).toEqual({});
+        expect(presenter.vm.loadingIds).toEqual([]);
+    });
+
+    it("drops a node's entry, read time, failed mark and show all", async () => {
+        previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(12))]));
+        await presenter.load(input(news()));
+        presenter.showAll("news");
+        previewListNodes.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down." }))
+        );
+        await presenter.load(input(posts()));
+
+        presenter.drop("news");
+        presenter.drop("posts");
+
+        expect(presenter.vm).toEqual({
+            rows: {},
+            queryErrors: {},
+            readAt: {},
+            loadingIds: [],
+            failedIds: []
+        });
+        expect(presenter.previewOf("news")).toBeNull();
+        previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(12))]));
+        await presenter.load(input(news()));
+        expect(presenter.vm.rows["news"].rows).toHaveLength(PREVIEW_ROWS);
+    });
+
+    it("keeps two nodes' loads apart", async () => {
+        const first = deferred<PreviewResult>();
+        const second = deferred<PreviewResult>();
+        previewListNodes.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+        const loadingNews = presenter.load(input(news()));
+        const loadingPosts = presenter.load(input(posts()));
+        expect(presenter.vm.loadingIds).toEqual(["news", "posts"]);
+        second.resolve(Result.ok([preview("posts", previewNodes(3, "post"))]));
+        await loadingPosts;
+        expect(presenter.vm.loadingIds).toEqual(["news"]);
+        first.resolve(Result.ok([preview("news", previewNodes(2, "article"))]));
+        await loadingNews;
+
+        expect(presenter.vm.rows["news"].rows.map(row => row.key)).toEqual([
+            "article-1",
+            "article-2"
+        ]);
+        expect(presenter.vm.rows["posts"].rows.map(row => row.key)).toEqual([
+            "post-1",
+            "post-2",
+            "post-3"
+        ]);
+        expect(presenter.vm.loadingIds).toEqual([]);
+    });
+
+    it("drops an older load of a node a newer load of it superseded", async () => {
+        const older = deferred<PreviewResult>();
+        const newer = deferred<PreviewResult>();
+        previewListNodes.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+
+        const first = presenter.load(input(news()));
+        const second = presenter.load(input(news()));
+        newer.resolve(Result.ok([preview("news", previewNodes(1, "new"))]));
+        await second;
+        older.resolve(Result.ok([preview("news", previewNodes(1, "old"))]));
+        await first;
+
+        expect(presenter.vm.rows["news"].rows[0].key).toBe("new-1");
+        expect(presenter.vm.loadingIds).toEqual([]);
+    });
+
+    it("keeps the node loading while a newer load of it runs", async () => {
+        const older = deferred<PreviewResult>();
+        const newer = deferred<PreviewResult>();
+        previewListNodes.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+
+        const first = presenter.load(input(news()));
+        const second = presenter.load(input(news()));
+        older.resolve(Result.ok([preview("news", previewNodes(1, "old"))]));
+        await first;
+
+        expect(presenter.vm.loadingIds).toEqual(["news"]);
+        expect(presenter.vm.rows).toEqual({});
+        newer.resolve(Result.ok([preview("news", previewNodes(1, "new"))]));
+        await second;
+        expect(presenter.vm.rows["news"].rows[0].key).toBe("new-1");
+    });
+
+    it("drops the result of a load a reset superseded", async () => {
+        const pending = deferred<PreviewResult>();
+        previewListNodes.mockReturnValue(pending.promise);
+
+        const running = presenter.load(input(news()));
         presenter.reset();
         pending.resolve(Result.ok([preview("news", previewNodes(1))]));
         await running;
 
         expect(presenter.vm.rows).toEqual({});
+        expect(presenter.vm.loadingIds).toEqual([]);
     });
 
-    it("clears rows, show all and the toggle on reset", async () => {
-        previewListNodes.mockResolvedValue(
+    it("clears rows, show all, read times and marks on reset", async () => {
+        previewListNodes.mockResolvedValueOnce(
             Result.ok([
                 preview("news", previewNodes(12), {
                     queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
                 })
             ])
         );
-        await presenter.refresh(input([node("news", "testList")]));
+        await presenter.load(input(news()));
         presenter.showAll("news");
-        presenter.setShowGenerated(false);
+        previewListNodes.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down." }))
+        );
+        await presenter.load(input(posts()));
 
         presenter.reset();
 
         expect(presenter.vm).toEqual({
             rows: {},
-            counts: {},
             queryErrors: {},
-            generatedCount: 0,
-            showGenerated: true,
-            loading: false
+            readAt: {},
+            loadingIds: [],
+            failedIds: []
         });
-        await presenter.refresh(input([node("news", "testList")]));
+        previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(12))]));
+        await presenter.load(input(news()));
         expect(presenter.vm.rows["news"].rows).toHaveLength(PREVIEW_ROWS);
     });
 
     describe("adopt and previewOf", () => {
         it("keeps each node's whole preview for previewOf", async () => {
-            const news = preview("news", previewNodes(2), {
+            const loaded = preview("news", previewNodes(2), {
                 totalCount: 40,
                 issues: [{ path: "nodes.news.data.limit", code: "invalidData", message: "Bad." }]
             });
-            previewListNodes.mockResolvedValue(Result.ok([news]));
+            previewListNodes.mockResolvedValue(Result.ok([loaded]));
 
-            await presenter.refresh(input([node("news", "testList")]));
+            await presenter.load(input(news()));
 
-            expect(presenter.previewOf("news")).toEqual(news);
+            expect(presenter.previewOf("news")).toEqual(loaded);
             expect(presenter.previewOf("posts")).toBeNull();
         });
 
         it("replaces a node's entry with an adopted preview", async () => {
             previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(2))]));
-            await presenter.refresh(input(createTree()));
+            await presenter.load(input(news()));
 
             const adopted = preview("news", previewNodes(7, "adopted"), { totalCount: 7 });
             presenter.adopt(node("news", "testList", { expandPlacement: "inline" }), adopted);
@@ -327,58 +389,65 @@ describe("GeneratedRowsPresenter", () => {
             expect(presenter.previewOf("news")).toEqual(adopted);
             expect(presenter.vm.rows["news"].placement).toBe("inline");
             expect(presenter.vm.rows["news"].rows[0].title).toBe("adopted 1");
-            expect(presenter.vm.counts["news"]).toBe(7);
         });
 
-        it("adds an entry for a node the last refresh did not return", () => {
+        it("adopt stores an entry for a node that was never loaded, with a read time", () => {
             const adopted = preview("news", previewNodes(1));
 
-            presenter.adopt(node("news", "testList"), adopted);
+            presenter.adopt(news(), adopted);
 
             expect(presenter.previewOf("news")).toEqual(adopted);
             expect(Object.keys(presenter.vm.rows)).toEqual(["news"]);
+            expect(presenter.vm.readAt).toEqual({ news: READ_AT });
+            expect(previewListNodes).not.toHaveBeenCalled();
         });
 
-        it("keeps an adopted preview over a refresh started before it", async () => {
-            const pending = deferred<Result<ListNodePreview[], DomainError>>();
+        it("clears a failed mark on adopt", async () => {
+            previewListNodes.mockResolvedValue(
+                Result.fail(new DomainError({ message: "Network down." }))
+            );
+            await presenter.load(input(news()));
+
+            presenter.adopt(news(), preview("news", previewNodes(1)));
+
+            expect(presenter.vm.failedIds).toEqual([]);
+        });
+
+        it("keeps an adopted preview over a load started before it", async () => {
+            const pending = deferred<PreviewResult>();
             previewListNodes.mockReturnValue(pending.promise);
-            const running = presenter.refresh(input(createTree()));
+            const running = presenter.load(input(news()));
 
             const adopted = preview("news", previewNodes(3, "adopted"));
-            presenter.adopt(node("news", "testList"), adopted);
-            pending.resolve(
-                Result.ok([
-                    preview("news", previewNodes(1, "old")),
-                    preview("posts", previewNodes(2, "post"))
-                ])
-            );
+            presenter.adopt(news(), adopted);
+            pending.resolve(Result.ok([preview("news", previewNodes(1, "old"))]));
             await running;
 
             expect(presenter.previewOf("news")).toEqual(adopted);
-            expect(presenter.vm.rows["posts"].rows).toHaveLength(2);
-            expect(presenter.vm.loading).toBe(false);
+            expect(presenter.vm.loadingIds).toEqual([]);
         });
 
-        it("keeps an adopted preview when a refresh started before it fails", async () => {
-            const pending = deferred<Result<ListNodePreview[], DomainError>>();
+        it("keeps an adopted preview when a load started before it fails", async () => {
+            const pending = deferred<PreviewResult>();
             previewListNodes.mockReturnValue(pending.promise);
-            const running = presenter.refresh(input(createTree()));
+            const running = presenter.load(input(news()));
 
             const adopted = preview("news", previewNodes(3, "adopted"));
-            presenter.adopt(node("news", "testList"), adopted);
+            presenter.adopt(news(), adopted);
             pending.resolve(Result.fail(new DomainError({ message: "Network down." })));
             await running;
 
             expect(Object.keys(presenter.vm.rows)).toEqual(["news"]);
             expect(presenter.previewOf("news")).toEqual(adopted);
+            expect(presenter.vm.failedIds).toEqual([]);
         });
 
-        it("takes a refresh started after the adopt", async () => {
-            presenter.adopt(node("news", "testList"), preview("news", previewNodes(3, "adopted")));
+        it("takes a load started after the adopt", async () => {
+            presenter.adopt(news(), preview("news", previewNodes(3, "adopted")));
             const fresh = preview("news", previewNodes(1, "fresh"));
             previewListNodes.mockResolvedValue(Result.ok([fresh]));
 
-            await presenter.refresh(input([node("news", "testList")]));
+            await presenter.load(input(news()));
 
             expect(presenter.previewOf("news")).toEqual(fresh);
         });
@@ -386,24 +455,24 @@ describe("GeneratedRowsPresenter", () => {
         it("gives previewFor only for the input the preview was sent with", async () => {
             const loaded = preview("news", previewNodes(2));
             previewListNodes.mockResolvedValue(Result.ok([loaded]));
-            const news = node("news", "testList", { data: { limit: 3 } });
-            await presenter.refresh(input([news]));
+            const listNode = node("news", "testList", { data: { limit: 3 } });
+            await presenter.load(input(listNode));
 
-            expect(presenter.previewFor(news)).toEqual(loaded);
-            expect(presenter.previewFor({ ...news, title: "Other" })).toEqual(loaded);
-            expect(presenter.previewFor({ ...news, data: { limit: 4 } })).toBeNull();
-            expect(presenter.previewFor({ ...news, expandPlacement: "inline" })).toBeNull();
-            expect(presenter.previewFor({ ...news, title: "" })).toBeNull();
+            expect(presenter.previewFor(listNode)).toEqual(loaded);
+            expect(presenter.previewFor({ ...listNode, title: "Other" })).toEqual(loaded);
+            expect(presenter.previewFor({ ...listNode, data: { limit: 4 } })).toBeNull();
+            expect(presenter.previewFor({ ...listNode, expandPlacement: "inline" })).toBeNull();
+            expect(presenter.previewFor({ ...listNode, title: "" })).toBeNull();
 
-            const edited = { ...news, data: { limit: 4 } };
+            const edited = { ...listNode, data: { limit: 4 } };
             const adopted = preview("news", previewNodes(1));
             presenter.adopt(edited, adopted);
             expect(presenter.previewFor(edited)).toEqual(adopted);
-            expect(presenter.previewFor(news)).toBeNull();
+            expect(presenter.previewFor(listNode)).toBeNull();
         });
 
         it("drops adopted previews on reset", () => {
-            presenter.adopt(node("news", "testList"), preview("news", previewNodes(1)));
+            presenter.adopt(news(), preview("news", previewNodes(1)));
 
             presenter.reset();
 

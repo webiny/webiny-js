@@ -936,7 +936,7 @@ describe("NodeFormPanel", () => {
             }
         };
 
-        /** The preview answers of the editor load (the generated rows) have arrived. */
+        /** Pending preview answers (the generated rows of an expanded list node) have arrived. */
         const settle = async (): Promise<void> => {
             await act(async () => {
                 await Promise.resolve();
@@ -967,8 +967,9 @@ describe("NodeFormPanel", () => {
 
         it("shows an unedited invalid node's field error without a request", async () => {
             const { presenter, previewListNodes } = await renderPanels(LIMIT_STATE);
+            act(() => presenter.setExpandedIds(["news"]));
             await settle();
-            expect(presenter.generated.vm.loading).toBe(false);
+            expect(presenter.generated.vm.loadingIds).toEqual([]);
             const calls = previewListNodes.mock.calls.length;
 
             selectNode(presenter, "news");

@@ -18,6 +18,7 @@ import {
     describeUnsavedEdits,
     unsavedEditsAsText
 } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
@@ -88,6 +89,14 @@ interface INotifierMocks extends EditorNotifier {
 }
 
 const SAVED_ON = "2026-12-05T09:30:00.000Z";
+
+const listPreview = (nodeId: string): ListNodePreview => ({
+    nodeId,
+    nodes: [],
+    totalCount: null,
+    queryError: null,
+    issues: []
+});
 
 const node = (
     id: string,
@@ -340,18 +349,35 @@ describe("MenuEditorPresenter save and publish", () => {
     });
 
     describe("save", () => {
-        it("previews the list nodes again after the save", async () => {
-            await setup({ tree: [node("a"), node("news", [], { type: "testList" })] });
-            expect(previewListNodes).toHaveBeenCalledTimes(1);
+        it("a save reads again only the expanded list nodes, a failed one included", async () => {
+            await setup({
+                tree: [
+                    node("a"),
+                    node("news", [], { type: "testList" }),
+                    node("posts", [], { type: "testList" }),
+                    node("events", [], { type: "testList" })
+                ]
+            });
+            expect(previewListNodes).not.toHaveBeenCalled();
+            previewListNodes.mockImplementation(async (_menuId: string, nodes: EditorNode[]) =>
+                nodes[0].id === "posts"
+                    ? Result.fail(new DomainError({ message: "Network down." }))
+                    : Result.ok(nodes.map(item => listPreview(item.id)))
+            );
+            presenter.setExpandedIds(["news", "posts"]);
+            await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
+            expect(presenter.generated.vm.failedIds).toEqual(["posts"]);
+            previewListNodes.mockClear();
             echoSave({ savedOn: SAVED_ON });
 
             presenter.updateNode("a", { title: "Start" });
             await presenter.save();
 
-            expect(previewListNodes).toHaveBeenCalledTimes(2);
-            const [menuId, nodes] = previewListNodes.mock.calls[1] as [string, EditorNode[]];
-            expect(menuId).toBe("main");
-            expect(nodes.map(item => item.id)).toEqual(["news"]);
+            const sent = previewListNodes.mock.calls.map(call =>
+                (call as [string, EditorNode[]])[1].map(item => item.id)
+            );
+            expect(sent).toEqual([["news"], ["posts"]]);
+            expect(previewListNodes.mock.calls[0][0]).toBe("main");
         });
 
         it("sends the token and the tree without tombstones and keeps the tombstone list", async () => {

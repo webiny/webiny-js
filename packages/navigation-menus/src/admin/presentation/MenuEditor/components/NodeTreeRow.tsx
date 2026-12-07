@@ -46,16 +46,6 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
     const { vm, generated, build } = presenter;
     const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
     const expanded = vm.expandedIds.includes(node.id);
-    const generatedRows = Object.hasOwn(generated.vm.rows, node.id)
-        ? generated.vm.rows[node.id]
-        : null;
-    const generatedCount = Object.hasOwn(generated.vm.counts, node.id)
-        ? generated.vm.counts[node.id]
-        : 0;
-    const collapsedGenerated =
-        !expanded && generatedRows?.placement === "children" && generatedCount > 0
-            ? generatedCount
-            : null;
     const tags = rowFlags({
         node,
         known: nodeType !== null,
@@ -70,7 +60,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
             nodeType !== null && !expanded && node.children.length > 0
                 ? countDescendants(node)
                 : null,
-        collapsedGenerated
+        collapsedGenerated: null
     });
     const typeLabel = nodeType?.label ?? node.type;
     const selected = vm.selectedId === node.id && !vm.readOnly;
