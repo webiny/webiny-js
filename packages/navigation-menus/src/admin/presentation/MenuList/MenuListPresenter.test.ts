@@ -2,16 +2,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/abstractions.js";
 import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
@@ -155,17 +153,17 @@ describe("MenuListPresenter", () => {
             items: options.summaries ?? SUMMARIES,
             truncated: options.truncated ?? false
         };
-        listMenuSummaries = vi.fn(async () => list);
+        listMenuSummaries = vi.fn(async () => Result.ok(list));
         container.registerInstance(ListMenuSummariesUseCase, {
             execute: listMenuSummaries
         } as unknown as ListMenuSummariesUseCase.Interface);
 
-        deleteMenu = vi.fn(async () => undefined);
+        deleteMenu = vi.fn(async () => Result.ok(undefined));
         container.registerInstance(DeleteMenuUseCase, {
             execute: deleteMenu
         } as unknown as DeleteMenuUseCase.Interface);
 
-        rebuildMenu = vi.fn(async () => true);
+        rebuildMenu = vi.fn(async () => Result.ok(true));
         container.registerInstance(RebuildMenuUseCase, {
             execute: rebuildMenu
         } as unknown as RebuildMenuUseCase.Interface);
@@ -173,9 +171,9 @@ describe("MenuListPresenter", () => {
         const languages = options.languages === undefined ? LANGUAGES : options.languages;
         listLanguages = vi.fn(async () => {
             if (languages instanceof Error) {
-                throw languages;
+                return Result.fail(new DomainError({ message: languages.message }));
             }
-            return languages;
+            return Result.ok(languages);
         });
         if (languages !== null) {
             container.registerInstance(ListLanguagesUseCase, {
@@ -380,7 +378,9 @@ describe("MenuListPresenter", () => {
 
         it("loads again on a filter change after a failed refresh", async () => {
             await setup();
-            listMenuSummaries.mockRejectedValueOnce(new Error("Network down."));
+            listMenuSummaries.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Network down." }))
+            );
             await presenter.refresh();
             expect(presenter.vm.list.error?.message).toBe("Network down.");
 
@@ -553,9 +553,14 @@ describe("MenuListPresenter", () => {
             const loaded = createSummary({ menuId: "loaded", title: "Loaded", slug: "loaded" });
             let resolveLoad: (list: MenuSummaryList) => void = () => undefined;
             listMenuSummaries.mockImplementationOnce(
-                () => new Promise<MenuSummaryList>(resolve => (resolveLoad = resolve))
+                () =>
+                    new Promise<Result<MenuSummaryList, DomainError>>(
+                        resolve => (resolveLoad = value => resolve(Result.ok(value)))
+                    )
             );
-            listMenuSummaries.mockRejectedValueOnce(new Error("Read failed."));
+            listMenuSummaries.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Read failed." }))
+            );
 
             const refreshing = presenter.actions.refresh();
             await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
@@ -725,12 +730,8 @@ describe("MenuListPresenter", () => {
 
         it("switches to the blocked dialog with the server's copy ids", async () => {
             await setup();
-            deleteMenu.mockRejectedValueOnce(
-                new NavigationMenuGatewayError({
-                    code: "NavigationMenus/Menu/HasCopies",
-                    message: "The menu has copies.",
-                    data: { copyIds: ["copy-new", "main-de"] }
-                })
+            deleteMenu.mockResolvedValueOnce(
+                Result.fail(new NavigationMenuHasCopiesError("footer", ["copy-new", "main-de"]))
             );
             presenter.requestDelete("footer");
             await presenter.confirmDelete();
@@ -749,12 +750,8 @@ describe("MenuListPresenter", () => {
 
         it("keeps the dialog open with the error on another failure", async () => {
             await setup();
-            deleteMenu.mockRejectedValueOnce(
-                new NavigationMenuGatewayError({
-                    code: TRANSPORT_ERROR_CODE,
-                    message: "Network down.",
-                    data: null
-                })
+            deleteMenu.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Network down." }))
             );
             presenter.requestDelete("footer");
             await presenter.confirmDelete();
@@ -878,7 +875,10 @@ describe("MenuListPresenter", () => {
             await setup({ summaries: [publishedFooter, footerDe] });
             let resolveRead: (list: MenuSummaryList) => void = () => undefined;
             listMenuSummaries.mockImplementationOnce(
-                () => new Promise<MenuSummaryList>(resolve => (resolveRead = resolve))
+                () =>
+                    new Promise<Result<MenuSummaryList, DomainError>>(
+                        resolve => (resolveRead = value => resolve(Result.ok(value)))
+                    )
             );
 
             buildMessages.received("footer");
@@ -894,7 +894,10 @@ describe("MenuListPresenter", () => {
             await setup({ summaries: [publishedFooter, footerDe] });
             let resolveWrite: (value: boolean) => void = () => undefined;
             rebuildMenu.mockImplementationOnce(
-                () => new Promise<boolean>(resolve => (resolveWrite = resolve))
+                () =>
+                    new Promise<Result<boolean, DomainError>>(
+                        resolve => (resolveWrite = value => resolve(Result.ok(value)))
+                    )
             );
 
             const rebuilding = presenter.rebuild("footer");
@@ -925,7 +928,9 @@ describe("MenuListPresenter", () => {
 
         it("returns the message of a failing rebuild and takes the mark back with a read", async () => {
             await setup({ summaries: [publishedFooter] });
-            rebuildMenu.mockRejectedValueOnce(new Error("Rebuild failed."));
+            rebuildMenu.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Rebuild failed." }))
+            );
 
             const result = await presenter.rebuild("footer");
 
@@ -997,7 +1002,10 @@ describe("MenuListPresenter", () => {
             expect(rowById("idle").build.kind).toBe("notBuilt");
             let resolveRead: (list: MenuSummaryList) => void = () => undefined;
             listMenuSummaries.mockImplementationOnce(
-                () => new Promise<MenuSummaryList>(resolve => (resolveRead = resolve))
+                () =>
+                    new Promise<Result<MenuSummaryList, DomainError>>(
+                        resolve => (resolveRead = value => resolve(Result.ok(value)))
+                    )
             );
 
             buildMessages.received("group-idle");
@@ -1083,10 +1091,12 @@ describe("MenuListPresenter", () => {
             expect(listMenuSummaries).toHaveBeenCalledTimes(2);
             expect(presenter.vm.list.pagination.loading).toBe(false);
 
-            listMenuSummaries.mockResolvedValue({
-                items: [footer, { ...building, build: footer.build }],
-                truncated: false
-            });
+            listMenuSummaries.mockResolvedValue(
+                Result.ok({
+                    items: [footer, { ...building, build: footer.build }],
+                    truncated: false
+                })
+            );
             await vi.advanceTimersByTimeAsync(60_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(3);
             expect(rowById("building").build.kind).toBe("notBuilt");

@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -11,7 +12,7 @@ import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails, MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -63,6 +64,8 @@ interface ISetupOptions {
     copies?: MenuCopiesData;
     build?: MenuBuildStatus;
     canEdit?: boolean;
+    /** The languages read fails. */
+    languagesFail?: boolean;
 }
 
 const node = (
@@ -184,37 +187,41 @@ describe("MenuEditorPresenter load", () => {
         getMenu = vi.fn(async (menuId: string) => {
             const details = menus[menuId];
             if (details instanceof Error) {
-                throw details;
+                return Result.fail(DomainError.from(details));
             }
-            return details;
+            return Result.ok(details);
         });
         container.registerInstance(GetMenuUseCase, {
             execute: getMenu
         } as unknown as GetMenuUseCase.Interface);
 
-        listNodeTypes = vi.fn(async () => NODE_TYPES);
+        listNodeTypes = vi.fn(async () => Result.ok(NODE_TYPES));
         container.registerInstance(ListNodeTypesUseCase, {
             execute: listNodeTypes
         } as unknown as ListNodeTypesUseCase.Interface);
 
-        listNodeFields = vi.fn(async () => NODE_FIELDS);
+        listNodeFields = vi.fn(async () => Result.ok(NODE_FIELDS));
         container.registerInstance(ListNodeFieldsUseCase, {
             execute: listNodeFields
         } as unknown as ListNodeFieldsUseCase.Interface);
 
         const copies = options.copies ?? { rootMenuId: "main", copies: [] };
-        getMenuCopies = vi.fn(async () => copies);
+        getMenuCopies = vi.fn(async () => Result.ok(copies));
         container.registerInstance(GetMenuCopiesUseCase, {
             execute: getMenuCopies
         } as unknown as GetMenuCopiesUseCase.Interface);
 
         const build = options.build ?? EMPTY_BUILD;
-        getMenuBuildStatus = vi.fn(async () => build);
+        getMenuBuildStatus = vi.fn(async () => Result.ok(build));
         container.registerInstance(GetMenuBuildStatusUseCase, {
             execute: getMenuBuildStatus
         } as unknown as GetMenuBuildStatusUseCase.Interface);
 
-        listLanguages = vi.fn(async () => LANGUAGES);
+        listLanguages = vi.fn(async () =>
+            options.languagesFail
+                ? Result.fail(new DomainError({ message: "Languages unavailable." }))
+                : Result.ok(LANGUAGES)
+        );
         container.registerInstance(ListLanguagesUseCase, {
             execute: listLanguages
         } as unknown as ListLanguagesUseCase.Interface);
@@ -242,10 +249,10 @@ describe("MenuEditorPresenter load", () => {
         } as unknown as LocalStorage.Interface);
 
         container.registerInstance(RebuildMenuUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as RebuildMenuUseCase.Interface);
         container.registerInstance(StopMenuBuildUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as StopMenuBuildUseCase.Interface);
         container.registerInstance(UnpublishMenuUseCase, {
             execute: vi.fn()
@@ -254,11 +261,11 @@ describe("MenuEditorPresenter load", () => {
             execute: vi.fn()
         } as unknown as DeleteMenuRevisionUseCase.Interface);
         container.registerInstance(ListMenuRevisionsUseCase, {
-            execute: vi.fn(async () => [])
+            execute: vi.fn(async () => Result.ok([]))
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
-        previewListNodes = vi.fn(async () => []);
+        previewListNodes = vi.fn(async () => Result.ok([]));
         container.registerInstance(PreviewListNodesUseCase, {
             execute: previewListNodes
         } as unknown as PreviewListNodesUseCase.Interface);
@@ -534,7 +541,7 @@ describe("MenuEditorPresenter load", () => {
     });
 
     it("resets the state when another menu loads", async () => {
-        const other = deferred<MenuDetails>();
+        const other = deferred<Result<MenuDetails, DomainError>>();
         setup({
             menus: {
                 main: createDetails(),
@@ -553,7 +560,9 @@ describe("MenuEditorPresenter load", () => {
         expect(presenter.vm.expandedIds).toEqual([]);
         expect(presenter.vm.tree).toEqual([]);
 
-        other.resolve(createDetails({ menuId: "footer", title: "Footer", tree: [node("f")] }));
+        other.resolve(
+            Result.ok(createDetails({ menuId: "footer", title: "Footer", tree: [node("f")] }))
+        );
         await loading;
 
         expect(presenter.vm.title).toBe("Footer");
@@ -561,7 +570,7 @@ describe("MenuEditorPresenter load", () => {
     });
 
     it("drops the result of a load a newer load superseded", async () => {
-        const slow = deferred<MenuDetails>();
+        const slow = deferred<Result<MenuDetails, DomainError>>();
         setup({
             menus: {
                 main: createDetails(),
@@ -573,7 +582,7 @@ describe("MenuEditorPresenter load", () => {
         const first = presenter.load({ menuId: "main", revision: null });
         await presenter.load({ menuId: "footer", revision: null });
 
-        slow.resolve(createDetails());
+        slow.resolve(Result.ok(createDetails()));
         await first;
 
         expect(presenter.vm.menuId).toBe("footer");
@@ -585,10 +594,9 @@ describe("MenuEditorPresenter load", () => {
     it("shows a gateway error", async () => {
         setup({
             menus: {
-                main: new NavigationMenuGatewayError({
-                    code: "NOT_FOUND",
-                    message: "Menu not found.",
-                    data: null
+                main: new DomainError({
+                    code: "NavigationMenus/Menu/NotFound",
+                    message: "Menu not found."
                 })
             }
         });
@@ -597,5 +605,29 @@ describe("MenuEditorPresenter load", () => {
         expect(presenter.vm.loading).toBe(false);
         expect(presenter.vm.loadError).toBe("Menu not found.");
         expect(presenter.vm.tree).toEqual([]);
+    });
+
+    it("shows the error of a failed read besides the menu", async () => {
+        setup();
+        getMenuBuildStatus.mockResolvedValueOnce(
+            Result.fail(new NavigationMenuNotFoundError("main"))
+        );
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.loadError).toBe('Navigation menu "main" was not found.');
+        expect(presenter.vm.tree).toEqual([]);
+    });
+
+    it("keeps the language codes as labels when the languages read fails", async () => {
+        setup({
+            menus: { main: createDetails({ language: "en-US" }) },
+            languagesFail: true
+        });
+        await presenter.load({ menuId: "main", revision: null });
+
+        expect(presenter.vm.loadError).toBeNull();
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.languageLabel).toBe("en-US");
     });
 });

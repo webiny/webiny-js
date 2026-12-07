@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import type { ListNodePreview, ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode, NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import { toTreeNodes } from "~/admin/domain/menuTree/toTreeNodes.js";
@@ -84,7 +85,7 @@ describe("GeneratedRowsPresenter", () => {
     beforeEach(() => {
         vi.restoreAllMocks();
         const container = new Container();
-        previewListNodes = vi.fn(async () => []);
+        previewListNodes = vi.fn(async () => Result.ok([]));
         container.registerInstance(PreviewListNodesUseCase, {
             execute: previewListNodes
         } as unknown as PreviewListNodesUseCase.Interface);
@@ -93,10 +94,9 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("previews all list nodes of the tree with one call", async () => {
-        previewListNodes.mockResolvedValue([
-            preview("news", previewNodes(2)),
-            preview("posts", previewNodes(1))
-        ]);
+        previewListNodes.mockResolvedValue(
+            Result.ok([preview("news", previewNodes(2)), preview("posts", previewNodes(1))])
+        );
 
         await presenter.refresh(input(createTree()));
 
@@ -116,7 +116,7 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("makes no call and shows no rows without edit permission", async () => {
-        previewListNodes.mockResolvedValue([preview("news", previewNodes(3))]);
+        previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(3))]));
         await presenter.refresh(input(createTree()));
 
         await presenter.refresh(input(createTree(), { enabled: false }));
@@ -131,7 +131,7 @@ describe("GeneratedRowsPresenter", () => {
         const count = MAX_LIST_NODES + 2;
         const tree = Array.from({ length: count }, (_, index) => node(`list-${index}`, "testList"));
         previewListNodes.mockImplementation(async (_menuId: string, nodes: EditorNode[]) =>
-            nodes.map(item => preview(item.id, previewNodes(1)))
+            Result.ok(nodes.map(item => preview(item.id, previewNodes(1))))
         );
 
         await presenter.refresh(input(tree));
@@ -147,9 +147,9 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("shows the first rows and a show-all count of the returned nodes, ignoring totalCount", async () => {
-        previewListNodes.mockResolvedValue([
-            preview("news", previewNodes(12), { totalCount: 500 })
-        ]);
+        previewListNodes.mockResolvedValue(
+            Result.ok([preview("news", previewNodes(12), { totalCount: 500 })])
+        );
 
         await presenter.refresh(input([node("news", "testList")]));
 
@@ -169,7 +169,7 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("shows all returned rows after show all", async () => {
-        previewListNodes.mockResolvedValue([preview("news", previewNodes(12))]);
+        previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(12))]));
         await presenter.refresh(input([node("news", "testList")]));
 
         presenter.showAll("news");
@@ -179,7 +179,9 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("has no show-all row when every returned row is shown", async () => {
-        previewListNodes.mockResolvedValue([preview("news", previewNodes(PREVIEW_ROWS))]);
+        previewListNodes.mockResolvedValue(
+            Result.ok([preview("news", previewNodes(PREVIEW_ROWS))])
+        );
 
         await presenter.refresh(input([node("news", "testList")]));
 
@@ -187,10 +189,9 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("carries the placement of each list node", async () => {
-        previewListNodes.mockResolvedValue([
-            preview("news", previewNodes(2)),
-            preview("posts", previewNodes(3))
-        ]);
+        previewListNodes.mockResolvedValue(
+            Result.ok([preview("news", previewNodes(2)), preview("posts", previewNodes(3))])
+        );
 
         await presenter.refresh(input(createTree()));
 
@@ -199,10 +200,9 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("sums the returned nodes of all list nodes", async () => {
-        previewListNodes.mockResolvedValue([
-            preview("news", previewNodes(12)),
-            preview("posts", previewNodes(3))
-        ]);
+        previewListNodes.mockResolvedValue(
+            Result.ok([preview("news", previewNodes(12)), preview("posts", previewNodes(3))])
+        );
 
         await presenter.refresh(input(createTree()));
 
@@ -212,7 +212,7 @@ describe("GeneratedRowsPresenter", () => {
 
     it("keeps the query error of a list node", async () => {
         const queryError = { code: "fieldRemoved", field: "Region", message: "Removed." };
-        previewListNodes.mockResolvedValue([preview("news", [], { queryError })]);
+        previewListNodes.mockResolvedValue(Result.ok([preview("news", [], { queryError })]));
 
         await presenter.refresh(input([node("news", "testList")]));
 
@@ -222,7 +222,7 @@ describe("GeneratedRowsPresenter", () => {
 
     it("hides the generated rows when the toggle is off", async () => {
         const tree = [node("news", "testList")];
-        previewListNodes.mockResolvedValue([preview("news", previewNodes(2))]);
+        previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(2))]));
         await presenter.refresh(input(tree));
 
         presenter.setShowGenerated(false);
@@ -240,9 +240,11 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("shows no rows after a preview error", async () => {
-        previewListNodes.mockResolvedValueOnce([preview("news", previewNodes(2))]);
+        previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(2))]));
         await presenter.refresh(input([node("news", "testList")]));
-        previewListNodes.mockRejectedValueOnce(new Error("Network down."));
+        previewListNodes.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down." }))
+        );
 
         await expect(presenter.refresh(input([node("news", "testList")]))).resolves.toBe(undefined);
 
@@ -251,35 +253,37 @@ describe("GeneratedRowsPresenter", () => {
     });
 
     it("is loading while the preview runs", async () => {
-        const pending = deferred<ListNodePreview[]>();
+        const pending = deferred<Result<ListNodePreview[], DomainError>>();
         previewListNodes.mockReturnValue(pending.promise);
 
         const running = presenter.refresh(input([node("news", "testList")]));
         expect(presenter.vm.loading).toBe(true);
-        pending.resolve([preview("news", previewNodes(1))]);
+        pending.resolve(Result.ok([preview("news", previewNodes(1))]));
         await running;
 
         expect(presenter.vm.loading).toBe(false);
     });
 
     it("drops the result of a refresh a reset superseded", async () => {
-        const pending = deferred<ListNodePreview[]>();
+        const pending = deferred<Result<ListNodePreview[], DomainError>>();
         previewListNodes.mockReturnValue(pending.promise);
 
         const running = presenter.refresh(input([node("news", "testList")]));
         presenter.reset();
-        pending.resolve([preview("news", previewNodes(1))]);
+        pending.resolve(Result.ok([preview("news", previewNodes(1))]));
         await running;
 
         expect(presenter.vm.rows).toEqual({});
     });
 
     it("clears rows, show all and the toggle on reset", async () => {
-        previewListNodes.mockResolvedValue([
-            preview("news", previewNodes(12), {
-                queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
-            })
-        ]);
+        previewListNodes.mockResolvedValue(
+            Result.ok([
+                preview("news", previewNodes(12), {
+                    queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
+                })
+            ])
+        );
         await presenter.refresh(input([node("news", "testList")]));
         presenter.showAll("news");
         presenter.setShowGenerated(false);

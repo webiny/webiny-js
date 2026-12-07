@@ -1,7 +1,6 @@
 import { makeAutoObservable, computed, runInAction } from "mobx";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import { slugFromTitle } from "~/admin/domain/slugFromTitle.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
@@ -13,7 +12,6 @@ import type {
     NewMenuViewModel
 } from "./abstractions.js";
 
-const SLUG_TAKEN = "NavigationMenus/MenuGroup/SlugTaken";
 const CHECK_DEBOUNCE_MS = 300;
 const SLUG_REGEX = new RegExp(SLUG_PATTERN);
 
@@ -133,30 +131,30 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
         this.creating = true;
         this.error = null;
 
-        try {
-            const menuId = await this.createMenu.execute({
-                title: this.title.trim(),
-                slug,
-                language: this.language
-            });
+        const result = await this.createMenu.execute({
+            title: this.title.trim(),
+            slug,
+            language: this.language
+        });
+        if (result.isFail()) {
+            const error = result.error;
             runInAction(() => {
                 this.creating = false;
-                this.close();
-            });
-            return menuId;
-        } catch (error) {
-            runInAction(() => {
-                this.creating = false;
-                if (error instanceof NavigationMenuGatewayError && error.code === SLUG_TAKEN) {
+                if (error.is("NavigationMenus/MenuGroup/SlugTaken")) {
                     this.clearTimer();
                     this.checkState = { kind: "pending" };
                     void this.runCheck(slug, ++this.checkSequence);
                     return;
                 }
-                this.error = error instanceof Error ? error.message : String(error);
+                this.error = error.message;
             });
             return null;
         }
+        runInAction(() => {
+            this.creating = false;
+            this.close();
+        });
+        return result.value;
     }
 
     private changeIdentifier(identifier: string): void {
@@ -174,17 +172,15 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
     }
 
     private async runCheck(slug: string, sequence: number): Promise<void> {
+        const result = await this.checkMenuSlug.execute(slug);
         let next: SlugCheckState;
-        try {
-            const check = await this.checkMenuSlug.execute(slug);
+        if (result.isFail()) {
+            next = { kind: "error", message: result.error.message };
+        } else {
+            const check = result.value;
             next = check.available
                 ? { kind: "available" }
                 : { kind: "taken", takenByTitle: check.takenByTitle ?? slug };
-        } catch (error) {
-            next = {
-                kind: "error",
-                message: error instanceof Error ? error.message : String(error)
-            };
         }
         if (sequence !== this.checkSequence) {
             return;
@@ -198,12 +194,12 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
         if (!this.listLanguages) {
             return;
         }
-        let languages;
-        try {
-            languages = await this.listLanguages.execute();
-        } catch {
+        const result = await this.listLanguages.execute();
+        // A failed read leaves the options empty: the language select shows none.
+        if (result.isFail()) {
             return;
         }
+        const languages = result.value;
         runInAction(() => {
             this.languageOptions = languages.map(language => ({
                 code: language.code,

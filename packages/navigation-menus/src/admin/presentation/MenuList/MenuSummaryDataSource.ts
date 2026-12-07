@@ -3,7 +3,7 @@ import { LocalDataSource } from "@webiny/app-admin/presentation/listPresenter/Lo
 import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { NO_LANGUAGE_FILTER } from "./abstractions.js";
@@ -152,15 +152,14 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     async reloadQuietly(): Promise<void> {
         this._readSequence += 1;
         const sequence = this._readSequence;
-        let list: MenuSummaryList;
-        try {
-            list = await this.listMenuSummaries.execute();
-        } catch {
+        const result = await this.listMenuSummaries.execute();
+        if (result.isFail()) {
             if (sequence === this._readSequence) {
                 this.loadListener?.loaded(this._summaries);
             }
             return;
         }
+        const list = result.value;
         if (sequence < this._appliedSequence) {
             return;
         }
@@ -234,17 +233,24 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     protected async load(): Promise<void> {
         const languages =
             this.listLanguages && !this._languagesRequested
-                ? this.listLanguages.execute().catch(() => null)
+                ? this.listLanguages.execute()
                 : Promise.resolve(null);
         this._languagesRequested = true;
         this._readSequence += 1;
         const sequence = this._readSequence;
         this.loadListener?.loadStarted();
 
-        const [list, languageList] = await Promise.all([
+        const [listResult, languagesResult] = await Promise.all([
             this.listMenuSummaries.execute(),
             languages
         ]);
+        if (listResult.isFail()) {
+            // The list presenter shows a failed load as the list's error.
+            throw listResult.error;
+        }
+        const list = listResult.value;
+        // A failed language read leaves the list without names: the codes are the labels.
+        const languageList = languagesResult?.isOk() ? languagesResult.value : null;
 
         // A newer read that was applied holds newer summaries; a newer read that failed does not.
         const current = sequence > this._appliedSequence;

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
@@ -128,19 +129,19 @@ describe("MenuEditorPresenter type change", () => {
         const container = new Container();
         const details = createDetails(tree);
         container.registerInstance(GetMenuUseCase, {
-            execute: vi.fn(async () => details)
+            execute: vi.fn(async () => Result.ok(details))
         } as unknown as GetMenuUseCase.Interface);
         container.registerInstance(ListNodeTypesUseCase, {
-            execute: vi.fn(async () => NODE_TYPES)
+            execute: vi.fn(async () => Result.ok(NODE_TYPES))
         } as unknown as ListNodeTypesUseCase.Interface);
         container.registerInstance(ListNodeFieldsUseCase, {
-            execute: vi.fn(async () => ({ fields: [], layout: [] }))
+            execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
         } as unknown as ListNodeFieldsUseCase.Interface);
         container.registerInstance(GetMenuCopiesUseCase, {
-            execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+            execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
         } as unknown as GetMenuCopiesUseCase.Interface);
         container.registerInstance(GetMenuBuildStatusUseCase, {
-            execute: vi.fn(async () => BUILD)
+            execute: vi.fn(async () => Result.ok(BUILD))
         } as unknown as GetMenuBuildStatusUseCase.Interface);
         container.registerInstance(UpdateMenuUseCase, {
             execute: vi.fn()
@@ -168,16 +169,16 @@ describe("MenuEditorPresenter type change", () => {
             keys: vi.fn(() => [])
         } as unknown as LocalStorage.Interface);
         container.registerInstance(RebuildMenuUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as RebuildMenuUseCase.Interface);
         container.registerInstance(StopMenuBuildUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as StopMenuBuildUseCase.Interface);
         container.registerInstance(ListMenuRevisionsUseCase, {
-            execute: vi.fn(async () => [])
+            execute: vi.fn(async () => Result.ok([]))
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.registerInstance(PreviewListNodesUseCase, {
-            execute: vi.fn(async () => [])
+            execute: vi.fn(async () => Result.ok([]))
         } as unknown as PreviewListNodesUseCase.Interface);
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(MenuBuildMessages).inSingletonScope();

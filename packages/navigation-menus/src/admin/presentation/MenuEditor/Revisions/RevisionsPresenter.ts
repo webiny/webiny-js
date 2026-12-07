@@ -84,24 +84,23 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
         this.sequence += 1;
         const sequence = this.sequence;
         this.loading = true;
-        try {
-            const items = await this.listMenuRevisions.execute(menuId);
-            if (sequence !== this.sequence) {
-                return;
-            }
-            runInAction(() => {
-                this.items = items;
-                this.loading = false;
-            });
-        } catch (error) {
-            if (sequence !== this.sequence) {
-                return;
-            }
-            runInAction(() => {
-                this.loading = false;
-                this.error = error instanceof Error ? error.message : String(error);
-            });
+        const result = await this.listMenuRevisions.execute(menuId);
+        if (sequence !== this.sequence) {
+            return;
         }
+        if (result.isFail()) {
+            const message = result.error.message;
+            runInAction(() => {
+                this.loading = false;
+                this.error = message;
+            });
+            return;
+        }
+        const items = result.value;
+        runInAction(() => {
+            this.items = items;
+            this.loading = false;
+        });
     }
 
     setError(message: string | null): void {
