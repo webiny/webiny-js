@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { BulkMovePagesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { MovePageRepository } from "~/features/pages/movePage/abstractions.js";
-import { runForEachId } from "~/features/pages/shared/runForEachId.js";
+import { runForEachId } from "@webiny/app-admin/components/BulkActions/runForEachId.js";
 
 class BulkMovePagesByIdsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: MovePageRepository.Interface) {}

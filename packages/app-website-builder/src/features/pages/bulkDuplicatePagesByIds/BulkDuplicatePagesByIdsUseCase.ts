@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { BulkDuplicatePagesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { DuplicatePageRepository } from "~/features/pages/duplicatePage/abstractions.js";
-import { runForEachId } from "~/features/pages/shared/runForEachId.js";
+import { runForEachId } from "@webiny/app-admin/components/BulkActions/runForEachId.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class BulkDuplicatePagesByIdsUseCaseImpl implements UseCaseAbstraction.Interface {

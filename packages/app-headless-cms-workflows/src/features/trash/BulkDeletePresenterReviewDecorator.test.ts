@@ -5,11 +5,13 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import type { Result as WorkerResult } from "@webiny/app-admin/components/BulkActions/Worker.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
-import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
+import { DeleteEntryRepository } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
+import { BulkDeleteEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByIds/BulkDeleteEntriesByIdsUseCase.js";
+import { BulkDeleteEntriesByQueryUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByQuery/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-headless-cms/presentation/contentEntries/bulkActions/abstractions.js";
+import { BulkDeletePresenter as BaseBulkDeletePresenter } from "@webiny/app-headless-cms/presentation/contentEntries/bulkActions/BulkDeletePresenter.js";
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
@@ -23,7 +25,7 @@ import { ActiveReviewBlockCollector } from "@webiny/app-workflows/review/trash/A
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/ActiveReviewGuard.js";
 import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
 import { registerTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/registerTrashUseCaseFakes.js";
-import { DeleteEntryUseCaseReviewDecorator } from "./DeleteEntryUseCaseReviewDecorator.js";
+import { BulkDeleteEntriesByIdsUseCaseReviewDecorator } from "./BulkDeleteEntriesByIdsUseCaseReviewDecorator.js";
 import { BulkDeletePresenterReviewDecorator } from "./BulkDeletePresenterReviewDecorator.js";
 
 interface DeleteParams {
@@ -133,7 +135,7 @@ describe("BulkDeletePresenterReviewDecorator (forwarding)", () => {
     });
 });
 
-describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-item decorator)", () => {
+describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and bulk use case)", () => {
     function setupIntegrated(decision: "confirm" | "deferred") {
         let release: () => void = () => undefined;
         const gate = new Promise<void>(resolve => {
@@ -148,8 +150,8 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
         });
         const blocked = new Set(["e1", "e3"]);
         const deleted: string[] = [];
-        const failed: string[] = [];
-        const deleteEntry = {
+        // Only the repository is a fake: the presenter, the bulk use case and both decorators are real.
+        const deleteEntryRepository = {
             execute: vi.fn(async (params: DeleteParams) => {
                 if (blocked.has(params.id)) {
                     return Result.fail(createRefusal(params.id));
@@ -169,28 +171,6 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
         container.register(ActiveReviewBlockCollector).inSingletonScope();
         container.register(ActiveReviewGuard).inSingletonScope();
         registerTrashUseCaseFakes(container, useCases);
-        container.registerInstance(DeleteEntryUseCase, deleteEntry);
-        container.registerDecorator(DeleteEntryUseCaseReviewDecorator);
-
-        // Stands in for the base presenter: a per-item series that calls the decorated use case.
-        const decoratee = {
-            vm: { processing: false, results: [] as WorkerResult[] },
-            execute: vi.fn(async (items: CmsContentEntry[], _allSelected: boolean) => {
-                const useCase = container.resolve(DeleteEntryUseCase);
-                decoratee.vm.results = [];
-                for (const item of items) {
-                    // Like the base presenter: a failed result is "not deleted", reported as failed.
-                    const result = await useCase.execute({ model: MODEL, id: item.entryId });
-                    if (result.isFail()) {
-                        failed.push(item.entryId);
-                        decoratee.vm.results.push({ title: item.entryId, status: "failure" });
-                    } else {
-                        decoratee.vm.results.push({ title: item.entryId, status: "success" });
-                    }
-                }
-                return true;
-            })
-        };
         // The real guard reports the first-pass count through Notifications (Task 33).
         const notifications = createNotifications();
         container.registerInstance(
@@ -198,15 +178,20 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
             notifications as unknown as Notifications.Interface
         );
         container.registerInstance(CmsModelContext, createModelContext());
-        container.registerInstance(BulkDeletePresenter, decoratee);
+        container.registerInstance(DeleteEntryRepository, deleteEntryRepository);
+        container.register(BulkDeleteEntriesByIdsUseCase);
+        container.registerDecorator(BulkDeleteEntriesByIdsUseCaseReviewDecorator);
+        container.registerInstance(BulkDeleteEntriesByQueryUseCase, {
+            execute: vi.fn(async () => Result.ok({ taskId: "task-1" }))
+        });
+        container.register(BaseBulkDeletePresenter).inSingletonScope();
         container.registerDecorator(BulkDeletePresenterReviewDecorator);
 
         return {
             confirm,
             release,
             deleted,
-            failed,
-            decoratee,
+            deleteEntryRepository,
             useCases,
             presenter: container.resolve(BulkDeletePresenter)
         };
@@ -215,7 +200,7 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
     const items = [entry("e1"), entry("e2"), entry("e3")];
 
     it("collects every refused item, warns once and retries only the blocked items", async () => {
-        const { confirm, deleted, failed, decoratee, useCases, presenter } =
+        const { confirm, deleted, deleteEntryRepository, useCases, presenter } =
             setupIntegrated("confirm");
 
         await presenter.execute(items, false);
@@ -227,11 +212,20 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-it
             "review-e3"
         ]);
         expect(useCases.cancelReviewsForDelete.execute).toHaveBeenCalledTimes(2);
-        expect(decoratee.execute).toHaveBeenCalledTimes(2);
-        expect(decoratee.execute.mock.calls[1][0].map(item => item.entryId)).toEqual(["e1", "e3"]);
-        expect(decoratee.execute.mock.calls[1][1]).toBe(false);
-        expect(failed).toEqual(["e1", "e3"]);
+        // First run: all three entries, by entry id; the retry: only the two blocked ones, each once.
+        expect(deleteEntryRepository.execute.mock.calls.map(call => call[0].id)).toEqual([
+            "e1",
+            "e2",
+            "e3",
+            "e1",
+            "e3"
+        ]);
         expect(deleted).toEqual(["e2", "e1", "e3"]);
+        // The results dialog shows the retry, which moved both blocked entries to the trash.
+        expect(presenter.vm.results).toMatchObject([
+            { id: "e1#0001", status: "success", message: "Entry successfully moved to trash." },
+            { id: "e3#0001", status: "success", message: "Entry successfully moved to trash." }
+        ]);
     });
 
     it("resolves execute only after the warning flow has ended (R228)", async () => {

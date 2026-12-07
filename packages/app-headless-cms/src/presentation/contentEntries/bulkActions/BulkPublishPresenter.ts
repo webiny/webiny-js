@@ -1,67 +1,56 @@
-import {
-    BulkActionRunner,
-    type Report
-} from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkActionState.js";
 import type { CmsContentEntry } from "~/types.js";
-import { PublishEntryUseCase } from "~/features/contentEntry/publishEntry/abstractions.js";
-import { BulkActionUseCase } from "~/features/contentEntry/bulkAction/abstractions.js";
+import { BulkPublishEntriesByIdsUseCase } from "~/features/contentEntry/bulkPublishEntriesByIds/abstractions.js";
+import { BulkPublishEntriesByQueryUseCase } from "~/features/contentEntry/bulkPublishEntriesByQuery/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { BulkPublishPresenter as Abstraction } from "./abstractions.js";
+import { toBulkActionResults } from "./toBulkActionResults.js";
 
 class BulkPublishPresenterImpl implements Abstraction.Interface {
-    private runner = new BulkActionRunner<CmsContentEntry>();
+    private state = new BulkActionState();
 
     constructor(
-        private publishEntryUseCase: PublishEntryUseCase.Interface,
-        private bulkActionUseCase: BulkActionUseCase.Interface,
+        private bulkPublishByIds: BulkPublishEntriesByIdsUseCase.Interface,
+        private bulkPublishByQuery: BulkPublishEntriesByQueryUseCase.Interface,
         private modelAccessor: CmsModelContext.Interface
     ) {}
 
     get vm() {
-        return this.runner.vm;
+        return this.state.vm;
     }
 
     async execute(items: CmsContentEntry[], allSelected: boolean): Promise<void> {
-        await this.runner.run(items, allSelected, {
-            onItem: (item, report) => this.publishItem(item, report),
-            onBulk: bulkItems => this.publishBulk(bulkItems)
-        });
-    }
-
-    private async publishItem(item: CmsContentEntry, report: Report): Promise<void> {
         const model = this.modelAccessor.getModel();
-        const result = await this.publishEntryUseCase.execute({ model, revisionId: item.id });
-        if (result.isFail()) {
-            report.error({
-                id: item.id,
-                title: item.meta.title,
-                message: result.error.message,
-                error: result.error
+
+        await this.state.run(async () => {
+            if (allSelected) {
+                // A background task publishes them: there is nothing to report per entry.
+                const result = await this.bulkPublishByQuery.execute({
+                    model,
+                    where: { id_in: items.map(i => i.id) }
+                });
+                if (result.isFail()) {
+                    throw result.error;
+                }
+                return [];
+            }
+
+            const outcome = await this.bulkPublishByIds.execute({
+                model,
+                ids: items.map(i => i.id)
             });
-            return;
-        }
-
-        report.success({
-            id: item.id,
-            title: item.meta.title,
-            message: "Entry successfully published."
+            return toBulkActionResults(items, outcome, {
+                success: "Entry successfully published."
+            });
         });
-    }
-
-    private async publishBulk(items: CmsContentEntry[]): Promise<void> {
-        const model = this.modelAccessor.getModel();
-        const result = await this.bulkActionUseCase.execute({
-            model,
-            action: "Publish",
-            where: { id_in: items.map(i => i.id) }
-        });
-        if (result.isFail()) {
-            throw result.error;
-        }
     }
 }
 
 export const BulkPublishPresenter = Abstraction.createImplementation({
     implementation: BulkPublishPresenterImpl,
-    dependencies: [PublishEntryUseCase, BulkActionUseCase, CmsModelContext]
+    dependencies: [
+        BulkPublishEntriesByIdsUseCase,
+        BulkPublishEntriesByQueryUseCase,
+        CmsModelContext
+    ]
 });

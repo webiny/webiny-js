@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { BulkDeletePagesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { DeletePageRepository } from "~/features/pages/deletePage/abstractions.js";
-import { runForEachId } from "~/features/pages/shared/runForEachId.js";
+import { runForEachId } from "@webiny/app-admin/components/BulkActions/runForEachId.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class BulkDeletePagesByIdsUseCaseImpl implements UseCaseAbstraction.Interface {

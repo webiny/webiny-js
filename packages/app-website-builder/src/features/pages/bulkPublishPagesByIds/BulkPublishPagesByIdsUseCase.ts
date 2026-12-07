@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { BulkPublishPagesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { PublishPageRepository } from "~/features/pages/publishPage/abstractions.js";
-import { runForEachId } from "~/features/pages/shared/runForEachId.js";
+import { runForEachId } from "@webiny/app-admin/components/BulkActions/runForEachId.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class BulkPublishPagesByIdsUseCaseImpl implements UseCaseAbstraction.Interface {
