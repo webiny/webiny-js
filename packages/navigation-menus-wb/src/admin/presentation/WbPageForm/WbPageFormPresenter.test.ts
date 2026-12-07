@@ -1,0 +1,278 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
+import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions.js";
+import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions.js";
+import { WbPageFormPresenterFeature } from "./feature.js";
+import type { IWbPageFormPresenter } from "./abstractions.js";
+
+type PagesResult = Result<WbPageOption[], DomainError>;
+
+interface IDeferred {
+    promise: Promise<PagesResult>;
+    resolve: (value: PagesResult) => void;
+}
+
+interface ISetup {
+    presenter: IWbPageFormPresenter;
+    search: ReturnType<typeof vi.fn>;
+    read: ReturnType<typeof vi.fn>;
+    onTargetTitle: Mock<(title: string | null) => void>;
+}
+
+const deferred = (): IDeferred => {
+    let resolve: (value: PagesResult) => void = () => undefined;
+    const promise = new Promise<PagesResult>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
+
+const page = (entryId: string, title: string): WbPageOption => ({
+    entryId,
+    rootEntryId: `root-${entryId}`,
+    title,
+    path: `/${entryId}`,
+    language: null,
+    live: true
+});
+
+const ABOUT = page("about", "About");
+const CONTACT = page("contact", "Contact");
+
+const setup = (): ISetup => {
+    const search = vi.fn(async (): Promise<PagesResult> => Result.ok([ABOUT, CONTACT]));
+    const read = vi.fn(async (): Promise<PagesResult> => Result.ok([ABOUT]));
+    const container = new Container();
+    container.registerInstance(SearchPagesUseCase, {
+        execute: search
+    } as unknown as SearchPagesUseCase.Interface);
+    container.registerInstance(GetPagesByEntryIdsUseCase, {
+        execute: read
+    } as unknown as GetPagesByEntryIdsUseCase.Interface);
+    WbPageFormPresenterFeature.register(container);
+    const { presenter } = WbPageFormPresenterFeature.resolve(container);
+    return {
+        presenter,
+        search,
+        read,
+        onTargetTitle: vi.fn<(title: string | null) => void>()
+    };
+};
+
+/** Lets pending promise callbacks run. */
+const flush = async (): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(0);
+};
+
+beforeEach(() => {
+    vi.useFakeTimers();
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+describe("WbPageFormPresenter", () => {
+    describe("search", () => {
+        it("searches 300 ms after the last keystroke", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            presenter.init({ entryId: null, onTargetTitle });
+
+            presenter.setSearch("a");
+            await vi.advanceTimersByTimeAsync(200);
+            presenter.setSearch("ab");
+            expect(presenter.vm.search).toBe("ab");
+            await vi.advanceTimersByTimeAsync(299);
+            expect(search).not.toHaveBeenCalled();
+            await vi.advanceTimersByTimeAsync(1);
+
+            expect(search).toHaveBeenCalledTimes(1);
+            expect(search).toHaveBeenCalledWith("ab");
+            await flush();
+            expect(presenter.vm.options).toEqual([ABOUT, CONTACT]);
+            expect(presenter.vm.searching).toBe(false);
+            expect(presenter.vm.searchError).toBeNull();
+        });
+
+        it("drops a stale answer", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            const first = deferred();
+            const second = deferred();
+            search.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+            presenter.init({ entryId: null, onTargetTitle });
+
+            presenter.setSearch("ab");
+            await vi.advanceTimersByTimeAsync(300);
+            presenter.setSearch("con");
+            await vi.advanceTimersByTimeAsync(300);
+            expect(presenter.vm.searching).toBe(true);
+            second.resolve(Result.ok([CONTACT]));
+            await flush();
+            first.resolve(Result.ok([ABOUT]));
+            await flush();
+
+            expect(presenter.vm.options).toEqual([CONTACT]);
+            expect(presenter.vm.searching).toBe(false);
+        });
+
+        it("shows no options and the message of a failed search", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            presenter.init({ entryId: null, onTargetTitle });
+            presenter.setSearch("ab");
+            await vi.advanceTimersByTimeAsync(300);
+            await flush();
+            expect(presenter.vm.options).toHaveLength(2);
+
+            search.mockResolvedValueOnce(
+                Result.fail(new DomainError({ code: "Wb/Page/Failed", message: "No access." }))
+            );
+            presenter.setSearch("abc");
+            await vi.advanceTimersByTimeAsync(300);
+            await flush();
+
+            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.searchError).toBe("No access.");
+            expect(presenter.vm.searching).toBe(false);
+        });
+
+        it("makes no call after dispose", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            presenter.init({ entryId: null, onTargetTitle });
+
+            presenter.setSearch("ab");
+            presenter.dispose();
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(search).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("stored page", () => {
+        it("reports no title when no page is stored, without a read", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+
+            presenter.init({ entryId: null, onTargetTitle });
+
+            expect(presenter.vm.pickedState).toBe("none");
+            expect(presenter.vm.picked).toBeNull();
+            expect(onTargetTitle).toHaveBeenCalledWith(null);
+            expect(read).not.toHaveBeenCalled();
+        });
+
+        it("reads the stored page back once and reports its title", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+
+            presenter.init({ entryId: "about", onTargetTitle });
+            expect(presenter.vm.pickedState).toBe("loading");
+            await flush();
+            presenter.init({ entryId: "about", onTargetTitle });
+            await flush();
+
+            expect(read).toHaveBeenCalledTimes(1);
+            expect(read).toHaveBeenCalledWith(["about"]);
+            expect(presenter.vm.pickedState).toBe("found");
+            expect(presenter.vm.picked).toEqual(ABOUT);
+            expect(onTargetTitle).toHaveBeenCalledTimes(1);
+            expect(onTargetTitle).toHaveBeenCalledWith("About");
+        });
+
+        it("shows a page the read does not return as missing", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+            read.mockResolvedValueOnce(Result.ok([]));
+
+            presenter.init({ entryId: "gone", onTargetTitle });
+            await flush();
+
+            expect(presenter.vm.pickedState).toBe("missing");
+            expect(presenter.vm.picked).toBeNull();
+            expect(onTargetTitle).toHaveBeenCalledWith(null);
+        });
+
+        it("shows a failed read and reports no title", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+            read.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Down." })));
+
+            presenter.init({ entryId: "about", onTargetTitle });
+            await flush();
+
+            expect(presenter.vm.pickedState).toBe("failed");
+            expect(presenter.vm.picked).toBeNull();
+            expect(onTargetTitle).toHaveBeenCalledWith(null);
+        });
+
+        it("drops the read of a page no longer stored", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+            const first = deferred();
+            read.mockReturnValueOnce(first.promise);
+
+            presenter.init({ entryId: "about", onTargetTitle });
+            presenter.init({ entryId: "contact", onTargetTitle });
+            await flush();
+            first.resolve(Result.ok([ABOUT]));
+            await flush();
+
+            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.pickedState).toBe("missing");
+            expect(onTargetTitle).not.toHaveBeenCalledWith("About");
+        });
+
+        it("reads again after dispose and a new init (remount)", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+
+            presenter.init({ entryId: "about", onTargetTitle });
+            presenter.dispose();
+            presenter.init({ entryId: "about", onTargetTitle });
+            await flush();
+
+            expect(read).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.pickedState).toBe("found");
+            expect(onTargetTitle).toHaveBeenCalledTimes(1);
+        });
+
+        it("clears the page and reports no title when the stored id is removed", async () => {
+            const { presenter, onTargetTitle } = setup();
+            presenter.init({ entryId: "about", onTargetTitle });
+            await flush();
+
+            presenter.init({ entryId: null, onTargetTitle });
+
+            expect(presenter.vm.pickedState).toBe("none");
+            expect(presenter.vm.picked).toBeNull();
+            expect(onTargetTitle).toHaveBeenLastCalledWith(null);
+        });
+    });
+
+    describe("pick", () => {
+        it("returns the page id and root id and reports the title without a read", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+            presenter.init({ entryId: null, onTargetTitle });
+
+            const data = presenter.pick(CONTACT);
+            presenter.init({ entryId: "contact", onTargetTitle });
+            await flush();
+
+            expect(data).toEqual({ entryId: "contact", rootEntryId: "root-contact" });
+            expect(presenter.vm.picked).toEqual(CONTACT);
+            expect(presenter.vm.pickedState).toBe("found");
+            expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
+            expect(read).not.toHaveBeenCalled();
+        });
+
+        it("drops a pending read of the page picked before", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+            const first = deferred();
+            read.mockReturnValueOnce(first.promise);
+            presenter.init({ entryId: "about", onTargetTitle });
+
+            presenter.pick(CONTACT);
+            first.resolve(Result.ok([ABOUT]));
+            await flush();
+
+            expect(presenter.vm.picked).toEqual(CONTACT);
+            expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
+        });
+    });
+});

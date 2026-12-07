@@ -1,10 +1,14 @@
 import React from "react";
+import { RegisterFeature } from "@webiny/app-admin/components/RegisterFeature.js";
 import { NavigationMenusConfig } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import type { NavigationMenuNode } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { ReactComponent as PageIcon } from "@webiny/icons/description.svg";
 import { ReactComponent as PageListIcon } from "@webiny/icons/dynamic_feed.svg";
 import { WbPageForm } from "./nodeTypes/WbPageForm.js";
 import { WbPageListForm } from "./nodeTypes/WbPageListForm.js";
+import { SearchPagesFeature } from "./features/SearchPages/index.js";
+import { GetPagesByEntryIdsFeature } from "./features/GetPagesByEntryIds/index.js";
+import { WbPageFormPresenterFeature } from "./presentation/WbPageForm/feature.js";
 
 const pageTitleRequired = () => false;
 
@@ -28,29 +32,34 @@ const createPageListData = () => ({ sort: ["publishedOn_DESC"], limit: 10 });
 
 export const NavigationMenusWbAdmin = () => {
     return (
-        <NavigationMenusConfig>
-            <NavigationMenusConfig.NodeType
-                type={"wbPage"}
-                icon={<PageIcon />}
-                description={"Pick one page. Uses the page title unless you type one."}
-                form={WbPageForm}
-                titleRequired={pageTitleRequired}
-                titleDescription={pageTitleDescription}
-                titleFallbackTag={"Uses page title"}
-                linkless={false}
-            />
-            <NavigationMenusConfig.NodeType
-                type={"wbPageList"}
-                icon={<PageListIcon />}
-                description={"Pages by rule: a folder, conditions, order and limit."}
-                form={WbPageListForm}
-                titleRequired={pageListTitleRequired}
-                titleDescription={pageListTitleDescription}
-                defaultData={createPageListData}
-                placementLabel={"Show pages"}
-                itemNoun={"pages"}
-                linkless={false}
-            />
-        </NavigationMenusConfig>
+        <>
+            <RegisterFeature feature={SearchPagesFeature} />
+            <RegisterFeature feature={GetPagesByEntryIdsFeature} />
+            <RegisterFeature feature={WbPageFormPresenterFeature} />
+            <NavigationMenusConfig>
+                <NavigationMenusConfig.NodeType
+                    type={"wbPage"}
+                    icon={<PageIcon />}
+                    description={"Pick one page. Uses the page title unless you type one."}
+                    form={WbPageForm}
+                    titleRequired={pageTitleRequired}
+                    titleDescription={pageTitleDescription}
+                    titleFallbackTag={"Uses page title"}
+                    linkless={false}
+                />
+                <NavigationMenusConfig.NodeType
+                    type={"wbPageList"}
+                    icon={<PageListIcon />}
+                    description={"Pages by rule: a folder, conditions, order and limit."}
+                    form={WbPageListForm}
+                    titleRequired={pageListTitleRequired}
+                    titleDescription={pageListTitleDescription}
+                    defaultData={createPageListData}
+                    placementLabel={"Show pages"}
+                    itemNoun={"pages"}
+                    linkless={false}
+                />
+            </NavigationMenusConfig>
+        </>
     );
 };
