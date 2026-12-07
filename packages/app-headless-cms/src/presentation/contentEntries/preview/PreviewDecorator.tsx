@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { cn, CollapsibleSidePanel, CollapsibleSidePanelHeader } from "@webiny/admin-ui";
+import { ReactComponent as FormIcon } from "@webiny/icons/edit_note.svg";
+import { ReactComponent as PreviewIcon } from "@webiny/icons/visibility.svg";
 import {
     SplitView,
     LeftPanel,
@@ -135,6 +137,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     open={formOpen}
                     label={"Form"}
                     side={"left"}
+                    icon={<FormIcon />}
                     // The pane sets the width, and its resize handle draws the border.
                     fill={true}
                     bordered={false}
@@ -146,6 +149,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                             <CollapsibleSidePanelHeader
                                 label={"Form"}
                                 side={"left"}
+                                icon={<FormIcon />}
                                 onCollapse={() => slide("form", false)}
                                 className={"px-sm"}
                             />
@@ -163,6 +167,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     open={previewOpen}
                     label={"Preview"}
                     side={"right"}
+                    icon={<PreviewIcon />}
                     // The pane sets the width, and its resize handle draws the border.
                     fill={true}
                     bordered={false}
@@ -174,6 +179,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                             <CollapsibleSidePanelHeader
                                 label={"Preview"}
                                 side={"right"}
+                                icon={<PreviewIcon />}
                                 onCollapse={() => slide("preview", false)}
                                 className={"px-sm"}
                             />
