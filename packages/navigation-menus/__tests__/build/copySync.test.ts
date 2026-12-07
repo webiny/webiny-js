@@ -637,7 +637,7 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
 
         const stale = await update.execute({ menuId: copy.menuId, token, title: "Changed" });
         expect(stale.isFail()).toBe(true);
-        expect(stale.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(stale.error!.code).toBe("NavigationMenus/Menu/Stale");
         expect(stale.error!.data).toEqual({ cause: "publish" });
     });
 
@@ -1017,7 +1017,7 @@ describe("SyncGroupCopies: sync and forced sync", () => {
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: copy.menuId, token, title: "Changed" });
         expect(stale.isFail()).toBe(true);
-        expect(stale.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(stale.error!.code).toBe("NavigationMenus/Menu/Stale");
         expect(stale.error!.data).toEqual({ cause: "sync" });
     });
 

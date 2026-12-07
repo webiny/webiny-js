@@ -9,7 +9,7 @@ export interface NodeValidationIssues {
     other: string[];
 }
 
-/** An issue of `NAVIGATION_MENU_VALIDATION_ERROR` (`error.data.issues`). */
+/** An issue of `NavigationMenus/Menu/ValidationError` (`error.data.issues`). */
 export interface GatewayValidationIssue {
     path: string;
     nodeId?: string;

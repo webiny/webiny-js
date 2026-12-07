@@ -147,7 +147,7 @@ describe("Sync now and restore from source", () => {
         const synced = await ctx.container.resolve(SyncMenuCopyUseCase).execute(ctx.copy.menuId);
 
         expect(synced.isFail()).toBe(true);
-        expect(synced.error!.code).toBe("NAVIGATION_MENU_PERSISTENCE_ERROR");
+        expect(synced.error!.code).toBe("NavigationMenus/Menu/PersistenceError");
     });
 
     it("refuses a sync request for a root and an unknown menu", async () => {
@@ -155,9 +155,9 @@ describe("Sync now and restore from source", () => {
         const sync = ctx.container.resolve(SyncMenuCopyUseCase);
 
         const root = await sync.execute(ctx.root.menuId);
-        expect(root.error!.code).toBe("NAVIGATION_MENU_NOT_A_COPY");
+        expect(root.error!.code).toBe("NavigationMenus/Menu/NotACopy");
         const missing = await sync.execute("nope");
-        expect(missing.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(missing.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("brings a restored tombstone back after the next build", async () => {
@@ -209,7 +209,7 @@ describe("Sync now and restore from source", () => {
         });
 
         expect(restored.isFail()).toBe(true);
-        expect(restored.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(restored.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(JSON.stringify(restored.error)).toContain("nodes.node-aaaaaa");
     });
 
@@ -223,7 +223,7 @@ describe("Sync now and restore from source", () => {
         });
 
         expect(restored.isFail()).toBe(true);
-        expect(restored.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(restored.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const error = restored.error as NavigationMenuValidationError;
         expect(error.data.issues.map(issue => issue.path)).toEqual(["nodeIds"]);
     });
@@ -237,6 +237,6 @@ describe("Sync now and restore from source", () => {
             token: await tokenOf(ctx.container, ctx.root.menuId)
         });
 
-        expect(restored.error!.code).toBe("NAVIGATION_MENU_NOT_A_COPY");
+        expect(restored.error!.code).toBe("NavigationMenus/Menu/NotACopy");
     });
 });

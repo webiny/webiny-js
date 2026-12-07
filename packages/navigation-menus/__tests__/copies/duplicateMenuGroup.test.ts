@@ -216,7 +216,7 @@ describe("DuplicateMenuGroupUseCase", () => {
             title: "Again"
         });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_SLUG_TAKEN");
+        expect(result.error!.code).toBe("NavigationMenus/MenuGroup/SlugTaken");
         expect(ctx.tasks.triggered).toHaveLength(0);
         expect((await ctx.list.execute()).value!.items).toHaveLength(2);
     });
@@ -379,7 +379,7 @@ describe("RetryMenuGroupDuplicateUseCase", () => {
         const ctx = await setup();
         const result = await ctx.retry.execute(ctx.root.menuId);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(ctx.tasks.triggered).toHaveLength(0);
     });
 });

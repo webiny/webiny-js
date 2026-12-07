@@ -217,7 +217,7 @@ describe("Website menu GraphQL", () => {
 
         const fr = await query(GET_NAVIGATION_MENU, { slug: "site-lang", language: "fr" });
         expect(fr.data.navigationMenus.getNavigationMenu.error.code).toBe(
-            "NAVIGATION_MENU_NOT_FOUND"
+            "NavigationMenus/Menu/NotFound"
         );
         expect(fr.data.navigationMenus.getNavigationMenu.data).toBeNull();
 
@@ -289,7 +289,7 @@ describe("Website menu GraphQL", () => {
                 container.resolve(GetWebsiteMenuUseCase).execute({ slug: "site-anon" })
             );
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("rejects an identity without menu read permission", async () => {
@@ -302,7 +302,7 @@ describe("Website menu GraphQL", () => {
             { permissions: [{ name: "navigationMenus.settings", rwd: "rwd" }] }
         );
         expect(response.data.navigationMenus.getNavigationMenu.error.code).toBe(
-            "NAVIGATION_MENU_NOT_AUTHORIZED"
+            "NavigationMenus/Menu/NotAuthorized"
         );
     });
 

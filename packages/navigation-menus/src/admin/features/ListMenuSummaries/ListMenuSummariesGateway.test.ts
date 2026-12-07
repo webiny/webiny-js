@@ -147,7 +147,7 @@ describe("ListMenuSummariesGateway", () => {
                     listMenuSummaries: {
                         data: null,
                         error: {
-                            code: "NAVIGATION_MENU_NOT_AUTHORIZED",
+                            code: "NavigationMenus/Menu/NotAuthorized",
                             message: "Not authorized.",
                             data: { reason: "x" }
                         }
@@ -162,7 +162,7 @@ describe("ListMenuSummariesGateway", () => {
 
         expect(error).toBeInstanceOf(NavigationMenuGatewayError);
         const gatewayError = error as NavigationMenuGatewayError;
-        expect(gatewayError.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(gatewayError.code).toBe("NavigationMenus/Menu/NotAuthorized");
         expect(gatewayError.message).toBe("Not authorized.");
         expect(gatewayError.data).toEqual({ reason: "x" });
     });

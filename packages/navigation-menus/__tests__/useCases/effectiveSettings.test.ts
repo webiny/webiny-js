@@ -60,6 +60,6 @@ describe("GetMenuEffectiveSettingsUseCase", () => {
         }).handle();
         const result = await container.resolve(GetMenuEffectiveSettingsUseCase).execute({ menuId });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });

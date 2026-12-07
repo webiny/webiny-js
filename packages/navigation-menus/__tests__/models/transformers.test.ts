@@ -116,7 +116,7 @@ describe("NavigationMenuTransformer", () => {
             read();
         } catch (error) {
             expect((error as NavigationMenuPersistenceError).code).toBe(
-                "NAVIGATION_MENU_PERSISTENCE_ERROR"
+                "NavigationMenus/Menu/PersistenceError"
             );
         }
     });

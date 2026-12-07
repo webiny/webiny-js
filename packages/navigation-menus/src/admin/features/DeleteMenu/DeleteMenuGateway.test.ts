@@ -47,13 +47,13 @@ describe("DeleteMenuGateway", () => {
         expect(params.variables).toEqual({ menuId: "menu-1#0001" });
     });
 
-    it("keeps the code and copyIds of NAVIGATION_MENU_HAS_COPIES", async () => {
+    it("keeps the code and copyIds of NavigationMenus/Menu/HasCopies", async () => {
         const execute = vi.fn().mockResolvedValue({
             navigationMenus: {
                 deleteMenu: {
                     data: null,
                     error: {
-                        code: "NAVIGATION_MENU_HAS_COPIES",
+                        code: "NavigationMenus/Menu/HasCopies",
                         message: "Menu has copies.",
                         data: { copyIds: ["c1"] }
                     }
@@ -66,7 +66,7 @@ describe("DeleteMenuGateway", () => {
 
         expect(error).toBeInstanceOf(NavigationMenuGatewayError);
         const gatewayError = error as NavigationMenuGatewayError;
-        expect(gatewayError.code).toBe("NAVIGATION_MENU_HAS_COPIES");
+        expect(gatewayError.code).toBe("NavigationMenus/Menu/HasCopies");
         expect(gatewayError.message).toBe("Menu has copies.");
         expect(gatewayError.data).toEqual({ copyIds: ["c1"] });
     });

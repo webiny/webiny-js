@@ -94,7 +94,7 @@ describe("ChangeMenuSlugUseCase", () => {
             .resolve(ChangeMenuSlugUseCase)
             .execute({ groupId: menu.menuId, slug: "primary" });
 
-        expect(result.error!.code).toBe("NAVIGATION_MENU_DUPLICATING");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Duplicating");
         const group = (await container.resolve(MenuGroupRepository).get(menu.menuId)).value!;
         expect(group.slug).toBe("main");
         expect(recorded).toHaveLength(0);
@@ -118,7 +118,7 @@ describe("ChangeMenuSlugUseCase", () => {
         const result = await container
             .resolve(ChangeMenuSlugUseCase)
             .execute({ groupId: menu.menuId, slug: "other" });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_SLUG_TAKEN");
+        expect(result.error!.code).toBe("NavigationMenus/MenuGroup/SlugTaken");
         expect(recorded).toHaveLength(0);
     });
 
@@ -127,7 +127,7 @@ describe("ChangeMenuSlugUseCase", () => {
         const result = await container
             .resolve(ChangeMenuSlugUseCase)
             .execute({ groupId: menu.menuId, slug: "primary" });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_SLUG_LOCKED");
+        expect(result.error!.code).toBe("NavigationMenus/MenuGroup/SlugLocked");
         expect((await container.resolve(MenuGroupRepository).get(menu.menuId)).value!.slug).toBe(
             "main"
         );
@@ -139,7 +139,7 @@ describe("ChangeMenuSlugUseCase", () => {
         const result = await container
             .resolve(ChangeMenuSlugUseCase)
             .execute({ groupId: menu.menuId, slug: "Not Valid" });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("fails for an unknown group", async () => {
@@ -147,7 +147,7 @@ describe("ChangeMenuSlugUseCase", () => {
         const result = await container
             .resolve(ChangeMenuSlugUseCase)
             .execute({ groupId: "missing", slug: "primary" });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails without edit permission", async () => {
@@ -157,6 +157,6 @@ describe("ChangeMenuSlugUseCase", () => {
         const result = await restricted
             .resolve(ChangeMenuSlugUseCase)
             .execute({ groupId: "any", slug: "primary" });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });

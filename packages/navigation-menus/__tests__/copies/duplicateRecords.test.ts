@@ -84,7 +84,7 @@ describe("MenuGroupRepository.update", () => {
         const result = await groups.update("missing123", { duplicating: true });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
         expect((await groups.get("missing123")).value).toBeNull();
     });
 

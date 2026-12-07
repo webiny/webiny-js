@@ -240,7 +240,7 @@ describe("language copies end to end", () => {
         });
         const deOffline = await readWebsite(ctx, "main", "de");
         expect(deOffline.isFail()).toBe(true);
-        expect(deOffline.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(deOffline.error!.code).toBe("NavigationMenus/Menu/NotFound");
         expect(await publishedOf(ctx, de.menuId)).toBeNull();
 
         // The `de` editor translates every node: the save starts a build that publishes `de`.
@@ -386,7 +386,7 @@ describe("language copies end to end", () => {
         expect(frDetached.value!.nodes.some(node => node.id === "node-group1")).toBe(false);
         const frOld = await readWebsite(ctx, "main", "fr");
         expect(frOld.isFail()).toBe(true);
-        expect(frOld.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(frOld.error!.code).toBe("NavigationMenus/Menu/NotFound");
 
         // A clone of the detached `fr` has no node deleted in `fr`.
         const italian = await createClone(ctx, fr.menuId, "it", "draft");
@@ -407,7 +407,7 @@ describe("language copies end to end", () => {
         const deleteMenu = ctx.container.resolve(DeleteMenuUseCase);
         const blocked = await deleteMenu.execute(root.menuId);
         expect(blocked.isFail()).toBe(true);
-        expect(blocked.error!.code).toBe("NAVIGATION_MENU_HAS_COPIES");
+        expect(blocked.error!.code).toBe("NavigationMenus/Menu/HasCopies");
 
         expect((await deleteMenu.execute(de.menuId)).isOk()).toBe(true);
         expect((await deleteMenu.execute(root.menuId)).isOk()).toBe(true);

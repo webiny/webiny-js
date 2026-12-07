@@ -217,7 +217,7 @@ const deferred = <T>(): IDeferred<T> => {
 
 const staleError = (data: Record<string, unknown>): NavigationMenuGatewayError =>
     new NavigationMenuGatewayError({
-        code: "NAVIGATION_MENU_STALE",
+        code: "NavigationMenus/Menu/Stale",
         message: "The navigation menu was changed in the meantime.",
         data
     });
@@ -552,7 +552,7 @@ describe("MenuEditorPresenter save and publish", () => {
         const failValidation = (): void => {
             updateMenu.mockRejectedValueOnce(
                 new NavigationMenuGatewayError({
-                    code: "NAVIGATION_MENU_VALIDATION_ERROR",
+                    code: "NavigationMenus/Menu/ValidationError",
                     message: "Validation failed.",
                     data: { issues: ISSUES }
                 })

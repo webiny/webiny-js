@@ -106,7 +106,7 @@ describe("GetMenuBuildStatusGateway", () => {
                 getMenuBuildStatus: {
                     data: null,
                     error: {
-                        code: "NAVIGATION_MENU_NOT_AUTHORIZED",
+                        code: "NavigationMenus/Menu/NotAuthorized",
                         message: "Refused.",
                         data: { menuId: "menu-1" }
                     }
@@ -118,7 +118,7 @@ describe("GetMenuBuildStatusGateway", () => {
         const error = (await catchError(gateway)) as NavigationMenuGatewayError;
 
         expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect(error.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(error.code).toBe("NavigationMenus/Menu/NotAuthorized");
         expect(error.data).toEqual({ menuId: "menu-1" });
     });
 

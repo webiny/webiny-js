@@ -14,23 +14,29 @@ import {
 
 describe("navigation menu errors", () => {
     it("exposes the exact error codes", () => {
-        expect(new NavigationMenuNotFoundError("a").code).toBe("NAVIGATION_MENU_NOT_FOUND");
-        expect(new NavigationMenuNotAuthorizedError().code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(new NavigationMenuNotFoundError("a").code).toBe("NavigationMenus/Menu/NotFound");
+        expect(new NavigationMenuNotAuthorizedError().code).toBe(
+            "NavigationMenus/Menu/NotAuthorized"
+        );
         expect(new NavigationMenuValidationError("x").code).toBe(
-            "NAVIGATION_MENU_VALIDATION_ERROR"
+            "NavigationMenus/Menu/ValidationError"
         );
         expect(NavigationMenuPersistenceError.from(new Error("x")).code).toBe(
-            "NAVIGATION_MENU_PERSISTENCE_ERROR"
+            "NavigationMenus/Menu/PersistenceError"
         );
-        expect(new NavigationMenuSlugTakenError("s").code).toBe("NAVIGATION_MENU_SLUG_TAKEN");
-        expect(new NavigationMenuStaleError("sync").code).toBe("NAVIGATION_MENU_STALE");
+        expect(new NavigationMenuSlugTakenError("s").code).toBe(
+            "NavigationMenus/MenuGroup/SlugTaken"
+        );
+        expect(new NavigationMenuStaleError("sync").code).toBe("NavigationMenus/Menu/Stale");
         expect(new NavigationMenuPublishedRevisionDeleteError("a").code).toBe(
-            "NAVIGATION_MENU_PUBLISHED_REVISION_DELETE"
+            "NavigationMenus/MenuRevision/PublishedDelete"
         );
         expect(new NavigationMenuHasCopiesError("a", ["b"]).code).toBe(
-            "NAVIGATION_MENU_HAS_COPIES"
+            "NavigationMenus/Menu/HasCopies"
         );
-        expect(new NavigationMenuSlugLockedError("g").code).toBe("NAVIGATION_MENU_SLUG_LOCKED");
+        expect(new NavigationMenuSlugLockedError("g").code).toBe(
+            "NavigationMenus/MenuGroup/SlugLocked"
+        );
     });
 
     it("builds validation issues from a ZodError", () => {

@@ -56,7 +56,7 @@ describe("Navigation settings GraphQL", () => {
             input: { hash: "stale", global: { trailingSlash: "add" } }
         });
         expect(response.data.navigationMenus.updateSettings.error.code).toBe(
-            "NAVIGATION_SETTINGS_STALE"
+            "NavigationMenus/Settings/Stale"
         );
     });
 
@@ -66,7 +66,7 @@ describe("Navigation settings GraphQL", () => {
             input: { hash: state.hash, global: { baseUrl: "nope" } }
         });
         expect(response.data.navigationMenus.updateSettings.error.code).toBe(
-            "NAVIGATION_MENU_VALIDATION_ERROR"
+            "NavigationMenus/Menu/ValidationError"
         );
     });
 
@@ -154,10 +154,10 @@ describe("Navigation settings GraphQL", () => {
             expect(previewCalls).toEqual([]);
         });
 
-        it("returns NAVIGATION_MENU_NOT_FOUND for an unknown key, a field without the method and an invalid key", async () => {
+        it("returns NavigationMenus/Menu/NotFound for an unknown key, a field without the method and an invalid key", async () => {
             for (const key of ["test.unknown", "test.template", "not a key", "a..b"]) {
-                expect((await placeholders(key)).error.code).toBe("NAVIGATION_MENU_NOT_FOUND");
-                expect((await preview(key, "/x")).error.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+                expect((await placeholders(key)).error.code).toBe("NavigationMenus/Menu/NotFound");
+                expect((await preview(key, "/x")).error.code).toBe("NavigationMenus/Menu/NotFound");
             }
         });
 
@@ -196,10 +196,12 @@ describe("Navigation settings GraphQL", () => {
 
             const denied = await invokeAs([], LIST_SETTING_PLACEHOLDERS, placeholderVars);
             expect(denied.listSettingPlaceholders.error.code).toBe(
-                "NAVIGATION_MENU_NOT_AUTHORIZED"
+                "NavigationMenus/Menu/NotAuthorized"
             );
             const deniedPreview = await invokeAs([], PREVIEW_SETTING, previewVars);
-            expect(deniedPreview.previewSetting.error.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+            expect(deniedPreview.previewSetting.error.code).toBe(
+                "NavigationMenus/Menu/NotAuthorized"
+            );
         });
     });
 

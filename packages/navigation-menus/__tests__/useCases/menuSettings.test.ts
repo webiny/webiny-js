@@ -85,7 +85,7 @@ describe("menu settings and node overrides on editor saves", () => {
             token: await tokenOf(container, menuId),
             settings: { baseUrl: "nope" }
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(issuesOf(result.error).map(issue => issue.path)).toEqual(["settings.baseUrl"]);
     });
 
@@ -100,7 +100,7 @@ describe("menu settings and node overrides on editor saves", () => {
             token: await tokenOf(container, menuId),
             settings
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const issues = issuesOf(result.error);
         expect(issues).toHaveLength(1);
         expect(issues[0].path).toBe("settings");
@@ -114,7 +114,7 @@ describe("menu settings and node overrides on editor saves", () => {
             token: await tokenOf(container, menuId),
             tree: [overrideNode({ template: "x" })]
         });
-        expect(invalid.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(invalid.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const issues = issuesOf(invalid.error);
         expect(issues).toHaveLength(1);
         expect(issues[0].path).toBe(`nodes.${NODE_ID}.overrides.template`);
@@ -282,7 +282,7 @@ describe("menu settings and node overrides on editor saves", () => {
             token: await tokenOf(container, menuId),
             tree: [overrideNode(overrides)]
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const issues = issuesOf(result.error);
         expect(issues).toHaveLength(1);
         expect(issues[0].code).toBe("notOverridable");
@@ -298,7 +298,7 @@ describe("menu settings and node overrides on editor saves", () => {
             slug: "other",
             tree: [overrideNode({ template: "x" })]
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(issuesOf(result.error).map(issue => issue.path)).toEqual([
             `nodes.${NODE_ID}.overrides.template`
         ]);

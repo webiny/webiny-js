@@ -375,7 +375,7 @@ describe("NodeFormPanel", () => {
         const { presenter, updateMenu } = await renderPanels();
         updateMenu.mockRejectedValueOnce(
             new NavigationMenuGatewayError({
-                code: "NAVIGATION_MENU_VALIDATION_ERROR",
+                code: "NavigationMenus/Menu/ValidationError",
                 message: "Validation failed.",
                 data: {
                     issues: [
@@ -419,7 +419,7 @@ describe("NodeFormPanel", () => {
         };
         updateMenu.mockRejectedValueOnce(
             new NavigationMenuGatewayError({
-                code: "NAVIGATION_MENU_VALIDATION_ERROR",
+                code: "NavigationMenus/Menu/ValidationError",
                 message: "Validation failed.",
                 data: { issues: [overrides, overrides] }
             })

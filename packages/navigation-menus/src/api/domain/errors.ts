@@ -4,7 +4,7 @@ import { parseZodError } from "@webiny/utils";
 import type { MenuLastSave } from "./MenuEditToken.js";
 
 export class NavigationMenuNotFoundError extends BaseError {
-    override readonly code = "NAVIGATION_MENU_NOT_FOUND" as const;
+    override readonly code = "NavigationMenus/Menu/NotFound" as const;
 
     constructor(id: string) {
         super({ message: `Navigation menu "${id}" was not found.` });
@@ -12,7 +12,7 @@ export class NavigationMenuNotFoundError extends BaseError {
 }
 
 export class NavigationMenuNotAuthorizedError extends BaseError {
-    override readonly code = "NAVIGATION_MENU_NOT_AUTHORIZED" as const;
+    override readonly code = "NavigationMenus/Menu/NotAuthorized" as const;
 
     constructor() {
         super({ message: "Not authorized!" });
@@ -31,7 +31,7 @@ interface NavigationMenuValidationErrorData {
 }
 
 export class NavigationMenuValidationError extends BaseError<NavigationMenuValidationErrorData> {
-    override readonly code = "NAVIGATION_MENU_VALIDATION_ERROR" as const;
+    override readonly code = "NavigationMenus/Menu/ValidationError" as const;
 
     constructor(error: NavigationMenuValidationIssue[] | ZodError | string) {
         if (typeof error === "string") {
@@ -59,7 +59,7 @@ interface NavigationMenuPersistenceErrorData {
 }
 
 export class NavigationMenuPersistenceError extends BaseError<NavigationMenuPersistenceErrorData> {
-    override readonly code = "NAVIGATION_MENU_PERSISTENCE_ERROR" as const;
+    override readonly code = "NavigationMenus/Menu/PersistenceError" as const;
 
     constructor(error: Error) {
         super({ message: error.message, data: { originalMessage: error.message } });
@@ -83,7 +83,7 @@ export class NavigationMenuPersistenceError extends BaseError<NavigationMenuPers
 }
 
 export class NavigationMenuSlugTakenError extends BaseError {
-    override readonly code = "NAVIGATION_MENU_SLUG_TAKEN" as const;
+    override readonly code = "NavigationMenus/MenuGroup/SlugTaken" as const;
 
     constructor(slug: string) {
         super({ message: `Navigation menu slug "${slug}" is already taken.` });
@@ -96,7 +96,7 @@ interface NavigationMenuLanguageTakenErrorData {
 }
 
 export class NavigationMenuLanguageTakenError extends BaseError<NavigationMenuLanguageTakenErrorData> {
-    override readonly code = "NAVIGATION_MENU_LANGUAGE_TAKEN" as const;
+    override readonly code = "NavigationMenus/Menu/LanguageTaken" as const;
 
     constructor(language: string, menuId: string) {
         super({
@@ -107,7 +107,7 @@ export class NavigationMenuLanguageTakenError extends BaseError<NavigationMenuLa
 }
 
 export class NavigationMenuNotACopyError extends BaseError {
-    override readonly code = "NAVIGATION_MENU_NOT_A_COPY" as const;
+    override readonly code = "NavigationMenus/Menu/NotACopy" as const;
 
     constructor(id: string) {
         super({ message: `Navigation menu "${id}" is not a language copy.` });
@@ -123,7 +123,7 @@ export interface NavigationMenuStaleErrorData {
 }
 
 export class NavigationMenuStaleError extends BaseError<NavigationMenuStaleErrorData> {
-    override readonly code = "NAVIGATION_MENU_STALE" as const;
+    override readonly code = "NavigationMenus/Menu/Stale" as const;
 
     constructor(cause: NavigationMenuStaleCause, lastSave?: MenuLastSave) {
         super({
@@ -136,7 +136,7 @@ export class NavigationMenuStaleError extends BaseError<NavigationMenuStaleError
 }
 
 export class NavigationMenuPublishedRevisionDeleteError extends BaseError {
-    override readonly code = "NAVIGATION_MENU_PUBLISHED_REVISION_DELETE" as const;
+    override readonly code = "NavigationMenus/MenuRevision/PublishedDelete" as const;
 
     constructor(id: string) {
         super({ message: `Navigation menu revision "${id}" is published and cannot be deleted.` });
@@ -148,7 +148,7 @@ interface NavigationMenuHasCopiesErrorData {
 }
 
 export class NavigationMenuHasCopiesError extends BaseError<NavigationMenuHasCopiesErrorData> {
-    override readonly code = "NAVIGATION_MENU_HAS_COPIES" as const;
+    override readonly code = "NavigationMenus/Menu/HasCopies" as const;
 
     constructor(id: string, copyIds: string[]) {
         super({
@@ -159,7 +159,7 @@ export class NavigationMenuHasCopiesError extends BaseError<NavigationMenuHasCop
 }
 
 export class NavigationMenuSlugLockedError extends BaseError {
-    override readonly code = "NAVIGATION_MENU_SLUG_LOCKED" as const;
+    override readonly code = "NavigationMenus/MenuGroup/SlugLocked" as const;
 
     constructor(groupId: string) {
         super({ message: `The slug of navigation menu group "${groupId}" cannot be changed.` });
@@ -167,7 +167,7 @@ export class NavigationMenuSlugLockedError extends BaseError {
 }
 
 export class NavigationMenuDuplicatingError extends BaseError {
-    override readonly code = "NAVIGATION_MENU_DUPLICATING" as const;
+    override readonly code = "NavigationMenus/Menu/Duplicating" as const;
 
     constructor(groupId: string) {
         super({
@@ -177,7 +177,7 @@ export class NavigationMenuDuplicatingError extends BaseError {
 }
 
 export class NavigationSettingsStaleError extends BaseError {
-    override readonly code = "NAVIGATION_SETTINGS_STALE" as const;
+    override readonly code = "NavigationMenus/Settings/Stale" as const;
 
     constructor() {
         super({ message: "The navigation settings were changed by someone else. Reload." });
@@ -190,7 +190,7 @@ interface NavigationMenuChangedErrorData {
 
 /** A system write was computed from a revision that is no longer the latest one. Internal. */
 export class NavigationMenuChangedError extends BaseError<NavigationMenuChangedErrorData> {
-    override readonly code = "NAVIGATION_MENU_CHANGED" as const;
+    override readonly code = "NavigationMenus/Menu/Changed" as const;
 
     constructor(menuId: string) {
         super({

@@ -75,7 +75,7 @@ export interface AddNodeDialogState {
     positionText: string;
 }
 
-/** `error.data.cause` of `NAVIGATION_MENU_STALE`. */
+/** `error.data.cause` of `NavigationMenus/Menu/Stale`. */
 export type StaleCause = "sync" | "editor" | "publish";
 
 /** A save or publish the server refused as stale; closes only through `reload` (Decision 7). */
