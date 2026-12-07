@@ -154,8 +154,9 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             titleTag: config?.titleFallbackTag && !node.title ? config.titleFallbackTag : null,
             titlePlaceholder: config?.titleFallbackTag ? this.targetTitle(node) : "",
             titleDescription: config?.titleDescription?.(node),
+            // Only where sync replaces something in the form: the data form or the placement.
             copyNote:
-                host.vm.isCopy && node.sourceNodeId
+                host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)
                     ? copyNoteText(host.vm.sourceLanguageLabel ?? "")
                     : null
         };
