@@ -1,0 +1,61 @@
+import { createAbstraction } from "@webiny/feature/admin";
+import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
+import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
+import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/conditionErrors.js";
+import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
+import type { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
+
+export type WbPageListSort = "publishedOn_DESC" | "publishedOn_ASC";
+
+export interface WbPageListErrors {
+    conditions: ConditionErrors;
+    folder: string | null;
+    sort: string | null;
+    limit: string | null;
+    /** "<path>: <message>" lines for the raw editor. */
+    raw: string[];
+}
+
+export interface WbPageListFormVm {
+    /** The describe answer is pending. */
+    loading: boolean;
+    describeError: string | null;
+    /** The described fields without `folderId` and `publishedOn`. */
+    fields: QueryField[];
+    /** 0 until described. */
+    maxLimit: number;
+    folders: FolderOption[];
+    /** The failed folder read's message; the options are then empty. */
+    foldersError: string | null;
+    /** The stored folder (`extra`), `null` for all folders. */
+    folderId: string | null;
+    query: ListQueryState;
+    /** The stored order; `null` when the stored value is neither of the two. */
+    sort: WbPageListSort | null;
+    limitText: string;
+    errors: WbPageListErrors;
+}
+
+export interface IWbPageListFormPresenter {
+    vm: WbPageListFormVm;
+    /** Reads the stored data and loads the fields and folders; called on mount. */
+    init(input: ListFormInput): void;
+    /** Follows new props: data (`query.sync(data.where)`), errors and `onChange`. */
+    update(input: ListFormInput): void;
+    /** Writes the query's `where` after an edit of `vm.query`; nothing when it is unchanged. */
+    writeQuery(): void;
+    setFolder(folderId: string | null): void;
+    setSort(sort: WbPageListSort): void;
+    /** An empty or non-integer text removes `limit`. */
+    setLimit(text: string): void;
+    dispose(): void;
+}
+
+export const WbPageListFormPresenter = createAbstraction<IWbPageListFormPresenter>(
+    "NavigationMenusWb/WbPageListFormPresenter"
+);
+
+export namespace WbPageListFormPresenter {
+    export type Interface = IWbPageListFormPresenter;
+    export type ViewModel = WbPageListFormVm;
+}
