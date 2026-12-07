@@ -30,7 +30,7 @@ export interface CurrentSession {
 type GetCurrentSessionError = OAuthNotAuthenticatedError | OAuthPersistenceError;
 
 /**
- * Who the request is from and in which tenant: what `webinyctl whoami` prints. With a Webiny
+ * Who the request is from and in which tenant: what a client shows as "who am I". With a Webiny
  * access token it also names the client and when its grant ends.
  */
 export interface IGetCurrentSessionUseCase {

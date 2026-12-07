@@ -56,7 +56,7 @@ describe("OAuth token flow", () => {
             data: {
                 identity: { id: "user-1", displayName: "Jane Doe", email: "jane@example.com" },
                 tenant: { id: "root" },
-                client: { id: "webinyctl", name: "webinyctl" }
+                client: { id: "test-cli", name: "Test CLI" }
             },
             error: null
         });
@@ -75,7 +75,7 @@ describe("OAuth token flow", () => {
             aud: TEST_API_URL,
             sub: "user-1",
             tenant: "root",
-            client_id: "webinyctl",
+            client_id: "test-cli",
             scope: "webiny"
         });
         expect(decoded.payload).toHaveProperty("grant_id");
@@ -266,7 +266,7 @@ describe("OAuth token flow", () => {
         const response = await handler.request({
             method: "POST",
             path: "/oauth/token",
-            body: "grant_type=refresh_token&client_id=webinyctl&refresh_token=a&refresh_token=b"
+            body: "grant_type=refresh_token&client_id=test-cli&refresh_token=a&refresh_token=b"
         });
 
         expect(response.body.error).toBe("invalid_request");

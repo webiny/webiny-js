@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { DeviceAuthorization } from "~/api/domain/types.js";
+import type { DeviceAuthorization } from "~/api/domain/DeviceAuthorization.js";
+import type { DeviceAuthorizationDto } from "~/api/domain/types.js";
 import type { OAuthPersistenceError } from "~/api/domain/errors.js";
 
 export interface IDeviceAuthorizationRepositoryErrors {
@@ -11,7 +12,7 @@ type RepositoryError =
     IDeviceAuthorizationRepositoryErrors[keyof IDeviceAuthorizationRepositoryErrors];
 
 export type DeviceAuthorizationChanges = Partial<
-    Pick<DeviceAuthorization, "status" | "grantId" | "tenant" | "interval" | "lastPolledAt">
+    Pick<DeviceAuthorizationDto, "status" | "grantId" | "tenant" | "interval" | "lastPolledAt">
 >;
 
 /**

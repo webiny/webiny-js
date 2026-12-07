@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { AuthorizationRequest } from "~/api/domain/types.js";
+import type { AuthorizationRequest } from "~/api/domain/AuthorizationRequest.js";
 import type { OAuthPersistenceError } from "~/api/domain/errors.js";
 
 export interface IAuthorizationRequestRepositoryErrors {

@@ -3,6 +3,7 @@ import type { Result } from "@webiny/feature/api";
 import type { Grant } from "~/api/domain/Grant.js";
 import type { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import type { OAuthClient } from "~/api/domain/OAuthClient.js";
+import type { ClientAuthenticator } from "~/api/features/clients/abstractions.js";
 
 /** A successful token response (RFC 6749 §5.1). */
 export interface TokenResponse {
@@ -58,14 +59,14 @@ export namespace TokenGrantHandler {
 
 export interface IExchangeTokenUseCase {
     execute(
-        params: TokenRequestParams,
+        request: ClientAuthenticator.Request,
         issuer: string
     ): Promise<Result<TokenResponse, OAuthProtocolError>>;
 }
 
 /**
- * `POST /oauth/token`: checks the client, then hands the request to the `TokenGrantHandler` of its
- * `grant_type`. Resolve it from root's scope.
+ * `POST /oauth/token`: authenticates the client (its secret, for a confidential one), then hands
+ * the request to the `TokenGrantHandler` of its `grant_type`. Resolve it from root's scope.
  */
 export const ExchangeTokenUseCase = createAbstraction<IExchangeTokenUseCase>(
     "OAuth/ExchangeTokenUseCase"
@@ -73,6 +74,6 @@ export const ExchangeTokenUseCase = createAbstraction<IExchangeTokenUseCase>(
 
 export namespace ExchangeTokenUseCase {
     export type Interface = IExchangeTokenUseCase;
-    export type Params = TokenRequestParams;
+    export type Request = ClientAuthenticator.Request;
     export type Response = TokenResponse;
 }

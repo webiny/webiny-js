@@ -14,8 +14,50 @@ export interface OAuthIdentitySnapshot {
     email?: string | null;
 }
 
-/** An `/oauth/authorize` request waiting for the user to approve or deny it in Admin. */
-export interface AuthorizationRequest {
+/** How a client authenticates at the token endpoint (RFC 7591 §2). `none`: a public client. */
+export type ClientAuthMethod = "none" | "client_secret_post" | "client_secret_basic";
+
+/**
+ * How Webiny knows a client: it registered itself (`dynamic`, RFC 7591), or its `client_id` is the
+ * `https` URL of its metadata document (`metadataDocument`, Client ID Metadata Documents).
+ */
+export type ClientRegistration = "dynamic" | "metadataDocument";
+
+/** A client as stored (registered ones) or as read from its metadata document. */
+export interface OAuthClientDto {
+    id: string;
+    // Shown on the consent screen: "<name> will be able to do everything you can do in <tenant>".
+    name: string;
+    registration: ClientRegistration;
+    redirectUris: string[];
+    grantTypes: string[];
+    tokenEndpointAuthMethod: ClientAuthMethod;
+    // The SHA-256 of the client secret; `null` for a public client. The secret itself is never stored.
+    secretHash: string | null;
+    logoUri: string | null;
+    clientUri: string | null;
+    createdAt: number;
+    /*
+     * When (ms) a client that registered itself lapses unless a user approves it first; `null` once
+     * one has, and for a client named by its metadata document, which is never stored.
+     */
+    expiresAt: number | null;
+}
+
+type OptionalStoredClientField =
+    | "redirectUris"
+    | "grantTypes"
+    | "secretHash"
+    | "logoUri"
+    | "clientUri"
+    | "expiresAt";
+
+/** A client as storage may hold it: a field it has no value for may be missing. */
+export type StoredOAuthClientDto = Omit<OAuthClientDto, OptionalStoredClientField> &
+    Partial<Pick<OAuthClientDto, OptionalStoredClientField>>;
+
+/** An `/oauth/authorize` request as stored, waiting for the user to approve or deny it in Admin. */
+export interface AuthorizationRequestDto {
     id: string;
     clientId: string;
     redirectUri: string;
@@ -23,11 +65,18 @@ export interface AuthorizationRequest {
     codeChallenge: string;
     codeChallengeMethod: "S256";
     scope: string;
+    // The resource (RFC 8707) the token will be for, its audience. `null` for the API itself, whose
+    // audience is the issuer a token is signed by (also every request stored before resources).
+    resource: string | null;
     // The issuer the client discovered, sent back as `iss` with the code (RFC 9207).
     issuer: string;
     createdAt: number;
     expiresAt: number;
 }
+
+/** An authorization request as storage may hold it: one stored before resources has no `resource`. */
+export type StoredAuthorizationRequestDto = Omit<AuthorizationRequestDto, "resource"> &
+    Partial<Pick<AuthorizationRequestDto, "resource">>;
 
 /** An authorization code, stored under the hash of the code. Redeemable once. */
 export interface AuthorizationCode {
@@ -54,6 +103,9 @@ export interface GrantDto {
     clientName: string;
     identity: OAuthIdentitySnapshot;
     scope: string;
+    // The resource (RFC 8707) every token of the grant is for, its `aud`. `null` for the API itself,
+    // as on an authorization request.
+    resource: string | null;
     status: GrantStatus;
     createdAt: number;
     // Absolute. Refreshing never moves it.
@@ -61,6 +113,13 @@ export interface GrantDto {
     lastUsedAt: number | null;
     revokedAt: number | null;
 }
+
+/**
+ * A grant as storage may hold it: one stored before resources has no `resource`, and a field with
+ * no value may be missing.
+ */
+export type StoredGrantDto = Omit<GrantDto, "resource" | "lastUsedAt" | "revokedAt"> &
+    Partial<Pick<GrantDto, "resource" | "lastUsedAt" | "revokedAt">>;
 
 export type RefreshTokenStatus = "active" | "rotated";
 
@@ -80,12 +139,14 @@ export interface RefreshToken {
 export type DeviceAuthorizationStatus = "pending" | "approved" | "denied";
 
 /** A device login (RFC 8628), stored under the hash of the device code. */
-export interface DeviceAuthorization {
+export interface DeviceAuthorizationDto {
     deviceCodeHash: string;
     // Normalized: upper case, no separator.
     userCode: string;
     clientId: string;
     scope: string;
+    // As on an authorization request.
+    resource: string | null;
     status: DeviceAuthorizationStatus;
     // Set once approved.
     grantId: string | null;
@@ -95,6 +156,18 @@ export interface DeviceAuthorization {
     createdAt: number;
     expiresAt: number;
 }
+
+type OptionalStoredDeviceAuthorizationField = "resource" | "grantId" | "tenant" | "lastPolledAt";
+
+/**
+ * A device login as storage may hold it: one stored before resources has no `resource`, and a
+ * field with no value may be missing.
+ */
+export type StoredDeviceAuthorizationDto = Omit<
+    DeviceAuthorizationDto,
+    OptionalStoredDeviceAuthorizationField
+> &
+    Partial<Pick<DeviceAuthorizationDto, OptionalStoredDeviceAuthorizationField>>;
 
 /** A public signing key, as published in the JWKS. */
 export interface PublicSigningJwk {

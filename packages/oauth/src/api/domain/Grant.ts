@@ -1,12 +1,17 @@
+import { Result } from "@webiny/feature/api";
 import type { OAuthClient } from "./OAuthClient.js";
-import type { GrantDto, GrantStatus, OAuthIdentitySnapshot } from "./types.js";
+import { OAuthProtocolError } from "./OAuthProtocolError.js";
+import type { GrantDto, GrantStatus, OAuthIdentitySnapshot, StoredGrantDto } from "./types.js";
 import { RecordId } from "./RecordId.js";
+import { ResourceIndicator } from "./ResourceIndicator.js";
 
 export interface CreateGrantParams {
     client: OAuthClient;
     tenant: string;
     identity: OAuthIdentitySnapshot;
     scope: string;
+    // The resource every token of the grant is for (RFC 8707), or `null` for the API itself.
+    resource: string | null;
     now: number;
     // Seconds.
     lifetime: number;
@@ -25,6 +30,7 @@ export class Grant {
             clientName: params.client.name,
             identity: params.identity,
             scope: params.scope,
+            resource: params.resource,
             status: "active",
             createdAt: params.now,
             expiresAt: params.now + params.lifetime * 1000,
@@ -33,9 +39,17 @@ export class Grant {
         });
     }
 
-    /** A grant as storage holds it. */
-    static fromStored(dto: GrantDto): Grant {
-        return new Grant({ ...dto });
+    /**
+     * A grant as storage holds it. One stored before resources is for the API itself (`resource`
+     * `null`), and a missing timestamp is `null`.
+     */
+    static fromStored(stored: StoredGrantDto): Grant {
+        return new Grant({
+            ...stored,
+            resource: stored.resource ?? null,
+            lastUsedAt: stored.lastUsedAt ?? null,
+            revokedAt: stored.revokedAt ?? null
+        });
     }
 
     get id(): string {
@@ -60,6 +74,44 @@ export class Grant {
 
     get scope(): string {
         return this.dto.scope;
+    }
+
+    /**
+     * The resource the grant's tokens are for: their `aud`. A grant for the API itself (and one
+     * stored before resources existed) has no resource: its tokens are for the API's URL at the time
+     * they're signed, `issuer`, so they keep working when the API is reached at another URL.
+     */
+    audience(issuer: string): string {
+        return this.dto.resource ?? issuer;
+    }
+
+    /**
+     * Whether a token request may name `requested` as its `resource` (RFC 8707 §2.2). A grant is for
+     * one resource, chosen when the client asked for consent: a token request may repeat it or leave
+     * it out, never ask for another.
+     */
+    servesResource(
+        requested: string | undefined,
+        issuer: string
+    ): Result<void, OAuthProtocolError> {
+        if (requested === undefined) {
+            return Result.ok();
+        }
+
+        const indicator = ResourceIndicator.parse(requested);
+        if (indicator.isFail()) {
+            return Result.fail(indicator.error);
+        }
+
+        const audience = ResourceIndicator.under(this.audience(issuer), "");
+        if (!audience.is(indicator.value)) {
+            return Result.fail(
+                OAuthProtocolError.invalidTarget(
+                    `This login was approved for the resource "${audience.toString()}", not "${requested}".`
+                )
+            );
+        }
+        return Result.ok();
     }
 
     get status(): GrantStatus {

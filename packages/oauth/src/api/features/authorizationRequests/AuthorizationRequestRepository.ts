@@ -5,7 +5,8 @@ import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { AUTHORIZATION_REQUEST_MODEL_ID } from "~/api/domain/constants.js";
 import { Expiry } from "~/api/domain/Expiry.js";
-import type { AuthorizationRequest } from "~/api/domain/types.js";
+import { AuthorizationRequest } from "~/api/domain/AuthorizationRequest.js";
+import type { StoredAuthorizationRequestDto } from "~/api/domain/types.js";
 import {
     createRecord,
     deleteRecord,
@@ -14,12 +15,7 @@ import {
 } from "~/api/features/shared/cmsEntries.js";
 import { AuthorizationRequestRepository as RepositoryAbstraction } from "./abstractions.js";
 
-type Values = Omit<AuthorizationRequest, "id">;
-
-const toValues = (request: AuthorizationRequest): Values => {
-    const { id: _id, ...values } = request;
-    return values;
-};
+type Values = Omit<StoredAuthorizationRequestDto, "id">;
 
 class AuthorizationRequestRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -35,9 +31,10 @@ class AuthorizationRequestRepositoryImpl implements RepositoryAbstraction.Interf
             return Result.fail(model.error);
         }
 
+        const { id, ...values } = request.toDto();
         return createRecord<Values>(this.createEntry, model.value, {
-            id: request.id,
-            values: toValues(request),
+            id,
+            values,
             expiresAt: request.expiresAt
         });
     }
@@ -58,8 +55,7 @@ class AuthorizationRequestRepositoryImpl implements RepositoryAbstraction.Interf
             return Result.ok(null);
         }
 
-        const request: AuthorizationRequest = { ...record.values, id: record.id };
-        return Result.ok(request);
+        return Result.ok(AuthorizationRequest.fromStored({ ...record.values, id: record.id }));
     }
 
     async delete(id: string) {

@@ -10,6 +10,8 @@ export interface AuthorizationServerMetadata {
     token_endpoint: string;
     device_authorization_endpoint: string;
     revocation_endpoint: string;
+    // Only while the project allows dynamic client registration (RFC 7591).
+    registration_endpoint?: string;
     jwks_uri: string;
     response_types_supported: string[];
     response_modes_supported: string[];
@@ -19,6 +21,8 @@ export interface AuthorizationServerMetadata {
     revocation_endpoint_auth_methods_supported: string[];
     scopes_supported: string[];
     authorization_response_iss_parameter_supported: boolean;
+    // Client ID Metadata Documents: a `client_id` may be the `https` URL of the client's metadata.
+    client_id_metadata_document_supported: boolean;
 }
 
 export interface IGetAuthorizationServerMetadataUseCaseErrors {

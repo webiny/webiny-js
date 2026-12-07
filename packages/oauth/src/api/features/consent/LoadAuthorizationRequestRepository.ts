@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { AuthorizationRequestNotFoundError } from "~/api/domain/errors.js";
+import { OAuthPersistenceError } from "~/api/domain/errors.js";
 import { AuthorizationRequestRepository } from "~/api/features/authorizationRequests/abstractions.js";
 import { OAuthClients } from "~/api/features/clients/abstractions.js";
 import { LoadAuthorizationRequestRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -16,11 +17,20 @@ class LoadAuthorizationRequestRepositoryImpl implements RepositoryAbstraction.In
             return Result.fail(stored.error);
         }
 
-        const client = stored.value ? this.clients.get(stored.value.clientId) : null;
-        if (!stored.value || !client) {
+        const request = stored.value;
+        if (!request) {
             return Result.fail(new AuthorizationRequestNotFoundError(id));
         }
-        return Result.ok({ request: stored.value, client });
+
+        // A client that is gone, or whose metadata document can't be read any more, can't be approved.
+        const client = await this.clients.get(request.clientId);
+        if (client.isFail()) {
+            if (client.error instanceof OAuthPersistenceError) {
+                return Result.fail(client.error);
+            }
+            return Result.fail(new AuthorizationRequestNotFoundError(id));
+        }
+        return Result.ok({ request, client: client.value });
     }
 }
 

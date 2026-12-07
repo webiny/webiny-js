@@ -9,8 +9,11 @@ import { registerAdminFakes } from "./helpers/registerAdminFakes.js";
 
 const REQUEST: AuthorizationRequestDto = {
     id: "req-1",
-    clientId: "webinyctl",
-    clientName: "webinyctl",
+    clientId: "4f3c2a1b0e9d8c7b6a5f4e3d2c1b0a99",
+    clientName: "Claude Code",
+    clientRegistration: "dynamic",
+    clientLogoUri: "https://claude.ai/logo.png",
+    clientUri: null,
     redirectHost: "127.0.0.1:53682",
     tenant: { id: "root", name: "Root" },
     tenants: [
@@ -24,7 +27,7 @@ const notFound = () => {
     return new GatewayError({
         code: "OAuth/AuthorizationRequest/NotFound",
         message:
-            "This sign-in request has expired or was already used. Start the login again from the CLI.",
+            "This sign-in request has expired or was already used. Start the sign-in again from the app that sent you here.",
         data: { id: "req-1" }
     });
 };
@@ -86,9 +89,11 @@ describe("AuthorizePresenter", () => {
 
         expect(presenter.vm.status).toBe("consent");
         expect(presenter.vm.consent).toEqual({
-            clientName: "webinyctl",
-            statement: "webinyctl will be able to do everything you can do in Root.",
-            details: "After you answer, your browser returns to webinyctl at 127.0.0.1:53682.",
+            clientName: "Claude Code",
+            clientLogoUri: "https://claude.ai/logo.png",
+            clientNote: "Claude Code registered itself with Webiny, so its name isn't verified.",
+            statement: "Claude Code will be able to do everything you can do in Root.",
+            details: "After you answer, your browser returns to Claude Code at 127.0.0.1:53682.",
             signedInAs: "Ada Lovelace",
             tenantId: "root",
             tenantOptions: [
@@ -98,6 +103,32 @@ describe("AuthorizePresenter", () => {
             canSwitchTenant: true,
             answering: false
         });
+    });
+
+    it("names an app identified by its metadata document by the site it's on", async () => {
+        const { presenter } = setup({
+            request: {
+                ...REQUEST,
+                clientId: "https://claude.ai/oauth/claude-code-client-metadata",
+                clientRegistration: "metadataDocument"
+            }
+        });
+
+        await presenter.init("req-1");
+
+        expect(presenter.vm.consent?.clientNote).toBe(
+            "Claude Code is identified by its website, claude.ai."
+        );
+    });
+
+    it("shows no logo that isn't https", async () => {
+        const { presenter } = setup({
+            request: { ...REQUEST, clientLogoUri: "http://tracker.example.com/pixel.png" }
+        });
+
+        await presenter.init("req-1");
+
+        expect(presenter.vm.consent?.clientLogoUri).toBe(null);
     });
 
     it("offers no tenant switch to a user with access in one tenant only", async () => {
@@ -116,7 +147,7 @@ describe("AuthorizePresenter", () => {
         expect(presenter.vm.status).toBe("error");
         expect(presenter.vm.consent).toBeNull();
         expect(presenter.vm.error).toBe(
-            "This sign-in request has expired or was already used. Start the login again from the CLI."
+            "This sign-in request has expired or was already used. Start the sign-in again from the app that sent you here."
         );
     });
 
@@ -140,7 +171,7 @@ describe("AuthorizePresenter", () => {
         expect(state.calls).toEqual(["get req-1", "approve req-1"]);
         expect(fakes.leftTo).toEqual(["http://127.0.0.1:53682/callback?code=c0de&state=s&iss=api"]);
         expect(presenter.vm.status).toBe("leaving");
-        expect(presenter.vm.leavingMessage).toBe("You allowed webinyctl. Returning you to it...");
+        expect(presenter.vm.leavingMessage).toBe("You allowed Claude Code. Returning you to it...");
     });
 
     it("on Deny, sends the browser back to the client with access_denied", async () => {
@@ -152,7 +183,7 @@ describe("AuthorizePresenter", () => {
         expect(fakes.leftTo).toEqual([
             "http://127.0.0.1:53682/callback?error=access_denied&state=s&iss=api"
         ]);
-        expect(presenter.vm.leavingMessage).toBe("You denied webinyctl. Returning you to it...");
+        expect(presenter.vm.leavingMessage).toBe("You denied Claude Code. Returning you to it...");
     });
 
     it("keeps the consent on screen with the error when approving fails", async () => {

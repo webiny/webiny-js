@@ -92,6 +92,12 @@ class DeviceCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
             return this.finish(deviceCodeHash, Result.fail(unusable));
         }
 
+        // Refused without spending the device code: the client may retry without the `resource`.
+        const resource = grant.value.servesResource(params.resource, issuer);
+        if (resource.isFail()) {
+            return Result.fail(resource.error);
+        }
+
         /*
          * The device code is deleted only once the tokens are out: a failure before that leaves it
          * approved, so the client's retry can still redeem it.

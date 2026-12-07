@@ -1,17 +1,18 @@
 import { Result } from "@webiny/feature/api";
+import { ClientCredentials } from "~/api/domain/ClientCredentials.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
-import { OAuthClients } from "~/api/features/clients/abstractions.js";
-import { authenticateClient } from "~/api/features/clients/authenticateClient.js";
+import { ClientAuthenticator } from "~/api/features/clients/abstractions.js";
 import { ExchangeTokenUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { TokenGrantHandler } from "./abstractions.js";
 
 class ExchangeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
-        private clients: OAuthClients.Interface,
+        private clients: ClientAuthenticator.Interface,
         private handlers: TokenGrantHandler.Interface[]
     ) {}
 
-    async execute(params: UseCaseAbstraction.Params, issuer: string) {
+    async execute(request: UseCaseAbstraction.Request, issuer: string) {
+        const { params } = request;
         const grantType = params.grant_type;
         if (!grantType) {
             return Result.fail(
@@ -26,7 +27,12 @@ class ExchangeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
             );
         }
 
-        const client = authenticateClient(this.clients, params.client_id, grantType);
+        const credentials = ClientCredentials.fromRequest(params, request.authorization);
+        if (credentials.isFail()) {
+            return Result.fail(credentials.error);
+        }
+
+        const client = await this.clients.authenticate(credentials.value, grantType);
         if (client.isFail()) {
             return Result.fail(client.error);
         }
@@ -37,5 +43,5 @@ class ExchangeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const ExchangeTokenUseCase = UseCaseAbstraction.createImplementation({
     implementation: ExchangeTokenUseCaseImpl,
-    dependencies: [OAuthClients, [TokenGrantHandler, { multiple: true }]]
+    dependencies: [ClientAuthenticator, [TokenGrantHandler, { multiple: true }]]
 });

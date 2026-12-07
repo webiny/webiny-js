@@ -6,8 +6,8 @@ import { RecordId } from "~/api/domain/RecordId.js";
 import { GRANT_MODEL_ID } from "~/api/domain/constants.js";
 import { REFRESH_TOKEN_MODEL_ID } from "~/api/domain/constants.js";
 import type { AuthorizationCode } from "~/api/domain/types.js";
-import type { AuthorizationRequest } from "~/api/domain/types.js";
-import type { DeviceAuthorization } from "~/api/domain/types.js";
+import { AuthorizationRequest } from "~/api/domain/AuthorizationRequest.js";
+import { DeviceAuthorization } from "~/api/domain/DeviceAuthorization.js";
 import { Grant } from "~/api/domain/Grant.js";
 import type { GrantDto } from "~/api/domain/types.js";
 import type { RefreshToken } from "~/api/domain/types.js";
@@ -26,10 +26,11 @@ const createGrant = (overrides: Partial<GrantDto> = {}): Grant => {
     return Grant.fromStored({
         id: RecordId.generate().toString(),
         tenant: "root",
-        clientId: "webinyctl",
-        clientName: "webinyctl",
+        clientId: "test-cli",
+        clientName: "Test CLI",
         identity: { id: "user-1", type: "admin", displayName: "John Doe", email: "john@x.com" },
         scope: "webiny",
+        resource: "https://api.example.com",
         status: "active",
         createdAt: now,
         expiresAt: now + 60 * MINUTE,
@@ -45,7 +46,7 @@ const createRefreshToken = (grantId: string, token: string): RefreshToken => {
         tokenHash: OpaqueToken.from(token).hash(),
         grantId,
         tenant: "root",
-        clientId: "webinyctl",
+        clientId: "test-cli",
         status: "active",
         createdAt: now,
         expiresAt: now + 60 * MINUTE,
@@ -60,33 +61,49 @@ describe("OAuth repositories", () => {
         const repository = container.resolve(AuthorizationRequestRepository);
 
         const now = Date.now();
-        const request: AuthorizationRequest = {
-            id: RecordId.generate().toString(),
-            clientId: "webinyctl",
+        const request = AuthorizationRequest.create({
+            clientId: "test-cli",
             redirectUri: "http://127.0.0.1:53123/callback",
             state: "state-1",
             codeChallenge: "challenge",
-            codeChallengeMethod: "S256",
             scope: "webiny",
+            resource: "https://api.example.com",
             issuer: "https://api.example.com",
-            createdAt: now,
-            expiresAt: now + 10 * MINUTE
-        };
-        const expired: AuthorizationRequest = {
-            ...request,
+            now,
+            lifetime: (10 * MINUTE) / 1000
+        });
+        const expired = AuthorizationRequest.fromStored({
+            ...request.toDto(),
             id: RecordId.generate().toString(),
             expiresAt: now - 1
-        };
+        });
 
         expect((await repository.create(request)).isOk()).toBe(true);
         expect((await repository.create(expired)).isOk()).toBe(true);
 
-        expect((await repository.get(request.id)).value).toEqual(request);
+        expect((await repository.get(request.id)).value?.toDto()).toEqual(request.toDto());
         expect((await repository.get(expired.id)).value).toBe(null);
         expect((await repository.get("never-created")).value).toBe(null);
 
         expect((await repository.delete(request.id)).isOk()).toBe(true);
         expect((await repository.get(request.id)).value).toBe(null);
+    });
+
+    it("reads an authorization request stored before resources as one for the API itself", () => {
+        const now = Date.now();
+        const { resource: _resource, ...stored } = AuthorizationRequest.create({
+            clientId: "test-cli",
+            redirectUri: "http://127.0.0.1:53123/callback",
+            state: "state-1",
+            codeChallenge: "challenge",
+            scope: "webiny",
+            resource: "https://api.example.com/mcp",
+            issuer: "https://api.example.com",
+            now,
+            lifetime: 600
+        }).toDto();
+
+        expect(AuthorizationRequest.fromStored(stored).resource).toBe(null);
     });
 
     it("finds an authorization code by the hash of the code and remembers it was used", async () => {
@@ -100,7 +117,7 @@ describe("OAuth repositories", () => {
             codeHash: OpaqueToken.from(code).hash(),
             grantId: RecordId.generate().toString(),
             tenant: "root",
-            clientId: "webinyctl",
+            clientId: "test-cli",
             redirectUri: "http://127.0.0.1:53123/callback",
             codeChallenge: "challenge",
             codeChallengeMethod: "S256",
@@ -204,26 +221,25 @@ describe("OAuth repositories", () => {
 
         const now = Date.now();
         const deviceCode = OpaqueToken.generate().toString();
-        const authorization: DeviceAuthorization = {
+        const authorization = DeviceAuthorization.create({
             deviceCodeHash: OpaqueToken.from(deviceCode).hash(),
             userCode: "BCDFGHJK",
-            clientId: "webinyctl",
+            clientId: "test-cli",
             scope: "webiny",
-            status: "pending",
-            grantId: null,
-            tenant: null,
+            resource: "https://api.example.com",
             interval: 5,
-            lastPolledAt: null,
-            createdAt: now,
-            expiresAt: now + 10 * MINUTE
-        };
-        // An older, expired login that once had the same user code.
-        await repository.create({
-            ...authorization,
-            deviceCodeHash: OpaqueToken.generate().hash(),
-            createdAt: now - 20 * MINUTE,
-            expiresAt: now - 10 * MINUTE
+            now,
+            lifetime: 10 * 60
         });
+        // An older, expired login that once had the same user code.
+        await repository.create(
+            DeviceAuthorization.fromStored({
+                ...authorization.toDto(),
+                deviceCodeHash: OpaqueToken.generate().hash(),
+                createdAt: now - 20 * MINUTE,
+                expiresAt: now - 10 * MINUTE
+            })
+        );
         await repository.create(authorization);
 
         expect((await repository.getByUserCode("BCDFGHJK")).value).toEqual(authorization);
@@ -234,10 +250,31 @@ describe("OAuth repositories", () => {
             grantId: "grant-1",
             tenant: "acme"
         });
-        expect((await repository.get(authorization.deviceCodeHash)).value).toMatchObject({
+        expect((await repository.get(authorization.deviceCodeHash)).value?.toDto()).toMatchObject({
             status: "approved",
             grantId: "grant-1",
             tenant: "acme"
+        });
+    });
+
+    it("reads a device login stored with missing values as one for the API itself, not yet decided", () => {
+        const now = Date.now();
+        const authorization = DeviceAuthorization.fromStored({
+            deviceCodeHash: OpaqueToken.generate().hash(),
+            userCode: "BCDFGHJK",
+            clientId: "test-cli",
+            scope: "webiny",
+            status: "pending",
+            interval: 5,
+            createdAt: now,
+            expiresAt: now + 10 * MINUTE
+        });
+
+        expect(authorization.toDto()).toMatchObject({
+            resource: null,
+            grantId: null,
+            tenant: null,
+            lastPolledAt: null
         });
     });
 

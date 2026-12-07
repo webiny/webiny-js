@@ -131,7 +131,7 @@ describe("OAuth device login", () => {
         const typed = body.user_code.replace("-", "").toLowerCase();
         const shown = await client.graphql(GET_DEVICE, { userCode: typed });
         expect(shown.body.data.oauth.getDeviceAuthorization).toMatchObject({
-            data: { userCode: body.user_code, clientName: "webinyctl", tenant: { id: "root" } },
+            data: { userCode: body.user_code, clientName: "Test CLI", tenant: { id: "root" } },
             error: null
         });
         handler.signIn(null);

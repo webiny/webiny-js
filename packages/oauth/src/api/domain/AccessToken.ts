@@ -10,7 +10,8 @@ export const ACCESS_TOKEN_TYPE = "at+jwt";
 
 export interface AccessTokenClaims {
     iss: string;
-    // The API the token is for: the API is its own authorization server, so the issuer.
+    // The resource the token is for (RFC 8707): the API itself, which is its own authorization
+    // server and so the issuer, or another resource under it such as `<api>/mcp`.
     aud: string;
     // The identity id.
     sub: string;
@@ -34,6 +35,14 @@ export class AccessToken {
     /** Whether a token has a JWT's shape. Says nothing about whether it's valid. */
     static hasJwtShape(token: string): boolean {
         return AccessToken.JWT_PATTERN.test(token);
+    }
+
+    /**
+     * Whether a token is for the API itself: its audience is its issuer. A token for another
+     * resource, such as `<api>/mcp`, is only accepted there (RFC 8707).
+     */
+    static isForApi(claims: AccessTokenClaims): boolean {
+        return claims.aud === claims.iss;
     }
 
     /** Whether a decoded (not yet verified) JWT payload looks like one of Webiny's access tokens. */

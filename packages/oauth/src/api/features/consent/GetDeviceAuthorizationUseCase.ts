@@ -31,6 +31,9 @@ class GetDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface 
             userCode: UserCode.fromStored(authorization.userCode).toDisplay(),
             clientId: client.id,
             clientName: client.name,
+            clientRegistration: client.registration,
+            clientLogoUri: client.logoUri,
+            clientUri: client.clientUri,
             tenant: user.value.tenant,
             tenants,
             expiresAt: new Date(authorization.expiresAt).toISOString()

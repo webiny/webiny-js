@@ -1,6 +1,9 @@
 import { BaseError } from "@webiny/feature/api";
 
-/** The error codes of RFC 6749 §4.1.2.1 and §5.2, RFC 8628 §3.5 and RFC 7009 §2.2.1. */
+/**
+ * The error codes of RFC 6749 §4.1.2.1 and §5.2, RFC 8628 §3.5, RFC 7009 §2.2.1, RFC 7591 §3.2.2
+ * and RFC 8707 §2.
+ */
 export type OAuthErrorCode =
     | "invalid_request"
     | "invalid_client"
@@ -14,7 +17,10 @@ export type OAuthErrorCode =
     | "server_error"
     | "authorization_pending"
     | "slow_down"
-    | "expired_token";
+    | "expired_token"
+    | "invalid_redirect_uri"
+    | "invalid_client_metadata"
+    | "invalid_target";
 
 export interface OAuthProtocolErrorData {
     error: OAuthErrorCode;
@@ -99,6 +105,21 @@ export class OAuthProtocolError extends BaseError<OAuthProtocolErrorData> {
             "slow_down",
             `Polling too often. Wait at least ${interval} seconds between requests.`
         );
+    }
+
+    /** RFC 7591 §3.2.2: a redirect URI a client tried to register is refused. */
+    static invalidRedirectUri(description: string) {
+        return new OAuthProtocolError("invalid_redirect_uri", description);
+    }
+
+    /** RFC 7591 §3.2.2: other client metadata is refused. */
+    static invalidClientMetadata(description: string) {
+        return new OAuthProtocolError("invalid_client_metadata", description);
+    }
+
+    /** RFC 8707 §2: the `resource` isn't one this server issues tokens for. */
+    static invalidTarget(description: string) {
+        return new OAuthProtocolError("invalid_target", description);
     }
 
     static expiredToken() {

@@ -8,6 +8,10 @@ export interface IConsentTenantOption {
  */
 export interface IConsentViewModel {
     clientName: string;
+    // An `https` logo the app registered, or `null`.
+    clientLogoUri: string | null;
+    // Who the app is and how far its name can be trusted.
+    clientNote: string;
     // "<client> will be able to do everything you can do in <tenant>."
     statement: string;
     // A line under the statement: where the browser returns, or which code to compare.

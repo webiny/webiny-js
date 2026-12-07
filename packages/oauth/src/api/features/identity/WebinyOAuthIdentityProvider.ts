@@ -17,6 +17,8 @@ import { VerifiedGrant } from "./abstractions.js";
  *
  * - its signature must be one of the keys in `SigningKeys` (the issuer is checked by that: only
  *   Webiny holds them), and it must not have expired;
+ * - it must be for the API itself (`aud` is its issuer), not for another resource such as an MCP
+ *   endpoint (RFC 8707);
  * - the request must be for the tenant the token was granted in (its `x-tenant`);
  * - its grant is loaded and must still be active: revoking it, or its absolute expiry, ends every
  *   token issued for it on their next request.
@@ -51,6 +53,12 @@ class WebinyOAuthIdentityProviderImpl implements JwtIdentityProvider.Interface {
         }
 
         const claims = verified.value;
+        if (!AccessToken.isForApi(claims)) {
+            throw new InvalidTokenError(
+                `This token is for "${claims.aud}", not for this API. Request a token without a resource, or for this API.`
+            );
+        }
+
         const tenant = this.tenantContext.getTenant();
         if (claims.tenant !== tenant.id) {
             throw new InvalidTokenError(

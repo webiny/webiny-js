@@ -41,10 +41,11 @@ class ApproveDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interf
                 tenant: user.value.tenant.id,
                 identity: user.value.identity,
                 scope: authorization.scope,
+                resource: authorization.resource,
                 now: Date.now(),
                 lifetime: this.config.lifetimes.grant
             });
-            const savedGrant = await root.resolve(SaveGrantRepository).save(grant);
+            const savedGrant = await root.resolve(SaveGrantRepository).save(grant, client);
             if (savedGrant.isFail()) {
                 return Result.fail(savedGrant.error);
             }

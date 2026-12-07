@@ -13,7 +13,7 @@
     "url": "https://github.com/webiny/webiny-js.git",
     "directory": "packages/oauth"
   },
-  "description": "Webiny as an OAuth 2.1 authorization server: the API issues Webiny's own tokens to first-party clients such as webinyctl, and Admin is where people sign in and allow them.",
+  "description": "Webiny as an OAuth 2.1 authorization server: apps register themselves, the API issues Webiny's own tokens to them, and Admin is where people sign in and allow them.",
   "author": "Webiny Ltd.",
   "license": "MIT",
   "dependencies": {

@@ -14,6 +14,8 @@ class DeviceAuthorizationModelImpl implements ModelFactory.Interface {
                     userCode: fields.text().label("User code").required("User code is required."),
                     clientId: fields.text().label("Client ID").required("Client ID is required."),
                     scope: fields.text().label("Scope"),
+                    // The resource the token is for (RFC 8707), its `aud`.
+                    resource: fields.text().label("Resource"),
                     status: fields.text().label("Status").required("Status is required."),
                     grantId: fields.text().label("Grant ID"),
                     tenant: fields.text().label("Tenant"),

@@ -20,7 +20,7 @@ export class AuthorizationRequestNotFoundError extends BaseError<AuthorizationRe
     constructor(id: string) {
         super({
             message:
-                "This sign-in request has expired or was already used. Start the login again from the CLI.",
+                "This sign-in request has expired or was already used. Start the sign-in again from the app that sent you here.",
             data: { id }
         });
     }

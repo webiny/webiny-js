@@ -10,7 +10,7 @@ import { ConsentLoading } from "~/admin/presentation/consent/ConsentLoading.js";
 import { AuthorizePresenterFeature } from "./feature.js";
 
 /**
- * Admin's consent screen for `webinyctl login`: the API's `/oauth/authorize` redirects here with
+ * Admin's consent screen for an app's sign-in: the API's `/oauth/authorize` redirects here with
  * the request's id, after the person signed in with the project's IdP.
  */
 export const AuthorizeScreen = createReactiveComponent(function AuthorizeScreen() {

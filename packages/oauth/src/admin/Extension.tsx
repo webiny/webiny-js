@@ -16,8 +16,8 @@ import { Routes } from "~/admin/routes.js";
 const { Route } = AdminConfig;
 
 /**
- * Admin's part of the OAuth authorization server: the consent screen `webinyctl login` opens and
- * the Device page `webinyctl login --device` points to. Both need a signed-in user, and every
+ * Admin's part of the OAuth authorization server: the consent screen an app's sign-in opens and
+ * the Device page a device login points to. Both need a signed-in user, and every
  * signed-in user can reach them: what they grant is the user's own access.
  */
 export const Extension = () => {

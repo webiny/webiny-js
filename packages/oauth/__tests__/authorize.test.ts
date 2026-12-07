@@ -67,7 +67,7 @@ describe("OAuth authorize request", () => {
         const container = await handler.getRootContainer();
         const stored = await container.resolve(AuthorizationRequestRepository).get(requestId);
         expect(stored.value).toMatchObject({
-            clientId: "webinyctl",
+            clientId: "test-cli",
             redirectUri: REDIRECT_URI,
             state: "state-1",
             codeChallengeMethod: "S256",
@@ -163,8 +163,8 @@ describe("OAuth consent in Admin", () => {
         expect(body.data.oauth.getAuthorizationRequest).toMatchObject({
             data: {
                 id: requestId,
-                clientId: "webinyctl",
-                clientName: "webinyctl",
+                clientId: "test-cli",
+                clientName: "Test CLI",
                 redirectHost: "127.0.0.1:53123",
                 tenant: { id: "root", name: "Root" }
             },

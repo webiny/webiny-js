@@ -15,11 +15,24 @@ export interface ConsentCardProps {
 export const ConsentCard = ({ consent, error, presenter }: ConsentCardProps) => {
     return (
         <div className={"flex flex-col gap-md"} data-testid={"oauth-consent"}>
-            <Text as={"div"}>
-                <strong>{consent.statement}</strong>
-            </Text>
+            <div className={"flex items-center gap-sm"}>
+                {consent.clientLogoUri ? (
+                    <img
+                        src={consent.clientLogoUri}
+                        alt={`${consent.clientName} logo`}
+                        referrerPolicy={"no-referrer"}
+                        className={"w-[32px] h-[32px] shrink-0 rounded-sm object-contain"}
+                    />
+                ) : null}
+                <Text as={"div"}>
+                    <strong>{consent.statement}</strong>
+                </Text>
+            </div>
             <Text as={"div"} size={"sm"} className={"text-neutral-strong"}>
                 {consent.details}
+            </Text>
+            <Text as={"div"} size={"sm"} className={"text-neutral-strong"}>
+                {consent.clientNote}
             </Text>
             <ConsentTenant consent={consent} presenter={presenter} />
             <Text as={"div"} size={"sm"} className={"text-neutral-strong"}>

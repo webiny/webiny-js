@@ -7,14 +7,14 @@ import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { GRANT_MODEL_ID } from "~/api/domain/constants.js";
 import { Grant } from "~/api/domain/Grant.js";
-import type { GrantDto } from "~/api/domain/types.js";
+import type { StoredGrantDto } from "~/api/domain/types.js";
 import type { OAuthRecord } from "~/api/features/shared/cmsEntries.js";
 import { createRecord, deleteRecord, getRecord } from "~/api/features/shared/cmsEntries.js";
 import { listRecords, loadModel, updateRecord } from "~/api/features/shared/cmsEntries.js";
 import { GrantRepository as RepositoryAbstraction } from "./abstractions.js";
 
 // The identity's id is stored on its own too, so grants can be listed by identity.
-type Values = Omit<GrantDto, "id"> & { identityId: string };
+type Values = Omit<StoredGrantDto, "id"> & { identityId: string };
 
 // More grants than one user or tenant could reasonably hold.
 const LIST_LIMIT = 10000;
@@ -26,12 +26,7 @@ const toValues = (grant: Grant): Values => {
 
 const toGrant = (record: OAuthRecord<Values>): Grant => {
     const { identityId: _identityId, ...values } = record.values;
-    return Grant.fromStored({
-        ...values,
-        id: record.id,
-        lastUsedAt: values.lastUsedAt ?? null,
-        revokedAt: values.revokedAt ?? null
-    });
+    return Grant.fromStored({ ...values, id: record.id });
 };
 
 class GrantRepositoryImpl implements RepositoryAbstraction.Interface {

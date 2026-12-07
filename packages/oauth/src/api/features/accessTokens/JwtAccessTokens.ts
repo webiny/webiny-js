@@ -33,7 +33,7 @@ class JwtAccessTokensImpl implements AccessTokens.Interface {
 
         const claims: AccessTokenClaims = {
             iss: issuer,
-            aud: issuer,
+            aud: grant.audience(issuer),
             sub: grant.identity.id,
             tenant: grant.tenant,
             grant_id: grant.id,

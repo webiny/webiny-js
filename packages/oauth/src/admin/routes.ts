@@ -10,7 +10,7 @@ export const Routes = {
             request: zod.string().optional()
         })
     }),
-    // The `verification_uri` the CLI prints for `webinyctl login --device`.
+    // The `verification_uri` a device login points the person to.
     Device: new Route({
         name: "OAuth/Device",
         path: ConsentLink.DEVICE_PATH,

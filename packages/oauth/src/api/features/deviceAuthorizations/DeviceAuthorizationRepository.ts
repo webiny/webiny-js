@@ -7,34 +7,20 @@ import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { DEVICE_AUTHORIZATION_MODEL_ID } from "~/api/domain/constants.js";
 import { Expiry } from "~/api/domain/Expiry.js";
-import type { DeviceAuthorization } from "~/api/domain/types.js";
+import { DeviceAuthorization } from "~/api/domain/DeviceAuthorization.js";
+import type { StoredDeviceAuthorizationDto } from "~/api/domain/types.js";
 import type { OAuthRecord } from "~/api/features/shared/cmsEntries.js";
 import { createRecord, deleteRecord, getRecord } from "~/api/features/shared/cmsEntries.js";
 import { listRecords, loadModel, updateRecord } from "~/api/features/shared/cmsEntries.js";
 import { DeviceAuthorizationRepository as RepositoryAbstraction } from "./abstractions.js";
 
-type Values = Omit<DeviceAuthorization, "deviceCodeHash">;
+type Values = Omit<StoredDeviceAuthorizationDto, "deviceCodeHash">;
 
 /*
  * User codes are short, so an expired login could still hold one that a new login was given. The
  * newest live one wins; a few is plenty to find it.
  */
 const USER_CODE_LIST_LIMIT = 10;
-
-const toValues = (authorization: DeviceAuthorization): Values => {
-    const { deviceCodeHash: _deviceCodeHash, ...values } = authorization;
-    return values;
-};
-
-const toAuthorization = (record: OAuthRecord<Values>): DeviceAuthorization => {
-    return {
-        ...record.values,
-        deviceCodeHash: record.id,
-        grantId: record.values.grantId ?? null,
-        tenant: record.values.tenant ?? null,
-        lastPolledAt: record.values.lastPolledAt ?? null
-    };
-};
 
 class DeviceAuthorizationRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -52,9 +38,10 @@ class DeviceAuthorizationRepositoryImpl implements RepositoryAbstraction.Interfa
             return Result.fail(model.error);
         }
 
+        const { deviceCodeHash, ...values } = authorization.toDto();
         return createRecord<Values>(this.createEntry, model.value, {
-            id: authorization.deviceCodeHash,
-            values: toValues(authorization),
+            id: deviceCodeHash,
+            values,
             expiresAt: authorization.expiresAt
         });
     }
@@ -74,7 +61,7 @@ class DeviceAuthorizationRepositoryImpl implements RepositoryAbstraction.Interfa
         if (!record || Expiry.at(record.values.expiresAt).hasPassed(Date.now())) {
             return Result.ok(null);
         }
-        return Result.ok(toAuthorization(record));
+        return Result.ok(this.toAuthorization(record));
     }
 
     async getByUserCode(userCode: string) {
@@ -98,7 +85,7 @@ class DeviceAuthorizationRepositoryImpl implements RepositoryAbstraction.Interfa
                 continue;
             }
             if (!found || record.values.createdAt > found.createdAt) {
-                found = toAuthorization(record);
+                found = this.toAuthorization(record);
             }
         }
         return Result.ok(found);
@@ -118,6 +105,10 @@ class DeviceAuthorizationRepositoryImpl implements RepositoryAbstraction.Interfa
             return Result.fail(model.error);
         }
         return deleteRecord(this.deleteEntry, model.value, deviceCodeHash);
+    }
+
+    private toAuthorization(record: OAuthRecord<Values>): DeviceAuthorization {
+        return DeviceAuthorization.fromStored({ ...record.values, deviceCodeHash: record.id });
     }
 }
 

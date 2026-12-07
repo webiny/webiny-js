@@ -2,7 +2,7 @@ import type { BrowserLocationDto } from "./types.js";
 
 /**
  * A link into one of Admin's consent screens: the one the API's `/oauth/authorize` redirects to,
- * or the Device page the CLI prints. Kept as the path and query, so it works on any Admin URL.
+ * or the Device page a device login points to. Kept as the path and query, so it works on any Admin URL.
  */
 export class ConsentLink {
     static readonly AUTHORIZE_PATH = "/oauth/authorize";

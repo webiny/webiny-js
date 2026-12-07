@@ -87,11 +87,6 @@ class AuthorizationCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
             );
         }
 
-        const used = await this.codes.markUsed(codeHash, Date.now());
-        if (used.isFail()) {
-            return Result.fail(OAuthProtocolError.serverError(used.error.message));
-        }
-
         const grant = await this.grants.get(record.grantId);
         if (grant.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(grant.error.message));
@@ -102,6 +97,16 @@ class AuthorizationCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
                     "The login was revoked or has expired. Sign in again."
                 )
             );
+        }
+
+        const resource = grant.value.servesResource(params.resource, issuer);
+        if (resource.isFail()) {
+            return Result.fail(resource.error);
+        }
+
+        const used = await this.codes.markUsed(codeHash, Date.now());
+        if (used.isFail()) {
+            return Result.fail(OAuthProtocolError.serverError(used.error.message));
         }
 
         return this.grantTokens.issue(grant.value, issuer);

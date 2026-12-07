@@ -1,5 +1,6 @@
 import { HttpRouteDefinition } from "@webiny/api-kernel-core";
 import { HttpRouteHandler } from "@webiny/api-kernel-core";
+import { getHeader } from "@webiny/api-kernel-core";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import { FormParams } from "~/api/domain/FormParams.js";
@@ -21,8 +22,12 @@ class RevokeRouteImpl implements HttpRouteHandler.Interface {
             );
         }
 
+        const revokeRequest = {
+            params: form.toRecord(),
+            authorization: getHeader(request.headers, "authorization") || undefined
+        };
         const result = await inRootTenant(this.tenantScopes, root => {
-            return root.resolve(RevokeTokenUseCase).execute(form.toRecord());
+            return root.resolve(RevokeTokenUseCase).execute(revokeRequest);
         });
         if (result.isFail()) {
             return sendJsonError(response, result.error);

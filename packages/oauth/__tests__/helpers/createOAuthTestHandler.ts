@@ -14,6 +14,9 @@ import type { OAuthConfigInput } from "~/api/domain/OAuthConfig.js";
 import { OAuthConfig as OAuthConfigAbstraction } from "~/api/features/config/abstractions.js";
 import { SigningKeysCache } from "~/api/features/signingKeys/abstractions.js";
 import { MemorySigningKeysCache } from "~/api/features/signingKeys/MemorySigningKeysCache.js";
+import { ClientMetadataDocumentCache } from "~/api/features/clients/abstractions.js";
+import { MemoryClientMetadataDocumentCache } from "~/api/features/clients/MemoryClientMetadataDocumentCache.js";
+import { TestOAuthClients } from "./TestOAuthClients.js";
 
 export const TEST_API_URL = "https://api.example.com";
 export const TEST_ADMIN_URL = "https://admin.example.com";
@@ -34,7 +37,7 @@ export interface OAuthTestHandlerParams {
     // The URLs the API knows for itself and the Admin app. `null`: it doesn't know one.
     apiUrl?: string | null;
     adminUrl?: string | null;
-    // Lifetimes, as the project's `OAuth` build param sets them.
+    // Lifetimes and the client policy, as the project's `OAuth` build param sets them.
     config?: Omit<OAuthConfigInput, "signingKey">;
 }
 
@@ -57,6 +60,7 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
      * storage, so it gets its own cache too, shared by its requests the way a process's is.
      */
     const signingKeysCache = new MemorySigningKeysCache();
+    const clientMetadataDocumentCache = new MemoryClientMetadataDocumentCache();
 
     const state = {
         identity: params.identity === undefined ? DEFAULT_IDENTITY : params.identity,
@@ -64,10 +68,10 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
         permissions: [{ name: "*" }] as SecurityPermission[],
         // Everyone else's, by identity id: what a token's user gets, since a token request has
         // nobody signed in.
-        permissionsByIdentity: {} as Record<string, SecurityPermission[]>
+        permissionsByIdentity: {} as Record<string, SecurityPermission[]>,
+        apiUrl: params.apiUrl === undefined ? TEST_API_URL : params.apiUrl
     };
 
-    const apiUrl = params.apiUrl === undefined ? TEST_API_URL : params.apiUrl;
     const adminUrl = params.adminUrl === undefined ? TEST_ADMIN_URL : params.adminUrl;
 
     /*
@@ -85,13 +89,19 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
                 byIdentity: state.permissionsByIdentity
             });
             container.registerInstance(PublicUrls, {
-                getApiUrl: async () => PublicUrl.from(apiUrl),
+                getApiUrl: async () => PublicUrl.from(state.apiUrl),
                 getAdminUrl: async () => PublicUrl.from(adminUrl)
             });
 
             if (params.oauth !== false) {
                 OAuthFeature.register(container);
                 container.registerInstance(SigningKeysCache, signingKeysCache);
+                container.registerInstance(
+                    ClientMetadataDocumentCache,
+                    clientMetadataDocumentCache
+                );
+                // The client most tests log in with: see `TEST_CLIENT_ID`.
+                container.registerDecorator(TestOAuthClients);
                 if (params.config) {
                     container.registerInstance(
                         OAuthConfigAbstraction,
@@ -105,6 +115,11 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
 
     const signIn = (identity: IdentityData | null) => {
         state.identity = identity;
+    };
+
+    // The API is reached at another URL from the next request on, as after adding a custom domain.
+    const moveApi = (url: string | null) => {
+        state.apiUrl = url;
     };
 
     // A token's user's permissions: a role change, as the next request sees it.
@@ -151,12 +166,26 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
     };
 
     // A form-encoded POST, as an OAuth client sends it.
-    const postForm = async (path: string, form: Record<string, string>) => {
+    const postForm = async (
+        path: string,
+        form: Record<string, string>,
+        headers: Record<string, string> = {}
+    ) => {
         return request({
             method: "POST",
             path,
-            headers: { "content-type": "application/x-www-form-urlencoded" },
+            headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
             body: new URLSearchParams(form).toString()
+        });
+    };
+
+    // A JSON POST, as a client registers itself (RFC 7591).
+    const postJson = async (path: string, body: unknown) => {
+        return request({
+            method: "POST",
+            path,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body)
         });
     };
 
@@ -166,7 +195,9 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
         withTenant,
         request,
         postForm,
+        postJson,
         signIn,
+        moveApi,
         setPermissions,
         setSignedInPermissions,
         signingKeysCache

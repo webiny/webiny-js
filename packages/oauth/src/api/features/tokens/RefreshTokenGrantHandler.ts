@@ -79,6 +79,11 @@ class RefreshTokenGrantHandlerImpl implements TokenGrantHandler.Interface {
             );
         }
 
+        const resource = grant.value.servesResource(params.resource, issuer);
+        if (resource.isFail()) {
+            return Result.fail(resource.error);
+        }
+
         /*
          * The new tokens first: a failure before the presented token is retired leaves it active,
          * so the client's retry refreshes again instead of reading as reuse.

@@ -99,13 +99,20 @@ export const createRecord = async <TValues>(
     return Result.ok();
 };
 
+// `expiresAt` (ms, or `null` for never) replaces the entry's own; leave it out to keep that.
 export const updateRecord = async <TValues>(
     updateEntry: UpdateEntryUseCase.Interface,
     model: CmsModel,
     id: string,
-    values: Partial<TValues>
+    values: Partial<TValues>,
+    expiresAt?: number | null
 ): Promise<Result<void, OAuthPersistenceError>> => {
-    const input = { values: values as CmsEntryValues };
+    const input: { values: CmsEntryValues; expiresAt?: Date | null } = {
+        values: values as CmsEntryValues
+    };
+    if (expiresAt !== undefined) {
+        input.expiresAt = expiresAt === null ? null : new Date(expiresAt);
+    }
     const result = await updateEntry.execute(model, toRevisionId(id), input);
     if (result.isFail()) {
         return Result.fail(toError(model, result.error));

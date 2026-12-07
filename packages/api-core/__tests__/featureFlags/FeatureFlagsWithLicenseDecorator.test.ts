@@ -315,7 +315,7 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
         });
     });
 
-    // OAuth (`webinyctl login`) is opt-out too: on unless the project sets `oauth: false`.
+    // OAuth (apps signing in to the project) is opt-out too: on unless the project sets `oauth: false`.
     describe("oauth", () => {
         it("stays on when config leaves it unset, with or without a license", () => {
             for (const present of [true, false]) {

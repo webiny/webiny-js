@@ -21,6 +21,9 @@ const GET_DEVICE_AUTHORIZATION = /* GraphQL */ `
                     userCode
                     clientId
                     clientName
+                    clientRegistration
+                    clientLogoUri
+                    clientUri
                     tenant {
                         id
                         name

@@ -11,7 +11,7 @@ import { DeviceDone } from "./DeviceDone.js";
 import { DevicePresenterFeature } from "./feature.js";
 
 /**
- * Admin's Device page, for `webinyctl login --device`: the person enters the code the device
+ * Admin's Device page, for a login started on a device without a browser: the person enters the code the device
  * shows (or follows the link with the code in it), then allows or denies the login.
  */
 export const DeviceScreen = createReactiveComponent(function DeviceScreen() {

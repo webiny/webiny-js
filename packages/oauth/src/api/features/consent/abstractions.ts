@@ -2,7 +2,9 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { Grant } from "~/api/domain/Grant.js";
 import type { OAuthClient } from "~/api/domain/OAuthClient.js";
-import type { AuthorizationRequest, DeviceAuthorization } from "~/api/domain/types.js";
+import type { AuthorizationRequest } from "~/api/domain/AuthorizationRequest.js";
+import type { DeviceAuthorization } from "~/api/domain/DeviceAuthorization.js";
+import type { ClientRegistration } from "~/api/domain/types.js";
 import type { OAuthIdentitySnapshot } from "~/api/domain/types.js";
 import type { AuthorizationRequestNotFoundError } from "~/api/domain/errors.js";
 import type { DeviceAuthorizationNotFoundError } from "~/api/domain/errors.js";
@@ -50,11 +52,20 @@ export namespace ConsentingUser {
     export type Error = ConsentingUserError;
 }
 
-/** A pending `/oauth/authorize` request, as the consent screen shows it. */
-export interface AuthorizationRequestDetails {
-    id: string;
+/** Who is asking, as the consent screen shows it. */
+export interface ConsentClientDetails {
     clientId: string;
     clientName: string;
+    // How Webiny knows the client: it registered itself, or it's named by its metadata document.
+    clientRegistration: ClientRegistration;
+    // `https` links the client gave, if any.
+    clientLogoUri: string | null;
+    clientUri: string | null;
+}
+
+/** A pending `/oauth/authorize` request, as the consent screen shows it. */
+export interface AuthorizationRequestDetails extends ConsentClientDetails {
+    id: string;
     // Where the code goes, e.g. `127.0.0.1:53123`.
     redirectHost: string;
     tenant: ConsentTenant;
@@ -124,11 +135,9 @@ export namespace DenyAuthorizationRequestUseCase {
 }
 
 /** A device login waiting for its user code, as the Device page shows it. */
-export interface DeviceAuthorizationDetails {
+export interface DeviceAuthorizationDetails extends ConsentClientDetails {
     // As shown: `BDFG-HJKL`.
     userCode: string;
-    clientId: string;
-    clientName: string;
     tenant: ConsentTenant;
     tenants: ConsentTenant[];
     // ISO 8601.
@@ -252,12 +261,13 @@ export namespace LoadPendingDeviceAuthorizationRepository {
 }
 
 /**
- * Stores a newly approved grant. The identity's expired grants are deleted on the way, with their
- * refresh tokens: storage has no expiry of its own everywhere, and this is when they pile up. That
- * cleanup is best effort; the new grant is what matters.
+ * Stores a newly approved grant, and approves its client: a client that registered itself stops
+ * lapsing once a user has said yes to it. The identity's expired grants are deleted on the way, with
+ * their refresh tokens: storage has no expiry of its own everywhere, and this is when they pile up.
+ * That cleanup is best effort; the new grant and its client are what matter.
  */
 export interface ISaveGrantRepository {
-    save(grant: Grant): Promise<Result<void, OAuthPersistenceError>>;
+    save(grant: Grant, client: OAuthClient): Promise<Result<void, OAuthPersistenceError>>;
 }
 
 export const SaveGrantRepository = createAbstraction<ISaveGrantRepository>(

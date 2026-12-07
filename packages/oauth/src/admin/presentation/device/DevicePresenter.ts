@@ -161,6 +161,8 @@ class DevicePresenterImpl implements Abstraction.Interface {
 
         return {
             clientName: access.clientName,
+            clientLogoUri: authorization.client.logoUri,
+            clientNote: authorization.client.describe(),
             statement: access.describe(),
             details: authorization.describeCode(),
             signedInAs: this.identityContext.getIdentity().displayName,

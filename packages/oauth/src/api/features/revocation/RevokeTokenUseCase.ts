@@ -1,12 +1,12 @@
 import { Result } from "@webiny/feature/api";
 import { REFRESH_TOKEN_GRANT } from "~/api/domain/constants.js";
 import { InvalidAccessTokenError } from "~/api/domain/errors.js";
+import { ClientCredentials } from "~/api/domain/ClientCredentials.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import { OpaqueToken } from "~/api/domain/OpaqueToken.js";
 import { AccessToken } from "~/api/domain/AccessToken.js";
 import { AccessTokens } from "~/api/features/accessTokens/abstractions.js";
-import { OAuthClients } from "~/api/features/clients/abstractions.js";
-import { authenticateClient } from "~/api/features/clients/authenticateClient.js";
+import { ClientAuthenticator } from "~/api/features/clients/abstractions.js";
 import { RefreshTokenRepository } from "~/api/features/refreshTokens/abstractions.js";
 import { GrantRevoker, RevokeTokenUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -17,15 +17,21 @@ interface TokenOwner {
 
 class RevokeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
-        private clients: OAuthClients.Interface,
+        private clients: ClientAuthenticator.Interface,
         private refreshTokens: RefreshTokenRepository.Interface,
         private accessTokens: AccessTokens.Interface,
         private revoker: GrantRevoker.Interface
     ) {}
 
-    async execute(params: Record<string, string>) {
+    async execute(request: ClientAuthenticator.Request) {
+        const { params } = request;
+        const credentials = ClientCredentials.fromRequest(params, request.authorization);
+        if (credentials.isFail()) {
+            return Result.fail(credentials.error);
+        }
+
         // Every client that can hold a refresh token may revoke it.
-        const client = authenticateClient(this.clients, params.client_id, REFRESH_TOKEN_GRANT);
+        const client = await this.clients.authenticate(credentials.value, REFRESH_TOKEN_GRANT);
         if (client.isFail()) {
             return Result.fail(client.error);
         }
@@ -90,5 +96,5 @@ class RevokeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const RevokeTokenUseCase = UseCaseAbstraction.createImplementation({
     implementation: RevokeTokenUseCaseImpl,
-    dependencies: [OAuthClients, RefreshTokenRepository, AccessTokens, GrantRevoker]
+    dependencies: [ClientAuthenticator, RefreshTokenRepository, AccessTokens, GrantRevoker]
 });

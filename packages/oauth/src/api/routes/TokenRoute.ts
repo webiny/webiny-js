@@ -1,5 +1,6 @@
 import { HttpRouteDefinition } from "@webiny/api-kernel-core";
 import { HttpRouteHandler } from "@webiny/api-kernel-core";
+import { getHeader } from "@webiny/api-kernel-core";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import { FormParams } from "~/api/domain/FormParams.js";
@@ -30,8 +31,12 @@ class TokenRouteImpl implements HttpRouteHandler.Interface {
             return sendJsonError(response, issuer.error);
         }
 
+        const tokenRequest = {
+            params: form.toRecord(),
+            authorization: getHeader(request.headers, "authorization") || undefined
+        };
         const result = await inRootTenant(this.tenantScopes, root => {
-            return root.resolve(ExchangeTokenUseCase).execute(form.toRecord(), issuer.value);
+            return root.resolve(ExchangeTokenUseCase).execute(tokenRequest, issuer.value);
         });
         if (result.isFail()) {
             return sendJsonError(response, result.error);

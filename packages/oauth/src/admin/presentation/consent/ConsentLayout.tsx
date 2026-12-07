@@ -9,7 +9,7 @@ export interface ConsentLayoutProps {
 
 /**
  * The bare, centered page the consent screens use, like the sign-in screens: no navigation, so
- * nothing pulls the person away from the answer the CLI is waiting for.
+ * nothing pulls the person away from the answer the app is waiting for.
  */
 export const ConsentLayout = ({ title, children }: ConsentLayoutProps) => {
     return (

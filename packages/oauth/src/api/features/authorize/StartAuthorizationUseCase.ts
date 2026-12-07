@@ -3,15 +3,14 @@ import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { AUTHORIZATION_CODE_GRANT } from "~/api/domain/constants.js";
 import { AdminUrlUnknownError } from "~/api/domain/errors.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
-import { RecordId } from "~/api/domain/RecordId.js";
 import { CodeChallenge } from "~/api/domain/CodeChallenge.js";
 import { OAuthScope } from "~/api/domain/OAuthScope.js";
 import { RedirectUri } from "~/api/domain/RedirectUri.js";
-import type { AuthorizationRequest } from "~/api/domain/types.js";
+import { AuthorizationRequest } from "~/api/domain/AuthorizationRequest.js";
 import { AuthorizationRequestRepository } from "~/api/features/authorizationRequests/abstractions.js";
-import { OAuthClients } from "~/api/features/clients/abstractions.js";
-import { authenticateClient } from "~/api/features/clients/authenticateClient.js";
+import { ClientAuthenticator } from "~/api/features/clients/abstractions.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
+import { OAuthResources } from "~/api/features/resources/abstractions.js";
 import { StartAuthorizationUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 // Admin's consent screen.
@@ -19,15 +18,16 @@ const ADMIN_CONSENT_PATH = "/oauth/authorize";
 
 class StartAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
-        private clients: OAuthClients.Interface,
+        private clients: ClientAuthenticator.Interface,
         private requests: AuthorizationRequestRepository.Interface,
         private publicUrls: PublicUrls.Interface,
-        private config: OAuthConfig.Interface
+        private config: OAuthConfig.Interface,
+        private resources: OAuthResources.Interface
     ) {}
 
     async execute(query: Record<string, string>, issuer: string) {
         // Until the client and the redirect URI check out, errors are never redirected.
-        const client = authenticateClient(this.clients, query.client_id, AUTHORIZATION_CODE_GRANT);
+        const client = await this.clients.identify(query.client_id, AUTHORIZATION_CODE_GRANT);
         if (client.isFail()) {
             return Result.fail(client.error);
         }
@@ -38,10 +38,19 @@ class StartAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
                 OAuthProtocolError.invalidRequest("The redirect_uri parameter is missing.")
             );
         }
-        if (!RedirectUri.from(redirectUri).isAllowedFor(client.value)) {
+        if (!client.value.allowsRedirect(redirectUri)) {
             return Result.fail(
                 OAuthProtocolError.invalidRequest(
-                    `The redirect_uri "${redirectUri}" isn't allowed for "${client.value.id}": it must be a loopback address, http://127.0.0.1:<port>/... or http://[::1]:<port>/...`
+                    `The redirect_uri "${redirectUri}" isn't one the client "${client.value.name}" registered.`
+                )
+            );
+        }
+        // The policy may have narrowed since the client registered, or the client never did (CIMD).
+        const policy = this.config.clients;
+        if (!policy.allowsRedirect(RedirectUri.from(redirectUri))) {
+            return Result.fail(
+                OAuthProtocolError.invalidRequest(
+                    `The redirect_uri "${redirectUri}" isn't allowed: this deployment only accepts redirects to ${policy.describeAllowedRedirectHosts()}.`
                 )
             );
         }
@@ -93,6 +102,11 @@ class StartAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
             return redirectError(scope.error);
         }
 
+        const resource = this.resources.audienceFor(query.resource, issuer);
+        if (resource.isFail()) {
+            return redirectError(resource.error);
+        }
+
         const adminUrl = await this.publicUrls.getAdminUrl();
         if (!adminUrl.isKnown()) {
             return redirectError(
@@ -100,19 +114,17 @@ class StartAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
             );
         }
 
-        const now = Date.now();
-        const request: AuthorizationRequest = {
-            id: RecordId.generate().toString(),
+        const request = AuthorizationRequest.create({
             clientId: client.value.id,
             redirectUri,
             state,
             codeChallenge: codeChallenge.value.toString(),
-            codeChallengeMethod: "S256",
             scope: scope.value.toString(),
+            resource: resource.value,
             issuer,
-            createdAt: now,
-            expiresAt: now + this.config.lifetimes.authorizationRequest * 1000
-        };
+            now: Date.now(),
+            lifetime: this.config.lifetimes.authorizationRequest
+        });
         const saved = await this.requests.create(request);
         if (saved.isFail()) {
             return redirectError(OAuthProtocolError.serverError(saved.error.message));
@@ -127,5 +139,11 @@ class StartAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const StartAuthorizationUseCase = UseCaseAbstraction.createImplementation({
     implementation: StartAuthorizationUseCaseImpl,
-    dependencies: [OAuthClients, AuthorizationRequestRepository, PublicUrls, OAuthConfig]
+    dependencies: [
+        ClientAuthenticator,
+        AuthorizationRequestRepository,
+        PublicUrls,
+        OAuthConfig,
+        OAuthResources
+    ]
 });

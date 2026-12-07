@@ -48,7 +48,7 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
 
         if (!requestId) {
             this.showError(
-                "This link has no sign-in request in it. Start the login again from the CLI."
+                "This link has no sign-in request in it. Start the sign-in again from the app that sent you here."
             );
             return;
         }
@@ -126,6 +126,8 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
 
         return {
             clientName: access.clientName,
+            clientLogoUri: request.client.logoUri,
+            clientNote: request.client.describe(),
             statement: access.describe(),
             details: request.describeReturn(),
             signedInAs: this.identityContext.getIdentity().displayName,

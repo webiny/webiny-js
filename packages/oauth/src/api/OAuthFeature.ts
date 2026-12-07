@@ -5,8 +5,19 @@ import { GrantModel } from "~/api/models/GrantModel.js";
 import { RefreshTokenModel } from "~/api/models/RefreshTokenModel.js";
 import { DeviceAuthorizationModel } from "~/api/models/DeviceAuthorizationModel.js";
 import { SigningKeyModel } from "~/api/models/SigningKeyModel.js";
+import { ClientModel } from "~/api/models/ClientModel.js";
 import { BuildParamsOAuthConfig } from "~/api/features/config/BuildParamsOAuthConfig.js";
-import { BuiltInOAuthClients } from "~/api/features/clients/BuiltInOAuthClients.js";
+import { ClientRepository } from "~/api/features/clients/ClientRepository.js";
+import { RegisteredOAuthClients } from "~/api/features/clients/RegisteredOAuthClients.js";
+import { OAuthClientAuthenticator } from "~/api/features/clients/OAuthClientAuthenticator.js";
+import { FetchedClientMetadataDocuments } from "~/api/features/clients/FetchedClientMetadataDocuments.js";
+import { HttpsMetadataDocumentFetcher } from "~/api/features/clients/HttpsMetadataDocumentFetcher.js";
+import { MemoryClientMetadataDocumentCache } from "~/api/features/clients/MemoryClientMetadataDocumentCache.js";
+import { ClientMetadataDocumentCache } from "~/api/features/clients/abstractions.js";
+import { ApiOAuthResource } from "~/api/features/resources/ApiOAuthResource.js";
+import { RegisteredOAuthResources } from "~/api/features/resources/RegisteredOAuthResources.js";
+import { RegisterClientUseCase } from "~/api/features/registration/RegisterClientUseCase.js";
+import { RegisterRouteDefinition } from "~/api/routes/RegisterRoute.js";
 import { AuthorizationRequestRepository } from "~/api/features/authorizationRequests/AuthorizationRequestRepository.js";
 import { AuthorizationCodeRepository } from "~/api/features/authorizationCodes/AuthorizationCodeRepository.js";
 import { GrantRepository } from "~/api/features/grants/GrantRepository.js";
@@ -58,6 +69,7 @@ import { OAuthSchema } from "~/api/graphql/OAuthSchema.js";
  */
 const signingKeysCache = new MemorySigningKeysCache();
 const publicKeyCache = new MemoryPublicKeyCache();
+const clientMetadataDocumentCache = new MemoryClientMetadataDocumentCache();
 
 /**
  * Webiny as an OAuth 2.1 authorization server. Registered in every tenant scope; its records are
@@ -74,10 +86,26 @@ export const OAuthFeature = createFeature({
         container.register(RefreshTokenModel);
         container.register(DeviceAuthorizationModel);
         container.register(SigningKeyModel);
+        container.register(ClientModel);
 
-        // The configuration: lifetimes from the `OAuth` build param, the signing key from the env.
+        // The configuration: lifetimes and the client policy from the `OAuth` build param, the
+        // signing key from the env.
         container.register(BuildParamsOAuthConfig).inSingletonScope();
-        container.register(BuiltInOAuthClients).inSingletonScope();
+
+        // Clients: registered ones (RFC 7591), and ones named by their metadata document's URL.
+        container.register(ClientRepository).inSingletonScope();
+        container.registerInstance(ClientMetadataDocumentCache, clientMetadataDocumentCache);
+        container.register(HttpsMetadataDocumentFetcher).inSingletonScope();
+        container.register(FetchedClientMetadataDocuments).inSingletonScope();
+        container.register(RegisteredOAuthClients).inSingletonScope();
+        container.register(OAuthClientAuthenticator).inSingletonScope();
+
+        /*
+         * The resources tokens may be for (RFC 8707): the API itself here, and whatever other
+         * features register. Not a singleton, so it sees every registration of the scope.
+         */
+        container.register(ApiOAuthResource);
+        container.register(RegisteredOAuthResources);
 
         // Storage.
         container.register(AuthorizationRequestRepository).inSingletonScope();
@@ -111,6 +139,7 @@ export const OAuthFeature = createFeature({
          * The endpoints a client talks to. Their routes resolve the use cases from root's scope,
          * where the records are, so the use cases' dependencies are root's.
          */
+        container.register(RegisterClientUseCase);
         container.register(StartAuthorizationUseCase);
         container.register(StartDeviceAuthorizationUseCase);
         container.register(AuthorizationCodeGrantHandler);
@@ -118,6 +147,7 @@ export const OAuthFeature = createFeature({
         container.register(DeviceCodeGrantHandler);
         container.register(ExchangeTokenUseCase);
         container.register(RevokeTokenUseCase);
+        container.register(RegisterRouteDefinition);
         container.register(AuthorizeRouteDefinition);
         container.register(DeviceAuthorizationRouteDefinition);
         container.register(TokenRouteDefinition);

@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { DeviceAuthorizationNotFoundError } from "~/api/domain/errors.js";
+import { OAuthPersistenceError } from "~/api/domain/errors.js";
 import { UserCode } from "~/api/domain/UserCode.js";
 import { OAuthClients } from "~/api/features/clients/abstractions.js";
 import { DeviceAuthorizationRepository } from "~/api/features/deviceAuthorizations/abstractions.js";
@@ -23,11 +24,18 @@ class LoadPendingDeviceAuthorizationRepositoryImpl implements RepositoryAbstract
         }
 
         const authorization = stored.value;
-        const client = authorization ? this.clients.get(authorization.clientId) : null;
-        if (!authorization || authorization.status !== "pending" || !client) {
+        if (!authorization || authorization.status !== "pending") {
             return Result.fail(new DeviceAuthorizationNotFoundError(userCode));
         }
-        return Result.ok({ authorization, client });
+
+        const client = await this.clients.get(authorization.clientId);
+        if (client.isFail()) {
+            if (client.error instanceof OAuthPersistenceError) {
+                return Result.fail(client.error);
+            }
+            return Result.fail(new DeviceAuthorizationNotFoundError(userCode));
+        }
+        return Result.ok({ authorization, client: client.value });
     }
 }
 

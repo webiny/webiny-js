@@ -9,8 +9,11 @@ import { registerAdminFakes } from "./helpers/registerAdminFakes.js";
 
 const DEVICE_LOGIN: DeviceAuthorizationDto = {
     userCode: "BDFG-HJKL",
-    clientId: "webinyctl",
-    clientName: "webinyctl",
+    clientId: "4f3c2a1b0e9d8c7b6a5f4e3d2c1b0a99",
+    clientName: "Codex",
+    clientRegistration: "dynamic",
+    clientLogoUri: null,
+    clientUri: null,
     tenant: { id: "root", name: "Root" },
     tenants: [
         { id: "root", name: "Root" },
@@ -92,8 +95,9 @@ describe("DevicePresenter", () => {
 
         expect(presenter.vm.status).toBe("consent");
         expect(presenter.vm.consent).toMatchObject({
-            clientName: "webinyctl",
-            statement: "webinyctl will be able to do everything you can do in Root.",
+            clientName: "Codex",
+            clientLogoUri: null,
+            statement: "Codex will be able to do everything you can do in Root.",
             details: "Make sure the device shows BDFG-HJKL.",
             canSwitchTenant: true
         });
@@ -128,7 +132,7 @@ describe("DevicePresenter", () => {
         expect(calls).toEqual(["get BDFG-HJKL", "approve BDFG-HJKL"]);
         expect(presenter.vm.status).toBe("approved");
         expect(presenter.vm.doneMessage).toBe(
-            "webinyctl is connected to Root. Go back to your device: it finishes logging in on its own."
+            "Codex is connected to Root. Go back to your device: it finishes logging in on its own."
         );
         // The device polls for its tokens: the browser stays in Admin.
         expect(fakes.leftTo).toEqual([]);
@@ -142,7 +146,7 @@ describe("DevicePresenter", () => {
         expect(calls).toEqual(["get BDFG-HJKL", "deny BDFG-HJKL"]);
         expect(presenter.vm.status).toBe("denied");
         expect(presenter.vm.doneMessage).toBe(
-            "You denied webinyctl. The device stops waiting for this login."
+            "You denied Codex. The device stops waiting for this login."
         );
     });
 

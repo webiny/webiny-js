@@ -18,7 +18,7 @@ interface UserCodeArgs {
 }
 
 /**
- * What Admin's consent screens and `webinyctl whoami` use, on `/graphql`. Approving and denying
+ * What Admin's consent screens and a client's "who am I" use, on `/graphql`. Approving and denying
  * need a person signed in to Admin with the project's IdP, in the tenant the grant is for.
  */
 class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
@@ -43,6 +43,9 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
                 id: ID!
                 clientId: String!
                 clientName: String!
+                clientRegistration: String!
+                clientLogoUri: String
+                clientUri: String
                 redirectHost: String!
                 tenant: OAuthTenant!
                 tenants: [OAuthTenant!]!
@@ -67,6 +70,9 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
                 userCode: String!
                 clientId: String!
                 clientName: String!
+                clientRegistration: String!
+                clientLogoUri: String
+                clientUri: String
                 tenant: OAuthTenant!
                 tenants: [OAuthTenant!]!
                 expiresAt: String!

@@ -2,10 +2,11 @@ import crypto from "node:crypto";
 import { expect } from "vitest";
 import { AuthenticationError } from "@webiny/api-core/features/security/authentication/AuthenticationContext/index.js";
 import type { createOAuthTestHandler } from "./createOAuthTestHandler.js";
+import { TEST_CLIENT_ID } from "./TestOAuthClients.js";
 
 type Handler = ReturnType<typeof createOAuthTestHandler>;
 
-export const CLIENT_ID = "webinyctl";
+export const CLIENT_ID = TEST_CLIENT_ID;
 export const REDIRECT_URI = "http://127.0.0.1:53123/callback";
 
 export interface Pkce {
@@ -37,7 +38,7 @@ export interface TokenSet {
 }
 
 /**
- * What `webinyctl` does, against the test API: the authorize request, the user's decision in Admin
+ * What a native app (an MCP client on the user's machine) does, against the test API: the authorize request, the user's decision in Admin
  * (as GraphQL with the user's own sign-in), the token requests, and GraphQL with the token.
  */
 export const createOAuthClient = (handler: Handler) => {

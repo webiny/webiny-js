@@ -57,7 +57,7 @@ export class AuthorizationRequestNotFoundError extends BaseError<AuthorizationRe
     constructor(id: string) {
         super({
             message:
-                "This sign-in request has expired or was already used. Start the login again from the CLI.",
+                "This sign-in request has expired or was already used. Start the sign-in again from the app that sent you here.",
             data: { id }
         });
     }
@@ -111,5 +111,50 @@ export class InvalidAccessTokenError extends BaseError<{ expired: boolean }> {
 
     constructor(message: string, expired = false) {
         super({ message, data: { expired } });
+    }
+}
+
+/** A `client_id` Webiny doesn't know, or whose metadata document can't be used. */
+export class OAuthUnknownClientError extends BaseError<{ clientId: string }> {
+    override readonly code = "OAuth/Client/Unknown" as const;
+
+    constructor(clientId: string, reason?: string) {
+        super({
+            message: reason ?? `Unknown client "${clientId}".`,
+            data: { clientId }
+        });
+    }
+}
+
+/** A value that should be an IP address is something else, such as a host name. */
+export class NotAnIpAddressError extends BaseError<{ address: string }> {
+    override readonly code = "OAuth/NetworkAddress/NotAnIp" as const;
+
+    constructor(address: string) {
+        super({
+            message: `"${address}" isn't an IP address.`,
+            data: { address }
+        });
+    }
+}
+
+/** A client's metadata document is on a host that isn't public, so Webiny won't fetch it. */
+export class PrivateAddressError extends BaseError {
+    override readonly code = "OAuth/MetadataDocument/PrivateAddress" as const;
+
+    constructor() {
+        super({ message: "it points to a private, loopback or link-local address" });
+    }
+}
+
+/** Fetching a client's metadata document failed: the address, the response or the network. */
+export class MetadataDocumentFetchError extends BaseError<{ url: string }> {
+    override readonly code = "OAuth/MetadataDocument/FetchFailed" as const;
+
+    constructor(url: string, reason: string) {
+        super({
+            message: `Couldn't fetch the client metadata document at ${url}: ${reason}`,
+            data: { url }
+        });
     }
 }

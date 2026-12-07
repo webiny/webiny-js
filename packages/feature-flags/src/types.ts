@@ -60,8 +60,8 @@ export interface IFeatureFlagsDto {
      */
     webhooks?: boolean;
     /**
-     * On unless explicitly `false`. Webiny as an OAuth authorization server, which `webinyctl login`
-     * signs in through. `false` keeps it out of the API build entirely.
+     * On unless explicitly `false`. Webiny as an OAuth authorization server, which apps such as MCP
+     * clients sign in through. `false` keeps it out of the API build entirely.
      */
     oauth?: boolean;
     /**

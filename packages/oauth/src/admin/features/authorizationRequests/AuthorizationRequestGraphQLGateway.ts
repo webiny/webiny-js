@@ -21,6 +21,9 @@ const GET_AUTHORIZATION_REQUEST = /* GraphQL */ `
                     id
                     clientId
                     clientName
+                    clientRegistration
+                    clientLogoUri
+                    clientUri
                     redirectHost
                     tenant {
                         id

@@ -21,8 +21,8 @@ export const DeviceCodeForm = ({ presenter }: DeviceCodeFormProps) => {
             }}
         >
             <Text as={"div"} size={"sm"} className={"text-neutral-strong"}>
-                Enter the code your device shows, for example in the terminal where you ran
-                webinyctl login --device.
+                Enter the code the app on your other device shows, for example in the terminal where
+                you started the login.
             </Text>
             <Input
                 label={"Code"}

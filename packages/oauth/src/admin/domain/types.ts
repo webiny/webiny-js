@@ -7,10 +7,20 @@ export interface ConsentTenantDto {
     name: string;
 }
 
-export interface AuthorizationRequestDto {
-    id: string;
+// How the API knows the app: it registered itself, or it's named by its metadata document's URL.
+export type ConsentClientRegistration = "dynamic" | "metadataDocument";
+
+/** Who is asking for access. */
+export interface ConsentClientDto {
     clientId: string;
     clientName: string;
+    clientRegistration: ConsentClientRegistration;
+    clientLogoUri: string | null;
+    clientUri: string | null;
+}
+
+export interface AuthorizationRequestDto extends ConsentClientDto {
+    id: string;
     redirectHost: string;
     // The tenant Admin is open in: the one a grant would be for.
     tenant: ConsentTenantDto;
@@ -20,14 +30,12 @@ export interface AuthorizationRequestDto {
 }
 
 export interface AuthorizationDecisionDto {
-    // Where the browser goes next: the client's loopback address, with a code or an error.
+    // Where the browser goes next: the client's redirect URI, with a code or an error.
     redirectUrl: string;
 }
 
-export interface DeviceAuthorizationDto {
+export interface DeviceAuthorizationDto extends ConsentClientDto {
     userCode: string;
-    clientId: string;
-    clientName: string;
     tenant: ConsentTenantDto;
     tenants: ConsentTenantDto[];
     expiresAt: string;

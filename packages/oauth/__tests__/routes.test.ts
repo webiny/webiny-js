@@ -30,6 +30,7 @@ describe("OAuth server metadata and keys", () => {
             token_endpoint: `${ISSUER}/oauth/token`,
             device_authorization_endpoint: `${ISSUER}/oauth/device_authorization`,
             revocation_endpoint: `${ISSUER}/oauth/revoke`,
+            registration_endpoint: `${ISSUER}/oauth/register`,
             jwks_uri: `${ISSUER}/oauth/jwks`,
             response_types_supported: ["code"],
             response_modes_supported: ["query"],
@@ -39,10 +40,19 @@ describe("OAuth server metadata and keys", () => {
                 "urn:ietf:params:oauth:grant-type:device_code"
             ],
             code_challenge_methods_supported: ["S256"],
-            token_endpoint_auth_methods_supported: ["none"],
-            revocation_endpoint_auth_methods_supported: ["none"],
+            token_endpoint_auth_methods_supported: [
+                "none",
+                "client_secret_post",
+                "client_secret_basic"
+            ],
+            revocation_endpoint_auth_methods_supported: [
+                "none",
+                "client_secret_post",
+                "client_secret_basic"
+            ],
             scopes_supported: ["webiny"],
-            authorization_response_iss_parameter_supported: true
+            authorization_response_iss_parameter_supported: true,
+            client_id_metadata_document_supported: true
         });
     });
 
