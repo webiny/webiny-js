@@ -240,7 +240,7 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter } = setup({
                 describe: async () => Result.fail(new DomainError({ message: "No access." }))
             });
-            open(presenter, {}, { modelId: "Pick a model." });
+            open(presenter, STORED, { modelId: "Pick a model." });
             await flush();
 
             expect(presenter.vm.modelError).toBe("Pick a model.");
@@ -411,6 +411,29 @@ describe("CmsEntryListFormPresenter", () => {
 
             expect(describe).toHaveBeenLastCalledWith("cmsEntryList", { modelId: "product" });
             expect(presenter.vm.modelId).toBe("product");
+        });
+    });
+
+    describe("outside model change", () => {
+        it("never marks the new model's rows with the old model's fields", async () => {
+            const { presenter } = setup({
+                describe: async (_, input) =>
+                    input.modelId === "article"
+                        ? Result.ok(description())
+                        : Result.fail(new DomainError({ message: "No access." }))
+            });
+            const onChange = vi.fn();
+            const data = { ...STORED, where: { body_startsWith: "x" } };
+            presenter.init({ data, errors: {}, onChange });
+            await flush();
+            expect(presenter.vm.query.rows[0].unavailable).toBe("operator");
+
+            presenter.update({ data: { ...data, modelId: "product" }, errors: {}, onChange });
+            await flush();
+
+            expect(presenter.vm.modelError).toBe("No access.");
+            expect(presenter.vm.query.rows[0].unavailable).toBeNull();
+            expect(presenter.vm.errors.conditions.rows).toEqual({});
         });
     });
 
