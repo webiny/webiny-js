@@ -403,6 +403,11 @@ const selectNode = (presenter: Abstraction.Interface, id: string): void => {
 /** Queries inside the node form only (the tree panel has its own inputs). */
 const form = () => within(screen.getByTestId("form"));
 
+/** Clicks the list preview widget's "Load preview" button. */
+const loadPreview = (): void => {
+    fireEvent.click(form().getByRole("button", { name: "Load preview" }));
+};
+
 const formHeading = (): HTMLElement => form().getByRole("heading", { level: 4 });
 
 const typeSelect = (): HTMLElement => form().getByRole("combobox", { name: /Node type/ });
@@ -751,6 +756,7 @@ describe("NodeFormPanel", () => {
                 ]
             });
             selectNode(presenter, "news");
+            loadPreview();
 
             expect(await form().findByText("/spring-sale")).toBeTruthy();
             const preview = form().getByText("Preview");
@@ -766,6 +772,7 @@ describe("NodeFormPanel", () => {
                 ]
             });
             selectNode(presenter, "news");
+            loadPreview();
 
             await form().findByText("/spring-sale");
             const frame = formHeading().closest(".webiny-data-list");
@@ -947,6 +954,7 @@ describe("NodeFormPanel", () => {
             const { presenter } = await renderPanels(LIMIT_STATE);
             await settle();
             selectNode(presenter, "news");
+            loadPreview();
 
             const tag = await form().findByText("Query invalid");
             expect(isBefore(formHeading(), tag)).toBe(true);
@@ -956,10 +964,26 @@ describe("NodeFormPanel", () => {
             expect(form().getByText(`limit: ${LIMIT_MESSAGE}`)).toBeTruthy();
         });
 
+        it("shows the preview field errors after Load preview, not before", async () => {
+            const { presenter, previewListNodes } = await renderPanels(LIMIT_STATE);
+            await settle();
+            selectNode(presenter, "news");
+            await settle();
+
+            expect(form().queryByText(`limit: ${LIMIT_MESSAGE}`)).toBeNull();
+            expect(previewListNodes).not.toHaveBeenCalled();
+
+            loadPreview();
+
+            expect(await form().findByText(`limit: ${LIMIT_MESSAGE}`)).toBeTruthy();
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
         it("shows the in line text and the error on the sort entry", async () => {
             const { presenter } = await renderPanels(SORT_STATE);
             await settle();
             selectNode(presenter, "news");
+            loadPreview();
 
             expect(await form().findByText(INLINE_TEXT)).toBeTruthy();
             expect(form().getByText("sort.0: This order is no longer available.")).toBeTruthy();
@@ -986,6 +1010,7 @@ describe("NodeFormPanel", () => {
             });
             await settle();
             selectNode(presenter, "news");
+            loadPreview();
 
             expect(await form().findByText("Nothing matches yet.")).toBeTruthy();
             expect(form().queryByText("Query invalid")).toBeNull();
@@ -1024,6 +1049,7 @@ describe("NodeFormPanel", () => {
             });
             await settle();
             selectNode(presenter, "news");
+            loadPreview();
 
             expect(await form().findByText("Complete the form to see a preview.")).toBeTruthy();
             expect(form().queryByText(/Pick a model/)).toBeNull();

@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, IconButton, Link, List, Loader, Text, Widget } from "@webiny/admin-ui";
+import { Alert, Button, IconButton, Link, List, Loader, Text, Widget } from "@webiny/admin-ui";
 import { ReactComponent as VisibilityIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ListPreviewRowItem } from "./ListPreviewRowItem.js";
@@ -16,6 +16,8 @@ const MUTED = "text-neutral-strong";
 const TITLE = "Preview";
 const ICON_LABEL = "Preview icon";
 const REFRESH_LABEL = "Refresh preview";
+const LOAD_TEXT = "Load preview";
+const IDLE_TEXT = "Load the preview to see what this list returns now.";
 const LOADING_LABEL = "Loading the preview";
 const NOTHING_TEXT = "Nothing matches yet.";
 const FAILED_TEXT = "The preview could not load.";
@@ -101,6 +103,26 @@ export const ListPreviewWidget = observer(({ preview }: ListPreviewWidgetProps) 
     const { vm } = preview;
     if (!vm.visible) {
         return null;
+    }
+    // Nothing loads until the user asks (user decision 2026-12-07).
+    if (!vm.requested) {
+        return (
+            <Widget
+                variant={"base"}
+                outline
+                padding={"sm"}
+                title={TITLE}
+                icon={<Widget.Icon icon={<VisibilityIcon />} label={ICON_LABEL} />}
+                description={IDLE_TEXT}
+            >
+                <Button
+                    variant={"secondary"}
+                    size={"sm"}
+                    text={LOAD_TEXT}
+                    onClick={() => preview.load()}
+                />
+            </Widget>
+        );
     }
     return (
         <Widget

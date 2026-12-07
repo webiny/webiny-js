@@ -24,6 +24,8 @@ export interface ListPreviewRow {
 export interface ListPreviewVm {
     /** The selected node's type expands and the user may edit menus. */
     visible: boolean;
+    /** The user asked for the selected node's preview (or the tree loaded it); false: idle. */
+    requested: boolean;
     loading: boolean;
     /** The selected node's title, for the dialog's heading. */
     title: string;
@@ -53,7 +55,9 @@ export interface IListPreviewPresenter {
     vm: ListPreviewVm;
     /** Called by the editor presenter's constructor; follows the host's selected node. */
     attach(host: EditorHost): void;
-    /** Requests the selected node's preview now. */
+    /** Marks the selection requested and requests its preview now; edits then follow it. */
+    load(): void;
+    /** Requests the selected node's preview now (the loaded state); same as `load`. */
     refresh(): void;
     openDialog(): void;
     closeDialog(): void;
