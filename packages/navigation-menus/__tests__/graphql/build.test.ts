@@ -160,14 +160,14 @@ describe("Navigation menu build GraphQL", () => {
         expect(response.data.navigationMenus.rebuildAllMenus).toEqual({ data: true, error: null });
     });
 
-    it("returns NAVIGATION_MENU_NOT_AUTHORIZED without menu read permission", async () => {
+    it("returns NavigationMenus/Menu/NotAuthorized without menu read permission", async () => {
         const menuId = await createMenu("build-denied");
         const denied = useGraphQLHandler({
             permissions: [{ name: "navigationMenus.settings", rwd: "rwd" }]
         });
         const response = await run(GET_MENU_BUILD_STATUS, { menuId }, denied);
         expect(response.data.navigationMenus.getMenuBuildStatus.error.code).toBe(
-            "NAVIGATION_MENU_NOT_AUTHORIZED"
+            "NavigationMenus/Menu/NotAuthorized"
         );
     });
 
@@ -227,13 +227,13 @@ describe("Navigation menu build GraphQL", () => {
         });
     });
 
-    it("returns NAVIGATION_MENU_NOT_AUTHORIZED for the code changes without settings read", async () => {
+    it("returns NavigationMenus/Menu/NotAuthorized for the code changes without settings read", async () => {
         const denied = useGraphQLHandler({
             permissions: [{ name: "navigationMenus.menu", rwd: "rwd" }]
         });
         const response = await run(GET_CODE_CHANGES, undefined, denied);
         expect(response.data.navigationMenus.getCodeChanges.error.code).toBe(
-            "NAVIGATION_MENU_NOT_AUTHORIZED"
+            "NavigationMenus/Menu/NotAuthorized"
         );
     });
 });

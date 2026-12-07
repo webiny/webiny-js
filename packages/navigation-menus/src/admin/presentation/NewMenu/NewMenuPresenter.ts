@@ -13,7 +13,7 @@ import type {
     NewMenuViewModel
 } from "./abstractions.js";
 
-const SLUG_TAKEN = "NAVIGATION_MENU_SLUG_TAKEN";
+const SLUG_TAKEN = "NavigationMenus/MenuGroup/SlugTaken";
 const CHECK_DEBOUNCE_MS = 300;
 const SLUG_REGEX = new RegExp(SLUG_PATTERN);
 

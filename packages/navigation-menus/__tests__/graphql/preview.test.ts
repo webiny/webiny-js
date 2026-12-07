@@ -78,6 +78,6 @@ describe("Navigation list node preview GraphQL", () => {
     it("returns a validation error for an empty node list", async () => {
         const { data, error } = await run({ input: { nodes: [] } });
         expect(data).toBeNull();
-        expect(error.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(error.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 });

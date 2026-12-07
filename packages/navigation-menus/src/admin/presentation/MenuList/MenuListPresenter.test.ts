@@ -727,7 +727,7 @@ describe("MenuListPresenter", () => {
             await setup();
             deleteMenu.mockRejectedValueOnce(
                 new NavigationMenuGatewayError({
-                    code: "NAVIGATION_MENU_HAS_COPIES",
+                    code: "NavigationMenus/Menu/HasCopies",
                     message: "The menu has copies.",
                     data: { copyIds: ["copy-new", "main-de"] }
                 })

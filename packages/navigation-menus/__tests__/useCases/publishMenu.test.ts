@@ -169,7 +169,7 @@ describe("PublishMenuUseCase", () => {
             .execute({ revisionId: menu.id, token: staleToken });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Stale");
         const changed = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
             .value!;
         expect(result.error!.data).toEqual({
@@ -254,12 +254,12 @@ describe("PublishMenuUseCase", () => {
         const { container, menu } = await setup();
 
         const result = await container.resolve(PublishMenuUseCase).execute({ revisionId: menu.id });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         const explicit = await container
             .resolve(PublishMenuUseCase)
             .execute({ revisionId: menu.id, origin: "editor" });
-        expect(explicit.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(explicit.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("rejects a malformed revision id and an unknown revision", async () => {
@@ -268,13 +268,13 @@ describe("PublishMenuUseCase", () => {
         const publish = container.resolve(PublishMenuUseCase);
 
         const malformed = await publish.execute({ revisionId: menu.menuId, token });
-        expect(malformed.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(malformed.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         const missing = await publish.execute({
             revisionId: revisionIdOf(menu.menuId, 7),
             token
         });
-        expect(missing.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(missing.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails without publish permission", async () => {
@@ -287,7 +287,7 @@ describe("PublishMenuUseCase", () => {
         const result = await denied
             .resolve(PublishMenuUseCase)
             .execute({ revisionId: menu.id, token });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("publishes a revision deeper than ten levels", async () => {
@@ -317,7 +317,7 @@ describe("PublishMenuUseCase", () => {
             revisionId: menu.id,
             token: await tokenOf(container, menu.menuId)
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("publishes with a stale token for the system origin and reports the origin", async () => {
@@ -415,14 +415,14 @@ describe("UnpublishMenuUseCase", () => {
         );
 
         const stale = await unpublish.execute({ menuId: menu.menuId, token: firstToken });
-        expect(stale.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(stale.error!.code).toBe("NavigationMenus/Menu/Stale");
         expect(stale.error!.data).toEqual({ cause: "publish" });
 
         const fresh = await unpublish.execute({
             menuId: menu.menuId,
             token: await tokenOf(container, menu.menuId)
         });
-        expect(fresh.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(fresh.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect((fresh.error as any).data.issues[0].message).toBe("Menu is not published.");
     });
 
@@ -433,7 +433,7 @@ describe("UnpublishMenuUseCase", () => {
             menuId: menu.menuId,
             token: await tokenOf(container, menu.menuId)
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect((result.error as any).data.issues[0].message).toBe("Menu is not published.");
         expect(recorded.unpublished).toHaveLength(0);
     });
@@ -454,7 +454,7 @@ describe("UnpublishMenuUseCase", () => {
             menuId: menu.menuId,
             token: await tokenOf(container, menu.menuId)
         });
-        expect(again.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(again.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("fails with a stale token", async () => {
@@ -471,7 +471,7 @@ describe("UnpublishMenuUseCase", () => {
         const result = await container
             .resolve(UnpublishMenuUseCase)
             .execute({ menuId: menu.menuId, token: staleToken });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Stale");
         expect(recorded.unpublished).toHaveLength(0);
     });
 
@@ -485,6 +485,6 @@ describe("UnpublishMenuUseCase", () => {
         const result = await denied
             .resolve(UnpublishMenuUseCase)
             .execute({ menuId: menu.menuId, token });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });

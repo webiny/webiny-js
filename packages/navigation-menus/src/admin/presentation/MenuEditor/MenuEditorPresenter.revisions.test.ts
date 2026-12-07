@@ -222,7 +222,7 @@ const writeResult = (
 
 const staleError = (data: Record<string, unknown>): NavigationMenuGatewayError =>
     new NavigationMenuGatewayError({
-        code: "NAVIGATION_MENU_STALE",
+        code: "NavigationMenus/Menu/Stale",
         message: "The navigation menu was changed in the meantime.",
         data
     });

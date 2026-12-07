@@ -278,7 +278,7 @@ describe("ChangeMenuSyncModeUseCase", () => {
         const result = await changeMode(ctx, ctx.root.menuId, "draft");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_A_COPY");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotACopy");
     });
 
     it("rejects an unknown menu and an unknown mode", async () => {
@@ -286,10 +286,10 @@ describe("ChangeMenuSyncModeUseCase", () => {
         const copy = await createClone(ctx, "draft");
 
         const unknown = await changeMode(ctx, "nope", "draft");
-        expect(unknown.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(unknown.error!.code).toBe("NavigationMenus/Menu/NotFound");
 
         const invalid = await changeMode(ctx, copy.menuId, "sometimes");
-        expect(invalid.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(invalid.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("succeeds and logs when the build trigger fails", async () => {

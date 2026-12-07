@@ -70,6 +70,6 @@ describe("CheckMenuSlugUseCase", () => {
         const result = await check.execute({ slug: "Not Valid!" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 });

@@ -385,7 +385,7 @@ describe("MenuListView", () => {
         await renderView({
             summaries: [footer],
             deleteError: new NavigationMenuGatewayError({
-                code: "NAVIGATION_MENU_HAS_COPIES",
+                code: "NavigationMenus/Menu/HasCopies",
                 message: "Menu has copies.",
                 data: { copyIds: ["ghost-copy"] }
             })

@@ -129,7 +129,7 @@ describe("UpdateMenuUseCase", () => {
         expect(cleared.value!.menu.settings).toEqual({});
 
         const empty = await update.execute({ menuId: menu.menuId, token: cleared.value!.token });
-        expect(empty.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(empty.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("rejects the same token a second time as an editor change", async () => {
@@ -142,7 +142,7 @@ describe("UpdateMenuUseCase", () => {
 
         const second = await update.execute({ menuId: menu.menuId, token, title: "Two" });
         expect(second.isFail()).toBe(true);
-        expect(second.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(second.error!.code).toBe("NavigationMenus/Menu/Stale");
         const latest = (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId }))
             .value!;
         expect(second.error!.data).toEqual({
@@ -160,7 +160,7 @@ describe("UpdateMenuUseCase", () => {
         const result = await container
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, title: "Late" });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Stale");
         expect(result.error!.data).toEqual({ cause: "publish" });
     });
 
@@ -172,7 +172,7 @@ describe("UpdateMenuUseCase", () => {
         const result = await container
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, title: "Late" });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Stale");
         expect(result.error!.data).toEqual({ cause: "sync" });
     });
 
@@ -249,7 +249,7 @@ describe("UpdateMenuUseCase", () => {
             token: staleToken,
             title: "Stale tab"
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_STALE");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Stale");
     });
 
     it("builds the token from the latest revision when an older one is requested", async () => {
@@ -302,7 +302,7 @@ describe("UpdateMenuUseCase", () => {
             token,
             tree: [groupNode("node-aaaaaa"), groupNode("node-aaaaaa")]
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("reports maxDepth for a tree deeper than ten levels", async () => {
@@ -316,7 +316,7 @@ describe("UpdateMenuUseCase", () => {
         const result = await container
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, tree: [nested] });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const issues = (result.error as any).data.issues as Array<{ code: string }>;
         expect(issues.map(issue => issue.code)).toContain("maxDepth");
     });
@@ -331,17 +331,17 @@ describe("UpdateMenuUseCase", () => {
             token,
             language: "fr"
         } as any);
-        expect(withLanguage.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(withLanguage.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         const withStamp = await update.execute({
             menuId: menu.menuId,
             token,
             systemStamp: "x"
         } as any);
-        expect(withStamp.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(withStamp.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         const blank = await update.execute({ menuId: menu.menuId, token, title: "   " });
-        expect(blank.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(blank.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("stores the union of watch ids on the settings record when a tree is given", async () => {
@@ -385,7 +385,7 @@ describe("UpdateMenuUseCase", () => {
         const result = await denied
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, title: "No" });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -530,7 +530,7 @@ describe("UpdateMenuUseCase on language copies", () => {
             tree: forged
         });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         const valid = structuredClone(copy.tree);
         valid[0].children[0].excludedFromSync = true;
@@ -575,7 +575,7 @@ describe("UpdateMenuUseCase on language copies", () => {
             tree: duplicated
         });
         expect(duplicate.isFail()).toBe(true);
-        expect(duplicate.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(duplicate.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         let deep = groupNode("node-d00000");
         for (let i = 1; i < 120; i++) {
@@ -587,7 +587,7 @@ describe("UpdateMenuUseCase on language copies", () => {
             tree: [deep]
         });
         expect(tooDeep.isFail()).toBe(true);
-        expect(tooDeep.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(tooDeep.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("rejects a 2001-node copy save before the merge", async () => {
@@ -601,7 +601,7 @@ describe("UpdateMenuUseCase on language copies", () => {
             tree
         });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect(JSON.stringify((result.error as any).data)).toContain("maxTotalNodes");
     });
 

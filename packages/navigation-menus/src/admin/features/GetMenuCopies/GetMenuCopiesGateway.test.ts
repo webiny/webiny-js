@@ -62,7 +62,7 @@ describe("GetMenuCopiesGateway", () => {
                 getMenuCopies: {
                     data: null,
                     error: {
-                        code: "NAVIGATION_MENU_NOT_FOUND",
+                        code: "NavigationMenus/Menu/NotFound",
                         message: "Refused.",
                         data: { menuId: "menu-1" }
                     }
@@ -74,7 +74,7 @@ describe("GetMenuCopiesGateway", () => {
         const error = (await catchError(gateway)) as NavigationMenuGatewayError;
 
         expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect(error.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(error.code).toBe("NavigationMenus/Menu/NotFound");
         expect(error.data).toEqual({ menuId: "menu-1" });
     });
 

@@ -116,8 +116,8 @@ const TOP_LEVEL_TEXT = "Top level";
 const PATH_SEPARATOR = " › ";
 const DONT_ASK_AGAIN = "1";
 const EMPTY_NODE_FIELDS: NodeFieldsData = { fields: [], layout: [] };
-const VALIDATION_ERROR_CODE = "NAVIGATION_MENU_VALIDATION_ERROR";
-const STALE_ERROR_CODE = "NAVIGATION_MENU_STALE";
+const VALIDATION_ERROR_CODE = "NavigationMenus/Menu/ValidationError";
+const STALE_ERROR_CODE = "NavigationMenus/Menu/Stale";
 const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
 // Decision 6; the texts other than the permission one are placeholders.
 const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";

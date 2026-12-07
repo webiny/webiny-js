@@ -229,7 +229,7 @@ describe("CreateMenuCopyUseCase", () => {
         const de = (await create.execute({ menuId: root.menuId, language: "de" })).value!.menu;
         const again = await create.execute({ menuId: root.menuId, language: "de" });
         expect(again.isFail()).toBe(true);
-        expect(again.error!.code).toBe("NAVIGATION_MENU_LANGUAGE_TAKEN");
+        expect(again.error!.code).toBe("NavigationMenus/Menu/LanguageTaken");
         expect((again.error as any).data).toEqual({ language: "de", menuId: de.menuId });
     });
 
@@ -240,7 +240,7 @@ describe("CreateMenuCopyUseCase", () => {
         listLag.hidden = [de.menuId];
         const again = await create.execute({ menuId: root.menuId, language: "de" });
         expect(again.isFail()).toBe(true);
-        expect(again.error!.code).toBe("NAVIGATION_MENU_LANGUAGE_TAKEN");
+        expect(again.error!.code).toBe("NavigationMenus/Menu/LanguageTaken");
     });
 
     it("refuses the language of the root", async () => {
@@ -249,7 +249,7 @@ describe("CreateMenuCopyUseCase", () => {
             .resolve(CreateMenuCopyUseCase)
             .execute({ menuId: root.menuId, language: "en" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_LANGUAGE_TAKEN");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/LanguageTaken");
         expect((result.error as any).data.menuId).toBe(root.menuId);
     });
 
@@ -258,10 +258,10 @@ describe("CreateMenuCopyUseCase", () => {
         const create = container.resolve(CreateMenuCopyUseCase);
         const empty = await create.execute({ menuId: root.menuId, language: "  " });
         expect(empty.isFail()).toBe(true);
-        expect(empty.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(empty.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const unknown = await create.execute({ menuId: "missing-menu", language: "de" });
         expect(unknown.isFail()).toBe(true);
-        expect(unknown.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(unknown.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("clones the latest revision of an unpublished root", async () => {
@@ -288,7 +288,7 @@ describe("CreateMenuCopyUseCase", () => {
             .resolve(CreateMenuCopyUseCase)
             .execute({ menuId: root.menuId, language: "de" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_PERSISTENCE_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/PersistenceError");
         expect((await records.listByGroup(root.menuId)).value!).toHaveLength(before);
         expect(await countLatestMenus(container)).toBe(1);
     });

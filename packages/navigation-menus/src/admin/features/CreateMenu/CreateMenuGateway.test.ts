@@ -71,7 +71,7 @@ describe("CreateMenuGateway", () => {
                 createMenu: {
                     data: null,
                     error: {
-                        code: "NAVIGATION_MENU_SLUG_TAKEN",
+                        code: "NavigationMenus/MenuGroup/SlugTaken",
                         message: "Identifier taken.",
                         data: { slug: "main" }
                     }
@@ -84,7 +84,7 @@ describe("CreateMenuGateway", () => {
 
         expect(error).toBeInstanceOf(NavigationMenuGatewayError);
         const gatewayError = error as NavigationMenuGatewayError;
-        expect(gatewayError.code).toBe("NAVIGATION_MENU_SLUG_TAKEN");
+        expect(gatewayError.code).toBe("NavigationMenus/MenuGroup/SlugTaken");
         expect(gatewayError.message).toBe("Identifier taken.");
         expect(gatewayError.data).toEqual({ slug: "main" });
     });

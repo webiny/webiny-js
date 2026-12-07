@@ -151,7 +151,7 @@ describe("CreateMenuUseCase", () => {
         expect((await create.execute(input)).isOk()).toBe(true);
         const second = await create.execute({ ...input, title: "Other" });
         expect(second.isFail()).toBe(true);
-        expect(second.error!.code).toBe("NAVIGATION_MENU_SLUG_TAKEN");
+        expect(second.error!.code).toBe("NavigationMenus/MenuGroup/SlugTaken");
         expect(await countMenus(container)).toBe(1);
     });
 
@@ -161,7 +161,7 @@ describe("CreateMenuUseCase", () => {
             .resolve(CreateMenuUseCase)
             .execute({ ...input, slug: "Main Header" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("rejects an invalid tree", async () => {
@@ -180,7 +180,7 @@ describe("CreateMenuUseCase", () => {
             ]
         });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect((result.error as any).data.issues[0].code).toBe("invalidData");
         expect(await countMenus(container)).toBe(0);
     });
@@ -191,7 +191,7 @@ describe("CreateMenuUseCase", () => {
         }).handle();
         const result = await container.resolve(CreateMenuUseCase).execute(input);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("publishes the after create event once", async () => {

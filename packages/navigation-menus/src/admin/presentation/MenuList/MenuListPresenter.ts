@@ -20,7 +20,7 @@ import type {
 } from "./abstractions.js";
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
 
-const HAS_COPIES = "NAVIGATION_MENU_HAS_COPIES";
+const HAS_COPIES = "NavigationMenus/Menu/HasCopies";
 /** The build messages update the list; this quiet read only covers a message that never came. */
 const BUILD_FALLBACK_MS = 60_000;
 
