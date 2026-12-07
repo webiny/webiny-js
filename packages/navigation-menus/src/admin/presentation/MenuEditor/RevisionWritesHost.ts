@@ -1,0 +1,42 @@
+import type {
+    MenuEditToken,
+    MenuGroupData,
+    MenuRecordData,
+    MenuRevisionData,
+    MenuWriteResult
+} from "~/admin/domain/MenuDetails.js";
+import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
+import type { RevisionsPresenter } from "./Revisions/abstractions.js";
+import type { EditorDialog, MenuEditorLoadInput, ViewedRevision } from "./abstractions.js";
+import type { EditorNotifier } from "./EditorNotifier.js";
+import type { MenuWriteError } from "./MenuWriteError.js";
+
+/** What the revision writes read from and write to the editor presenter. */
+export interface RevisionWritesHost {
+    readonly token: MenuEditToken | null;
+    readonly record: MenuRecordData | null;
+    readonly menu: MenuRevisionData | null;
+    readonly group: MenuGroupData | null;
+    readonly saving: boolean;
+    readonly dialog: EditorDialog | null;
+    readonly lastLoadInput: MenuEditorLoadInput | null;
+    readonly loadSequence: number;
+    readonly viewingRevision: ViewedRevision | null;
+    readonly revisions: RevisionsPresenter.Interface;
+    readonly build: BuildStatusPresenter.Interface;
+    readonly notifier: EditorNotifier | null;
+    readonly permissions: NavigationMenuPermissions.Interface;
+    publish(): Promise<void>;
+    load(input: MenuEditorLoadInput): Promise<void>;
+    adoptPublish(result: MenuWriteResult): void;
+    showWriteError(error: MenuWriteError): void;
+    languageLabel(language: string | null): string;
+    rootLanguage(): string | null;
+    /** A MobX action. */
+    setSaving(value: boolean): void;
+    /** A MobX action. */
+    setDialog(dialog: EditorDialog | null): void;
+    /** A MobX action. */
+    setRecord(record: MenuRecordData): void;
+}
