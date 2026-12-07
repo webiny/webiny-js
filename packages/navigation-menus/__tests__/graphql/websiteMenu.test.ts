@@ -114,6 +114,23 @@ const GET_NAVIGATION_MENU_EXTENSIONS = /* GraphQL */ `
     }
 `;
 
+const GET_NAVIGATION_MENU_TREE = /* GraphQL */ `
+    query GetNavigationMenuTree($slug: String!, $language: String) {
+        navigationMenus {
+            getNavigationMenuTree(slug: $slug, language: $language) {
+                data {
+                    slug
+                    language
+                    nodes
+                }
+                error {
+                    code
+                }
+            }
+        }
+    }
+`;
+
 const INTROSPECT = /* GraphQL */ `
     query Introspect {
         node: __type(name: "NavigationWebsiteNode") {
@@ -225,6 +242,68 @@ describe("Website menu GraphQL", () => {
         const noneResult = none.data.navigationMenus.getNavigationMenu;
         expect(noneResult.data.language).toBeNull();
         expect(noneResult.data.nodes.map((n: any) => n.id)).toEqual(["node-root"]);
+    });
+
+    it("returns the built menu as a nested tree", async () => {
+        const { container } = await buildHandler(c => c.register(QueryFields));
+        await buildMenu(container, "site-nested", [
+            link("node-a", [link("node-a1", [], { icon: "star" }), link("node-a2")]),
+            link("node-b")
+        ]);
+
+        const response = await query(
+            GET_NAVIGATION_MENU_TREE,
+            { slug: "site-nested" },
+            { register: c => c.register(QueryFields) }
+        );
+        const result = response.data.navigationMenus.getNavigationMenuTree;
+        expect(result.error).toBeNull();
+        expect(result.data.slug).toBe("site-nested");
+        expect(result.data.language).toBeNull();
+        const [a, b] = result.data.nodes;
+        expect(result.data.nodes.map((n: any) => n.id)).toEqual(["node-a", "node-b"]);
+        expect(a).toMatchObject({
+            type: "testLink",
+            title: "node-a",
+            url: "/node-a",
+            path: "/node-a",
+            generated: false
+        });
+        expect("parentId" in a).toBe(false);
+        expect(a.children.map((n: any) => n.id)).toEqual(["node-a1", "node-a2"]);
+        expect(a.children[0].extensions.icon).toBe("star");
+        expect(a.children[0].children).toEqual([]);
+        expect(b.children).toEqual([]);
+    });
+
+    it("reads a language copy of the tree and never falls back", async () => {
+        const { container } = await buildHandler();
+        await buildMenu(container, "site-tree-lang", [link("node-root")], [link("node-de")]);
+
+        const de = await query(GET_NAVIGATION_MENU_TREE, {
+            slug: "site-tree-lang",
+            language: "de"
+        });
+        const deResult = de.data.navigationMenus.getNavigationMenuTree;
+        expect(deResult.data.language).toBe("de");
+        expect(deResult.data.nodes.map((n: any) => n.id)).toEqual(["node-de"]);
+
+        const fr = await query(GET_NAVIGATION_MENU_TREE, {
+            slug: "site-tree-lang",
+            language: "fr"
+        });
+        expect(fr.data.navigationMenus.getNavigationMenuTree.error.code).toBe(
+            "NavigationMenus/Menu/NotFound"
+        );
+        expect(fr.data.navigationMenus.getNavigationMenuTree.data).toBeNull();
+    });
+
+    it("returns not found for an unknown slug in the tree query", async () => {
+        await buildHandler();
+        const response = await query(GET_NAVIGATION_MENU_TREE, { slug: "does-not-exist" });
+        const result = response.data.navigationMenus.getNavigationMenuTree;
+        expect(result.data).toBeNull();
+        expect(result.error.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("drops extension keys of removed fields and returns null for missing ones", async () => {
