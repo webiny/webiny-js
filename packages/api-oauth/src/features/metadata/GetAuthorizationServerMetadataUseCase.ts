@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { AUTHORIZATION_CODE_GRANT } from "~/domain/constants.js";
 import { DEVICE_CODE_GRANT } from "~/domain/constants.js";
-import { OAUTH_SCOPE } from "~/domain/constants.js";
+import { OAuthScope } from "~/domain/OAuthScope.js";
 import { REFRESH_TOKEN_GRANT } from "~/domain/constants.js";
 import { OAuthIssuer } from "~/features/issuer/abstractions.js";
 import { GetAuthorizationServerMetadataUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -34,7 +34,7 @@ class GetAuthorizationServerMetadataUseCaseImpl implements UseCaseAbstraction.In
             // Public clients only: they authenticate with PKCE, not a secret.
             token_endpoint_auth_methods_supported: ["none"],
             revocation_endpoint_auth_methods_supported: ["none"],
-            scopes_supported: [OAUTH_SCOPE],
+            scopes_supported: [OAuthScope.WEBINY],
             // RFC 9207: the redirect back to the client carries `iss`.
             authorization_response_iss_parameter_supported: true
         };

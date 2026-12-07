@@ -75,6 +75,12 @@ export interface ISigningKeysCache {
     getPublicKeys(): PublicSigningJwk[] | null;
     setKeys(keys: SigningKey[]): void;
     setPublicKeys(keys: PublicSigningJwk[]): void;
+    /*
+     * The key the deployment provides (`WEBINY_OAUTH_SIGNING_KEY`), parsed, under the value it was
+     * parsed from. It never changes for that value, so it doesn't expire.
+     */
+    getProvidedKey(value: string): SigningKey | null;
+    setProvidedKey(value: string, key: SigningKey): void;
 }
 
 export const SigningKeysCache = createAbstraction<ISigningKeysCache>("OAuth/SigningKeysCache");

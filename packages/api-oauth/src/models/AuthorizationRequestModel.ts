@@ -23,6 +23,7 @@ class AuthorizationRequestModelImpl implements ModelFactory.Interface {
                         .required("Code challenge is required."),
                     codeChallengeMethod: fields.text().label("Code challenge method"),
                     scope: fields.text().label("Scope"),
+                    issuer: fields.text().label("Issuer"),
                     createdAt: fields.number().label("Created at"),
                     expiresAt: fields.number().label("Expires at")
                 }))

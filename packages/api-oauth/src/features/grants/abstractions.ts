@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { Grant } from "~/domain/types.js";
+import type { Grant } from "~/domain/Grant.js";
+import type { GrantDto } from "~/domain/types.js";
 import type { OAuthPersistenceError } from "~/domain/errors.js";
 
 export interface IGrantRepositoryErrors {
@@ -9,7 +10,7 @@ export interface IGrantRepositoryErrors {
 
 type RepositoryError = IGrantRepositoryErrors[keyof IGrantRepositoryErrors];
 
-export type GrantChanges = Partial<Pick<Grant, "status" | "revokedAt" | "lastUsedAt">>;
+export type GrantChanges = Partial<Pick<GrantDto, "status" | "revokedAt" | "lastUsedAt">>;
 
 export interface IGrantListFilter {
     tenant?: string;

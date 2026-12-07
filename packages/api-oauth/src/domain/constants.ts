@@ -6,12 +6,6 @@ export const REFRESH_TOKEN_MODEL_ID = "wbyOAuthRefreshToken";
 export const DEVICE_AUTHORIZATION_MODEL_ID = "wbyOAuthDeviceAuthorization";
 export const SIGNING_KEY_MODEL_ID = "wbyOAuthSigningKey";
 
-/*
- * The one scope Webiny advertises. A token carries the user's full access, so the scope means
- * nothing on its own; it is there because clients expect `scopes_supported` to list something.
- */
-export const OAUTH_SCOPE = "webiny";
-
 // The first-party CLI. A public client: it has no secret, so every code it redeems needs PKCE.
 export const WEBINYCTL_CLIENT_ID = "webinyctl";
 export const WEBINYCTL_CLIENT_NAME = "webinyctl";

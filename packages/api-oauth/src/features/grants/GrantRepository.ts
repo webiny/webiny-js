@@ -6,32 +6,32 @@ import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { GRANT_MODEL_ID } from "~/domain/constants.js";
-import { isExpired } from "~/domain/isExpired.js";
-import type { Grant } from "~/domain/types.js";
+import { Grant } from "~/domain/Grant.js";
+import type { GrantDto } from "~/domain/types.js";
 import type { OAuthRecord } from "~/features/shared/cmsEntries.js";
 import { createRecord, deleteRecord, getRecord } from "~/features/shared/cmsEntries.js";
 import { listRecords, loadModel, updateRecord } from "~/features/shared/cmsEntries.js";
 import { GrantRepository as RepositoryAbstraction } from "./abstractions.js";
 
 // The identity's id is stored on its own too, so grants can be listed by identity.
-type Values = Omit<Grant, "id"> & { identityId: string };
+type Values = Omit<GrantDto, "id"> & { identityId: string };
 
 // More grants than one user or tenant could reasonably hold.
 const LIST_LIMIT = 10000;
 
 const toValues = (grant: Grant): Values => {
-    const { id: _id, ...values } = grant;
+    const { id: _id, ...values } = grant.toDto();
     return { ...values, identityId: grant.identity.id };
 };
 
 const toGrant = (record: OAuthRecord<Values>): Grant => {
     const { identityId: _identityId, ...values } = record.values;
-    return {
+    return Grant.fromStored({
         ...values,
         id: record.id,
         lastUsedAt: values.lastUsedAt ?? null,
         revokedAt: values.revokedAt ?? null
-    };
+    });
 };
 
 class GrantRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -68,11 +68,14 @@ class GrantRepositoryImpl implements RepositoryAbstraction.Interface {
             return Result.fail(result.error);
         }
 
-        const record = result.value;
-        if (!record || isExpired(record.values.expiresAt, Date.now())) {
+        if (!result.value) {
             return Result.ok(null);
         }
-        return Result.ok(toGrant(record));
+        const grant = toGrant(result.value);
+        if (grant.hasExpired(Date.now())) {
+            return Result.ok(null);
+        }
+        return Result.ok(grant);
     }
 
     async update(id: string, changes: RepositoryAbstraction.Changes) {
@@ -116,10 +119,11 @@ class GrantRepositoryImpl implements RepositoryAbstraction.Interface {
         const now = Date.now();
         const grants: Grant[] = [];
         for (const record of result.value) {
-            if (!filter.includeExpired && isExpired(record.values.expiresAt, now)) {
+            const grant = toGrant(record);
+            if (!filter.includeExpired && grant.hasExpired(now)) {
                 continue;
             }
-            grants.push(toGrant(record));
+            grants.push(grant);
         }
         return Result.ok(grants);
     }

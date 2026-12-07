@@ -23,6 +23,8 @@ export interface AuthorizationRequest {
     codeChallenge: string;
     codeChallengeMethod: "S256";
     scope: string;
+    // The issuer the client discovered, sent back as `iss` with the code (RFC 9207).
+    issuer: string;
     createdAt: number;
     expiresAt: number;
 }
@@ -44,8 +46,8 @@ export interface AuthorizationCode {
 
 export type GrantStatus = "active" | "revoked";
 
-/** What a user approved: one client acting as them in one tenant, until `expiresAt`. */
-export interface Grant {
+/** A grant as stored: what a user approved, one client acting as them in one tenant, until `expiresAt`. */
+export interface GrantDto {
     id: string;
     tenant: string;
     clientId: string;

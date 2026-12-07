@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRedirectUriAllowed } from "~/domain/isRedirectUriAllowed.js";
+import { RedirectUri } from "~/domain/RedirectUri.js";
 import { BuiltInOAuthClients } from "~/features/clients/BuiltInOAuthClients.js";
 import { OAuthClients } from "~/features/clients/abstractions.js";
 import { createOAuthTestHandler } from "./helpers/createOAuthTestHandler.js";
@@ -33,7 +33,7 @@ describe("OAuth clients", () => {
             "http://127.0.0.1:8080/",
             "http://[::1]:49152/cb?x=1"
         ]) {
-            expect(isRedirectUriAllowed(client, allowed)).toBe(true);
+            expect(RedirectUri.from(allowed).isAllowedFor(client)).toBe(true);
         }
 
         for (const refused of [
@@ -45,7 +45,7 @@ describe("OAuth clients", () => {
             "http://127.0.0.1:53123/callback#fragment",
             "not a url"
         ]) {
-            expect(isRedirectUriAllowed(client, refused)).toBe(false);
+            expect(RedirectUri.from(refused).isAllowedFor(client)).toBe(false);
         }
     });
 });

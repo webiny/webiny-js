@@ -1,0 +1,262 @@
+import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
+import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
+import { ErrorResponse, Response } from "@webiny/api-graphql";
+import { ApproveAuthorizationRequestUseCase } from "~/features/consent/abstractions.js";
+import { ApproveDeviceAuthorizationUseCase } from "~/features/consent/abstractions.js";
+import { DenyAuthorizationRequestUseCase } from "~/features/consent/abstractions.js";
+import { DenyDeviceAuthorizationUseCase } from "~/features/consent/abstractions.js";
+import { GetAuthorizationRequestUseCase } from "~/features/consent/abstractions.js";
+import { GetDeviceAuthorizationUseCase } from "~/features/consent/abstractions.js";
+import { GetCurrentSessionUseCase } from "~/features/session/abstractions.js";
+
+interface IdArgs {
+    id: string;
+}
+
+interface UserCodeArgs {
+    userCode: string;
+}
+
+/**
+ * What Admin's consent screens and `webinyctl whoami` use, on `/graphql`. Approving and denying
+ * need a person signed in to Admin with the project's IdP, in the tenant the grant is for.
+ */
+class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
+    public getSchemaKey = staticSchemaKey("oauth/OAuthSchema");
+
+    async execute(
+        builder: GraphQLSchemaFactory.SchemaBuilder
+    ): Promise<GraphQLSchemaFactory.SchemaBuilder> {
+        builder.addTypeDefs(/* GraphQL */ `
+            type OAuthError {
+                code: String
+                message: String
+                data: JSON
+            }
+
+            type OAuthTenant {
+                id: ID!
+                name: String!
+            }
+
+            type OAuthAuthorizationRequest {
+                id: ID!
+                clientId: String!
+                clientName: String!
+                redirectHost: String!
+                tenant: OAuthTenant!
+                tenants: [OAuthTenant!]!
+                expiresAt: String!
+            }
+
+            type OAuthAuthorizationRequestResponse {
+                data: OAuthAuthorizationRequest
+                error: OAuthError
+            }
+
+            type OAuthAuthorizationDecision {
+                redirectUrl: String!
+            }
+
+            type OAuthAuthorizationDecisionResponse {
+                data: OAuthAuthorizationDecision
+                error: OAuthError
+            }
+
+            type OAuthDeviceAuthorization {
+                userCode: String!
+                clientId: String!
+                clientName: String!
+                tenant: OAuthTenant!
+                tenants: [OAuthTenant!]!
+                expiresAt: String!
+            }
+
+            type OAuthDeviceAuthorizationResponse {
+                data: OAuthDeviceAuthorization
+                error: OAuthError
+            }
+
+            type OAuthDeviceAuthorizationDecision {
+                userCode: String!
+                status: String!
+            }
+
+            type OAuthDeviceAuthorizationDecisionResponse {
+                data: OAuthDeviceAuthorizationDecision
+                error: OAuthError
+            }
+
+            type OAuthSessionIdentity {
+                id: ID!
+                displayName: String!
+                email: String
+            }
+
+            type OAuthSessionClient {
+                id: ID!
+                name: String!
+            }
+
+            type OAuthSessionGrant {
+                id: ID!
+                createdAt: String!
+                expiresAt: String!
+            }
+
+            type OAuthSession {
+                identity: OAuthSessionIdentity!
+                tenant: OAuthTenant!
+                client: OAuthSessionClient
+                grant: OAuthSessionGrant
+            }
+
+            type OAuthSessionResponse {
+                data: OAuthSession
+                error: OAuthError
+            }
+
+            type OAuthQuery {
+                getAuthorizationRequest(id: ID!): OAuthAuthorizationRequestResponse!
+                getDeviceAuthorization(userCode: String!): OAuthDeviceAuthorizationResponse!
+                getCurrentSession: OAuthSessionResponse!
+            }
+
+            type OAuthMutation {
+                approveAuthorizationRequest(id: ID!): OAuthAuthorizationDecisionResponse!
+                denyAuthorizationRequest(id: ID!): OAuthAuthorizationDecisionResponse!
+                approveDeviceAuthorization(
+                    userCode: String!
+                ): OAuthDeviceAuthorizationDecisionResponse!
+                denyDeviceAuthorization(
+                    userCode: String!
+                ): OAuthDeviceAuthorizationDecisionResponse!
+            }
+
+            extend type Query {
+                oauth: OAuthQuery!
+            }
+
+            extend type Mutation {
+                oauth: OAuthMutation!
+            }
+        `);
+
+        builder.addResolver({
+            path: "Query.oauth",
+            dependencies: [],
+            resolver: () => () => ({})
+        });
+
+        builder.addResolver({
+            path: "Mutation.oauth",
+            dependencies: [],
+            resolver: () => () => ({})
+        });
+
+        builder.addResolver<IdArgs>({
+            path: "OAuthQuery.getAuthorizationRequest",
+            dependencies: [GetAuthorizationRequestUseCase],
+            resolver: (useCase: GetAuthorizationRequestUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.id);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<UserCodeArgs>({
+            path: "OAuthQuery.getDeviceAuthorization",
+            dependencies: [GetDeviceAuthorizationUseCase],
+            resolver: (useCase: GetDeviceAuthorizationUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.userCode);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "OAuthQuery.getCurrentSession",
+            dependencies: [GetCurrentSessionUseCase],
+            resolver: (useCase: GetCurrentSessionUseCase.Interface) => {
+                return async () => {
+                    const result = await useCase.execute();
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IdArgs>({
+            path: "OAuthMutation.approveAuthorizationRequest",
+            dependencies: [ApproveAuthorizationRequestUseCase],
+            resolver: (useCase: ApproveAuthorizationRequestUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.id);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IdArgs>({
+            path: "OAuthMutation.denyAuthorizationRequest",
+            dependencies: [DenyAuthorizationRequestUseCase],
+            resolver: (useCase: DenyAuthorizationRequestUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.id);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<UserCodeArgs>({
+            path: "OAuthMutation.approveDeviceAuthorization",
+            dependencies: [ApproveDeviceAuthorizationUseCase],
+            resolver: (useCase: ApproveDeviceAuthorizationUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.userCode);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<UserCodeArgs>({
+            path: "OAuthMutation.denyDeviceAuthorization",
+            dependencies: [DenyDeviceAuthorizationUseCase],
+            resolver: (useCase: DenyDeviceAuthorizationUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.userCode);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        return builder;
+    }
+}
+
+export const OAuthSchema = GraphQLSchemaFactory.createImplementation({
+    implementation: OAuthSchemaImpl,
+    dependencies: []
+});

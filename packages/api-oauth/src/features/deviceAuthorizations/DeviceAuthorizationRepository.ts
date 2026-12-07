@@ -6,7 +6,7 @@ import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { DEVICE_AUTHORIZATION_MODEL_ID } from "~/domain/constants.js";
-import { isExpired } from "~/domain/isExpired.js";
+import { Expiry } from "~/domain/Expiry.js";
 import type { DeviceAuthorization } from "~/domain/types.js";
 import type { OAuthRecord } from "~/features/shared/cmsEntries.js";
 import { createRecord, deleteRecord, getRecord } from "~/features/shared/cmsEntries.js";
@@ -71,7 +71,7 @@ class DeviceAuthorizationRepositoryImpl implements RepositoryAbstraction.Interfa
         }
 
         const record = result.value;
-        if (!record || isExpired(record.values.expiresAt, Date.now())) {
+        if (!record || Expiry.at(record.values.expiresAt).hasPassed(Date.now())) {
             return Result.ok(null);
         }
         return Result.ok(toAuthorization(record));
@@ -94,7 +94,7 @@ class DeviceAuthorizationRepositoryImpl implements RepositoryAbstraction.Interfa
         const now = Date.now();
         let found: DeviceAuthorization | null = null;
         for (const record of result.value) {
-            if (isExpired(record.values.expiresAt, now)) {
+            if (Expiry.at(record.values.expiresAt).hasPassed(now)) {
                 continue;
             }
             if (!found || record.values.createdAt > found.createdAt) {

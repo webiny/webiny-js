@@ -6,7 +6,7 @@ import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { DeleteMultipleEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { REFRESH_TOKEN_MODEL_ID } from "~/domain/constants.js";
-import { isExpired } from "~/domain/isExpired.js";
+import { Expiry } from "~/domain/Expiry.js";
 import type { RefreshToken } from "~/domain/types.js";
 import { createRecord, deleteRecords, getRecord } from "~/features/shared/cmsEntries.js";
 import { listRecords, loadModel, updateRecord } from "~/features/shared/cmsEntries.js";
@@ -57,7 +57,7 @@ class RefreshTokenRepositoryImpl implements RepositoryAbstraction.Interface {
         }
 
         const record = result.value;
-        if (!record || isExpired(record.values.expiresAt, Date.now())) {
+        if (!record || Expiry.at(record.values.expiresAt).hasPassed(Date.now())) {
             return Result.ok(null);
         }
 

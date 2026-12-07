@@ -5,7 +5,7 @@ import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { AUTHORIZATION_CODE_MODEL_ID } from "~/domain/constants.js";
-import { isExpired } from "~/domain/isExpired.js";
+import { Expiry } from "~/domain/Expiry.js";
 import type { AuthorizationCode } from "~/domain/types.js";
 import { createRecord, deleteRecord, getRecord } from "~/features/shared/cmsEntries.js";
 import { loadModel, updateRecord } from "~/features/shared/cmsEntries.js";
@@ -52,7 +52,7 @@ class AuthorizationCodeRepositoryImpl implements RepositoryAbstraction.Interface
         }
 
         const record = result.value;
-        if (!record || isExpired(record.values.expiresAt, Date.now())) {
+        if (!record || Expiry.at(record.values.expiresAt).hasPassed(Date.now())) {
             return Result.ok(null);
         }
 

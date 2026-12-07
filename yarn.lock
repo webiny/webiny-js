@@ -11766,8 +11766,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@webiny/api-oauth@workspace:packages/api-oauth"
   dependencies:
+    "@types/jsonwebtoken": "npm:9.0.10"
     "@webiny/api-core": "npm:0.0.0"
     "@webiny/api-core-testing": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
     "@webiny/api-headless-cms": "npm:0.0.0"
     "@webiny/api-headless-cms-testing": "npm:0.0.0"
     "@webiny/api-kernel-core": "npm:0.0.0"
@@ -11775,6 +11777,7 @@ __metadata:
     "@webiny/di": "npm:^2.0.0"
     "@webiny/feature": "npm:0.0.0"
     "@webiny/project": "npm:0.0.0"
+    jsonwebtoken: "npm:^9.0.3"
     react: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
     typescript: "npm:^7.0.2"

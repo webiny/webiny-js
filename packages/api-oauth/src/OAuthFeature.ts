@@ -5,12 +5,7 @@ import { GrantModel } from "~/models/GrantModel.js";
 import { RefreshTokenModel } from "~/models/RefreshTokenModel.js";
 import { DeviceAuthorizationModel } from "~/models/DeviceAuthorizationModel.js";
 import { SigningKeyModel } from "~/models/SigningKeyModel.js";
-import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
-import { OAUTH_BUILD_PARAM } from "~/domain/constants.js";
-import { SIGNING_KEY_ENV_VAR } from "~/domain/constants.js";
-import { OAuthConfig } from "~/domain/OAuthConfig.js";
-import type { OAuthConfigInput } from "~/domain/OAuthConfig.js";
-import { OAuthConfig as OAuthConfigAbstraction } from "~/features/config/abstractions.js";
+import { BuildParamsOAuthConfig } from "~/features/config/BuildParamsOAuthConfig.js";
 import { BuiltInOAuthClients } from "~/features/clients/BuiltInOAuthClients.js";
 import { AuthorizationRequestRepository } from "~/features/authorizationRequests/AuthorizationRequestRepository.js";
 import { AuthorizationCodeRepository } from "~/features/authorizationCodes/AuthorizationCodeRepository.js";
@@ -26,12 +21,43 @@ import { GetAuthorizationServerMetadataUseCase } from "~/features/metadata/GetAu
 import { GetJwksUseCase } from "~/features/jwks/GetJwksUseCase.js";
 import { AuthorizationServerMetadataRouteDefinition } from "~/routes/AuthorizationServerMetadataRoute.js";
 import { JwksRouteDefinition } from "~/routes/JwksRoute.js";
+import { JwtAccessTokens } from "~/features/accessTokens/JwtAccessTokens.js";
+import { GrantRevoker } from "~/features/revocation/GrantRevoker.js";
+import { RevokeTokenUseCase } from "~/features/revocation/RevokeTokenUseCase.js";
+import { GrantTokens } from "~/features/tokens/GrantTokens.js";
+import { AuthorizationCodeGrantHandler } from "~/features/tokens/AuthorizationCodeGrantHandler.js";
+import { RefreshTokenGrantHandler } from "~/features/tokens/RefreshTokenGrantHandler.js";
+import { DeviceCodeGrantHandler } from "~/features/tokens/DeviceCodeGrantHandler.js";
+import { ExchangeTokenUseCase } from "~/features/tokens/ExchangeTokenUseCase.js";
+import { StartAuthorizationUseCase } from "~/features/authorize/StartAuthorizationUseCase.js";
+import { StartDeviceAuthorizationUseCase } from "~/features/deviceAuthorize/StartDeviceAuthorizationUseCase.js";
+import { ConsentingUser } from "~/features/consent/ConsentingUser.js";
+import { LoadAuthorizationRequestRepository } from "~/features/consent/LoadAuthorizationRequestRepository.js";
+import { LoadPendingDeviceAuthorizationRepository } from "~/features/consent/LoadPendingDeviceAuthorizationRepository.js";
+import { SaveGrantRepository } from "~/features/consent/SaveGrantRepository.js";
+import { GetAuthorizationRequestUseCase } from "~/features/consent/GetAuthorizationRequestUseCase.js";
+import { ApproveAuthorizationRequestUseCase } from "~/features/consent/ApproveAuthorizationRequestUseCase.js";
+import { DenyAuthorizationRequestUseCase } from "~/features/consent/DenyAuthorizationRequestUseCase.js";
+import { GetDeviceAuthorizationUseCase } from "~/features/consent/GetDeviceAuthorizationUseCase.js";
+import { ApproveDeviceAuthorizationUseCase } from "~/features/consent/ApproveDeviceAuthorizationUseCase.js";
+import { DenyDeviceAuthorizationUseCase } from "~/features/consent/DenyDeviceAuthorizationUseCase.js";
+import { GetCurrentSessionUseCase } from "~/features/session/GetCurrentSessionUseCase.js";
+import { WebinyOAuthIdentityProvider } from "~/features/identity/WebinyOAuthIdentityProvider.js";
+import { RequestVerifiedGrant } from "~/features/identity/RequestVerifiedGrant.js";
+import { MemoryPublicKeyCache } from "~/features/accessTokens/MemoryPublicKeyCache.js";
+import { PublicKeyCache } from "~/features/accessTokens/abstractions.js";
+import { AuthorizeRouteDefinition } from "~/routes/AuthorizeRoute.js";
+import { TokenRouteDefinition } from "~/routes/TokenRoute.js";
+import { DeviceAuthorizationRouteDefinition } from "~/routes/DeviceAuthorizationRoute.js";
+import { RevokeRouteDefinition } from "~/routes/RevokeRoute.js";
+import { OAuthSchema } from "~/graphql/OAuthSchema.js";
 
 /*
  * One for the process: `register()` runs for every request container, and a cache registered there
  * would start empty on each request.
  */
 const signingKeysCache = new MemorySigningKeysCache();
+const publicKeyCache = new MemoryPublicKeyCache();
 
 /**
  * Webiny as an OAuth 2.1 authorization server. Registered in every tenant scope; its records are
@@ -49,24 +75,8 @@ export const OAuthFeature = createFeature({
         container.register(DeviceAuthorizationModel);
         container.register(SigningKeyModel);
 
-        /*
-         * The configuration is read here, in the composition root, and nowhere else. The signing
-         * key comes from the environment on purpose: it is a private key. Build params are baked
-         * into the API bundle (the standalone image refuses baked secrets, see
-         * `assertNoBakedSecrets`), and the env var lets an operator provide or rotate the key
-         * without a rebuild. Unset, the key is generated and stored on first use.
-         */
-        const buildParam = container
-            .resolve(BuildParams)
-            .get<Omit<OAuthConfigInput, "signingKey">>(OAUTH_BUILD_PARAM);
-        container.registerInstance(
-            OAuthConfigAbstraction,
-            OAuthConfig.create({
-                grantLifetime: buildParam?.grantLifetime,
-                accessTokenLifetime: buildParam?.accessTokenLifetime,
-                signingKey: process.env[SIGNING_KEY_ENV_VAR]
-            })
-        );
+        // The configuration: lifetimes from the `OAuth` build param, the signing key from the env.
+        container.register(BuildParamsOAuthConfig).inSingletonScope();
         container.register(BuiltInOAuthClients).inSingletonScope();
 
         // Storage.
@@ -76,6 +86,10 @@ export const OAuthFeature = createFeature({
         container.register(RefreshTokenRepository).inSingletonScope();
         container.register(DeviceAuthorizationRepository).inSingletonScope();
         container.register(SigningKeyRepository).inSingletonScope();
+        // The record work the consent use cases share, resolved from root's scope like the above.
+        container.register(LoadAuthorizationRequestRepository).inSingletonScope();
+        container.register(LoadPendingDeviceAuthorizationRepository).inSingletonScope();
+        container.register(SaveGrantRepository).inSingletonScope();
 
         container.registerInstance(SigningKeysCache, signingKeysCache);
         container.register(SigningKeysService).inSingletonScope();
@@ -86,5 +100,43 @@ export const OAuthFeature = createFeature({
         container.register(GetJwksUseCase);
         container.register(AuthorizationServerMetadataRouteDefinition);
         container.register(JwksRouteDefinition);
+
+        // Tokens: signing and checking access tokens, handing out tokens for a grant, ending one.
+        container.registerInstance(PublicKeyCache, publicKeyCache);
+        container.register(JwtAccessTokens).inSingletonScope();
+        container.register(GrantTokens);
+        container.register(GrantRevoker);
+
+        /*
+         * The endpoints a client talks to. Their routes resolve the use cases from root's scope,
+         * where the records are, so the use cases' dependencies are root's.
+         */
+        container.register(StartAuthorizationUseCase);
+        container.register(StartDeviceAuthorizationUseCase);
+        container.register(AuthorizationCodeGrantHandler);
+        container.register(RefreshTokenGrantHandler);
+        container.register(DeviceCodeGrantHandler);
+        container.register(ExchangeTokenUseCase);
+        container.register(RevokeTokenUseCase);
+        container.register(AuthorizeRouteDefinition);
+        container.register(DeviceAuthorizationRouteDefinition);
+        container.register(TokenRouteDefinition);
+        container.register(RevokeRouteDefinition);
+
+        // Admin's consent screens and `whoami`, in the tenant the user is signed in to.
+        container.register(ConsentingUser);
+        container.register(GetAuthorizationRequestUseCase);
+        container.register(ApproveAuthorizationRequestUseCase);
+        container.register(DenyAuthorizationRequestUseCase);
+        container.register(GetDeviceAuthorizationUseCase);
+        container.register(ApproveDeviceAuthorizationUseCase);
+        container.register(DenyDeviceAuthorizationUseCase);
+        container.register(GetCurrentSessionUseCase);
+        container.register(OAuthSchema);
+
+        // Requests that carry a Webiny access token.
+        container.register(WebinyOAuthIdentityProvider);
+        // The grant its token was checked against, for the rest of the request.
+        container.register(RequestVerifiedGrant).inContainerScope();
     }
 });

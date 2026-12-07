@@ -31,3 +31,77 @@ export class IssuerUnknownError extends BaseError {
         });
     }
 }
+
+export class AdminUrlUnknownError extends BaseError {
+    override readonly code = "OAuth/AdminUrl/Unknown" as const;
+
+    constructor() {
+        super({
+            message:
+                "The API doesn't know the Admin app's URL, so it can't send the browser there to sign in. Deploy the Admin app, or set WEBINY_ADMIN_URL."
+        });
+    }
+}
+
+export class AuthorizationRequestNotFoundError extends BaseError<{ id: string }> {
+    override readonly code = "OAuth/AuthorizationRequest/NotFound" as const;
+
+    constructor(id: string) {
+        super({
+            message:
+                "This sign-in request has expired or was already used. Start the login again from the CLI.",
+            data: { id }
+        });
+    }
+}
+
+export class DeviceAuthorizationNotFoundError extends BaseError<{ userCode: string }> {
+    override readonly code = "OAuth/DeviceAuthorization/NotFound" as const;
+
+    constructor(userCode: string) {
+        super({
+            message:
+                "No login is waiting for this code. Check the code, or start the login again on the device.",
+            data: { userCode }
+        });
+    }
+}
+
+export class OAuthNotAuthenticatedError extends BaseError {
+    override readonly code = "OAuth/Session/NotAuthenticated" as const;
+
+    constructor() {
+        super({ message: "Sign in to Webiny first." });
+    }
+}
+
+/** A client acting through a Webiny token may not approve logins: it could extend its own access. */
+export class OAuthClientNotAllowedError extends BaseError {
+    override readonly code = "OAuth/Client/NotAllowed" as const;
+
+    constructor() {
+        super({
+            message:
+                "Logins can only be approved by a person signed in to Admin, not with an OAuth token."
+        });
+    }
+}
+
+export class NoTenantAccessError extends BaseError<{ tenant: string }> {
+    override readonly code = "OAuth/Tenant/NoAccess" as const;
+
+    constructor(tenant: string) {
+        super({
+            message: `You have no access in tenant "${tenant}", so there is nothing to grant there. Switch to a tenant you can use.`,
+            data: { tenant }
+        });
+    }
+}
+
+export class InvalidAccessTokenError extends BaseError<{ expired: boolean }> {
+    override readonly code = "OAuth/AccessToken/Invalid" as const;
+
+    constructor(message: string, expired = false) {
+        super({ message, data: { expired } });
+    }
+}

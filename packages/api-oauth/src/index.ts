@@ -14,3 +14,22 @@ export { DeviceAuthorizationRepository } from "./features/deviceAuthorizations/a
 export { SigningKeys } from "./features/signingKeys/abstractions.js";
 export { GetAuthorizationServerMetadataUseCase } from "./features/metadata/abstractions.js";
 export { GetJwksUseCase } from "./features/jwks/abstractions.js";
+export { OAuthProtocolError } from "./domain/OAuthProtocolError.js";
+export type { OAuthErrorCode } from "./domain/OAuthProtocolError.js";
+export type { AccessTokenClaims } from "./domain/AccessToken.js";
+export type { OAuthActorData } from "./domain/OAuthActor.js";
+export { OAuthActor } from "./domain/OAuthActor.js";
+export { AccessTokens } from "./features/accessTokens/abstractions.js";
+export { GrantRevoker, RevokeTokenUseCase } from "./features/revocation/abstractions.js";
+export { ExchangeTokenUseCase, TokenGrantHandler } from "./features/tokens/abstractions.js";
+export { StartAuthorizationUseCase } from "./features/authorize/abstractions.js";
+export { StartDeviceAuthorizationUseCase } from "./features/deviceAuthorize/abstractions.js";
+export {
+    GetAuthorizationRequestUseCase,
+    ApproveAuthorizationRequestUseCase,
+    DenyAuthorizationRequestUseCase,
+    GetDeviceAuthorizationUseCase,
+    ApproveDeviceAuthorizationUseCase,
+    DenyDeviceAuthorizationUseCase
+} from "./features/consent/abstractions.js";
+export { GetCurrentSessionUseCase } from "./features/session/abstractions.js";

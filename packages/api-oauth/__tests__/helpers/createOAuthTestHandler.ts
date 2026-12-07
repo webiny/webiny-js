@@ -1,29 +1,56 @@
 import type { Container } from "@webiny/di";
 import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
+import { TestIdentity, TestPermissions } from "@webiny/api-core-testing";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import type { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
+import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
+import { PublicUrl } from "@webiny/api-core/features/publicUrls/PublicUrl.js";
 import { OAuthFeature } from "~/OAuthFeature.js";
+import { OAuthConfig } from "~/domain/OAuthConfig.js";
+import type { OAuthConfigInput } from "~/domain/OAuthConfig.js";
+import { OAuthConfig as OAuthConfigAbstraction } from "~/features/config/abstractions.js";
 import { SigningKeysCache } from "~/features/signingKeys/abstractions.js";
 import { MemorySigningKeysCache } from "~/features/signingKeys/MemorySigningKeysCache.js";
+
+export const TEST_API_URL = "https://api.example.com";
+export const TEST_ADMIN_URL = "https://admin.example.com";
+
+const DEFAULT_IDENTITY: IdentityData = {
+    id: "id-12345678",
+    type: "admin",
+    displayName: "John Doe"
+};
 
 export interface OAuthTestHandlerParams {
     // `false` leaves the OAuth feature out, as a project with `oauth: false` does.
     oauth?: boolean;
     // Registrations after the OAuth feature's, which win.
     setup?: (container: Container) => void;
-    // `null`: no signed-in user, as on `/oauth/token`.
+    // Who is signed in to Admin. `null`: nobody, as on `/oauth/token`. Change it with `signIn`.
     identity?: IdentityData | null;
+    // The URLs the API knows for itself and the Admin app. `null`: it doesn't know one.
+    apiUrl?: string | null;
+    adminUrl?: string | null;
+    // Lifetimes, as the project's `OAuth` build param sets them.
+    config?: Omit<OAuthConfigInput, "signingKey">;
 }
 
 export interface OAuthTestRequest {
     method?: "GET" | "POST";
     path: string;
     headers?: Record<string, string>;
+    query?: Record<string, string>;
+    body?: unknown;
 }
 
-/** A CMS test API with the OAuth feature in every tenant scope, as `<OAuth />` adds it. */
+/**
+ * A CMS test API with the OAuth feature in every tenant scope, as `<OAuth />` adds it. The user
+ * signed in to Admin and everyone's permissions can change between requests, the way a role change
+ * or a sign-in does: they are read when each request starts.
+ */
 export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
     /*
      * The feature's cache lives for the process, i.e. the whole test file. Each handler has its own
@@ -31,16 +58,64 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
      */
     const signingKeysCache = new MemorySigningKeysCache();
 
+    const state = {
+        identity: params.identity === undefined ? DEFAULT_IDENTITY : params.identity,
+        // The signed-in user's permissions.
+        permissions: [{ name: "*" }] as SecurityPermission[],
+        // Everyone else's, by identity id: what a token's user gets, since a token request has
+        // nobody signed in.
+        permissionsByIdentity: {} as Record<string, SecurityPermission[]>
+    };
+
+    const apiUrl = params.apiUrl === undefined ? TEST_API_URL : params.apiUrl;
+    const adminUrl = params.adminUrl === undefined ? TEST_ADMIN_URL : params.adminUrl;
+
+    /*
+     * The permissions are read where the authorizer is built, which may be the root container: both
+     * get the same objects, and they change in place.
+     */
     const cms = createCmsTestHandler({
-        identity: params.identity,
+        identity: state.identity,
+        permissions: state.permissions,
+        permissionsByIdentity: state.permissionsByIdentity,
         setup: container => {
+            container.registerInstance(TestIdentity, state.identity);
+            container.registerInstance(TestPermissions, {
+                list: state.permissions,
+                byIdentity: state.permissionsByIdentity
+            });
+            container.registerInstance(PublicUrls, {
+                getApiUrl: async () => PublicUrl.from(apiUrl),
+                getAdminUrl: async () => PublicUrl.from(adminUrl)
+            });
+
             if (params.oauth !== false) {
                 OAuthFeature.register(container);
                 container.registerInstance(SigningKeysCache, signingKeysCache);
+                if (params.config) {
+                    container.registerInstance(
+                        OAuthConfigAbstraction,
+                        OAuthConfig.create(params.config)
+                    );
+                }
             }
             params.setup?.(container);
         }
     });
+
+    const signIn = (identity: IdentityData | null) => {
+        state.identity = identity;
+    };
+
+    // A token's user's permissions: a role change, as the next request sees it.
+    const setPermissions = (identityId: string, permissions: SecurityPermission[]) => {
+        state.permissionsByIdentity[identityId] = permissions;
+    };
+
+    // The permissions of the user signed in to Admin.
+    const setSignedInPermissions = (permissions: SecurityPermission[]) => {
+        state.permissions.splice(0, state.permissions.length, ...permissions);
+    };
 
     // Root's scope, after one request has gone through it.
     const getRootContainer = async (): Promise<Container> => {
@@ -63,7 +138,9 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
         const response = await cms.handler({
             method: params.method ?? "GET",
             path: params.path,
-            headers: params.headers ?? {}
+            headers: params.headers ?? {},
+            query: params.query,
+            body: params.body
         });
 
         let body = response.body;
@@ -73,10 +150,30 @@ export const createOAuthTestHandler = (params: OAuthTestHandlerParams = {}) => {
         return { ...response, body };
     };
 
-    return { ...cms, getRootContainer, withTenant, request, signingKeysCache };
+    // A form-encoded POST, as an OAuth client sends it.
+    const postForm = async (path: string, form: Record<string, string>) => {
+        return request({
+            method: "POST",
+            path,
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams(form).toString()
+        });
+    };
+
+    return {
+        ...cms,
+        getRootContainer,
+        withTenant,
+        request,
+        postForm,
+        signIn,
+        setPermissions,
+        setSignedInPermissions,
+        signingKeysCache
+    };
 };
 
-const createTenant = (id: string): Tenant => {
+export const createTenant = (id: string): Tenant => {
     const now = new Date().toISOString();
     return {
         id,

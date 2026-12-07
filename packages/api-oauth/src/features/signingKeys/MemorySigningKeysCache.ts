@@ -17,6 +17,7 @@ const TTL = SIGNING_KEYS_MAX_AGE * 1000;
 export class MemorySigningKeysCache implements SigningKeysCache.Interface {
     private keys: Entry<SigningKey[]> | null = null;
     private publicKeys: Entry<PublicSigningJwk[]> | null = null;
+    private providedKey: { value: string; key: SigningKey } | null = null;
 
     public getKeys(): SigningKey[] | null {
         return this.read(this.keys);
@@ -36,6 +37,17 @@ export class MemorySigningKeysCache implements SigningKeysCache.Interface {
 
     public setPublicKeys(keys: PublicSigningJwk[]): void {
         this.publicKeys = { value: keys, expiresAt: Date.now() + TTL };
+    }
+
+    public getProvidedKey(value: string): SigningKey | null {
+        if (this.providedKey?.value !== value) {
+            return null;
+        }
+        return this.providedKey.key;
+    }
+
+    public setProvidedKey(value: string, key: SigningKey): void {
+        this.providedKey = { value, key };
     }
 
     private read<T>(entry: Entry<T> | null): T | null {

@@ -16,13 +16,16 @@
   "license": "MIT",
   "dependencies": {
     "@webiny/api-core": "0.0.0",
+    "@webiny/api-graphql": "0.0.0",
     "@webiny/api-headless-cms": "0.0.0",
     "@webiny/api-kernel-core": "0.0.0",
     "@webiny/feature": "0.0.0",
     "@webiny/project": "0.0.0",
+    "jsonwebtoken": "^9.0.3",
     "react": "19.3.1"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "9.0.10",
     "@webiny/api-core-testing": "0.0.0",
     "@webiny/api-headless-cms-testing": "0.0.0",
     "@webiny/build-tools": "0.0.0",

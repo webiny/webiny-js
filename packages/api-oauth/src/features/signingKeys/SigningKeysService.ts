@@ -38,11 +38,11 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
 
     async listPublic(): Promise<Result<PublicSigningJwk[], SigningKeys.Error>> {
         if (this.config.signingKey) {
-            const parsed = parseSigningKey(this.config.signingKey);
-            if (parsed.isFail()) {
-                return Result.fail(parsed.error);
+            const provided = this.getProvidedKey(this.config.signingKey);
+            if (provided.isFail()) {
+                return Result.fail(provided.error);
             }
-            return Result.ok([parsed.value.publicJwk]);
+            return Result.ok([provided.value.publicJwk]);
         }
 
         const cached = this.cache.getPublicKeys();
@@ -71,11 +71,11 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
     // Never empty: the current key first.
     private async listKeys(): Promise<Result<SigningKey[], SigningKeys.Error>> {
         if (this.config.signingKey) {
-            const parsed = parseSigningKey(this.config.signingKey);
-            if (parsed.isFail()) {
-                return Result.fail(parsed.error);
+            const provided = this.getProvidedKey(this.config.signingKey);
+            if (provided.isFail()) {
+                return Result.fail(provided.error);
             }
-            return Result.ok([parsed.value]);
+            return Result.ok([provided.value]);
         }
 
         const cached = this.cache.getKeys();
@@ -91,6 +91,23 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
             this.cache.setKeys(stored.value.keys);
         }
         return Result.ok(stored.value.keys);
+    }
+
+    /*
+     * Importing the key (and deriving its public JWK) is paid once per process, not on every token
+     * signed or checked. A key that fails to parse isn't kept: every call reports it.
+     */
+    private getProvidedKey(value: string): Result<SigningKey, SigningKeys.Error> {
+        const cached = this.cache.getProvidedKey(value);
+        if (cached) {
+            return Result.ok(cached);
+        }
+        const parsed = parseSigningKey(value);
+        if (parsed.isFail()) {
+            return Result.fail(parsed.error);
+        }
+        this.cache.setProvidedKey(value, parsed.value);
+        return Result.ok(parsed.value);
     }
 
     private async listOrCreate(

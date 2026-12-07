@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/index.js";
-import { createOpaqueToken, createRecordId, hashOpaqueToken } from "~/domain/opaqueTokens.js";
+import { OpaqueToken } from "~/domain/OpaqueToken.js";
+import { RecordId } from "~/domain/RecordId.js";
 import { GRANT_MODEL_ID } from "~/domain/constants.js";
 import { REFRESH_TOKEN_MODEL_ID } from "~/domain/constants.js";
 import type { AuthorizationCode } from "~/domain/types.js";
 import type { AuthorizationRequest } from "~/domain/types.js";
 import type { DeviceAuthorization } from "~/domain/types.js";
-import type { Grant } from "~/domain/types.js";
+import { Grant } from "~/domain/Grant.js";
+import type { GrantDto } from "~/domain/types.js";
 import type { RefreshToken } from "~/domain/types.js";
 import { AuthorizationRequestRepository } from "~/features/authorizationRequests/abstractions.js";
 import { AuthorizationCodeRepository } from "~/features/authorizationCodes/abstractions.js";
@@ -19,10 +21,10 @@ import { createOAuthTestHandler } from "./helpers/createOAuthTestHandler.js";
 
 const MINUTE = 60 * 1000;
 
-const createGrant = (overrides: Partial<Grant> = {}): Grant => {
+const createGrant = (overrides: Partial<GrantDto> = {}): Grant => {
     const now = Date.now();
-    return {
-        id: createRecordId(),
+    return Grant.fromStored({
+        id: RecordId.generate().toString(),
         tenant: "root",
         clientId: "webinyctl",
         clientName: "webinyctl",
@@ -34,13 +36,13 @@ const createGrant = (overrides: Partial<Grant> = {}): Grant => {
         lastUsedAt: null,
         revokedAt: null,
         ...overrides
-    };
+    });
 };
 
 const createRefreshToken = (grantId: string, token: string): RefreshToken => {
     const now = Date.now();
     return {
-        tokenHash: hashOpaqueToken(token),
+        tokenHash: OpaqueToken.from(token).hash(),
         grantId,
         tenant: "root",
         clientId: "webinyctl",
@@ -59,19 +61,20 @@ describe("OAuth repositories", () => {
 
         const now = Date.now();
         const request: AuthorizationRequest = {
-            id: createRecordId(),
+            id: RecordId.generate().toString(),
             clientId: "webinyctl",
             redirectUri: "http://127.0.0.1:53123/callback",
             state: "state-1",
             codeChallenge: "challenge",
             codeChallengeMethod: "S256",
             scope: "webiny",
+            issuer: "https://api.example.com",
             createdAt: now,
             expiresAt: now + 10 * MINUTE
         };
         const expired: AuthorizationRequest = {
             ...request,
-            id: createRecordId(),
+            id: RecordId.generate().toString(),
             expiresAt: now - 1
         };
 
@@ -91,11 +94,11 @@ describe("OAuth repositories", () => {
         const container = await handler.getRootContainer();
         const repository = container.resolve(AuthorizationCodeRepository);
 
-        const code = createOpaqueToken();
+        const code = OpaqueToken.generate().toString();
         const now = Date.now();
         const record: AuthorizationCode = {
-            codeHash: hashOpaqueToken(code),
-            grantId: createRecordId(),
+            codeHash: OpaqueToken.from(code).hash(),
+            grantId: RecordId.generate().toString(),
             tenant: "root",
             clientId: "webinyctl",
             redirectUri: "http://127.0.0.1:53123/callback",
@@ -109,20 +112,20 @@ describe("OAuth repositories", () => {
 
         // Stored under the hash: the code itself is never an id.
         expect((await repository.get(code)).value).toBe(null);
-        const found = await repository.get(hashOpaqueToken(code));
+        const found = await repository.get(OpaqueToken.from(code).hash());
         expect(found.value).toEqual(record);
 
         // Single use: once redeemed, a second presentation can be told apart from a bad code.
         await repository.markUsed(record.codeHash, now + 1000);
         expect((await repository.get(record.codeHash)).value).toMatchObject({ usedAt: now + 1000 });
 
-        const expiredCode = createOpaqueToken();
+        const expiredCode = OpaqueToken.generate().toString();
         await repository.create({
             ...record,
-            codeHash: hashOpaqueToken(expiredCode),
+            codeHash: OpaqueToken.from(expiredCode).hash(),
             expiresAt: now - 1
         });
-        expect((await repository.get(hashOpaqueToken(expiredCode))).value).toBe(null);
+        expect((await repository.get(OpaqueToken.from(expiredCode).hash())).value).toBe(null);
     });
 
     it("rotates refresh tokens and deletes every token of a grant", async () => {
@@ -130,10 +133,13 @@ describe("OAuth repositories", () => {
         const container = await handler.getRootContainer();
         const repository = container.resolve(RefreshTokenRepository);
 
-        const grantId = createRecordId();
-        const first = createRefreshToken(grantId, createOpaqueToken());
-        const second = createRefreshToken(grantId, createOpaqueToken());
-        const otherGrant = createRefreshToken(createRecordId(), createOpaqueToken());
+        const grantId = RecordId.generate().toString();
+        const first = createRefreshToken(grantId, OpaqueToken.generate().toString());
+        const second = createRefreshToken(grantId, OpaqueToken.generate().toString());
+        const otherGrant = createRefreshToken(
+            RecordId.generate().toString(),
+            OpaqueToken.generate().toString()
+        );
         await repository.create(first);
         await repository.create(second);
         await repository.create(otherGrant);
@@ -185,7 +191,7 @@ describe("OAuth repositories", () => {
         );
 
         await repository.update(acme.id, { status: "revoked", revokedAt: 999 });
-        expect((await repository.get(acme.id)).value).toMatchObject({
+        expect((await repository.get(acme.id)).value?.toDto()).toMatchObject({
             status: "revoked",
             revokedAt: 999
         });
@@ -197,9 +203,9 @@ describe("OAuth repositories", () => {
         const repository = container.resolve(DeviceAuthorizationRepository);
 
         const now = Date.now();
-        const deviceCode = createOpaqueToken();
+        const deviceCode = OpaqueToken.generate().toString();
         const authorization: DeviceAuthorization = {
-            deviceCodeHash: hashOpaqueToken(deviceCode),
+            deviceCodeHash: OpaqueToken.from(deviceCode).hash(),
             userCode: "BCDFGHJK",
             clientId: "webinyctl",
             scope: "webiny",
@@ -214,7 +220,7 @@ describe("OAuth repositories", () => {
         // An older, expired login that once had the same user code.
         await repository.create({
             ...authorization,
-            deviceCodeHash: hashOpaqueToken(createOpaqueToken()),
+            deviceCodeHash: OpaqueToken.generate().hash(),
             createdAt: now - 20 * MINUTE,
             expiresAt: now - 10 * MINUTE
         });
@@ -253,9 +259,9 @@ describe("OAuth repositories", () => {
         const container = await handler.getRootContainer();
         const repository = container.resolve(RefreshTokenRepository);
 
-        const grantId = createRecordId();
+        const grantId = RecordId.generate().toString();
         const tokens = Array.from({ length: 55 }, () => {
-            return createRefreshToken(grantId, createOpaqueToken());
+            return createRefreshToken(grantId, OpaqueToken.generate().toString());
         });
         for (const token of tokens) {
             await repository.create(token);
@@ -270,7 +276,7 @@ describe("OAuth repositories", () => {
     it("saves records in the root tenant when resolved from root's scope on a sub-tenant's request", async () => {
         const handler = createOAuthTestHandler();
         const grant = createGrant({ tenant: "acme" });
-        const token = createRefreshToken(grant.id, createOpaqueToken());
+        const token = createRefreshToken(grant.id, OpaqueToken.generate().toString());
 
         const fromAcme = await handler.withTenant("acme", async scope => {
             // As a use case does: the repositories come from root's scope.

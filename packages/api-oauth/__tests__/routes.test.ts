@@ -11,9 +11,12 @@ const DEV_PROXY_HEADERS = {
 
 const ISSUER = "http://localhost:3001/api";
 
+// A deployment that doesn't know its own URL: the issuer comes from the proxy's headers.
+const createHandler = () => createOAuthTestHandler({ apiUrl: null });
+
 describe("OAuth server metadata and keys", () => {
     it("serves RFC 8414 metadata with every endpoint under the issuer", async () => {
-        const handler = createOAuthTestHandler();
+        const handler = createHandler();
 
         const response = await handler.request({
             path: "/.well-known/oauth-authorization-server",
@@ -44,7 +47,7 @@ describe("OAuth server metadata and keys", () => {
     });
 
     it("serves the same metadata at the path-inserted URL of an issuer with a path", async () => {
-        const handler = createOAuthTestHandler();
+        const handler = createHandler();
 
         // RFC 8414 §3.1: the issuer `http://localhost:3001/api` is asked here.
         const response = await handler.request({
@@ -57,7 +60,7 @@ describe("OAuth server metadata and keys", () => {
     });
 
     it("publishes the ES256 public key with its kid, never the private part", async () => {
-        const handler = createOAuthTestHandler();
+        const handler = createHandler();
 
         const response = await handler.request({ path: "/oauth/jwks" });
 
