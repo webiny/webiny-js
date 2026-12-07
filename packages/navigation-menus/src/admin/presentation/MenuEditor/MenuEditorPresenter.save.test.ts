@@ -50,6 +50,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildM
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { staleSaveText } from "./staleSaveText.js";
 import { adoptsWriteMenu } from "./writeAdoption.js";
 
@@ -307,6 +308,7 @@ describe("MenuEditorPresenter save and publish", () => {
         container.register(GeneratedRowsPresenter);
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(NodeFormPresenter);
+        container.register(ListPreviewPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);

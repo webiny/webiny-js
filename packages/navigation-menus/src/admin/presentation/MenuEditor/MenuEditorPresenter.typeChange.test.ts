@@ -33,6 +33,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildM
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 
 const node = (
@@ -189,6 +190,7 @@ describe("MenuEditorPresenter type change", () => {
         container.register(RevisionsPresenter);
         container.register(GeneratedRowsPresenter);
         container.register(NodeFormPresenter);
+        container.register(ListPreviewPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         presenter.setNodeTypeConfigs(CONFIGS);

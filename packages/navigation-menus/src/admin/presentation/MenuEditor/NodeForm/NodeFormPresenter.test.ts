@@ -14,6 +14,8 @@ import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelF
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
+import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
+import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
 import { NodeFormPresenter } from "./NodeFormPresenter.js";
@@ -138,6 +140,9 @@ class FakeEditorHost implements EditorHost {
     nodeIssues: Record<string, NodeValidationIssues> = NO_ISSUES;
     changeNodeType: Mock = vi.fn(() => null);
     updates: EditorNodePatch[] = [];
+    // The node form reads neither.
+    generated = {} as unknown as GeneratedRowsPresenter.Interface;
+    listPreview = {} as unknown as ListPreviewPresenter.Interface;
 
     constructor() {
         makeAutoObservable(this, {
@@ -146,8 +151,14 @@ class FakeEditorHost implements EditorHost {
             nodeFields: observableRef,
             nodeIssues: observableRef,
             changeNodeType: false,
-            updates: false
+            updates: false,
+            generated: false,
+            listPreview: false
         });
+    }
+
+    isNodeDataUnchanged(): boolean {
+        return true;
     }
 
     get vm(): MenuEditorVm {
