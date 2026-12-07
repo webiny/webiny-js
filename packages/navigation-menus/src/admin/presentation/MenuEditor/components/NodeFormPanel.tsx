@@ -8,6 +8,7 @@ import {
     Grid,
     Heading,
     Input,
+    RadioGroup,
     Select,
     Separator,
     Switch,
@@ -34,6 +35,19 @@ const UNKNOWN_TEXT =
     "This node type is not available. The node is hidden on the website with everything under it. You can move or delete it.";
 const ADD_CHILD_TEXT = "Add child";
 const CUSTOM_FIELDS_FORM_NAME = "Navigation menu node fields";
+// Placeholders (Decision 4; one core wording for every list type, designer question).
+const PLACEMENT_ITEMS = [
+    {
+        value: "children",
+        label: "As children",
+        description: "Under this node, which is a link or label itself."
+    },
+    {
+        value: "inline",
+        label: "In line",
+        description: "In place of this node, next to its siblings."
+    }
+];
 
 export interface NodeFormPanelProps {
     presenter: IMenuEditorPresenter;
@@ -109,7 +123,10 @@ const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
     />
 ));
 
-/** The registration's `data` form (Decision 4); the server's data issues as `errors`. */
+/**
+ * The registration's `data` form (Decision 4); the server's data issues as `errors`. Keyed by
+ * node id, so two nodes of one type never share form state.
+ */
 const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
     const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.form;
     if (!Form) {
@@ -117,33 +134,91 @@ const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
     }
     return (
         <Form
+            key={node.id}
             node={node}
             data={node.data}
             onChange={data => presenter.nodeForm.setData(data)}
             errors={vm.issues.data}
             readOnly={vm.kind === "readOnly"}
+            onTargetTitle={title => presenter.nodeForm.setTargetTitle(node.id, title)}
         />
     );
 });
 
-/** The fields of every node type, as `Grid` columns: the switches side by side (`Main` artboard). */
+/** The Title, with the inherited title's tag, placeholder and description (Decision 5). */
+const TitleField = observer(({ presenter, node, vm }: NodeFormProps) => (
+    <Grid.Column span={12}>
+        <Input
+            label={
+                vm.titleTag ? (
+                    <span className={"flex items-center gap-sm"}>
+                        {"Title"}
+                        <Tag content={vm.titleTag} variant={"neutral-muted"} />
+                    </span>
+                ) : (
+                    "Title"
+                )
+            }
+            required={vm.titleRequired}
+            value={node.title ?? ""}
+            placeholder={vm.titlePlaceholder || undefined}
+            description={vm.titleDescription}
+            onChange={(title: string) => presenter.nodeForm.setTitle(title)}
+            validation={vm.issues.title ? { isValid: false, message: vm.issues.title } : undefined}
+            disabled={vm.kind === "readOnly"}
+        />
+    </Grid.Column>
+));
+
+/** "As children" / "In line" for a type that expands (Decision 4). */
+const PlacementField = observer(({ presenter, vm }: NodeFormProps) => {
+    if (!vm.placement) {
+        return null;
+    }
+    return (
+        <Grid.Column span={12}>
+            <RadioGroup
+                label={vm.placement.label}
+                orientation={"horizontal"}
+                items={PLACEMENT_ITEMS}
+                value={vm.placement.value}
+                onChange={(value: string) =>
+                    presenter.nodeForm.setExpandPlacement(
+                        value === "inline" ? "inline" : "children"
+                    )
+                }
+                disabled={vm.kind === "readOnly"}
+            />
+        </Grid.Column>
+    );
+});
+
+/** The note on a node from the original in a copy (Decision 19). */
+const CopyNote = observer(({ vm }: NodeFormProps) =>
+    vm.copyNote ? (
+        <Grid.Column span={12}>
+            <Alert type={"info"}>{vm.copyNote}</Alert>
+        </Grid.Column>
+    ) : null
+);
+
+const DataFormColumn = observer((props: NodeFormProps) =>
+    props.vm.kind === "noForm" ? null : (
+        <Grid.Column span={12}>
+            <DataForm {...props} />
+        </Grid.Column>
+    )
+);
+
+/**
+ * The fields of every node type after Title, as `Grid` columns: the switches side by side (`Main`
+ * artboard).
+ */
 const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
     const { nodeForm } = presenter;
     const readOnly = vm.kind === "readOnly";
     return (
         <>
-            <Grid.Column span={12}>
-                <Input
-                    label={"Title"}
-                    required={vm.titleRequired}
-                    value={node.title ?? ""}
-                    onChange={(title: string) => nodeForm.setTitle(title)}
-                    validation={
-                        vm.issues.title ? { isValid: false, message: vm.issues.title } : undefined
-                    }
-                    disabled={readOnly}
-                />
-            </Grid.Column>
             {vm.showOpenIn ? (
                 <Grid.Column span={6}>
                     <Switch
@@ -213,10 +288,21 @@ const NodeFormFields = observer((props: NodeFormProps) => {
             <Grid.Column span={6}>
                 <TypeSelect {...props} />
             </Grid.Column>
-            {vm.kind === "noForm" ? null : (
-                <Grid.Column span={12}>
-                    <DataForm {...props} />
-                </Grid.Column>
+            {vm.placement ? (
+                // Expanding types: Title, the copy note, placement, then the data form (Decision 4).
+                <>
+                    <TitleField {...props} />
+                    <CopyNote {...props} />
+                    <PlacementField {...props} />
+                    <DataFormColumn {...props} />
+                </>
+            ) : (
+                // Other types keep the 7b order: the data form, then Title.
+                <>
+                    <CopyNote {...props} />
+                    <DataFormColumn {...props} />
+                    <TitleField {...props} />
+                </>
             )}
             <CommonFields {...props} />
         </Grid>

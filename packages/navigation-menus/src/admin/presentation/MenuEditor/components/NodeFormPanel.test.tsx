@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
@@ -8,6 +8,7 @@ import { AdminUiProvider } from "@webiny/admin-ui";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { NodeDataFormProps } from "~/admin/config/NodeDataFormProps.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
@@ -68,6 +69,8 @@ vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 interface ISetupOptions {
     canEdit?: boolean;
     nodeFields?: NodeFieldsData;
+    /** The menu is a copy of "main" (its record has a source). */
+    copy?: boolean;
 }
 
 interface ISetupResult {
@@ -90,7 +93,10 @@ const node = (
     ...extra
 });
 
-/** About(Company(PLC partners)), Shop (a type without registration), Legacy (unknown), Contact. */
+/**
+ * About(Company(PLC partners)), Shop (a type without registration), Legacy (unknown), Contact,
+ * two list nodes (Products is from the original), Pricing (a link with an inherited title).
+ */
 const createTree = (): EditorNode[] => [
     node("about", "About", [
         node("company", "Company", [
@@ -102,7 +108,10 @@ const createTree = (): EditorNode[] => [
     ]),
     node("shop", "", [], { type: "testPage", data: { pageId: "p1" } }),
     node("legacy", "Legacy", [node("old", "Old")], { type: "removedType" }),
-    node("contact", "Contact", [], { type: "external", data: { url: "https://example.com" } })
+    node("contact", "Contact", [], { type: "external", data: { url: "https://example.com" } }),
+    node("products", "Products", [], { type: "testList", sourceNodeId: "src-products" }),
+    node("news", "News", [], { type: "testList" }),
+    node("pricing", "", [], { type: "testLink", data: { target: "t1" } })
 ];
 
 const NODE_TYPES: NodeTypeInfo[] = [
@@ -121,12 +130,51 @@ const NODE_TYPES: NodeTypeInfo[] = [
         languageAware: false,
         expands: false
     },
-    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true }
+    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true },
+    { type: "testLink", label: "Test link", group: null, languageAware: false, expands: false }
 ];
+
+/** A data form with local state: two nodes of one type must not share it. */
+const TestListForm = (props: NodeDataFormProps) => {
+    const [draft, setDraft] = useState("");
+    return (
+        <label>
+            {"Draft"}
+            <input
+                value={draft}
+                disabled={props.readOnly}
+                onChange={event => setDraft(event.target.value)}
+            />
+        </label>
+    );
+};
+
+/** A link form that reports its picked target's title on mount. */
+const TestLinkForm = ({ onTargetTitle }: NodeDataFormProps) => {
+    useEffect(() => {
+        onTargetTitle("Pricing plans");
+    }, []);
+    return <span>{"Link form"}</span>;
+};
 
 const CONFIGS: NodeTypeConfig[] = [
     { type: "group", linkless: true },
-    { type: "external", form: ExternalNodeForm, defaultData: () => ({ url: "" }) }
+    { type: "external", form: ExternalNodeForm, defaultData: () => ({ url: "" }) },
+    {
+        type: "testList",
+        form: TestListForm,
+        placementLabel: "Show pages",
+        titleDescription: () => "Shown only when pages appear as children."
+    },
+    {
+        type: "testLink",
+        form: TestLinkForm,
+        titleFallbackTag: "Uses page title",
+        titleDescription: item =>
+            item.title
+                ? undefined
+                : "Empty, so it shows the page's title. Type to use a different one in this menu."
+    }
 ];
 
 const NO_FIELDS: NodeFieldsData = { fields: [], layout: [] };
@@ -144,7 +192,7 @@ const ONE_FIELD: NodeFieldsData = {
     layout: [["badge"]]
 };
 
-const createDetails = (tree: EditorNode[]): MenuDetails => ({
+const createDetails = (tree: EditorNode[], copy: boolean): MenuDetails => ({
     menu: {
         id: "main#0002",
         menuId: "main",
@@ -158,7 +206,12 @@ const createDetails = (tree: EditorNode[]): MenuDetails => ({
         savedBy: null
     },
     group: { groupId: "group-main", rootMenuId: "main", slug: "main", duplicating: false },
-    record: { menuId: "main", groupId: "group-main", source: null, syncMode: null },
+    record: {
+        menuId: "main",
+        groupId: "group-main",
+        source: copy ? "main" : null,
+        syncMode: null
+    },
     publishedRevisionId: null,
     token: {
         systemStamp: null,
@@ -194,7 +247,7 @@ afterEach(() => {
 
 const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     const container = new Container();
-    const details = createDetails(createTree());
+    const details = createDetails(createTree(), options.copy ?? false);
     const canEdit = options.canEdit ?? true;
     container.registerInstance(GetMenuUseCase, {
         execute: vi.fn(async () => Result.ok(details))
@@ -296,6 +349,10 @@ const typeSelect = (): HTMLElement => form().getByRole("combobox", { name: /Node
 
 const textInput = (name: RegExp): HTMLInputElement =>
     form().getByRole("textbox", { name }) as HTMLInputElement;
+
+/** `a` comes before `b` in the document. */
+const isBefore = (a: HTMLElement, b: HTMLElement): boolean =>
+    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 const pickType = async (label: string): Promise<void> => {
     act(() => {
@@ -544,5 +601,121 @@ describe("NodeFormPanel", () => {
         }
         expect(form().queryByRole("button", { name: "Add child" })).toBeNull();
         expect(form().queryByRole("button", { name: "Node actions" })).toBeNull();
+    });
+
+    describe("list and link types", () => {
+        it("shows the placement control for a list type and writes the placement", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "news");
+
+            const group = form().getByRole("radiogroup", { name: "Show pages" });
+            expect(group.getAttribute("aria-orientation")).toBe("horizontal");
+            expect(within(group).getByText("As children")).toBeTruthy();
+            expect(
+                within(group).getByText("Under this node, which is a link or label itself.")
+            ).toBeTruthy();
+            expect(within(group).getByText("In line")).toBeTruthy();
+            expect(
+                within(group).getByText("In place of this node, next to its siblings.")
+            ).toBeTruthy();
+            const [children, inline] = within(group).getAllByRole("radio");
+            expect(children.getAttribute("aria-checked")).toBe("true");
+
+            act(() => {
+                fireEvent.click(inline);
+            });
+
+            expect(presenter.vm.tree.find(item => item.id === "news")?.expandPlacement).toBe(
+                "inline"
+            );
+            expect(inline.getAttribute("aria-checked")).toBe("true");
+        });
+
+        it("orders Title, placement, then the data form for a list type", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "news");
+
+            const title = textInput(/Title/);
+            const placement = form().getByRole("radiogroup", { name: "Show pages" });
+            const data = form().getByRole("textbox", { name: "Draft" });
+            expect(isBefore(title, placement)).toBe(true);
+            expect(isBefore(placement, data)).toBe(true);
+            expect(form().getByText("Shown only when pages appear as children.")).toBeTruthy();
+        });
+
+        it("keeps the data form before Title for other types", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "contact");
+
+            expect(isBefore(textInput(/URL/), textInput(/Title/))).toBe(true);
+            expect(form().queryByRole("radiogroup")).toBeNull();
+        });
+
+        it("disables the placement control when read-only", async () => {
+            const { presenter } = await renderPanels({ canEdit: false });
+            selectNode(presenter, "news");
+
+            for (const radio of form().getAllByRole("radio")) {
+                expect(radio.hasAttribute("disabled")).toBe(true);
+            }
+        });
+
+        it("does not share a data form's local state between two nodes of one type", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "news");
+            fireEvent.change(form().getByRole("textbox", { name: "Draft" }), {
+                target: { value: "typed for news" }
+            });
+
+            selectNode(presenter, "products");
+
+            expect((form().getByRole("textbox", { name: "Draft" }) as HTMLInputElement).value).toBe(
+                ""
+            );
+        });
+
+        it("shows the inherited title tag, placeholder and description", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "pricing");
+
+            expect(form().getByText("Uses page title")).toBeTruthy();
+            expect(textInput(/Title/).getAttribute("placeholder")).toBe("Pricing plans");
+            expect(
+                form().getByText(
+                    "Empty, so it shows the page's title. Type to use a different one in this menu."
+                )
+            ).toBeTruthy();
+
+            fireEvent.change(textInput(/Title/), { target: { value: "Plans" } });
+
+            expect(form().queryByText("Uses page title")).toBeNull();
+        });
+    });
+
+    describe("copy note", () => {
+        const COPY_NOTE =
+            "From English (US). The next sync replaces these fields with the original's.";
+
+        it("sits above the placement and the data form for a node from the original", async () => {
+            const { presenter } = await renderPanels({ copy: true });
+            selectNode(presenter, "products");
+
+            const note = form().getByText(COPY_NOTE);
+            expect(isBefore(note, form().getByRole("radiogroup", { name: "Show pages" }))).toBe(
+                true
+            );
+            expect(isBefore(note, form().getByRole("textbox", { name: "Draft" }))).toBe(true);
+        });
+
+        it("is not shown for a node added in the copy or outside a copy", async () => {
+            const { presenter } = await renderPanels({ copy: true });
+            selectNode(presenter, "news");
+            expect(form().queryByText(COPY_NOTE)).toBeNull();
+            cleanup();
+
+            const second = await renderPanels();
+            selectNode(second.presenter, "products");
+            expect(form().queryByText(COPY_NOTE)).toBeNull();
+        });
     });
 });
