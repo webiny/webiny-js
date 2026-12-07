@@ -43,12 +43,36 @@ const respond = (nodes: unknown[]) => ({
 });
 
 describe("navigationMenus SDK", () => {
-    it("nests the flat node list by parentId, keeping order", async () => {
+    it("returns the flat node list as the API returns it, with parentId, in order", async () => {
+        const nodes = [node("a", null), node("a1", "a"), node("a1x", "a1"), node("b", null)];
+        const { sdk, calls } = createSdk(respond(nodes));
+
+        const result = await sdk.navigationMenus.getNavigationMenu({
+            slug: "main",
+            language: "en"
+        });
+
+        expect(result.isOk()).toBe(true);
+        const menu = result.value!;
+        expect(menu.slug).toBe("main");
+        expect(menu.language).toBe("en");
+        expect(menu.nodes).toEqual(nodes);
+        expect(menu.nodes.map(n => [n.id, n.parentId])).toEqual([
+            ["a", null],
+            ["a1", "a"],
+            ["a1x", "a1"],
+            ["b", null]
+        ]);
+        expect(calls).toHaveLength(1);
+        expect(calls[0].variables).toEqual({ slug: "main", language: "en" });
+    });
+
+    it("nests the flat node list by parentId in the tree method, keeping order", async () => {
         const { sdk, calls } = createSdk(
             respond([node("a", null), node("a1", "a"), node("a1x", "a1"), node("b", null)])
         );
 
-        const result = await sdk.navigationMenus.getNavigationMenu({
+        const result = await sdk.navigationMenus.getNavigationMenuTree({
             slug: "main",
             language: "en"
         });
@@ -61,15 +85,47 @@ describe("navigationMenus SDK", () => {
         expect(menu.nodes[0].children.map(n => n.id)).toEqual(["a1"]);
         expect(menu.nodes[0].children[0].children.map(n => n.id)).toEqual(["a1x"]);
         expect(menu.nodes[1].children).toEqual([]);
+        expect("parentId" in menu.nodes[0]).toBe(false);
         expect(calls).toHaveLength(1);
         expect(calls[0].variables).toEqual({ slug: "main", language: "en" });
     });
 
-    it("ignores a node whose id was already seen", async () => {
+    it("keeps multiple roots in the tree method", async () => {
+        const { sdk } = createSdk(respond([node("a", null), node("b", null), node("c", null)]));
+
+        const result = await sdk.navigationMenus.getNavigationMenuTree({ slug: "main" });
+
+        expect(result.value!.nodes.map(n => n.id)).toEqual(["a", "b", "c"]);
+    });
+
+    it("types extensions through the generic on both methods", async () => {
+        interface IconExtensions {
+            icon: string;
+        }
+        const withIcon = { ...node("a", null), extensions: { icon: "home" } };
+        const flat = createSdk(respond([withIcon]));
+        const tree = createSdk(respond([withIcon]));
+
+        const flatResult = await flat.sdk.navigationMenus.getNavigationMenu<IconExtensions>({
+            slug: "main",
+            extensionFields: ["icon"]
+        });
+        const treeResult = await tree.sdk.navigationMenus.getNavigationMenuTree<IconExtensions>({
+            slug: "main",
+            extensionFields: ["icon"]
+        });
+
+        const flatIcon: string = flatResult.value!.nodes[0].extensions.icon;
+        const treeIcon: string = treeResult.value!.nodes[0].extensions.icon;
+        expect(flatIcon).toBe("home");
+        expect(treeIcon).toBe("home");
+    });
+
+    it("ignores a node whose id was already seen in the tree method", async () => {
         const repeated = { ...node("a", "b"), title: "second" };
         const { sdk } = createSdk(respond([node("a", null), node("b", null), repeated]));
 
-        const result = await sdk.navigationMenus.getNavigationMenu({
+        const result = await sdk.navigationMenus.getNavigationMenuTree({
             slug: "main",
             language: "en"
         });
@@ -111,6 +167,10 @@ describe("navigationMenus SDK", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(ApiError);
         expect((result.error as ApiError).data?.code).toBe("NavigationMenus/Menu/NotFound");
+
+        const treeResult = await sdk.navigationMenus.getNavigationMenuTree({ slug: "nope" });
+        expect(treeResult.error).toBeInstanceOf(ApiError);
+        expect((treeResult.error as ApiError).data?.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("rejects an invalid extension field name without a request", async () => {
