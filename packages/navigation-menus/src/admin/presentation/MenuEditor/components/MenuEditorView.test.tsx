@@ -53,6 +53,7 @@ vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/more_horiz.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/visibility.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/visibility_off.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/drag_indicator.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));

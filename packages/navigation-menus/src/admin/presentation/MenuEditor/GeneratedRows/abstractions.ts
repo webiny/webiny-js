@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
+import type { ListNodePreview, ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode, NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
 
@@ -33,6 +33,13 @@ export interface IGeneratedRowsPresenter {
     /** Shows every returned row of the list node. */
     showAll(listNodeId: string): void;
     setShowGenerated(show: boolean): void;
+    /**
+     * The list preview's answer for one node replaces its entry; a refresh started before keeps
+     * it (7c review I6b).
+     */
+    adopt(nodeId: string, placement: GeneratedRows["placement"], preview: ListNodePreview): void;
+    /** The node's last whole preview, `issues` and `totalCount` included; null without one. */
+    previewOf(nodeId: string): ListNodePreview | null;
     /** Clears the rows and drops a running refresh (called by the editor load). */
     reset(): void;
 }

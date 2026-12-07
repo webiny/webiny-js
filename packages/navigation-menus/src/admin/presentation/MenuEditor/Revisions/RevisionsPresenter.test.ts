@@ -6,6 +6,8 @@ import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
 import type { MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
+import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
+import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
 import type { RevisionRow } from "./abstractions.js";
 import { RevisionsPresenter } from "./RevisionsPresenter.js";
@@ -64,7 +66,11 @@ describe("RevisionsPresenter", () => {
             vm: createHostVm(overrides),
             notifier: null,
             updateNode: vi.fn(),
-            changeNodeType: vi.fn(() => null)
+            changeNodeType: vi.fn(() => null),
+            isNodeDataUnchanged: vi.fn(() => true),
+            // The revisions presenter reads neither.
+            generated: {} as unknown as GeneratedRowsPresenter.Interface,
+            listPreview: {} as unknown as ListPreviewPresenter.Interface
         };
         presenter.attach(host);
         await presenter.show();
