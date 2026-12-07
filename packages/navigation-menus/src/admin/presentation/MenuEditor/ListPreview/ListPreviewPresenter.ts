@@ -316,12 +316,14 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
     }
 
     /**
-     * The generated rows' preview of an unchanged node, when it was sent with the node's current
-     * input (an adopted answer can be for an edit since reverted) and no load of the node runs.
+     * The generated rows' preview of an unchanged node the user expanded in the tree (expanding
+     * asks for it; the widget's own answers are adopted there too, collapsed or not), when it was
+     * sent with the node's current input (an adopted answer can be for an edit since reverted) and
+     * no load of the node runs.
      */
     private treePreview(target: PreviewTarget): ListNodePreview | null {
         const host = this.host;
-        if (!host) {
+        if (!host || !host.vm.expandedIds.includes(target.node.id)) {
             return null;
         }
         const { generated } = host;
