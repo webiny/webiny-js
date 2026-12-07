@@ -9,6 +9,7 @@ import { WbPageListForm } from "./nodeTypes/WbPageListForm.js";
 import { SearchPagesFeature } from "./features/SearchPages/index.js";
 import { GetPagesByEntryIdsFeature } from "./features/GetPagesByEntryIds/index.js";
 import { WbPageFormPresenterFeature } from "./presentation/WbPageForm/feature.js";
+import { WbPageListFormPresenterFeature } from "./presentation/WbPageListForm/feature.js";
 
 const pageTitleRequired = () => false;
 
@@ -36,6 +37,7 @@ export const NavigationMenusWbAdmin = () => {
             <RegisterFeature feature={SearchPagesFeature} />
             <RegisterFeature feature={GetPagesByEntryIdsFeature} />
             <RegisterFeature feature={WbPageFormPresenterFeature} />
+            <RegisterFeature feature={WbPageListFormPresenterFeature} />
             <NavigationMenusConfig>
                 <NavigationMenusConfig.NodeType
                     type={"wbPage"}
