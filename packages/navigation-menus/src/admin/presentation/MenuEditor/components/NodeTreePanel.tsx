@@ -10,6 +10,7 @@ import {
     Icon,
     IconButton,
     Input,
+    ProgressBar,
     Separator,
     Text,
     Tree,
@@ -23,6 +24,7 @@ import { ReactComponent as VisibilityOffIcon } from "@webiny/icons/visibility_of
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { toTreeNodes, type EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { countNodes } from "~/admin/domain/menuTree/treeQueries.js";
+import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
 import { NodeTreeFocusArea } from "./NodeTreeFocusArea.js";
@@ -35,12 +37,18 @@ const SEARCH_PLACEHOLDER = "Search titles, targets, URLs";
 const ADD_NODE_TEXT = "Add node";
 const EMPTY_TITLE = "No nodes yet";
 const EMPTY_DESCRIPTION = "Add the first node to build this menu.";
+// Placeholders (Decision 16).
+const GENERATED_NOTE =
+    "Generated nodes can't be dragged or edited. Edit their list node to change them.";
+const LIST_NODES_LABEL = "List nodes";
 
 type Row = NodeDto<EditorTreeRowData>;
 
 export interface NodeTreePanelProps {
     presenter: IMenuEditorPresenter;
 }
+
+const listUsageText = (count: number, max: number): string => `${count} of ${max} in this menu`;
 
 /** "<hand-made count> nodes · <generated count> generated" (Decision 15). */
 const countText = (nodes: number, generated: number): string =>
@@ -223,6 +231,21 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                     />
                 </NodeTreeFocusArea>
             )}
+            {vm.listNodeCount > 0 ? (
+                // Below the tree (Decision 16): the note on generated rows and the list usage.
+                <div className={"flex flex-col gap-sm"}>
+                    <Alert type={"info"} variant={"subtle"} size={"sm"}>
+                        {GENERATED_NOTE}
+                    </Alert>
+                    <Text size={"sm"}>{LIST_NODES_LABEL}</Text>
+                    <ProgressBar
+                        value={vm.listNodeCount}
+                        max={MAX_LIST_NODES}
+                        getValueLabel={listUsageText}
+                        valuePosition={"end"}
+                    />
+                </div>
+            ) : null}
         </Card>
     );
 });

@@ -28,6 +28,15 @@ export interface NodePlacementVm {
     value: NodePlacement;
 }
 
+/** The invalid query state of a list node's form (Decision 10). */
+export interface QueryInvalidVm {
+    /** The form header Tag. */
+    tag: string;
+    alertTitle: string;
+    /** What the skipped node does to the live menu, by placement. */
+    alertText: string;
+}
+
 export interface NodeFormVm {
     /** The selected node; null without a selection. */
     node: EditorNode | null;
@@ -43,7 +52,13 @@ export interface NodeFormVm {
     typeChangeRefusal: string | null;
     titleRequired: boolean;
     showOpenIn: boolean;
+    /**
+     * The save issues; outside the preview's not ready state, the selected node's preview field
+     * errors under them in `title` and `data` (save issues win per key; Decision 9, check N4).
+     */
     issues: NodeValidationIssues;
+    /** Null unless the latest build skipped the node and its query is still invalid. */
+    queryInvalid: QueryInvalidVm | null;
     /** Null when there are no custom fields or the type is unknown. */
     customFieldsForm: IFormModel | null;
     customFieldsCount: number;
