@@ -8,7 +8,8 @@ import type { MenuEditorLoadInput, ViewedRevision } from "./abstractions.js";
 export interface QuietReloadHost {
     readonly lastLoadInput: MenuEditorLoadInput | null;
     readonly viewingRevision: ViewedRevision | null;
-    readonly loadSequence: number;
+    /** The view went away: the read result is dropped. */
+    readonly disposed: boolean;
     readonly tree: EditorNode[];
     readonly token: MenuEditToken | null;
     readonly generated: GeneratedRowsPresenter.Interface;

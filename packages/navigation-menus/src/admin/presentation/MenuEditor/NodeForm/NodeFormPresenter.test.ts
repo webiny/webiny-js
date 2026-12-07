@@ -210,6 +210,7 @@ class FakeEditorHost implements EditorHost {
             viewingRevision: null,
             dirty: false,
             saving: this.saving,
+            savingText: null,
             building: false,
             duplicating: false,
             tree: this.tree,
