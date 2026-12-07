@@ -188,19 +188,16 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         this.clearTimer();
         this.sequence += 1;
         const sequence = this.sequence;
-        try {
-            const status = await this.getMenuBuildStatus.execute(input.menuId);
-            if (sequence !== this.sequence) {
-                return;
-            }
+        const result = await this.getMenuBuildStatus.execute(input.menuId);
+        if (sequence !== this.sequence) {
+            return;
+        }
+        // A failed read keeps the last status; the fallback read goes on while it says building.
+        if (result.isOk()) {
+            const status = result.value;
             runInAction(() => {
                 this.status = status;
             });
-        } catch {
-            // The last status stays; the fallback read goes on while it says building.
-            if (sequence !== this.sequence) {
-                return;
-            }
         }
         this.schedule();
     }
@@ -213,10 +210,9 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         // Marked before the request: the build message can come back before the response,
         // and a mark made after it would drop that message's read.
         this.markBuilding();
-        try {
-            await this.rebuildMenu.execute(input.menuId);
-        } catch (error) {
-            this.host?.notifier?.error(error instanceof Error ? error.message : String(error));
+        const result = await this.rebuildMenu.execute(input.menuId);
+        if (result.isFail()) {
+            this.host?.notifier?.error(result.error.message);
             // No build started: a read takes the mark back.
             void this.refresh();
         }
@@ -227,10 +223,9 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         if (!input?.canEdit) {
             return;
         }
-        try {
-            await this.stopMenuBuild.execute(input.menuId);
-        } catch (error) {
-            this.host?.notifier?.error(error instanceof Error ? error.message : String(error));
+        const result = await this.stopMenuBuild.execute(input.menuId);
+        if (result.isFail()) {
+            this.host?.notifier?.error(result.error.message);
         }
         await this.refresh();
     }

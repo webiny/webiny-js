@@ -3,6 +3,7 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
@@ -12,7 +13,6 @@ import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import { unsavedEditsAsText } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
@@ -162,8 +162,8 @@ const BUILD: MenuBuildStatus = {
     nodeIssues: {}
 };
 
-const staleError = (data: Record<string, unknown>): NavigationMenuGatewayError =>
-    new NavigationMenuGatewayError({
+const staleError = (data: Record<string, unknown>): DomainError =>
+    new DomainError({
         code: "NavigationMenus/Menu/Stale",
         message: "The navigation menu was changed in the meantime.",
         data
@@ -173,30 +173,32 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
     const container = new Container();
     const copy = options.copy ?? false;
     const details = createDetails(options.tree ?? createTree(), copy, options.published ?? copy);
-    const getMenu = vi.fn(async () => details);
+    const getMenu = vi.fn(async () => Result.ok(details));
     const updateMenu = vi.fn();
     const publishMenu = vi.fn();
-    const unpublishMenu = vi.fn(async () => ({ revision: details.menu, syncModeChanged: null }));
-    const rebuildMenu = vi.fn(async () => true);
+    const unpublishMenu = vi.fn(async () =>
+        Result.ok({ menu: details.menu, token: details.token, syncModeChanged: null })
+    );
+    const rebuildMenu = vi.fn(async () => Result.ok(true));
     const storage = new Map<string, unknown>();
 
     container.registerInstance(GetMenuUseCase, {
         execute: getMenu
     } as unknown as GetMenuUseCase.Interface);
     container.registerInstance(ListNodeTypesUseCase, {
-        execute: vi.fn(async () => NODE_TYPES)
+        execute: vi.fn(async () => Result.ok(NODE_TYPES))
     } as unknown as ListNodeTypesUseCase.Interface);
     container.registerInstance(ListNodeFieldsUseCase, {
-        execute: vi.fn(async () => ({ fields: [], layout: [] }))
+        execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
     } as unknown as ListNodeFieldsUseCase.Interface);
     container.registerInstance(GetMenuCopiesUseCase, {
-        execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+        execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
     } as unknown as GetMenuCopiesUseCase.Interface);
     container.registerInstance(GetMenuBuildStatusUseCase, {
-        execute: vi.fn(async () => options.build ?? BUILD)
+        execute: vi.fn(async () => Result.ok(options.build ?? BUILD))
     } as unknown as GetMenuBuildStatusUseCase.Interface);
     container.registerInstance(ListLanguagesUseCase, {
-        execute: vi.fn(async () => LANGUAGES)
+        execute: vi.fn(async () => Result.ok(LANGUAGES))
     } as unknown as ListLanguagesUseCase.Interface);
     container.registerInstance(UpdateMenuUseCase, {
         execute: updateMenu
@@ -211,16 +213,16 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
         execute: vi.fn()
     } as unknown as DeleteMenuRevisionUseCase.Interface);
     container.registerInstance(ListMenuRevisionsUseCase, {
-        execute: vi.fn(async () => [])
+        execute: vi.fn(async () => Result.ok([]))
     } as unknown as ListMenuRevisionsUseCase.Interface);
     container.registerInstance(RebuildMenuUseCase, {
         execute: rebuildMenu
     } as unknown as RebuildMenuUseCase.Interface);
     container.registerInstance(StopMenuBuildUseCase, {
-        execute: vi.fn(async () => true)
+        execute: vi.fn(async () => Result.ok(true))
     } as unknown as StopMenuBuildUseCase.Interface);
     container.registerInstance(PreviewListNodesUseCase, {
-        execute: vi.fn(async () => [])
+        execute: vi.fn(async () => Result.ok([]))
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => true),
@@ -374,8 +376,8 @@ describe("EditorDialogs", () => {
                 presenter.deleteNode("legal");
                 presenter.deleteNode("company");
             });
-            updateMenu.mockRejectedValueOnce(
-                staleError({ cause: "editor", savedBy: "Jane Doe", savedOn: SAVED_ON })
+            updateMenu.mockResolvedValueOnce(
+                Result.fail(staleError({ cause: "editor", savedBy: "Jane Doe", savedOn: SAVED_ON }))
             );
             await act(async () => {
                 await presenter.save();
@@ -415,7 +417,7 @@ describe("EditorDialogs", () => {
 
         it("without edits shows 'This menu changed', no list and only 'Reload menu'", async () => {
             const { presenter, publishMenu } = await setup();
-            publishMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            publishMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
             await act(async () => {
                 await presenter.publish();
             });
@@ -435,7 +437,7 @@ describe("EditorDialogs", () => {
         it("with 1 edit shows the singular sentence", async () => {
             const { presenter, updateMenu } = await setup();
             act(() => presenter.deleteNode("contact"));
-            updateMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            updateMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
             await act(async () => {
                 await presenter.save();
             });

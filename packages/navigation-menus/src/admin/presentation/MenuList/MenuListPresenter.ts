@@ -2,7 +2,6 @@ import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
@@ -20,7 +19,6 @@ import type {
 } from "./abstractions.js";
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
 
-const HAS_COPIES = "NavigationMenus/Menu/HasCopies";
 /** The build messages update the list; this quiet read only covers a message that never came. */
 const BUILD_FALLBACK_MS = 60_000;
 
@@ -177,12 +175,12 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         }
         this.deleteDialog = { ...dialog, deleting: true, error: null };
 
-        try {
-            await this.deleteMenu.execute(dialog.menuId);
-        } catch (error) {
+        const result = await this.deleteMenu.execute(dialog.menuId);
+        if (result.isFail()) {
+            const error = result.error;
             runInAction(() => {
-                if (error instanceof NavigationMenuGatewayError && error.code === HAS_COPIES) {
-                    const copyIds = error.data?.["copyIds"];
+                if (error.is("NavigationMenus/Menu/HasCopies")) {
+                    const copyIds = error.data?.copyIds;
                     this.deleteDialog = {
                         kind: "blocked",
                         menuId: dialog.menuId,
@@ -198,7 +196,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                 this.deleteDialog = {
                     ...dialog,
                     deleting: false,
-                    error: error instanceof Error ? error.message : String(error)
+                    error: error.message
                 };
             });
             return;
@@ -228,14 +226,13 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             runInAction(() => dataSource.markBuilding(row.summary.groupId));
             this.scheduleRefresh(dataSource.summaries);
         }
-        try {
-            await this.rebuildMenu.execute(menuId);
-        } catch (e) {
+        const result = await this.rebuildMenu.execute(menuId);
+        if (result.isFail()) {
             if (canMark && !this.disposed) {
                 // No build started: a read takes the mark back.
                 void dataSource.reloadQuietly();
             }
-            return { error: e instanceof Error ? e.message : String(e) };
+            return { error: result.error.message };
         }
         return { error: null };
     }

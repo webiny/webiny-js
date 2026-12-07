@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
 import type { MenuEditorVm } from "../abstractions.js";
@@ -53,7 +54,7 @@ describe("RevisionsPresenter", () => {
         items: MenuRevisionItem[] = ITEMS
     ): Promise<void> => {
         const container = new Container();
-        listMenuRevisions = vi.fn(async () => items);
+        listMenuRevisions = vi.fn(async () => Result.ok(items));
         container.registerInstance(ListMenuRevisionsUseCase, {
             execute: listMenuRevisions
         } as unknown as ListMenuRevisionsUseCase.Interface);
@@ -250,7 +251,7 @@ describe("RevisionsPresenter", () => {
 
         it("reads the revisions again when open", async () => {
             await setup();
-            listMenuRevisions.mockResolvedValueOnce([item(4, "draft"), ...ITEMS]);
+            listMenuRevisions.mockResolvedValueOnce(Result.ok([item(4, "draft"), ...ITEMS]));
 
             await presenter.reload();
 
@@ -259,7 +260,9 @@ describe("RevisionsPresenter", () => {
 
         it("shows a read error and does not reject", async () => {
             await setup();
-            listMenuRevisions.mockRejectedValueOnce(new Error("Network down."));
+            listMenuRevisions.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Network down." }))
+            );
 
             await presenter.reload();
 

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CompositionProvider, DiContainerProvider } from "@webiny/app";
 import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
@@ -324,38 +325,43 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     };
     const getMenu = vi.fn(async (menuId: string, revision: string) => {
         const details = readDetails(menuId, revision);
-        return options.published ? withLatestPublished(details) : details;
+        return Result.ok(options.published ? withLatestPublished(details) : details);
     });
     container.registerInstance(GetMenuUseCase, {
         execute: getMenu
     } as unknown as GetMenuUseCase.Interface);
     container.registerInstance(ListNodeTypesUseCase, {
-        execute: vi.fn(async () => NODE_TYPES)
+        execute: vi.fn(async () => Result.ok(NODE_TYPES))
     } as unknown as ListNodeTypesUseCase.Interface);
     container.registerInstance(ListNodeFieldsUseCase, {
-        execute: vi.fn(async () => ({ fields: [], layout: [] }))
+        execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
     } as unknown as ListNodeFieldsUseCase.Interface);
     container.registerInstance(GetMenuCopiesUseCase, {
-        execute: vi.fn(async () => options.copies ?? COPIES)
+        execute: vi.fn(async () => Result.ok(options.copies ?? COPIES))
     } as unknown as GetMenuCopiesUseCase.Interface);
     container.registerInstance(GetMenuBuildStatusUseCase, {
-        execute: vi.fn(async () => BUILD)
+        execute: vi.fn(async () => Result.ok(BUILD))
     } as unknown as GetMenuBuildStatusUseCase.Interface);
     container.registerInstance(ListLanguagesUseCase, {
-        execute: vi.fn(async () => [
-            { id: "1", code: "en-US", name: "English (US)" },
-            { id: "2", code: "de-DE", name: "Deutsch" }
-        ])
+        execute: vi.fn(async () =>
+            Result.ok([
+                { id: "1", code: "en-US", name: "English (US)" },
+                { id: "2", code: "de-DE", name: "Deutsch" }
+            ])
+        )
     } as unknown as ListLanguagesUseCase.Interface);
-    const updateMenu = vi.fn(async (input: UpdateMenuInput): Promise<MenuWriteResult> => ({
-        menu: { ...createDetails(input.menuId, "en-US", input.tree).menu, version: 3 },
-        token: {
-            ...input.token,
-            savedOn: "2026-12-04T11:00:00.000Z",
-            latestRevisionId: `${input.menuId}#0002`
-        },
-        syncModeChanged: null
-    }));
+    const updateMenu = vi.fn(async (input: UpdateMenuInput) => {
+        const result: MenuWriteResult = {
+            menu: { ...createDetails(input.menuId, "en-US", input.tree).menu, version: 3 },
+            token: {
+                ...input.token,
+                savedOn: "2026-12-04T11:00:00.000Z",
+                latestRevisionId: `${input.menuId}#0002`
+            },
+            syncModeChanged: null
+        };
+        return Result.ok(result);
+    });
     container.registerInstance(UpdateMenuUseCase, {
         execute: updateMenu
     } as unknown as UpdateMenuUseCase.Interface);
@@ -369,17 +375,17 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         execute: vi.fn()
     } as unknown as DeleteMenuRevisionUseCase.Interface);
     container.registerInstance(ListMenuRevisionsUseCase, {
-        execute: vi.fn(async () => options.revisions ?? [])
+        execute: vi.fn(async () => Result.ok(options.revisions ?? []))
     } as unknown as ListMenuRevisionsUseCase.Interface);
-    const rebuildMenu = vi.fn(async () => true);
+    const rebuildMenu = vi.fn(async () => Result.ok(true));
     container.registerInstance(RebuildMenuUseCase, {
         execute: rebuildMenu
     } as unknown as RebuildMenuUseCase.Interface);
     container.registerInstance(StopMenuBuildUseCase, {
-        execute: vi.fn(async () => true)
+        execute: vi.fn(async () => Result.ok(true))
     } as unknown as StopMenuBuildUseCase.Interface);
     container.registerInstance(PreviewListNodesUseCase, {
-        execute: vi.fn(async () => [])
+        execute: vi.fn(async () => Result.ok([]))
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => canEdit),

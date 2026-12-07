@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import type { MenuBuildLanguage, MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
@@ -118,15 +119,15 @@ describe("BuildStatusPresenter", () => {
 
     const setup = (next: MenuBuildStatus = createStatus()): void => {
         const container = new Container();
-        getMenuBuildStatus = vi.fn(async () => next);
+        getMenuBuildStatus = vi.fn(async () => Result.ok(next));
         container.registerInstance(GetMenuBuildStatusUseCase, {
             execute: getMenuBuildStatus
         } as unknown as GetMenuBuildStatusUseCase.Interface);
-        rebuildMenu = vi.fn(async () => true);
+        rebuildMenu = vi.fn(async () => Result.ok(true));
         container.registerInstance(RebuildMenuUseCase, {
             execute: rebuildMenu
         } as unknown as RebuildMenuUseCase.Interface);
-        stopMenuBuild = vi.fn(async () => true);
+        stopMenuBuild = vi.fn(async () => Result.ok(true));
         container.registerInstance(StopMenuBuildUseCase, {
             execute: stopMenuBuild
         } as unknown as StopMenuBuildUseCase.Interface);
@@ -355,7 +356,7 @@ describe("BuildStatusPresenter", () => {
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
             expect(getMenuBuildStatus).toHaveBeenCalledWith("main");
 
-            getMenuBuildStatus.mockImplementation(async () => createStatus());
+            getMenuBuildStatus.mockImplementation(async () => Result.ok(createStatus()));
             await vi.advanceTimersByTimeAsync(60_000);
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
             expect(presenter.vm.building).toBe(false);
@@ -422,9 +423,9 @@ describe("BuildStatusPresenter", () => {
 
         it("keeps the fallback after a failed read while building", async () => {
             setup();
-            getMenuBuildStatus.mockImplementation(async () => {
-                throw new Error("Network error.");
-            });
+            getMenuBuildStatus.mockImplementation(async () =>
+                Result.fail(new DomainError({ message: "Network error." }))
+            );
             presenter.start(startInput(createStatus({ building: true })));
 
             await vi.advanceTimersByTimeAsync(60_000);
@@ -454,13 +455,13 @@ describe("BuildStatusPresenter", () => {
 
         it("keeps building when a read that was already in flight lands after the mark", async () => {
             setup(createStatus());
-            const read = deferred<MenuBuildStatus>();
+            const read = deferred<Result<MenuBuildStatus, DomainError>>();
             presenter.start(startInput(createStatus()));
             getMenuBuildStatus.mockReturnValueOnce(read.promise);
 
             buildMessages.received("group-main");
             await presenter.rebuild();
-            read.resolve(createStatus());
+            read.resolve(Result.ok(createStatus()));
             await vi.advanceTimersByTimeAsync(0);
 
             expect(presenter.vm.building).toBe(true);
@@ -500,7 +501,9 @@ describe("BuildStatusPresenter", () => {
 
         it("sends a rebuild error to the notifier and resolves", async () => {
             setup();
-            rebuildMenu.mockRejectedValueOnce(new Error("Build queue unavailable."));
+            rebuildMenu.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Build queue unavailable." }))
+            );
             presenter.start(startInput(createStatus()));
 
             await expect(presenter.rebuild()).resolves.toBeUndefined();
@@ -511,7 +514,7 @@ describe("BuildStatusPresenter", () => {
 
         it("keeps the read of an early build message when the rebuild resolves after it", async () => {
             setup(createStatus());
-            const write = deferred<boolean>();
+            const write = deferred<Result<boolean, DomainError>>();
             rebuildMenu.mockReturnValueOnce(write.promise);
             presenter.start(startInput(createStatus()));
 
@@ -520,7 +523,7 @@ describe("BuildStatusPresenter", () => {
             buildMessages.received("group-main");
             await vi.advanceTimersByTimeAsync(0);
             expect(presenter.vm.building).toBe(false);
-            write.resolve(true);
+            write.resolve(Result.ok(true));
             await rebuilding;
 
             expect(presenter.vm.building).toBe(false);
@@ -528,7 +531,9 @@ describe("BuildStatusPresenter", () => {
 
         it("takes the building mark back with a read when the rebuild fails", async () => {
             setup(createStatus());
-            rebuildMenu.mockRejectedValueOnce(new Error("Build queue unavailable."));
+            rebuildMenu.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Build queue unavailable." }))
+            );
             presenter.start(startInput(createStatus()));
 
             await presenter.rebuild();
@@ -540,7 +545,9 @@ describe("BuildStatusPresenter", () => {
 
         it("sends a stop error to the notifier and resolves", async () => {
             setup(createStatus({ building: true }));
-            stopMenuBuild.mockRejectedValueOnce(new Error("Stop failed."));
+            stopMenuBuild.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Stop failed." }))
+            );
             presenter.start(startInput(createStatus({ building: true })));
 
             await expect(presenter.stop()).resolves.toBeUndefined();
@@ -551,13 +558,13 @@ describe("BuildStatusPresenter", () => {
 
         it("does not read or poll after dispose when a rebuild was running", async () => {
             setup(createStatus({ building: true }));
-            const write = deferred<boolean>();
+            const write = deferred<Result<boolean, DomainError>>();
             rebuildMenu.mockReturnValueOnce(write.promise);
             presenter.start(startInput(createStatus()));
 
             const rebuilding = presenter.rebuild();
             presenter.dispose();
-            write.resolve(true);
+            write.resolve(Result.ok(true));
             await rebuilding;
             await vi.advanceTimersByTimeAsync(20000);
 

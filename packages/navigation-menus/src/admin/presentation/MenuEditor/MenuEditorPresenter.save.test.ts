@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -19,10 +20,6 @@ import {
 } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
@@ -215,8 +212,8 @@ const deferred = <T>(): IDeferred<T> => {
     return { promise, resolve };
 };
 
-const staleError = (data: Record<string, unknown>): NavigationMenuGatewayError =>
-    new NavigationMenuGatewayError({
+const staleError = (data: Record<string, unknown>): DomainError =>
+    new DomainError({
         code: "NavigationMenus/Menu/Stale",
         message: "The navigation menu was changed in the meantime.",
         data
@@ -236,25 +233,25 @@ describe("MenuEditorPresenter save and publish", () => {
         const container = new Container();
         const details = createDetails(options.tree ?? createTree(), options);
 
-        getMenu = vi.fn(async () => details);
+        getMenu = vi.fn(async () => Result.ok(details));
         container.registerInstance(GetMenuUseCase, {
             execute: getMenu
         } as unknown as GetMenuUseCase.Interface);
         container.registerInstance(ListNodeTypesUseCase, {
-            execute: vi.fn(async () => NODE_TYPES)
+            execute: vi.fn(async () => Result.ok(NODE_TYPES))
         } as unknown as ListNodeTypesUseCase.Interface);
         container.registerInstance(ListNodeFieldsUseCase, {
-            execute: vi.fn(async () => ({ fields: [], layout: [] }))
+            execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
         } as unknown as ListNodeFieldsUseCase.Interface);
         container.registerInstance(GetMenuCopiesUseCase, {
-            execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+            execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
         } as unknown as GetMenuCopiesUseCase.Interface);
-        getBuildStatus = vi.fn(async () => BUILD);
+        getBuildStatus = vi.fn(async () => Result.ok(BUILD));
         container.registerInstance(GetMenuBuildStatusUseCase, {
             execute: getBuildStatus
         } as unknown as GetMenuBuildStatusUseCase.Interface);
         container.registerInstance(ListLanguagesUseCase, {
-            execute: vi.fn(async () => LANGUAGES)
+            execute: vi.fn(async () => Result.ok(LANGUAGES))
         } as unknown as ListLanguagesUseCase.Interface);
 
         updateMenu = vi.fn();
@@ -283,10 +280,10 @@ describe("MenuEditorPresenter save and publish", () => {
         } as unknown as LocalStorage.Interface);
 
         container.registerInstance(RebuildMenuUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as RebuildMenuUseCase.Interface);
         container.registerInstance(StopMenuBuildUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as StopMenuBuildUseCase.Interface);
         container.registerInstance(UnpublishMenuUseCase, {
             execute: vi.fn()
@@ -295,11 +292,11 @@ describe("MenuEditorPresenter save and publish", () => {
             execute: vi.fn()
         } as unknown as DeleteMenuRevisionUseCase.Interface);
         container.registerInstance(ListMenuRevisionsUseCase, {
-            execute: vi.fn(async () => [])
+            execute: vi.fn(async () => Result.ok([]))
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
-        previewListNodes = vi.fn(async () => []);
+        previewListNodes = vi.fn(async () => Result.ok([]));
         container.registerInstance(PreviewListNodesUseCase, {
             execute: previewListNodes
         } as unknown as PreviewListNodesUseCase.Interface);
@@ -327,7 +324,7 @@ describe("MenuEditorPresenter save and publish", () => {
     /** Echoes the sent tree with the given token, as the server does for a plain save. */
     const echoSave = (token: Partial<MenuEditToken>): void => {
         updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
-            writeResult(input.menuId, input.tree, token)
+            Result.ok(writeResult(input.menuId, input.tree, token))
         );
     };
 
@@ -357,9 +354,11 @@ describe("MenuEditorPresenter save and publish", () => {
             await setup({ copy: true, tree: [node("a"), tombstone, node("e")] });
             const token = createToken("main-de");
             updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
-                writeResult("main-de", [...input.tree, tombstone], {
-                    savedOn: SAVED_ON
-                })
+                Result.ok(
+                    writeResult("main-de", [...input.tree, tombstone], {
+                        savedOn: SAVED_ON
+                    })
+                )
             );
 
             presenter.updateNode("a", { title: "Start" });
@@ -401,7 +400,9 @@ describe("MenuEditorPresenter save and publish", () => {
                 node("a", [node("b", [node("c", [], { type: "external", title: "Docs" })])]),
                 node("e", [], { title: "Contact" })
             ];
-            updateMenu.mockResolvedValue(writeResult("main", returned, { savedOn: SAVED_ON }));
+            updateMenu.mockResolvedValue(
+                Result.ok(writeResult("main", returned, { savedOn: SAVED_ON }))
+            );
 
             presenter.select("c");
             presenter.updateNode("e", { title: "Contact" });
@@ -416,7 +417,7 @@ describe("MenuEditorPresenter save and publish", () => {
         it("drops a selection and open ids that vanished from the returned tree", async () => {
             await setup();
             updateMenu.mockResolvedValue(
-                writeResult("main", [node("e", [], { title: "Contact" })], {})
+                Result.ok(writeResult("main", [node("e", [], { title: "Contact" })], {}))
             );
 
             presenter.select("c");
@@ -435,7 +436,7 @@ describe("MenuEditorPresenter save and publish", () => {
             updateMenu.mockImplementation(async (input: UpdateMenuInput) => {
                 const cleared: EditorNode = { ...input.tree[0] };
                 delete cleared.needsTranslation;
-                return writeResult("main-de", [cleared], {});
+                return Result.ok(writeResult("main-de", [cleared], {}));
             });
 
             presenter.updateNode("n", { title: "Übersetzt" });
@@ -456,7 +457,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("makes no second call while saving", async () => {
             await setup();
-            const pending = deferred<MenuWriteResult>();
+            const pending = deferred<Result<MenuWriteResult, DomainError>>();
             updateMenu.mockReturnValue(pending.promise);
 
             presenter.updateNode("e", { title: "Contact" });
@@ -465,19 +466,20 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(await presenter.save()).toBe(false);
             expect(updateMenu).toHaveBeenCalledTimes(1);
 
-            pending.resolve(writeResult("main", presenter.vm.tree, {}));
+            pending.resolve(Result.ok(writeResult("main", presenter.vm.tree, {})));
             expect(await first).toBe(true);
             expect(presenter.vm.saving).toBe(false);
         });
 
         it("keeps the edits and the old token after a transport error", async () => {
             await setup();
-            updateMenu.mockRejectedValueOnce(
-                new NavigationMenuGatewayError({
-                    code: TRANSPORT_ERROR_CODE,
-                    message: "Network request failed.",
-                    data: null
-                })
+            updateMenu.mockResolvedValueOnce(
+                Result.fail(
+                    new DomainError({
+                        message: "Network request failed.",
+                        data: null
+                    })
+                )
             );
 
             presenter.updateNode("e", { title: "Contact" });
@@ -550,12 +552,14 @@ describe("MenuEditorPresenter save and publish", () => {
         ];
 
         const failValidation = (): void => {
-            updateMenu.mockRejectedValueOnce(
-                new NavigationMenuGatewayError({
-                    code: "NavigationMenus/Menu/ValidationError",
-                    message: "Validation failed.",
-                    data: { issues: ISSUES }
-                })
+            updateMenu.mockResolvedValueOnce(
+                Result.fail(
+                    new DomainError({
+                        code: "NavigationMenus/Menu/ValidationError",
+                        message: "Validation failed.",
+                        data: { issues: ISSUES }
+                    })
+                )
             );
         };
 
@@ -615,8 +619,8 @@ describe("MenuEditorPresenter save and publish", () => {
     describe("stale", () => {
         it("opens the stale dialog with the unsaved edits", async () => {
             await setup();
-            updateMenu.mockRejectedValueOnce(
-                staleError({ cause: "editor", savedBy: "Jane Doe", savedOn: SAVED_ON })
+            updateMenu.mockResolvedValueOnce(
+                Result.fail(staleError({ cause: "editor", savedBy: "Jane Doe", savedOn: SAVED_ON }))
             );
 
             presenter.updateNode("e", { title: "Contact" });
@@ -650,7 +654,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("opens the stale dialog from a publish with the source language of a copy", async () => {
             await setup({ copy: true });
-            publishMenu.mockRejectedValueOnce(staleError({ cause: "sync" }));
+            publishMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "sync" })));
 
             await presenter.publish();
 
@@ -671,7 +675,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("copies the unsaved edits as text", async () => {
             await setup();
-            updateMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            updateMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
 
             presenter.updateNode("e", { title: "Contact" });
             await presenter.save();
@@ -685,7 +689,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("shows an error and keeps the dialog when the clipboard refuses the copy", async () => {
             await setup();
-            updateMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            updateMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
             notifier.copyText.mockRejectedValueOnce(new Error("Write permission denied."));
 
             presenter.updateNode("e", { title: "Contact" });
@@ -702,7 +706,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("shows an error when the clipboard is missing and the copy throws at once", async () => {
             await setup();
-            updateMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            updateMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
             notifier.copyText.mockImplementationOnce(() => {
                 throw new TypeError("navigator.clipboard is undefined");
             });
@@ -718,7 +722,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("closes the build details when the stale dialog opens", async () => {
             await setup();
-            updateMenu.mockRejectedValueOnce(staleError({ cause: "editor" }));
+            updateMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "editor" })));
             presenter.build.openDetails();
 
             presenter.updateNode("e", { title: "Contact" });
@@ -730,7 +734,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("reloads, drops the edits and closes the dialog", async () => {
             await setup();
-            updateMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            updateMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
 
             presenter.updateNode("e", { title: "Contact" });
             await presenter.save();
@@ -749,11 +753,13 @@ describe("MenuEditorPresenter save and publish", () => {
             await setup();
             echoSave({ latestRevisionId: "main#0003", savedOn: SAVED_ON });
             publishMenu.mockImplementation(async (revisionId: string) =>
-                writeResult(
-                    "main",
-                    presenter.vm.tree,
-                    { latestRevisionId: revisionId, publishedRevisionId: revisionId },
-                    { id: revisionId, version: 3, status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        presenter.vm.tree,
+                        { latestRevisionId: revisionId, publishedRevisionId: revisionId },
+                        { id: revisionId, version: 3, status: "published" }
+                    )
                 )
             );
 
@@ -775,7 +781,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("does not publish when the save first fails", async () => {
             await setup();
-            updateMenu.mockRejectedValueOnce(new Error("Boom"));
+            updateMenu.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Boom" })));
 
             presenter.updateNode("e", { title: "Contact" });
             await presenter.publish();
@@ -788,11 +794,13 @@ describe("MenuEditorPresenter save and publish", () => {
             await setup();
             const published = [node("a"), node("e", [], { title: "Contact" })];
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    published,
-                    { publishedRevisionId: "main#0002", savedOn: SAVED_ON },
-                    { status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        published,
+                        { publishedRevisionId: "main#0002", savedOn: SAVED_ON },
+                        { status: "published" }
+                    )
                 )
             );
             const working = presenter.vm.tree;
@@ -810,11 +818,13 @@ describe("MenuEditorPresenter save and publish", () => {
         it("keeps the loaded tree when the result is not the latest revision", async () => {
             await setup();
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    [node("x")],
-                    { publishedRevisionId: "main#0001" },
-                    { id: "main#0001", version: 1, status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: "main#0001" },
+                        { id: "main#0001", version: 1, status: "published" }
+                    )
                 )
             );
 
@@ -850,7 +860,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("keeps the read of an early build message when the publish resolves after it", async () => {
             await setup();
-            const pending = deferred<MenuWriteResult>();
+            const pending = deferred<Result<MenuWriteResult, DomainError>>();
             publishMenu.mockReturnValue(pending.promise);
 
             const publishing = presenter.publish();
@@ -860,11 +870,13 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(presenter.vm.building).toBe(false);
 
             pending.resolve(
-                writeResult(
-                    "main",
-                    presenter.vm.tree,
-                    { publishedRevisionId: "main#0002" },
-                    { status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        presenter.vm.tree,
+                        { publishedRevisionId: "main#0002" },
+                        { status: "published" }
+                    )
                 )
             );
             await publishing;
@@ -874,7 +886,9 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("takes the building mark back with a read when the publish fails", async () => {
             await setup();
-            publishMenu.mockRejectedValueOnce(new Error("Publish failed."));
+            publishMenu.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Publish failed." }))
+            );
             getBuildStatus.mockClear();
 
             await presenter.publish();
@@ -886,7 +900,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("is refused while saving", async () => {
             await setup();
-            const pending = deferred<MenuWriteResult>();
+            const pending = deferred<Result<MenuWriteResult, DomainError>>();
             updateMenu.mockReturnValue(pending.promise);
 
             presenter.updateNode("e", { title: "Contact" });
@@ -896,7 +910,7 @@ describe("MenuEditorPresenter save and publish", () => {
             await presenter.publish();
             expect(publishMenu).not.toHaveBeenCalled();
 
-            pending.resolve(writeResult("main", presenter.vm.tree, {}));
+            pending.resolve(Result.ok(writeResult("main", presenter.vm.tree, {})));
             await saving;
         });
     });
