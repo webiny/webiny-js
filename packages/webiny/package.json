@@ -167,6 +167,7 @@
     "./admin/languages": "./admin/languages.js",
     "./api/languages": "./api/languages.js",
     "./api/oauth": "./api/oauth.js",
+    "./admin/navigation-menus": "./admin/navigation-menus.js",
     "./api/navigation-menus": "./api/navigation-menus.js",
     "./infra/admin": "./infra/admin.js",
     "./infra/api": "./infra/api.js",
