@@ -139,9 +139,9 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     fill={true}
                     bordered={false}
                     onExpand={() => slide("form", true)}
-                    className={"h-full bg-neutral-light"}
+                    className={"h-full bg-neutral-base"}
                 >
-                    <div className={"flex h-full flex-col bg-neutral-light"}>
+                    <div className={"flex h-full flex-col bg-neutral-base"}>
                         <div className={"shrink-0 px-sm pt-sm"}>
                             <CollapsibleSidePanelHeader
                                 label={"Form"}
@@ -151,7 +151,8 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                             />
                         </div>
                         <div className={"min-h-0 flex-1 overflow-y-auto"}>
-                            <Original {...props} width={"100%"} className={"px-lg pt-0 pb-lg"} />
+                            {/* The card is white on the white pane, so its padding is the margin. */}
+                            <Original {...props} width={"100%"} className={"p-0 [&>div]:pt-sm"} />
                         </div>
                     </div>
                 </CollapsibleSidePanel>
