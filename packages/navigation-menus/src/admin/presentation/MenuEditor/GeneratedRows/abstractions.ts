@@ -8,8 +8,8 @@ export const PREVIEW_ROWS = 5;
 
 export interface GeneratedRowsLoadInput {
     menuId: string;
-    /** The list node to read; sent as it is. */
-    node: EditorNode;
+    /** The list nodes to read, in one call; sent as they are. */
+    nodes: EditorNode[];
     /** `canEdit("menu")`: without it no preview call. */
     enabled: boolean;
 }
@@ -28,9 +28,12 @@ export interface GeneratedRowsVm {
 
 export interface IGeneratedRowsPresenter {
     vm: GeneratedRowsVm;
-    /** One preview call for the list node; never rejects, a failure marks the node failed. */
+    /**
+     * One preview call for the list nodes; never rejects. A failure, or an answer without a node's
+     * preview, marks that node failed.
+     */
     load(input: GeneratedRowsLoadInput): Promise<void>;
-    /** Removes the node's entry and state; a running load of it is ignored when it returns. */
+    /** Removes the node's entry and state; its part of a running load is ignored when it returns. */
     drop(nodeId: string): void;
     /** Shows every returned row of the list node. */
     showAll(listNodeId: string): void;

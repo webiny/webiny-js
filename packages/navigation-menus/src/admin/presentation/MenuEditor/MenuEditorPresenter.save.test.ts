@@ -359,10 +359,11 @@ describe("MenuEditorPresenter save and publish", () => {
                 ]
             });
             expect(previewListNodes).not.toHaveBeenCalled();
+            // The answer misses "posts": its read failed.
             previewListNodes.mockImplementation(async (_menuId: string, nodes: EditorNode[]) =>
-                nodes[0].id === "posts"
-                    ? Result.fail(new DomainError({ message: "Network down." }))
-                    : Result.ok(nodes.map(item => listPreview(item.id)))
+                Result.ok(
+                    nodes.filter(item => item.id !== "posts").map(item => listPreview(item.id))
+                )
             );
             presenter.setExpandedIds(["news", "posts"]);
             await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
@@ -376,8 +377,30 @@ describe("MenuEditorPresenter save and publish", () => {
             const sent = previewListNodes.mock.calls.map(call =>
                 (call as [string, EditorNode[]])[1].map(item => item.id)
             );
-            expect(sent).toEqual([["news"], ["posts"]]);
+            expect(sent).toEqual([["news", "posts"]]);
             expect(previewListNodes.mock.calls[0][0]).toBe("main");
+        });
+
+        it("a save with two expanded list nodes sends one preview call with both", async () => {
+            await setup({
+                tree: [
+                    node("a"),
+                    node("news", [], { type: "testList" }),
+                    node("posts", [], { type: "testList" })
+                ]
+            });
+            presenter.setExpandedIds(["news", "posts"]);
+            await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
+            previewListNodes.mockClear();
+            echoSave({ savedOn: SAVED_ON });
+
+            presenter.updateNode("a", { title: "Start" });
+            await presenter.save();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            const [menuId, nodes] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
+            expect(menuId).toBe("main");
+            expect(nodes.map(item => item.id)).toEqual(["news", "posts"]);
         });
 
         it("sends the token and the tree without tombstones and keeps the tombstone list", async () => {
