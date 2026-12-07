@@ -29,6 +29,8 @@ const NO_ISSUES: NodeValidationIssues = { title: null, data: {}, extensions: {},
 const PLACEMENT_LABEL = "Show items";
 // Placeholder (Decision 10): a list type without `itemNoun`.
 const ITEM_NOUN = "items";
+// The header Tag of a type that expands (`NodeList` artboard).
+const UPDATES_BY_ITSELF_TEXT = "Updates by itself";
 const copyNoteText = (sourceLanguageLabel: string): string =>
     `From ${sourceLanguageLabel}. The next sync replaces these fields with the original's.`;
 
@@ -117,6 +119,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 node: null,
                 kind: "readOnly",
                 typeLabel: "",
+                headerTag: "",
+                showAddChild: false,
                 typeIcon: null,
                 breadcrumb: "",
                 typeOptions,
@@ -143,6 +147,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             node,
             kind: this.kind(nodeType),
             typeLabel: this.typeLabel(node.type),
+            headerTag: nodeType?.expands ? UPDATES_BY_ITSELF_TEXT : this.typeLabel(node.type),
+            showAddChild: !nodeType?.expands,
             typeIcon: config?.icon ?? null,
             breadcrumb,
             typeOptions,

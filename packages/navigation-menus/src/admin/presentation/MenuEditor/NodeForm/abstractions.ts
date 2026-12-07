@@ -42,6 +42,10 @@ export interface NodeFormVm {
     node: EditorNode | null;
     kind: NodeFormKind;
     typeLabel: string;
+    /** The header Tag: "Updates by itself" for a type that expands (`NodeList` artboard), else the type label. */
+    headerTag: string;
+    /** The header's "Add child": not on a type that expands, whose children are generated. */
+    showAddChild: boolean;
     /** The registration's icon; null without one (the view shows the generic icon). */
     typeIcon: React.ReactElement | null;
     /** Ancestor titles joined with " › ". */
