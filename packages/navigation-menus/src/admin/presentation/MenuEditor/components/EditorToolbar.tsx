@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Button, ButtonGroup, Grid, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
+import { Button, ButtonGroup, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
@@ -50,28 +50,19 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     return (
         <HeaderBar
             start={
-                // A 12-column `Grid` (`Main` artboard): back, title and status, then the language
-                // switcher right after them, in its own column (the `Select` fills its column).
-                <Grid gap={"small"} className={"w-full items-center"}>
-                    <Grid.Column span={showLanguages ? 8 : 12}>
-                        <div className={"flex items-center gap-sm min-w-0"}>
-                            <IconButton
-                                icon={<ChevronLeftIcon />}
-                                variant={"ghost"}
-                                size={"sm"}
-                                aria-label={BACK_TEXT}
-                                onClick={() => goToRoute(Routes.List)}
-                            />
-                            <Heading level={5}>{vm.title}</Heading>
-                            <Tag variant={status.variant} content={status.text} />
-                        </div>
-                    </Grid.Column>
-                    {showLanguages ? (
-                        <Grid.Column span={4}>
-                            <LanguageSwitcher presenter={presenter} />
-                        </Grid.Column>
-                    ) : null}
-                </Grid>
+                // `Main` artboard: back, title, status, then the language switcher right after them.
+                <div className={"flex items-center gap-sm min-w-0"}>
+                    <IconButton
+                        icon={<ChevronLeftIcon />}
+                        variant={"ghost"}
+                        size={"sm"}
+                        aria-label={BACK_TEXT}
+                        onClick={() => goToRoute(Routes.List)}
+                    />
+                    <Heading level={5}>{vm.title}</Heading>
+                    <Tag variant={status.variant} content={status.text} />
+                    {showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
+                </div>
             }
             end={
                 // `ButtonGroup` spaces the build status, its action and the toolbar buttons evenly.
