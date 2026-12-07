@@ -255,7 +255,6 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
             >
                 <NodeFormFields {...formProps} />
             </Card>
-            <Text size={"sm"} className={MUTED}>{`Node ${node.id}`}</Text>
         </SimpleForm>
     );
 });

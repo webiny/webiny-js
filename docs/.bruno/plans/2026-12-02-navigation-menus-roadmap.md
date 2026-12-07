@@ -215,6 +215,12 @@ Also from the rulings:
 - No required marker on custom fields (Decision 9: the client carries the `required` marker only).
 - A revision written by sync cannot be detected (see Revisions).
 
+### Designer answer: node form footer (2026-12-07)
+
+- The "Node <id> · Changed by …" footer under the node form is removed: the API keeps no per-node change history and a 32-character id is noise.
+- "Copy node id" is in the node ⋯ menu (form header and tree row), after the editing actions and before the separator, so Delete stays last. It copies the full id and shows the toast "Node id copied".
+- Menu-level history stays under Revisions.
+
 ### Parked minor items (7b)
 
 - Per-task review minors are in `.superpowers/sdd/2026-12-05-navigation-menus-7b-menu-editor/task-*-review.md` (local, not tracked): for example the form rebuilt twice on save, "1 nodes" in the Decision 19 text, stale and build details stacking in one dialog, the language `Select` without an accessible name, a rebuild of a vanished list row toasting success.
