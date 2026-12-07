@@ -51,7 +51,7 @@ export const FORWARD_HEADERS = [
 ];
 
 /**
- * The OAuth authorization server's endpoints (`@webiny/api-oauth`): `/oauth/*`, and its metadata at
+ * The OAuth authorization server's endpoints (`@webiny/oauth`): `/oauth/*`, and its metadata at
  * `/.well-known/oauth-authorization-server`. Served by the API like `/graphql`, never cached. A
  * project that turns OAuth off still routes them, and the API answers 404.
  */

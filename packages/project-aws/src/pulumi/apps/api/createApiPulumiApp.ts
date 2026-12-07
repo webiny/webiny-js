@@ -466,7 +466,7 @@ function createApiGateway(app: PulumiApp, graphql: ApiGraphql, fileManager: ApiF
             method: "OPTIONS",
             function: graphql.functions.graphql.output.arn
         },
-        // The OAuth authorization server (`@webiny/api-oauth`). The router matches the method.
+        // The OAuth authorization server (`@webiny/oauth`). The router matches the method.
         "oauth-any": {
             path: "/oauth/{path+}",
             method: "ANY",

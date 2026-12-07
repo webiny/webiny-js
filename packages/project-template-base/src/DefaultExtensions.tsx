@@ -8,7 +8,7 @@ import { Collaboration } from "@webiny/collaboration";
 import { Notifications } from "@webiny/notifications";
 import { NotificationsIntegrations } from "@webiny/notifications-integrations";
 import { Webhooks } from "@webiny/webhooks";
-import { OAuth } from "@webiny/api-oauth/project.js";
+import { OAuth } from "@webiny/oauth";
 
 /**
  * Default feature extensions every Webiny project gets, shared across hosting types (aws + server). The
