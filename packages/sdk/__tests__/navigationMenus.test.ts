@@ -121,6 +121,19 @@ describe("navigationMenus SDK", () => {
         expect(treeIcon).toBe("home");
     });
 
+    it("sets an empty extensions object on every node when none are returned", async () => {
+        const nodes = [node("a", null), node("a1", "a")];
+        const flat = createSdk(respond(nodes));
+        const tree = createSdk(respond(nodes));
+
+        const flatResult = await flat.sdk.navigationMenus.getNavigationMenu({ slug: "main" });
+        const treeResult = await tree.sdk.navigationMenus.getNavigationMenuTree({ slug: "main" });
+
+        expect(flatResult.value!.nodes.map(n => n.extensions)).toEqual([{}, {}]);
+        expect(treeResult.value!.nodes[0].extensions).toEqual({});
+        expect(treeResult.value!.nodes[0].children[0].extensions).toEqual({});
+    });
+
     it("ignores a node whose id was already seen in the tree method", async () => {
         const repeated = { ...node("a", "b"), title: "second" };
         const { sdk } = createSdk(respond([node("a", null), node("b", null), repeated]));
