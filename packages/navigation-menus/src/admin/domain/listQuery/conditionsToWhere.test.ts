@@ -17,14 +17,28 @@ describe("conditionsToWhere", () => {
     it("writes nothing for no rows", () => {
         expect(conditionsToWhere([], "all")).toEqual({
             where: undefined,
-            layout: { written: [], match: "all", extraIndex: null, extraKeys: [] }
+            layout: {
+                written: [],
+                match: "all",
+                shape: null,
+                entries: [],
+                extraIndex: null,
+                extraKeys: []
+            }
         });
     });
 
     it("writes the extra entry alone when there are no rows", () => {
         expect(conditionsToWhere([unfilled("u")], "all", { folderId: "f1" })).toEqual({
             where: { folderId: "f1" },
-            layout: { written: [], match: "all", extraIndex: null, extraKeys: ["folderId"] }
+            layout: {
+                written: [],
+                match: "all",
+                shape: "flat",
+                entries: [{ rows: {}, extraKeys: ["folderId"] }],
+                extraIndex: null,
+                extraKeys: ["folderId"]
+            }
         });
     });
 
@@ -42,7 +56,18 @@ describe("conditionsToWhere", () => {
         );
         expect(result).toEqual({
             where: { AND: [{ path_startsWith: "/blog" }, { title: "Hi" }, { folderId: "f1" }] },
-            layout: { written: ["a", "b"], match: "all", extraIndex: 2, extraKeys: [] }
+            layout: {
+                written: ["a", "b"],
+                match: "all",
+                shape: "AND",
+                entries: [
+                    { rows: { path_startsWith: "a" }, extraKeys: [] },
+                    { rows: { title: "b" }, extraKeys: [] },
+                    { rows: {}, extraKeys: ["folderId"] }
+                ],
+                extraIndex: 2,
+                extraKeys: []
+            }
         });
     });
 
