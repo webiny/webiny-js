@@ -150,6 +150,7 @@ class FakeEditorHost implements EditorHost {
     selectedId: string | null = null;
     canEdit = true;
     unchanged = false;
+    expandedIds: string[] = [];
     fakeGenerated: IFakeGenerated = {
         vm: { loadingIds: [] },
         previewFor: vi.fn(() => null),
@@ -177,7 +178,13 @@ class FakeEditorHost implements EditorHost {
     }
 
     get vm(): MenuEditorVm {
-        return { ...BASE_VM, tree: this.tree, selectedId: this.selectedId, canEdit: this.canEdit };
+        return {
+            ...BASE_VM,
+            tree: this.tree,
+            selectedId: this.selectedId,
+            expandedIds: this.expandedIds,
+            canEdit: this.canEdit
+        };
     }
 
     updateNode(id: string, patch: EditorNodePatch): void {
@@ -314,6 +321,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("selecting a node the tree loaded shows its rows without a request and is requested", async () => {
+            host.expandedIds = ["news"];
             host.unchanged = true;
             host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
 
@@ -463,6 +471,7 @@ describe("ListPreviewPresenter", () => {
 
     describe("reuse", () => {
         it("reuses the generated preview of an unchanged node without a request", async () => {
+            host.expandedIds = ["news"];
             const cached = preview("news", previewNodes(4), { totalCount: 12 });
             host.unchanged = true;
             host.fakeGenerated.previewFor.mockReturnValue(cached);
@@ -478,6 +487,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("shows the issues of an unedited invalid node without a request", async () => {
+            host.expandedIds = ["news"];
             const issues = [
                 issue("nodes.news.data.where.AND.1.region", "invalidData", "Unknown field."),
                 issue("nodes.news.data", "queryInvalid", "The query is no longer valid.")
@@ -509,6 +519,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("reuses the generated preview while another node's load runs", async () => {
+            host.expandedIds = ["news"];
             host.unchanged = true;
             host.fakeGenerated.vm.loadingIds = ["fresh"];
             host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
@@ -668,7 +679,8 @@ describe("ListPreviewPresenter", () => {
             expect(sentNodes(2)[0].title).toBe("News");
         });
 
-        it("reuses the entry sent with the node's current input", async () => {
+        it("reuses the entry sent with the node's current input for an expanded node", async () => {
+            host.expandedIds = ["news"];
             selectAndLoad("news");
             await flush();
             host.select("about");
@@ -680,6 +692,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("an idle selected node shows the tree's preview when the tree loads it, without a request", async () => {
+            host.expandedIds = ["news"];
             host.select("news");
             await flush();
             expect(presenter.vm.requested).toBe(false);
@@ -697,6 +710,7 @@ describe("ListPreviewPresenter", () => {
         });
 
         it("a tree load that was running at selection is picked up when it lands", async () => {
+            host.expandedIds = ["news"];
             const pending = deferred<PreviewResult>();
             previewListNodes.mockReturnValueOnce(pending.promise);
             const loading = generated.load({
@@ -729,7 +743,7 @@ describe("ListPreviewPresenter", () => {
             expect(presenter.vm).toMatchObject({ requested: true, shown: 2 });
         });
 
-        it("reuses a selection preview for a collapsed list node", async () => {
+        it("is idle for a collapsed list node with a selection preview, while another node's load runs", async () => {
             selectAndLoad("news");
             await flush();
             const pending = deferred<PreviewResult>();
@@ -746,9 +760,35 @@ describe("ListPreviewPresenter", () => {
             await flush();
 
             expect(previewListNodes).toHaveBeenCalledTimes(2);
-            expect(presenter.vm.shown).toBe(2);
+            expect(presenter.vm).toMatchObject({ requested: false, shown: 0 });
             pending.resolve(Result.ok([preview("fresh", previewNodes(1))]));
             await loading;
+        });
+
+        it("load, select another, come back is idle and an edit requests nothing", async () => {
+            selectAndLoad("news");
+            await flush();
+            expect(generated.previewOf("news")).not.toBeNull();
+
+            host.select("about");
+            host.select("news");
+            await flush();
+            expect(presenter.vm).toMatchObject({ requested: false, shown: 0 });
+
+            host.updateNode("news", { data: { modelId: "page" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
+        it("a selected node expanded in the tree with a loaded preview shows it as requested", async () => {
+            host.expandedIds = ["news"];
+            await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
+
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 2 });
         });
     });
 
