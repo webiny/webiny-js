@@ -1,18 +1,17 @@
-import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import {
-    ListMenuRevisionsGateway,
+    ListMenuRevisionsRepository,
     ListMenuRevisionsUseCase as UseCaseAbstraction
 } from "./abstractions.js";
 
 class ListMenuRevisionsUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: ListMenuRevisionsGateway.Interface) {}
+    constructor(private readonly repository: ListMenuRevisionsRepository.Interface) {}
 
-    async execute(menuId: string): Promise<MenuRevisionItem[]> {
-        return this.gateway.execute(menuId);
+    async execute(menuId: string): UseCaseAbstraction.Return {
+        return this.repository.execute(menuId);
     }
 }
 
 export const ListMenuRevisionsUseCase = UseCaseAbstraction.createImplementation({
     implementation: ListMenuRevisionsUseCaseImpl,
-    dependencies: [ListMenuRevisionsGateway]
+    dependencies: [ListMenuRevisionsRepository]
 });

@@ -1,8 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { DeleteMenuGateway as GatewayAbstraction } from "./abstractions.js";
 
 const DELETE_MENU = /* GraphQL */ `
@@ -20,15 +19,9 @@ const DELETE_MENU = /* GraphQL */ `
     }
 `;
 
-interface DeleteMenuErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface DeleteMenuEnvelope {
     data: boolean | null;
-    error: DeleteMenuErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface DeleteMenuNavigationMenus {
@@ -42,28 +35,17 @@ interface DeleteMenuResponse {
 class DeleteMenuGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(menuId: string): Promise<void> {
-        let envelope: DeleteMenuEnvelope;
-        try {
+    async execute(menuId: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<DeleteMenuResponse>({
                 query: DELETE_MENU,
                 variables: { menuId }
             });
-            envelope = response.navigationMenus.deleteMenu;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not delete the menu.",
-                data: null
-            });
-        }
+            return response.navigationMenus.deleteMenu;
+        });
 
-        if (envelope.error || !envelope.data) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not delete the menu.",
-                data: envelope.error?.data ?? null
-            });
+        if (!data) {
+            throw new GatewayError({ message: "Could not delete the menu." });
         }
     }
 }

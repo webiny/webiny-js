@@ -1,18 +1,17 @@
-import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import {
-    GetMenuCopiesGateway,
+    GetMenuCopiesRepository,
     GetMenuCopiesUseCase as UseCaseAbstraction
 } from "./abstractions.js";
 
 class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: GetMenuCopiesGateway.Interface) {}
+    constructor(private readonly repository: GetMenuCopiesRepository.Interface) {}
 
-    async execute(menuId: string): Promise<MenuCopiesData> {
-        return this.gateway.execute(menuId);
+    async execute(menuId: string): UseCaseAbstraction.Return {
+        return this.repository.execute(menuId);
     }
 }
 
 export const GetMenuCopiesUseCase = UseCaseAbstraction.createImplementation({
     implementation: GetMenuCopiesUseCaseImpl,
-    dependencies: [GetMenuCopiesGateway]
+    dependencies: [GetMenuCopiesRepository]
 });

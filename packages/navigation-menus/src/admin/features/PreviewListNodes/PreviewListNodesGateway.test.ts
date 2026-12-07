@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import { PreviewListNodesGateway as GatewayAbstraction } from "./abstractions.js";
@@ -84,21 +81,21 @@ describe("PreviewListNodesGateway", () => {
         });
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as NavigationMenuGatewayError;
+        const error = (await catchError(gateway)) as GatewayError;
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
+        expect(error).toBeInstanceOf(GatewayError);
         expect(error.code).toBe("NavigationMenus/Menu/NotAuthorized");
         expect(error.data).toEqual({ menuId: "menu-1" });
     });
 
-    it("throws the transport code when the request fails", async () => {
+    it("throws the default code when the request fails", async () => {
         const execute = vi.fn().mockRejectedValue(new Error("Network down"));
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as NavigationMenuGatewayError;
+        const error = (await catchError(gateway)) as GatewayError;
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        expect(error.code).toBe(TRANSPORT_ERROR_CODE);
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe(GatewayError.DEFAULT_CODE);
         expect(error.message).toBe("Network down");
     });
 });

@@ -1,10 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { CheckMenuSlugGateway as GatewayAbstraction } from "./abstractions.js";
-import type { MenuSlugCheck } from "./abstractions.js";
 
 const CHECK_MENU_SLUG = /* GraphQL */ `
     query CheckMenuSlug($slug: String!) {
@@ -28,12 +26,6 @@ const CHECK_MENU_SLUG = /* GraphQL */ `
     }
 `;
 
-interface CheckMenuSlugErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface MenuSlugOwner {
     groupId: string;
     rootMenuId: string;
@@ -47,7 +39,7 @@ interface CheckMenuSlugData {
 
 interface CheckMenuSlugEnvelope {
     data: CheckMenuSlugData | null;
-    error: CheckMenuSlugErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface CheckMenuSlugNavigationMenus {
@@ -61,33 +53,22 @@ interface CheckMenuSlugResponse {
 class CheckMenuSlugGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(slug: string): Promise<MenuSlugCheck> {
-        let envelope: CheckMenuSlugEnvelope;
-        try {
+    async execute(slug: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CheckMenuSlugResponse>({
                 query: CHECK_MENU_SLUG,
                 variables: { slug }
             });
-            envelope = response.navigationMenus.checkMenuSlug;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not check the identifier.",
-                data: null
-            });
-        }
+            return response.navigationMenus.checkMenuSlug;
+        });
 
-        if (envelope.error || !envelope.data) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not check the identifier.",
-                data: envelope.error?.data ?? null
-            });
+        if (!data) {
+            throw new GatewayError({ message: "Could not check the identifier." });
         }
 
         return {
-            available: envelope.data.available,
-            takenByTitle: envelope.data.takenBy?.title ?? null
+            available: data.available,
+            takenByTitle: data.takenBy?.title ?? null
         };
     }
 }
