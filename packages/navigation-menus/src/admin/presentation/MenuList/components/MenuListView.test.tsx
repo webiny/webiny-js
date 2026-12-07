@@ -33,6 +33,9 @@ vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => 
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}
 
@@ -128,6 +131,10 @@ beforeAll(() => {
         unobserve(): void {}
         disconnect(): void {}
     };
+    // The status Select (Radix) needs these when it opens.
+    Element.prototype.scrollIntoView ??= () => undefined;
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => undefined;
 });
 
 afterEach(() => {
@@ -258,8 +265,13 @@ describe("MenuListView", () => {
     it("keeps the original as muted context without a status tag when a filter matches only a copy", async () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
 
+        // The status filter is a Select: open it, then pick "Draft".
         act(() => {
-            screen.getByRole("radio", { name: "Draft" }).click();
+            fireEvent.keyDown(screen.getByRole("combobox", { name: /Status/ }), { key: "Enter" });
+        });
+        const draft = await screen.findByRole("option", { name: "Draft" });
+        act(() => {
+            fireEvent.keyDown(draft, { key: "Enter" });
         });
 
         await waitFor(() => expect(screen.getByText("Menu principal")).toBeTruthy());
