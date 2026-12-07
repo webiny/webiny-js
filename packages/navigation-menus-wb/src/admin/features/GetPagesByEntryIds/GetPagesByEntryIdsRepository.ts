@@ -1,0 +1,26 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
+import {
+    GetPagesByEntryIdsGateway,
+    GetPagesByEntryIdsRepository as RepositoryAbstraction
+} from "./abstractions.js";
+
+class GetPagesByEntryIdsRepositoryImpl implements RepositoryAbstraction.Interface {
+    constructor(private readonly gateway: GetPagesByEntryIdsGateway.Interface) {}
+
+    async execute(entryIds: string[]): RepositoryAbstraction.Return {
+        let options: WbPageOption[];
+        try {
+            options = await this.gateway.execute(entryIds);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+        return Result.ok(options);
+    }
+}
+
+export const GetPagesByEntryIdsRepository = RepositoryAbstraction.createImplementation({
+    implementation: GetPagesByEntryIdsRepositoryImpl,
+    dependencies: [GetPagesByEntryIdsGateway]
+});

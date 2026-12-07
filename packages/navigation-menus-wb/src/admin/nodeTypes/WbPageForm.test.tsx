@@ -1,0 +1,200 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { DiContainerProvider } from "@webiny/app";
+// Keep after `@webiny/app`: imported earlier, the runner resolved it to admin-ui's `dist` while the
+// form's controls came from `src`, so the controls found no provider.
+import { AdminUiProvider } from "@webiny/admin-ui";
+import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
+import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
+import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions.js";
+import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions.js";
+import { WbPageFormPresenterFeature } from "~/admin/presentation/WbPageForm/feature.js";
+import { WbPageForm } from "./WbPageForm.js";
+
+/* No SVG transform in the test runner. */
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/warning.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/error.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
+
+type PagesResult = Result<WbPageOption[], DomainError>;
+
+interface ISetupOptions {
+    data?: Record<string, unknown>;
+    errors?: Record<string, string>;
+    readOnly?: boolean;
+    read?: PagesResult;
+    search?: PagesResult;
+}
+
+interface ISetup {
+    onChange: ReturnType<typeof vi.fn>;
+    onTargetTitle: ReturnType<typeof vi.fn>;
+    search: ReturnType<typeof vi.fn>;
+    read: ReturnType<typeof vi.fn>;
+}
+
+const ABOUT: WbPageOption = {
+    entryId: "about",
+    rootEntryId: "about",
+    title: "About",
+    path: "/de/about",
+    language: "de",
+    live: false
+};
+
+const CONTACT: WbPageOption = {
+    entryId: "contact",
+    rootEntryId: "root-contact",
+    title: "Contact",
+    path: "/contact",
+    language: null,
+    live: true
+};
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+    Element.prototype.scrollIntoView ??= () => undefined;
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+const setup = (options: ISetupOptions = {}): ISetup => {
+    const search = vi.fn(async () => options.search ?? Result.ok([ABOUT, CONTACT]));
+    const read = vi.fn(async () => options.read ?? Result.ok([ABOUT]));
+    const container = new Container();
+    container.registerInstance(SearchPagesUseCase, {
+        execute: search
+    } as unknown as SearchPagesUseCase.Interface);
+    container.registerInstance(GetPagesByEntryIdsUseCase, {
+        execute: read
+    } as unknown as GetPagesByEntryIdsUseCase.Interface);
+    WbPageFormPresenterFeature.register(container);
+    const onChange = vi.fn();
+    const onTargetTitle = vi.fn();
+    const props: NodeDataFormProps = {
+        node: { id: "n1", type: "wbPage", data: {}, extensions: {}, children: [] },
+        data: options.data ?? {},
+        onChange,
+        errors: options.errors ?? {},
+        readOnly: options.readOnly ?? false,
+        onTargetTitle
+    };
+    render(
+        <AdminUiProvider>
+            <DiContainerProvider container={container}>
+                <WbPageForm {...props} />
+            </DiContainerProvider>
+        </AdminUiProvider>
+    );
+    return { onChange, onTargetTitle, search, read };
+};
+
+const pageInput = (): HTMLInputElement => screen.getByRole("combobox") as HTMLInputElement;
+
+const typeSearch = (text: string): void => {
+    const input = pageInput();
+    fireEvent.keyDown(input, { key: "a" });
+    fireEvent.change(input, { target: { value: text } });
+};
+
+describe("WbPageForm", () => {
+    it("reads the stored page back and shows its title, path, language and status", async () => {
+        const { read, onTargetTitle } = setup({
+            data: { entryId: "about", rootEntryId: "about" }
+        });
+
+        await waitFor(() => expect(pageInput().value).toBe("About"));
+        expect(read).toHaveBeenCalledTimes(1);
+        expect(read).toHaveBeenCalledWith(["about"]);
+        expect(screen.getByText("/de/about · de")).toBeTruthy();
+        expect(screen.getByText("Draft")).toBeTruthy();
+        expect(onTargetTitle).toHaveBeenCalledWith("About");
+    });
+
+    it("reports no title when no page is stored", async () => {
+        const { read, onTargetTitle } = setup();
+
+        await waitFor(() => expect(onTargetTitle).toHaveBeenCalledWith(null));
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it("shows a page the read does not return as missing and keeps the stored id", async () => {
+        const { onChange, onTargetTitle } = setup({
+            data: { entryId: "gone", rootEntryId: "gone" },
+            read: Result.ok([])
+        });
+
+        expect(
+            await screen.findByText("This page no longer exists or you can't open it.")
+        ).toBeTruthy();
+        expect(pageInput().value).toBe("gone");
+        expect(onTargetTitle).toHaveBeenCalledWith(null);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("shows a failed read", async () => {
+        const { onTargetTitle } = setup({
+            data: { entryId: "about", rootEntryId: "about" },
+            read: Result.fail(new DomainError({ message: "Down." }))
+        });
+
+        expect(await screen.findByText("The page could not be loaded.")).toBeTruthy();
+        expect(onTargetTitle).toHaveBeenCalledWith(null);
+    });
+
+    it("shows the entryId error", async () => {
+        setup({ errors: { entryId: "Pick a page." } });
+
+        expect(await screen.findByText("Pick a page.")).toBeTruthy();
+    });
+
+    it("searches, shows each page's description and status, and stores the picked page", async () => {
+        const { search, onChange, onTargetTitle } = setup();
+
+        typeSearch("con");
+        await waitFor(() => expect(search).toHaveBeenCalledWith("con"));
+        expect(await screen.findByText("/contact")).toBeTruthy();
+        expect(screen.getByText("/de/about · de")).toBeTruthy();
+        expect(screen.getByText("Published")).toBeTruthy();
+        expect(screen.getByText("Draft")).toBeTruthy();
+
+        fireEvent.click(screen.getByText("Contact"));
+
+        expect(onChange).toHaveBeenCalledWith({ entryId: "contact", rootEntryId: "root-contact" });
+        expect(onTargetTitle).toHaveBeenLastCalledWith("Contact");
+        expect(search).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the message of a failed search", async () => {
+        const { search } = setup({
+            search: Result.fail(new DomainError({ message: "Not authorized!" }))
+        });
+
+        typeSearch("con");
+        await waitFor(() => expect(search).toHaveBeenCalled());
+
+        expect(await screen.findByText("Not authorized!")).toBeTruthy();
+    });
+
+    it("is disabled when read-only", async () => {
+        setup({ data: { entryId: "about", rootEntryId: "about" }, readOnly: true });
+
+        await waitFor(() => expect(pageInput().value).toBe("About"));
+        expect(pageInput().disabled).toBe(true);
+    });
+});
