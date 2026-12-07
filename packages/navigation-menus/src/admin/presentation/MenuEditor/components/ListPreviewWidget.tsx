@@ -1,13 +1,13 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, IconButton, Link, List, Loader, Tag, Text, Widget } from "@webiny/admin-ui";
+import { Alert, IconButton, Link, List, Loader, Text, Widget } from "@webiny/admin-ui";
 import { ReactComponent as VisibilityIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
+import { ListPreviewRowItem } from "./ListPreviewRowItem.js";
+import { ListPreviewDialog } from "./ListPreviewDialog.js";
 import type {
     ListPreviewNotReady,
     ListPreviewPresenter,
-    ListPreviewRow,
-    ListPreviewRowReason,
     ListPreviewVm
 } from "../ListPreview/abstractions.js";
 
@@ -20,23 +20,13 @@ const LOADING_LABEL = "Loading the preview";
 const NOTHING_TEXT = "Nothing matches yet.";
 const FAILED_TEXT = "The preview could not load.";
 const FIX_FIELDS_TEXT = "Fix the marked fields to see a preview.";
-const NO_URL_TAG = "URL could not be built";
 const NOT_READY_TEXT: Record<ListPreviewNotReady, string> = {
     title: "Add a title to see a preview.",
     data: "Complete the form to see a preview.",
     both: "Add a title and complete the form to see a preview."
 };
-const REASON_TEXT: Record<ListPreviewRowReason, string> = {
-    noUrl: "No URL",
-    unsafeUrl: "Unsafe URL"
-};
-
 export interface ListPreviewWidgetProps {
     preview: ListPreviewPresenter.Interface;
-}
-
-interface PreviewRowProps {
-    row: ListPreviewRow;
 }
 
 interface PreviewBodyProps {
@@ -56,23 +46,6 @@ const matchingText = (vm: ListPreviewVm): string =>
     vm.total === null
         ? `${vm.shown} matching · read only`
         : `${vm.shown} of ${vm.total} matching · read only`;
-
-const PreviewRow = ({ row }: PreviewRowProps) => {
-    if (row.url !== null) {
-        return <List.Item title={row.title} description={row.url} />;
-    }
-    return (
-        <List.Item
-            title={
-                <span className={"flex items-center gap-sm"}>
-                    {row.title}
-                    <Tag content={NO_URL_TAG} variant={"destructive-light"} />
-                </span>
-            }
-            description={REASON_TEXT[row.reason ?? "noUrl"]}
-        />
-    );
-};
 
 /** One state at a time: loading, failed, not ready, issues, query error, rows (Decision 9). */
 const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
@@ -105,15 +78,15 @@ const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
         <>
             <List>
                 {vm.rows.map(row => (
-                    <PreviewRow key={row.key} row={row} />
+                    <ListPreviewRowItem key={row.key} row={row} />
                 ))}
             </List>
-            {!vm.showAll && vm.shown > vm.rows.length ? (
+            {vm.shown > vm.rows.length ? (
                 <Link
                     to={""}
                     onClick={event => {
                         event.preventDefault();
-                        preview.toggleShowAll();
+                        preview.openDialog();
                     }}
                 >
                     {`Show all (${vm.shown})`}
@@ -148,6 +121,7 @@ export const ListPreviewWidget = observer(({ preview }: ListPreviewWidgetProps) 
             }
         >
             <PreviewBody preview={preview} vm={vm} />
+            <ListPreviewDialog preview={preview} vm={vm} />
         </Widget>
     );
 });
