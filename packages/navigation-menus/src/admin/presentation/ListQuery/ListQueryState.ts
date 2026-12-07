@@ -1,5 +1,4 @@
 import { makeAutoObservable, observableRef } from "mobx";
-import stableStringify from "fast-json-stable-stringify";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { ConditionMatch, QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
 import type { ConditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
@@ -16,6 +15,7 @@ import { rowUnavailable } from "~/admin/domain/listQuery/rowUnavailable.js";
 import { valueInputKind } from "~/admin/domain/listQuery/valueInputKind.js";
 import { whereToConditions } from "~/admin/domain/listQuery/whereToConditions.js";
 import type { ListQueryMode } from "./ListQueryMode.js";
+import { whereKey } from "./whereKey.js";
 
 // Placeholders (Decision 8).
 const TOO_COMPLEX_TEXT = "This filter is too complex for conditions. Edit it as raw JSON.";
@@ -32,11 +32,6 @@ type Where = Record<string, unknown> | undefined;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
     return typeof value === "object" && value !== null && !Array.isArray(value);
-};
-
-/** Compares by content; `undefined` and `null` are the same "no filter". */
-const whereKey = (where: unknown): string => {
-    return stableStringify(where ?? null);
 };
 
 const prettyJson = (where: unknown): string => {
