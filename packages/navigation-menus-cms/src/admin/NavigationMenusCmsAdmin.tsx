@@ -12,6 +12,7 @@ import { ModelOptionsPresenterFeature } from "./presentation/ModelOptions/featur
 import { SearchEntriesFeature } from "./features/SearchEntries/index.js";
 import { GetEntriesByIdsFeature } from "./features/GetEntriesByIds/index.js";
 import { CmsEntryFormPresenterFeature } from "./presentation/CmsEntryForm/feature.js";
+import { CmsEntryListFormPresenterFeature } from "./presentation/CmsEntryListForm/feature.js";
 
 const linkTitleRequired = () => false;
 
@@ -47,6 +48,7 @@ export const NavigationMenusCmsAdmin = () => {
             <RegisterFeature feature={SearchEntriesFeature} />
             <RegisterFeature feature={GetEntriesByIdsFeature} />
             <RegisterFeature feature={CmsEntryFormPresenterFeature} />
+            <RegisterFeature feature={CmsEntryListFormPresenterFeature} />
             <NavigationMenusConfig>
                 <NavigationMenusConfig.NodeType
                     type={"cmsEntry"}
