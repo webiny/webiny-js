@@ -405,6 +405,15 @@ describe("NodeFormPresenter", () => {
         expect(selected()?.data).toEqual({ url: "https://y.test" });
     });
 
+    it("keeps the tree when the data form reports data equal to the node's", () => {
+        host.select("ext");
+        const tree = host.tree;
+
+        presenter.setData({ ...(selected()?.data ?? {}) });
+
+        expect(host.tree).toBe(tree);
+    });
+
     it("writes nothing on an unknown node or in a read-only editor", () => {
         host.select("mystery");
         presenter.setTitle("Changed");

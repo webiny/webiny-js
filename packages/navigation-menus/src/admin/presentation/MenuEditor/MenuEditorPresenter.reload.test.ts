@@ -364,6 +364,18 @@ describe("MenuEditorPresenter quiet reload", () => {
             expect(presenter.vm.tree[1].title).toBe("Contact");
         });
 
+        it("when the view went away meanwhile", async () => {
+            await holdRead();
+            const previews = previewListNodes.mock.calls.length;
+            presenter.dispose();
+
+            read.resolve(Result.ok(createDetails(REBUILT_TREE)));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(ids()).toEqual(["a", "b"]);
+            expect(previewListNodes.mock.calls.length).toBe(previews);
+        });
+
         it("when a publish adopted a newer token meanwhile", async () => {
             await holdRead();
             publishMenu.mockImplementationOnce(async () =>

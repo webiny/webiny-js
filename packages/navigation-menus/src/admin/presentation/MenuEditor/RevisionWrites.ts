@@ -94,6 +94,10 @@ export class RevisionWrites {
         host.setSaving(true);
         host.revisions.setError(null);
         const result = await this.deleteMenuRevision.execute(revisionId);
+        // The view went away meanwhile: no reload, no navigation (one presenter per route).
+        if (host.disposed) {
+            return result.isFail() ? "failed" : "deleted";
+        }
         if (result.isFail()) {
             host.setSaving(false);
             await host.revisions.reload();

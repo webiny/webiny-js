@@ -1,4 +1,4 @@
-import { makeAutoObservable, computed, observableRef, reaction } from "mobx";
+import { makeAutoObservable, compareStructural, computed, observableRef, reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
@@ -201,6 +201,10 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
 
     setData(data: Record<string, unknown>): void {
         if (this.vm.kind !== "editable") {
+            return;
+        }
+        // A form may report its data on every render; equal data must not render it again.
+        if (compareStructural(this.selectedNode()?.data, data)) {
             return;
         }
         this.patch(id => this.host?.updateNode(id, { data }));

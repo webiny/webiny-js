@@ -181,10 +181,14 @@ const linkFormRenders: NodeDataFormProps[] = [];
  */
 const TestLinkForm = (props: NodeDataFormProps) => {
     linkFormRenders.push(props);
-    const { onTargetTitle } = props;
+    const { onTargetTitle, onChange, data } = props;
     useEffect(() => {
         onTargetTitle("Pricing plans");
     }, [onTargetTitle]);
+    // Reports its data back on every change, as a form that normalises its data does.
+    useEffect(() => {
+        onChange({ ...data });
+    }, [data, onChange]);
     return <span>{"Link form"}</span>;
 };
 
@@ -836,6 +840,7 @@ describe("NodeFormPanel", () => {
 
             expect(textInput(/Title/).getAttribute("placeholder")).toBe("Pricing plans");
             expect(linkFormRenders.length).toBeLessThanOrEqual(3);
+            expect(presenter.vm.dirty).toBe(false);
         });
 
         it("keeps onChange and onTargetTitle stable across renders of one node", async () => {
