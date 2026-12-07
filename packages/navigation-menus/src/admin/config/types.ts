@@ -10,6 +10,14 @@ export interface NodeTypeConfig {
     titleRequired?: (node: EditorNode) => boolean;
     linkless?: boolean;
     defaultData?: () => Record<string, unknown>;
+    /** The placement control's label ("Show pages"); only for a type that expands. */
+    placementLabel?: string;
+    /** The Title field description, the inherited title included. */
+    titleDescription?: (node: EditorNode) => string | undefined;
+    /** The Title tag while the title is empty ("Uses page title"); for a link type. */
+    titleFallbackTag?: string;
+    /** What a list type lists ("pages"). */
+    itemNoun?: string;
 }
 
 export interface SettingsFieldConfig {
@@ -27,6 +35,14 @@ export interface NodeTypeProps {
     titleRequired?: (node: EditorNode) => boolean;
     linkless?: boolean;
     defaultData?: () => Record<string, unknown>;
+    /** The placement control's label ("Show pages"); only for a type that expands. */
+    placementLabel?: string;
+    /** The Title field description, the inherited title included. */
+    titleDescription?: (node: EditorNode) => string | undefined;
+    /** The Title tag while the title is empty ("Uses page title"); for a link type. */
+    titleFallbackTag?: string;
+    /** What a list type lists ("pages"). */
+    itemNoun?: string;
     remove?: boolean;
     before?: string;
     after?: string;

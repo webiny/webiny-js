@@ -9,4 +9,9 @@ export interface NodeDataFormProps {
      */
     errors: Record<string, string>;
     readOnly: boolean;
+    /**
+     * The picked target's title, for the inherited title placeholder (not stored). Call it on
+     * mount and on every pick, with `null` when nothing is picked or the read fails.
+     */
+    onTargetTitle: (title: string | null) => void;
 }

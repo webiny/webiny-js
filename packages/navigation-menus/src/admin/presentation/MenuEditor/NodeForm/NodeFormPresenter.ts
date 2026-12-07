@@ -14,6 +14,8 @@ import type {
     INodeFormPresenter,
     NodeFormKind,
     NodeFormVm,
+    NodePlacement,
+    NodePlacementVm,
     NodeTypeOption
 } from "./abstractions.js";
 import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
@@ -21,6 +23,10 @@ import { writeExtensionValue } from "./nodeFieldValues.js";
 
 const PATH_SEPARATOR = " › ";
 const NO_ISSUES: NodeValidationIssues = { title: null, data: {}, extensions: {}, other: [] };
+// Placeholders (Decisions 4, 19).
+const PLACEMENT_LABEL = "Show items";
+const copyNoteText = (sourceLanguageLabel: string): string =>
+    `From ${sourceLanguageLabel}. The next sync replaces these fields with the original's.`;
 
 /** What the custom fields form is built from; a change of any of them builds it again. */
 interface FormKey {
@@ -36,6 +42,21 @@ interface IssuesKey {
     form: IFormModel | null;
     extensions: Record<string, string>;
 }
+
+/** A data form's target title, for the node type it was read for. */
+interface TargetTitle {
+    type: string;
+    title: string | null;
+}
+
+/** The selected node's type; a change on the same node drops its target title. */
+interface SelectedTypeKey {
+    nodeId: string | null;
+    type: string | null;
+}
+
+const sameSelectedTypeKey = (a: SelectedTypeKey, b: SelectedTypeKey): boolean =>
+    a.nodeId === b.nodeId && a.type === b.type;
 
 const sameFormKey = (a: FormKey, b: FormKey): boolean =>
     a.nodeId === b.nodeId &&
@@ -55,6 +76,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
     private lastWritten: Record<string, unknown> | null = null;
     /** `setErrors` put custom field issues on the current form. */
     private errorsShown = false;
+    /** Target titles by node id (Decision 5); not persisted. */
+    private targetTitles = new Map<string, TargetTitle>();
     private disposers: IReactionDisposer[] = [];
 
     constructor(private readonly formModelFactory: FormModelFactory.Interface) {
@@ -65,6 +88,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             | "typeChangeRefusal"
             | "lastWritten"
             | "errorsShown"
+            | "targetTitles"
             | "disposers"
             | "formModelFactory"
         >(this, {
@@ -74,6 +98,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             typeChangeRefusal: true,
             lastWritten: false,
             errorsShown: false,
+            targetTitles: true,
             disposers: false,
             formModelFactory: false
         });
@@ -96,7 +121,12 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 showOpenIn: false,
                 issues: NO_ISSUES,
                 customFieldsForm: null,
-                customFieldsCount: 0
+                customFieldsCount: 0,
+                placement: null,
+                titleTag: null,
+                titlePlaceholder: "",
+                titleDescription: undefined,
+                copyNote: null
             };
         }
         const nodeType = this.nodeType(node.type);
@@ -119,7 +149,15 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 ? host.vm.nodeIssues[node.id]
                 : NO_ISSUES,
             customFieldsForm: this.form,
-            customFieldsCount: host.vm.nodeFields.fields.length
+            customFieldsCount: host.vm.nodeFields.fields.length,
+            placement: this.placement(node, nodeType),
+            titleTag: config?.titleFallbackTag && !node.title ? config.titleFallbackTag : null,
+            titlePlaceholder: config?.titleFallbackTag ? this.targetTitle(node) : "",
+            titleDescription: config?.titleDescription?.(node),
+            copyNote:
+                host.vm.isCopy && node.sourceNodeId
+                    ? copyNoteText(host.vm.sourceLanguageLabel ?? "")
+                    : null
         };
     }
 
@@ -147,6 +185,25 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         this.patch(id => this.host?.updateNode(id, { data }));
     }
 
+    setExpandPlacement(value: NodePlacement): void {
+        if (!this.vm.placement) {
+            return;
+        }
+        this.patch(id =>
+            this.host?.updateNode(id, {
+                expandPlacement: value === "inline" ? "inline" : undefined
+            })
+        );
+    }
+
+    setTargetTitle(nodeId: string, title: string | null): void {
+        const node = this.host ? findNode(this.host.vm.tree, nodeId) : null;
+        if (!node) {
+            return;
+        }
+        this.targetTitles.set(nodeId, { type: node.type, title });
+    }
+
     setOpenInNewTab(on: boolean): void {
         this.patch(id => this.host?.updateNode(id, { openIn: on ? "blank" : undefined }));
     }
@@ -160,6 +217,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         this.typeChangeRefusal = null;
         this.lastWritten = null;
         this.errorsShown = false;
+        this.targetTitles.clear();
         // A view mounted again (StrictMode, Fast Refresh) loads again on the same presenter.
         if (this.host && this.disposers.length === 0) {
             this.watch();
@@ -185,6 +243,11 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 () => this.issuesKey(),
                 key => this.showIssues(key),
                 { equals: sameIssuesKey, fireImmediately: true }
+            ),
+            reaction(
+                () => this.selectedTypeKey(),
+                (key, previous) => this.dropTargetTitle(key, previous),
+                { equals: sameSelectedTypeKey }
             )
         );
     }
@@ -257,6 +320,34 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const extensions = writeExtensionValue(definition, value, node.extensions);
         this.lastWritten = extensions;
         host.updateNode(nodeId, { extensions });
+    }
+
+    private placement(node: EditorNode, nodeType: EditorNodeType | null): NodePlacementVm | null {
+        if (!nodeType?.expands) {
+            return null;
+        }
+        return {
+            label: nodeType.config?.placementLabel ?? PLACEMENT_LABEL,
+            value: node.expandPlacement === "inline" ? "inline" : "children"
+        };
+    }
+
+    /** The last target title read for the node's current type; "" without one. */
+    private targetTitle(node: EditorNode): string {
+        const entry = this.targetTitles.get(node.id);
+        return entry && entry.type === node.type ? (entry.title ?? "") : "";
+    }
+
+    private selectedTypeKey(): SelectedTypeKey {
+        const node = this.selectedNode();
+        return { nodeId: node?.id ?? null, type: node?.type ?? null };
+    }
+
+    /** A type change on the selected node drops its target title (Decision 5). */
+    private dropTargetTitle(key: SelectedTypeKey, previous: SelectedTypeKey): void {
+        if (key.nodeId !== null && key.nodeId === previous.nodeId && key.type !== previous.type) {
+            this.targetTitles.delete(key.nodeId);
+        }
     }
 
     private formKey(): FormKey {
