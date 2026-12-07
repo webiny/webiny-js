@@ -156,7 +156,7 @@ describe("Security Role CRUD Test", () => {
                     getRole: {
                         data: null,
                         error: {
-                            code: "ROLE_NOT_FOUND",
+                            code: "Security/Role/NotFound",
                             data: null
                         }
                     }
@@ -243,7 +243,7 @@ describe("Security Role CRUD Test", () => {
 
         expect(response.data.security.createRole).toMatchObject({
             data: null,
-            error: { code: "ROLE_VALIDATION_ERROR" }
+            error: { code: "Security/Role/ValidationError" }
         });
     });
 
@@ -260,7 +260,7 @@ describe("Security Role CRUD Test", () => {
                     createRole: {
                         data: null,
                         error: {
-                            code: "ROLE_EXISTS",
+                            code: "Security/Role/AlreadyExists",
                             message: `Role with slug "${mocks.roleA.slug}" already exists.`,
                             data: {
                                 slug: "role-a"
@@ -287,7 +287,7 @@ describe("Security Role CRUD Test", () => {
                     updateRole: {
                         data: null,
                         error: {
-                            code: "CANNOT_UPDATE_PLUGIN_ROLES",
+                            code: "Security/Role/CannotUpdatePluginRole",
                             data: null,
                             message: "Cannot update roles created via plugins."
                         }
@@ -306,7 +306,7 @@ describe("Security Role CRUD Test", () => {
                     deleteRole: {
                         data: null,
                         error: {
-                            code: "CANNOT_DELETE_PLUGIN_ROLES",
+                            code: "Security/Role/CannotDeletePluginRole",
                             data: null,
                             message: "Cannot delete roles created via plugins."
                         }

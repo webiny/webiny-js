@@ -1,4 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
+import type { WorkflowValidationError } from "~/domain/workflow/errors.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import type { InspectRoutingParams } from "~/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { RoutingInspection } from "~/editor/domain/types.js";
@@ -8,12 +12,22 @@ export interface InspectRoutingUseCaseParams extends InspectRoutingParams {
     app: WorkflowAppKind;
 }
 
+export interface IInspectRoutingErrors {
+    validation: WorkflowValidationError;
+    notAuthorized: WorkflowsNotAuthorizedError;
+    domain: DomainError;
+}
+
+type UseCaseError = IInspectRoutingErrors[keyof IInspectRoutingErrors];
+
 /*
- * What routing would do with an unsaved step config; the editor composes the sentences (R301).
- * Throws a `GraphQLOperationError` for a server error and the transport `Error` as is (R360).
+ * What routing would do with an unsaved step config; the editor composes the sentences (R301). A
+ * rule the server refuses fails with `Workflows/Workflow/Validation`. A failure is the failed
+ * `Result`: the API's error as a `DomainError` with its code and data, recognized with
+ * `error.is(code)`.
  */
 export interface IInspectRoutingUseCase {
-    execute(params: InspectRoutingUseCaseParams): Promise<RoutingInspection>;
+    execute(params: InspectRoutingUseCaseParams): Promise<Result<RoutingInspection, UseCaseError>>;
 }
 
 export const InspectRoutingUseCase = createAbstraction<IInspectRoutingUseCase>(
@@ -23,4 +37,6 @@ export const InspectRoutingUseCase = createAbstraction<IInspectRoutingUseCase>(
 export namespace InspectRoutingUseCase {
     export type Interface = IInspectRoutingUseCase;
     export type Params = InspectRoutingUseCaseParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<RoutingInspection, UseCaseError>>;
 }

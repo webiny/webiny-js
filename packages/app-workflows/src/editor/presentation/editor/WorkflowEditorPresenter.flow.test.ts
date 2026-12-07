@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { createReviewStep } from "~/editor/testing/draftFixtures.js";
 import { createStepTypes } from "~/editor/testing/draftFixtures.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -42,7 +44,9 @@ const setupWithoutWorkflow = (appKind: "cms" | "wb" = "cms") => {
                   name: "Pages",
                   workflow: null
               });
-    setup.listWorkflowModels.execute.mockResolvedValue(createWorkflowModelPage({ rows: [row] }));
+    setup.listWorkflowModels.execute.mockResolvedValue(
+        Result.ok(createWorkflowModelPage({ rows: [row] }))
+    );
     return setup;
 };
 
@@ -136,7 +140,7 @@ describe("WorkflowEditorPresenter: add a step (R269, R270, R272)", () => {
 
     it("does not open a step when the type is refused", async () => {
         const { presenter, params, listAutomationDefinitions } = createEditorPresenterSetup();
-        listAutomationDefinitions.execute.mockResolvedValue([]);
+        listAutomationDefinitions.execute.mockResolvedValue(Result.ok([]));
         await presenter.init(params);
 
         presenter.addStep(0, "automation");
@@ -147,11 +151,13 @@ describe("WorkflowEditorPresenter: add a step (R269, R270, R272)", () => {
     it("refuses a type that is not addable and changes nothing (R269, Review Focus 5)", async () => {
         const { presenter, params, listAutomationDefinitions, listStepTypes } =
             createEditorPresenterSetup();
-        listAutomationDefinitions.execute.mockResolvedValue([]);
+        listAutomationDefinitions.execute.mockResolvedValue(Result.ok([]));
         listStepTypes.execute.mockResolvedValue(
-            createStepTypes().map(item => {
-                return item.type === "ai" ? { ...item, configSchema: null } : item;
-            })
+            Result.ok(
+                createStepTypes().map(item => {
+                    return item.type === "ai" ? { ...item, configSchema: null } : item;
+                })
+            )
         );
         await presenter.init(params);
 
@@ -183,7 +189,7 @@ describe("WorkflowEditorPresenter: add a step (R269, R270, R272)", () => {
 describe("WorkflowEditorPresenter: type picker (D122, QBZ-97)", () => {
     it("opens at an index with every type as People, Automation, AI and why one is disabled", async () => {
         const { presenter, params, listAutomationDefinitions } = createEditorPresenterSetup();
-        listAutomationDefinitions.execute.mockResolvedValue([]);
+        listAutomationDefinitions.execute.mockResolvedValue(Result.ok([]));
         await presenter.init(params);
 
         presenter.openTypePicker(1);
@@ -219,18 +225,20 @@ describe("WorkflowEditorPresenter: type picker (D122, QBZ-97)", () => {
     it("words the Automation reason for pages in the Website Builder", async () => {
         const setup = createEditorPresenterSetup({ appKind: "wb" });
         setup.listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow({
-                        model: "wb.page",
-                        modelId: "page",
-                        name: "Pages",
-                        workflow: null
-                    })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow({
+                            model: "wb.page",
+                            modelId: "page",
+                            name: "Pages",
+                            workflow: null
+                        })
+                    ]
+                })
+            )
         );
-        setup.listAutomationDefinitions.execute.mockResolvedValue([]);
+        setup.listAutomationDefinitions.execute.mockResolvedValue(Result.ok([]));
         await setup.presenter.init(setup.params);
         setup.presenter.createWorkflow();
 
@@ -269,13 +277,15 @@ describe("WorkflowEditorPresenter: move, update and delete a step", () => {
     const withThreeSteps = async () => {
         const setup = createEditorPresenterSetup();
         setup.getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [
-                    createReviewStep({ id: "a", title: "First" }),
-                    createReviewStep({ id: "b", title: "Second" }),
-                    createReviewStep({ id: "c", title: "Third" })
-                ]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [
+                        createReviewStep({ id: "a", title: "First" }),
+                        createReviewStep({ id: "b", title: "Second" }),
+                        createReviewStep({ id: "c", title: "Third" })
+                    ]
+                })
+            )
         );
         await setup.presenter.init(setup.params);
         return setup;
@@ -413,9 +423,11 @@ describe("WorkflowEditorPresenter: the step cards (R234, R269, R270, R275)", () 
     it("shows a step of an unknown type read-only under its type id", async () => {
         const { presenter, params, getWorkflow } = createEditorPresenterSetup();
         getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [createEditorStep({ id: "x", type: "custom", config: { anything: 1 } })]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [createEditorStep({ id: "x", type: "custom", config: { anything: 1 } })]
+                })
+            )
         );
 
         await presenter.init(params);
@@ -432,20 +444,24 @@ describe("WorkflowEditorPresenter: the step cards (R234, R269, R270, R275)", () 
     it("shows an AI step read-only with the licence warning when the AI editor does not exist (QBZ-47)", async () => {
         const { presenter, params, getWorkflow, listStepTypes } = createEditorPresenterSetup();
         listStepTypes.execute.mockResolvedValue(
-            createStepTypes().map(item => {
-                return item.type === "ai" ? { ...item, available: false } : item;
-            })
+            Result.ok(
+                createStepTypes().map(item => {
+                    return item.type === "ai" ? { ...item, available: false } : item;
+                })
+            )
         );
         getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [
-                    createEditorStep({
-                        id: "ai-1",
-                        type: "ai",
-                        config: { instructions: "i", model: "openai/gpt-4o", tools: [] }
-                    })
-                ]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [
+                        createEditorStep({
+                            id: "ai-1",
+                            type: "ai",
+                            config: { instructions: "i", model: "openai/gpt-4o", tools: [] }
+                        })
+                    ]
+                })
+            )
         );
 
         await presenter.init(params);
@@ -476,17 +492,19 @@ describe("WorkflowEditorPresenter: the open step (R284)", () => {
     const withTwoModels = async () => {
         const setup = createEditorPresenterSetup();
         setup.listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow(),
-                    createWorkflowModelRow({
-                        model: "cms.press",
-                        modelId: "press",
-                        name: "Press",
-                        workflow: null
-                    })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow(),
+                        createWorkflowModelRow({
+                            model: "cms.press",
+                            modelId: "press",
+                            name: "Press",
+                            workflow: null
+                        })
+                    ]
+                })
+            )
         );
         await setup.presenter.init(setup.params);
         return setup;
@@ -515,9 +533,11 @@ describe("WorkflowEditorPresenter: the open step (R284)", () => {
     it("opens a read-only step too, the drawer shows it read-only", async () => {
         const { presenter, params, getWorkflow } = createEditorPresenterSetup();
         getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [createEditorStep({ id: "x", type: "custom", config: {} })]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [createEditorStep({ id: "x", type: "custom", config: {} })]
+                })
+            )
         );
         await presenter.init(params);
 
@@ -548,9 +568,11 @@ describe("WorkflowEditorPresenter: the open step (R284)", () => {
     it("closes when the open step is removed, and stays open for another step's removal", async () => {
         const setup = createEditorPresenterSetup();
         setup.getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [createReviewStep({ id: "a" }), createReviewStep({ id: "b" })]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [createReviewStep({ id: "a" }), createReviewStep({ id: "b" })]
+                })
+            )
         );
         await setup.presenter.init(setup.params);
         setup.presenter.openStep("a");
@@ -648,7 +670,9 @@ describe("WorkflowEditorPresenter.getNamespace (R284)", () => {
 
     it("is null with no model open", async () => {
         const { presenter, params, listWorkflowModels } = createEditorPresenterSetup();
-        listWorkflowModels.execute.mockResolvedValue(createWorkflowModelPage({ rows: [] }));
+        listWorkflowModels.execute.mockResolvedValue(
+            Result.ok(createWorkflowModelPage({ rows: [] }))
+        );
         await presenter.init(params);
 
         expect(presenter.getNamespace()).toBeNull();
@@ -671,8 +695,8 @@ describe("WorkflowEditorPresenter: AI tool that changes content (R283)", () => {
 
     it("adds can change content to the summary when a chosen tool changes content", async () => {
         const { presenter, params, getWorkflow, listAiTools } = createEditorPresenterSetup();
-        getWorkflow.execute.mockResolvedValue(aiWorkflow());
-        listAiTools.execute.mockResolvedValue([createAiTool({ changesContent: true })]);
+        getWorkflow.execute.mockResolvedValue(Result.ok(aiWorkflow()));
+        listAiTools.execute.mockResolvedValue(Result.ok([createAiTool({ changesContent: true })]));
 
         await presenter.init(params);
 
@@ -681,7 +705,7 @@ describe("WorkflowEditorPresenter: AI tool that changes content (R283)", () => {
 
     it("leaves the summary plain for a tool that does not change content", async () => {
         const { presenter, params, getWorkflow } = createEditorPresenterSetup();
-        getWorkflow.execute.mockResolvedValue(aiWorkflow());
+        getWorkflow.execute.mockResolvedValue(Result.ok(aiWorkflow()));
 
         await presenter.init(params);
 
@@ -690,8 +714,10 @@ describe("WorkflowEditorPresenter: AI tool that changes content (R283)", () => {
 
     it("leaves it plain while the tool list failed to load", async () => {
         const { presenter, params, getWorkflow, listAiTools } = createEditorPresenterSetup();
-        getWorkflow.execute.mockResolvedValue(aiWorkflow());
-        listAiTools.execute.mockRejectedValueOnce(new Error("down"));
+        getWorkflow.execute.mockResolvedValue(Result.ok(aiWorkflow()));
+        listAiTools.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await presenter.init(params);
 

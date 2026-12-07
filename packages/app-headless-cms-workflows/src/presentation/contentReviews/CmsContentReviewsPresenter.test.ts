@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
@@ -54,7 +56,14 @@ const setup = (execute: () => Promise<ListedModel[]>, params: SetupParams = {}) 
     const notifications = { notify: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn() };
     const container = new Container();
     container.registerInstance(ListModelsUseCase, {
-        execute
+        // The fake answers like the list's source; this turns it into the use case's `Result`.
+        execute: async () => {
+            try {
+                return Result.ok(await execute());
+            } catch (error) {
+                return Result.fail(DomainError.from(error));
+            }
+        }
     } as unknown as ListModelsUseCase.Interface);
     container.registerInstance(Notifications, notifications as unknown as Notifications.Interface);
     IdentityContextFeature.register(container);
@@ -114,7 +123,7 @@ describe("CmsContentReviewsPresenter", () => {
         expect(notifications.error).toHaveBeenCalledWith(FAILURE);
         expect(consoleError).toHaveBeenCalledWith(
             "[CmsContentReviewsPresenter] Could not load the content types.",
-            error
+            expect.objectContaining({ code: "Core/Error/Unknown", message: error.message })
         );
     });
 

@@ -5,7 +5,6 @@ import type { WorkflowUserSummary } from "~/editor/domain/types.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
 import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
-import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ForcePublishSource } from "~/settings/presentation/forcePublishPage/ForcePublishSource.js";
 import { toUserNameOption } from "~/settings/presentation/userNames/toUserNameOption.js";
 import { toUserPickerOption } from "~/settings/presentation/userNames/toUserPickerOption.js";
@@ -203,17 +202,16 @@ class ForcePublishDialogPresenterImpl implements Abstraction.Interface {
         const token = this.runToken;
         this.saving = true;
 
-        let saved: WorkflowSettings;
-        try {
-            saved = await this.updateWorkflowSettingsUseCase.execute({ publishingOverrides });
-        } catch (error) {
+        const result = await this.updateWorkflowSettingsUseCase.execute({ publishingOverrides });
+        if (result.isFail()) {
             if (token === this.runToken) {
                 // The dialog stays open with every entered value.
                 this.saving = false;
-                this.alert = getSettingsSaveError(error);
+                this.alert = getSettingsSaveError(result.error);
             }
             return;
         }
+        const saved = result.value;
         if (token !== this.runToken) {
             return;
         }

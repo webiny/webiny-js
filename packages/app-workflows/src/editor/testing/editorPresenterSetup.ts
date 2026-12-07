@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import type { IPermission } from "@webiny/app-admin/domain/Identity.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { createFakeListAiModelsUseCase } from "~/config/testing/fakeListAiModelsUseCase.js";
@@ -104,46 +105,46 @@ export const createEditorPresenterSetup = (
     const modelPage = createWorkflowModelPage();
     const inspection = createRoutingInspection();
     const listWorkflowModels: FakeListWorkflowModelsUseCase = {
-        execute: vi.fn().mockResolvedValue(modelPage)
+        execute: vi.fn().mockResolvedValue(Result.ok(modelPage))
     };
     const getWorkflow: FakeGetWorkflowUseCase = {
-        execute: vi.fn().mockResolvedValue(workflow)
+        execute: vi.fn().mockResolvedValue(Result.ok(workflow))
     };
     const storeWorkflow: FakeStoreWorkflowUseCase = {
-        execute: vi.fn().mockResolvedValue(workflow)
+        execute: vi.fn().mockResolvedValue(Result.ok(workflow))
     };
     const deleteWorkflow: FakeDeleteWorkflowUseCase = {
-        execute: vi.fn().mockResolvedValue(workflow)
+        execute: vi.fn().mockResolvedValue(Result.ok(workflow))
     };
     const inspectRouting: FakeInspectRoutingUseCase = {
-        execute: vi.fn().mockResolvedValue(inspection)
+        execute: vi.fn().mockResolvedValue(Result.ok(inspection))
     };
     const folderExists: FakeFolderExistsUseCase = {
-        execute: vi.fn().mockResolvedValue(true)
+        execute: vi.fn().mockResolvedValue(Result.ok(true))
     };
 
     const stepTypes = createStepTypes();
     const listStepTypes = createFakeListStepTypesUseCase();
-    listStepTypes.execute.mockResolvedValue(stepTypes);
+    listStepTypes.execute.mockResolvedValue(Result.ok(stepTypes));
 
     const webhookAutomation = createWebhookAutomation();
     const listAutomationDefinitions = createFakeListAutomationDefinitionsUseCase();
-    listAutomationDefinitions.execute.mockResolvedValue([webhookAutomation]);
+    listAutomationDefinitions.execute.mockResolvedValue(Result.ok([webhookAutomation]));
 
     const listNotificationTransports = createFakeListNotificationTransportsUseCase();
 
     const aiModel = createAiModel();
     const listAiModels = createFakeListAiModelsUseCase();
-    listAiModels.execute.mockResolvedValue([aiModel]);
+    listAiModels.execute.mockResolvedValue(Result.ok([aiModel]));
 
     const aiTool = createAiTool();
     const listAiTools = createFakeListAiToolsUseCase();
-    listAiTools.execute.mockResolvedValue([aiTool]);
+    listAiTools.execute.mockResolvedValue(Result.ok([aiTool]));
 
     const team = createWorkflowTeamSummary();
     const teamList: WorkflowTeamList = { teams: [team], missingIds: [] };
     const listWorkflowTeams = createFakeListWorkflowTeamsUseCase();
-    listWorkflowTeams.execute.mockResolvedValue(teamList);
+    listWorkflowTeams.execute.mockResolvedValue(Result.ok(teamList));
 
     const listWorkflowUsers = createFakeListWorkflowUsersUseCase();
 

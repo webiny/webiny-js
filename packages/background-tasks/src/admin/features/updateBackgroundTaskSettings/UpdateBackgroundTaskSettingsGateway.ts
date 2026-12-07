@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { BackgroundTaskSettings } from "~/admin/shared/types.js";
 import {
     UpdateBackgroundTaskSettingsGateway as GatewayAbstraction,
@@ -24,27 +26,22 @@ const UPDATE_BACKGROUND_TASK_SETTINGS = /* GraphQL */ `
 
 type UpdateBackgroundTaskSettingsResponse = {
     backgroundTasks: {
-        updateSettings:
-            | { data: BackgroundTaskSettings; error: null }
-            | { data: null; error: { code: string; message: string; data: unknown } };
+        updateSettings: GraphQLResponseEnvelope<BackgroundTaskSettings>;
     };
 };
 
 class UpdateBackgroundTaskSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(input: UpdateBackgroundTaskSettingsInput): Promise<BackgroundTaskSettings> {
-        const response = await this.client.execute<UpdateBackgroundTaskSettingsResponse>({
-            query: UPDATE_BACKGROUND_TASK_SETTINGS,
-            variables: { input }
+    async execute(input: UpdateBackgroundTaskSettingsInput): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateBackgroundTaskSettingsResponse>({
+                query: UPDATE_BACKGROUND_TASK_SETTINGS,
+                variables: { input }
+            });
+            return response.backgroundTasks.updateSettings;
         });
-
-        const envelope = response.backgroundTasks.updateSettings;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

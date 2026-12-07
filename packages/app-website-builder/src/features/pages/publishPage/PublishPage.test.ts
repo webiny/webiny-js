@@ -113,9 +113,13 @@ describe("PublishPage", () => {
         const item = pagesCache.getItem(page => page.id === "page-1#0001");
         expect(item?.id).toEqual("page-1#0001");
 
-        await publishPage.execute({
+        const result = await publishPage.execute({
             id: "page-1#0001"
         });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value.id).toEqual("page-1#0001");
+        expect(result.value.status).toEqual(WbPageStatus.Published);
 
         expect(gateway.execute).toHaveBeenCalledTimes(1);
         expect(gateway.execute).toHaveBeenLastCalledWith("page-1#0001");
@@ -192,7 +196,8 @@ describe("PublishPage", () => {
 
         const publishPage = container.resolve(UseCaseAbstraction);
 
-        await publishPage.execute({ id: "page-1#0001" });
+        const result = await publishPage.execute({ id: "page-1#0001" });
+        expect(result.isOk()).toBe(true);
 
         expect(revisionsCache.getItem(r => r.id === "page-1#0001")?.status).toEqual(
             WbPageStatus.Published

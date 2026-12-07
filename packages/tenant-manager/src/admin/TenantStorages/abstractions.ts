@@ -1,4 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    TenantNotAuthorizedError,
+    TenantStoragesDisabledError,
+    TenantStoragesNotFoundError
+} from "~/admin/domain/errors.js";
 
 /** A storage of the deploy. */
 export interface TenantStorageOption {
@@ -17,7 +25,8 @@ export interface TenantStoragesData {
 
 // Gateway
 export interface ITenantStoragesGateway {
-    listStorages(): Promise<TenantStoragesData>;
+    /** Resolves to `null` when the API returns no storages and no error. */
+    listStorages(): Promise<TenantStoragesData | null>;
 }
 
 export const TenantStoragesGateway =
@@ -25,16 +34,29 @@ export const TenantStoragesGateway =
 
 export namespace TenantStoragesGateway {
     export type Interface = ITenantStoragesGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<TenantStoragesData | null>;
 }
 
 // Repository
+export interface ITenantStoragesRepositoryErrors {
+    notFound: TenantStoragesNotFoundError;
+    notAuthorized: TenantNotAuthorizedError;
+    storagesDisabled: TenantStoragesDisabledError;
+    domain: DomainError;
+}
+
+type RepositoryError = ITenantStoragesRepositoryErrors[keyof ITenantStoragesRepositoryErrors];
+
 /** The storages, loaded once and shared by the Storage column and installing a tenant. */
 export interface ITenantStoragesRepository {
     getData(): TenantStoragesData | undefined;
-    getError(): Error | undefined;
+    /** Why the last load failed. */
+    getError(): RepositoryError | undefined;
     isLoading(): boolean;
     /** Loads the storages, once; later calls wait for the same load. */
-    load(): Promise<void>;
+    load(): Promise<Result<TenantStoragesData, RepositoryError>>;
 }
 
 export const TenantStoragesRepository = createAbstraction<ITenantStoragesRepository>(
@@ -43,6 +65,8 @@ export const TenantStoragesRepository = createAbstraction<ITenantStoragesReposit
 
 export namespace TenantStoragesRepository {
     export type Interface = ITenantStoragesRepository;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<TenantStoragesData, RepositoryError>>;
 }
 
 // The Storage column, and root's line in the sidebar's tenant menu

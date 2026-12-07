@@ -1,6 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import type { BaseError } from "@webiny/feature/admin";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import type { ReviewToastParams } from "~/review/toasts/abstractions.js";
 import { ApproveReviewStepUseCase } from "~/review/useCases/approveReviewStep/abstractions.js";
@@ -21,6 +21,7 @@ import { getConflictMessage } from "./getConflictMessage.js";
 import { getNextStepTitle } from "./getNextStepTitle.js";
 import { classifyReviewActionError } from "./classifyReviewActionError.js";
 import { getActionErrorMessage } from "./getActionErrorMessage.js";
+import { GENERIC_ERROR } from "./reviewErrorMessages.js";
 
 interface FrozenCopy {
     title: string;
@@ -181,26 +182,24 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
     async init(params: ReviewActionDialogInitParams): Promise<void> {
         const token = this.begin(params);
 
-        try {
-            const loaded = await this.getReviewUseCase.execute({
-                namespace: params.namespace,
-                reviewId: params.request.reviewId
-            });
-            if (token !== this.token) {
-                return;
-            }
-            const hasStep = loaded.review.steps.some(item => item.id === params.request.stepId);
-            if (params.request.kind !== "cancel" && !hasStep) {
-                this.applyLoadFailure();
-                return;
-            }
-            this.applyLoaded(loaded);
-        } catch (error) {
-            if (token !== this.token) {
-                return;
-            }
-            this.applyLoadFailure(error);
+        const result = await this.getReviewUseCase.execute({
+            namespace: params.namespace,
+            reviewId: params.request.reviewId
+        });
+        if (token !== this.token) {
+            return;
         }
+        if (result.isFail()) {
+            this.applyLoadFailure(result.error);
+            return;
+        }
+        const loaded = result.value;
+        const hasStep = loaded.review.steps.some(item => item.id === params.request.stepId);
+        if (params.request.kind !== "cancel" && !hasStep) {
+            this.applyLoadFailure();
+            return;
+        }
+        this.applyLoaded(loaded);
     }
 
     setComment(comment: string): void {
@@ -242,59 +241,72 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
         this.startSubmit();
 
         // The success toast is set before each call, so a TargetSync failure (R266) shows it too.
-        try {
-            if (request.kind === "start") {
-                toast = { kind: "started", stepTitle, personName: null, reviewsUrl };
-                await this.startReviewStepUseCase.execute({
-                    namespace,
-                    reviewId: request.reviewId,
-                    stepId
-                });
-            } else if (request.kind === "takeOver") {
-                toast = { kind: "tookOver", stepTitle, personName: notifyName, reviewsUrl };
-                await this.takeOverReviewStepUseCase.execute({
-                    namespace,
-                    reviewId: request.reviewId,
-                    stepId,
-                    notifyPreviousOwner: this.notify
-                });
-            } else if (request.kind === "approve") {
-                // Until the approval returns a review, the next step is the one after in order.
-                const index = loaded.review.steps.findIndex(item => item.id === stepId);
-                const following = loaded.review.steps[index + 1];
-                toast = {
-                    kind: "approved",
-                    stepTitle,
-                    personName: null,
-                    nextStepTitle: following ? following.title : null,
-                    reviewsUrl
-                };
-                const approved = await this.approveReviewStepUseCase.execute({
-                    namespace,
-                    reviewId: request.reviewId,
-                    stepId,
-                    comment: comment === "" ? null : comment
-                });
-                toast = { ...toast, nextStepTitle: getNextStepTitle(approved) };
-            } else if (request.kind === "reject") {
-                toast = { kind: "rejected", stepTitle, personName: null, reviewsUrl };
-                await this.rejectReviewStepUseCase.execute({
-                    namespace,
-                    reviewId: request.reviewId,
-                    stepId,
-                    comment
-                });
-            } else if (request.kind === "cancel") {
-                await this.cancelReviewUseCase.execute({ namespace, reviewId: request.reviewId });
-            } else if (request.kind === "restart") {
-                toast = { kind: "restarted", stepTitle, personName: null, reviewsUrl };
-                await this.restartReviewStepUseCase.execute({
-                    namespace,
-                    reviewId: request.reviewId,
-                    stepId
-                });
+        let error: BaseError<any> | null = null;
+        if (request.kind === "start") {
+            toast = { kind: "started", stepTitle, personName: null, reviewsUrl };
+            const result = await this.startReviewStepUseCase.execute({
+                namespace,
+                reviewId: request.reviewId,
+                stepId
+            });
+            error = result.isFail() ? result.error : null;
+        } else if (request.kind === "takeOver") {
+            toast = { kind: "tookOver", stepTitle, personName: notifyName, reviewsUrl };
+            const result = await this.takeOverReviewStepUseCase.execute({
+                namespace,
+                reviewId: request.reviewId,
+                stepId,
+                notifyPreviousOwner: this.notify
+            });
+            error = result.isFail() ? result.error : null;
+        } else if (request.kind === "approve") {
+            // Until the approval returns a review, the next step is the one after in order.
+            const index = loaded.review.steps.findIndex(item => item.id === stepId);
+            const following = loaded.review.steps[index + 1];
+            toast = {
+                kind: "approved",
+                stepTitle,
+                personName: null,
+                nextStepTitle: following ? following.title : null,
+                reviewsUrl
+            };
+            const result = await this.approveReviewStepUseCase.execute({
+                namespace,
+                reviewId: request.reviewId,
+                stepId,
+                comment: comment === "" ? null : comment
+            });
+            if (result.isFail()) {
+                error = result.error;
+            } else {
+                toast = { ...toast, nextStepTitle: getNextStepTitle(result.value) };
             }
-        } catch (error) {
+        } else if (request.kind === "reject") {
+            toast = { kind: "rejected", stepTitle, personName: null, reviewsUrl };
+            const result = await this.rejectReviewStepUseCase.execute({
+                namespace,
+                reviewId: request.reviewId,
+                stepId,
+                comment
+            });
+            error = result.isFail() ? result.error : null;
+        } else if (request.kind === "cancel") {
+            const result = await this.cancelReviewUseCase.execute({
+                namespace,
+                reviewId: request.reviewId
+            });
+            error = result.isFail() ? result.error : null;
+        } else if (request.kind === "restart") {
+            toast = { kind: "restarted", stepTitle, personName: null, reviewsUrl };
+            const result = await this.restartReviewStepUseCase.execute({
+                namespace,
+                reviewId: request.reviewId,
+                stepId
+            });
+            error = result.isFail() ? result.error : null;
+        }
+
+        if (error) {
             if (token !== this.token) {
                 return;
             }
@@ -308,15 +320,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                  * review, so the next step comes from a re-read.
                  */
                 if (toast.kind === "approved") {
-                    let fresh: ReviewWithFlags | null = null;
-                    try {
-                        fresh = await this.getReviewUseCase.execute({
-                            namespace,
-                            reviewId: request.reviewId
-                        });
-                    } catch {
-                        fresh = null;
-                    }
+                    const fresh = await this.reread(namespace, request.reviewId);
                     if (token !== this.token) {
                         return;
                     }
@@ -326,15 +330,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                 }
                 toast = { ...toast, contentNotUpdated: true };
             } else if (errorKind === "conflict") {
-                let fresh: ReviewWithFlags | null = null;
-                try {
-                    fresh = await this.getReviewUseCase.execute({
-                        namespace,
-                        reviewId: request.reviewId
-                    });
-                } catch {
-                    fresh = null;
-                }
+                const fresh = await this.reread(namespace, request.reviewId);
                 if (token !== this.token) {
                     return;
                 }
@@ -351,7 +347,7 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
                     params.onConflict();
                 }
                 return;
-            } else if (errorKind === "validation" && error instanceof GraphQLOperationError) {
+            } else if (errorKind === "validation") {
                 this.applyFieldError(error.message);
                 return;
             } else {
@@ -412,8 +408,19 @@ class ReviewActionDialogPresenterImpl implements Abstraction.Interface {
         this.status = "ready";
     }
 
-    private applyLoadFailure(error?: unknown): void {
+    // A re-read after a failed action; a failed re-read is `null`.
+    private async reread(namespace: string, reviewId: string): Promise<ReviewWithFlags | null> {
+        const result = await this.getReviewUseCase.execute({ namespace, reviewId });
+        return result.isOk() ? result.value : null;
+    }
+
+    // No error: the review loaded without the requested step.
+    private applyLoadFailure(error?: BaseError<any>): void {
         this.status = "failed";
+        if (!error) {
+            this.dialogError = GENERIC_ERROR;
+            return;
+        }
         const errorKind = classifyReviewActionError(error);
         this.dialogError = getActionErrorMessage(errorKind, error);
     }

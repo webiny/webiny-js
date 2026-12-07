@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { LayoutNotFoundError } from "~/domain/Layout/errors.js";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
@@ -128,9 +130,13 @@ describe("LayoutEditorPresenter", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.clearAllMocks();
-        getSettings.execute.mockResolvedValue({});
-        getLayout.execute.mockResolvedValue(newLayout());
-        updateLayout.execute.mockResolvedValue({});
+        getSettings.execute.mockResolvedValue(
+            Result.ok({ previewDomain: "http://localhost:3000" })
+        );
+        getLayout.execute.mockResolvedValue(Result.ok(newLayout()));
+        updateLayout.execute.mockImplementation(async (_id: string, data: any) =>
+            Result.ok({ ...newLayout(), ...data })
+        );
 
         const globalComponents = {
             toStoredDocument: (document: any) => document,
@@ -187,11 +193,13 @@ describe("LayoutEditorPresenter", () => {
     // Open the layout again, as last saved.
     const reload = async () => {
         const saved = updateLayout.execute.mock.calls.at(-1)![1];
-        getLayout.execute.mockResolvedValue({
-            ...newLayout(),
-            elements: saved.elements,
-            bindings: saved.bindings
-        });
+        getLayout.execute.mockResolvedValue(
+            Result.ok({
+                ...newLayout(),
+                elements: saved.elements,
+                bindings: saved.bindings
+            })
+        );
         await presenter.load("site#0001");
         return presenter.vm.document!;
     };
@@ -240,5 +248,15 @@ describe("LayoutEditorPresenter", () => {
         const reloaded = await reload();
         expect(areaName(reloaded, id)).toBeNull();
         expect(navigatorLabel(reloaded, id)).toBe("Named content");
+    });
+
+    it("shows why a layout that doesn't exist could not be opened", async () => {
+        getLayout.execute.mockResolvedValue(Result.fail(new LayoutNotFoundError("missing#0001")));
+
+        await presenter.load("missing#0001");
+
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.document).toBeNull();
+        expect(presenter.vm.error).toBe('Layout "missing#0001" was not found!');
     });
 });

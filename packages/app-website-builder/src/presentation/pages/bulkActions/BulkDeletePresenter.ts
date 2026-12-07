@@ -22,14 +22,27 @@ class BulkDeletePresenterImpl implements Abstraction.Interface {
     }
 
     private async deleteItem(item: Page, report: Report): Promise<void> {
-        const deleted = await this.deletePageUseCase.execute({ id: item.id, permanently: false });
+        const result = await this.deletePageUseCase.execute({ id: item.id, permanently: false });
 
-        if (deleted === false) {
-            report.error({ title: item.properties.title, message: "The page was not deleted." });
+        if (result.isFail()) {
+            // A delete a decorator cancelled (e.g. a review in progress) is not a server error.
+            const message = result.error.is("WebsiteBuilder/Page/ActionCancelled")
+                ? "The page was not deleted."
+                : result.error.message;
+            report.error({
+                id: item.id,
+                title: item.properties.title,
+                message,
+                error: result.error
+            });
             return;
         }
 
-        report.success({ title: item.properties.title, message: "Page successfully deleted." });
+        report.success({
+            id: item.id,
+            title: item.properties.title,
+            message: "Page successfully deleted."
+        });
     }
 }
 

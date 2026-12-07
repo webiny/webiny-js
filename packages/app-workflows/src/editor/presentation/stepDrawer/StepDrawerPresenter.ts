@@ -59,6 +59,7 @@ import type { StepKind } from "./abstractions.js";
 import type { TestRoutingVm } from "./abstractions.js";
 import { buildTestRoutingVm } from "./buildTestRoutingVm.js";
 import { getTestRoutingFailureMessage } from "./getTestRoutingFailureMessage.js";
+import { TEST_ROUTING_MESSAGES } from "./testRoutingMessages.js";
 import { createTestRoutingState } from "./TestRoutingState.js";
 import type { TestRoutingState } from "./TestRoutingState.js";
 import type { RuleErrorVm } from "./abstractions.js";
@@ -492,10 +493,15 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
             };
 
             this.startTest(getTestRoutingSignature(input));
-            const inspection = await source.inspectRouting({ stepConfig, requesterId, folderId });
+            const inspected = await source.inspectRouting({ stepConfig, requesterId, folderId });
             if (token !== this.testToken) {
                 return;
             }
+            if (inspected.isFail()) {
+                this.failTest(getTestRoutingFailureMessage(inspected.error));
+                return;
+            }
+            const inspection = inspected.value;
             const names = await source.resolveInspectionNames(inspection);
             if (token !== this.testToken) {
                 return;
@@ -509,9 +515,10 @@ class StepDrawerPresenterImpl implements Abstraction.Interface {
                 names
             });
             this.finishTest(result);
-        } catch (error) {
+        } catch {
+            // Reading the form or composing the result failed: shown as no answer.
             if (token === this.testToken) {
-                this.failTest(getTestRoutingFailureMessage(error));
+                this.failTest(TEST_ROUTING_MESSAGES.noResponse);
             }
         }
     }

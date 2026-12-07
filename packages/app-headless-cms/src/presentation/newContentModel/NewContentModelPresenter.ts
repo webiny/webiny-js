@@ -68,17 +68,19 @@ class NewContentModelPresenterImpl implements INewContentModelPresenter {
     }
 
     async init(): Promise<void> {
-        try {
-            await this.listModelGroupsUseCase.execute();
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-                const groups = this.groupsCache.getItems();
-                if (groups.length > 0) {
-                    this.form.setData({ group: groups[0].slug });
-                }
-            });
-        }
+        const result = await this.listModelGroupsUseCase.execute();
+
+        runInAction(() => {
+            this.loading = false;
+            if (result.isFail()) {
+                this.error = result.error.message;
+                return;
+            }
+            const groups = this.groupsCache.getItems();
+            if (groups.length > 0) {
+                this.form.setData({ group: groups[0].slug });
+            }
+        });
     }
 
     async save(): Promise<CmsModel | null> {
@@ -95,38 +97,38 @@ class NewContentModelPresenterImpl implements INewContentModelPresenter {
             this.saving = true;
         });
 
-        try {
-            const tags: string[] = Array.isArray(data.tags) ? data.tags : [];
-            let pluralApiName = data.pluralApiName as string;
+        const tags: string[] = Array.isArray(data.tags) ? data.tags : [];
+        let pluralApiName = data.pluralApiName as string;
 
-            if (data.singleEntry) {
-                tags.push(CMS_MODEL_SINGLETON_TAG);
-                if (data.singleEntryPublishing) {
-                    tags.push(CMS_MODEL_PUBLISHING_ENABLED_TAG);
-                }
-                pluralApiName = `${data.singularApiName}Unused`;
+        if (data.singleEntry) {
+            tags.push(CMS_MODEL_SINGLETON_TAG);
+            if (data.singleEntryPublishing) {
+                tags.push(CMS_MODEL_PUBLISHING_ENABLED_TAG);
             }
-
-            const model = await this.createModelUseCase.execute({
-                name: data.name as string,
-                singularApiName: data.singularApiName as string,
-                pluralApiName,
-                group: data.group as string,
-                icon: data.icon as string | undefined,
-                description: data.description as string | undefined,
-                defaultFields: data.defaultFields as boolean | undefined,
-                tags
-            });
-
-            return model;
-        } catch (error) {
-            this.showError(error, Boolean(data.singleEntry));
-            return null;
-        } finally {
-            runInAction(() => {
-                this.saving = false;
-            });
+            pluralApiName = `${data.singularApiName}Unused`;
         }
+
+        const result = await this.createModelUseCase.execute({
+            name: data.name as string,
+            singularApiName: data.singularApiName as string,
+            pluralApiName,
+            group: data.group as string,
+            icon: data.icon as string | undefined,
+            description: data.description as string | undefined,
+            defaultFields: data.defaultFields as boolean | undefined,
+            tags
+        });
+
+        runInAction(() => {
+            this.saving = false;
+        });
+
+        if (result.isFail()) {
+            this.showError(result.error, Boolean(data.singleEntry));
+            return null;
+        }
+
+        return result.value;
     }
 
     reset(): void {
@@ -138,7 +140,7 @@ class NewContentModelPresenterImpl implements INewContentModelPresenter {
         }
     }
 
-    private showError(error: unknown, singleEntry: boolean): void {
+    private showError(error: CreateModelUseCase.Error, singleEntry: boolean): void {
         const visibleFields = this.visibleFieldNames;
         const allInvalidFields = getInvalidFieldErrors(error);
         const hasSingularError = allInvalidFields.some(item => item.path === "singularApiName");
@@ -167,8 +169,7 @@ class NewContentModelPresenterImpl implements INewContentModelPresenter {
             }
 
             if (fieldErrors.length === 0) {
-                this.error =
-                    error instanceof Error ? error.message : "Could not create content model.";
+                this.error = error.message || "Could not create content model.";
             }
         });
     }

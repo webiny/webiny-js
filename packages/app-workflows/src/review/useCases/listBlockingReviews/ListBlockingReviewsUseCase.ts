@@ -1,11 +1,10 @@
-import type { BlockingReview } from "~/review/domain/types.js";
 import { ReviewRepository } from "~/review/repository/abstractions.js";
 import { ListBlockingReviewsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ListBlockingReviewsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ReviewRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params): Promise<BlockingReview[]> {
+    execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.listBlockingReviews(params);
     }
 }

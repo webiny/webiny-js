@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { WorkflowConfigGateway } from "~/config/gateway/abstractions.js";
 import type { ListWorkflowTeamsUseCase } from "~/config/useCases/listWorkflowTeams/abstractions.js";
 import type { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
@@ -16,41 +18,62 @@ import { WorkflowConfigRepository as RepositoryAbstraction } from "./abstraction
 
 /*
  * Maps the config gateway's DTOs to domain types. The transports, the team list and the AI models
- * have the same shape as their DTOs and pass as they are.
+ * have the same shape as their DTOs and pass as they are. What the gateway throws is the failed
+ * `Result`, unchanged.
  */
 class WorkflowConfigRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: WorkflowConfigGateway.Interface) {}
 
-    public async listStepTypes(): Promise<EditorStepType[]> {
-        const dtos = await this.gateway.listStepTypes();
-        return dtos.map(mapEditorStepType);
+    public listStepTypes(): RepositoryAbstraction.Return<EditorStepType[]> {
+        return this.call(async () => {
+            const dtos = await this.gateway.listStepTypes();
+            return dtos.map(mapEditorStepType);
+        });
     }
 
-    public async listAutomationDefinitions(): Promise<AutomationDefinition[]> {
-        const dtos = await this.gateway.listAutomationDefinitions();
-        return dtos.map(mapAutomationDefinition);
+    public listAutomationDefinitions(): RepositoryAbstraction.Return<AutomationDefinition[]> {
+        return this.call(async () => {
+            const dtos = await this.gateway.listAutomationDefinitions();
+            return dtos.map(mapAutomationDefinition);
+        });
     }
 
-    public listNotificationTransports(): Promise<NotificationTransport[]> {
-        return this.gateway.listNotificationTransports();
+    public listNotificationTransports(): RepositoryAbstraction.Return<NotificationTransport[]> {
+        return this.call(() => this.gateway.listNotificationTransports());
     }
 
-    public listTeams(params: ListWorkflowTeamsUseCase.Params): Promise<WorkflowTeamList> {
-        return this.gateway.listTeams(params);
+    public listTeams(
+        params: ListWorkflowTeamsUseCase.Params
+    ): RepositoryAbstraction.Return<WorkflowTeamList> {
+        return this.call(() => this.gateway.listTeams(params));
     }
 
-    public async listUsers(params: ListWorkflowUsersUseCase.Params): Promise<WorkflowUserList> {
-        const dto = await this.gateway.listUsers(params);
-        return mapWorkflowUserList(dto);
+    public listUsers(
+        params: ListWorkflowUsersUseCase.Params
+    ): RepositoryAbstraction.Return<WorkflowUserList> {
+        return this.call(async () => {
+            const dto = await this.gateway.listUsers(params);
+            return mapWorkflowUserList(dto);
+        });
     }
 
-    public listAiModels(): Promise<AiModel[]> {
-        return this.gateway.listAiModels();
+    public listAiModels(): RepositoryAbstraction.Return<AiModel[]> {
+        return this.call(() => this.gateway.listAiModels());
     }
 
-    public async listAiTools(): Promise<AiTool[]> {
-        const dtos = await this.gateway.listAiTools();
-        return dtos.map(mapAiTool);
+    public listAiTools(): RepositoryAbstraction.Return<AiTool[]> {
+        return this.call(async () => {
+            const dtos = await this.gateway.listAiTools();
+            return dtos.map(mapAiTool);
+        });
+    }
+
+    private async call<T>(run: () => Promise<T>): RepositoryAbstraction.Return<T> {
+        try {
+            return Result.ok(await run());
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

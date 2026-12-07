@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 /**
  * @vitest-environment jsdom
  */
@@ -9,6 +10,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { CmsModel } from "~/types.js";
+import { ModelDeleteConfirmationInvalidError } from "~/domain/contentModel/errors.js";
 import { FullyDeleteModelStateStatus } from "../types.js";
 import { Content } from "./Content.js";
 
@@ -35,7 +37,9 @@ describe("Content of the fully delete model dialog", () => {
                     model={model}
                     confirmation={"delete article"}
                     setConfirmation={() => undefined}
-                    error={{ message: "The model is used by a workflow.", code: "X", data: {} }}
+                    error={
+                        new DomainError({ message: "The model is used by a workflow.", code: "X" })
+                    }
                     status={FullyDeleteModelStateStatus.ERROR}
                 />
             </AdminUiProvider>
@@ -53,11 +57,7 @@ describe("Content of the fully delete model dialog", () => {
                     model={model}
                     confirmation={"nope"}
                     setConfirmation={() => undefined}
-                    error={{
-                        message: "Confirmation value is not correct.",
-                        code: "CONFIRMATION_ERROR",
-                        data: {}
-                    }}
+                    error={new ModelDeleteConfirmationInvalidError()}
                     status={FullyDeleteModelStateStatus.UNDERSTOOD}
                 />
             </AdminUiProvider>

@@ -271,7 +271,7 @@ type NotAuthorizedErrorData = {
 };
 
 export class NotAuthorizedError extends BaseError<NotAuthorizedErrorData> {
-  override readonly code = "NOT_AUTHORIZED" as const;
+  override readonly code = "Security/Identity/NotAuthorized" as const;
 
   constructor(data: NotAuthorizedErrorData = {}) {
     super({

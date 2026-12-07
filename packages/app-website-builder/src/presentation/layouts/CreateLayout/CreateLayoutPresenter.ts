@@ -80,19 +80,19 @@ class CreateLayoutPresenterImpl implements PresenterAbstraction.Interface {
             this.loading = true;
         });
 
-        try {
-            return await this.createLayout.execute(input);
-        } catch (error) {
+        const result = await this.createLayout.execute(input);
+        runInAction(() => {
+            this.loading = false;
+        });
+
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not create the layout",
-                description: getLayoutErrorMessage(error)
+                description: getLayoutErrorMessage(result.error)
             });
             return null;
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
         }
+        return result.value;
     }
 
     /**

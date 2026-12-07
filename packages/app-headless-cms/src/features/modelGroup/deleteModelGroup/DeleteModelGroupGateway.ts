@@ -1,3 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import gql from "graphql-tag";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -30,19 +32,21 @@ const DELETE_CONTENT_MODEL_GROUP = gql`
 class DeleteModelGroupGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(id: string) {
-        const response = await this.client.execute<
-            DeleteModelGroupResponse,
-            DeleteModelGroupVariables
-        >({
-            query: DELETE_CONTENT_MODEL_GROUP,
-            variables: { id }
+    async execute(id: string): GatewayAbstraction.Return {
+        const { data: deleted } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<
+                DeleteModelGroupResponse,
+                DeleteModelGroupVariables
+            >({
+                query: DELETE_CONTENT_MODEL_GROUP,
+                variables: { id }
+            });
+
+            return response.deleteContentModelGroup;
         });
 
-        const { data, error } = response.deleteContentModelGroup;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not delete model group");
+        if (!deleted) {
+            throw new GatewayError({ message: "Could not delete model group." });
         }
     }
 }

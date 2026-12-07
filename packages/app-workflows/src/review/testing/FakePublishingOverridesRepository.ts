@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import type { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
 
 export interface FakePublishingOverridesRepository extends PublishingOverridesRepository.Interface {
@@ -12,7 +13,7 @@ export interface FakePublishingOverridesRepository extends PublishingOverridesRe
 export const createFakePublishingOverridesRepository = (): FakePublishingOverridesRepository => {
     const fake: FakePublishingOverridesRepository = {
         allowed: false,
-        load: () => Promise.resolve(),
+        load: () => Promise.resolve(Result.ok()),
         reset: () => undefined,
         canForcePublish: () => fake.allowed
     };

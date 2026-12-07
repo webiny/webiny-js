@@ -1,4 +1,6 @@
 import { runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { FilesListCache, FileFieldsProvider } from "../shared/abstractions.js";
 import type { FmFile } from "../shared/types.js";
 import {
@@ -14,18 +16,24 @@ class UpdateFileRepositoryImpl implements RepositoryAbstraction.Interface {
         private fileFieldsProvider: FileFieldsProvider.Interface
     ) {}
 
-    async execute(params: UpdateFileGatewayParams): Promise<FmFile> {
+    async execute(params: UpdateFileGatewayParams): RepositoryAbstraction.Return {
         const fileFields = await this.fileFieldsProvider.execute();
-        const file = await this.gateway.execute({
-            ...params,
-            fields: params.fields.length > 0 ? params.fields : fileFields
-        });
+
+        let file: FmFile;
+        try {
+            file = await this.gateway.execute({
+                ...params,
+                fields: params.fields.length > 0 ? params.fields : fileFields
+            });
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         runInAction(() => {
             this.cache.updateItems(item => (item.id === file.id ? file : item));
         });
 
-        return file;
+        return Result.ok(file);
     }
 }
 

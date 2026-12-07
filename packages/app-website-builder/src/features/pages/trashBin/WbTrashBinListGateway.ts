@@ -2,9 +2,10 @@ import type {
     ITrashBinListGateway,
     ITrashBinListGatewayParams,
     ITrashBinListGatewayResult
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import { TrashBinListGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+} from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { TrashBinListGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { TRASH_PAGE_FIELDS, toTrashBinItem, type TrashPageDto } from "./shared.js";
 
 interface ListDeletedPagesResponse {
@@ -12,7 +13,7 @@ interface ListDeletedPagesResponse {
         listDeletedPages: {
             data: TrashPageDto[] | null;
             meta: { hasMoreItems: boolean; totalCount: number; cursor: string | null } | null;
-            error: { code: string; message: string } | null;
+            error: { code: string; message: string; data: unknown } | null;
         };
     };
 }
@@ -21,8 +22,9 @@ class WbTrashBinListGatewayImpl implements ITrashBinListGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: ITrashBinListGatewayParams): Promise<ITrashBinListGatewayResult> {
-        const response = await this.client.execute<ListDeletedPagesResponse>({
-            query: `
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListDeletedPagesResponse>({
+                query: `
                 query WbListDeletedPages($where: WbPagesListWhereInput, $limit: Int, $after: String, $sort: [WbPageListSorter], $search: String) {
                     websiteBuilder {
                         listDeletedPages(where: $where, limit: $limit, after: $after, sort: $sort, search: $search) {
@@ -37,25 +39,23 @@ class WbTrashBinListGatewayImpl implements ITrashBinListGateway {
                             error {
                                 code
                                 message
+                                data
                             }
                         }
                     }
                 }
             `,
-            variables: {
-                where: params.where,
-                sort: params.sort,
-                limit: params.limit,
-                after: params.after,
-                search: params.search
-            }
+                variables: {
+                    where: params.where,
+                    sort: params.sort,
+                    limit: params.limit,
+                    after: params.after,
+                    search: params.search
+                }
+            });
+
+            return response.websiteBuilder.listDeletedPages;
         });
-
-        const { data, error, meta } = response.websiteBuilder.listDeletedPages;
-
-        if (error) {
-            throw new Error(error.message || "Could not fetch deleted pages.");
-        }
 
         return {
             data: (data ?? []).map(toTrashBinItem),

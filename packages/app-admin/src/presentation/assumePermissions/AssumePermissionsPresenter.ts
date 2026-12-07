@@ -39,14 +39,6 @@ function leavePage(returnTo: string | undefined): void {
     window.location.reload();
 }
 
-function toMessage(error: unknown, fallback: string): string {
-    if (error instanceof Error) {
-        return error.message;
-    }
-
-    return fallback;
-}
-
 class AssumePermissionsPresenterImpl implements Abstraction.Interface {
     private loading = false;
     private switching = false;
@@ -123,15 +115,13 @@ class AssumePermissionsPresenterImpl implements Abstraction.Interface {
             .getFlags()
             .isEnabled("advancedAccessControlLayer.teams");
 
-        try {
-            const result = await this.listAssumableTargetsUseCase.execute({ includeTeams });
-            this.setEntries(result.roles, result.teams);
-        } catch (error) {
-            const message = toMessage(error, "Could not load roles.");
-            this.setError(message);
-        } finally {
-            this.stopLoading();
+        const result = await this.listAssumableTargetsUseCase.execute({ includeTeams });
+        if (result.isFail()) {
+            this.setError(result.error.message || "Could not load roles.");
+        } else {
+            this.setEntries(result.value.roles, result.value.teams);
         }
+        this.stopLoading();
     }
 
     async assume(value: string): Promise<void> {
@@ -166,11 +156,9 @@ class AssumePermissionsPresenterImpl implements Abstraction.Interface {
     ): Promise<void> {
         this.startSwitching();
 
-        try {
-            await this.assumePermissionsUseCase.execute(target, options);
-        } catch (error) {
-            const message = toMessage(error, "Could not switch roles.");
-            this.failSwitching(message);
+        const result = await this.assumePermissionsUseCase.execute(target, options);
+        if (result.isFail()) {
+            this.failSwitching(result.error.message || "Could not switch roles.");
             return;
         }
 

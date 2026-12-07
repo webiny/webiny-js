@@ -30,17 +30,34 @@ class BulkUnpublishPresenterImpl implements Abstraction.Interface {
 
     private async unpublishItem(item: CmsContentEntry, report: Report): Promise<void> {
         const model = this.modelAccessor.getModel();
-        await this.unpublishEntryUseCase.execute({ model, revisionId: item.id });
-        report.success({ title: item.meta.title, message: "Entry successfully unpublished." });
+        const result = await this.unpublishEntryUseCase.execute({ model, revisionId: item.id });
+        if (result.isFail()) {
+            report.error({
+                id: item.id,
+                title: item.meta.title,
+                message: result.error.message,
+                error: result.error
+            });
+            return;
+        }
+
+        report.success({
+            id: item.id,
+            title: item.meta.title,
+            message: "Entry successfully unpublished."
+        });
     }
 
     private async unpublishBulk(items: CmsContentEntry[]): Promise<void> {
         const model = this.modelAccessor.getModel();
-        await this.bulkActionUseCase.execute({
+        const result = await this.bulkActionUseCase.execute({
             model,
             action: "Unpublish",
             where: { id_in: items.map(i => i.id) }
         });
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 }
 

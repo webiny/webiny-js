@@ -29,19 +29,22 @@ export const BulkActionDelete = observer(() => {
             loadingLabel: `Processing ${redirectsLabel}...`,
             execute: async () => {
                 await actions.worker.processInSeries(async ({ item, report }) => {
-                    try {
-                        await deleteRedirectUseCase.execute({ id: item.id });
+                    const result = await deleteRedirectUseCase.execute({ id: item.id });
 
-                        report.success({
-                            title: item.redirectFrom,
-                            message: "Redirect successfully deleted."
-                        });
-                    } catch (e) {
+                    if (result.isFail()) {
                         report.error({
+                            id: item.id,
                             title: item.redirectFrom,
-                            message: e.message
+                            message: result.error.message,
+                            error: result.error
                         });
+                        return;
                     }
+
+                    report.success({
+                        title: item.redirectFrom,
+                        message: "Redirect successfully deleted."
+                    });
                 });
 
                 actions.selection.deselectAll();

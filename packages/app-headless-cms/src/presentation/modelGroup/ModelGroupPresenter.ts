@@ -134,31 +134,34 @@ class ModelGroupPresenterImpl implements IModelGroupPresenter {
             this.showForm = true;
         });
 
-        try {
-            const group = await this.getRoleUseCase.execute(id);
-            if (run !== this.selectRun) {
-                return;
-            }
-            const isPluginGroup = group.plugin ?? false;
-            const canModify = !isPluginGroup;
-
-            runInAction(() => {
-                this.selectedGroup = group;
-                this.form = this.buildForm(false, canModify);
-                this.form.setData({
-                    name: group.name,
-                    slug: group.slug,
-                    description: group.description,
-                    icon: extractIconName(group.icon)
-                });
-            });
-        } finally {
-            if (run === this.selectRun) {
-                runInAction(() => {
-                    this.loading = false;
-                });
-            }
+        const result = await this.getRoleUseCase.execute(id);
+        if (run !== this.selectRun) {
+            return;
         }
+
+        // The interface rejects on failure, as it did before the use case returned a `Result`.
+        if (result.isFail()) {
+            runInAction(() => {
+                this.loading = false;
+            });
+            throw result.error;
+        }
+
+        const group = result.value;
+        const isPluginGroup = group.plugin ?? false;
+        const canModify = !isPluginGroup;
+
+        runInAction(() => {
+            this.loading = false;
+            this.selectedGroup = group;
+            this.form = this.buildForm(false, canModify);
+            this.form.setData({
+                name: group.name,
+                slug: group.slug,
+                description: group.description,
+                icon: extractIconName(group.icon)
+            });
+        });
     }
 
     createNew(): void {
@@ -187,53 +190,55 @@ class ModelGroupPresenterImpl implements IModelGroupPresenter {
             this.saving = true;
         });
 
-        try {
-            const isUpdate = this.selectedGroup !== null && this.selectedGroup.createdOn;
+        const isUpdate = this.selectedGroup !== null && this.selectedGroup.createdOn;
+        const iconValue = toIconValue(data.icon as unknown as string);
 
-            const iconValue = toIconValue(data.icon as unknown as string);
+        const result = isUpdate
+            ? await this.updateModelGroupUseCase.execute({
+                  id: this.selectedGroup!.id,
+                  name: data.name as unknown as string,
+                  slug: this.selectedGroup!.slug,
+                  description: data.description as unknown as string,
+                  icon: iconValue as unknown as string
+              })
+            : await this.createModelGroupUseCase.execute({
+                  name: data.name as unknown as string,
+                  slug: data.slug as unknown as string,
+                  description: data.description as unknown as string,
+                  icon: iconValue as unknown as string
+              });
 
-            if (isUpdate) {
-                const group = await this.updateModelGroupUseCase.execute({
-                    id: this.selectedGroup!.id,
-                    name: data.name as unknown as string,
-                    slug: this.selectedGroup!.slug,
-                    description: data.description as unknown as string,
-                    icon: iconValue as unknown as string
-                });
-                runInAction(() => {
-                    this.selectedGroup = group;
-                });
-                return group;
-            } else {
-                const group = await this.createModelGroupUseCase.execute({
-                    name: data.name as unknown as string,
-                    slug: data.slug as unknown as string,
-                    description: data.description as unknown as string,
-                    icon: iconValue as unknown as string
-                });
-                runInAction(() => {
-                    this.selectedGroup = group;
-                    this.form = this.buildForm(false, true);
-                    this.form.setData({
-                        name: group.name,
-                        slug: group.slug,
-                        description: group.description,
-                        icon: extractIconName(group.icon)
-                    });
-                });
-                return group;
-            }
-        } catch {
+        runInAction(() => {
+            this.saving = false;
+        });
+
+        if (result.isFail()) {
             return null;
-        } finally {
-            runInAction(() => {
-                this.saving = false;
-            });
         }
+
+        const group = result.value;
+        runInAction(() => {
+            this.selectedGroup = group;
+            if (isUpdate) {
+                return;
+            }
+            this.form = this.buildForm(false, true);
+            this.form.setData({
+                name: group.name,
+                slug: group.slug,
+                description: group.description,
+                icon: extractIconName(group.icon)
+            });
+        });
+        return group;
     }
 
     async deleteGroup(id: string): Promise<void> {
-        await this.deleteModelGroupUseCase.execute(id);
+        const result = await this.deleteModelGroupUseCase.execute(id);
+        // The interface rejects on failure: the list shows the error's message.
+        if (result.isFail()) {
+            throw result.error;
+        }
 
         runInAction(() => {
             if (this.selectedGroup !== null && this.selectedGroup.id === id) {

@@ -49,7 +49,7 @@ describe("Tenant manager: getCurrentTenant", () => {
             .execute();
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("NOT_AUTHORIZED");
+        expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
     });
 
     it("returns the full tenant to an identity with full access", async () => {

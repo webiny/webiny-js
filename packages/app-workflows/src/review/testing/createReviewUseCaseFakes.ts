@@ -1,4 +1,6 @@
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
+import { ReviewStepRunGoneError } from "~/domain/review/errors.js";
 import type { Mock } from "vitest";
 import type { ApproveReviewStepUseCase } from "~/review/useCases/approveReviewStep/abstractions.js";
 import type { CancelReviewUseCase } from "~/review/useCases/cancelReview/abstractions.js";
@@ -34,8 +36,9 @@ export interface ReviewUseCaseFakes {
 
 /*
  * Fresh fakes with the defaults of the old bundle fake: the review loads with its flags, no task
- * is found, nobody can be picked, and every action resolves the default review. Tests override one
- * with `mockResolvedValue` or `mockRejectedValue`.
+ * is found (`Workflows/Review/StepRunGone`), nobody can be picked, and every action resolves
+ * the default review, each as a `Result`. Tests override one with
+ * `mockResolvedValue(Result.ok(...))` or `mockResolvedValue(Result.fail(...))`.
  */
 export const createReviewUseCaseFakes = (): ReviewUseCaseFakes => {
     const review = createReview();
@@ -44,44 +47,60 @@ export const createReviewUseCaseFakes = (): ReviewUseCaseFakes => {
         getReview: {
             execute: vi
                 .fn<GetReviewUseCase.Interface["execute"]>()
-                .mockResolvedValue(reviewWithFlags)
+                .mockResolvedValue(Result.ok(reviewWithFlags))
         },
         getStepRun: {
-            execute: vi.fn<GetStepRunUseCase.Interface["execute"]>().mockResolvedValue(null)
+            execute: vi
+                .fn<GetStepRunUseCase.Interface["execute"]>()
+                .mockImplementation(async params => {
+                    return Result.fail(
+                        new ReviewStepRunGoneError({
+                            reviewId: params.reviewId,
+                            stepId: params.stepId,
+                            taskId: params.taskId
+                        })
+                    );
+                })
         },
         listReviewStepCandidates: {
             execute: vi
                 .fn<ListReviewStepCandidatesUseCase.Interface["execute"]>()
-                .mockResolvedValue([])
+                .mockResolvedValue(Result.ok([]))
         },
         startReviewStep: {
-            execute: vi.fn<StartReviewStepUseCase.Interface["execute"]>().mockResolvedValue(review)
+            execute: vi
+                .fn<StartReviewStepUseCase.Interface["execute"]>()
+                .mockResolvedValue(Result.ok(review))
         },
         takeOverReviewStep: {
             execute: vi
                 .fn<TakeOverReviewStepUseCase.Interface["execute"]>()
-                .mockResolvedValue(review)
+                .mockResolvedValue(Result.ok(review))
         },
         reassignReviewStep: {
             execute: vi
                 .fn<ReassignReviewStepUseCase.Interface["execute"]>()
-                .mockResolvedValue(review)
+                .mockResolvedValue(Result.ok(review))
         },
         approveReviewStep: {
             execute: vi
                 .fn<ApproveReviewStepUseCase.Interface["execute"]>()
-                .mockResolvedValue(review)
+                .mockResolvedValue(Result.ok(review))
         },
         rejectReviewStep: {
-            execute: vi.fn<RejectReviewStepUseCase.Interface["execute"]>().mockResolvedValue(review)
+            execute: vi
+                .fn<RejectReviewStepUseCase.Interface["execute"]>()
+                .mockResolvedValue(Result.ok(review))
         },
         cancelReview: {
-            execute: vi.fn<CancelReviewUseCase.Interface["execute"]>().mockResolvedValue(review)
+            execute: vi
+                .fn<CancelReviewUseCase.Interface["execute"]>()
+                .mockResolvedValue(Result.ok(review))
         },
         restartReviewStep: {
             execute: vi
                 .fn<RestartReviewStepUseCase.Interface["execute"]>()
-                .mockResolvedValue(review)
+                .mockResolvedValue(Result.ok(review))
         }
     };
 };

@@ -1,7 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
-import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { ForcePublishSource } from "~/settings/presentation/forcePublishPage/ForcePublishSource.js";
 import { getSettingsSaveError } from "~/settings/presentation/userNames/getSettingsSaveError.js";
 import { UpdateWorkflowSettingsUseCase } from "~/settings/useCases/updateWorkflowSettings/abstractions.js";
@@ -76,17 +75,16 @@ class RemoveForcePublishDialogPresenterImpl implements Abstraction.Interface {
         const token = this.runToken;
         this.removing = true;
 
-        let saved: WorkflowSettings;
-        try {
-            saved = await this.updateWorkflowSettingsUseCase.execute({ publishingOverrides });
-        } catch (error) {
+        const result = await this.updateWorkflowSettingsUseCase.execute({ publishingOverrides });
+        if (result.isFail()) {
             if (token === this.runToken) {
                 // The dialog stays open and the row stays in the list.
                 this.removing = false;
-                this.alert = getSettingsSaveError(error);
+                this.alert = getSettingsSaveError(result.error);
             }
             return;
         }
+        const saved = result.value;
         if (token !== this.runToken) {
             return;
         }

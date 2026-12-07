@@ -1,6 +1,5 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { REVIEW_TITLE_MIN_LENGTH } from "~/review/domain/constants.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
@@ -145,49 +144,50 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
     async init(params: RequestReviewInitParams): Promise<void> {
         const token = this.begin(params);
 
-        try {
-            const workflow = await this.getBoundWorkflowUseCase.execute({
-                namespace: params.target.namespace
-            });
-            if (token !== this.token) {
-                return;
-            }
-            if (workflow === null || workflow.steps.length === 0) {
-                this.applyStepsFailed();
-                return;
-            }
-
-            const created = new Map<string, ReviewerPickerPresenter.Interface>();
-            for (const step of workflow.steps) {
-                if (step.allowManualPick) {
-                    const picker = this.pickerFactory.create();
-                    created.set(step.id, picker);
-                }
-            }
-            const entries = Array.from(created.entries());
-            const loads = entries.map(([stepId, picker]) => {
-                return picker.init({
-                    load: () =>
-                        this.listStepCandidatesUseCase.execute({
-                            workflowId: workflow.id,
-                            stepId,
-                            target: params.target
-                        }),
-                    currentOwnerId: null,
-                    selectedId: null
-                });
-            });
-            await Promise.all(loads);
-            if (token !== this.token) {
-                return;
-            }
-            this.applyReady(workflow, created);
-        } catch {
-            if (token !== this.token) {
-                return;
-            }
-            this.applyStepsFailed();
+        const result = await this.getBoundWorkflowUseCase.execute({
+            namespace: params.target.namespace
+        });
+        if (token !== this.token) {
+            return;
         }
+        // No workflow binds the namespace anymore, or it has no steps: nothing to request.
+        if (result.isFail() || result.value.steps.length === 0) {
+            this.applyStepsFailed();
+            return;
+        }
+        const workflow = result.value;
+
+        const created = new Map<string, ReviewerPickerPresenter.Interface>();
+        for (const step of workflow.steps) {
+            if (step.allowManualPick) {
+                const picker = this.pickerFactory.create();
+                created.set(step.id, picker);
+            }
+        }
+        const entries = Array.from(created.entries());
+        const loads = entries.map(([stepId, picker]) => {
+            return picker.init({
+                // The picker's `load` rejects on failure: the picker shows its own load error.
+                load: async () => {
+                    const candidates = await this.listStepCandidatesUseCase.execute({
+                        workflowId: workflow.id,
+                        stepId,
+                        target: params.target
+                    });
+                    if (candidates.isFail()) {
+                        throw candidates.error;
+                    }
+                    return candidates.value;
+                },
+                currentOwnerId: null,
+                selectedId: null
+            });
+        });
+        await Promise.all(loads);
+        if (token !== this.token) {
+            return;
+        }
+        this.applyReady(workflow, created);
     }
 
     setTitle(title: string): void {
@@ -242,17 +242,17 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
 
         this.startSubmit();
 
-        try {
-            await this.requestReviewUseCase.execute({
-                target: params.target,
-                title: this.title.trim(),
-                picks
-            });
-        } catch (error) {
+        const result = await this.requestReviewUseCase.execute({
+            target: params.target,
+            title: this.title.trim(),
+            picks
+        });
+        if (result.isFail()) {
             if (token !== this.token) {
                 return;
             }
 
+            const error = result.error;
             const errorKind = classifyReviewActionError(error);
 
             if (errorKind === "targetSync") {
@@ -263,7 +263,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                     params.onConflict();
                 }
                 return;
-            } else if (errorKind === "validation" && error instanceof GraphQLOperationError) {
+            } else if (errorKind === "validation") {
                 this.applyTitleError(error.message);
                 return;
             } else {

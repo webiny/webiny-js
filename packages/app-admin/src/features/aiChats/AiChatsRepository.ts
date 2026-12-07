@@ -1,10 +1,12 @@
 import { makeAutoObservable } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { AiChatNotFoundError } from "~/domain/aiChat/errors.js";
 import { AiChatsGateway } from "./abstractions.js";
 import { AiChatsRepository as RepositoryAbstraction } from "./abstractions.js";
 import type { AiChat } from "./abstractions.js";
 import type { AiChatSummary } from "./abstractions.js";
 import type { AiChatsPage } from "./abstractions.js";
-import { messageOf } from "./messageOf.js";
 
 /**
  * Registered as a singleton, so the assistant and the chats panel see one list.
@@ -28,19 +30,30 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
         return this.cursor !== null;
     }
 
-    async load(): Promise<void> {
-        await this.read(undefined, true);
+    load(): Promise<Result<void, DomainError>> {
+        return this.read(undefined, true);
     }
 
-    async loadMore(): Promise<void> {
+    async loadMore(): Promise<Result<void, DomainError>> {
         if (this.cursor === null || this.loading) {
-            return;
+            return Result.ok();
         }
-        await this.read(this.cursor, false);
+        return this.read(this.cursor, false);
     }
 
-    get(id: string): Promise<AiChat> {
-        return this.gateway.get(id);
+    async get(id: string): Promise<Result<AiChat, RepositoryAbstraction.Error>> {
+        let chat: AiChat | null;
+        try {
+            chat = await this.gateway.get(id);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
+        if (!chat) {
+            return Result.fail(new AiChatNotFoundError(id));
+        }
+
+        return Result.ok(chat);
     }
 
     /*
@@ -56,9 +69,15 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
         this.chats = this.chats.map(existing => (existing.id === chat.id ? chat : existing));
     }
 
-    async delete(id: string): Promise<void> {
-        await this.gateway.delete(id);
+    async delete(id: string): Promise<Result<void, DomainError>> {
+        try {
+            await this.gateway.delete(id);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.remove(id);
+        return Result.ok();
     }
 
     /*
@@ -66,20 +85,27 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
      * first page again. Only the newest read updates the list, `loading` and `error`; an older one
      * finishing late is dropped.
      */
-    private async read(after: string | undefined, replace: boolean): Promise<void> {
+    private async read(
+        after: string | undefined,
+        replace: boolean
+    ): Promise<Result<void, DomainError>> {
         const read = this.startReading();
 
+        let page: AiChatsPage;
         try {
-            const page = await this.gateway.list(after);
-            if (read === this.reads) {
-                this.addPage(page, replace);
-            }
+            page = await this.gateway.list(after);
         } catch (error) {
+            const domainError = DomainError.from(error);
             if (read === this.reads) {
-                const message = messageOf(error);
-                this.failReading(message);
+                this.failReading(domainError.message);
             }
+            return Result.fail(domainError);
         }
+
+        if (read === this.reads) {
+            this.addPage(page, replace);
+        }
+        return Result.ok();
     }
 
     private startReading(): number {

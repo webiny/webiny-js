@@ -6,7 +6,7 @@ import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
 import { TrashBinFeature } from "@webiny/app-admin/presentation/trashBin/feature.js";
 import { TrashBinOverlay } from "@webiny/app-admin/presentation/trashBin/components/TrashBinOverlay.js";
-import type { TrashBinItem } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { TrashBinItem } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { Sidebar } from "@webiny/admin-ui";
 import { ReactComponent as Delete } from "@webiny/icons/delete.svg";
 import { usePageListPresenter } from "~/presentation/pages/PageList/PageListPresenterProvider.js";

@@ -4,8 +4,8 @@ import { PublishingOverridesRepository } from "./PublishingOverridesRepository.j
 import { ResetPublishingOverridesOnSettingsSaveDecorator } from "./ResetPublishingOverridesOnSettingsSaveDecorator.js";
 
 /*
- * The publishing overrides gateway and repository, both singletons: the caller's rows load once
- * per admin, and reload after a settings save. Registered by `WorkflowsAdminApp`; no `resolve`.
+ * The publishing overrides gateway and repository, both singletons: the caller's rows load once per
+ * admin, and reload after a settings save. Registered by `WorkflowsAdminApp`; no `resolve`.
  */
 export const PublishingOverridesRepositoryFeature = createFeature({
     name: "Workflows/PublishingOverridesRepository",

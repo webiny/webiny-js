@@ -5,7 +5,6 @@ import type { WorkflowUserSummary } from "~/editor/domain/types.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
-import type { WorkflowSettings } from "~/settings/domain/types.js";
 import { normaliseReason } from "~/settings/model/list/normaliseReason.js";
 import { upsertExclusion } from "~/settings/model/list/upsertExclusion.js";
 import { getLocalDate } from "~/settings/model/time/getLocalDate.js";
@@ -218,15 +217,14 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         const token = this.runToken;
         this.saving = true;
 
-        let saved: WorkflowSettings;
-        try {
-            saved = await this.updateWorkflowSettingsUseCase.execute({ exclusions });
-        } catch (error) {
+        const result = await this.updateWorkflowSettingsUseCase.execute({ exclusions });
+        if (result.isFail()) {
             if (token === this.runToken) {
-                this.applyFailure(error);
+                this.applyFailure(result.error);
             }
             return;
         }
+        const saved = result.value;
         if (token !== this.runToken) {
             return;
         }
@@ -380,7 +378,7 @@ class ExclusionDialogPresenterImpl implements Abstraction.Interface {
         return SAVE;
     }
 
-    private applyFailure(error: unknown): void {
+    private applyFailure(error: UpdateWorkflowSettingsUseCase.Error): void {
         // The dialog stays open with every entered value (R325, QBZ-37).
         this.saving = false;
         this.alert = getSettingsSaveError(error);

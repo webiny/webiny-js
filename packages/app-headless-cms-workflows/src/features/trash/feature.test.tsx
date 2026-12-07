@@ -9,6 +9,8 @@ import { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.j
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
 import { FeatureFlags } from "@webiny/feature-flags";
+import { Result } from "@webiny/feature/admin";
+import type { BaseError } from "@webiny/feature/admin";
 import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
 import { DeleteEntryRevisionUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntryRevision/abstractions.js";
 import { PermanentlyDeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/permanentlyDeleteEntry/abstractions.js";
@@ -95,12 +97,14 @@ describe("CmsWorkflows (composition root)", () => {
             loadFlags: async () => undefined
         };
         const guard = {
-            run: vi.fn(async <TResult,>(params: ActiveReviewGuard.Params<TResult>) =>
-                params.action()
+            runResult: vi.fn(
+                async (
+                    params: ActiveReviewGuard.ResultParams<void, BaseError<any>, BaseError<any>>
+                ) => params.action()
             ),
             runBulk: vi.fn()
         };
-        const decoratee = { execute: vi.fn(async () => true) };
+        const decoratee = { execute: vi.fn(async () => Result.ok()) };
         const container = new Container();
         container.registerInstance(FeatureFlagsService, flagsService);
         container.registerInstance(MainGraphQLClient, { execute: vi.fn() });
@@ -123,7 +127,7 @@ describe("CmsWorkflows (composition root)", () => {
 
         await container.resolve(DeleteEntryUseCase).execute({ model: MODEL, id: "entry-1" });
 
-        expect(guard.run).toHaveBeenCalledTimes(1);
+        expect(guard.runResult).toHaveBeenCalledTimes(1);
         expect(decoratee.execute).toHaveBeenCalledTimes(1);
     });
 
@@ -138,7 +142,7 @@ describe("CmsWorkflows (composition root)", () => {
 
         await container.resolve(DeleteEntryUseCase).execute({ model: MODEL, id: "entry-1" });
 
-        expect(guard.run).not.toHaveBeenCalled();
+        expect(guard.runResult).not.toHaveBeenCalled();
         expect(decoratee.execute).toHaveBeenCalledTimes(1);
     });
 });
@@ -146,8 +150,10 @@ describe("CmsWorkflows (composition root)", () => {
 describe("CmsReviewTrashFeature", () => {
     function setup() {
         const guard = {
-            run: vi.fn(async <TResult,>(params: ActiveReviewGuard.Params<TResult>) =>
-                params.action()
+            runResult: vi.fn(
+                async (
+                    params: ActiveReviewGuard.ResultParams<void, BaseError<any>, BaseError<any>>
+                ) => params.action()
             ),
             runBulk: vi.fn(async <TItem,>(params: ActiveReviewGuard.BulkParams<TItem>) =>
                 params.run(params.items, false)
@@ -165,12 +171,12 @@ describe("CmsReviewTrashFeature", () => {
             guard as unknown as ActiveReviewGuard.Interface
         );
         registerTrashUseCaseFakes(container, useCases);
-        container.registerInstance(DeleteEntryUseCase, { execute: vi.fn(async () => true) });
+        container.registerInstance(DeleteEntryUseCase, { execute: vi.fn(async () => Result.ok()) });
         container.registerInstance(DeleteEntryRevisionUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok())
         });
         container.registerInstance(PermanentlyDeleteEntryUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok())
         });
         const bulkDecoratee = {
             vm: { processing: false, results: [] },
@@ -195,13 +201,13 @@ describe("CmsReviewTrashFeature", () => {
             .resolve(BulkDeletePresenter)
             .execute([{ id: "e1#0001", entryId: "e1" } as CmsContentEntry], false);
 
-        expect(guard.run).toHaveBeenCalledTimes(3);
-        expect(guard.run.mock.calls.map(call => call[0].revisionId)).toEqual([
+        expect(guard.runResult).toHaveBeenCalledTimes(3);
+        expect(guard.runResult.mock.calls.map(call => call[0].revisionId)).toEqual([
             null,
             "entry-1#0002",
             null
         ]);
-        expect(guard.run.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
+        expect(guard.runResult.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
     });
 

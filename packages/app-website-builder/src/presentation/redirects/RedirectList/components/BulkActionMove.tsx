@@ -35,22 +35,25 @@ export const BulkActionMove = observer(() => {
                 loadingLabel: `Processing ${redirectsLabel}...`,
                 execute: async () => {
                     await actions.worker.processInSeries(async ({ item, report }) => {
-                        try {
-                            await moveRedirectUseCase.execute({
-                                id: item.id,
-                                folderId: folder.id
-                            });
+                        const result = await moveRedirectUseCase.execute({
+                            id: item.id,
+                            folderId: folder.id
+                        });
 
-                            report.success({
-                                title: item.redirectFrom,
-                                message: "Redirect successfully moved."
-                            });
-                        } catch (e) {
+                        if (result.isFail()) {
                             report.error({
+                                id: item.id,
                                 title: item.redirectFrom,
-                                message: e.message
+                                message: result.error.message,
+                                error: result.error
                             });
+                            return;
                         }
+
+                        report.success({
+                            title: item.redirectFrom,
+                            message: "Redirect successfully moved."
+                        });
                     });
 
                     actions.selection.deselectAll();
