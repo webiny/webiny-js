@@ -2,12 +2,15 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
 import { render, waitFor } from "@testing-library/react";
-import { CompositionProvider } from "@webiny/app";
+import { Container } from "@webiny/di";
+import { CompositionProvider, DiContainerProvider } from "@webiny/app";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { NavigationMenusWithConfig } from "@webiny/navigation-menus/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "@webiny/navigation-menus/admin/config/useNavigationMenusConfig.js";
 import type { NavigationMenusConfigData } from "@webiny/navigation-menus/admin/config/types.js";
 import type { NavigationMenuNode } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { NavigationMenusWbAdmin } from "./NavigationMenusWbAdmin.js";
+import { WbPageFormPresenterFeature } from "./presentation/WbPageForm/feature.js";
 
 interface ProbeProps {
     onConfig: (config: NavigationMenusConfigData) => void;
@@ -18,16 +21,22 @@ const Probe = ({ onConfig }: ProbeProps) => {
     return null;
 };
 
+const renderAdmin = (container: Container, onConfig: ProbeProps["onConfig"]) => {
+    render(
+        <DiContainerProvider container={container}>
+            <CompositionProvider>
+                <NavigationMenusWbAdmin />
+                <NavigationMenusWithConfig>
+                    <Probe onConfig={onConfig} />
+                </NavigationMenusWithConfig>
+            </CompositionProvider>
+        </DiContainerProvider>
+    );
+};
+
 const readConfig = async (): Promise<NavigationMenusConfigData> => {
     let result: NavigationMenusConfigData | undefined;
-    render(
-        <CompositionProvider>
-            <NavigationMenusWbAdmin />
-            <NavigationMenusWithConfig>
-                <Probe onConfig={config => (result = config)} />
-            </NavigationMenusWithConfig>
-        </CompositionProvider>
-    );
+    renderAdmin(new Container(), config => (result = config));
     await waitFor(() => expect(result?.nodeTypes.length).toBeGreaterThan(0));
     return result!;
 };
@@ -42,6 +51,22 @@ const createNode = (patch: Partial<NavigationMenuNode>): NavigationMenuNode => (
 });
 
 describe("NavigationMenusWbAdmin", () => {
+    it("registers the page form's presenter and its features", async () => {
+        const container = new Container();
+        container.registerInstance(MainGraphQLClient, {
+            execute: async () => ({})
+        } as unknown as MainGraphQLClient.Interface);
+        let config: NavigationMenusConfigData | undefined;
+        renderAdmin(container, value => (config = value));
+        await waitFor(() => expect(config?.nodeTypes.length).toBeGreaterThan(0));
+
+        const first = WbPageFormPresenterFeature.resolve(container).presenter;
+        const second = WbPageFormPresenterFeature.resolve(container).presenter;
+
+        expect(first.vm.pickedState).toBe("none");
+        expect(first).not.toBe(second);
+    });
+
     it("registers wbPage and wbPageList", async () => {
         const config = await readConfig();
         expect(config.nodeTypes.map(n => n.type)).toEqual(["wbPage", "wbPageList"]);
