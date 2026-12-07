@@ -1,0 +1,40 @@
+{
+  "name": "@webiny/ctl",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./*": "./*"
+  },
+  "bin": {
+    "webinyctl": "./bin.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webiny/webiny-js.git"
+  },
+  "description": "webinyctl: sign in to a running Webiny instance and work with it from the command line.",
+  "license": "MIT",
+  "dependencies": {
+    "@napi-rs/keyring": "^2.1.2",
+    "@webiny/di": "^2.0.0",
+    "@webiny/feature": "0.0.0",
+    "@webiny/sdk": "0.0.0",
+    "open": "^11.0.4",
+    "yargs": "^18.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/yargs": "^17.0.35",
+    "@webiny/build-tools": "0.0.0",
+    "execa": "^10.2.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "webiny": {
+    "publishFrom": "dist"
+  }
+}
