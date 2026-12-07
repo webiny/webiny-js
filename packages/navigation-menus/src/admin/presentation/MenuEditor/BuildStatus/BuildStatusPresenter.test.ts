@@ -498,7 +498,7 @@ describe("BuildStatusPresenter", () => {
             expect(getMenuBuildStatus).not.toHaveBeenCalled();
         });
 
-        it("sends a rebuild error to the notifier, resolves and keeps the status", async () => {
+        it("sends a rebuild error to the notifier and resolves", async () => {
             setup();
             rebuildMenu.mockRejectedValueOnce(new Error("Build queue unavailable."));
             presenter.start(startInput(createStatus()));
@@ -507,7 +507,35 @@ describe("BuildStatusPresenter", () => {
 
             expect(notifier.error).toHaveBeenCalledWith("Build queue unavailable.");
             expect(presenter.vm.building).toBe(false);
-            expect(getMenuBuildStatus).not.toHaveBeenCalled();
+        });
+
+        it("keeps the read of an early build message when the rebuild resolves after it", async () => {
+            setup(createStatus());
+            const write = deferred<boolean>();
+            rebuildMenu.mockReturnValueOnce(write.promise);
+            presenter.start(startInput(createStatus()));
+
+            const rebuilding = presenter.rebuild();
+            expect(presenter.vm.building).toBe(true);
+            buildMessages.received("group-main");
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.building).toBe(false);
+            write.resolve(true);
+            await rebuilding;
+
+            expect(presenter.vm.building).toBe(false);
+        });
+
+        it("takes the building mark back with a read when the rebuild fails", async () => {
+            setup(createStatus());
+            rebuildMenu.mockRejectedValueOnce(new Error("Build queue unavailable."));
+            presenter.start(startInput(createStatus()));
+
+            await presenter.rebuild();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.building).toBe(false);
         });
 
         it("sends a stop error to the notifier and resolves", async () => {

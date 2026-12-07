@@ -220,16 +220,22 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         if (!row || !row.canRebuild) {
             return { error: row?.rebuildDisabledReason ?? null };
         }
+        const dataSource = this.dataSource;
+        const canMark = dataSource && !this.disposed;
+        if (canMark) {
+            // Marked before the request: its build message can come back before the response,
+            // and a mark made after it would drop that message's read.
+            runInAction(() => dataSource.markBuilding(row.summary.groupId));
+            this.scheduleRefresh(dataSource.summaries);
+        }
         try {
             await this.rebuildMenu.execute(menuId);
         } catch (e) {
+            if (canMark && !this.disposed) {
+                // No build started: a read takes the mark back.
+                void dataSource.reloadQuietly();
+            }
             return { error: e instanceof Error ? e.message : String(e) };
-        }
-        const dataSource = this.dataSource;
-        if (dataSource && !this.disposed) {
-            // The build message reads the group back when the build ends.
-            runInAction(() => dataSource.markBuilding(row.summary.groupId));
-            this.scheduleRefresh(dataSource.summaries);
         }
         return { error: null };
     }
