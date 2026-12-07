@@ -839,6 +839,42 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.publishedRevisionId).toBe("main#0004");
         });
 
+        it("reads nothing again when a delete of the latest ends after dispose", async () => {
+            await setup();
+            let finish: () => void = () => undefined;
+            deleteMenuRevision.mockImplementationOnce(
+                () =>
+                    new Promise(resolve => {
+                        finish = () => resolve(Result.ok(true));
+                    })
+            );
+
+            const deleting = presenter.deleteRevision("main#0006");
+            presenter.dispose();
+            finish();
+
+            expect(await deleting).toBe("deleted");
+            expect(getMenu).toHaveBeenCalledTimes(1);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+        });
+
+        it("does not open the latest when a delete of the viewed revision ends after dispose", async () => {
+            await setup({ revision: "main#0005" });
+            let finish: () => void = () => undefined;
+            deleteMenuRevision.mockImplementationOnce(
+                () =>
+                    new Promise(resolve => {
+                        finish = () => resolve(Result.ok(true));
+                    })
+            );
+
+            const deleting = presenter.deleteRevision("main#0005");
+            presenter.dispose();
+            finish();
+
+            expect(await deleting).toBe("deleted");
+        });
+
         it("opens the latest after deleting the viewed revision", async () => {
             await setup({ revision: "main#0005" });
 
