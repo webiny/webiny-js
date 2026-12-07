@@ -126,6 +126,12 @@ export class ListQueryState {
         this.rows = this.rows.map(row => markRow(row, fields));
     }
 
+    /** Back to "not described" (another model): nothing is marked until the next `setFields`. */
+    public clearFields(): void {
+        this.fields = null;
+        this.rows = this.rows.map(unmarkRow);
+    }
+
     /** Reads `where` unless it is the value this state last read or wrote. */
     public sync(where: unknown): void {
         const key = whereKey(where);

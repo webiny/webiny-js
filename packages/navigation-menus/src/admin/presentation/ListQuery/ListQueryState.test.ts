@@ -130,6 +130,20 @@ describe("ListQueryState", () => {
         expect(state.rows[2].filled).toBe(false);
     });
 
+    it("clearFields forgets the fields: rows read after it are marked only by the next setFields", () => {
+        const state = createState();
+        state.sync({ region: "eu" });
+        expect(state.rows[0].unavailable).toBe("field");
+
+        state.clearFields();
+        expect(state.rows[0].unavailable).toBeNull();
+        state.sync({ AND: [{ region: "eu" }, { title: "A" }] });
+        expect(state.rows.map(row => row.unavailable)).toEqual([null, null]);
+
+        state.setFields(createQueryFields());
+        expect(state.rows.map(row => row.unavailable)).toEqual(["field", null]);
+    });
+
     it("keeps a removed-field row as read through a change of another row", () => {
         const state = createState();
         state.sync({ AND: [{ region_in: ["eu"] }, { title: "A" }] });

@@ -3,20 +3,17 @@ import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
-import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/conditionErrors.js";
 import { parseListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/parseListQueryDescription.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
 import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
-import { limitErrorText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitErrorText.js";
+import { followLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/followLimitText.js";
 import { limitToText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitToText.js";
-import {
-    CONDITIONS_UNAVAILABLE_TEXT,
-    ORDER_UNAVAILABLE_TEXT
-} from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
-import { parseLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/parseLimitText.js";
+import { listConditionErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/listConditionErrors.js";
+import { listLimitError } from "@webiny/navigation-menus/admin/presentation/ListQuery/listLimitError.js";
+import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
 import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
-import { sameWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/sameWhere.js";
-import { unavailableRowText } from "@webiny/navigation-menus/admin/presentation/ListQuery/unavailableRowText.js";
+import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
+import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
 import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
 import type {
     IWbPageListFormPresenter,
@@ -139,24 +136,15 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     }
 
     update(input: ListFormInput): void {
-        if (parseLimitText(this.limitText) !== input.data.limit) {
-            this.limitText = limitToText(input.data.limit);
-        }
+        this.limitText = followLimitText(this.limitText, input.data.limit);
         this.follow(input);
     }
 
     writeQuery(): void {
-        const where = this.query.written().where;
-        if (sameWhere(where, this.data.where)) {
-            return;
+        const next = withWhere(this.data, this.query.written().where);
+        if (next) {
+            this.write(next);
         }
-        const next = { ...this.data };
-        if (where === undefined) {
-            delete next.where;
-        } else {
-            next.where = where;
-        }
-        this.write(next);
     }
 
     setFolder(folderId: string | null): void {
@@ -170,17 +158,10 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
 
     setLimit(text: string): void {
         this.limitText = text;
-        const limit = parseLimitText(text);
-        if (limit === this.data.limit) {
-            return;
+        const next = withLimitText(this.data, text);
+        if (next) {
+            this.write(next);
         }
-        const next = { ...this.data };
-        if (limit === undefined) {
-            delete next.limit;
-        } else {
-            next.limit = limit;
-        }
-        this.write(next);
     }
 
     dispose(): void {
@@ -208,23 +189,17 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     private formErrors(): WbPageListErrors {
         const mapped = this.query.errorsFor(this.errors);
         return {
-            conditions: this.conditionErrors(mapped),
+            conditions: listConditionErrors(mapped, this.query.rows, this.fields),
             folder: mapped.extra,
             sort: this.sortError(),
-            limit: this.limitError(),
+            limit: listLimitError({
+                limit: this.data.limit,
+                maxLimit: this.maxLimit,
+                initLimit: this.initLimit,
+                errors: this.errors
+            }),
             raw: rawWhereErrors(this.errors)
         };
-    }
-
-    private conditionErrors(result: ConditionErrors): ConditionErrors {
-        const rows = { ...result.rows };
-        for (const row of this.query.rows) {
-            if (row.unavailable) {
-                rows[row.key] = unavailableRowText(row, this.fields);
-            }
-        }
-        const block = result.block ? CONDITIONS_UNAVAILABLE_TEXT : null;
-        return { rows, extra: result.extra, block };
     }
 
     private sortError(): string | null {
@@ -233,14 +208,6 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
             return ORDER_UNAVAILABLE_TEXT;
         }
         return this.errors["sort.0"] ?? this.errors.sort ?? null;
-    }
-
-    private limitError(): string | null {
-        const limit = this.data.limit;
-        if (this.maxLimit > 0 && typeof limit === "number" && limit > this.maxLimit) {
-            return limitErrorText(this.maxLimit, limit === this.initLimit);
-        }
-        return this.errors.limit ?? null;
     }
 
     private async loadFields(): Promise<void> {
