@@ -227,17 +227,17 @@ describe("MenuListPresenter", () => {
     });
 
     describe("grouping", () => {
-        it("groups copies under their original, sorted by language label, sorted by title", async () => {
+        it("groups copies under their original, sorted by language label, newest saved first", async () => {
             await setup();
 
             expect(shape(presenter.vm.list.rows)).toEqual([
-                { id: "footer", context: false, copies: [] },
-                { id: "header", context: false, copies: [] },
                 { id: "main", context: false, copies: ["main-fr", "main-de"] },
-                { id: "sidebar", context: false, copies: [] }
+                { id: "footer", context: false, copies: [] },
+                { id: "sidebar", context: false, copies: [] },
+                { id: "header", context: false, copies: [] }
             ]);
             expect(presenter.vm.list.pagination.totalCount).toBe(4);
-            expect(presenter.vm.list.sort).toEqual({ field: "title", direction: "ASC" });
+            expect(presenter.vm.list.sort).toEqual({ field: "savedOn", direction: "DESC" });
             expect(presenter.vm.expanded).toEqual({});
         });
 
@@ -283,7 +283,7 @@ describe("MenuListPresenter", () => {
         it("reads the language names once and keeps codes when they fail or are not available", async () => {
             await setup({ languages: new Error("No languages.") });
             expect(rowById("main-de").languageLabel).toBe("de-DE");
-            expect(presenter.vm.list.rows[2].copies.map(copy => copy.id)).toEqual([
+            expect(presenter.vm.list.rows[0].copies.map(copy => copy.id)).toEqual([
                 "main-de",
                 "main-fr"
             ]);
@@ -334,9 +334,9 @@ describe("MenuListPresenter", () => {
             await settle();
 
             expect(shape(presenter.vm.list.rows)).toEqual([
+                { id: "main", context: true, copies: ["main-fr"] },
                 { id: "footer", context: false, copies: [] },
-                { id: "header", context: false, copies: [] },
-                { id: "main", context: true, copies: ["main-fr"] }
+                { id: "header", context: false, copies: [] }
             ]);
             expect(presenter.vm.expanded).toEqual({ main: true });
         });
@@ -593,7 +593,7 @@ describe("MenuListPresenter", () => {
             await vi.waitFor(() => expect(presenter.vm.list.rows).toHaveLength(1));
             presenter.actions.filter.set("status", "draft");
             await settle();
-            presenter.actions.sort.set("savedOn", "DESC");
+            presenter.actions.sort.set("title", "ASC");
             await settle();
             presenter.actions.filter.clear("status");
             await settle();
@@ -618,10 +618,10 @@ describe("MenuListPresenter", () => {
                 expect(pageContext.get()?.view).toBe("Navigation menus");
             });
             expect(pageContext.get()?.details["visibleRows"]).toEqual([
-                { id: "footer", title: "Footer" },
-                { id: "header", title: "Header" },
                 { id: "main", title: "Main menu" },
-                { id: "sidebar", title: "Sidebar" }
+                { id: "footer", title: "Footer" },
+                { id: "sidebar", title: "Sidebar" },
+                { id: "header", title: "Header" }
             ]);
 
             presenter.dispose();
@@ -671,9 +671,9 @@ describe("MenuListPresenter", () => {
             expect(presenter.vm.deleteDialog).toBeNull();
             expect(listMenuSummaries).toHaveBeenCalledTimes(2);
             expect(presenter.vm.list.rows.map(row => row.id)).toEqual([
-                "header",
                 "main",
-                "sidebar"
+                "sidebar",
+                "header"
             ]);
         });
 
