@@ -65,7 +65,7 @@ const CollapsibleSidePanelHeaderBase = ({
                     <Text
                         as="div"
                         size={"sm"}
-                        className={"truncate font-semibold text-neutral-primary"}
+                        className={"truncate font-semibold text-neutral-strong"}
                     >
                         {label}
                     </Text>
