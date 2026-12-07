@@ -187,7 +187,7 @@ describe("DeleteMenuUseCase", () => {
 
         const get = await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId });
         expect(get.isFail()).toBe(true);
-        expect(get.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(get.error!.code).toBe("NavigationMenus/Menu/NotFound");
         expect((await container.resolve(MenuSettingsRecordRepository).get(menu.menuId)).value).toBe(
             null
         );
@@ -214,7 +214,7 @@ describe("DeleteMenuUseCase", () => {
 
         const revisions = await container.resolve(ListMenuRevisionsUseCase).execute(menu.menuId);
         expect(revisions.isFail()).toBe(true);
-        expect(revisions.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(revisions.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("deletes a published menu", async () => {
@@ -237,7 +237,7 @@ describe("DeleteMenuUseCase", () => {
 
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_HAS_COPIES");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/HasCopies");
         expect((result.error as NavigationMenuHasCopiesError).data.copyIds).toContain("copy-1-abc");
 
         expect(
@@ -269,7 +269,7 @@ describe("DeleteMenuUseCase", () => {
 
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_HAS_COPIES");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/HasCopies");
         expect((result.error as NavigationMenuHasCopiesError).data.copyIds).toEqual([
             "copy-lag-abc"
         ]);
@@ -337,7 +337,7 @@ describe("DeleteMenuUseCase", () => {
         expect(result.isOk()).toBe(true);
 
         const get = await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId });
-        expect(get.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(get.error!.code).toBe("NavigationMenus/Menu/NotFound");
         expect((await container.resolve(MenuGroupRepository).get(menu.menuId)).value).toBeNull();
         expect(recorded.menuDeleted).toEqual([
             { menuId: menu.menuId, groupId: menu.menuId, wasRoot: true }
@@ -357,7 +357,7 @@ describe("DeleteMenuUseCase", () => {
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
         expect(result.isOk()).toBe(true);
         const get = await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId });
-        expect(get.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(get.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails with not found when nothing exists any more", async () => {
@@ -366,13 +366,13 @@ describe("DeleteMenuUseCase", () => {
         await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
 
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails for an unknown menu", async () => {
         const { container } = await setup();
         const result = await container.resolve(DeleteMenuUseCase).execute("missing-menu");
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails without delete permission and deletes nothing", async () => {
@@ -382,7 +382,7 @@ describe("DeleteMenuUseCase", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "rw", pw: "pu" }]
         });
         const result = await restricted.resolve(DeleteMenuUseCase).execute(menu.menuId);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
         expect(
             (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId })).isOk()
         ).toBe(true);
@@ -397,7 +397,7 @@ describe("DeleteMenuRevisionUseCase", () => {
         await createRevision2(container, menu.menuId);
 
         const result = await container.resolve(DeleteMenuRevisionUseCase).execute(menu.id);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_PUBLISHED_REVISION_DELETE");
+        expect(result.error!.code).toBe("NavigationMenus/MenuRevision/PublishedDelete");
         expect(recorded.revisionDeleted).toHaveLength(0);
     });
 
@@ -429,7 +429,7 @@ describe("DeleteMenuRevisionUseCase", () => {
         const { container } = await setup();
         const menu = await createMenu(container);
         const result = await container.resolve(DeleteMenuRevisionUseCase).execute(menu.id);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("recomputes the editor watch ids when the latest revision is deleted", async () => {
@@ -464,11 +464,11 @@ describe("DeleteMenuRevisionUseCase", () => {
         const { container } = await setup();
         const menu = await createMenu(container);
         const malformed = await container.resolve(DeleteMenuRevisionUseCase).execute("nope");
-        expect(malformed.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(malformed.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const unknown = await container
             .resolve(DeleteMenuRevisionUseCase)
             .execute(`${menu.menuId}#0009`);
-        expect(unknown.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(unknown.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails without delete permission", async () => {
@@ -476,6 +476,6 @@ describe("DeleteMenuRevisionUseCase", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "rw", pw: "pu" }]
         });
         const result = await restricted.resolve(DeleteMenuRevisionUseCase).execute("abc#0001");
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });

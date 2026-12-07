@@ -108,6 +108,6 @@ describe("PreviewMenuCopyUseCase", () => {
             .resolve(PreviewMenuCopyUseCase)
             .execute({ menuId: "nope", language: "de" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 });

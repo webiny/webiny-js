@@ -73,7 +73,7 @@ describe("CreateMenuCopyUseCase permissions", () => {
             .resolve(CreateMenuCopyUseCase)
             .execute({ menuId: root.menuId, language: "de", syncMode: "publish" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("is not authorized without create", async () => {
@@ -85,7 +85,7 @@ describe("CreateMenuCopyUseCase permissions", () => {
             .resolve(CreateMenuCopyUseCase)
             .execute({ menuId: root.menuId, language: "de", syncMode: "manual" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("is not authorized for a publishing mode without publish", async () => {
@@ -97,7 +97,7 @@ describe("CreateMenuCopyUseCase permissions", () => {
         for (const syncMode of ["publish", "publishWhenTranslated", undefined] as const) {
             const result = await create.execute({ menuId: root.menuId, language: "de", syncMode });
             expect(result.isFail()).toBe(true);
-            expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+            expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
         }
         const allowed = await create.execute({
             menuId: root.menuId,
@@ -123,7 +123,7 @@ describe("PreviewMenuCopyUseCase permissions", () => {
             .resolve(PreviewMenuCopyUseCase)
             .execute({ menuId: root.menuId, language: "de" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("needs read only", async () => {
@@ -168,7 +168,7 @@ describe("ChangeMenuSyncModeUseCase permissions", () => {
             .resolve(ChangeMenuSyncModeUseCase)
             .execute({ menuId: copy.menuId, syncMode: "manual" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("is not authorized for a publishing mode without publish", async () => {
@@ -180,7 +180,7 @@ describe("ChangeMenuSyncModeUseCase permissions", () => {
         for (const syncMode of ["publish", "publishWhenTranslated"] as const) {
             const result = await change.execute({ menuId: copy.menuId, syncMode });
             expect(result.isFail()).toBe(true);
-            expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+            expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
         }
         const allowed = await change.execute({ menuId: copy.menuId, syncMode: "manual" });
         expect(allowed.isOk()).toBe(true);
@@ -210,7 +210,7 @@ describe("SyncMenuCopyUseCase and RestoreMenuNodesUseCase permissions", () => {
         }).handle();
         const result = await container.resolve(SyncMenuCopyUseCase).execute(copy.menuId);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("restore is not authorized without edit", async () => {
@@ -222,7 +222,7 @@ describe("SyncMenuCopyUseCase and RestoreMenuNodesUseCase permissions", () => {
             .resolve(RestoreMenuNodesUseCase)
             .execute({ menuId: copy.menuId, nodeIds: ["node-aaaaaa"], token });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -239,7 +239,7 @@ describe("GetMenuCopiesUseCase permissions", () => {
         }).handle();
         const result = await container.resolve(GetMenuCopiesUseCase).execute(root.menuId);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -261,7 +261,7 @@ describe("GetMenuSourceChangesUseCase permissions", () => {
         }).handle();
         const result = await container.resolve(GetMenuSourceChangesUseCase).execute(copy.menuId);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -285,7 +285,7 @@ describe("DetachMenuCopyUseCase permissions", () => {
             .resolve(DetachMenuCopyUseCase)
             .execute({ menuId: copy.menuId, slug: "haupt" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -296,7 +296,7 @@ describe("CheckMenuSlugUseCase permissions", () => {
         }).handle();
         const result = await container.resolve(CheckMenuSlugUseCase).execute({ slug: "main" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -319,7 +319,7 @@ describe("Duplicate menu group permissions", () => {
             .resolve(DuplicateMenuGroupUseCase)
             .execute({ menuId: root.menuId, slug: "main-two", title: "Main two" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("duplicate is not authorized without read", async () => {
@@ -331,7 +331,7 @@ describe("Duplicate menu group permissions", () => {
             .resolve(DuplicateMenuGroupUseCase)
             .execute({ menuId: root.menuId, slug: "main-two", title: "Main two" });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("retry is not authorized without create", async () => {
@@ -341,7 +341,7 @@ describe("Duplicate menu group permissions", () => {
         }).handle();
         const result = await container.resolve(RetryMenuGroupDuplicateUseCase).execute(root.menuId);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("status is not authorized without read", async () => {
@@ -353,7 +353,7 @@ describe("Duplicate menu group permissions", () => {
             .resolve(GetMenuGroupDuplicateStatusUseCase)
             .execute(root.menuId);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -364,7 +364,7 @@ describe("ListMenuSummariesUseCase permissions", () => {
         }).handle();
         const result = await container.resolve(ListMenuSummariesUseCase).execute();
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -375,7 +375,7 @@ describe("GetCodeChangesUseCase permissions", () => {
         }).handle();
         const result = await container.resolve(GetCodeChangesUseCase).execute();
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -399,7 +399,7 @@ describe("PreviewListNodesUseCase permissions", () => {
         }).handle();
         const result = await container.resolve(PreviewListNodesUseCase).execute(input);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 
     it("is not authorized with read-only menu access", async () => {
@@ -408,6 +408,6 @@ describe("PreviewListNodesUseCase permissions", () => {
         }).handle();
         const result = await container.resolve(PreviewListNodesUseCase).execute(input);
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });

@@ -247,6 +247,6 @@ describe("GetMenuSourceChangesUseCase", () => {
 
         const refused = await useCase.execute(root.menuId);
         expect(refused.isFail()).toBe(true);
-        expect(refused.error!.code).toBe("NAVIGATION_MENU_NOT_A_COPY");
+        expect(refused.error!.code).toBe("NavigationMenus/Menu/NotACopy");
     });
 });

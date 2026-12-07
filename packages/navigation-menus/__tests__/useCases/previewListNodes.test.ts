@@ -273,13 +273,13 @@ describe("PreviewListNodesUseCase", () => {
         const useCase = container.resolve(PreviewListNodesUseCase);
 
         const empty = await useCase.execute({ nodes: [] });
-        expect(empty.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(empty.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         const nodes = Array.from({ length: 21 }, (_, index) =>
             listNode(`list-${String(index).padStart(3, "0")}`, {})
         );
         const tooMany = await useCase.execute({ nodes });
-        expect(tooMany.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(tooMany.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         expect((tooMany.error as NavigationMenuValidationError).data.issues[0].path).toBe("nodes");
         expect(buildNodeTypeCalls.expand).toEqual({});
     });
@@ -289,7 +289,7 @@ describe("PreviewListNodesUseCase", () => {
         const result = await container.resolve(PreviewListNodesUseCase).execute({
             nodes: ["not a node" as unknown as NavigationMenuNode]
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
     });
 
     it("fails validation when a node with an id has an invalid shape", async () => {
@@ -300,7 +300,7 @@ describe("PreviewListNodesUseCase", () => {
                 listNode("list-ok", { items: [item("a", "/a")] })
             ]
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_VALIDATION_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
         const issues = (result.error as NavigationMenuValidationError).data.issues;
         expect(issues).toMatchObject([{ nodeId: "list-broken", code: "invalidShape" }]);
         expect(buildNodeTypeCalls.expand).toEqual({});
@@ -377,7 +377,7 @@ describe("PreviewListNodesUseCase", () => {
             menuId: "missing-menu",
             nodes: [listNode("list-one", {})]
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails with a persistence error when expand throws", async () => {
@@ -385,6 +385,6 @@ describe("PreviewListNodesUseCase", () => {
         const result = await container.resolve(PreviewListNodesUseCase).execute({
             nodes: [listNode("list-one", { fail: true })]
         });
-        expect(result.error!.code).toBe("NAVIGATION_MENU_PERSISTENCE_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/PersistenceError");
     });
 });

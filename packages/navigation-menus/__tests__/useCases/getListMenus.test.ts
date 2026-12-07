@@ -72,7 +72,7 @@ describe("GetMenuUseCase", () => {
 
         const foreign = await get.execute({ menuId: main.menuId, revision: footer.id });
         expect(foreign.isFail()).toBe(true);
-        expect(foreign.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(foreign.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails with not found for the published revision when nothing is published", async () => {
@@ -82,7 +82,7 @@ describe("GetMenuUseCase", () => {
             .execute({ menuId: main.menuId, revision: "published" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails with a persistence error when the settings record is missing", async () => {
@@ -91,7 +91,7 @@ describe("GetMenuUseCase", () => {
 
         const result = await container.resolve(GetMenuUseCase).execute({ menuId: main.menuId });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_PERSISTENCE_ERROR");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/PersistenceError");
     });
 
     it("fails with not found for an unknown id", async () => {
@@ -99,7 +99,7 @@ describe("GetMenuUseCase", () => {
         const result = await container.resolve(GetMenuUseCase).execute({ menuId: "unknown-id" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails without read permission", async () => {
@@ -110,7 +110,7 @@ describe("GetMenuUseCase", () => {
 
         const result = await denied.resolve(GetMenuUseCase).execute({ menuId: main.menuId });
         expect(result.isFail()).toBe(true);
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -187,7 +187,7 @@ describe("ListMenusUseCase", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
         }).handle();
         const result = await denied.resolve(ListMenusUseCase).execute();
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 
@@ -226,7 +226,7 @@ describe("ListMenuRevisionsUseCase", () => {
     it("fails with not found for an unknown menu", async () => {
         const { container } = await setup();
         const result = await container.resolve(ListMenuRevisionsUseCase).execute("unknown-id");
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_FOUND");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
     it("fails without read permission", async () => {
@@ -234,7 +234,7 @@ describe("ListMenuRevisionsUseCase", () => {
             permissions: [{ name: "navigationMenus.menu", rwd: "w" }]
         }).handle();
         const result = await denied.resolve(ListMenuRevisionsUseCase).execute("any");
-        expect(result.error!.code).toBe("NAVIGATION_MENU_NOT_AUTHORIZED");
+        expect(result.error!.code).toBe("NavigationMenus/Menu/NotAuthorized");
     });
 });
 

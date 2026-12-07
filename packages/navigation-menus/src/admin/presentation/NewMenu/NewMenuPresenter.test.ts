@@ -305,7 +305,7 @@ describe("NewMenuPresenter", () => {
             .mockResolvedValueOnce({ available: false, takenByTitle: "Main menu" });
         const create = vi.fn(async () => {
             throw new NavigationMenuGatewayError({
-                code: "NAVIGATION_MENU_SLUG_TAKEN",
+                code: "NavigationMenus/MenuGroup/SlugTaken",
                 message: "Identifier taken.",
                 data: null
             });
