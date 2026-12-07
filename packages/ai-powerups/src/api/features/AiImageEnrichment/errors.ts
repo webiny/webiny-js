@@ -9,7 +9,7 @@ export { EnrichmentCapabilityDisabledError } from "./EnrichmentCapabilityDisable
  * into task results, the route into HTTP status codes.
  */
 export class EnrichmentFileNotFoundError extends Error {
-    readonly code = "ENRICHMENT_FILE_NOT_FOUND" as const;
+    readonly code = "AiPowerUps/ImageEnrichment/FileNotFound" as const;
 
     constructor(fileId: string) {
         super(`File not found: ${fileId}`);
@@ -17,7 +17,7 @@ export class EnrichmentFileNotFoundError extends Error {
 }
 
 export class EnrichmentNotAnImageError extends Error {
-    readonly code = "ENRICHMENT_NOT_AN_IMAGE" as const;
+    readonly code = "AiPowerUps/ImageEnrichment/NotAnImage" as const;
 
     constructor(type: string) {
         super(`File is not an image (received "${type}"); skipping AI enrichment.`);
@@ -25,7 +25,7 @@ export class EnrichmentNotAnImageError extends Error {
 }
 
 export class EnrichmentFileContentsError extends Error {
-    readonly code = "ENRICHMENT_FILE_CONTENTS_UNREADABLE" as const;
+    readonly code = "AiPowerUps/ImageEnrichment/FileContentsUnreadable" as const;
 
     constructor(reason: string) {
         super(`Unable to read file contents: ${reason}`);
@@ -33,7 +33,7 @@ export class EnrichmentFileContentsError extends Error {
 }
 
 export class EnrichmentNoProviderError extends Error {
-    readonly code = "ENRICHMENT_NO_AI_PROVIDER" as const;
+    readonly code = "AiPowerUps/ImageEnrichment/NoAiProvider" as const;
 
     /**
      * The reason comes from capability resolution, which knows which of the several ways this can
@@ -49,7 +49,7 @@ export class EnrichmentNoProviderError extends Error {
 }
 
 export class EnrichmentPersistError extends Error {
-    readonly code = "ENRICHMENT_PERSIST_FAILED" as const;
+    readonly code = "AiPowerUps/ImageEnrichment/PersistenceError" as const;
 
     constructor(reason: string) {
         super(`Failed to update file: ${reason}`);

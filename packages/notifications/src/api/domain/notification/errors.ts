@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class NotificationNotFoundError extends BaseError<{ id: string }> {
-    override readonly code = "Notifications/NotFound" as const;
+    override readonly code = "Notifications/Notification/NotFound" as const;
 
     constructor(data: { id: string }) {
         super({
@@ -12,7 +12,7 @@ export class NotificationNotFoundError extends BaseError<{ id: string }> {
 }
 
 export class NotificationNotAuthorizedError extends BaseError {
-    override readonly code = "Notifications/NotAuthorized" as const;
+    override readonly code = "Notifications/Notification/NotAuthorized" as const;
 
     constructor(message?: string) {
         super({
@@ -22,7 +22,7 @@ export class NotificationNotAuthorizedError extends BaseError {
 }
 
 export class NotificationPersistenceError extends BaseError {
-    override readonly code = "Notifications/Persistence" as const;
+    override readonly code = "Notifications/Notification/Persistence" as const;
 
     constructor(error: Error) {
         super({

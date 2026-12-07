@@ -1,7 +1,11 @@
 import { createAbstraction, Result } from "@webiny/feature/api";
-import type { Tenant, ListTenantsParams } from "~/types/tenancy.js";
+import type { Tenant, ListTenantsParams, ListTenantsStorageParams } from "~/types/tenancy.js";
 
 // Use Case Abstraction
+/**
+ * Lists tenants from the catalog. No `parent`: every tenant, at every level. With `parent`: its
+ * direct children, or with `descendants: true` every tenant below it. An unknown parent has none.
+ */
 export interface IListTenantsUseCase {
     execute(params?: ListTenantsParams): Promise<Result<Tenant[]>>;
 }
@@ -14,7 +18,7 @@ export namespace ListTenantsUseCase {
 
 // Repository Abstraction
 export interface IListTenantsRepository {
-    list(params?: ListTenantsParams): Promise<Tenant[]>;
+    list(params?: ListTenantsStorageParams): Promise<Tenant[]>;
 }
 
 export const ListTenantsRepository =
@@ -26,7 +30,7 @@ export namespace ListTenantsRepository {
 
 // Gateway Abstraction
 export interface IListTenantsGateway {
-    listTenants(params?: ListTenantsParams): Promise<Tenant[]>;
+    listTenants(params?: ListTenantsStorageParams): Promise<Tenant[]>;
 }
 
 export const ListTenantsGateway = createAbstraction<IListTenantsGateway>("ListTenantsGateway");

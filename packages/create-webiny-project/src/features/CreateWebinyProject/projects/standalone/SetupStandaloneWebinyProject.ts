@@ -7,6 +7,7 @@ import { StandaloneProjectParams } from "./types.js";
 import { GetTemplatesFolderPath } from "../../../../services/GetTemplatesFolderPath.js";
 import { addProjectDependencies } from "../addProjectDependencies.js";
 import { addProjectScripts } from "../addProjectScripts.js";
+import { writeLocalSecrets } from "./writeLocalSecrets.js";
 
 export class SetupStandaloneWebinyProject {
     async execute(cliArgs: CliParams): Promise<StandaloneProjectParams> {
@@ -24,20 +25,34 @@ export class SetupStandaloneWebinyProject {
         const getProjectRoot = new GetProjectRootPath();
         const projectRootFolderPath = getProjectRoot.execute(cliArgs);
 
-        // Copies the storage-specific template files into the project — `webiny.config.tsx` and a
-        // `.env.example` (all vars commented; the project runs on config defaults with no `.env`).
+        // Copies the storage-specific template files into the project: `webiny.config.tsx` and a
+        // `.env.example` (all vars commented).
         fs.copySync(storageTemplatePath, projectRootFolderPath);
 
+        // The secrets go into `.env` with random values, because webiny.config holds none.
+        writeLocalSecrets(projectRootFolderPath);
+
         // Standalone hosting-type dependencies. The `webiny` CLI (server bin) sets
-        // WEBINY_HOSTING_TYPE=standalone; `@webiny/project-standalone` provides the server `Infra.*` extensions
+        // WEBINY_HOSTING_TYPE=standalone; `@webiny/project-standalone` registers the standalone hosting type
         // and resolves `@webiny/project-standalone-template` (the workspace base config) at build time;
-        // `@webiny/self-hosted-auth` is the built-in JWT identity provider (replaces Cognito).
+        // `@webiny/self-hosted-auth` is the built-in JWT identity provider (replaces Cognito), and
+        // `@webiny/self-hosted-auth-sql` keeps its logins in the SQL storage.
         addProjectDependencies(projectRootFolderPath, {
             "@webiny/cli-standalone": "latest",
             "@webiny/project-standalone": "latest",
             "@webiny/project-standalone-template": "latest",
-            "@webiny/self-hosted-auth": "latest"
+            "@webiny/self-hosted-auth": "latest",
+            "@webiny/self-hosted-auth-sql": "latest"
         });
+
+        // On Postgres, the CMS storage and the folder catalog are modules `webiny.config.tsx` adds
+        // (`<HeadlessCmsPg />`, `<AcoPg />`).
+        if (standaloneArgs.storageOps !== "sqlite") {
+            addProjectDependencies(projectRootFolderPath, {
+                "@webiny/api-aco-pg": "latest",
+                "@webiny/api-headless-cms-pg": "latest"
+            });
+        }
 
         // Standalone watches every default app in a single process, so `yarn dev` is all a developer
         // needs to get the whole project running locally. Standalone-only — on AWS the apps are watched

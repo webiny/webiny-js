@@ -42,12 +42,16 @@ export const ApplyDiscountAction = observer(() => {
                     ? undefined
                     : { id_in: selectedItems.map(item => item.id) };
 
-                await bulkAction.execute({
+                const result = await bulkAction.execute({
                     model,
                     action: "ApplyDiscount",
                     where,
                     data: { percent: DISCOUNT_PERCENT }
                 });
+                // The dialog shows a thrown error, so a task that didn't start stays visible.
+                if (result.isFail()) {
+                    throw result.error;
+                }
 
                 presenter.list.actions.selection.deselectAll();
 

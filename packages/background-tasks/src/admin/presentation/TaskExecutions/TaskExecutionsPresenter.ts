@@ -75,14 +75,23 @@ class TaskExecutionsPresenterImpl implements ITaskExecutionsPresenter {
     loadMore = () => this.listPresenter.actions.loadMore();
     refresh = () => this.listPresenter.actions.refresh();
 
+    // `deleteTask` and `abortTask` reject when the use case fails, so the view shows no success toast.
     deleteTask = async (id: string) => {
-        await this.deleteTaskUseCase.execute(id);
-        this._selectedTask = null;
+        const result = await this.deleteTaskUseCase.execute(id);
+        if (result.isFail()) {
+            throw result.error;
+        }
+        runInAction(() => {
+            this._selectedTask = null;
+        });
         await this.listPresenter.actions.refresh();
     };
 
     abortTask = async (id: string) => {
-        await this.abortTaskUseCase.execute({ id });
+        const result = await this.abortTaskUseCase.execute({ id });
+        if (result.isFail()) {
+            throw result.error;
+        }
         await this.listPresenter.actions.refresh();
     };
 
@@ -95,22 +104,32 @@ class TaskExecutionsPresenterImpl implements ITaskExecutionsPresenter {
         this.listPresenter.init({
             dataSource,
             initialSort: { field: "createdOn", direction: "DESC" },
-            limit: 25
+            limit: 25,
+            itemLabel: { singular: "task", plural: "tasks" },
+            assistant: {
+                view: () => "Background task executions",
+                rowTitle: task => `${task.name || task.definitionId} (${task.taskStatus})`,
+                details: () => (this._selectedTask ? { openTaskId: this._selectedTask.id } : {})
+            }
         });
 
-        void this.listDefinitionsUseCase
-            .execute()
-            .then(definitions => {
-                runInAction(() => {
-                    this._definitionOptions = definitions.map(d => ({
-                        label: d.title,
-                        value: d.id
-                    }));
-                });
-            })
-            .catch(() => {
+        void this.listDefinitionsUseCase.execute().then(result => {
+            if (result.isFail()) {
                 /* Definitions are used for filter labels only; safe to ignore. */
+                return;
+            }
+            runInAction(() => {
+                this._definitionOptions = result.value.map(d => ({
+                    label: d.title,
+                    value: d.id
+                }));
             });
+        });
+    }
+
+    dispose(): void {
+        this._selectedTask = null;
+        this.listPresenter.dispose();
     }
 }
 

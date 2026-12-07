@@ -33,12 +33,26 @@ export type GetUserInput =
     | {
           id?: never;
           email: string;
+          /** Look the email up in this tenant instead of the current one. */
+          tenant?: string;
       };
 
+export interface ListUsersWhere {
+    id_in?: string[];
+    teams_in?: string[];
+}
+
+export interface GetUserAcrossTenantsInput {
+    id: string;
+    tenants: string[];
+}
+
+export interface ListUserRecordsInput {
+    id: string;
+}
+
 export interface ListUsersInput {
-    where?: {
-        id_in?: string[];
-    };
+    where?: ListUsersWhere;
     sort?: string[];
 }
 
@@ -51,10 +65,11 @@ export interface StorageOperationsGetUserParams {
     };
 }
 
+export interface StorageOperationsListUsersWhere extends ListUsersWhere {
+    tenant: string;
+}
+
 export interface StorageOperationsListUsersParams {
-    where: {
-        tenant: string;
-        id_in?: string[];
-    };
+    where: StorageOperationsListUsersWhere;
     sort?: string[];
 }

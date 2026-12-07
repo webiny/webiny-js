@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry, CmsErrorResponse } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
@@ -22,7 +23,7 @@ class GetEntryGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, id }: IGetEntryParams) {
+    async execute({ model, id }: IGetEntryParams): GatewayAbstraction.Return {
         const extraSelection: string[] = [];
         for (const selection of this.fieldSelections) {
             extraSelection.push(...selection.getSelection());
@@ -43,17 +44,14 @@ class GetEntryGatewayImpl implements GatewayAbstraction.Interface {
 
         const isRevisionId = id.includes("#");
 
-        const response = await this.client.execute<GetEntryResponse>({
-            query,
-            variables: isRevisionId ? { revision: id } : { entryId: id }
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetEntryResponse>({
+                query,
+                variables: isRevisionId ? { revision: id } : { entryId: id }
+            });
+
+            return response.content;
         });
-
-        const { data, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not fetch entry");
-        }
-
         return data;
     }
 }

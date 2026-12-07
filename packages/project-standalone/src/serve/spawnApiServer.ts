@@ -4,6 +4,7 @@ import path from "node:path";
 import { type IAppModel } from "@webiny/project/abstractions/models/index.js";
 import { pickServerRuntimeEnvVariables } from "@webiny/project";
 import { findFreePort } from "./findFreePort.js";
+import { getDevProxyUrls } from "./devProxy/getDevProxyUrls.js";
 import { stopWithParent } from "./stopWithParent.js";
 
 interface IRunApiServerOptions {
@@ -68,10 +69,26 @@ export async function spawnApiServer(
     // (`WcpLicenseLoader.load`) fetches a fresh license rather than reading the build-time plaintext value.
     const runtimeEnv = pickServerRuntimeEnvVariables();
 
+    // The api refuses to start without WEBINY_API_URL, its own public URL. Set here rather than by
+    // each command, so `watch` and `serve` both get it. Absolute, unlike the admin's `/api`: the api
+    // hands URLs (file `srcPrefix`, the upload endpoint) to clients that have no page origin to
+    // resolve a relative one against.
+    // - Behind the proxy the api is reached at <proxy>/api, and the admin at the proxy's root. Both
+    //   win over the environment, which can't know the port the proxy took.
+    // - Without one, the api is reached on its own port. A URL already in the environment wins.
+    //   WEBINY_ADMIN_URL stays unset: it is optional, and nothing here knows where the admin runs.
+    const devProxyUrls = getDevProxyUrls();
+    if (devProxyUrls) {
+        runtimeEnv.WEBINY_API_URL = devProxyUrls.apiUrl;
+        runtimeEnv.WEBINY_ADMIN_URL = devProxyUrls.url;
+    } else if (!runtimeEnv.WEBINY_API_URL) {
+        runtimeEnv.WEBINY_API_URL = `http://localhost:${port}`;
+    }
+
     // The database is driver-agnostic here: the DB infra extension in webiny.config (<Infra.Sqlite> /
     // <Infra.Postgres>) emits its own connection env — an absolute WEBINY_SQL_FILENAME, or the
     // WEBINY_PG_* set — which is forwarded via the runtime allowlist above. The connection factory the
-    // api build wired in (createSqliteConnection / createPostgresConnection) validates that env at boot
+    // api build wired in (createSqliteConnection / createPgConnection) validates that env at boot
     // and fails loud if the database is missing or misconfigured, so there's no driver-specific check
     // in the runner.
     const args = watch ? ["--watch-path", buildDir.toString(), runnerPath] : [runnerPath];

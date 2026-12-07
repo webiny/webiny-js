@@ -1,6 +1,7 @@
 import { makeAutoObservable, computed, runInAction } from "mobx";
 import type { IFormModel, IFormModelFactory } from "@webiny/app-admin";
 import { FormModelFactory } from "@webiny/app-admin";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { CreatePageUseCase } from "~/features/pages/createPage/abstractions.js";
 import type { CreatePageParams } from "~/features/pages/createPage/abstractions.js";
 import {
@@ -12,7 +13,12 @@ import { PagePath } from "~/shared/PagePath.js";
 
 class CreatePagePresenterImpl implements PresenterAbstraction.Interface {
     private readonly pageTypes;
-    private form: IFormModel;
+    /**
+     * Built by `init()`, which may take what shapes the form. Never in the
+     * constructor: a form rendered before `init()` takes typing, and `init()`'s
+     * new form then threw it away.
+     */
+    private form: IFormModel | null = null;
     private selectedPageType = "";
     private folderId = "";
     private loading = false;
@@ -21,17 +27,17 @@ class CreatePagePresenterImpl implements PresenterAbstraction.Interface {
         private factory: IFormModelFactory,
         pageTypeProvider: PageTypeProvider.Interface,
         private modifiers: CreatePageFormModifier.Interface[],
-        private createPage: CreatePageUseCase.Interface
+        private createPage: CreatePageUseCase.Interface,
+        private notifications: Notifications.Interface
     ) {
         this.pageTypes = pageTypeProvider.getPageTypes();
-        this.form = this.buildForm();
 
         makeAutoObservable(this, { vm: computed }, { autoBind: true });
     }
 
     get vm(): PresenterAbstraction.ViewModel {
         return {
-            form: this.form.vm,
+            form: this.form ? this.form.vm : null,
             pageTypes: this.pageTypes,
             selectedPageType: this.selectedPageType,
             loading: this.loading
@@ -46,6 +52,9 @@ class CreatePagePresenterImpl implements PresenterAbstraction.Interface {
     }
 
     changePageType(pageType: string): void {
+        if (!this.form) {
+            return;
+        }
         const previousData = this.form.getData();
         this.selectedPageType = pageType;
         this.form = this.buildForm();
@@ -53,6 +62,9 @@ class CreatePagePresenterImpl implements PresenterAbstraction.Interface {
     }
 
     async submit() {
+        if (!this.form) {
+            return null;
+        }
         const data = await this.form.submit();
         if (!data) {
             return null;
@@ -97,13 +109,21 @@ class CreatePagePresenterImpl implements PresenterAbstraction.Interface {
         runInAction(() => {
             this.loading = true;
         });
-        try {
-            return await this.createPage.execute(input);
-        } finally {
-            runInAction(() => {
-                this.loading = false;
+        const result = await this.createPage.execute(input);
+
+        runInAction(() => {
+            this.loading = false;
+        });
+
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not create the page.",
+                description: result.error.message
             });
+            return null;
         }
+
+        return result.value;
     }
 
     private buildForm(): IFormModel {
@@ -160,6 +180,7 @@ export const CreatePagePresenter = PresenterAbstraction.createImplementation({
         FormModelFactory,
         PageTypeProvider,
         [CreatePageFormModifier, { multiple: true }],
-        CreatePageUseCase
+        CreatePageUseCase,
+        Notifications
     ]
 });

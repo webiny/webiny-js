@@ -2,14 +2,20 @@ import { Result } from "@webiny/feature/api";
 import { UpdateRoleUseCase as UseCase } from "./abstractions.js";
 import { RolesRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
+import {
+    canGrantPermissions,
+    CANNOT_GRANT_PERMISSIONS_MESSAGE
+} from "../../utils/canGrantPermissions.js";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { updateRoleValidation } from "./schema.js";
 import { RoleBeforeUpdateEvent, RoleAfterUpdateEvent } from "./events.js";
 import type { Role, UpdateRoleInput } from "../shared/types.js";
 import { descriptionOnUpdate } from "../../shared/description.js";
+import { definedOnly } from "../../shared/definedOnly.js";
 import {
     NotAuthorizedError,
     CannotUpdatePluginRolesError,
+    CannotUpdateSystemRolesError,
     RoleValidationError
 } from "../shared/errors.js";
 
@@ -51,13 +57,31 @@ class UpdateRoleUseCaseImpl implements UseCase.Interface {
             return Result.fail(new CannotUpdatePluginRolesError());
         }
 
+        // Security: system roles (e.g. "Full Access") are managed by the system only.
+        if (existingRole.system && this.identityContext.isAuthorizationEnabled()) {
+            return Result.fail(new CannotUpdateSystemRolesError());
+        }
+
+        // Security: a role may only carry permissions the caller holds. The role's current
+        // permissions are checked too, so a role the caller can't grant can't be renamed or
+        // trimmed into something else either.
+        const permissionsToCheck = [existingRole.permissions];
+        if (validation.data.permissions) {
+            permissionsToCheck.push(validation.data.permissions);
+        }
+        if (!(await canGrantPermissions(this.identityContext, permissionsToCheck))) {
+            return Result.fail(
+                new NotAuthorizedError({ message: CANNOT_GRANT_PERMISSIONS_MESSAGE })
+            );
+        }
+
         // `description` is pulled out of the spread because it is the one field that accepts null.
         // Normalising it here keeps null out of both the entity and the published events, whose
         // input type declares `description?: string`.
         const { description, ...rest } = validation.data;
 
         const changes: UpdateRoleInput = {
-            ...rest,
+            ...definedOnly(rest),
             ...descriptionOnUpdate(description)
         };
 

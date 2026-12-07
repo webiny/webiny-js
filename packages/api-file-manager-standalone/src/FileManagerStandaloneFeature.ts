@@ -6,30 +6,37 @@ import { StandaloneGraphQLSchema } from "~/graphql/StandaloneGraphQLSchema.js";
 import { FileManagerStandaloneConfigFeature } from "~/features/FileManagerStandaloneConfig/feature.js";
 import { UploadSingleFileRouteFeature } from "~/routes/UploadSingleFileRoute/feature.js";
 import { UploadPartRouteFeature } from "~/routes/UploadPartRoute/feature.js";
+import { UploadFileFeature } from "~/features/UploadFile/feature.js";
+import { UploadPartFeature } from "~/features/UploadPart/feature.js";
 import { CleanupStaleMultipartUploadsFeature } from "~/features/CleanupStaleMultipartUploads/feature.js";
-import { DeleteFileFromDiskFeature } from "~/features/DeleteFileFromDisk/feature.js";
+import { DeleteFileFromStorageFeature } from "~/features/DeleteFileFromStorage/feature.js";
 import { ExtractMetadataFeature } from "~/features/ExtractMetadata/feature.js";
 import { FlushCacheFeature } from "~/features/FlushCache/feature.js";
 import { GetFileContentsByIdFeature } from "~/features/GetFileContentsById/feature.js";
 import { GetFileContentsByKeyFeature } from "~/features/GetFileContentsByKey/feature.js";
+import { FileContentsStorageFeature } from "~/features/FileContentsStorage/feature.js";
 import { GetUploadPayloadFeature } from "~/features/GetUploadPayload/feature.js";
 import { CreateMultiPartUploadFeature } from "~/features/CreateMultiPartUpload/feature.js";
 import { CompleteMultiPartUploadFeature } from "~/features/CompleteMultiPartUpload/feature.js";
+import type { FileManagerStandaloneConfig } from "~/features/FileManagerStandaloneConfig/abstractions.js";
 
 export const FileManagerStandaloneFeature = createFeature({
     name: "FileManagerServer",
-    register(container: Container) {
-        // NOTE: do NOT resolve FileManagerStandaloneConfig here. This runs at the file-manager transport
-        // hook, BEFORE project extensions (which register the WEBINY_LOCAL_STORAGE_PATH /
-        // WEBINY_UPLOAD_SECRET build params) are applied later in the request stack. Config is resolved
-        // lazily at request time by the routes/use-cases below; it also ensures its storage dir on
-        // construction. Resolving it eagerly here would read the build params before they exist.
-        FileManagerStandaloneConfigFeature.register(container);
+    register(container: Container, config: FileManagerStandaloneConfig.Interface) {
+        // The standalone API handler reads these from env when the server starts.
+        FileManagerStandaloneConfigFeature.register(container, config);
 
-        // Local (disk) asset-delivery implementations (LocalAssetResolver/OutputStrategy/SharpTransform)
-        // override the null delivery registered by AssetDeliveryFeature in FileManagerAppFeature — the
-        // same seam FileManagerS3Feature uses with createS3AssetDeliveryFeature. Without this the domain
-        // AssetDeliveryRoute resolves the null impls and serves nothing.
+        /*
+         * Where the files are kept is not this feature's choice: it resolves `ObjectStorage`, which a
+         * provider registers (`@webiny/api-object-storage-disk` or `@webiny/api-object-storage-s3`).
+         */
+
+        /*
+         * In-process asset-delivery implementations (LocalAssetResolver/OutputStrategy/SharpTransform)
+         * override the null delivery registered by AssetDeliveryFeature in FileManagerAppFeature — the
+         * same seam FileManagerS3Feature uses with createS3AssetDeliveryFeature. Without this the domain
+         * AssetDeliveryRoute resolves the null impls and serves nothing.
+         */
         createLocalAssetDeliveryFeature().register(container);
 
         // Metadata reader (FileManager/Upload/MetadataReader) — the generic domain impl backed by the
@@ -37,21 +44,26 @@ export const FileManagerStandaloneFeature = createFeature({
         // cases; without it createFile fails with "No registration found for FileManager/Upload/MetadataReader".
         ReadFileMetadataFeature.register(container);
 
-        // Metadata writer — the generic domain WriteMetadataAfterCreate/BatchCreate event handlers write
-        // the asset metadata (id/tenant/size/contentType/bucketKey) to the GlobalKeyValueStore on file
-        // create. Asset delivery (LocalAssetResolver) reads that metadata to locate the file on disk;
-        // without it every delivered file 404s ("asset not found"). Mirrors S3's WriteFileMetadataFeature.
+        /*
+         * Metadata writer — the generic domain WriteMetadataAfterCreate/BatchCreate event handlers write
+         * the asset metadata (id/tenant/size/contentType/bucketKey) to the GlobalKeyValueStore on file
+         * create. Asset delivery (LocalAssetResolver) reads that metadata to locate the file in storage;
+         * without it every delivered file 404s ("asset not found"). Mirrors S3's WriteFileMetadataFeature.
+         */
         WriteFileMetadataFeature.register(container);
 
         FlushCacheFeature.register(container);
-        DeleteFileFromDiskFeature.register(container);
+        DeleteFileFromStorageFeature.register(container);
         ExtractMetadataFeature.register(container);
         GetFileContentsByIdFeature.register(container);
         GetFileContentsByKeyFeature.register(container);
+        FileContentsStorageFeature.register(container);
         GetUploadPayloadFeature.register(container);
         CreateMultiPartUploadFeature.register(container);
         CompleteMultiPartUploadFeature.register(container);
         CleanupStaleMultipartUploadsFeature.register(container);
+        UploadFileFeature.register(container);
+        UploadPartFeature.register(container);
         UploadSingleFileRouteFeature.register(container);
         UploadPartRouteFeature.register(container);
 

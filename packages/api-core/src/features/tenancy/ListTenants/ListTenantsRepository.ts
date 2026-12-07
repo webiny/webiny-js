@@ -1,12 +1,12 @@
 import { createImplementation } from "@webiny/feature/api";
 import { ListTenantsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { ListTenantsGateway } from "./abstractions.js";
-import type { ListTenantsParams } from "~/types/tenancy.js";
+import type { ListTenantsStorageParams } from "~/types/tenancy.js";
 
 class ListTenantsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: ListTenantsGateway.Interface) {}
 
-    async list(params?: ListTenantsParams) {
+    async list(params?: ListTenantsStorageParams) {
         return await this.gateway.listTenants(params);
     }
 }

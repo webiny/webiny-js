@@ -9,36 +9,41 @@ class UpdateFolderRepositoryWithPathChangeImpl implements RepositoryAbstraction.
         private decoratee: RepositoryAbstraction.Interface
     ) {}
 
-    async execute(folder: Folder) {
+    async execute(folder: Folder): RepositoryAbstraction.Return {
         const folderPath = folder.path;
         const cachedFolderPath = this.cache.getItem(f => f.id === folder.id)?.path;
 
         // Update the folder
-        await this.decoratee.execute(folder);
+        const result = await this.decoratee.execute(folder);
+        if (result.isFail()) {
+            return result;
+        }
 
         // If the folder is not in the cache, we can't proceed to update its children paths.
         if (!cachedFolderPath) {
-            return;
+            return result;
         }
 
         // If the folder path has not changed, we don't need to update anything.
         if (cachedFolderPath === folderPath) {
-            return;
+            return result;
         }
 
         // Fetch the updated folder from the cache (with the new path)
         const updatedFolder = this.cache.getItem(f => f.id === folder.id);
         if (!updatedFolder) {
-            return;
+            return result;
         }
 
         // List direct children of the updated folder
         const directChildren = this.listDirectChildren(updatedFolder);
         if (!directChildren.length) {
-            return;
+            return result;
         }
 
         this.updateChildrenPathsRecursively(directChildren, updatedFolder);
+
+        return result;
     }
 
     private updateChildrenPathsRecursively(children: Folder[], parentFolder: Folder) {

@@ -24,15 +24,22 @@ export const useDeletePageConfirmationDialog = ({ page }: UseDeletePageConfirmat
     const openDeletePageConfirmationDialog = useCallback(
         () =>
             showConfirmation(async () => {
-                try {
-                    await deletePage({
-                        id: page.id,
-                        permanently: false
-                    });
-                    showSnackbar(`${page.properties.title} was moved to trash!`);
-                } catch (ex) {
-                    showSnackbar(ex.message || `Error while deleting ${page.properties.title}`);
+                const result = await deletePage({
+                    id: page.id,
+                    permanently: false
+                });
+                if (result.isFail()) {
+                    // A decorator's own dialog was dismissed (e.g. a review in progress): not trashed.
+                    if (result.error.is("WebsiteBuilder/Page/ActionCancelled")) {
+                        return;
+                    }
+                    showSnackbar(
+                        result.error.message || `Error while deleting ${page.properties.title}`
+                    );
+                    return;
                 }
+
+                showSnackbar(`${page.properties.title} was moved to trash!`);
             }),
         [page]
     );

@@ -2,7 +2,7 @@
 
 > **Scope:** This registry covers only the **API (Backend)** abstractions exported from `webiny/api/*`. Admin (Frontend) abstractions are not included here.
 
-Last updated: 2026-03-10
+Last updated: 2026-11-27
 
 ## How to regenerate
 
@@ -28,21 +28,25 @@ comm -12 /tmp/webiny_exports.txt /tmp/all_abstractions.txt
 
 These are exported from `webiny/api/*` but are NOT Abstraction objects:
 
-| Export                  | Import Path                  | What it is                        |
-| ----------------------- | ---------------------------- | --------------------------------- |
-| `DomainEvent`           | `webiny/api/event-publisher` | Abstract class                    |
-| `Identity`              | `webiny/api/security`        | Abstract class                    |
-| `ApiToken`              | `webiny/api/security`        | Regular class with static methods |
-| `EntryId`               | `webiny/api/cms/entry`       | Regular class                     |
-| `ModelBuilder`          | `webiny/api/cms/model`       | Regular class                     |
-| `FieldBuilder`          | `webiny/api/cms/model`       | Regular class                     |
-| `LayoutBuilder`         | `webiny/api/cms/model`       | Regular class                     |
-| `NotAuthorizedResponse` | `webiny/api/graphql`         | Response class                    |
-| `ErrorResponse`         | `webiny/api/graphql`         | Response class                    |
-| `ListResponse`          | `webiny/api/graphql`         | Response class                    |
-| `Response`              | `webiny/api/graphql`         | Response class                    |
-| `NotFoundResponse`      | `webiny/api/graphql`         | Response class                    |
-| `ListErrorResponse`     | `webiny/api/graphql`         | Response class                    |
+| Export                              | Import Path                  | What it is                        |
+| ----------------------------------- | ---------------------------- | --------------------------------- |
+| `DomainEvent`                       | `webiny/api/event-publisher` | Abstract class                    |
+| `Identity`                          | `webiny/api/security`        | Abstract class                    |
+| `ApiToken`                          | `webiny/api/security`        | Regular class with static methods |
+| `EntryId`                           | `webiny/api/cms/entry`       | Regular class                     |
+| `ModelBuilder`                      | `webiny/api/cms/model`       | Regular class                     |
+| `FieldBuilder`                      | `webiny/api/cms/model`       | Regular class                     |
+| `LayoutBuilder`                     | `webiny/api/cms/model`       | Regular class                     |
+| `NotAuthorizedResponse`             | `webiny/api/graphql`         | Response class                    |
+| `ErrorResponse`                     | `webiny/api/graphql`         | Response class                    |
+| `ListResponse`                      | `webiny/api/graphql`         | Response class                    |
+| `Response`                          | `webiny/api/graphql`         | Response class                    |
+| `NotFoundResponse`                  | `webiny/api/graphql`         | Response class                    |
+| `ListErrorResponse`                 | `webiny/api/graphql`         | Response class                    |
+| `TenantPath`                        | `webiny/api/tenancy`         | Value object (tenant hierarchy)   |
+| `TenantStorageNotConfiguredError`   | `webiny/api/tenancy`         | Error class                       |
+| `createDefaultTenantStorageBackend` | `webiny/api/tenancy`         | Factory function                  |
+| `DEFAULT_TENANT_STORAGE`            | `webiny/api/tenancy`         | Constant (`"default"`)            |
 
 ## Full abstraction list by import path
 
@@ -166,31 +170,52 @@ Format: `ImportPath | AbstractionName | SourcePackage | SourceFile`
 
 ### webiny/api/tenancy
 
-| Abstraction                      | Source                                                     |
-| -------------------------------- | ---------------------------------------------------------- |
-| `TenantContext`                  | `@webiny/api-core/features/tenancy/TenantContext/index.js` |
-| `CreateTenantUseCase`            | `@webiny/api-core/features/tenancy/CreateTenant/index.js`  |
-| `CreateTenantRepository`         | `@webiny/api-core/features/tenancy/CreateTenant/index.js`  |
-| `GetTenantByIdUseCase`           | `@webiny/api-core/features/tenancy/GetTenantById/index.js` |
-| `UpdateTenantUseCase`            | `@webiny/api-core/features/tenancy/UpdateTenant/index.js`  |
-| `UpdateTenantRepository`         | `@webiny/api-core/features/tenancy/UpdateTenant/index.js`  |
-| `DeleteTenantUseCase`            | `@webiny/api-core/features/tenancy/DeleteTenant/index.js`  |
-| `DeleteTenantRepository`         | `@webiny/api-core/features/tenancy/DeleteTenant/index.js`  |
-| `InstallTenantUseCase`           | `@webiny/api-core/features/tenancy/InstallTenant/index.js` |
-| `AppInstaller`                   | `@webiny/api-core/features/tenancy/InstallTenant/index.js` |
-| `TenantBeforeCreateEventHandler` | `@webiny/api-core/features/tenancy/CreateTenant/index.js`  |
-| `TenantAfterCreateEventHandler`  | `@webiny/api-core/features/tenancy/CreateTenant/index.js`  |
-| `TenantBeforeUpdateEventHandler` | `@webiny/api-core/features/tenancy/UpdateTenant/index.js`  |
-| `TenantAfterUpdateEventHandler`  | `@webiny/api-core/features/tenancy/UpdateTenant/index.js`  |
-| `TenantBeforeDeleteEventHandler` | `@webiny/api-core/features/tenancy/DeleteTenant/index.js`  |
-| `TenantAfterDeleteEventHandler`  | `@webiny/api-core/features/tenancy/DeleteTenant/index.js`  |
-| `TenantInstalledEventHandler`    | `@webiny/api-core/features/tenancy/InstallTenant/index.js` |
+| Abstraction                      | Source                                                      |
+| -------------------------------- | ----------------------------------------------------------- |
+| `TenantContext`                  | `@webiny/api-core/features/tenancy/TenantContext/index.js`  |
+| `TenantScope`                    | `@webiny/api-core/features/tenancy/TenantScopes/index.js`   |
+| `TenantScopes`                   | `@webiny/api-core/features/tenancy/TenantScopes/index.js`   |
+| `ScopeTenant`                    | `@webiny/api-core/features/tenancy/ScopeTenant/index.js`    |
+| `TenantStorages`                 | `@webiny/api-core/features/tenancy/TenantStorages/index.js` |
+| `TenantStorageBackend`           | `@webiny/api-core/features/tenancy/TenantStorages/index.js` |
+| `CreateTenantUseCase`            | `@webiny/api-core/features/tenancy/CreateTenant/index.js`   |
+| `CreateTenantRepository`         | `@webiny/api-core/features/tenancy/CreateTenant/index.js`   |
+| `GetTenantByIdUseCase`           | `@webiny/api-core/features/tenancy/GetTenantById/index.js`  |
+| `ListTenantsUseCase`             | `@webiny/api-core/features/tenancy/ListTenants/index.js`    |
+| `UpdateTenantUseCase`            | `@webiny/api-core/features/tenancy/UpdateTenant/index.js`   |
+| `UpdateTenantRepository`         | `@webiny/api-core/features/tenancy/UpdateTenant/index.js`   |
+| `DeleteTenantUseCase`            | `@webiny/api-core/features/tenancy/DeleteTenant/index.js`   |
+| `DeleteTenantRepository`         | `@webiny/api-core/features/tenancy/DeleteTenant/index.js`   |
+| `InstallTenantUseCase`           | `@webiny/api-core/features/tenancy/InstallTenant/index.js`  |
+| `AppInstaller`                   | `@webiny/api-core/features/tenancy/InstallTenant/index.js`  |
+| `TenantBeforeCreateEventHandler` | `@webiny/api-core/features/tenancy/CreateTenant/index.js`   |
+| `TenantAfterCreateEventHandler`  | `@webiny/api-core/features/tenancy/CreateTenant/index.js`   |
+| `TenantBeforeUpdateEventHandler` | `@webiny/api-core/features/tenancy/UpdateTenant/index.js`   |
+| `TenantAfterUpdateEventHandler`  | `@webiny/api-core/features/tenancy/UpdateTenant/index.js`   |
+| `TenantBeforeDeleteEventHandler` | `@webiny/api-core/features/tenancy/DeleteTenant/index.js`   |
+| `TenantAfterDeleteEventHandler`  | `@webiny/api-core/features/tenancy/DeleteTenant/index.js`   |
+| `TenantInstalledEventHandler`    | `@webiny/api-core/features/tenancy/InstallTenant/index.js`  |
+
+`TenantContext.withTenant()`, `withRootTenant()` and `withEachTenant()` are deprecated: use `TenantScopes`, whose callback gets the tenant's `TenantScope` to resolve that tenant's services from.
+
+A tenant scope runs on its tenant's storage: core `settings.storage`, or `DEFAULT_TENANT_STORAGE` when it names none. Root always runs on the default storage and is the catalog: every tenant's record, the global key-value store and every Tenant Manager entry are root's data, reached from other scopes through `TenantScopes.withRootTenant`. `TenantStorages` lists the declared storages; each storage's `TenantStorageBackend` registers its storage features into a scope. `ListTenantsUseCase` lists every tenant, a tenant's direct children (`{ parent }`) or all its descendants (`{ parent, descendants: true }`).
 
 ### webiny/api/tenant-manager
 
-| Abstraction            | Source                                                      |
-| ---------------------- | ----------------------------------------------------------- |
-| `TenantModelExtension` | `@webiny/tenant-manager/api/domain/TenantModelExtension.js` |
+| Abstraction                     | Source                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| `TenantModelExtension`          | `@webiny/tenant-manager/api/domain/TenantModelExtension.js`                  |
+| `GetCurrentTenantUseCase`       | `@webiny/tenant-manager/api/features/GetCurrentTenant/abstractions.js`       |
+| `GetTenantByIdUseCase`          | `@webiny/tenant-manager/api/features/GetTenantById/abstractions.js`          |
+| `CreateTenantUseCase`           | `@webiny/tenant-manager/api/features/CreateTenant/abstractions.js`           |
+| `CreateAndInstallTenantUseCase` | `@webiny/tenant-manager/api/features/CreateAndInstallTenant/abstractions.js` |
+| `UpdateTenantUseCase`           | `@webiny/tenant-manager/api/features/UpdateTenant/abstractions.js`           |
+| `EnableTenantUseCase`           | `@webiny/tenant-manager/api/features/EnableTenant/abstractions.js`           |
+| `DisableTenantUseCase`          | `@webiny/tenant-manager/api/features/DisableTenant/abstractions.js`          |
+| `ListTenantsUseCase`            | `@webiny/tenant-manager/api/features/ListTenants/abstractions.js`            |
+| `DeleteTenantEntryUseCase`      | `@webiny/tenant-manager/api/features/DeleteTenantEntry/abstractions.js`      |
+
+The Tenant Manager runs on root: every tenant's entry lives in root's CMS (with a hidden `parent`), and the use cases check access in the caller's own scope, then read and write root's CMS. Every tenant manages all its descendants. With the `perTenantStorage` flag, root's admin offers a storage per tenant (`extensions.storage`); install copies it into core `settings.storage`, and it can't change afterwards.
 
 ### webiny/api/cms/entry
 
@@ -208,7 +233,12 @@ Format: `ImportPath | AbstractionName | SourcePackage | SourceFile`
 | `RestoreEntryFromBinUseCase`                        | `@webiny/api-headless-cms/features/contentEntry/RestoreEntryFromBin/abstractions.js`           |
 | `UnpublishEntryUseCase`                             | `@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/abstractions.js`                |
 | `UpdateEntryUseCase`                                | `@webiny/api-headless-cms/features/contentEntry/UpdateEntry/abstractions.js`                   |
+| `UpdateEntrySystemUseCase`                          | `@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/abstractions.js`             |
+| `CmsEntrySystemField`                               | `@webiny/api-headless-cms/features/contentEntry/EntrySystemField/abstractions.js`              |
+| `UpdateRevisionDescriptionUseCase`                  | `@webiny/api-headless-cms/features/contentEntry/UpdateRevisionDescription/abstractions.js`     |
 | `UpdateSingletonEntryUseCase`                       | `@webiny/api-headless-cms/features/contentEntry/UpdateSingletonEntry/abstractions.js`          |
+| `GetLatestSingletonEntryUseCase`                    | `@webiny/api-headless-cms/features/contentEntry/GetLatestSingletonEntry/abstractions.js`       |
+| `GetPublishedSingletonEntryUseCase`                 | `@webiny/api-headless-cms/features/contentEntry/GetPublishedSingletonEntry/abstractions.js`    |
 | `GetEntriesByIdsUseCase`                            | `@webiny/api-headless-cms/features/contentEntry/GetEntriesByIds/abstractions.js`               |
 | `GetEntryUseCase`                                   | `@webiny/api-headless-cms/features/contentEntry/GetEntry/abstractions.js`                      |
 | `GetEntryByIdUseCase`                               | `@webiny/api-headless-cms/features/contentEntry/GetEntryById/abstractions.js`                  |
@@ -223,7 +253,6 @@ Format: `ImportPath | AbstractionName | SourcePackage | SourceFile`
 | `GetPublishedRevisionByEntryIdUseCase`              | `@webiny/api-headless-cms/features/contentEntry/GetPublishedRevisionByEntryId/abstractions.js` |
 | `GetRevisionByIdUseCase`                            | `@webiny/api-headless-cms/features/contentEntry/GetRevisionById/abstractions.js`               |
 | `GetRevisionsByEntryIdUseCase`                      | `@webiny/api-headless-cms/features/contentEntry/GetRevisionsByEntryId/abstractions.js`         |
-| `GetSingletonEntryUseCase`                          | `@webiny/api-headless-cms/features/contentEntry/GetSingletonEntry/abstractions.js`             |
 | `ListEntriesUseCase`                                | `@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js`                   |
 | `ListLatestEntriesUseCase`                          | `@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js`                   |
 | `ListPublishedEntriesUseCase`                       | `@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js`                   |
@@ -253,6 +282,10 @@ Format: `ImportPath | AbstractionName | SourcePackage | SourceFile`
 | `EntryAfterUnpublishEventHandler`                   | `@webiny/api-headless-cms/features/contentEntry/UnpublishEntry/events.js`                      |
 | `EntryBeforeUpdateEventHandler`                     | `@webiny/api-headless-cms/features/contentEntry/UpdateEntry/events.js`                         |
 | `EntryAfterUpdateEventHandler`                      | `@webiny/api-headless-cms/features/contentEntry/UpdateEntry/events.js`                         |
+| `EntryBeforeUpdateSystemEventHandler`               | `@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/events.js`                   |
+| `EntryAfterUpdateSystemEventHandler`                | `@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/events.js`                   |
+| `EntryBeforeUpdateRevisionDescriptionEventHandler`  | `@webiny/api-headless-cms/features/contentEntry/UpdateRevisionDescription/events.js`           |
+| `EntryAfterUpdateRevisionDescriptionEventHandler`   | `@webiny/api-headless-cms/features/contentEntry/UpdateRevisionDescription/events.js`           |
 
 ### webiny/api/cms/model
 
@@ -305,9 +338,11 @@ Format: `ImportPath | AbstractionName | SourcePackage | SourceFile`
 | `CreatePageUseCase`                        | `@webiny/api-website-builder/features/pages/CreatePage/abstractions.js`             |
 | `CreatePageRevisionFromUseCase`            | `@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/abstractions.js` |
 | `DeletePageUseCase`                        | `@webiny/api-website-builder/features/pages/DeletePage/abstractions.js`             |
+| `DeletePageRevisionUseCase`                | `@webiny/api-website-builder/features/pages/DeletePageRevision/abstractions.js`     |
 | `DuplicatePageUseCase`                     | `@webiny/api-website-builder/features/pages/DuplicatePage/abstractions.js`          |
 | `GetPageByIdUseCase`                       | `@webiny/api-website-builder/features/pages/GetPageById/abstractions.js`            |
 | `GetPageByPathUseCase`                     | `@webiny/api-website-builder/features/pages/GetPageByPath/abstractions.js`          |
+| `GetLatestPageByPathUseCase`               | `@webiny/api-website-builder/features/pages/GetLatestPageByPath/abstractions.js`    |
 | `GetPageRevisionsUseCase`                  | `@webiny/api-website-builder/features/pages/GetPageRevisions/abstractions.js`       |
 | `ListPagesUseCase`                         | `@webiny/api-website-builder/features/pages/ListPages/abstractions.js`              |
 | `MovePageUseCase`                          | `@webiny/api-website-builder/features/pages/MovePage/abstractions.js`               |
@@ -320,6 +355,8 @@ Format: `ImportPath | AbstractionName | SourcePackage | SourceFile`
 | `PageAfterCreateRevisionFromEventHandler`  | `@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/abstractions.js` |
 | `PageBeforeDeleteEventHandler`             | `@webiny/api-website-builder/features/pages/DeletePage/abstractions.js`             |
 | `PageAfterDeleteEventHandler`              | `@webiny/api-website-builder/features/pages/DeletePage/abstractions.js`             |
+| `PageRevisionBeforeDeleteEventHandler`     | `@webiny/api-website-builder/features/pages/DeletePageRevision/abstractions.js`     |
+| `PageRevisionAfterDeleteEventHandler`      | `@webiny/api-website-builder/features/pages/DeletePageRevision/abstractions.js`     |
 | `PageBeforeDuplicateEventHandler`          | `@webiny/api-website-builder/features/pages/DuplicatePage/abstractions.js`          |
 | `PageAfterDuplicateEventHandler`           | `@webiny/api-website-builder/features/pages/DuplicatePage/abstractions.js`          |
 | `PageBeforeMoveEventHandler`               | `@webiny/api-website-builder/features/pages/MovePage/abstractions.js`               |

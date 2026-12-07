@@ -15,6 +15,8 @@ export interface IWebhookListViewModel {
 export interface IWebhookListPresenter {
     vm: IWebhookListViewModel;
     init(): void;
+    /** Stops telling the assistant about the webhooks list. */
+    dispose(): void;
     search: { set(query: string): void; clear(): void };
     sort: { set(field: string, direction: "ASC" | "DESC"): void; toggle(field: string): void };
     filter: { set(key: string, value: unknown): void; clear(key: string): void; clearAll(): void };
@@ -28,7 +30,9 @@ export interface IWebhookListPresenter {
     };
     loadMore(): Promise<void>;
     refresh(): Promise<void>;
+    /** Rejects with the use case's error when the webhook could not be deleted. */
     deleteWebhook(id: string): Promise<void>;
+    /** Rejects with the use case's error when the test event could not be triggered. */
     triggerWebhook(id: string): Promise<void>;
 }
 

@@ -1,6 +1,8 @@
 import { ApiStreamClient } from "@webiny/app/features/apiStreamClient";
 import { readServerSentEvents } from "@webiny/app/features/apiStreamClient";
+import { ApiStreamRequestError } from "@webiny/app/features/apiStreamClient";
 import { EnvConfig } from "@webiny/app/features/envConfig";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { AdminAssistantGateway as Abstraction } from "./abstractions.js";
 import type { AdminAssistantRequest } from "./abstractions.js";
 import type { AdminAssistantStreamEvent } from "./abstractions.js";
@@ -14,10 +16,28 @@ import { TenantContext } from "~/features/tenancy/abstractions.js";
 const STREAM_PATH = "/stream/ai/admin-assistant";
 
 const toBody = (request: AdminAssistantRequest): Record<string, unknown> => {
-    const body: Record<string, unknown> = { messages: request.messages };
+    const body: Record<string, unknown> = {};
 
+    if (request.chatId) {
+        body["chatId"] = request.chatId;
+    }
+    if (request.prompt) {
+        body["prompt"] = request.prompt;
+    }
     if (request.approvals?.length) {
         body["approvals"] = request.approvals;
+    }
+    if (request.pageContext) {
+        body["pageContext"] = request.pageContext;
+    }
+    if (request.clientTools?.length) {
+        body["clientTools"] = request.clientTools;
+    }
+    if (request.toolResults?.length) {
+        body["toolResults"] = request.toolResults;
+    }
+    if (request.controls) {
+        body["controls"] = request.controls;
     }
 
     return body;
@@ -46,14 +66,31 @@ class AdminAssistantGatewayImpl implements Abstraction.Interface {
         request: AdminAssistantRequest,
         signal?: AbortSignal
     ): AsyncIterable<AdminAssistantStreamEvent> {
-        const response = await this.streamClient.execute({
-            path: STREAM_PATH,
-            body: toBody(request),
-            signal
-        });
+        try {
+            const response = await this.streamClient.execute({
+                path: STREAM_PATH,
+                body: toBody(request),
+                signal
+            });
 
-        yield* readServerSentEvents<AdminAssistantStreamEvent>(response);
+            yield* readServerSentEvents<AdminAssistantStreamEvent>(response);
+        } catch (error) {
+            throw toGatewayError(error);
+        }
     }
+}
+
+function toGatewayError(error: unknown): GatewayError {
+    if (error instanceof ApiStreamRequestError) {
+        return new GatewayError({
+            code: error.code,
+            message: error.message,
+            data: { statusCode: error.statusCode },
+            stack: error.stack
+        });
+    }
+
+    return GatewayError.from(error);
 }
 
 export const AdminAssistantGateway = Abstraction.createImplementation({

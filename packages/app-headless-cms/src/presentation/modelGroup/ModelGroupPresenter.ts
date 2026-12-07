@@ -37,6 +37,8 @@ class ModelGroupPresenterImpl implements IModelGroupPresenter {
     private saving = false;
     private showForm = false;
     private form: IFormModel;
+    /** Bumped by every select, createNew and deselect, so a lookup that resolves after any of them stops there. */
+    private selectRun = 0;
 
     constructor(
         private listPresenter: ListPresenter.Interface<ModelGroupDto>,
@@ -60,6 +62,7 @@ class ModelGroupPresenterImpl implements IModelGroupPresenter {
             | "deleteModelGroupUseCase"
             | "cache"
             | "stringFormatter"
+            | "selectRun"
         >(this, {
             formModelFactory: false,
             listModelGroupsUseCase: false,
@@ -69,6 +72,7 @@ class ModelGroupPresenterImpl implements IModelGroupPresenter {
             deleteModelGroupUseCase: false,
             cache: false,
             stringFormatter: false,
+            selectRun: false,
             vm: computed
         });
     }
@@ -98,39 +102,71 @@ class ModelGroupPresenterImpl implements IModelGroupPresenter {
         this.listPresenter.init({
             dataSource,
             initialSort: { field: "createdOn", direction: "DESC" },
-            limit: 1000
+            limit: 1000,
+            itemLabel: { singular: "group", plural: "groups" },
+            assistant: {
+                view: () => "Content model groups in Headless CMS",
+                rowTitle: group => group.name,
+                details: () => this.describeForAssistant()
+            }
         });
     }
 
+    dispose(): void {
+        this.deselect();
+        this.listPresenter.dispose();
+    }
+
+    private describeForAssistant(): Record<string, unknown> {
+        if (this.selectedGroup) {
+            return { openGroupId: this.selectedGroup.id };
+        }
+        if (this.showForm) {
+            return { editing: "a new group, not saved yet" };
+        }
+        return {};
+    }
+
     async selectGroup(id: string): Promise<void> {
+        const run = ++this.selectRun;
         runInAction(() => {
             this.loading = true;
             this.showForm = true;
         });
 
-        try {
-            const group = await this.getRoleUseCase.execute(id);
-            const isPluginGroup = group.plugin ?? false;
-            const canModify = !isPluginGroup;
+        const result = await this.getRoleUseCase.execute(id);
+        if (run !== this.selectRun) {
+            return;
+        }
 
-            runInAction(() => {
-                this.selectedGroup = group;
-                this.form = this.buildForm(false, canModify);
-                this.form.setData({
-                    name: group.name,
-                    slug: group.slug,
-                    description: group.description,
-                    icon: extractIconName(group.icon)
-                });
-            });
-        } finally {
+        // The interface rejects on failure, as it did before the use case returned a `Result`.
+        if (result.isFail()) {
             runInAction(() => {
                 this.loading = false;
             });
+            throw result.error;
         }
+
+        const group = result.value;
+        const isPluginGroup = group.plugin ?? false;
+        const canModify = !isPluginGroup;
+
+        runInAction(() => {
+            this.loading = false;
+            this.selectedGroup = group;
+            this.form = this.buildForm(false, canModify);
+            this.form.setData({
+                name: group.name,
+                slug: group.slug,
+                description: group.description,
+                icon: extractIconName(group.icon)
+            });
+        });
     }
 
     createNew(): void {
+        this.selectRun++;
+        this.loading = false;
         this.selectedGroup = null;
         this.form = this.buildForm(true, true);
         this.form.setData({ icon: "fas/star", description: "" });
@@ -138,6 +174,8 @@ class ModelGroupPresenterImpl implements IModelGroupPresenter {
     }
 
     deselect(): void {
+        this.selectRun++;
+        this.loading = false;
         this.selectedGroup = null;
         this.showForm = false;
     }
@@ -152,53 +190,55 @@ class ModelGroupPresenterImpl implements IModelGroupPresenter {
             this.saving = true;
         });
 
-        try {
-            const isUpdate = this.selectedGroup !== null && this.selectedGroup.createdOn;
+        const isUpdate = this.selectedGroup !== null && this.selectedGroup.createdOn;
+        const iconValue = toIconValue(data.icon as unknown as string);
 
-            const iconValue = toIconValue(data.icon as unknown as string);
+        const result = isUpdate
+            ? await this.updateModelGroupUseCase.execute({
+                  id: this.selectedGroup!.id,
+                  name: data.name as unknown as string,
+                  slug: this.selectedGroup!.slug,
+                  description: data.description as unknown as string,
+                  icon: iconValue as unknown as string
+              })
+            : await this.createModelGroupUseCase.execute({
+                  name: data.name as unknown as string,
+                  slug: data.slug as unknown as string,
+                  description: data.description as unknown as string,
+                  icon: iconValue as unknown as string
+              });
 
-            if (isUpdate) {
-                const group = await this.updateModelGroupUseCase.execute({
-                    id: this.selectedGroup!.id,
-                    name: data.name as unknown as string,
-                    slug: this.selectedGroup!.slug,
-                    description: data.description as unknown as string,
-                    icon: iconValue as unknown as string
-                });
-                runInAction(() => {
-                    this.selectedGroup = group;
-                });
-                return group;
-            } else {
-                const group = await this.createModelGroupUseCase.execute({
-                    name: data.name as unknown as string,
-                    slug: data.slug as unknown as string,
-                    description: data.description as unknown as string,
-                    icon: iconValue as unknown as string
-                });
-                runInAction(() => {
-                    this.selectedGroup = group;
-                    this.form = this.buildForm(false, true);
-                    this.form.setData({
-                        name: group.name,
-                        slug: group.slug,
-                        description: group.description,
-                        icon: extractIconName(group.icon)
-                    });
-                });
-                return group;
-            }
-        } catch {
+        runInAction(() => {
+            this.saving = false;
+        });
+
+        if (result.isFail()) {
             return null;
-        } finally {
-            runInAction(() => {
-                this.saving = false;
-            });
         }
+
+        const group = result.value;
+        runInAction(() => {
+            this.selectedGroup = group;
+            if (isUpdate) {
+                return;
+            }
+            this.form = this.buildForm(false, true);
+            this.form.setData({
+                name: group.name,
+                slug: group.slug,
+                description: group.description,
+                icon: extractIconName(group.icon)
+            });
+        });
+        return group;
     }
 
     async deleteGroup(id: string): Promise<void> {
-        await this.deleteModelGroupUseCase.execute(id);
+        const result = await this.deleteModelGroupUseCase.execute(id);
+        // The interface rejects on failure: the list shows the error's message.
+        if (result.isFail()) {
+            throw result.error;
+        }
 
         runInAction(() => {
             if (this.selectedGroup !== null && this.selectedGroup.id === id) {

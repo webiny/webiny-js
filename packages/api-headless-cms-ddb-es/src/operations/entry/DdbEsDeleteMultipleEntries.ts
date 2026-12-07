@@ -7,6 +7,7 @@ import { CmsDdbEsEntryEntity } from "~/abstractions/CmsDdbEsEntryEntity.js";
 import { CmsDdbEsEntriesEsEntity } from "~/abstractions/CmsDdbEsEntriesEsEntity.js";
 import { CmsDdbEsDataLoaders } from "~/abstractions/CmsDdbEsDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
+import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { createPartitionKey, createRevisionSortKey } from "./keys.js";
 
 class DdbEsDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOperation.Interface {
@@ -14,63 +15,56 @@ class DdbEsDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOper
         private entity: CmsDdbEsEntryEntity.Interface,
         private esEntity: CmsDdbEsEntriesEsEntity.Interface,
         private dataLoaders: CmsDdbEsDataLoaders.Interface,
-        private storageModelProvider: CmsStorageModelProvider.Interface
+        private storageModelProvider: CmsStorageModelProvider.Interface,
+        private scopeTenant: ScopeTenant.Interface
     ) {}
 
     async execute(initialModel: CmsModel, params: CmsEntryStorageOperationsDeleteEntriesParams) {
         const { entries } = params;
+        const tenant = this.scopeTenant.getId();
         const model = this.storageModelProvider.getModel(initialModel);
         /**
          * First we need all the revisions of the entries we want to delete.
          */
         const revisions = await this.dataLoaders.getAllEntryRevisions({
-            model,
+            model: { tenant, modelId: model.modelId },
             ids: entries
         });
         /**
-         * Then we need to construct the queries for all the revisions and entries.
+         * The Elasticsearch records that exist: an entry that was never published (or was
+         * unpublished) has no published record, and deleting a missing record is an error in the
+         * stream handling. As DdbEsDeleteEntry does, only the stored records are deleted.
          */
+        const esItems = (
+            await Promise.all(
+                entries.map(id =>
+                    this.esEntity.queryAll({
+                        partitionKey: createPartitionKey({
+                            id,
+                            tenant
+                        }),
+                        options: {
+                            gte: " "
+                        }
+                    })
+                )
+            )
+        ).flat();
 
         const entityBatch = this.entity.createEntityWriter();
-        const elasticsearchEntityBatch = this.esEntity.createEntityWriter();
+        const elasticsearchEntityBatch = this.esEntity.createEntityWriter({
+            delete: esItems.map(item => ({ PK: item.PK, SK: item.SK }))
+        });
         for (const id of entries) {
+            const partitionKey = createPartitionKey({
+                id,
+                tenant
+            });
             /**
-             * Latest item.
+             * Latest and published items.
              */
-            entityBatch.delete({
-                PK: createPartitionKey({
-                    id,
-                    tenant: model.tenant
-                }),
-                SK: "L"
-            });
-
-            elasticsearchEntityBatch.delete({
-                PK: createPartitionKey({
-                    id,
-                    tenant: model.tenant
-                }),
-                SK: "L"
-            });
-
-            /**
-             * Published item.
-             */
-            entityBatch.delete({
-                PK: createPartitionKey({
-                    id,
-                    tenant: model.tenant
-                }),
-                SK: "P"
-            });
-
-            elasticsearchEntityBatch.delete({
-                PK: createPartitionKey({
-                    id,
-                    tenant: model.tenant
-                }),
-                SK: "P"
-            });
+            entityBatch.delete({ PK: partitionKey, SK: "L" });
+            entityBatch.delete({ PK: partitionKey, SK: "P" });
         }
         /**
          * Exact revisions of all the entries
@@ -79,7 +73,7 @@ class DdbEsDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOper
             entityBatch.delete({
                 PK: createPartitionKey({
                     id: revision.id,
-                    tenant: model.tenant
+                    tenant
                 }),
                 SK: createRevisionSortKey({
                     version: revision.version
@@ -91,7 +85,7 @@ class DdbEsDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOper
         await elasticsearchEntityBatch.execute();
 
         this.dataLoaders.clearAll({
-            tenant: model.tenant
+            tenant
         });
     }
 }
@@ -103,6 +97,7 @@ export const DdbEsDeleteMultipleEntries =
             CmsDdbEsEntryEntity,
             CmsDdbEsEntriesEsEntity,
             CmsDdbEsDataLoaders,
-            CmsStorageModelProvider
+            CmsStorageModelProvider,
+            ScopeTenant
         ]
     });

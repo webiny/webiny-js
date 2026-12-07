@@ -1,8 +1,20 @@
-import { ApiAfterDeploy } from "@webiny/project/abstractions/index.js";
+import { ApiAfterDeploy } from "@webiny/project-extensions-aws/abstractions/index.js";
+import { AutoInstall } from "@webiny/project-extensions-aws/extensions/index.js";
+import { EnvVar } from "@webiny/project/extensions/index.js";
+import { GracefulError } from "@webiny/project";
 import { UiService } from "@webiny/project/abstractions/services/UiService.js";
 import { LoggerService } from "@webiny/project/abstractions/services/LoggerService.js";
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
-import { ApiGqlClient } from "~/abstractions/ApiGqlClient.js";
+import { ApiGqlClient } from "@webiny/project-extensions-aws/abstractions/ApiGqlClient.js";
+
+/**
+ * Set by an IdP that creates the first admin user at install (Cognito, SelfHostedAuth), naming
+ * its API-side `AppInstaller`. External IdPs (Okta, Auth0) don't set it: their users are created
+ * on first login.
+ */
+const AUTH_INSTALLER_APP_NAME_VAR = "REACT_APP_AUTH_INSTALLER_APP_NAME";
+
+const CONFIG_FILE = "webiny.config.tsx";
 
 const IS_INSTALLED_QUERY = `
     query IsSystemInstalled {
@@ -56,7 +68,64 @@ interface InstallResponse {
     };
 }
 
-class AutoInstallAfterApiDeployImpl implements ApiAfterDeploy.Interface {
+export interface AutoInstallAdminUser {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+}
+
+export interface InstallationInputItem {
+    app: string;
+    data: AutoInstallAdminUser;
+}
+
+/**
+ * Builds the `installSystem` input. A user is created only when the IdP has a user installer
+ * and `adminUser` is given; with neither, only the always-run installers run. Any other
+ * combination is a config mistake, and throws a `GracefulError`.
+ */
+export const buildInstallationInput = (
+    installerApp: string | undefined,
+    adminUser: AutoInstallAdminUser | undefined
+): InstallationInputItem[] => {
+    if (installerApp && adminUser) {
+        return [{ app: installerApp, data: adminUser }];
+    }
+
+    if (installerApp) {
+        throw GracefulError.from(
+            new Error(`Cannot auto-install without an admin user for "${installerApp}".`),
+            [
+                "The %s identity provider creates the first admin user at install.",
+                "",
+                "Add %s to %s in your %s config file."
+            ].join("\n"),
+            installerApp,
+            "adminUser",
+            "<Project.AutoInstall />",
+            CONFIG_FILE
+        );
+    }
+
+    if (adminUser) {
+        throw GracefulError.from(
+            new Error("Cannot auto-install with an admin user for this identity provider."),
+            [
+                "The project's identity provider doesn't create users at install: they are created on first login.",
+                "",
+                "Remove %s from %s in your %s config file."
+            ].join("\n"),
+            "adminUser",
+            "<Project.AutoInstall />",
+            CONFIG_FILE
+        );
+    }
+
+    return [];
+};
+
+export class AutoInstallAfterApiDeployImpl implements ApiAfterDeploy.Interface {
     constructor(
         private apiGqlClient: ApiGqlClient.Interface,
         private ui: UiService.Interface,
@@ -71,13 +140,19 @@ class AutoInstallAfterApiDeployImpl implements ApiAfterDeploy.Interface {
         }
 
         const projectConfig = await this.getProjectConfig.execute();
-        const adminAutoInstallExtensions = projectConfig.extensionsByType("Project/AutoInstall");
+        const [autoInstall] = projectConfig.extensionsByType(AutoInstall);
 
-        if (adminAutoInstallExtensions.length === 0) {
+        if (!autoInstall) {
             return;
         }
 
-        const config = adminAutoInstallExtensions[0].params;
+        const installerApp = projectConfig
+            .extensionsByType(EnvVar)
+            .find(ext => ext.params.varName === AUTH_INSTALLER_APP_NAME_VAR)?.params.value;
+        const adminUser = autoInstall.params.adminUser;
+
+        // Built before any API call, so a config mistake fails without touching the system.
+        const installationInput = buildInstallationInput(installerApp, adminUser);
 
         // Check if system is already installed
         this.ui.info("Checking if system is already installed...");
@@ -98,29 +173,10 @@ class AutoInstallAfterApiDeployImpl implements ApiAfterDeploy.Interface {
         }
 
         this.ui.info("Auto-installing...");
-        /**
-         * Type Error introduced with Zod v4. V3 had any type.
-         */
-        // @ts-expect-error
-        const adminUser = config.adminUser || {
-            firstName: "John",
-            lastName: "Smith",
-            email: "admin@webiny.com",
-            password: "12345678"
-        };
-
-        const variables = {
-            installationInput: [
-                {
-                    app: "Cognito",
-                    data: adminUser
-                }
-            ]
-        };
 
         const installResponse = await this.apiGqlClient.mutation<InstallResponse>({
             mutation: INSTALL_MUTATION,
-            variables
+            variables: { installationInput }
         });
 
         if (installResponse.data?.system.installSystem.error) {
@@ -131,6 +187,12 @@ class AutoInstallAfterApiDeployImpl implements ApiAfterDeploy.Interface {
         }
 
         this.ui.success("System installed successfully!");
+
+        if (!adminUser) {
+            this.ui.info("Users are created on first login through your identity provider.");
+            return;
+        }
+
         this.ui.info("Admin credentials:");
         this.ui.info(` Email: ${adminUser.email}`);
         this.ui.info(` Password: ${adminUser.password}`);

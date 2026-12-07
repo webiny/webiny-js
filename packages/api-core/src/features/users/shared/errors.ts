@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class UserStorageError extends BaseError {
-    override readonly code = "AdminUser/Persistence" as const;
+    override readonly code = "Security/AdminUser/Persistence" as const;
 
     constructor(error: Error) {
         super({
@@ -11,7 +11,7 @@ export class UserStorageError extends BaseError {
 }
 
 export class UserNotFoundError extends BaseError<{ id: string }> {
-    override readonly code = "AdminUser/NotFound" as const;
+    override readonly code = "Security/AdminUser/NotFound" as const;
 
     constructor(id: string) {
         super({
@@ -22,7 +22,7 @@ export class UserNotFoundError extends BaseError<{ id: string }> {
 }
 
 export class EmailTakenError extends BaseError<{ email: string }> {
-    override readonly code = "AdminUser/EmailTaken" as const;
+    override readonly code = "Security/AdminUser/EmailTaken" as const;
 
     constructor(email: string) {
         super({
@@ -33,7 +33,7 @@ export class EmailTakenError extends BaseError<{ email: string }> {
 }
 
 export class UserValidationError extends BaseError<{ message: string }> {
-    override readonly code = "AdminUser/Validation" as const;
+    override readonly code = "Security/AdminUser/Validation" as const;
 
     constructor(message: string) {
         super({
@@ -45,7 +45,7 @@ export class UserValidationError extends BaseError<{ message: string }> {
 
 // Authorization error
 export class NotAuthorizedError extends BaseError {
-    override readonly code = "AdminUser/NotAuthorized" as const;
+    override readonly code = "Security/AdminUser/NotAuthorized" as const;
 
     constructor(message?: string) {
         super({

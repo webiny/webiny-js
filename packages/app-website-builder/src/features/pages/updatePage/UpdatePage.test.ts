@@ -120,10 +120,11 @@ describe("UpdatePage", () => {
             data: "any-data"
         });
 
-        await updatePage.execute({
+        const result = await updatePage.execute({
             id: "page-1#0001"
         });
 
+        expect(result.isOk()).toBe(true);
         expect(gateway.execute).toHaveBeenCalledTimes(1);
 
         // List cache gets full replacement from gateway result
@@ -179,9 +180,12 @@ describe("UpdatePage", () => {
 
         const updatePage = container.resolve(UseCaseAbstraction);
 
-        await updatePage.execute({
+        const result = await updatePage.execute({
             id: ""
         });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.is("WebsiteBuilder/Page/NotFound")).toBe(true);
 
         expect(gateway.execute).toHaveBeenCalledTimes(1);
         const updatedItem = pagesCache.getItem(page => page.entryId === "page-1");
@@ -217,11 +221,12 @@ describe("UpdatePage", () => {
 
         const updatePage = container.resolve(UseCaseAbstraction);
 
-        await expect(
-            updatePage.execute({
-                id: "page-1#0001"
-            })
-        ).rejects.toThrow("Gateway error");
+        const result = await updatePage.execute({
+            id: "page-1#0001"
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.message).toBe("Gateway error");
 
         expect(gateway.execute).toHaveBeenCalledTimes(1);
     });

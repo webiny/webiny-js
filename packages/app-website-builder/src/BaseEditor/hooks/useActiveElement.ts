@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import type { DocumentElement } from "@webiny/website-builder-sdk";
 import { Commands } from "../commands.js";
-import deepEqual from "deep-equal";
+import isEqual from "lodash/isEqual.js";
+import { $getEditableElement } from "~/editorSdk/utils/$getEditableElement.js";
 
 export const useActiveElement = () => {
     const [activeElement, setActiveElement] = useState<DocumentElement | null>(null);
@@ -17,8 +18,8 @@ export const useActiveElement = () => {
             const activeElementId = editorState.selectedElement;
 
             if (activeElementId) {
-                const newElement = toJS(documentState.elements[activeElementId]);
-                if (!deepEqual(newElement, activeElement)) {
+                const newElement = toJS($getEditableElement(documentState, activeElementId));
+                if (!isEqual(newElement, activeElement)) {
                     setActiveElement(newElement);
                 }
             } else {

@@ -5,7 +5,11 @@ import type { FileData } from "@webiny/api-file-manager/features/upload/types.js
 import type { UploadPayloadResponse } from "@webiny/api-file-manager/features/upload/types.js";
 import type { FileManagerSettings } from "@webiny/api-file-manager/domain/settings/types.js";
 import { createUploadToken } from "~/utils/uploadToken.js";
+import { toTenantFileKey } from "~/utils/toTenantFileKey.js";
 import { FileManagerStandaloneConfig } from "~/features/FileManagerStandaloneConfig/abstractions.js";
+import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
+import { ObjectStorage } from "@webiny/api-object-storage";
+import { ensureNewFileId } from "~/utils/ensureNewFileId.js";
 
 const UPLOAD_MAX_FILE_SIZE_DEFAULT = 1099511627776; /* 1TB */
 
@@ -21,12 +25,15 @@ const sanitizeFileSizeValue = (value: number, defaultValue: number): number => {
 class GetUploadPayloadUseCaseImpl implements GetUploadPayloadUseCaseAbstraction.Interface {
     public constructor(
         private readonly tenantContext: TenantContext.Interface,
-        private readonly config: FileManagerStandaloneConfig.Interface
+        private readonly config: FileManagerStandaloneConfig.Interface,
+        private readonly publicUrls: PublicUrls.Interface,
+        private readonly objectStorage: ObjectStorage.Interface
     ) {}
 
     public async execute(
         file: FileData,
-        settings: FileManagerSettings
+        settings: FileManagerSettings,
+        options: GetUploadPayloadUseCaseAbstraction.Options = {}
     ): Promise<UploadPayloadResponse> {
         const uploadMinFileSize = sanitizeFileSizeValue(settings.uploadMinFileSize, 0);
         const uploadMaxFileSize = sanitizeFileSizeValue(
@@ -35,7 +42,14 @@ class GetUploadPayloadUseCaseImpl implements GetUploadPayloadUseCaseAbstraction.
         );
 
         const tenant = this.tenantContext.getTenant();
-        const storageKey = `tenants/${tenant.id}/files/${file.key}`;
+        await ensureNewFileId({
+            objectStorage: this.objectStorage,
+            file,
+            tenantId: tenant.id,
+            clientId: options.clientId
+        });
+
+        const storageKey = toTenantFileKey(tenant.id, file.key);
         const secret = this.config.uploadSecret;
         const expiresAt = Date.now() + 60_000;
 
@@ -50,10 +64,10 @@ class GetUploadPayloadUseCaseImpl implements GetUploadPayloadUseCaseAbstraction.
             secret
         );
 
-        const serverUrl = this.config.apiUrl;
+        const apiUrl = await this.publicUrls.getApiUrl();
 
         const data = {
-            url: `${serverUrl}/webiny-file-upload`,
+            url: apiUrl.join("/webiny-file-upload"),
             fields: {
                 key: storageKey,
                 token
@@ -69,5 +83,5 @@ class GetUploadPayloadUseCaseImpl implements GetUploadPayloadUseCaseAbstraction.
 
 export const GetUploadPayloadUseCase = GetUploadPayloadUseCaseAbstraction.createImplementation({
     implementation: GetUploadPayloadUseCaseImpl,
-    dependencies: [TenantContext, FileManagerStandaloneConfig]
+    dependencies: [TenantContext, FileManagerStandaloneConfig, PublicUrls, ObjectStorage]
 });

@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo } from "react";
-import { Dialog } from "~/admin/components/Dialog.js";
 import { Dialog as AdminUiDialog } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import type { CmsModel } from "~/types.js";
@@ -8,11 +7,22 @@ import { Content } from "./dialog/Content.js";
 import { createValidationValue } from "./dialog/validationValue.js";
 import { useDialogState } from "./dialog/state.js";
 import { useContentModelsPresenter } from "~/presentation/contentModels/useContentModelsPresenter.js";
+import { ModelDeleteConfirmationInvalidError } from "~/domain/contentModel/errors.js";
 
 export interface FullyDeleteModelDialogProps {
     model: CmsModel;
     onClose: () => void;
 }
+
+const getCancelText = (status: FullyDeleteModelStateStatus): string => {
+    if (status === FullyDeleteModelStateStatus.PROCESSED) {
+        return "OK";
+    }
+    if (status === FullyDeleteModelStateStatus.ERROR) {
+        return "Close";
+    }
+    return "Cancel";
+};
 
 export const FullyDeleteModelDialog = ({
     model: inputModel,
@@ -36,25 +46,18 @@ export const FullyDeleteModelDialog = ({
     const startProcessing = useCallback(() => {
         const value = createValidationValue(model!);
         if (confirmation !== value) {
-            setError({
-                message: "Confirmation value is not correct.",
-                code: "CONFIRMATION_ERROR"
-            });
+            setError(new ModelDeleteConfirmationInvalidError());
             return;
         }
         setStatusConfirmed();
 
         (async () => {
-            try {
-                const result = await presenter.deleteModel(model!.modelId, confirmation);
-                setStatusProcessed(result);
-            } catch (ex: any) {
-                setStatusError({
-                    message: ex.message,
-                    code: "FULLY_DELETE_MODEL_ERROR",
-                    data: {}
-                });
+            const result = await presenter.deleteModel(model!.modelId, confirmation);
+            if (result.isFail()) {
+                setStatusError(result.error);
+                return;
             }
+            setStatusProcessed(result.value);
         })();
     }, [state]);
 
@@ -80,7 +83,7 @@ export const FullyDeleteModelDialog = ({
     }, [setStatusUnderstood, startProcessing, status]);
 
     return (
-        <Dialog
+        <AdminUiDialog
             open={!!model}
             onClose={onClose}
             dismissible={false}
@@ -90,12 +93,7 @@ export const FullyDeleteModelDialog = ({
                 <>
                     <AdminUiDialog.CancelAction
                         data-testid="cms-delete-content-model-close-button"
-                        text={
-                            status === FullyDeleteModelStateStatus.PROCESSED ||
-                            status === FullyDeleteModelStateStatus.ERROR
-                                ? "OK"
-                                : "Cancel"
-                        }
+                        text={getCancelText(status)}
                     />
                     {(status === FullyDeleteModelStateStatus.NONE ||
                         status === FullyDeleteModelStateStatus.UNDERSTOOD) && (
@@ -117,6 +115,6 @@ export const FullyDeleteModelDialog = ({
                 error={state.error}
                 status={status}
             />
-        </Dialog>
+        </AdminUiDialog>
     );
 };

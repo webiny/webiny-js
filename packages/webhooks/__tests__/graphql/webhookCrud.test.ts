@@ -70,7 +70,7 @@ describe("Webhook CRUD GraphQL", () => {
         const result = response.data.webhooks.getWebhook;
         expect(result.data).toBeNull();
         expect(result.error).toBeTruthy();
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should list webhooks via GraphQL", async () => {
@@ -200,7 +200,7 @@ describe("Webhook CRUD GraphQL", () => {
         const result = response.data.webhooks.updateWebhook;
         expect(result.data).toBeNull();
         expect(result.error).toBeTruthy();
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should delete a webhook via GraphQL", async () => {
@@ -230,7 +230,7 @@ describe("Webhook CRUD GraphQL", () => {
         });
 
         expect(getResponse.data.webhooks.getWebhook.data).toBeNull();
-        expect(getResponse.data.webhooks.getWebhook.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(getResponse.data.webhooks.getWebhook.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should return error when deleting non-existent webhook", async () => {
@@ -244,7 +244,7 @@ describe("Webhook CRUD GraphQL", () => {
         const result = response.data.webhooks.deleteWebhook;
         expect(result.data).toBeNull();
         expect(result.error).toBeTruthy();
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should reject duplicate slug via GraphQL", async () => {
@@ -265,7 +265,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = second.data.webhooks.createWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
         expect(result.error.message).toContain("already taken");
     });
 
@@ -284,7 +284,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = response.data.webhooks.createWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should fail create without write permission", async () => {
@@ -301,7 +301,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = response.data.webhooks.createWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 
     it("should fail list without read permission", async () => {
@@ -315,7 +315,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = response.data.webhooks.listWebhooks;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 
     it("should fail delete without delete permission", async () => {
@@ -341,6 +341,52 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = response.data.webhooks.deleteWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
+    });
+
+    it("should return the signing secret only to users with write permission", async () => {
+        const [createResponse] = await handler.invoke({
+            body: {
+                query: CREATE_WEBHOOK,
+                variables: { input: VALID_INPUT }
+            }
+        });
+        const { id, signingSecret } = createResponse.data.webhooks.createWebhook.data;
+        expect(signingSecret).toEqual(expect.any(String));
+
+        const readOnlyHandler = useGraphQLHandler({
+            permissions: [{ name: "webhooks.webhook", rwd: "r" }]
+        });
+        const [readOnlyGet] = await readOnlyHandler.invoke({
+            body: { query: GET_WEBHOOK, variables: { id } }
+        });
+        expect(readOnlyGet.data.webhooks.getWebhook.error).toBeNull();
+        expect(readOnlyGet.data.webhooks.getWebhook.data.id).toBe(id);
+        expect(readOnlyGet.data.webhooks.getWebhook.data.signingSecret).toBeNull();
+
+        const [readOnlyList] = await readOnlyHandler.invoke({
+            body: { query: LIST_WEBHOOKS }
+        });
+        const readOnlyItems = readOnlyList.data.webhooks.listWebhooks.data;
+        expect(readOnlyItems.length).toBeGreaterThan(0);
+        for (const item of readOnlyItems) {
+            expect(item.signingSecret).toBeNull();
+        }
+
+        const writerHandler = useGraphQLHandler({
+            permissions: [{ name: "webhooks.webhook", rwd: "rw" }]
+        });
+        const [writerGet] = await writerHandler.invoke({
+            body: { query: GET_WEBHOOK, variables: { id } }
+        });
+        expect(writerGet.data.webhooks.getWebhook.data.signingSecret).toBe(signingSecret);
+
+        const [writerList] = await writerHandler.invoke({
+            body: { query: LIST_WEBHOOKS }
+        });
+        const writerItem = writerList.data.webhooks.listWebhooks.data.find(
+            (item: { id: string }) => item.id === id
+        );
+        expect(writerItem.signingSecret).toBe(signingSecret);
     });
 });

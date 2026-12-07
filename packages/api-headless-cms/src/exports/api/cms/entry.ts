@@ -97,8 +97,24 @@ export {
     EntryAfterUpdateRevisionDescriptionEventHandler
 } from "~/features/contentEntry/UpdateRevisionDescription/events.js";
 
+// UpdateEntrySystem
+export { UpdateEntrySystemUseCase } from "~/features/contentEntry/UpdateEntrySystem/abstractions.js";
+export {
+    EntryBeforeUpdateSystemEventHandler,
+    EntryAfterUpdateSystemEventHandler
+} from "~/features/contentEntry/UpdateEntrySystem/events.js";
+
+// EntrySystemField
+export { CmsEntrySystemField } from "~/features/contentEntry/EntrySystemField/abstractions.js";
+
 // UpdateSingletonEntry
 export { UpdateSingletonEntryUseCase } from "~/features/contentEntry/UpdateSingletonEntry/abstractions.js";
+
+// GetLatestSingletonEntry
+export { GetLatestSingletonEntryUseCase } from "~/features/contentEntry/GetLatestSingletonEntry/abstractions.js";
+
+// GetPublishedSingletonEntry
+export { GetPublishedSingletonEntryUseCase } from "~/features/contentEntry/GetPublishedSingletonEntry/abstractions.js";
 
 // GetEntriesByIds
 export { GetEntriesByIdsUseCase } from "~/features/contentEntry/GetEntriesByIds/abstractions.js";
@@ -137,9 +153,6 @@ export { GetRevisionByIdUseCase } from "~/features/contentEntry/GetRevisionById/
 
 // GetRevisionsByEntryId
 export { GetRevisionsByEntryIdUseCase } from "~/features/contentEntry/GetRevisionsByEntryId/abstractions.js";
-
-// GetSingletonEntry
-export { GetSingletonEntryUseCase } from "~/features/contentEntry/GetSingletonEntry/abstractions.js";
 
 // ListEntries
 export {

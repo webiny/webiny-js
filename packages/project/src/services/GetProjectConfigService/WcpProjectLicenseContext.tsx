@@ -5,11 +5,13 @@ import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 export interface WcpProjectLicenseContextValue {
     hasLicense: boolean;
     canUseMultiTenancy: () => boolean;
+    canUseLanguages: () => boolean;
     canUseTeams: () => boolean;
     canUsePrivateFiles: () => boolean;
     canUseFileManagerThreatDetection: () => boolean;
     canUseWorkflows: () => boolean;
     canUseHcmsFieldPermissions: () => boolean;
+    canUseAiPowerups: () => boolean;
 }
 
 const WcpProjectLicenseContext = createContext<WcpProjectLicenseContextValue | null>(null);
@@ -40,12 +42,14 @@ export const WcpProjectLicenseProvider: React.FC<{ children: React.ReactNode }> 
     const value: WcpProjectLicenseContextValue = {
         hasLicense,
         canUseMultiTenancy: () => hasLicense,
+        canUseLanguages: () => license?.canUseLanguages() ?? false,
         canUseTeams: () => license?.canUseTeams() ?? false,
         canUsePrivateFiles: () => license?.canUsePrivateFiles() ?? false,
         canUseFileManagerThreatDetection: () =>
             license?.canUseFileManagerThreatDetection() ?? false,
         canUseWorkflows: () => license?.canUseWorkflows() ?? false,
-        canUseHcmsFieldPermissions: () => license?.canUseHcmsFieldPermissions() ?? false
+        canUseHcmsFieldPermissions: () => license?.canUseHcmsFieldPermissions() ?? false,
+        canUseAiPowerups: () => license?.canUseAiPowerups() ?? false
     };
 
     return (

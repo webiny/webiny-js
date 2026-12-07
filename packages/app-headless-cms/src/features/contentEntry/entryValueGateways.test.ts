@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import type { CmsContentEntry } from "~/types.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
@@ -13,8 +14,6 @@ import { CreateEntryGateway as CreateEntryGatewayAbstraction } from "./createEnt
 import { CreateEntryGateway } from "./createEntry/CreateEntryGateway.js";
 import { UpdateEntryGateway as UpdateEntryGatewayAbstraction } from "./updateEntry/abstractions.js";
 import { UpdateEntryGateway } from "./updateEntry/UpdateEntryGateway.js";
-import { UpdateSingletonEntryGateway as UpdateSingletonEntryGatewayAbstraction } from "./singletonEntry/abstractions.js";
-import { UpdateSingletonEntryGateway } from "./singletonEntry/UpdateSingletonEntryGateway.js";
 import { CreateRevisionFromGateway as CreateRevisionFromGatewayAbstraction } from "./createRevisionFrom/abstractions.js";
 import { CreateRevisionFromGateway } from "./createRevisionFrom/CreateRevisionFromGateway.js";
 
@@ -50,14 +49,6 @@ const cases: GatewayCase[] = [
                 .execute({ model: pageModel, revisionId: ENTRY.id, data })
     },
     {
-        name: "UpdateSingletonEntryGateway",
-        register: container => container.register(UpdateSingletonEntryGateway),
-        execute: (container, data) =>
-            container
-                .resolve(UpdateSingletonEntryGatewayAbstraction)
-                .execute({ model: pageModel, data })
-    },
-    {
         name: "CreateRevisionFromGateway",
         register: container => container.register(CreateRevisionFromGateway),
         execute: (container, data) =>
@@ -69,7 +60,7 @@ const cases: GatewayCase[] = [
 
 describe.each(cases)("$name", ({ register, execute }) => {
     let container: Container;
-    let client: { execute: ReturnType<typeof vi.fn> };
+    let client: { execute: Mock };
 
     beforeEach(() => {
         container = new Container();

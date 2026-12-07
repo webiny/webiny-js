@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
-import { HttpRouteHandler, HttpStreamBody, invokeHttpRoute } from "@webiny/event-handler-core";
-import type { IHttpRequest, IHttpResponse } from "@webiny/event-handler-core";
+import { HttpRouteHandler, HttpStreamBody, invokeHttpRoute } from "@webiny/api-kernel-core";
+import type { IHttpRequest, IHttpResponse } from "@webiny/api-kernel-core";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import {
     AiImageEnrichmentStreamRoute,
@@ -65,9 +66,9 @@ function errorBody(response: IHttpResponse) {
 describe("AiImageEnrichmentStreamRoute", () => {
     let container: Container;
     let route: HttpRouteHandler.Interface;
-    let prepare: { execute: ReturnType<typeof vi.fn> };
-    let apply: { execute: ReturnType<typeof vi.fn> };
-    let ai: { streamText: ReturnType<typeof vi.fn> };
+    let prepare: { execute: Mock };
+    let apply: { execute: Mock };
+    let ai: { streamText: Mock };
 
     beforeEach(() => {
         prepare = { execute: vi.fn().mockResolvedValue(Result.ok(prepared)) };
@@ -174,7 +175,7 @@ describe("AiImageEnrichmentStreamRoute", () => {
 
             expect(response.statusCode).toBe(404);
             expect(HttpStreamBody.is(response.body)).toBe(false);
-            expect(errorBody(response).code).toBe("ENRICHMENT_FILE_NOT_FOUND");
+            expect(errorBody(response).code).toBe("AiPowerUps/ImageEnrichment/FileNotFound");
         });
 
         it("should answer 400 for a non-image", async () => {
@@ -185,7 +186,7 @@ describe("AiImageEnrichmentStreamRoute", () => {
             const response = await invokeHttpRoute(route, request());
 
             expect(response.statusCode).toBe(400);
-            expect(errorBody(response).code).toBe("ENRICHMENT_NOT_AN_IMAGE");
+            expect(errorBody(response).code).toBe("AiPowerUps/ImageEnrichment/NotAnImage");
         });
 
         it("should answer 500 when no AI provider is configured", async () => {
@@ -194,7 +195,7 @@ describe("AiImageEnrichmentStreamRoute", () => {
             const response = await invokeHttpRoute(route, request());
 
             expect(response.statusCode).toBe(500);
-            expect(errorBody(response).code).toBe("ENRICHMENT_NO_AI_PROVIDER");
+            expect(errorBody(response).code).toBe("AiPowerUps/ImageEnrichment/NoAiProvider");
         });
 
         it("should answer 409, not 500, when image enrichment is switched off", async () => {
@@ -205,7 +206,7 @@ describe("AiImageEnrichmentStreamRoute", () => {
             const response = await invokeHttpRoute(route, request());
 
             expect(response.statusCode).toBe(409);
-            expect(errorBody(response).code).toBe("ENRICHMENT_CAPABILITY_DISABLED");
+            expect(errorBody(response).code).toBe("AiPowerUps/ImageEnrichment/CapabilityDisabled");
         });
 
         it("should answer 400 when no file ID was matched", async () => {

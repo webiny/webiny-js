@@ -1,4 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { WebhookNotAuthorizedError, WebhookPersistenceError } from "~/admin/domain/errors.js";
 import type { WebhookDelivery } from "~/admin/shared/types.js";
 
 export interface ListWebhookDeliveriesWhere {
@@ -22,6 +26,8 @@ export interface ListWebhookDeliveriesResult {
     };
 }
 
+// Gateway
+
 export interface IListWebhookDeliveriesGateway {
     execute(params: ListWebhookDeliveriesParams): Promise<ListWebhookDeliveriesResult>;
 }
@@ -32,10 +38,26 @@ export const ListWebhookDeliveriesGateway = createAbstraction<IListWebhookDelive
 
 export namespace ListWebhookDeliveriesGateway {
     export type Interface = IListWebhookDeliveriesGateway;
+    export type Params = ListWebhookDeliveriesParams;
+    // Thrown, never returned: the use case turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<ListWebhookDeliveriesResult>;
 }
 
+// Use Case
+
+export interface IListWebhookDeliveriesErrors {
+    notAuthorized: WebhookNotAuthorizedError;
+    persistence: WebhookPersistenceError;
+    domain: DomainError;
+}
+
+type UseCaseError = IListWebhookDeliveriesErrors[keyof IListWebhookDeliveriesErrors];
+
 export interface IListWebhookDeliveriesUseCase {
-    execute(params: ListWebhookDeliveriesParams): Promise<ListWebhookDeliveriesResult>;
+    execute(
+        params: ListWebhookDeliveriesParams
+    ): Promise<Result<ListWebhookDeliveriesResult, UseCaseError>>;
 }
 
 export const ListWebhookDeliveriesUseCase = createAbstraction<IListWebhookDeliveriesUseCase>(
@@ -44,4 +66,7 @@ export const ListWebhookDeliveriesUseCase = createAbstraction<IListWebhookDelive
 
 export namespace ListWebhookDeliveriesUseCase {
     export type Interface = IListWebhookDeliveriesUseCase;
+    export type Params = ListWebhookDeliveriesParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<ListWebhookDeliveriesResult, UseCaseError>>;
 }

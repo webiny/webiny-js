@@ -58,6 +58,7 @@ my-extension/
 │   ├── MyExtension.tsx           # Top-level component (registers Api + Admin)
 │   ├── shared/                   # Shared between API and Admin
 │   │   ├── constants.ts          # Model IDs, permission names, etc.
+│   │   ├── ThingLanguage.ts      # Value objects for domain values both sides use
 │   │   └── types.ts              # Shared types
 │   ├── api/                      # API-side code → see webiny-api-architect skill
 │   │   ├── Extension.ts
@@ -137,6 +138,71 @@ export class MyEntity {
 }
 ```
 
+### RULE — Shared domain values are value objects
+
+When API and Admin both work with the same domain value (an id derived from other values, a language with a fallback, a key, a slug), its rules live in **one value object in `shared/`**, imported by both sides. Never a helper function, and never the same rule written once in `api/` and again in `admin/`.
+
+```ts
+// WRONG — the rule written twice, as loose helpers
+// api/utils.ts
+export const toStoredLanguage = (language?: string) => language || "default";
+// admin/features/saveThing/SaveThingUseCase.ts
+const language = page.language ?? "default";
+
+// CORRECT — src/shared/ThingLanguage.ts, used by both sides
+export class ThingLanguage {
+  static readonly DEFAULT = "default";
+
+  private constructor(private readonly code: string) {}
+
+  static from(language: unknown): ThingLanguage {
+    return typeof language === "string" && language.length > 0
+      ? new ThingLanguage(language)
+      : new ThingLanguage(ThingLanguage.DEFAULT);
+  }
+
+  isDefault(): boolean {
+    return this.code === ThingLanguage.DEFAULT;
+  }
+
+  toString(): string {
+    return this.code;
+  }
+}
+```
+
+A shared value object must not import from `api/` or `admin/`, or anything that only runs on one side (no `node:crypto` for browser code, no DI). A value only one side uses lives in that side's `domain/`. Full rules and shape: **webiny-api-architect** → "Value Objects for Domain Values".
+
+## Errors Across API and Admin
+
+Both sides use the same `Result` pattern: use cases and repositories return `Result<T, E>`, and errors extend `BaseError` with a namespaced `code` (`MyExtension/Thing/NotFound`). An API error reaches the Admin **unchanged**: the GraphQL response carries its `code`, `message` and `data`, the Admin gateway throws it as a `GatewayError` with exactly those, and the Admin repository wraps that with `DomainError.from(error)` (same `code`, `message` and `data`, the `GatewayError` as `reason`) and returns it as the failed `Result`. Nothing renames the code in between.
+
+So the code and the shape of its `data` are a contract between the two sides. Put them in `shared/`, and give each side its own error class with that code:
+
+```ts
+// src/shared/errors.ts — the contract, no imports from api/ or admin/
+export const THING_NOT_FOUND = "MyExtension/Thing/NotFound";
+export interface ThingNotFoundData {
+  thing: { id: string };
+}
+
+// src/api/domain/errors.ts
+import { BaseError } from "webiny/api";
+import { THING_NOT_FOUND, type ThingNotFoundData } from "~/shared/errors.js";
+export class ThingNotFoundError extends BaseError<ThingNotFoundData> {
+  override readonly code = THING_NOT_FOUND;
+}
+
+// src/admin/domain/errors.ts — same code, so `error.is(code)` matches the API's error
+import { BaseError } from "webiny/admin";
+import { THING_NOT_FOUND, type ThingNotFoundData } from "~/shared/errors.js";
+export class ThingNotFoundError extends BaseError<ThingNotFoundData> {
+  override readonly code = THING_NOT_FOUND;
+}
+```
+
+On the Admin side, callers narrow with `result.error.is("MyExtension/Thing/NotFound")`, never `instanceof`: an error the API sent is a `DomainError` at runtime, and the class only gives it a type. When your API extension refuses an operation of a core feature (for example a page publish), the Admin side adds its error class to that core use case's errors interface with a module augmentation. See **webiny-admin-architect** for the gateway, repository and augmentation details.
+
 ## Build Parameters
 
 Build parameters pass configuration from `webiny.config.tsx` (build time) into both the API runtime and the Admin app. **A deployed API must NEVER use `process.env` to read configuration.**
@@ -183,17 +249,18 @@ export const MyExtension = ({ apiEndpoint, dashboardUrl }: MyExtensionProps) => 
 ## Checklist
 
 1. Create top-level component that uses `<Api.Extension>` and `<Admin.Extension>` — never mount admin/api code directly
-2. Put shared domain models and constants in `shared/`
+2. Put shared domain models and constants in `shared/`; a domain value both sides use is one value object there, not helper functions
 3. Declare `<Api.BuildParam>` / `<Admin.BuildParam>` in the top-level component, not in `webiny.config.tsx`
 4. API entry point uses `createFeature` with `register(container)` — see **webiny-api-architect**
 5. Admin entry point is a React component with `<RegisterFeature>` — see **webiny-admin-architect**
-6. Use `.js` extensions in all import paths (ESM modules)
+6. Error codes and their `data` shapes the Admin reads live in `shared/`; each side declares its own error class with that code, and the Admin narrows with `error.is(code)`
+7. Use `.js` extensions in all import paths (ESM modules)
 
 ## Quick Reference
 
 ```
 Entry point:            <Api.Extension src={...} /> + <Admin.Extension src={...} />
-Shared code:            shared/ directory for domain models, constants, types
+Shared code:            shared/ directory for domain models, value objects, constants, types
 API architecture:       → see webiny-api-architect skill
 Admin architecture:     → see webiny-admin-architect skill
 DI pattern:             → see webiny-dependency-injection skill
@@ -201,6 +268,8 @@ BuildParam declare:     <Api.BuildParam paramName="KEY" value={prop} />
                         <Admin.BuildParam paramName="KEY" value={prop} />
 BuildParam read (API):  buildParams.get<T>("KEY") via DI (→ webiny-api-architect)
 BuildParam read (Admin): useBuildParams().get<T>("KEY") (→ webiny-admin-architect)
+Errors:                 Result<T, E> on both sides; API code + data reach Admin unchanged
+                        (DomainError); Admin narrows with result.error.is("<code>")
 Import extensions:      Always use .js extensions in import paths (ESM)
 ```
 

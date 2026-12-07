@@ -3,8 +3,11 @@ import type { IReactionDisposer } from "mobx";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { FolderTreePresenter } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
 import { sortFolders } from "@webiny/app-aco";
+import { FoldersContext } from "@webiny/app-aco/features/folders/abstractions.js";
+import { describeFoldersForAssistant } from "@webiny/app-aco/presentation/folderTree/describeFoldersForAssistant.js";
 import { GetDescendantFoldersUseCase } from "@webiny/app-aco/features/folders/getDescendantFolders/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Page } from "~/domain/Page/Page.js";
 import { ListPagesUseCase } from "~/features/pages/listPages/abstractions.js";
 import { DeletePageUseCase } from "~/features/pages/deletePage/abstractions.js";
@@ -32,7 +35,9 @@ class PageListPresenterImpl implements Abstraction.Interface {
         private movePageUseCase: MovePageUseCase.Interface,
         private duplicatePageUseCase: DuplicatePageUseCase.Interface,
         private pageListCache: PageListCache.Interface,
-        private getDescendantFoldersUseCase: GetDescendantFoldersUseCase.Interface
+        private getDescendantFoldersUseCase: GetDescendantFoldersUseCase.Interface,
+        private foldersContext: FoldersContext.Interface,
+        private notifications: Notifications.Interface
     ) {
         makeAutoObservable<
             PageListPresenterImpl,
@@ -46,6 +51,8 @@ class PageListPresenterImpl implements Abstraction.Interface {
             | "duplicatePageUseCase"
             | "pageListCache"
             | "getDescendantFoldersUseCase"
+            | "foldersContext"
+            | "notifications"
         >(this, {
             _disposeReaction: false,
             confirmation: false,
@@ -57,6 +64,8 @@ class PageListPresenterImpl implements Abstraction.Interface {
             duplicatePageUseCase: false,
             pageListCache: false,
             getDescendantFoldersUseCase: false,
+            foldersContext: false,
+            notifications: false,
             vm: computed
         });
     }
@@ -113,7 +122,20 @@ class PageListPresenterImpl implements Abstraction.Interface {
             initialFilters: { folderId: initialFolderId },
             initialSearch: config.initialSearch,
             limit: 50,
-            itemLabel: { singular: "page", plural: "pages" }
+            itemLabel: { singular: "page", plural: "pages" },
+            assistant: {
+                view: () => "Pages in Website Builder",
+                rowTitle: page => page.properties.title ?? "",
+                details: () => {
+                    const { currentFolderId, currentFolderTitle } = this._foldersPresenter.vm;
+                    return describeFoldersForAssistant({
+                        type: this.foldersContext.type,
+                        currentFolderId,
+                        currentFolderTitle,
+                        childFolders: this.vm.childFolders
+                    });
+                }
+            }
         });
 
         if (initialFolderId !== "root") {
@@ -130,29 +152,70 @@ class PageListPresenterImpl implements Abstraction.Interface {
     }
 
     async deletePage(id: string): Promise<boolean> {
-        const result = await this.confirmation.confirm(TRASH_PAGE_DIALOG, { pageId: id }, () =>
-            this.deletePageUseCase.execute({ id, permanently: false })
+        const result = await this.confirmation.confirm(
+            TRASH_PAGE_DIALOG,
+            { pageId: id },
+            async (): Promise<boolean> => {
+                const deleted = await this.deletePageUseCase.execute({ id, permanently: false });
+                if (deleted.isOk()) {
+                    return true;
+                }
+                // A decorator's own dialog was dismissed (e.g. a review in progress): not trashed.
+                if (deleted.error.is("WebsiteBuilder/Page/ActionCancelled")) {
+                    return false;
+                }
+                // The dialog shows the error and stays open.
+                throw deleted.error;
+            }
         );
         return result !== false;
     }
 
     async publishPage(id: string): Promise<boolean> {
-        await this.publishPageUseCase.execute({ id });
+        const result = await this.publishPageUseCase.execute({ id });
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not publish the page.",
+                description: result.error.message
+            });
+            return false;
+        }
         return true;
     }
 
     async unpublishPage(id: string): Promise<boolean> {
-        await this.unpublishPageUseCase.execute({ id });
+        const result = await this.unpublishPageUseCase.execute({ id });
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not unpublish the page.",
+                description: result.error.message
+            });
+            return false;
+        }
         return true;
     }
 
     async movePage(id: string, folderId: string): Promise<boolean> {
-        await this.movePageUseCase.execute({ id, folderId });
+        const result = await this.movePageUseCase.execute({ id, folderId });
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not move the page.",
+                description: result.error.message
+            });
+            return false;
+        }
         return true;
     }
 
     async duplicatePage(id: string): Promise<boolean> {
-        await this.duplicatePageUseCase.execute({ id });
+        const result = await this.duplicatePageUseCase.execute({ id });
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not duplicate the page.",
+                description: result.error.message
+            });
+            return false;
+        }
         return true;
     }
 
@@ -161,6 +224,7 @@ class PageListPresenterImpl implements Abstraction.Interface {
             this._disposeReaction();
             this._disposeReaction = null;
         }
+        this._listPresenter.dispose();
     }
 }
 
@@ -177,6 +241,8 @@ export const PageListPresenter = Abstraction.createImplementation({
         MovePageUseCase,
         DuplicatePageUseCase,
         PageListCache,
-        GetDescendantFoldersUseCase
+        GetDescendantFoldersUseCase,
+        FoldersContext,
+        Notifications
     ]
 });

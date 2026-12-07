@@ -7,9 +7,11 @@ import type {
     CmsModel
 } from "@webiny/api-headless-cms/types/index.js";
 import { ListEntriesStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/ListEntriesStorageOperation.js";
+import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { StorageTransformRegistry } from "@webiny/api-headless-cms/exports/api/cms/storage.js";
+import { CmsEntrySystemField } from "@webiny/api-headless-cms/features/contentEntry/EntrySystemField/index.js";
 import { createGSIPartitionKey } from "~/operations/entry/keys.js";
 import { decodeCursor, encodeCursor } from "@webiny/utils";
 import { ValueFilterRegistry } from "@webiny/db-utils";
@@ -36,13 +38,16 @@ class DdbListEntriesImpl implements ListEntriesStorageOperation.Interface {
         private transformRegistry: FieldFilterValueTransformRegistry.Interface,
         private filterCreateRegistry: FieldFilterCreateRegistry.Interface,
         private sortingRegistry: FieldSortingRegistry.Interface,
-        private valueFilterRegistry: ValueFilterRegistry.Interface
+        private valueFilterRegistry: ValueFilterRegistry.Interface,
+        private entrySystemFields: CmsEntrySystemField.Interface[],
+        private scopeTenant: ScopeTenant.Interface
     ) {}
 
     async execute<T extends CmsEntryValues = CmsEntryValues>(
         initialModel: CmsModel,
         params: CmsEntryStorageOperationsListParams
     ) {
+        const tenant = this.scopeTenant.getId();
         const model = this.storageModelProvider.getModel(initialModel);
 
         const {
@@ -58,7 +63,7 @@ class DdbListEntriesImpl implements ListEntriesStorageOperation.Interface {
 
         const type = initialWhere.published ? "P" : "L";
 
-        const partitionKey = createGSIPartitionKey(model, type);
+        const partitionKey = createGSIPartitionKey({ tenant, modelId: model.modelId }, type);
         const options = {
             index: "GSI1",
             gte: " "
@@ -102,7 +107,8 @@ class DdbListEntriesImpl implements ListEntriesStorageOperation.Interface {
         const modelFields = createFields({
             pathRegistry,
             transformRegistry,
-            fields: model.fields
+            fields: model.fields,
+            systemFields: this.entrySystemFields.map(systemField => systemField.field)
         });
 
         const fromStorage = createStorageTransformCallable(this.storageTransformRegistry, model);
@@ -190,6 +196,8 @@ export const DdbListEntries = ListEntriesStorageOperation.createImplementation({
         FieldFilterValueTransformRegistry,
         FieldFilterCreateRegistry,
         FieldSortingRegistry,
-        ValueFilterRegistry
+        ValueFilterRegistry,
+        [CmsEntrySystemField, { multiple: true }],
+        ScopeTenant
     ]
 });

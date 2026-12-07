@@ -1,25 +1,69 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ServerWebsocketsTransportImpl } from "~/transport/ServerWebsocketsTransport.js";
-import type { WebsocketsConnectionManager, WebsocketsServerAdapter } from "~/abstractions.js";
+import type { IWebsocketsConnectionRegistry } from "@webiny/api-websockets";
+import type { WebsocketsLiveSockets } from "~/liveSockets/abstractions.js";
+import type { WebsocketsServerAdapter } from "~/adapter/abstractions.js";
+import type { WebsocketsMessageBus } from "~/bus/abstractions.js";
 
-const createMockConnectionManager = (): WebsocketsConnectionManager.Interface<unknown> => ({
-    add: vi.fn().mockResolvedValue(undefined),
-    remove: vi.fn().mockResolvedValue(undefined),
+const owner = { id: "host-a:1:aaaa" };
+const otherOwner = "host-b:1:bbbb";
+
+const createMockSockets = (): WebsocketsLiveSockets.Interface => ({
+    add: vi.fn(),
+    remove: vi.fn().mockReturnValue(true),
     getSocket: vi.fn().mockReturnValue(undefined),
     getMetadata: vi.fn().mockReturnValue(undefined),
-    updateLastSeen: vi.fn().mockResolvedValue(undefined),
-    cleanup: vi.fn().mockResolvedValue([])
+    getActiveConnectionIds: vi.fn().mockReturnValue([])
 });
+
+const createMockRegistry = (): IWebsocketsConnectionRegistry => ({
+    register: vi.fn().mockResolvedValue({}),
+    unregister: vi.fn().mockResolvedValue(undefined),
+    listViaConnections: vi.fn().mockResolvedValue([]),
+    listViaIdentity: vi.fn().mockResolvedValue([]),
+    listViaTenant: vi.fn().mockResolvedValue([]),
+    listAll: vi.fn().mockResolvedValue([]),
+    updateLastSeen: vi.fn().mockResolvedValue(undefined),
+    listStale: vi.fn().mockResolvedValue([])
+});
+
+/* The registry's rows of these connections, held by the given processes. */
+const rows = (owners: Record<string, string | undefined>) => {
+    return Object.entries(owners).map(([connectionId, rowOwner]) => ({
+        connectionId,
+        identity: { id: "u1", displayName: "U1", type: "admin" },
+        tenant: "root",
+        connectedOn: new Date().toISOString(),
+        endpoint: "ws://localhost/ws",
+        owner: rowOwner
+    }));
+};
 
 const createMockAdapter = (): WebsocketsServerAdapter.Interface<unknown> => ({
     start: vi.fn(),
     stop: vi.fn().mockResolvedValue(undefined),
-    onConnection: vi.fn(),
+    handleUpgrade: vi.fn(),
     onMessage: vi.fn(),
     onClose: vi.fn(),
     onError: vi.fn(),
     send: vi.fn().mockResolvedValue(undefined),
     close: vi.fn()
+});
+
+const createMockBus = (): WebsocketsMessageBus.Interface => ({
+    publish: vi.fn().mockResolvedValue(undefined),
+    subscribe: vi.fn().mockResolvedValue(undefined),
+    close: vi.fn().mockResolvedValue(undefined)
+});
+
+const createMockLogger = () => ({
+    trace: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    fatal: vi.fn(),
+    log: vi.fn()
 });
 
 const createConnection = (connectionId: string) => ({
@@ -28,94 +72,143 @@ const createConnection = (connectionId: string) => ({
 });
 
 describe("ServerWebsocketsTransport", () => {
-    let connectionManager: WebsocketsConnectionManager.Interface<unknown>;
+    let sockets: WebsocketsLiveSockets.Interface;
+    let registry: IWebsocketsConnectionRegistry;
     let adapter: WebsocketsServerAdapter.Interface<unknown>;
+    let bus: WebsocketsMessageBus.Interface;
+    let logger: ReturnType<typeof createMockLogger>;
     let transport: ServerWebsocketsTransportImpl;
 
     beforeEach(() => {
-        connectionManager = createMockConnectionManager();
+        sockets = createMockSockets();
+        registry = createMockRegistry();
         adapter = createMockAdapter();
-        transport = new ServerWebsocketsTransportImpl(connectionManager, adapter);
+        bus = createMockBus();
+        logger = createMockLogger();
+        transport = new ServerWebsocketsTransportImpl(
+            sockets,
+            registry,
+            adapter,
+            bus,
+            owner,
+            logger
+        );
     });
 
     describe("send", () => {
-        it("calls adapter.send() with serialized data when socket is found", async () => {
-            const socket = { id: "socket-1" };
-            vi.mocked(connectionManager.getSocket).mockReturnValue(socket);
+        const data = { action: "message", data: { text: "export ready" } };
 
+        it("sends on a socket this process holds", async () => {
+            const socket = { id: "socket-1" };
+            vi.mocked(sockets.getSocket).mockReturnValue(socket);
             const connection = createConnection("conn-1");
-            const data = { action: "message", data: { text: "hello" } };
 
             await transport.send([connection], data);
 
             expect(adapter.send).toHaveBeenCalledWith(socket, JSON.stringify(data));
+            expect(bus.publish).not.toHaveBeenCalled();
         });
 
-        it("calls connectionManager.remove() when socket is not found and does NOT call adapter.send()", async () => {
-            vi.mocked(connectionManager.getSocket).mockReturnValue(undefined);
-
-            const connection = createConnection("conn-missing");
-
-            await transport.send([connection], { action: "message" });
-
-            expect(connectionManager.remove).toHaveBeenCalledWith("conn-missing");
-            expect(adapter.send).not.toHaveBeenCalled();
-        });
-
-        it("logs error and continues to next connection when adapter.send() throws", async () => {
-            const socket1 = { id: "socket-1" };
-            const socket2 = { id: "socket-2" };
-            vi.mocked(connectionManager.getSocket)
-                .mockReturnValueOnce(socket1)
-                .mockReturnValueOnce(socket2);
-
-            const sendError = new Error("Network failure");
-            vi.mocked(adapter.send)
-                .mockRejectedValueOnce(sendError)
-                .mockResolvedValueOnce(undefined);
-
-            const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
-            const consoleLog = vi.spyOn(console, "log").mockImplementation(() => undefined);
-
-            const connections = [createConnection("conn-1"), createConnection("conn-2")];
-            const data = { action: "ping" };
-
-            await transport.send(connections, data);
-
-            expect(consoleError).toHaveBeenCalledWith(
-                `Failed to send message to connection "conn-1". Check logs for more information.`
+        it("publishes to the process that holds the socket", async () => {
+            vi.mocked(registry.listViaConnections).mockResolvedValue(
+                rows({ "conn-b": otherOwner })
             );
-            expect(consoleLog).toHaveBeenCalledWith(sendError);
-            /* Second connection should still be processed. */
-            expect(adapter.send).toHaveBeenCalledTimes(2);
-            expect(adapter.send).toHaveBeenNthCalledWith(2, socket2, JSON.stringify(data));
+            const connection = createConnection("conn-b");
 
-            consoleError.mockRestore();
-            consoleLog.mockRestore();
+            await transport.send([connection], data);
+
+            expect(registry.listViaConnections).toHaveBeenCalledWith(["conn-b"]);
+            expect(bus.publish).toHaveBeenCalledWith(otherOwner, {
+                action: "send",
+                connectionIds: ["conn-b"],
+                data
+            });
+            expect(registry.unregister).not.toHaveBeenCalled();
+        });
+
+        // This process owns it and has no socket for it, so the socket is gone.
+        it("removes its own connection that has no socket left", async () => {
+            vi.mocked(registry.listViaConnections).mockResolvedValue(
+                rows({ "conn-gone": owner.id })
+            );
+            const connection = createConnection("conn-gone");
+
+            await transport.send([connection], data);
+
+            expect(sockets.remove).toHaveBeenCalledWith("conn-gone");
+            expect(registry.unregister).toHaveBeenCalledWith({ connectionId: "conn-gone" });
+            expect(bus.publish).not.toHaveBeenCalled();
+        });
+
+        it("logs a failed publish and does not throw", async () => {
+            vi.mocked(registry.listViaConnections).mockResolvedValue(
+                rows({ "conn-b": otherOwner })
+            );
+            vi.mocked(bus.publish).mockRejectedValue(new Error("Redis is not connected."));
+            const connection = createConnection("conn-b");
+
+            await transport.send([connection], data);
+
+            expect(logger.error).toHaveBeenCalledTimes(1);
+        });
+
+        it("leaves a row without an owner for the stale cleanup", async () => {
+            vi.mocked(registry.listViaConnections).mockResolvedValue(rows({ old: undefined }));
+
+            await transport.send([createConnection("old")], data);
+
+            expect(bus.publish).not.toHaveBeenCalled();
+            expect(registry.unregister).not.toHaveBeenCalled();
+        });
+
+        it("does not query the registry when every socket is here", async () => {
+            vi.mocked(sockets.getSocket).mockReturnValue({});
+
+            await transport.send([createConnection("conn-1")], data);
+
+            expect(registry.listViaConnections).not.toHaveBeenCalled();
+        });
+
+        it("logs a failed socket send and goes on to the next connection", async () => {
+            vi.mocked(sockets.getSocket).mockReturnValue({});
+            vi.mocked(adapter.send)
+                .mockRejectedValueOnce(new Error("socket closed"))
+                .mockResolvedValueOnce(undefined);
+            const first = createConnection("conn-1");
+            const second = createConnection("conn-2");
+
+            await transport.send([first, second], data);
+
+            expect(adapter.send).toHaveBeenCalledTimes(2);
+            expect(logger.error).toHaveBeenCalledTimes(1);
         });
     });
 
     describe("disconnect", () => {
-        it("calls adapter.close() and connectionManager.remove() when socket is found", async () => {
+        it("closes a socket this process holds and removes its connection", async () => {
             const socket = { id: "socket-1" };
-            vi.mocked(connectionManager.getSocket).mockReturnValue(socket);
-
+            vi.mocked(sockets.getSocket).mockReturnValue(socket);
             const connection = createConnection("conn-1");
 
             await transport.disconnect([connection]);
 
             expect(adapter.close).toHaveBeenCalledWith(socket);
-            expect(connectionManager.remove).toHaveBeenCalledWith("conn-1");
+            expect(sockets.remove).toHaveBeenCalledWith("conn-1");
+            expect(registry.unregister).toHaveBeenCalledWith({ connectionId: "conn-1" });
         });
 
-        it("calls connectionManager.remove() when socket is not found and does NOT call adapter.close()", async () => {
-            vi.mocked(connectionManager.getSocket).mockReturnValue(undefined);
-
-            const connection = createConnection("conn-missing");
+        it("publishes the disconnect to the process that holds the socket", async () => {
+            vi.mocked(registry.listViaConnections).mockResolvedValue(
+                rows({ "conn-b": otherOwner })
+            );
+            const connection = createConnection("conn-b");
 
             await transport.disconnect([connection]);
 
-            expect(connectionManager.remove).toHaveBeenCalledWith("conn-missing");
+            expect(bus.publish).toHaveBeenCalledWith(otherOwner, {
+                action: "disconnect",
+                connectionIds: ["conn-b"]
+            });
             expect(adapter.close).not.toHaveBeenCalled();
         });
     });

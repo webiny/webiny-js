@@ -8,10 +8,20 @@ import { useRadioGroup } from "./useRadioGroup.js";
 /**
  * Radio Group Root
  */
-const RadioGroupRoot = ({ className, ...props }: RadioGroupPrimitives.RadioGroupProps) => {
+const RadioGroupRoot = ({
+    className,
+    orientation,
+    ...props
+}: RadioGroupPrimitives.RadioGroupProps) => {
     return (
         <RadioGroupPrimitives.Root
-            className={cn("grid gap-sm-extra py-xs-plus", className)}
+            orientation={orientation}
+            className={cn(
+                orientation === "horizontal"
+                    ? "flex flex-row flex-wrap gap-x-lg gap-y-sm-extra py-xs-plus"
+                    : "grid gap-sm-extra py-xs-plus",
+                className
+            )}
             {...props}
         />
     );
@@ -44,12 +54,23 @@ interface RadioGroupRendererProps extends Omit<RadioGroupPrimitiveProps, "onChan
     changeValue: (value: string) => void;
 }
 
-const RadioGroupRenderer = ({ items, changeValue, value, disabled }: RadioGroupRendererProps) => {
+const RadioGroupRenderer = ({
+    items,
+    changeValue,
+    value,
+    disabled,
+    orientation,
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledBy
+}: RadioGroupRendererProps) => {
     return (
         <RadioGroupRoot
             value={value ?? ""}
             onValueChange={value => changeValue(value)}
             disabled={disabled}
+            orientation={orientation}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
         >
             {items.map(item => (
                 <Radio
@@ -58,6 +79,7 @@ const RadioGroupRenderer = ({ items, changeValue, value, disabled }: RadioGroupR
                     key={item.id}
                     label={item.label}
                     disabled={item.disabled}
+                    description={item.description}
                 />
             ))}
         </RadioGroupRoot>

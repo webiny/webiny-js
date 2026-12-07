@@ -1,3 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsModel, CmsErrorResponse } from "~/types.js";
 import type { CreateModelParams } from "./abstractions.js";
@@ -52,19 +54,21 @@ const CREATE_CONTENT_MODEL = /* GraphQL */ `
 class CreateModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(data: CreateModelParams) {
-        const response = await this.client.execute<CreateModelResponse, CreateModelVariables>({
-            query: CREATE_CONTENT_MODEL,
-            variables: { data }
+    async execute(data: CreateModelParams): GatewayAbstraction.Return {
+        const { data: model } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<CreateModelResponse, CreateModelVariables>({
+                query: CREATE_CONTENT_MODEL,
+                variables: { data }
+            });
+
+            return response.createContentModel;
         });
 
-        const { data: result, error } = response.createContentModel;
-
-        if (!result) {
-            throw new Error(error?.message || "Could not create content model");
+        if (!model) {
+            throw new GatewayError({ message: "Could not create content model." });
         }
 
-        return result;
+        return model;
     }
 }
 

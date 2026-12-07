@@ -21,6 +21,7 @@ import { GetLatestEntriesByIdsUseCase } from "~/features/contentEntry/GetLatestE
 import { GetPublishedEntriesByIdsUseCase } from "~/features/contentEntry/GetPublishedEntriesByIds/index.js";
 import { GetEntriesByIdsUseCase } from "~/features/contentEntry/GetEntriesByIds/index.js";
 import { HeadlessCmsEndpointConfig } from "~/HeadlessCmsEndpointConfig.js";
+import { ListUsersWhoCanReadEntriesUseCase } from "~/features/contentEntry/ListUsersWhoCanReadEntries/index.js";
 
 interface EntriesByModel {
     [key: string]: string[];
@@ -213,7 +214,9 @@ const getContentEntries = async (
 
     const method = getFetchMethod(type, context);
 
-    const modelsResult = await context.container.resolve(ListModelsUseCase).execute();
+    const modelsResult = await context.container
+        .resolve(ListModelsUseCase)
+        .execute({ includePrivate: false });
     if (modelsResult.isFail()) {
         throw modelsResult.error;
     }
@@ -279,6 +282,10 @@ interface GetContentEntryParams {
     type: "latest" | "published" | "exact";
 }
 
+/**
+ * The generic entry queries in this file take any model ID. Private models are internal (system
+ * data, no GraphQL schema of their own), so these queries treat them as unknown models.
+ */
 const getContentEntry = async (
     params: GetContentEntryParams
 ): Promise<Response<CmsEntryRecord | null> | NotAuthorizedResponse> => {
@@ -287,7 +294,9 @@ const getContentEntry = async (
     const method = getFetchMethod(type, context);
 
     const { modelId, id } = args.entry;
-    const modelsResult = await context.container.resolve(ListModelsUseCase).execute();
+    const modelsResult = await context.container
+        .resolve(ListModelsUseCase)
+        .execute({ includePrivate: false });
     if (modelsResult.isFail()) {
         throw modelsResult.error;
     }
@@ -315,7 +324,9 @@ const getContentEntry = async (
  */
 const createResolveDescription = (): GraphQLFieldResolver<any, any, CmsContext> => {
     return async (parent, _, context) => {
-        const modelsResult = await context.container.resolve(ListModelsUseCase).execute();
+        const modelsResult = await context.container
+            .resolve(ListModelsUseCase)
+            .execute({ includePrivate: false });
         if (modelsResult.isFail()) {
             return null;
         }
@@ -411,6 +422,16 @@ export const createContentEntriesSchema = ({
                 id: ID!
             }
 
+            type CmsEntriesReader {
+                id: ID!
+                displayName: String!
+            }
+
+            type CmsEntriesReadersResponse {
+                data: [CmsEntriesReader!]
+                error: CmsError
+            }
+
             extend type Query {
                 # Search content entries for given content models using the query string.
                 searchContentEntries(
@@ -419,6 +440,9 @@ export const createContentEntriesSchema = ({
                     fields: [String!]
                     limit: Int
                 ): CmsContentEntriesResponse!
+
+                # Users who can read the given content model's entries, to filter entries by author.
+                listUsersWhoCanReadEntries(modelId: ID!): CmsEntriesReadersResponse!
 
                 # Get content entry meta data
                 getContentEntry(entry: CmsModelEntryInput!): CmsContentEntryResponse!
@@ -440,7 +464,7 @@ export const createContentEntriesSchema = ({
                     try {
                         const modelsResult = await context.container
                             .resolve(ListModelsUseCase)
-                            .execute();
+                            .execute({ includePrivate: false });
                         if (modelsResult.isFail()) {
                             return null;
                         }
@@ -475,7 +499,7 @@ export const createContentEntriesSchema = ({
                     const { modelIds, fields, query, limit = 10 } = args;
                     const modelsResult = await context.container
                         .resolve(ListModelsUseCase)
-                        .execute();
+                        .execute({ includePrivate: false });
                     if (modelsResult.isFail()) {
                         return new ErrorResponse(modelsResult.error);
                     }
@@ -533,6 +557,15 @@ export const createContentEntriesSchema = ({
                     } catch (ex) {
                         return new ErrorResponse(ex);
                     }
+                },
+                async listUsersWhoCanReadEntries(_, args: any, context) {
+                    const useCase = context.container.resolve(ListUsersWhoCanReadEntriesUseCase);
+                    const result = await useCase.execute(args.modelId);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+
+                    return new Response(result.value);
                 },
                 async getContentEntry(_, args: any, context) {
                     return getContentEntry({

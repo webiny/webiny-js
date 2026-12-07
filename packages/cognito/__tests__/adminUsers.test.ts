@@ -8,7 +8,7 @@ import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { RootTenantValue } from "@webiny/api-core/domain/tenancy/RootTenantValue.js";
 import { Authorizer } from "@webiny/api-core/features/security/authorization/Authorizer/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import type { ApiCoreStorageOperations } from "@webiny/api-core/types/core.js";
+import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
 import { CognitoApiFeature } from "~/api/CognitoApiFeature.js";
 import { CreateUserUseCase } from "~/api/features/CreateUser/index.js";
 import { UpdateUserUseCase } from "~/api/features/UpdateUser/index.js";
@@ -22,6 +22,8 @@ import {
 import { MockCognitoService } from "./mocks/MockCognitoService.js";
 import { MockAuthorizer } from "./mocks/MockAuthorizer.js";
 import { CognitoService } from "~/api/features/CognitoService/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { NullLogger } from "@webiny/api-core/features/logger/index.js";
 
 describe("Admin Users (Cognito)", () => {
     let container: Container;
@@ -31,12 +33,14 @@ describe("Admin Users (Cognito)", () => {
         // Create a new container for each test
         container = new Container();
 
-        const apiCoreStorage = getStorageOps<ApiCoreStorageOperations>("apiCore");
+        const apiCoreStorage = getStorageOps<ApiCoreStorageOperationsBuilder>("apiCore");
         const testLicense = License.fromLicenseDto(createTestWcpLicense());
 
         // Register api-core features. The test WCP license is supplied via config (it becomes the
         // WcpLicenseProvider's initial license); WcpFeature wires WcpContext to that provider.
         registerApiCoreStorageOperations(container, apiCoreStorage.storageOperations);
+        const logger = new NullLogger();
+        container.registerInstance(Logger, logger);
         ApiCoreFeature.register(container, { wcpLicense: testLicense });
         container.registerInstance(Authorizer, new MockAuthorizer());
 
@@ -65,7 +69,8 @@ describe("Admin Users (Cognito)", () => {
         });
 
         // Verify user was created in Cognito
-        const userExistsInCognito = await mockCognitoService.userExists(adminUsers.userA.email);
+        const userExistsInCognito =
+            (await mockCognitoService.getUser(adminUsers.userA.email)) !== null;
         expect(userExistsInCognito).toBe(true);
     });
 
@@ -190,7 +195,8 @@ describe("Admin Users (Cognito)", () => {
         const user = createResult.value!;
 
         // Verify user exists in Cognito
-        let userExistsInCognito = await mockCognitoService.userExists(adminUsers.userA.email);
+        let userExistsInCognito =
+            (await mockCognitoService.getUser(adminUsers.userA.email)) !== null;
         expect(userExistsInCognito).toBe(true);
 
         // Clear any errors from mock
@@ -202,7 +208,7 @@ describe("Admin Users (Cognito)", () => {
         expect(deleteResult.isOk()).toBe(true);
 
         // Verify user was deleted from Cognito
-        userExistsInCognito = await mockCognitoService.userExists(adminUsers.userA.email);
+        userExistsInCognito = (await mockCognitoService.getUser(adminUsers.userA.email)) !== null;
         expect(userExistsInCognito).toBe(false);
     });
 
@@ -257,33 +263,25 @@ describe("Admin Users (Cognito)", () => {
         );
     });
 
-    it("should call Cognito updateUserAttributes when email changes", async () => {
+    it("should refuse to change a user's email", async () => {
         const createAdminUser = container.resolve(CreateUserUseCase);
         const updateAdminUser = container.resolve(UpdateUserUseCase);
 
-        // Create user
         const createResult = await createAdminUser.execute(adminUsers.userA);
         expect(createResult.isOk()).toBe(true);
         const user = createResult.value!;
 
-        // Clear any errors from mock
         mockCognitoService.clearError();
-
-        // Spy on updateUserAttributes
         const updateUserAttributesSpy = vi.spyOn(mockCognitoService, "updateUserAttributes");
 
-        // Update email
-        const newEmail = "new_email@example.com";
         const updateResult = await updateAdminUser.execute(user.id, {
-            email: newEmail
+            email: "new_email@example.com"
         });
 
-        expect(updateResult.isOk()).toBe(true);
-        // Verify updateUserAttributes was called with the original username
-        expect(updateUserAttributesSpy).toHaveBeenCalledWith(
-            adminUsers.userA.email,
-            expect.any(Object)
+        expect(updateResult.isFail() && updateResult.error.code).toBe(
+            "Security/AdminUser/Validation"
         );
+        expect(updateUserAttributesSpy).not.toHaveBeenCalled();
     });
 
     it("should validate input before creating user", async () => {
@@ -298,7 +296,7 @@ describe("Admin Users (Cognito)", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("AdminUser/Validation");
+        expect(result.error?.code).toBe("Security/AdminUser/Validation");
     });
 
     it("should validate password requirements when creating user", async () => {
@@ -313,6 +311,6 @@ describe("Admin Users (Cognito)", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("AdminUser/Validation");
+        expect(result.error?.code).toBe("Security/AdminUser/Validation");
     });
 });

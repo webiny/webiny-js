@@ -1,14 +1,17 @@
-import {
-    ForceUnlockUseCase as UseCaseAbstraction,
-    ForceUnlockGateway,
-    type IForceUnlockParams
-} from "./abstractions.js";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { ForceUnlockUseCase as UseCaseAbstraction, ForceUnlockGateway } from "./abstractions.js";
 
 class ForceUnlockUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ForceUnlockGateway.Interface) {}
 
-    async execute(params: IForceUnlockParams) {
-        return this.gateway.execute(params);
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        try {
+            const lockRecord = await this.gateway.execute(params);
+            return Result.ok(lockRecord);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

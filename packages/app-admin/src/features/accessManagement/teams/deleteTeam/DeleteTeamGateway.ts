@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { DeleteTeamGateway as GatewayAbstraction } from "./abstractions.js";
 
 const DELETE_TEAM = /* GraphQL */ `
@@ -18,27 +20,21 @@ const DELETE_TEAM = /* GraphQL */ `
 
 interface DeleteTeamResponse {
     security: {
-        deleteTeam: {
-            data: boolean | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        deleteTeam: GraphQLResponseEnvelope<boolean | null>;
     };
 }
 
 class DeleteTeamGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(id: string): Promise<void> {
-        const response = await this.client.execute<DeleteTeamResponse>({
-            query: DELETE_TEAM,
-            variables: { id }
+    async execute(id: string): GatewayAbstraction.Return {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteTeamResponse>({
+                query: DELETE_TEAM,
+                variables: { id }
+            });
+            return response.security.deleteTeam;
         });
-
-        const { error } = response.security.deleteTeam;
-
-        if (error) {
-            throw new Error(error.message);
-        }
     }
 }
 

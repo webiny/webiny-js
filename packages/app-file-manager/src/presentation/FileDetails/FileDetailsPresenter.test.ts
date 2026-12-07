@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { GetFileUseCase } from "../../features/getFile/abstractions.js";
 import { UpdateFileUseCase } from "../../features/updateFile/abstractions.js";
 import { DeleteFileUseCase } from "../../features/deleteFile/abstractions.js";
@@ -85,19 +89,30 @@ function createMockFormModelFactory(): FormModelFactory.Interface {
 
 function createMockGetFileUseCase(): GetFileUseCase.Interface {
     return {
-        execute: vi.fn().mockResolvedValue({ success: true, file: createTestFile() })
+        execute: vi.fn().mockResolvedValue(Result.ok(createTestFile()))
     };
 }
 
 function createMockUpdateFileUseCase(): UpdateFileUseCase.Interface {
     return {
-        execute: vi.fn().mockResolvedValue({ success: true, file: createTestFile() })
+        execute: vi.fn().mockResolvedValue(Result.ok(createTestFile()))
     };
 }
 
 function createMockDeleteFileUseCase(): DeleteFileUseCase.Interface {
     return {
-        execute: vi.fn().mockResolvedValue({ success: true })
+        execute: vi.fn().mockResolvedValue(Result.ok())
+    };
+}
+
+function createMockNotifications(): Notifications.Interface {
+    return {
+        notify: vi.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
+        getNotifications: vi.fn().mockReturnValue([]),
+        remove: vi.fn()
     };
 }
 
@@ -114,16 +129,20 @@ function createMockPermissions(): FileManagerPermissions.Interface {
 
 function createMockSettingsRepository(): GetSettingsRepository.Interface {
     return {
-        execute: vi.fn().mockResolvedValue({
-            uploadMinFileSize: "0",
-            uploadMaxFileSize: "10485760",
-            srcPrefix: "https://cdn.example.com/"
-        }),
-        save: vi.fn().mockImplementation(async (data: Record<string, unknown>) => data),
+        execute: vi.fn().mockResolvedValue(
+            Result.ok({
+                uploadMinFileSize: "0",
+                uploadMaxFileSize: "10485760",
+                srcPrefix: "https://cdn.example.com/",
+                defaultSrcPrefix: "https://api.example.com/files/"
+            })
+        ),
+        save: vi.fn().mockImplementation(async (data: Record<string, unknown>) => Result.ok(data)),
         settings: {
             uploadMinFileSize: "0",
             uploadMaxFileSize: "10485760",
-            srcPrefix: "https://cdn.example.com/"
+            srcPrefix: "https://cdn.example.com/",
+            defaultSrcPrefix: "https://api.example.com/files/"
         }
     };
 }
@@ -175,6 +194,7 @@ interface Mocks {
     permissions: FileManagerPermissions.Interface;
     settingsRepository: GetSettingsRepository.Interface;
     featureFlagsService: FeatureFlagsService.Interface;
+    notifications: Notifications.Interface;
 }
 
 function createMocks(canUsePrivateFiles = true): Mocks {
@@ -185,7 +205,8 @@ function createMocks(canUsePrivateFiles = true): Mocks {
         formModelFactory: createMockFormModelFactory(),
         permissions: createMockPermissions(),
         settingsRepository: createMockSettingsRepository(),
-        featureFlagsService: createMockFeatureFlagsService(canUsePrivateFiles)
+        featureFlagsService: createMockFeatureFlagsService(canUsePrivateFiles),
+        notifications: createMockNotifications()
     };
 }
 
@@ -199,6 +220,7 @@ function createContainer(mocks: Mocks) {
     container.registerInstance(FileManagerPermissions, mocks.permissions);
     container.registerInstance(GetSettingsRepository, mocks.settingsRepository);
     container.registerInstance(FeatureFlagsService, mocks.featureFlagsService);
+    container.registerInstance(Notifications, mocks.notifications);
 
     // Register the real FileDetailsPresenter implementation.
     container.register(FileDetailsPresenter).inSingletonScope();
@@ -300,9 +322,9 @@ describe("FileDetailsPresenter", () => {
         await presenter.loadFile("file-1");
 
         // Mock the form submit to return data.
-        const mockForm = (mocks.formModelFactory.create as ReturnType<typeof vi.fn>).mock.results[1]
+        const mockForm = (mocks.formModelFactory.create as Mock).mock.results[1]
             .value as IFormModel;
-        (mockForm.submit as ReturnType<typeof vi.fn>).mockResolvedValue({
+        (mockForm.submit as Mock).mockResolvedValue({
             name: "updated.jpg",
             tags: ["updated"],
             accessControl: "private-authenticated"
@@ -320,6 +342,39 @@ describe("FileDetailsPresenter", () => {
         });
     });
 
+    it("should report a failed save and keep the drawer open", async () => {
+        await presenter.loadFile("file-1");
+
+        const mockForm = (mocks.formModelFactory.create as Mock).mock.results[1]
+            .value as IFormModel;
+        (mockForm.submit as Mock).mockResolvedValue({ name: "updated.jpg", tags: [] });
+        (mocks.updateFileUseCase.execute as Mock).mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    code: "FileManager/File/NotAuthorizedError",
+                    message: "Not authorized."
+                })
+            )
+        );
+
+        const saved = await presenter.saveFile();
+
+        expect(saved).toBe(false);
+        expect(mocks.notifications.error).toHaveBeenCalledWith({ title: "Not authorized." });
+        expect(presenter.vm.loading).toBeNull();
+    });
+
+    it("should keep the previous file when loading fails", async () => {
+        (mocks.getFileUseCase.execute as Mock).mockResolvedValue(
+            Result.fail(new DomainError({ message: "Network error" }))
+        );
+
+        await presenter.loadFile("file-1");
+
+        expect(presenter.vm.file).toBeNull();
+        expect(presenter.vm.loading).toBeNull();
+    });
+
     it("should not call UpdateFileUseCase when no file is loaded", async () => {
         await presenter.saveFile();
 
@@ -330,9 +385,9 @@ describe("FileDetailsPresenter", () => {
         await presenter.loadFile("file-1");
 
         // Mock the form submit to return false (validation failure).
-        const mockForm = (mocks.formModelFactory.create as ReturnType<typeof vi.fn>).mock.results[1]
+        const mockForm = (mocks.formModelFactory.create as Mock).mock.results[1]
             .value as IFormModel;
-        (mockForm.submit as ReturnType<typeof vi.fn>).mockResolvedValue(false);
+        (mockForm.submit as Mock).mockResolvedValue(false);
 
         await presenter.saveFile();
 
@@ -350,8 +405,8 @@ describe("FileDetailsPresenter", () => {
 
     it("should reflect updated permission mock values", () => {
         // Override permissions to both false.
-        (mocks.permissions.canEdit as ReturnType<typeof vi.fn>).mockReturnValue(false);
-        (mocks.permissions.canDelete as ReturnType<typeof vi.fn>).mockReturnValue(true);
+        (mocks.permissions.canEdit as Mock).mockReturnValue(false);
+        (mocks.permissions.canDelete as Mock).mockReturnValue(true);
 
         expect(presenter.vm.permissions.canEdit).toBe(false);
         expect(presenter.vm.permissions.canDelete).toBe(true);
@@ -368,10 +423,9 @@ describe("FileDetailsPresenter", () => {
     });
 
     it("should return null previewUrl when file has no key", async () => {
-        (mocks.getFileUseCase.execute as ReturnType<typeof vi.fn>).mockResolvedValue({
-            success: true,
-            file: createTestFile({ key: undefined })
-        });
+        (mocks.getFileUseCase.execute as Mock).mockResolvedValue(
+            Result.ok(createTestFile({ key: undefined }))
+        );
 
         await presenter.loadFile("file-1");
 
@@ -386,9 +440,9 @@ describe("FileDetailsPresenter", () => {
         // Capture loading state during execution.
         let loadingDuringExecution: string | null = null;
 
-        (mocks.getFileUseCase.execute as ReturnType<typeof vi.fn>).mockImplementation(async () => {
+        (mocks.getFileUseCase.execute as Mock).mockImplementation(async () => {
             loadingDuringExecution = presenter.vm.loading;
-            return { success: true, file: createTestFile() };
+            return Result.ok(createTestFile());
         });
 
         await presenter.loadFile("file-1");
@@ -414,9 +468,9 @@ describe("FileDetailsPresenter", () => {
         it("should NOT include accessControl in the save payload", async () => {
             await unlicensedPresenter.loadFile("file-1");
 
-            const mockForm = (unlicensedMocks.formModelFactory.create as ReturnType<typeof vi.fn>)
-                .mock.results[1].value as IFormModel;
-            (mockForm.submit as ReturnType<typeof vi.fn>).mockResolvedValue({
+            const mockForm = (unlicensedMocks.formModelFactory.create as Mock).mock.results[1]
+                .value as IFormModel;
+            (mockForm.submit as Mock).mockResolvedValue({
                 name: "updated.jpg",
                 description: "",
                 tags: ["updated"]
@@ -424,29 +478,26 @@ describe("FileDetailsPresenter", () => {
 
             await unlicensedPresenter.saveFile();
 
-            const callArgs = (unlicensedMocks.updateFileUseCase.execute as ReturnType<typeof vi.fn>)
-                .mock.calls[0][0];
+            const callArgs = (unlicensedMocks.updateFileUseCase.execute as Mock).mock.calls[0][0];
             expect(callArgs.data).not.toHaveProperty("accessControl");
         });
 
         it("should NOT set accessControl in form data during loadFile", async () => {
             await unlicensedPresenter.loadFile("file-1");
 
-            const mockForm = (unlicensedMocks.formModelFactory.create as ReturnType<typeof vi.fn>)
-                .mock.results[1].value as IFormModel;
-            const setDataCall = (mockForm.setData as ReturnType<typeof vi.fn>).mock.calls[0][0];
+            const mockForm = (unlicensedMocks.formModelFactory.create as Mock).mock.results[1]
+                .value as IFormModel;
+            const setDataCall = (mockForm.setData as Mock).mock.calls[0][0];
             expect(setDataCall).not.toHaveProperty("accessControl");
         });
 
         it("should NOT disable accessControl field when user lacks edit permission", async () => {
-            (unlicensedMocks.permissions.canEdit as ReturnType<typeof vi.fn>).mockReturnValue(
-                false
-            );
+            (unlicensedMocks.permissions.canEdit as Mock).mockReturnValue(false);
 
             await unlicensedPresenter.loadFile("file-1");
 
-            const mockForm = (unlicensedMocks.formModelFactory.create as ReturnType<typeof vi.fn>)
-                .mock.results[1].value as IFormModel;
+            const mockForm = (unlicensedMocks.formModelFactory.create as Mock).mock.results[1]
+                .value as IFormModel;
             expect(mockForm.field).toHaveBeenCalledTimes(3);
             expect(mockForm.field).not.toHaveBeenCalledWith("accessControl");
         });

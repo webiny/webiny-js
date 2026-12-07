@@ -6,7 +6,8 @@ import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense";
 import { RoleFactory } from "~/features/security/roles/shared/abstractions.js";
 import { TeamFactory } from "~/features/security/teams/shared/abstractions.js";
 import { getStorageOps } from "~/testing/environment.js";
-import type { ApiCoreStorageOperations } from "~/types/core.js";
+import type { ApiCoreStorageOperationsBuilder } from "~/types/core.js";
+import { createFixedScopeTenant } from "~/features/tenancy/ScopeTenant/index.js";
 
 class TestRoleFactory implements RoleFactory.Interface {
     execute(): RoleFactory.Return {
@@ -258,7 +259,7 @@ describe("Security Team CRUD Test", () => {
                     getTeam: {
                         data: null,
                         error: {
-                            code: "TEAM_NOT_FOUND",
+                            code: "Security/Team/NotFound",
                             data: null
                         }
                     }
@@ -350,8 +351,11 @@ describe("Security Team CRUD Test", () => {
         const team = createResponse.data.security.createTeam.data;
 
         // Write null straight through storage, bypassing the use case that would coalesce it.
-        const { securityStorageOperations } =
-            getStorageOps<ApiCoreStorageOperations>("apiCore").storageOperations;
+        const { securityStorageOperations } = getStorageOps<ApiCoreStorageOperationsBuilder>(
+            "apiCore"
+        ).storageOperations({
+            scopeTenant: createFixedScopeTenant("root")
+        });
 
         const stored = await securityStorageOperations.getTeam({
             where: { id: team.id, tenant: "root" }
@@ -383,7 +387,7 @@ describe("Security Team CRUD Test", () => {
 
         expect(response.data.security.createTeam).toMatchObject({
             data: null,
-            error: { code: "TEAM_VALIDATION_ERROR" }
+            error: { code: "Security/Team/ValidationError" }
         });
     });
 
@@ -400,7 +404,7 @@ describe("Security Team CRUD Test", () => {
                     createTeam: {
                         data: null,
                         error: {
-                            code: "TEAM_EXISTS",
+                            code: "Security/Team/AlreadyExists",
                             message: `Team with slug "${mocks.teamA.slug}" already exists.`,
                             data: {
                                 slug: "team-a"
@@ -427,7 +431,7 @@ describe("Security Team CRUD Test", () => {
                     updateTeam: {
                         data: null,
                         error: {
-                            code: "CANNOT_UPDATE_PLUGIN_TEAMS",
+                            code: "Security/Team/CannotUpdatePluginTeam",
                             data: null,
                             message: "Cannot update teams created via plugins."
                         }
@@ -447,7 +451,7 @@ describe("Security Team CRUD Test", () => {
                     deleteTeam: {
                         data: null,
                         error: {
-                            code: "CANNOT_DELETE_PLUGIN_TEAMS",
+                            code: "Security/Team/CannotDeletePluginTeam",
                             data: null,
                             message: "Cannot delete teams created via plugins."
                         }

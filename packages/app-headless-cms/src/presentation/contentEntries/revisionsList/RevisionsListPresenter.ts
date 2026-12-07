@@ -8,11 +8,15 @@ import { PublishEntryUseCase } from "~/features/contentEntry/publishEntry/abstra
 import { UnpublishEntryUseCase } from "~/features/contentEntry/unpublishEntry/abstractions.js";
 import { UpdateRevisionDescriptionUseCase } from "~/features/contentEntry/updateRevisionDescription/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
-import {
-    RevisionsListPresenter as Abstraction,
-    type IRevisionsListPresenter,
-    type IRevisionsListViewModel
-} from "./abstractions.js";
+import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
+import { checkCmsPermission } from "~/domain/permissions/checkCmsPermission.js";
+import { RevisionsListPresenter as Abstraction } from "./abstractions.js";
+import type { IRevisionsListItemViewModel } from "./abstractions.js";
+import type { IRevisionsListPresenter } from "./abstractions.js";
+import type { IRevisionsListViewModel } from "./abstractions.js";
+import type { IUnpublishRevisionResult } from "./abstractions.js";
+
+const ENTRY_PERMISSION = "cms.contentEntry";
 
 export const PUBLISH_REVISION_DIALOG = "publish-entry";
 export const UNPUBLISH_REVISION_DIALOG = "unpublish-entry";
@@ -33,7 +37,8 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         private publishEntryUseCase: PublishEntryUseCase.Interface,
         private unpublishEntryUseCase: UnpublishEntryUseCase.Interface,
         private updateRevisionDescriptionUseCase: UpdateRevisionDescriptionUseCase.Interface,
-        private confirmation: Confirmation.Interface
+        private confirmation: Confirmation.Interface,
+        private identityContext: IdentityContext.Interface
     ) {
         makeAutoObservable<
             RevisionsListPresenterImpl,
@@ -45,6 +50,7 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
             | "unpublishEntryUseCase"
             | "updateRevisionDescriptionUseCase"
             | "confirmation"
+            | "identityContext"
             | "entryId"
         >(this, {
             modelAccessor: false,
@@ -55,6 +61,7 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
             unpublishEntryUseCase: false,
             updateRevisionDescriptionUseCase: false,
             confirmation: false,
+            identityContext: false,
             entryId: false,
             vm: computed
         });
@@ -68,30 +75,46 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         return {
             loading: this.loading,
             revisions: this.revisions,
+            items: this.revisions.map(revision => this.getItemVm(revision)),
             visible: this.visible
         };
+    }
+
+    private getItemVm(revision: CmsContentEntryRevision): IRevisionsListItemViewModel {
+        const isPublished = revision.meta.status === "published";
+        return {
+            revision,
+            canPublish: !isPublished && this.hasPublishingRight("p"),
+            canUnpublish: isPublished && this.hasPublishingRight("u")
+        };
+    }
+
+    // The `usePermission` check of the content entry permission, scoped to the current model.
+    private hasPublishingRight(right: "p" | "u"): boolean {
+        return checkCmsPermission({
+            identity: this.identityContext.getIdentity(),
+            modelId: this.model.modelId,
+            permissionName: ENTRY_PERMISSION,
+            check: permission => !!permission.pw?.includes(right)
+        });
     }
 
     async init(entryId: string): Promise<void> {
         this.loading = true;
         this.entryId = entryId;
 
-        try {
-            const revisions = await this.listRevisionsUseCase.execute({
-                model: this.model,
-                entryId
-            });
+        const result = await this.listRevisionsUseCase.execute({
+            model: this.model,
+            entryId
+        });
 
-            runInAction(() => {
-                this.revisions = revisions;
-            });
-        } catch {
-            // Silently fail — revisions are supplementary
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
-        }
+        runInAction(() => {
+            // A failure is silent: revisions are supplementary.
+            if (result.isOk()) {
+                this.revisions = result.value;
+            }
+            this.loading = false;
+        });
     }
 
     show(): void {
@@ -106,16 +129,18 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         this.loading = true;
 
         try {
-            const entry = await this.createRevisionFromUseCase.execute({
+            const result = await this.createRevisionFromUseCase.execute({
                 model: this.model,
                 revisionId
             });
 
+            if (result.isFail()) {
+                return null;
+            }
+
             await this.refreshRevisions(revisionId);
 
-            return entry;
-        } catch {
-            return null;
+            return result.value;
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -139,23 +164,29 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
 
         try {
             if (result?.revisionDescription) {
-                await this.updateRevisionDescriptionUseCase.execute({
+                const descriptionResult = await this.updateRevisionDescriptionUseCase.execute({
                     model: this.model,
                     id: revisionId,
                     revisionDescription: result.revisionDescription
                 });
+
+                if (descriptionResult.isFail()) {
+                    return false;
+                }
             }
 
-            await this.publishEntryUseCase.execute({
+            const publishResult = await this.publishEntryUseCase.execute({
                 model: this.model,
                 revisionId
             });
 
+            if (publishResult.isFail()) {
+                return false;
+            }
+
             await this.refreshRevisions(revisionId);
 
             return true;
-        } catch {
-            return false;
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -163,13 +194,13 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         }
     }
 
-    async unpublishRevision(revisionId: string): Promise<boolean> {
+    async unpublishRevision(revisionId: string): Promise<IUnpublishRevisionResult> {
         const confirmed = await this.confirmation.confirm(UNPUBLISH_REVISION_DIALOG, {
             revisionId
         });
 
         if (confirmed === false) {
-            return false;
+            return { unpublished: false, error: null };
         }
 
         runInAction(() => {
@@ -177,16 +208,18 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         });
 
         try {
-            await this.unpublishEntryUseCase.execute({
+            const result = await this.unpublishEntryUseCase.execute({
                 model: this.model,
                 revisionId
             });
 
+            if (result.isFail()) {
+                return { unpublished: false, error: result.error.message };
+            }
+
             await this.refreshRevisions(revisionId);
 
-            return true;
-        } catch {
-            return false;
+            return { unpublished: true, error: null };
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -209,17 +242,19 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         });
 
         try {
-            await this.updateRevisionDescriptionUseCase.execute({
+            const updateResult = await this.updateRevisionDescriptionUseCase.execute({
                 model: this.model,
                 id: revisionId,
                 revisionDescription: result.revisionDescription
             });
 
+            if (updateResult.isFail()) {
+                return false;
+            }
+
             await this.refreshRevisions(revisionId);
 
             return true;
-        } catch {
-            return false;
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -228,6 +263,7 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
     }
 
     async deleteRevision(revisionId: string): Promise<boolean> {
+        // A real confirm resolves undefined (the dialog passes no data); only a cancel resolves false.
         const confirmed = await this.confirmation.confirm(DELETE_REVISION_DIALOG, { revisionId });
 
         if (confirmed === false) {
@@ -239,16 +275,19 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
         });
 
         try {
-            await this.deleteEntryRevisionUseCase.execute({
+            const result = await this.deleteEntryRevisionUseCase.execute({
                 model: this.model,
                 revisionId
             });
 
+            // Also a failure when a decorator's warning was dismissed: nothing was deleted.
+            if (result.isFail()) {
+                return false;
+            }
+
             await this.refreshRevisions(revisionId);
 
             return true;
-        } catch {
-            return false;
         } finally {
             runInAction(() => {
                 this.loading = false;
@@ -259,18 +298,19 @@ class RevisionsListPresenterImpl implements IRevisionsListPresenter {
     private async refreshRevisions(revisionId: string): Promise<void> {
         const entryId = this.entryId ?? revisionId.split("#")[0];
 
-        try {
-            const revisions = await this.listRevisionsUseCase.execute({
-                model: this.model,
-                entryId
-            });
+        const result = await this.listRevisionsUseCase.execute({
+            model: this.model,
+            entryId
+        });
 
-            runInAction(() => {
-                this.revisions = revisions;
-            });
-        } catch {
-            // Silently fail — revisions are supplementary.
+        // A failure is silent: revisions are supplementary.
+        if (result.isFail()) {
+            return;
         }
+
+        runInAction(() => {
+            this.revisions = result.value;
+        });
     }
 
     dispose(): void {
@@ -291,6 +331,7 @@ export const RevisionsListPresenter = Abstraction.createImplementation({
         PublishEntryUseCase,
         UnpublishEntryUseCase,
         UpdateRevisionDescriptionUseCase,
-        Confirmation
+        Confirmation,
+        IdentityContext
     ]
 });

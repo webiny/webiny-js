@@ -761,6 +761,15 @@
               }
             },
             {
+              "name": "listUsersWhoCanReadEntries",
+              "description": null,
+              "type": {
+                "kind": "NON_NULL",
+                "name": null,
+                "ofType": { "kind": "OBJECT", "name": "CmsEntriesReadersResponse" }
+              }
+            },
+            {
               "name": "getContentEntry",
               "description": null,
               "type": {
@@ -1828,6 +1837,52 @@
           "kind": "INPUT_OBJECT",
           "description": null,
           "fields": null
+        },
+        {
+          "name": "CmsEntriesReader",
+          "kind": "OBJECT",
+          "description": null,
+          "fields": [
+            {
+              "name": "id",
+              "description": null,
+              "type": {
+                "kind": "NON_NULL",
+                "name": null,
+                "ofType": { "kind": "SCALAR", "name": "ID" }
+              }
+            },
+            {
+              "name": "displayName",
+              "description": null,
+              "type": {
+                "kind": "NON_NULL",
+                "name": null,
+                "ofType": { "kind": "SCALAR", "name": "String" }
+              }
+            }
+          ]
+        },
+        {
+          "name": "CmsEntriesReadersResponse",
+          "kind": "OBJECT",
+          "description": null,
+          "fields": [
+            {
+              "name": "data",
+              "description": null,
+              "type": {
+                "kind": "LIST",
+                "name": null,
+                "ofType": { "kind": "NON_NULL", "name": null }
+              }
+            },
+            {
+              "name": "error",
+              "description": null,
+              "type": { "kind": "OBJECT", "name": "CmsError", "ofType": null }
+            }
+          ]
         },
         {
           "name": "CmsContentModelGroup",

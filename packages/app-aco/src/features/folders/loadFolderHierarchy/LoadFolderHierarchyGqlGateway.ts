@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { RootFolder } from "~/domain/folder/RootFolder.js";
 import { FolderModelProvider } from "~/features/folders/abstractions.js";
@@ -48,33 +50,28 @@ class LoadFolderHierarchyGqlGatewayImpl implements GatewayAbstraction.Interface 
         private folderModelProvider: FolderModelProvider.Interface
     ) {}
 
-    async execute(type: string, id: string) {
-        const fields = await this.folderModelProvider.getGraphQLSelection();
+    async execute(type: string, id: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const fields = await this.folderModelProvider.getGraphQLSelection();
 
-        const response = await this.client.execute<
-            LoadFolderHierarchyResponse,
-            LoadFolderHierarchyQueryVariables
-        >({
-            query: LOAD_FOLDER_HIERARCHY(fields),
-            variables: {
-                type,
-                id
-            }
+            const response = await this.client.execute<
+                LoadFolderHierarchyResponse,
+                LoadFolderHierarchyQueryVariables
+            >({
+                query: LOAD_FOLDER_HIERARCHY(fields),
+                variables: {
+                    type,
+                    id
+                }
+            });
+
+            return response.aco.getFolderHierarchy;
         });
 
-        if (!response) {
-            throw new Error(
-                `Network error while loading folder hierarchy for the provided type/id: ${type}/${id}.`
-            );
-        }
-
-        const { data, error } = response.aco.getFolderHierarchy;
-
         if (!data) {
-            throw new Error(
-                error?.message ||
-                    `Could not load folder hierarchy for the provided type/id: ${type}/${id}.`
-            );
+            throw new GatewayError({
+                message: `Could not load folder hierarchy for the provided type/id: ${type}/${id}.`
+            });
         }
 
         return {

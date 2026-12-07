@@ -1,4 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { Team } from "../../types.js";
 import { CreateTeamGateway as GatewayAbstraction, type ICreateTeamData } from "./abstractions.js";
 
@@ -32,30 +35,24 @@ const CREATE_TEAM = /* GraphQL */ `
 
 interface CreateTeamResponse {
     security: {
-        team: {
-            data: Team | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        team: GraphQLResponseEnvelope<Team | null>;
     };
 }
 
 class CreateTeamGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(data: ICreateTeamData): Promise<Team> {
-        const response = await this.client.execute<CreateTeamResponse>({
-            query: CREATE_TEAM,
-            variables: { data }
+    async execute(data: ICreateTeamData): GatewayAbstraction.Return {
+        const { data: team } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<CreateTeamResponse>({
+                query: CREATE_TEAM,
+                variables: { data }
+            });
+            return response.security.team;
         });
 
-        const { data: team, error } = response.security.team;
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
         if (!team) {
-            throw new Error("Failed to create team.");
+            throw new GatewayError({ message: "Failed to create team." });
         }
 
         return team;

@@ -1,3 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse, CmsModel } from "~/types.js";
 import {
@@ -26,19 +28,19 @@ function createMutation(model: CmsModel) {
 class PermanentlyDeleteEntryGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute({ model, id }: IPermanentlyDeleteEntryParams): Promise<boolean> {
-        const response = await this.client.execute<DeleteEntryResponse>({
-            query: createMutation(model),
-            variables: { revision: id, permanently: true }
+    async execute({ model, id }: IPermanentlyDeleteEntryParams): GatewayAbstraction.Return {
+        const { data: deleted } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteEntryResponse>({
+                query: createMutation(model),
+                variables: { revision: id, permanently: true }
+            });
+
+            return response.content;
         });
 
-        const { data, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not permanently delete the entry.");
+        if (!deleted) {
+            throw new GatewayError({ message: "Could not permanently delete the entry." });
         }
-
-        return true;
     }
 }
 

@@ -1,13 +1,12 @@
 import {
     TranslatePageUseCase as UseCaseAbstraction,
-    TranslatePageRepository,
-    type TranslatedPageDto
+    TranslatePageRepository
 } from "./abstractions.js";
 
 class TranslatePageUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: TranslatePageRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params): Promise<TranslatedPageDto> {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute({
             pageId: params.id,
             languageCode: params.languageCode,

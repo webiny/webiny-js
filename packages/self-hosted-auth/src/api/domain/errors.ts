@@ -5,7 +5,7 @@ import { BaseError } from "@webiny/feature/api";
  * password that was wrong, to avoid leaking which accounts exist.
  */
 export class InvalidCredentialsError extends BaseError {
-    override readonly code = "INVALID_CREDENTIALS" as const;
+    override readonly code = "SelfHostedAuth/Credentials/Invalid" as const;
 
     constructor() {
         super({ message: "Invalid credentials." });
@@ -13,7 +13,7 @@ export class InvalidCredentialsError extends BaseError {
 }
 
 export class CredentialNotFoundError extends BaseError<{ userId: string }> {
-    override readonly code = "CREDENTIAL_NOT_FOUND" as const;
+    override readonly code = "SelfHostedAuth/Credentials/NotFound" as const;
 
     constructor(userId: string) {
         super({ message: "Credential not found.", data: { userId } });
@@ -21,7 +21,7 @@ export class CredentialNotFoundError extends BaseError<{ userId: string }> {
 }
 
 export class NotAuthorizedError extends BaseError {
-    override readonly code = "NOT_AUTHORIZED" as const;
+    override readonly code = "Security/Identity/NotAuthorized" as const;
 
     constructor() {
         super({ message: "Not authorized." });
@@ -34,7 +34,7 @@ export class NotAuthorizedError extends BaseError {
  * spelling it out would only help someone probing the endpoint.
  */
 export class InvalidResetTokenError extends BaseError {
-    override readonly code = "INVALID_RESET_TOKEN" as const;
+    override readonly code = "SelfHostedAuth/PasswordReset/InvalidToken" as const;
 
     constructor() {
         super({ message: "The password reset token is invalid or has expired." });
@@ -47,7 +47,7 @@ export class InvalidResetTokenError extends BaseError {
  * learn anyway, and an operator resetting a password needs to know they typed the wrong address.
  */
 export class CredentialNotFoundForEmailError extends BaseError<{ email: string }> {
-    override readonly code = "CREDENTIAL_NOT_FOUND_FOR_EMAIL" as const;
+    override readonly code = "SelfHostedAuth/Credentials/NotFoundForEmail" as const;
 
     constructor(email: string) {
         super({ message: `No credential found for "${email}".`, data: { email } });
@@ -61,7 +61,7 @@ export class CredentialNotFoundForEmailError extends BaseError<{ email: string }
  * which one it was would answer questions for someone working through a list of addresses.
  */
 export class InvalidResetCodeError extends BaseError {
-    override readonly code = "INVALID_RESET_CODE" as const;
+    override readonly code = "SelfHostedAuth/PasswordReset/InvalidCode" as const;
 
     constructor() {
         super({ message: "The password reset code is invalid or has expired." });
@@ -75,7 +75,7 @@ export class InvalidResetCodeError extends BaseError {
  * built for: a locked-out administrator on an installation where mail was never set up.
  */
 export class MailerNotConfiguredError extends BaseError {
-    override readonly code = "MAILER_NOT_CONFIGURED" as const;
+    override readonly code = "SelfHostedAuth/PasswordReset/MailerNotConfigured" as const;
 
     constructor() {
         super({
@@ -93,7 +93,7 @@ export class MailerNotConfiguredError extends BaseError {
  * can report, not as an exception thrown through a resolver.
  */
 export class CredentialsPersistenceError extends BaseError {
-    override readonly code = "CREDENTIALS_PERSISTENCE_ERROR" as const;
+    override readonly code = "SelfHostedAuth/Credentials/PersistenceError" as const;
 
     constructor() {
         super({ message: "Could not reach the credential store. Try again later." });
@@ -106,10 +106,34 @@ export class CredentialsPersistenceError extends BaseError {
  * other repository in the codebase reports persistence failures.
  */
 export class PasswordResetPersistenceError extends BaseError {
-    override readonly code = "PASSWORD_RESET_PERSISTENCE_ERROR" as const;
+    override readonly code = "SelfHostedAuth/PasswordReset/PersistenceError" as const;
 
     constructor() {
         super({ message: "The password reset could not be completed. Try again later." });
+    }
+}
+
+/**
+ * The task that mails the code could not be started. Happens before anything is known about the
+ * account, so it can be reported: it says the installation is struggling, not who is registered.
+ */
+export class PasswordResetTaskError extends BaseError {
+    override readonly code = "SelfHostedAuth/PasswordReset/TaskError" as const;
+
+    constructor() {
+        super({ message: "The password reset could not be completed. Try again later." });
+    }
+}
+
+/**
+ * The mail transport refused the reset code. Only ever raised in the task that sends it, never to
+ * the person who asked: a delivery failure only happens for an address with an account.
+ */
+export class PasswordResetDeliveryError extends BaseError {
+    override readonly code = "SelfHostedAuth/PasswordReset/DeliveryError" as const;
+
+    constructor() {
+        super({ message: "Could not deliver a password reset code." });
     }
 }
 
@@ -119,7 +143,7 @@ export class PasswordResetPersistenceError extends BaseError {
  * beyond the fact that somebody has been typing it in.
  */
 export class TooManyResetRequestsError extends BaseError {
-    override readonly code = "TOO_MANY_RESET_REQUESTS" as const;
+    override readonly code = "SelfHostedAuth/PasswordReset/TooManyRequests" as const;
 
     constructor() {
         super({
@@ -129,9 +153,25 @@ export class TooManyResetRequestsError extends BaseError {
 }
 
 export class WeakPasswordError extends BaseError {
-    override readonly code = "WEAK_PASSWORD" as const;
+    override readonly code = "SelfHostedAuth/Password/TooWeak" as const;
 
     constructor(message: string) {
         super({ message });
+    }
+}
+
+/**
+ * Some user already signs in with this address. Credentials are global while admin users are per
+ * tenant, so this can fire for an address the current tenant has never seen: the account belongs to
+ * a user somewhere else on the installation.
+ */
+export class AccountExistsError extends BaseError<{ email: string }> {
+    override readonly code = "SelfHostedAuth/Account/AlreadyExists" as const;
+
+    constructor(email: string) {
+        super({
+            message: "An account with this email already exists.",
+            data: { email }
+        });
     }
 }

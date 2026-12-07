@@ -1,8 +1,17 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { AllEcommerceSettings } from "~/features/ecommerce/settings/types.js";
 
+export interface IUpdateEcommerceSettingsRepositoryErrors {
+    domain: DomainError;
+}
+
+type RepositoryError =
+    IUpdateEcommerceSettingsRepositoryErrors[keyof IUpdateEcommerceSettingsRepositoryErrors];
+
 export interface IUpdateEcommerceSettingsRepository {
-    execute(settings: AllEcommerceSettings): Promise<void>;
+    execute(settings: AllEcommerceSettings): Promise<Result<void, RepositoryError>>;
 }
 
 export const UpdateEcommerceSettingsRepository =
@@ -13,4 +22,6 @@ export const UpdateEcommerceSettingsRepository =
 export namespace UpdateEcommerceSettingsRepository {
     export type Interface = IUpdateEcommerceSettingsRepository;
     export type Params = AllEcommerceSettings;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<void, RepositoryError>>;
 }

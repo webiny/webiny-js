@@ -4,6 +4,7 @@ import { ErrorResponse } from "@webiny/api-graphql";
 import { ListResponse } from "@webiny/api-graphql";
 import { NotFoundResponse } from "@webiny/api-graphql";
 import { Response } from "@webiny/api-graphql";
+import NotAuthorizedResponse from "@webiny/api-core/graphql/security/NotAuthorizedResponse.js";
 import { renderFields } from "@webiny/api-headless-cms/utils/renderFields.js";
 import { renderInputFields } from "@webiny/api-headless-cms/utils/renderInputFields.js";
 import { renderListFilterFields } from "@webiny/api-headless-cms/utils/renderListFilterFields.js";
@@ -20,6 +21,7 @@ import { DeleteFileUseCase } from "~/features/file/DeleteFile/abstractions.js";
 import { GetFileByUrlUseCase } from "~/features/file/GetFileByUrl/abstractions.js";
 import { GetSettingsUseCase } from "~/features/settings/GetSettings/abstractions.js";
 import { UpdateSettingsUseCase } from "~/features/settings/UpdateSettings/abstractions.js";
+import { DefaultSrcPrefix } from "~/features/settings/DefaultSrcPrefix/index.js";
 import { FileUrlGenerator } from "~/features/file/FileUrlGenerator/abstractions.js";
 import { FileModelProvider } from "~/domain/file/abstractions.js";
 import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
@@ -98,6 +100,8 @@ class FmGraphQLSchema_ implements GraphQLSchemaFactory.Interface {
                 uploadMinFileSize: Number
                 uploadMaxFileSize: Number
                 srcPrefix: String
+                # What srcPrefix is when no custom one is set: the API's public URL plus /files/.
+                defaultSrcPrefix: String
             }
 
             input FmSettingsInput {
@@ -330,9 +334,17 @@ class FmGraphQLSchema_ implements GraphQLSchemaFactory.Interface {
     private addSettingsResolvers(builder: GraphQLSchemaFactory.SchemaBuilder): void {
         builder.addResolver({
             path: "FmQuery.getSettings",
-            dependencies: [GetSettingsUseCase],
-            resolver: (getSettings: GetSettingsUseCase.Interface) => {
+            dependencies: [IdentityContext, GetSettingsUseCase],
+            resolver: (
+                identityContext: IdentityContext.Interface,
+                getSettings: GetSettingsUseCase.Interface
+            ) => {
                 return async () => {
+                    // Security: settings are not public.
+                    if (identityContext.getIdentity().isAnonymous()) {
+                        return new NotAuthorizedResponse();
+                    }
+
                     const result = await getSettings.execute();
 
                     if (result.isFail()) {
@@ -359,6 +371,16 @@ class FmGraphQLSchema_ implements GraphQLSchemaFactory.Interface {
                 };
             }
         });
+
+        builder.addResolver({
+            path: "FmSettings.defaultSrcPrefix",
+            dependencies: [DefaultSrcPrefix],
+            resolver: (defaultSrcPrefix: DefaultSrcPrefix.Interface) => {
+                return () => {
+                    return defaultSrcPrefix.get();
+                };
+            }
+        });
     }
 
     private addFileQueryResolvers(builder: GraphQLSchemaFactory.SchemaBuilder): void {
@@ -374,9 +396,16 @@ class FmGraphQLSchema_ implements GraphQLSchemaFactory.Interface {
 
         builder.addResolver({
             path: "FmQuery.getFileModel",
-            dependencies: [FileModelProvider],
-            resolver: (fileModelProvider: FileModelProvider.Interface) => {
+            dependencies: [IdentityContext, FileModelProvider],
+            resolver: (
+                identityContext: IdentityContext.Interface,
+                fileModelProvider: FileModelProvider.Interface
+            ) => {
                 return async () => {
+                    if (identityContext.getIdentity().isAnonymous()) {
+                        return new NotAuthorizedResponse();
+                    }
+
                     return new Response(await fileModelProvider.get());
                 };
             }

@@ -2,9 +2,10 @@ import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { Encryption } from "@webiny/api-core/features/encryption/index.js";
-import { GetSettingsUseCase } from "~/api/features/GetSettings/index.js";
+import { GetDecryptedSettingsUseCase } from "~/api/features/GetDecryptedSettings/index.js";
 import { AiCapability } from "~/api/features/Capabilities/abstractions.js";
 import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/abstractions.js";
+import { ConfiguredAiModelsService } from "~/api/features/ConfiguredAiModels/index.js";
 import { ResolveAiCapabilityUseCaseImplementation } from "~/api/features/Capabilities/ResolveAiCapabilityUseCase.js";
 import { AiCapabilityDisabledError } from "~/api/features/Capabilities/AiCapabilityDisabledError.js";
 import type { IAiPowerUpsSettings } from "~/api/types.js";
@@ -60,6 +61,16 @@ class RolelessCapability implements AiCapability.Interface {
     readonly defaultRole = "vision" as const;
 }
 
+/** The `model` argument is not used by these tests; the resolver only needs the service to exist. */
+class StubConfiguredAiModels implements ConfiguredAiModelsService.Interface {
+    async list() {
+        return Result.ok([]);
+    }
+    async findConnection() {
+        return Result.ok(null);
+    }
+}
+
 class StubEncryption implements Encryption.Interface {
     async encrypt(plain: string) {
         return `encrypted-${plain}`;
@@ -80,21 +91,37 @@ function resolver(value: IAiPowerUpsSettings) {
         AiCapability.createImplementation({ implementation: RolelessCapability, dependencies: [] })
     );
     // Closes over `value`, so it has to be built per call rather than hoisted like the others.
-    class StubGetSettings implements GetSettingsUseCase.Interface {
+    class StubGetDecryptedSettings implements GetDecryptedSettingsUseCase.Interface {
+        constructor(private encryption: Encryption.Interface) {}
+
         async execute() {
-            return Result.ok(value);
+            const presets = await Promise.all(
+                value.connections.presets.map(async preset => ({
+                    ...preset,
+                    apiKey: preset.apiKeyEncrypted
+                        ? await this.encryption.decrypt(preset.apiKeyEncrypted)
+                        : undefined
+                }))
+            );
+            return Result.ok({ ...value, connections: { ...value.connections, presets } });
         }
     }
 
     container.register(
-        GetSettingsUseCase.createImplementation({
-            implementation: StubGetSettings,
-            dependencies: []
+        GetDecryptedSettingsUseCase.createImplementation({
+            implementation: StubGetDecryptedSettings,
+            dependencies: [Encryption]
         })
     );
     container.register(
         Encryption.createImplementation({
             implementation: StubEncryption,
+            dependencies: []
+        })
+    );
+    container.register(
+        ConfiguredAiModelsService.createImplementation({
+            implementation: StubConfiguredAiModels,
             dependencies: []
         })
     );
@@ -290,7 +317,7 @@ describe("ResolveAiCapabilityUseCase", () => {
         expect(result.error).toBeInstanceOf(AiCapabilityDisabledError);
 
         const error = result.error as AiCapabilityDisabledError;
-        expect(error.code).toBe("AI_CAPABILITY_DISABLED");
+        expect(error.code).toBe("AiPowerUps/Capability/Disabled");
         expect(error.capabilityId).toBe("testCapability");
     });
 

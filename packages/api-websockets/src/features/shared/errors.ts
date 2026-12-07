@@ -1,15 +1,5 @@
 import { BaseError } from "@webiny/feature/api";
-
-export class WebsocketServiceError extends BaseError<{ error: Error }> {
-    override readonly code = "Websocket/Service" as const;
-
-    constructor(error: Error) {
-        super({
-            message: "WebsocketService encountered an error.",
-            data: { error }
-        });
-    }
-}
+import type { WebsocketServiceError } from "@webiny/api-core/features/websockets/index.js";
 
 export class WebsocketForceDisconnectNotificationError extends BaseError<{ error: Error }> {
     override readonly code = "Websocket/Service/ForceDisconnectNotification" as const;
@@ -33,7 +23,18 @@ export class WebsocketForceDisconnectError extends BaseError<{ error: Error }> {
     }
 }
 
+export class WebsocketsValidationError extends BaseError {
+    override readonly code = "Websocket/Message/ValidationError" as const;
+
+    constructor(message: string) {
+        super({
+            message
+        });
+    }
+}
+
 export type WebsocketsError =
+    | WebsocketsValidationError
     | WebsocketServiceError
     | WebsocketForceDisconnectNotificationError
     | WebsocketForceDisconnectError;

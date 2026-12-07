@@ -1,5 +1,5 @@
 import React, { useCallback } from "react";
-import { breadcrumbs } from "./styles.js";
+import "./Breadcrumbs.css";
 import { useActiveElement } from "~/BaseEditor/hooks/useActiveElement.js";
 import { useSelectFromDocument } from "~/BaseEditor/hooks/useSelectFromDocument.js";
 import { $getComponentManifestByElementId } from "~/editorSdk/utils/index.js";
@@ -30,11 +30,12 @@ export const Breadcrumbs = () => {
                     label: component.label
                 });
 
-                if (element.parent?.id === "root") {
+                // A global component has no parent: the frontend layout places it.
+                if (!element.parent || element.parent.id === "root") {
                     break;
                 }
 
-                element = document.elements[element.parent!.id];
+                element = document.elements[element.parent.id];
             }
 
             return items.reverse();
@@ -52,7 +53,7 @@ export const Breadcrumbs = () => {
 
     return (
         <ul
-            className={breadcrumbs}
+            className={"wb-editor-breadcrumbs"}
             data-role={"content-breadcrumbs"}
             data-hover-manager={"ignore"}
             data-affects-preview={"height"}

@@ -1,4 +1,5 @@
 import { generateElementId } from "./generateElementId.js";
+import { GlobalElementId } from "./globalElements.js";
 import type {
     DocumentElement,
     ComponentManifest,
@@ -12,6 +13,7 @@ import {
     type InputAstNode
 } from "./ComponentManifestToAstConverter.js";
 import { ComponentInputTraverser } from "./ComponentInputTraverser.js";
+import { generateListItemId, isListItemId } from "./listItemId.js";
 
 const defaultStyles = {
     display: "flex",
@@ -97,7 +99,13 @@ const defaultOperations: ElementFactoryOperations = {
 };
 
 export class ElementFactory {
-    constructor(private components: Record<string, ComponentManifest>) {}
+    constructor(
+        private components: Record<string, ComponentManifest>,
+        private generateId: () => string = generateElementId,
+        // An object list item's `_id`, for items created without one (a default instance of a global
+        // passes a deterministic one, so the server render and the hydration agree).
+        private generateItemId: () => string = generateListItemId
+    ) {}
 
     public createElementFromComponent({
         componentName,
@@ -135,6 +143,37 @@ export class ElementFactory {
                 operations: defaultOperations
             })
         );
+
+        return { element, operations: documentOps };
+    }
+
+    /**
+     * Create the single instance of a global component from its manifest defaults.
+     * The element has a fixed `$global:{name}` id and no parent: the frontend layout places it.
+     */
+    public createGlobalElement(componentName: string) {
+        const componentManifest = this.getComponentManifest(componentName);
+        const inputsAst = ComponentManifestToAstConverter.convert(componentManifest.inputs ?? []);
+
+        const element: DocumentElement = {
+            type: "Webiny/Element",
+            id: GlobalElementId.fromName(componentName).toString(),
+            component: { name: componentName }
+        };
+
+        const documentOps: IDocumentOperation[] = [
+            defaultOperations.addElement(element),
+            ...this.generateOperations({
+                element,
+                inputsAst,
+                bindings: {
+                    inputs: componentManifest.defaults?.inputs ?? {},
+                    styles: withDefaultStyles(componentManifest.defaults?.styles ?? {}),
+                    overrides: componentManifest.defaults?.overrides ?? {}
+                },
+                operations: defaultOperations
+            })
+        ];
 
         return { element, operations: documentOps };
     }
@@ -209,7 +248,11 @@ export class ElementFactory {
             const isObject = node.type === "object";
 
             if (isCreateElement) {
-                const factory = new ElementFactory(this.components);
+                const factory = new ElementFactory(
+                    this.components,
+                    this.generateId,
+                    this.generateItemId
+                );
                 const newElement = factory.createElementFromComponent({
                     componentName: value.params.component,
                     // undefined index = append to end of the slot array
@@ -228,7 +271,7 @@ export class ElementFactory {
                     // We only set metadata here.
                     ops.push(
                         operations.setInputBinding(elementId, path, {
-                            id: generateElementId(),
+                            id: this.generateId(),
                             type: node.type,
                             translatable: node.input.translatable,
                             list: node.list
@@ -237,7 +280,7 @@ export class ElementFactory {
                 } else {
                     ops.push(
                         operations.setInputBinding(elementId, path, {
-                            id: generateElementId(),
+                            id: this.generateId(),
                             static: newElementId,
                             type: node.type,
                             translatable: node.input.translatable,
@@ -247,13 +290,30 @@ export class ElementFactory {
                 }
             } else if (isObject && isList) {
                 return;
+            } else if (node.listItemId && !(ignoreDefaultValues && value === undefined)) {
+                // A new item gets its id here; an id the item was given (a copy, defaults) is kept.
+                ops.push(
+                    operations.setInputBinding(elementId, path, {
+                        id: this.generateId(),
+                        static: isListItemId(value) ? value : this.generateItemId(),
+                        type: node.type,
+                        list: node.list,
+                        translatable: node.input.translatable
+                    })
+                );
+            } else if (ignoreDefaultValues && value === undefined) {
+                // A breakpoint override only holds the values supplied for it: an empty binding would
+                // replace the inherited value with undefined.
+                return;
             } else {
                 ops.push(
                     operations.setInputBinding(elementId, path, {
-                        id: generateElementId(),
-                        static: ignoreDefaultValues
-                            ? undefined
-                            : (value ?? node.input.defaultValue),
+                        id: this.generateId(),
+                        // A supplied null (a cleared value) is kept; only a missing value gets the default.
+                        static:
+                            value !== undefined
+                                ? value
+                                : (node.input.defaultValue ?? (isList ? [] : undefined)),
                         type: node.type,
                         list: node.list,
                         translatable: node.input.translatable
@@ -289,7 +349,7 @@ export class ElementFactory {
     private createElement(componentName: string, parentId: string, slot: string) {
         const element: DocumentElement = {
             type: "Webiny/Element",
-            id: generateElementId(),
+            id: this.generateId(),
             parent: { id: parentId, slot },
             component: { name: componentName }
         };

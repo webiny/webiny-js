@@ -6,6 +6,10 @@ import { IdentityContext } from "~/features/security/IdentityContext/index.js";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { CreateUserUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { AdminUsersRepository } from "~/features/users/shared/abstractions.js";
+import { RolesRepository } from "~/features/security/roles/shared/abstractions.js";
+import { TeamsRepository } from "~/features/security/teams/shared/abstractions.js";
+import { canAssignRolesAndTeams } from "~/features/security/utils/canAssignRolesAndTeams.js";
+import { CANNOT_GRANT_PERMISSIONS_MESSAGE } from "~/features/security/utils/canGrantPermissions.js";
 import { createUserValidation } from "./schema.js";
 import {
     NotAuthorizedError,
@@ -14,6 +18,7 @@ import {
 } from "~/features/users/shared/errors.js";
 import { UserBeforeCreateEvent, UserAfterCreateEvent } from "./events.js";
 import type { AdminUser } from "~/features/users/shared/types.js";
+import { UserDisplayName } from "~/domain/users/UserDisplayName.js";
 import type { CreateUserInput } from "~/features/users/shared/types.js";
 import type { CreatedBy } from "~/types/users.js";
 
@@ -22,7 +27,9 @@ class CreateUserUseCaseImpl implements UseCaseAbstraction.Interface {
         private tenantContext: TenantContext.Interface,
         private identityContext: IdentityContext.Interface,
         private eventPublisher: EventPublisher.Interface,
-        private repository: AdminUsersRepository.Interface
+        private repository: AdminUsersRepository.Interface,
+        private rolesRepository: RolesRepository.Interface,
+        private teamsRepository: TeamsRepository.Interface
     ) {}
 
     async execute(input: CreateUserInput): Promise<Result<AdminUser, UseCaseAbstraction.Error>> {
@@ -40,6 +47,18 @@ class CreateUserUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const data = validation.data;
 
+        // Security: the caller may only assign roles and teams whose permissions they hold.
+        const canAssign = await canAssignRolesAndTeams({
+            identityContext: this.identityContext,
+            rolesRepository: this.rolesRepository,
+            teamsRepository: this.teamsRepository,
+            roles: data.roles,
+            teams: data.teams
+        });
+        if (!canAssign) {
+            return Result.fail(new NotAuthorizedError(CANNOT_GRANT_PERMISSIONS_MESSAGE));
+        }
+
         // 3. Check email uniqueness
         const existingUserResult = await this.repository.get({ email: data.email });
         if (existingUserResult.isOk()) {
@@ -47,7 +66,7 @@ class CreateUserUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new EmailTakenError(data.email));
         }
 
-        if (existingUserResult.error.code !== "AdminUser/NotFound") {
+        if (existingUserResult.error.code !== "Security/AdminUser/NotFound") {
             return Result.fail(existingUserResult.error);
         }
 
@@ -55,14 +74,15 @@ class CreateUserUseCaseImpl implements UseCaseAbstraction.Interface {
         const id = data.id || mdbid();
 
         // 5. Generate display name
-        const displayName = this.getDisplayName(data);
+        const displayName = UserDisplayName.from({ ...data, id }).toString();
 
         // 6. Get tenant and identity
         const tenant = this.tenantContext.getTenant().id;
         const identity = this.identityContext.getIdentity();
 
+        // A user created with no one signed in (e.g. the first admin during installation) has no creator.
         let createdBy: CreatedBy | null = null;
-        if (identity) {
+        if (!identity.isAnonymous()) {
             createdBy = {
                 id: identity.id,
                 displayName: identity.displayName,
@@ -97,28 +117,17 @@ class CreateUserUseCaseImpl implements UseCaseAbstraction.Interface {
 
         return Result.ok(result.value);
     }
-
-    private getDisplayName(data: CreateUserInput): string {
-        // If display name is not set, try to get it from the first name and last name.
-        // If first name and last name are not set, use the e-mail address.
-        if (data.displayName) {
-            return data.displayName;
-        }
-
-        if (data.firstName || data.lastName) {
-            return `${data.firstName || ""} ${data.lastName || ""}`.trim();
-        }
-
-        if (data.email) {
-            return data.email;
-        }
-
-        return "Missing display name";
-    }
 }
 
 export const CreateUserUseCase = createImplementation({
     abstraction: UseCaseAbstraction,
     implementation: CreateUserUseCaseImpl,
-    dependencies: [TenantContext, IdentityContext, EventPublisher, AdminUsersRepository]
+    dependencies: [
+        TenantContext,
+        IdentityContext,
+        EventPublisher,
+        AdminUsersRepository,
+        RolesRepository,
+        TeamsRepository
+    ]
 });

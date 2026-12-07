@@ -26,6 +26,8 @@ class RolesPresenterImpl implements IRolesPresenter {
     private _saving = false;
     private _showForm = false;
     private _form: IFormModel;
+    /** Bumped by every select, createNew and deselect, so a lookup that resolves after any of them stops there. */
+    private _selectRun = 0;
 
     constructor(
         private _listPresenter: ListPresenter.Interface<Role>,
@@ -49,6 +51,7 @@ class RolesPresenterImpl implements IRolesPresenter {
             | "deleteRoleUseCase"
             | "cache"
             | "stringFormatter"
+            | "_selectRun"
         >(this, {
             formModelFactory: false,
             listRolesUseCase: false,
@@ -58,6 +61,7 @@ class RolesPresenterImpl implements IRolesPresenter {
             deleteRoleUseCase: false,
             cache: false,
             stringFormatter: false,
+            _selectRun: false,
             vm: computed
         });
     }
@@ -88,18 +92,48 @@ class RolesPresenterImpl implements IRolesPresenter {
         this._listPresenter.init({
             dataSource,
             initialSort: { field: "createdOn", direction: "DESC" },
-            limit: 1000
+            limit: 1000,
+            itemLabel: { singular: "role", plural: "roles" },
+            assistant: {
+                view: () => "Roles in Access Management",
+                rowTitle: role => role.name,
+                details: () => this.describeForAssistant()
+            }
         });
     }
 
+    dispose(): void {
+        this.deselect();
+        this._listPresenter.dispose();
+    }
+
+    /** The open role, by the id the role tools take as `roleId`. */
+    private describeForAssistant(): Record<string, unknown> {
+        if (this._selectedRole) {
+            return { openRoleId: this._selectedRole.id };
+        }
+        if (this._showForm) {
+            return { editing: "a new role, not saved yet" };
+        }
+        return {};
+    }
+
     async selectRole(id: string): Promise<void> {
+        const run = ++this._selectRun;
         runInAction(() => {
             this._loading = true;
             this._showForm = true;
         });
 
         try {
-            const role = await this.getRoleUseCase.execute(id);
+            const roleResult = await this.getRoleUseCase.execute(id);
+            if (roleResult.isFail()) {
+                throw roleResult.error;
+            }
+            const role = roleResult.value;
+            if (run !== this._selectRun) {
+                return;
+            }
             const isSystemRole = role.slug === "full-access" || role.system === true;
             const isPluginRole = role.plugin ?? false;
             const canModify = !isSystemRole && !isPluginRole;
@@ -115,19 +149,25 @@ class RolesPresenterImpl implements IRolesPresenter {
                 });
             });
         } finally {
-            runInAction(() => {
-                this._loading = false;
-            });
+            if (run === this._selectRun) {
+                runInAction(() => {
+                    this._loading = false;
+                });
+            }
         }
     }
 
     createNew(): void {
+        this._selectRun++;
+        this._loading = false;
         this._selectedRole = null;
         this._form = this.buildForm(true, true, "new");
         this._showForm = true;
     }
 
     deselect(): void {
+        this._selectRun++;
+        this._loading = false;
         this._selectedRole = null;
         this._showForm = false;
     }
@@ -146,22 +186,30 @@ class RolesPresenterImpl implements IRolesPresenter {
             const isUpdate = this._selectedRole !== null && this._selectedRole.createdOn;
 
             if (isUpdate) {
-                const role = await this.updateRoleUseCase.execute(this._selectedRole!.id, {
+                const roleResult = await this.updateRoleUseCase.execute(this._selectedRole!.id, {
                     name: data.name as string,
                     description: data.description as string,
                     permissions: data.permissions
                 });
+                if (roleResult.isFail()) {
+                    throw roleResult.error;
+                }
+                const role = roleResult.value;
                 runInAction(() => {
                     this._selectedRole = role;
                 });
                 return role;
             } else {
-                const role = await this.createRoleUseCase.execute({
+                const roleResult = await this.createRoleUseCase.execute({
                     name: data.name as string,
                     slug: data.slug as string,
                     description: data.description as string,
                     permissions: data.permissions
                 });
+                if (roleResult.isFail()) {
+                    throw roleResult.error;
+                }
+                const role = roleResult.value;
                 runInAction(() => {
                     this._selectedRole = role;
                     this._form = this.buildForm(false, true, role.id);
@@ -186,7 +234,10 @@ class RolesPresenterImpl implements IRolesPresenter {
     }
 
     async deleteRole(id: string): Promise<void> {
-        await this.deleteRoleUseCase.execute(id);
+        const result = await this.deleteRoleUseCase.execute(id);
+        if (result.isFail()) {
+            throw result.error;
+        }
 
         runInAction(() => {
             if (this._selectedRole !== null && this._selectedRole.id === id) {

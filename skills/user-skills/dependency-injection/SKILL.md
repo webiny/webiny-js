@@ -113,7 +113,7 @@ export default GraphQLSchemaFactory.createImplementation({
 });
 ```
 
-Note: `GraphQLSchemaFactory` implementations typically have `dependencies: []` because DI happens at the resolver level via `addResolver({ dependencies })`, not at the class constructor level.
+Register `GraphQLSchemaFactory` implementations with `dependencies: []` and declare resolver dependencies in `addResolver({ dependencies })`. Never inject `IdentityContext`, `TenantContext` or a use case through the factory constructor and read it inside a resolver: the schema is cached across requests, so the resolver would keep the identity, tenant and use cases of the request that built the schema. An anonymous request can then run with an earlier editor's permissions. See the `webiny-custom-graphql-api` skill for details.
 
 ### CLI Command with DI
 
@@ -283,6 +283,80 @@ export const MyPresenter = Abstraction.createImplementation({
 });
 ```
 
+### Another tenant's services (`TenantScopes`) — API only
+
+Everything injected into a constructor belongs to the current tenant: its repositories, storage and caches act on that tenant. To work in another tenant (the root tenant, or each of a list of tenants), inject `TenantScopes` and run the work in that tenant's scope. The callback gets a `TenantScope`, and you resolve the services you need from it. This is the one sanctioned place to resolve services by hand: an injected service of the current tenant can't be used in another tenant's scope (it throws `StaleKernelExecutionError`).
+
+```ts
+import { TenantScopes } from "webiny/api/tenancy";
+import { GetApiKeyBySlugUseCase } from "webiny/api/security/api-key";
+
+class SharedRootTenantApiKeyImpl implements ApiKeyFactory.Interface {
+  constructor(private tenantScopes: TenantScopes.Interface) {}
+
+  async execute() {
+    // The key is stored in the root tenant: read it in the root tenant's scope.
+    const result = await this.tenantScopes.withRootTenant(scope => {
+      return scope.resolve(GetApiKeyBySlugUseCase).execute("frontend-integration");
+    });
+    // ...
+  }
+}
+
+export default ApiKeyFactory.createImplementation({
+  implementation: SharedRootTenantApiKeyImpl,
+  dependencies: [TenantScopes]
+});
+```
+
+- `withTenant(tenant, cb, opts?)`, `withRootTenant(cb)`, `withEachTenant(tenants, cb)`.
+- Use `scope.resolveAll(Abstraction)` where you would inject `[Abstraction, { multiple: true }]`.
+- Resolve services only inside the callback, and don't let them escape it. Plain values (ids, an identity, results) may cross scopes.
+- The callback runs as the caller's identity, checked against the target tenant's permissions.
+- A request caches the 10 most recently used idle scopes (set with `<Api.BuildParam paramName="TenantScopeCacheSize" value={…} />`) and releases older ones, so a loop over many tenants keeps its memory bounded. A scope with a callback still running is never released: loop over tenants one at a time (`withEachTenant`), not with `Promise.all` over every tenant.
+
+#### Each scope runs on its tenant's storage
+
+A deploy can declare extra storages next to its default one (`Infra.TenantStorage.*`; see `webiny-infrastructure-extensions`). Every scope runs on one storage, and `scope.storage` names it:
+
+- The tenant's core `settings.storage`, or `DEFAULT_TENANT_STORAGE` (`"default"`) when it names none.
+- **Root always runs on the default storage**, whatever its `settings.storage` says: the deploy fixes it.
+- `withTenant(tenant, cb, { storage })` overrides it. Scopes are cached per tenant _and_ storage.
+- A storage the deploy doesn't declare throws `TenantStorageNotConfiguredError` ("storage `x` is not configured") before anything connects.
+
+Storage features (core, CMS, ACO, audit logs, websockets) register **in the scope**, from that storage's `TenantStorageBackend`. The root container keeps only process-wide things: clients, tables, connection pools. So your feature code never picks a storage: resolve services from the scope and they act on the right database. Never register storage-specific code in the root container: lists (`resolveAll`, decorators, event handlers) also return the root's registrations, so it would run in scopes on every other storage too.
+
+Cross-storage work needs nothing special: a child on storage B reading its parent's permissions runs `withTenant(parent, …)`, which builds the parent's scope on storage A. `withEachTenant` visits each tenant on its own storage.
+
+#### Root is the catalog
+
+Every request starts in root's scope: the request reads the requested tenant's record there, then builds that tenant's scope on the storage the record names. Root owns data every tenant shares:
+
+- every tenant's core record, at every level (`parent`, `path`, `settings.storage`)
+- the global key-value store (`GlobalKeyValueStore`)
+- every Tenant Manager entry
+
+In a scope on another storage, the tenant use cases (`GetTenantByIdUseCase`, `ListTenantsUseCase`, …) and `GlobalKeyValueStore` already read and write through root's scope, so inject them as usual. A tenant's own `KeyValueStore` stays on its storage. For root-owned data of your own, use `withRootTenant`. When a sub-tenant's caller must reach root's data, the use case owns the switch: it checks access in the caller's own scope first, then runs the root call without authorization, since the caller holds no permissions in root. The repository it resolves in root's scope is plain code that knows nothing about scopes. The Tenant Manager's use cases work this way:
+
+```ts
+async execute(tenantId: string) {
+  // Access is checked in the caller's own scope.
+  const access = await this.tenantAccess.canManage(tenantId);
+  if (access.isFail()) {
+    return Result.fail(access.error);
+  }
+
+  // Root's scope takes over the caller's identity; the caller holds no permissions there.
+  return this.identityContext.withoutAuthorization(() => {
+    return this.tenantScopes.withRootTenant(scope => {
+      return scope.resolve(DeleteTenantEntryRepository).execute(tenantId);
+    });
+  });
+}
+```
+
+Keep the switch out of GraphQL resolvers and schema factories: they call a use case. And don't wrap `withoutAuthorization` + `withRootTenant` in an abstraction of its own: they are already the abstractions for this.
+
 ## Container API Reference
 
 ### Registration
@@ -336,6 +410,35 @@ export const MyServiceLoggingDecorator = MyService.createDecorator({
 container.registerDecorator(MyServiceLoggingDecorator);
 ```
 
+#### Decorating a use case or repository
+
+Use cases and repositories (API and Admin) return `Result<T, E>`, so a decorator implements the same `Return` type and hands the decoratee's `Result` on. It never throws, and it never swallows or renames the error. A gateway decorator is different: gateways throw (on the Admin side, only `GatewayError`), so a gateway decorator lets the error through. On the Admin side, a use case's errors are domain errors: a decorator that fails on its own returns a domain error class or a `DomainError`, never a `GatewayError`.
+
+```ts
+import { Notifications } from "webiny/admin";
+import { PublishPageUseCase } from "webiny/admin/website-builder/pages";
+
+class PublishPageWithIssues implements PublishPageUseCase.Interface {
+  constructor(
+    private notifications: Notifications.Interface,
+    private decoratee: PublishPageUseCase.Interface
+  ) {}
+
+  async execute(params: { id: string }): PublishPageUseCase.Return {
+    const result = await this.decoratee.execute(params);
+    if (result.isFail() && result.error.is("PUBLISH_VALIDATION_FAILED")) {
+      this.notifications.error({ title: "Fix the publish issues first." });
+    }
+    return result; // unchanged, success or failure
+  }
+}
+
+export const PublishPageWithIssuesDecorator = PublishPageUseCase.createDecorator({
+  decorator: PublishPageWithIssues,
+  dependencies: [Notifications]
+});
+```
+
 ### Composites
 
 Composites aggregate multiple implementations behind a single `resolve()` call. Created via `Abstraction.createComposite()`:
@@ -369,6 +472,8 @@ container.registerComposite(ValidatorComposite);
 7. **BuildParam declarations belong inside the extension's `Extension.tsx`**, not in `webiny.config.tsx`. Expose required params as React props on the extension component so the consumer decides where values come from (see `webiny-full-stack-architect` skill for the full pattern).
 8. For multi-injection, type the constructor param as `T[]` and use `[Abstraction, { multiple: true }]` in the dependencies array.
 9. Each implementation of a multi-bound abstraction is a separate `container.register()` call — they accumulate.
+10. Never resolve services by hand, with one exception: to work in another tenant, inject `TenantScopes` and resolve that tenant's services from the `TenantScope` its callback gets (see above).
+11. A decorator or override of a use case or repository returns a `Result`, passing the decoratee's on unchanged. A decorator or override of an Admin gateway throws only `GatewayError`; an Admin repository override wraps it with `DomainError.from(error)`.
 
 ## Related Skills
 

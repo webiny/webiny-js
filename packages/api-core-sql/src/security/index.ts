@@ -6,6 +6,7 @@ import type {
     StorageTeam
 } from "@webiny/api-core/types/security.js";
 import WebinyError from "@webiny/error";
+import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import type { TableManager } from "~/TableManager.js";
 import { sortItems } from "~/sortItems.js";
 
@@ -38,50 +39,51 @@ interface IApiKeyRow {
 interface CreateStorageOperationsParams {
     knex: Knex;
     tableManager: TableManager;
+    /** The tenant the storage acts on: its scope's. */
+    scopeTenant: ScopeTenant.Interface;
 }
 
 export const createStorageOperations = (
     params: CreateStorageOperationsParams
 ): SecurityStorageOperations => {
-    const { knex, tableManager } = params;
+    const { knex, tableManager, scopeTenant } = params;
 
-    const ensureRolesTable = () => {
-        return tableManager.ensure(ROLES_TABLE, table => {
-            table.text("id").notNullable();
-            table.text("tenant").notNullable();
-            table.text("slug").notNullable();
-            table.text("data").notNullable();
-
-            table.primary(["tenant", "id"]);
-            table.unique(["tenant", "slug"]);
-        });
+    /** The record with its scope's tenant, whatever tenant it carries. */
+    const inScope = <T extends { tenant?: string | null }>(record: T): T & { tenant: string } => {
+        return { ...record, tenant: scopeTenant.getId() };
     };
 
-    const ensureTeamsTable = () => {
-        return tableManager.ensure(TEAMS_TABLE, table => {
-            table.text("id").notNullable();
-            table.text("tenant").notNullable();
-            table.text("slug").notNullable();
-            table.text("data").notNullable();
+    const ensureRolesTable = tableManager.define(ROLES_TABLE, table => {
+        table.text("id").notNullable();
+        table.text("tenant").notNullable();
+        table.text("slug").notNullable();
+        table.text("data").notNullable();
 
-            table.primary(["tenant", "id"]);
-            table.unique(["tenant", "slug"]);
-        });
-    };
+        table.primary(["tenant", "id"]);
+        table.unique(["tenant", "slug"]);
+    });
 
-    const ensureApiKeysTable = () => {
-        return tableManager.ensure(API_KEYS_TABLE, table => {
-            table.text("id").notNullable();
-            table.text("tenant").notNullable();
-            table.text("token").notNullable();
-            table.text("slug").notNullable();
-            table.text("data").notNullable();
+    const ensureTeamsTable = tableManager.define(TEAMS_TABLE, table => {
+        table.text("id").notNullable();
+        table.text("tenant").notNullable();
+        table.text("slug").notNullable();
+        table.text("data").notNullable();
 
-            table.primary(["tenant", "id"]);
-            table.unique(["tenant", "token"]);
-            table.unique(["tenant", "slug"]);
-        });
-    };
+        table.primary(["tenant", "id"]);
+        table.unique(["tenant", "slug"]);
+    });
+
+    const ensureApiKeysTable = tableManager.define(API_KEYS_TABLE, table => {
+        table.text("id").notNullable();
+        table.text("tenant").notNullable();
+        table.text("token").notNullable();
+        table.text("slug").notNullable();
+        table.text("data").notNullable();
+
+        table.primary(["tenant", "id"]);
+        table.unique(["tenant", "token"]);
+        table.unique(["tenant", "slug"]);
+    });
 
     const rolesQuery = () => knex<IRoleRow>(tableManager.resolve(ROLES_TABLE));
     const teamsQuery = () => knex<ITeamRow>(tableManager.resolve(TEAMS_TABLE));
@@ -90,6 +92,7 @@ export const createStorageOperations = (
     return {
         /* Roles */
         async getRole({ where: { tenant, id, slug } }) {
+            tenant = scopeTenant.getId();
             await ensureRolesTable();
 
             try {
@@ -118,6 +121,7 @@ export const createStorageOperations = (
         },
 
         async listRoles({ where: { tenant, id_in, slug_in }, sort }) {
+            tenant = scopeTenant.getId();
             await ensureRolesTable();
 
             try {
@@ -142,6 +146,7 @@ export const createStorageOperations = (
         },
 
         async createRole({ role }) {
+            role = inScope(role);
             await ensureRolesTable();
 
             try {
@@ -161,6 +166,7 @@ export const createStorageOperations = (
         },
 
         async updateRole({ role }) {
+            role = inScope(role);
             await ensureRolesTable();
 
             try {
@@ -181,6 +187,7 @@ export const createStorageOperations = (
         },
 
         async deleteRole({ role }) {
+            role = inScope(role);
             await ensureRolesTable();
 
             try {
@@ -196,6 +203,7 @@ export const createStorageOperations = (
 
         /* Teams */
         async getTeam({ where: { tenant, id, slug } }) {
+            tenant = scopeTenant.getId();
             await ensureTeamsTable();
 
             try {
@@ -224,6 +232,7 @@ export const createStorageOperations = (
         },
 
         async listTeams({ where: { tenant, id_in, slug_in }, sort }) {
+            tenant = scopeTenant.getId();
             await ensureTeamsTable();
 
             try {
@@ -248,6 +257,7 @@ export const createStorageOperations = (
         },
 
         async createTeam({ team }) {
+            team = inScope(team);
             await ensureTeamsTable();
 
             try {
@@ -267,6 +277,7 @@ export const createStorageOperations = (
         },
 
         async updateTeam({ team }) {
+            team = inScope(team);
             await ensureTeamsTable();
 
             try {
@@ -287,6 +298,7 @@ export const createStorageOperations = (
         },
 
         async deleteTeam({ team }) {
+            team = inScope(team);
             await ensureTeamsTable();
 
             try {
@@ -302,6 +314,7 @@ export const createStorageOperations = (
 
         /* API Keys */
         async getApiKey({ id, tenant }) {
+            tenant = scopeTenant.getId();
             await ensureApiKeysTable();
 
             try {
@@ -318,6 +331,7 @@ export const createStorageOperations = (
         },
 
         async getApiKeyByToken({ tenant, token }) {
+            tenant = scopeTenant.getId();
             await ensureApiKeysTable();
 
             try {
@@ -337,6 +351,7 @@ export const createStorageOperations = (
         },
 
         async getApiKeyBySlug({ tenant, slug }) {
+            tenant = scopeTenant.getId();
             await ensureApiKeysTable();
 
             try {
@@ -356,6 +371,7 @@ export const createStorageOperations = (
         },
 
         async listApiKeys({ where: { tenant }, sort }) {
+            tenant = scopeTenant.getId();
             await ensureApiKeysTable();
 
             try {
@@ -372,6 +388,7 @@ export const createStorageOperations = (
         },
 
         async createApiKey({ apiKey }) {
+            apiKey = inScope(apiKey);
             await ensureApiKeysTable();
 
             try {
@@ -392,6 +409,7 @@ export const createStorageOperations = (
         },
 
         async updateApiKey({ apiKey }) {
+            apiKey = inScope(apiKey);
             await ensureApiKeysTable();
 
             try {
@@ -413,6 +431,7 @@ export const createStorageOperations = (
         },
 
         async deleteApiKey({ apiKey }) {
+            apiKey = inScope(apiKey);
             await ensureApiKeysTable();
 
             try {

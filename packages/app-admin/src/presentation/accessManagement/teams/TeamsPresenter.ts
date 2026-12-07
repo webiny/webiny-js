@@ -27,6 +27,8 @@ class TeamsPresenterImpl implements ITeamsPresenter {
     private _showForm = false;
     private _form: IFormModel;
     private _isNew = false;
+    /** Bumped by every select, createNew and deselect, so a lookup that resolves after any of them stops there. */
+    private _selectRun = 0;
 
     constructor(
         private _listPresenter: ListPresenter.Interface<Team>,
@@ -50,6 +52,7 @@ class TeamsPresenterImpl implements ITeamsPresenter {
             | "deleteTeamUseCase"
             | "cache"
             | "stringFormatter"
+            | "_selectRun"
         >(this, {
             formModelFactory: false,
             listTeamsUseCase: false,
@@ -59,6 +62,7 @@ class TeamsPresenterImpl implements ITeamsPresenter {
             deleteTeamUseCase: false,
             cache: false,
             stringFormatter: false,
+            _selectRun: false,
             vm: computed
         });
     }
@@ -88,11 +92,34 @@ class TeamsPresenterImpl implements ITeamsPresenter {
         this._listPresenter.init({
             dataSource,
             initialSort: { field: "createdOn", direction: "DESC" },
-            limit: 1000
+            limit: 1000,
+            itemLabel: { singular: "team", plural: "teams" },
+            assistant: {
+                view: () => "Teams in Access Management",
+                rowTitle: team => team.name,
+                details: () => this.describeForAssistant()
+            }
         });
     }
 
+    dispose(): void {
+        this.deselect();
+        this._listPresenter.dispose();
+    }
+
+    /** The open team, by the id the team tools take as `teamId`. */
+    private describeForAssistant(): Record<string, unknown> {
+        if (this._selectedTeam) {
+            return { openTeamId: this._selectedTeam.id };
+        }
+        if (this._isNew) {
+            return { editing: "a new team, not saved yet" };
+        }
+        return {};
+    }
+
     async selectTeam(id: string): Promise<void> {
+        const run = ++this._selectRun;
         runInAction(() => {
             this._loading = true;
             this._showForm = true;
@@ -100,7 +127,14 @@ class TeamsPresenterImpl implements ITeamsPresenter {
         });
 
         try {
-            const team = await this.getTeamUseCase.execute(id);
+            const teamResult = await this.getTeamUseCase.execute(id);
+            if (teamResult.isFail()) {
+                throw teamResult.error;
+            }
+            const team = teamResult.value;
+            if (run !== this._selectRun) {
+                return;
+            }
             const systemTeam = team.system === true;
             const pluginTeam = team.plugin ?? false;
             const canModify = !systemTeam && !pluginTeam;
@@ -116,13 +150,17 @@ class TeamsPresenterImpl implements ITeamsPresenter {
                 });
             });
         } finally {
-            runInAction(() => {
-                this._loading = false;
-            });
+            if (run === this._selectRun) {
+                runInAction(() => {
+                    this._loading = false;
+                });
+            }
         }
     }
 
     createNew(): void {
+        this._selectRun++;
+        this._loading = false;
         this._selectedTeam = null;
         this._isNew = true;
         this._form = this.buildForm(true, true);
@@ -130,8 +168,11 @@ class TeamsPresenterImpl implements ITeamsPresenter {
     }
 
     deselect(): void {
+        this._selectRun++;
+        this._loading = false;
         this._selectedTeam = null;
         this._showForm = false;
+        this._isNew = false;
     }
 
     async save(): Promise<Team | null> {
@@ -151,22 +192,30 @@ class TeamsPresenterImpl implements ITeamsPresenter {
             const isUpdate = this._selectedTeam !== null && this._selectedTeam.createdOn;
 
             if (isUpdate) {
-                const team = await this.updateTeamUseCase.execute(this._selectedTeam!.id, {
+                const teamResult = await this.updateTeamUseCase.execute(this._selectedTeam!.id, {
                     name: data.name as string,
                     description: data.description as string,
                     roles
                 });
+                if (teamResult.isFail()) {
+                    throw teamResult.error;
+                }
+                const team = teamResult.value;
                 runInAction(() => {
                     this._selectedTeam = team;
                 });
                 return team;
             } else {
-                const team = await this.createTeamUseCase.execute({
+                const teamResult = await this.createTeamUseCase.execute({
                     name: data.name as string,
                     slug: data.slug as string,
                     description: data.description as string,
                     roles
                 });
+                if (teamResult.isFail()) {
+                    throw teamResult.error;
+                }
+                const team = teamResult.value;
                 runInAction(() => {
                     this._selectedTeam = team;
                     this._isNew = false;
@@ -192,7 +241,10 @@ class TeamsPresenterImpl implements ITeamsPresenter {
     }
 
     async deleteTeam(id: string): Promise<void> {
-        await this.deleteTeamUseCase.execute(id);
+        const result = await this.deleteTeamUseCase.execute(id);
+        if (result.isFail()) {
+            throw result.error;
+        }
 
         runInAction(() => {
             if (this._selectedTeam !== null && this._selectedTeam.id === id) {

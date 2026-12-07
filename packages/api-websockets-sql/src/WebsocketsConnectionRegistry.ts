@@ -1,6 +1,6 @@
 import { WebinyError } from "@webiny/error";
-import { KnexClient } from "@webiny/api-core-sql";
-import { ConnectionRegistry } from "@webiny/api-websockets/exports/api.js";
+import { KnexClient, SqlSchemaConfig, SqlSchemaSetup } from "@webiny/api-core-sql";
+import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { TableName } from "~/TableName/abstractions.js";
 import { toIsoString } from "~/toIsoString.js";
 
@@ -13,15 +13,45 @@ interface ConnectionRow {
     endpoint: string;
     connectedOn: string;
     lastSeen: string | null;
+    owner: string | null;
 }
 
 const BASE_TABLE_NAME = "WebsocketsConnections";
+
+/*
+ * Runs `change` unless `isDone` already holds. After an upgrade every browser reconnects at once, so
+ * several calls, in one process or in several, can find the same table or column missing; all but
+ * the first then fail because it exists by now. A failure after which `isDone` holds was one of
+ * those and is not an error.
+ */
+const applyOnce = async (
+    isDone: () => Promise<boolean>,
+    change: () => Promise<unknown>
+): Promise<void> => {
+    const done = await isDone();
+    if (done) {
+        return;
+    }
+    try {
+        await change();
+    } catch (error) {
+        const doneByAnotherCall = await isDone();
+        if (doneByAnotherCall) {
+            return;
+        }
+        throw error;
+    }
+};
 
 class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
     private readonly knex;
     private readonly tableName;
 
-    public constructor(knex: KnexClient.Interface, tableName: TableName.Interface) {
+    public constructor(
+        knex: KnexClient.Interface,
+        tableName: TableName.Interface,
+        private readonly schemaConfig?: SqlSchemaConfig.Interface
+    ) {
         this.knex = knex;
         this.tableName = tableName.resolve(BASE_TABLE_NAME);
     }
@@ -30,9 +60,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
         event: ConnectionRegistry.RegisterParams
     ): Promise<ConnectionRegistry.Data> {
         try {
-            await this.ensureTable();
-            await this.migrateTable();
-            await this.migrateLastSeen();
+            await this.prepareTable();
 
             const row: ConnectionRow = {
                 connectionId: event.connectionId,
@@ -42,7 +70,8 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
                 tenant: event.tenant,
                 endpoint: event.endpoint,
                 connectedOn: event.connectedOn,
-                lastSeen: new Date().toISOString()
+                lastSeen: new Date().toISOString(),
+                owner: event.owner ?? null
             };
 
             await this.knex.client<ConnectionRow>(this.tableName).insert(row);
@@ -59,9 +88,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
 
     public async unregister(event: ConnectionRegistry.UnregisterParams): Promise<void> {
         try {
-            await this.ensureTable();
-            await this.migrateTable();
-            await this.migrateLastSeen();
+            await this.prepareTable();
 
             const existing = await this.knex
                 .client<ConnectionRow>(this.tableName)
@@ -91,9 +118,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
 
     public async listViaConnections(connections: string[]): Promise<ConnectionRegistry.Data[]> {
         try {
-            await this.ensureTable();
-            await this.migrateTable();
-            await this.migrateLastSeen();
+            await this.prepareTable();
 
             const rows = await this.knex
                 .client<ConnectionRow>(this.tableName)
@@ -111,9 +136,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
 
     public async listViaIdentity(identity: string): Promise<ConnectionRegistry.Data[]> {
         try {
-            await this.ensureTable();
-            await this.migrateTable();
-            await this.migrateLastSeen();
+            await this.prepareTable();
 
             const rows = await this.knex
                 .client<ConnectionRow>(this.tableName)
@@ -131,9 +154,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
 
     public async listViaTenant(tenant: string): Promise<ConnectionRegistry.Data[]> {
         try {
-            await this.ensureTable();
-            await this.migrateTable();
-            await this.migrateLastSeen();
+            await this.prepareTable();
 
             const rows = await this.knex
                 .client<ConnectionRow>(this.tableName)
@@ -151,9 +172,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
 
     public async listAll(): Promise<ConnectionRegistry.Data[]> {
         try {
-            await this.ensureTable();
-            await this.migrateTable();
-            await this.migrateLastSeen();
+            await this.prepareTable();
 
             const rows = await this.knex.client<ConnectionRow>(this.tableName).select("*");
 
@@ -168,9 +187,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
 
     public async updateLastSeen(connectionId: string): Promise<void> {
         try {
-            await this.ensureTable();
-            await this.migrateTable();
-            await this.migrateLastSeen();
+            await this.prepareTable();
 
             await this.knex
                 .client<ConnectionRow>(this.tableName)
@@ -187,9 +204,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
 
     public async listStale(olderThan: Date): Promise<ConnectionRegistry.Data[]> {
         try {
-            await this.ensureTable();
-            await this.migrateTable();
-            await this.migrateLastSeen();
+            await this.prepareTable();
 
             const threshold = olderThan.toISOString();
 
@@ -207,12 +222,34 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
         }
     }
 
-    private async ensureTable(): Promise<void> {
-        const exists = await this.knex.client.schema.hasTable(this.tableName);
-        if (exists) {
+    /* At runtime: nothing when the schema is managed (`SqlSchemaConfig`). */
+    private async prepareTable(): Promise<void> {
+        if (this.schemaConfig?.isManaged()) {
             return;
         }
+        await this.setupSchema();
+    }
 
+    /* Creates and migrates the table, whatever the mode (deploy-time schema setup). */
+    public async setupSchema(): Promise<void> {
+        await this.ensureTable();
+        await this.migrateTable();
+        await this.migrateLastSeen();
+        await this.migrateOwner();
+    }
+
+    /*
+     * `schema` is read fresh in each call below: it is a new builder on every read, and one builder
+     * reused would run the statements queued on it before.
+     */
+    private async ensureTable(): Promise<void> {
+        await applyOnce(
+            () => this.knex.client.schema.hasTable(this.tableName),
+            () => this.createTable()
+        );
+    }
+
+    private async createTable(): Promise<void> {
         await this.knex.client.schema.createTable(this.tableName, table => {
             table.text("connectionId").notNullable().primary();
             table.text("identityId").notNullable();
@@ -222,6 +259,7 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
             table.text("endpoint").notNullable();
             table.datetime("connectedOn").notNullable();
             table.datetime("lastSeen").nullable();
+            table.text("owner").nullable();
             table.index(["identityId"]);
             table.index(["tenant"]);
         });
@@ -249,14 +287,25 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
     }
 
     private async migrateLastSeen(): Promise<void> {
-        const hasLastSeen = await this.knex.client.schema.hasColumn(this.tableName, "lastSeen");
-        if (hasLastSeen) {
-            return;
-        }
+        await applyOnce(
+            () => this.knex.client.schema.hasColumn(this.tableName, "lastSeen"),
+            () => {
+                return this.knex.client.schema.alterTable(this.tableName, table => {
+                    table.datetime("lastSeen").nullable();
+                });
+            }
+        );
+    }
 
-        await this.knex.client.schema.alterTable(this.tableName, table => {
-            table.datetime("lastSeen").nullable();
-        });
+    private async migrateOwner(): Promise<void> {
+        await applyOnce(
+            () => this.knex.client.schema.hasColumn(this.tableName, "owner"),
+            () => {
+                return this.knex.client.schema.alterTable(this.tableName, table => {
+                    table.text("owner").nullable();
+                });
+            }
+        );
     }
 
     private toData(row: ConnectionRow): ConnectionRegistry.Data {
@@ -269,12 +318,32 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
             },
             tenant: row.tenant,
             endpoint: row.endpoint,
-            connectedOn: toIsoString(row.connectedOn)
+            connectedOn: toIsoString(row.connectedOn),
+            owner: row.owner ?? undefined
         };
     }
 }
 
 export const WebsocketsConnectionRegistry = ConnectionRegistry.createImplementation({
     implementation: WebsocketsConnectionRegistryImpl,
+    dependencies: [KnexClient, TableName, [SqlSchemaConfig, { optional: true }]]
+});
+
+/** The `websockets` schema setup step: the connections table, created and migrated. */
+class WebsocketsSchemaSetupImpl implements SqlSchemaSetup.Interface {
+    public readonly name = "websockets";
+
+    public constructor(
+        private readonly knex: KnexClient.Interface,
+        private readonly tableName: TableName.Interface
+    ) {}
+
+    public setup(): Promise<void> {
+        return new WebsocketsConnectionRegistryImpl(this.knex, this.tableName).setupSchema();
+    }
+}
+
+export const WebsocketsSchemaSetup = SqlSchemaSetup.createImplementation({
+    implementation: WebsocketsSchemaSetupImpl,
     dependencies: [KnexClient, TableName]
 });

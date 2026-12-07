@@ -1,12 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { CmsGroup, CmsModel } from "~/types.js";
-import type { DeleteModelResult } from "~/features/model/deleteModel/abstractions.js";
-
-export interface IContentModelsPresenterViewModel {
-    loading: boolean;
-    models: CmsModel[];
-}
+import type { DeleteModelUseCase } from "~/features/model/deleteModel/abstractions.js";
 
 export interface IContentModelsPresenterExportModelsResponse {
     groups: CmsGroup[];
@@ -14,10 +9,15 @@ export interface IContentModelsPresenterExportModelsResponse {
 }
 
 export interface IContentModelsPresenter {
-    readonly vm: IContentModelsPresenterViewModel;
     readonly list: IListPresenter<CmsModel>;
     init(): void;
-    deleteModel(modelId: string, confirmation: string): Promise<DeleteModelResult>;
+    /** Stops telling the assistant about the models list. */
+    dispose(): void;
+    /**
+     * Passes the delete use case's `Result` through, so the dialog shows the use case's error
+     * (including a backend extension's refusal such as `Workflows/Model/BoundToWorkflow`) as it is.
+     */
+    deleteModel(modelId: string, confirmation: string): DeleteModelUseCase.Return;
     cancelDelete(modelId: string): Promise<void>;
     exportModels(modelIds?: string[]): Promise<IContentModelsPresenterExportModelsResponse | null>;
 }
@@ -28,6 +28,5 @@ export const ContentModelsPresenter = createAbstraction<IContentModelsPresenter>
 
 export namespace ContentModelsPresenter {
     export type Interface = IContentModelsPresenter;
-    export type ViewModel = IContentModelsPresenterViewModel;
     export type ExportModelResponse = IContentModelsPresenterExportModelsResponse;
 }

@@ -11,7 +11,7 @@ import {
     MultiAutoCompleteList
 } from "./components/index.js";
 import type { MultiAutoCompleteOption } from "../domains/index.js";
-import type { Icon } from "~/Icon/index.js";
+import type { IconElement } from "~/Icon/index.js";
 
 interface MultiAutoCompletePrimitiveProps {
     /**
@@ -102,7 +102,7 @@ interface MultiAutoCompletePrimitiveProps {
     /**
      * Icon to be displayed at the start of the input field.
      */
-    startIcon?: React.ReactElement<typeof Icon> | React.ReactElement;
+    startIcon?: IconElement;
     /**
      * Ensures that each value is unique.
      */
@@ -165,7 +165,9 @@ const DecoratableMultiAutoCompletePrimitive = (props: MultiAutoCompletePrimitive
     return (
         <PopoverPrimitive open={vm.optionsListVm.open} onOpenChange={() => setListOpenState(true)}>
             <Command
-                label={String(props.label)}
+                // Only a text label can name the combobox: `String()` turned a missing label into
+                // "undefined" and an element into "[object Object]".
+                label={typeof props.label === "string" ? props.label : undefined}
                 shouldFilter={props.shouldFilter}
                 onKeyDown={handleKeyDown}
             >

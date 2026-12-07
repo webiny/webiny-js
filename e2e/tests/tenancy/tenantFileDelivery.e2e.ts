@@ -8,7 +8,7 @@ const FIXTURE = "fixtures/sample.jpeg";
 // `wcp`: multi-tenancy only exists on a licensed project.
 describe(
     "a file uploaded in a new tenant is delivered",
-    { serial: true, session: "admin", tags: ["wcp", "tenancy", "file-manager"] },
+    { serial: true, session: "admin", tags: ["wcp", "tenancy"] },
     () => {
         // Fresh per run, so earlier runs' tenants and files never match.
         const runId = Date.now();
@@ -63,6 +63,10 @@ describe(
             await agent.act("Open the details of the file named {fileName}.", {
                 params: { fileName: unique(fileName) }
             });
+
+            // The details drawer is headed by the file's name. A locator check, unlike the reads
+            // below, also lets the replay cache record the step above.
+            await expect(screen.getByRole("heading", fileName, { level: 2 })).toBeVisible();
 
             // The drawer's Download action is a link to the file's delivery URL with `?original`,
             // which serves the uploaded bytes unchanged.

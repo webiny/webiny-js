@@ -1,11 +1,11 @@
-import { createTestHttpHandler } from "@webiny/event-handler-core/features/testing";
+import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
 import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { getStorageOps } from "@webiny/api-core/testing/environment.js";
-import type { ApiCoreStorageOperations } from "@webiny/api-core/types/core.js";
+import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
 import { BackgroundTasksFeature } from "~/api/BackgroundTasksFeature.js";
 import { processLegacyPlugins } from "./bridgeLegacyPlugins";
 import { createMockTaskService } from "~tests/mocks/taskTriggerTransportPlugin";
@@ -19,11 +19,14 @@ import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { ApiKeyProvider } from "@webiny/api-core/features/security/apiKeys/shared/abstractions.js";
 import {
     createAbortTaskMutation,
+    createDeleteTaskMutation,
     createGetTaskQuery,
     createListTasksQuery,
     createTriggerTaskMutation,
     type IAbortTaskResponse,
     type IAbortTaskVariables,
+    type IDeleteTaskResponse,
+    type IDeleteTaskVariables,
     type IGetTaskResponse,
     type IGetTaskVariables,
     type ITriggerTaskResponse,
@@ -38,6 +41,8 @@ import {
     type IUpdateSettingsVariables
 } from "~tests/helpers/graphql/settings";
 import { createListDefinitionsQuery } from "./graphql/definitions";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { NullLogger } from "@webiny/api-core/features/logger/index.js";
 
 export interface InvokeParams {
     httpMethod?: "POST" | "GET" | "OPTIONS";
@@ -50,6 +55,7 @@ export interface InvokeParams {
 
 export interface UseHandlerParams {
     plugins?: any[];
+    permissions?: SecurityPermission[];
 }
 
 const defaultIdentity: IdentityData = {
@@ -64,13 +70,15 @@ const defaultPermissions: SecurityPermission[] = [
 ];
 
 export const useGraphQLHandler = (params?: UseHandlerParams) => {
-    const apiCoreStorage = getStorageOps<ApiCoreStorageOperations>("apiCore");
+    const apiCoreStorage = getStorageOps<ApiCoreStorageOperationsBuilder>("apiCore");
     const cmsStorage = getStorageOps("cms");
 
     const handler = createTestHttpHandler({
         root: container => {
             container.registerInstance(TestIdentity, defaultIdentity);
-            container.registerInstance(TestPermissions, { list: defaultPermissions });
+            container.registerInstance(TestPermissions, {
+                list: params?.permissions ?? defaultPermissions
+            });
             container.register(TestAuthenticator);
             container.register(TestAuthorizer);
             container.registerDecorator(AuthTriggerHandler);
@@ -79,6 +87,8 @@ export const useGraphQLHandler = (params?: UseHandlerParams) => {
         child: async container => {
             const wcpLicense = await WcpLicenseLoader.load(createTestWcpLicense());
             registerApiCoreStorageOperations(container, apiCoreStorage.storageOperations);
+            const logger = new NullLogger();
+            container.registerInstance(Logger, logger);
             ApiCoreFeature.register(container, { wcpLicense });
             processLegacyPlugins(container, cmsStorage.plugins);
             HeadlessCmsFeature.register(container, { type: "manage" });
@@ -87,7 +97,7 @@ export const useGraphQLHandler = (params?: UseHandlerParams) => {
 
             container.registerFactory(ApiKeyProvider, () => ({
                 async getByToken(token: string) {
-                    if (!token || token !== "aToken") {
+                    if (!token || token !== "wat_aToken") {
                         return null;
                     }
                     const apiKey = "a1234567890";
@@ -149,6 +159,11 @@ export const useGraphQLHandler = (params?: UseHandlerParams) => {
         abortTask: async (variables: IAbortTaskVariables) => {
             return invoke<IAbortTaskResponse>({
                 body: { query: createAbortTaskMutation(), variables }
+            });
+        },
+        deleteTask: async (variables: IDeleteTaskVariables) => {
+            return invoke<IDeleteTaskResponse>({
+                body: { query: createDeleteTaskMutation(), variables }
             });
         },
         getTask: async (variables: IGetTaskVariables) => {

@@ -1,7 +1,17 @@
 import React from "react";
 import { useFeature } from "@webiny/app";
+import { isSingletonModel } from "@webiny/app-headless-cms-common";
 import { useRoute, useRouter } from "@webiny/app-admin";
-import { DropdownMenu, Icon, IconButton, List, Tag, Text, Tooltip } from "@webiny/admin-ui";
+import {
+    DropdownMenu,
+    Icon,
+    IconButton,
+    List,
+    Tag,
+    Text,
+    Tooltip,
+    useToast
+} from "@webiny/admin-ui";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { ReactComponent as LockIcon } from "@webiny/icons/lock.svg";
 import { ReactComponent as BeenHereIcon } from "@webiny/icons/beenhere.svg";
@@ -13,8 +23,10 @@ import { ReactComponent as PublishIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as UnpublishIcon } from "@webiny/icons/visibility_off.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import type { CmsContentEntryRevision } from "~/types.js";
+import type { RevisionsListPresenter } from "../revisionsList/abstractions.js";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { usePermission } from "~/admin/hooks/usePermission.js";
+import { useModel } from "~/admin/components/ModelProvider/index.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { RevisionsListFeature } from "../revisionsList/feature.js";
 import { Routes } from "~/routes.js";
@@ -88,17 +100,24 @@ const getIcon = (rev: CmsContentEntryRevision) => {
 };
 
 interface RevisionListItemProps {
-    revision: CmsContentEntryRevision;
+    item: RevisionsListPresenter.ItemViewModel;
 }
 
-export const RevisionListItem = ({ revision }: RevisionListItemProps) => {
+export const RevisionListItem = ({ item }: RevisionListItemProps) => {
+    const { revision } = item;
     const { presenter: revisionsPresenter } = useFeature(RevisionsListFeature);
+    const toast = useToast();
     const formPresenter = useContentEntryFormPresenter();
     const { goToRoute } = useRouter();
     const { route } = useRoute(Routes.ContentEntries.List);
+    const { model } = useModel();
     const { canEdit, canDelete, canPublish, canUnpublish } = usePermission();
     const { icon, text: tooltipText } = getIcon(revision);
     const statusTag = getStatusTag(revision);
+    // The API rejects deleting the first revision of a singleton and its published revision.
+    const isProtectedSingletonRevision =
+        isSingletonModel(model) &&
+        (revision.meta.version === 1 || revision.meta.status === "published");
 
     const navigateToRevision = (id: string) => {
         goToRoute(Routes.ContentEntries.List, { ...route.params, id });
@@ -138,7 +157,14 @@ export const RevisionListItem = ({ revision }: RevisionListItemProps) => {
     };
 
     const handleUnpublishRevision = async () => {
-        const unpublished = await revisionsPresenter.unpublishRevision(revision.id);
+        const { unpublished, error } = await revisionsPresenter.unpublishRevision(revision.id);
+        if (error) {
+            toast.showWarningToast({
+                title: "Could not unpublish the revision.",
+                description: error
+            });
+            return;
+        }
         if (!unpublished) {
             return;
         }
@@ -232,7 +258,8 @@ export const RevisionListItem = ({ revision }: RevisionListItemProps) => {
                             />
                         )}
 
-                        {revision.meta.status !== "published" && canPublish("cms.contentEntry") && (
+                        {/* Presenter and the decoratable `usePermission`, as in the form. */}
+                        {item.canPublish && canPublish("cms.contentEntry") && (
                             <DropdownMenu.Item
                                 onClick={handlePublishRevision}
                                 data-testid={"cms.revision.publish"}
@@ -241,21 +268,21 @@ export const RevisionListItem = ({ revision }: RevisionListItemProps) => {
                             />
                         )}
 
-                        {revision.meta.status === "published" &&
-                            canUnpublish("cms.contentEntry") && (
-                                <DropdownMenu.Item
-                                    onClick={handleUnpublishRevision}
-                                    data-testid={"cms.revision.unpublish"}
-                                    icon={<UnpublishIcon />}
-                                    text={t`Unpublish`}
-                                />
-                            )}
+                        {item.canUnpublish && canUnpublish("cms.contentEntry") && (
+                            <DropdownMenu.Item
+                                onClick={handleUnpublishRevision}
+                                data-testid={"cms.revision.unpublish"}
+                                icon={<UnpublishIcon />}
+                                text={t`Unpublish`}
+                            />
+                        )}
 
                         {canDelete(revision, "cms.contentEntry") && (
                             <>
                                 <DropdownMenu.Separator />
                                 <DropdownMenu.Item
                                     onClick={handleDeleteRevision}
+                                    disabled={isProtectedSingletonRevision}
                                     icon={<DeleteIcon />}
                                     text={t`Delete revision`}
                                     variant={"destructive"}

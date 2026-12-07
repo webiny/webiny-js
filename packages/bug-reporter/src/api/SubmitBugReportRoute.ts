@@ -1,14 +1,14 @@
-import { HttpRouteDefinition } from "@webiny/event-handler-core";
-import { HttpRouteHandler } from "@webiny/event-handler-core";
-import { toSseFrame } from "@webiny/event-handler-core";
-import type { IHttpRequest } from "@webiny/event-handler-core";
-import type { IHttpResponseBuilder } from "@webiny/event-handler-core";
+import { HttpRouteDefinition } from "@webiny/api-kernel-core";
+import { HttpRouteHandler } from "@webiny/api-kernel-core";
+import { toSseFrame } from "@webiny/api-kernel-core";
+import type { IHttpRequest } from "@webiny/api-kernel-core";
+import type { IHttpResponseBuilder } from "@webiny/api-kernel-core";
 import { SubmitBugReportUseCase } from "./submitBugReport/abstractions.js";
 import { readPayload } from "./readPayload.js";
 import type { BugReportStreamEvent } from "../shared/types.js";
 
 const STATUS_BY_CODE: Record<string, number> = {
-    BUG_REPORT_NOT_AUTHORIZED: 401
+    "BugReporter/BugReport/NotAuthorized": 401
 };
 
 async function* toSseFrames(events: AsyncGenerator<BugReportStreamEvent>): AsyncGenerator<string> {

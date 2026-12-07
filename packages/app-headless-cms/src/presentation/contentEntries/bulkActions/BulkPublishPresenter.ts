@@ -30,17 +30,34 @@ class BulkPublishPresenterImpl implements Abstraction.Interface {
 
     private async publishItem(item: CmsContentEntry, report: Report): Promise<void> {
         const model = this.modelAccessor.getModel();
-        await this.publishEntryUseCase.execute({ model, revisionId: item.id });
-        report.success({ title: item.meta.title, message: "Entry successfully published." });
+        const result = await this.publishEntryUseCase.execute({ model, revisionId: item.id });
+        if (result.isFail()) {
+            report.error({
+                id: item.id,
+                title: item.meta.title,
+                message: result.error.message,
+                error: result.error
+            });
+            return;
+        }
+
+        report.success({
+            id: item.id,
+            title: item.meta.title,
+            message: "Entry successfully published."
+        });
     }
 
     private async publishBulk(items: CmsContentEntry[]): Promise<void> {
         const model = this.modelAccessor.getModel();
-        await this.bulkActionUseCase.execute({
+        const result = await this.bulkActionUseCase.execute({
             model,
             action: "Publish",
             where: { id_in: items.map(i => i.id) }
         });
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 }
 

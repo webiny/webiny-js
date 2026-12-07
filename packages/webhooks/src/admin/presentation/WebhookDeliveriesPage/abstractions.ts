@@ -31,6 +31,8 @@ export interface IWebhookDeliveriesPageViewModel {
 export interface IWebhookDeliveriesPagePresenter {
     vm: IWebhookDeliveriesPageViewModel;
     init(webhookId?: string): Promise<void>;
+    /** Stops telling the assistant about the deliveries. */
+    dispose(): void;
     setWebhookFilter(webhookId: string | null): void;
     setAppFilter(app: string | null): void;
     setEntityFilter(entity: string | null): void;
@@ -38,6 +40,7 @@ export interface IWebhookDeliveriesPagePresenter {
     setStatusFilter(status: string[]): void;
     clearFilters(): void;
     loadMore(): Promise<void>;
+    /** Rejects with the use case's error when the delivery could not be resent. */
     resend(id: string): Promise<void>;
 }
 

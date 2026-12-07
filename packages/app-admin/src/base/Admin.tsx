@@ -17,6 +17,8 @@ import { SecurityFeature } from "~/features/security/SecurityFeature.js";
 import { AssumePermissionsFeature } from "~/features/assumePermissions/index.js";
 import { AssumePermissionsPresenterFeature } from "~/presentation/assumePermissions/feature.js";
 import { BannersPresenterFeature } from "~/presentation/banners/feature.js";
+import { TenantSwitcherFeature } from "~/features/tenantSwitcher/feature.js";
+import { TenantSwitcherPresenterFeature } from "~/presentation/tenantSwitcher/feature.js";
 import { DebuggerFeature } from "~/features/debugger/feature.js";
 import { DebuggerPresenterFeature } from "~/presentation/debugger/feature.js";
 import { FormModelFeature } from "~/features/formModel/feature.js";
@@ -32,7 +34,14 @@ import { ListCustomIconsFeature } from "~/features/iconPicker/listCustomIcons/fe
 import { CustomIconsPresenterFeature } from "~/presentation/iconPicker/customIcons/feature.js";
 import { CommandPaletteFeature } from "~/presentation/commandPalette/index.js";
 import { AdminAssistantFeature } from "~/features/adminAssistant/index.js";
+import { AssistantPageContextFeature } from "~/features/assistantPageContext/index.js";
+import { AssistantClientToolsFeature } from "~/features/assistantClientTools/index.js";
+import { AssistantComposerControlsFeature } from "~/features/assistantComposerControls/index.js";
+import { AiChatsFeature } from "~/features/aiChats/index.js";
+import { AiChatsPanelFeature } from "~/presentation/aiChats/index.js";
 import { AdminCommandsFeature } from "~/presentation/commandPalette/commands/feature.js";
+import { PasswordPolicyFeature } from "~/features/adminUsers/passwordPolicy/index.js";
+import { readPasswordPolicyRules } from "~/features/adminUsers/passwordPolicy/index.js";
 
 export interface AdminProps {
     createLegacyPlugins?: (container: Container) => PluginCollection;
@@ -58,6 +67,9 @@ export const Admin = ({ children, createLegacyPlugins }: AdminProps) => {
     AssumePermissionsPresenterFeature.register(container);
     // The Layout renders the banner bar, so its presenter has to exist before the Layout mounts.
     BannersPresenterFeature.register(container);
+    // The navigation renders the tenant switcher, so it has to exist before the Layout mounts.
+    TenantSwitcherFeature.register(container);
+    TenantSwitcherPresenterFeature.register(container);
     /*
      * Here rather than in the config tree for two reasons: the response handler has to exist
      * before the first GraphQL request, and the Layout renders the header indicator, so its
@@ -72,10 +84,21 @@ export const Admin = ({ children, createLegacyPlugins }: AdminProps) => {
     ListPresenterFeature.register(container);
     ListCustomIconsFeature.register(container);
     CustomIconsPresenterFeature.register(container);
+    AiChatsFeature.register(container);
+    AssistantPageContextFeature.register(container);
+    AssistantClientToolsFeature.register(container);
+    AssistantComposerControlsFeature.register(container);
     AdminAssistantFeature.register(container);
+    AiChatsPanelFeature.register(container);
     CommandPaletteFeature.register(container);
     AdminCommandsFeature.register(container);
     SortableFeature.register(container);
+    /*
+     * Here because the install wizard's admin step needs it, and the wizard renders before any
+     * identity provider extension is mounted. The user forms and the login screens use it too.
+     */
+    const passwordPolicyRules = readPasswordPolicyRules();
+    PasswordPolicyFeature.register(container, passwordPolicyRules);
 
     const UIProviders = createUiProviders();
     const UiStateProvider = createUiStateProvider();

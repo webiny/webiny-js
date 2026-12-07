@@ -4,6 +4,8 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/abstractions.js";
 import { HeadlessCmsEndpointConfig } from "./HeadlessCmsEndpointConfig.js";
 import { createCmsRoute } from "./createCmsRoute.js";
+import { checkEndpointAccess } from "~/graphql/checkEndpointAccess.js";
+import { ModelAccessGuard } from "~/features/contentModel/ModelAccessGuard/index.js";
 import { createRequestBody, processRequestBody } from "@webiny/api-graphql";
 import { BenchmarkAbstraction } from "@webiny/api";
 import { Benchmark } from "@webiny/api/Benchmark.js";
@@ -21,6 +23,7 @@ import { ModelBuilderFeature } from "~/features/modelBuilder/index.js";
 import { CmsWhereMapperFeature } from "~/features/whereMapper/feature.js";
 import { CmsSortMapperFeature } from "~/features/sortMapper/feature.js";
 import { CmsWebhooksFeature } from "~/features/webhooks/feature.js";
+import { ModelStorageSyncFeature } from "~/features/modelStorageSync/index.js";
 import type { ApiEndpoint, CmsContext } from "~/types/index.js";
 import { CmsBaseErrorTypeFactory } from "~/graphql/schema/cms/CmsBaseErrorTypeFactory.js";
 import { CmsSchemaExecutor } from "~/graphql/CmsSchemaExecutor.js";
@@ -88,8 +91,6 @@ export interface HeadlessCmsConfig {
 export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
     name: "HeadlessCms",
     register(container, config) {
-        const { type } = config;
-
         // Pre-register the CMS SDK namespace schema (Query.cms / Mutation.cms) so it is
         // available when GraphQLSchemaComposer is constructed (before context enhancement).
         // All these implementations have zero DI dependencies and are safe to register early.
@@ -128,6 +129,7 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
         CmsWhereMapperFeature.register(container);
         CmsSortMapperFeature.register(container);
         CmsWebhooksFeature.register(container);
+        ModelStorageSyncFeature.register(container);
 
         // ============================================================================
         // Synchronous per-request wiring (moved out of HeadlessCmsInitializer.init).
@@ -226,7 +228,9 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
                             throw result.error;
                         }
                         return result.value;
-                    }
+                    },
+                    // Resolved on each check: guards may be registered after this is built.
+                    getModelAccessGuards: () => container.resolveAll(ModelAccessGuard)
                 });
             }
             return accessControlInstance;
@@ -239,19 +243,36 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
         // Register CmsSchemaExecutor so proxy resolvers can build and execute the CMS sub-schema.
         container.registerInstance(CmsSchemaExecutor, {
             execute: async (schemaType: ApiEndpoint, body: any) => {
-                const bm = container.resolve(BenchmarkAbstraction);
-                const schema = await bm.measure("headlessCms.graphql.getSchema", () =>
-                    identityContext.withoutAuthorization(() =>
-                        getSchema({ context: cmsContext, getTenant, type: schemaType })
-                    )
-                );
-                const requestBody = await bm.measure(
-                    "headlessCms.graphql.createRequestBody",
-                    async () => createRequestBody(body)
-                );
-                return bm.measure("headlessCms.graphql.processRequestBody", () =>
-                    processRequestBody(requestBody, schema, cmsContext)
-                );
+                // The proxy (Query.cms / Mutation.cms) must respect the same endpoint permission
+                // as the /cms/{type} routes.
+                await checkEndpointAccess(container, schemaType);
+
+                /*
+                 * Security: the schema is built, cached per type and executed as the requested
+                 * endpoint. Without this, a proxy call from another endpoint would build (and cache)
+                 * the schema of `schemaType` with the parts of the endpoint the request came in on.
+                 */
+                const original = container.resolve(HeadlessCmsEndpointConfig);
+                container.registerInstance(HeadlessCmsEndpointConfig, { type: schemaType });
+                try {
+                    const bm = container.resolve(BenchmarkAbstraction);
+                    const schema = await bm.measure("headlessCms.graphql.getSchema", () =>
+                        identityContext.withoutAuthorization(() =>
+                            getSchema({ context: cmsContext, getTenant, type: schemaType })
+                        )
+                    );
+                    const requestBody = await bm.measure(
+                        "headlessCms.graphql.createRequestBody",
+                        async () => createRequestBody(body)
+                    );
+                    return await bm.measure("headlessCms.graphql.processRequestBody", () =>
+                        processRequestBody(requestBody, schema, cmsContext)
+                    );
+                } finally {
+                    if (original.type !== schemaType) {
+                        container.registerInstance(HeadlessCmsEndpointConfig, original);
+                    }
+                }
             }
         });
 
@@ -260,11 +281,11 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
         container.registerInstance(CmsGraphQLSchemaFactory, {
             execute: () => createBaseSchemaPlugins(cmsContext)
         });
-        if (type === "manage") {
-            container.registerInstance(CmsGraphQLSchemaFactory, {
-                execute: () => [exportPlugin]
-            });
-        }
+        // Export/import belongs to the manage schema only; the endpoint is known per request.
+        container.registerInstance(CmsGraphQLSchemaFactory, {
+            execute: () =>
+                container.resolve(HeadlessCmsEndpointConfig).type === "manage" ? [exportPlugin] : []
+        });
 
         container.registerInstance(EntryToStorageTransform, (model, entry) => {
             return entryToStorageTransform(cmsContext, model, entry);
@@ -280,6 +301,9 @@ export const HeadlessCmsFeature = createFeature<HeadlessCmsConfig>({
             });
         });
 
-        container.register(createCmsRoute(config.type));
+        // Every endpoint is served; each route runs its request as its own endpoint type.
+        container.register(createCmsRoute("manage"));
+        container.register(createCmsRoute("read"));
+        container.register(createCmsRoute("preview"));
     }
 });

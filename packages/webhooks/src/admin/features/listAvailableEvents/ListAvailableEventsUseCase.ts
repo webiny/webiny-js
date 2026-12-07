@@ -1,14 +1,19 @@
-import type { WebhookEvent } from "~/admin/shared/types.js";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import {
-    ListAvailableEventsGateway,
-    ListAvailableEventsUseCase as UseCaseAbstraction
+    ListAvailableEventsUseCase as UseCaseAbstraction,
+    ListAvailableEventsGateway
 } from "./abstractions.js";
 
 class ListAvailableEventsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListAvailableEventsGateway.Interface) {}
 
-    async execute(): Promise<WebhookEvent[]> {
-        return this.gateway.execute();
+    async execute(): UseCaseAbstraction.Return {
+        try {
+            return Result.ok(await this.gateway.execute());
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

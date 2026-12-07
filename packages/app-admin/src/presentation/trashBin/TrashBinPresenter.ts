@@ -1,11 +1,13 @@
 import { computed, makeAutoObservable } from "mobx";
 import { ListPresenter } from "~/presentation/listPresenter/abstractions.js";
 import {
+    ListTrashBinItemsUseCase,
+    DeleteTrashBinItemUseCase,
+    RestoreTrashBinItemUseCase,
+    TrashBinBulkActionUseCase
+} from "~/features/trashBin/abstractions.js";
+import {
     TrashBinPresenter as Abstraction,
-    TrashBinListGateway,
-    TrashBinDeleteGateway,
-    TrashBinRestoreGateway,
-    TrashBinBulkActionGateway,
     type ITrashBinPresenter,
     type ITrashBinPresenterConfig,
     type ITrashBinViewModel,
@@ -20,19 +22,19 @@ class TrashBinPresenterImpl implements ITrashBinPresenter {
 
     constructor(
         private listPresenter: ListPresenter.Interface<TrashBinItem>,
-        private listGateway: TrashBinListGateway.Interface,
-        private deleteGateway: TrashBinDeleteGateway.Interface,
-        private restoreGateway: TrashBinRestoreGateway.Interface,
-        private bulkActionGateway: TrashBinBulkActionGateway.Interface
+        private listItemsUseCase: ListTrashBinItemsUseCase.Interface,
+        private deleteItemUseCase: DeleteTrashBinItemUseCase.Interface,
+        private restoreItemUseCase: RestoreTrashBinItemUseCase.Interface,
+        private bulkActionUseCase: TrashBinBulkActionUseCase.Interface
     ) {
         makeAutoObservable<
             TrashBinPresenterImpl,
-            "listGateway" | "deleteGateway" | "restoreGateway" | "bulkActionGateway"
+            "listItemsUseCase" | "deleteItemUseCase" | "restoreItemUseCase" | "bulkActionUseCase"
         >(this, {
-            listGateway: false,
-            deleteGateway: false,
-            restoreGateway: false,
-            bulkActionGateway: false,
+            listItemsUseCase: false,
+            deleteItemUseCase: false,
+            restoreItemUseCase: false,
+            bulkActionUseCase: false,
             vm: computed
         });
     }
@@ -73,37 +75,57 @@ class TrashBinPresenterImpl implements ITrashBinPresenter {
         refresh: () => this.listPresenter.actions.refresh(),
 
         restoreItem: async (id: string) => {
-            await this.restoreGateway.execute(id);
+            const result = await this.restoreItemUseCase.execute(id);
+            if (result.isFail()) {
+                throw result.error;
+            }
+
             if (this._dataSource) {
                 this._dataSource.removeItem(id);
             }
         },
 
         deleteItem: async (id: string) => {
-            await this.deleteGateway.execute(id);
+            const result = await this.deleteItemUseCase.execute(id);
+            if (result.isFail()) {
+                throw result.error;
+            }
+
+            if (result.value === false) {
+                return false;
+            }
+
             if (this._dataSource) {
                 this._dataSource.removeItem(id);
             }
+
+            return true;
         },
 
         bulkRestore: async (params?) => {
             const selectedIds = Array.from(this.listPresenter.vm.selection.selectedIds);
-            await this.bulkActionGateway.execute({
+            const result = await this.bulkActionUseCase.execute({
                 action: "Restore",
                 where: params?.where ?? { id_in: selectedIds },
                 search: params?.search
             });
+            if (result.isFail()) {
+                throw result.error;
+            }
             this.listPresenter.actions.selection.deselectAll();
             await this.listPresenter.actions.refresh();
         },
 
         bulkDelete: async (params?) => {
             const selectedIds = Array.from(this.listPresenter.vm.selection.selectedIds);
-            await this.bulkActionGateway.execute({
+            const result = await this.bulkActionUseCase.execute({
                 action: "Delete",
                 where: params?.where ?? { id_in: selectedIds },
                 search: params?.search
             });
+            if (result.isFail()) {
+                throw result.error;
+            }
             this.listPresenter.actions.selection.deselectAll();
             await this.listPresenter.actions.refresh();
         }
@@ -112,16 +134,24 @@ class TrashBinPresenterImpl implements ITrashBinPresenter {
     init(config: ITrashBinPresenterConfig): void {
         this._nameColumnId = config.nameColumnId;
 
-        this._dataSource = new TrashBinDataSource(this.listGateway);
+        this._dataSource = new TrashBinDataSource(this.listItemsUseCase);
+
+        const { assistant } = config;
 
         this.listPresenter.init({
             dataSource: this._dataSource,
-            initialSort: config.initialSort ?? { field: "deletedOn", direction: "DESC" }
+            initialSort: config.initialSort ?? { field: "deletedOn", direction: "DESC" },
+            assistant: assistant && {
+                view: () => assistant.view,
+                rowTitle: item => item.title,
+                details: () => ({ ...assistant.details })
+            }
         });
     }
 
     dispose(): void {
         this._dataSource = null;
+        this.listPresenter.dispose();
     }
 }
 
@@ -129,9 +159,9 @@ export const TrashBinPresenter = Abstraction.createImplementation({
     implementation: TrashBinPresenterImpl,
     dependencies: [
         ListPresenter,
-        TrashBinListGateway,
-        TrashBinDeleteGateway,
-        TrashBinRestoreGateway,
-        TrashBinBulkActionGateway
+        ListTrashBinItemsUseCase,
+        DeleteTrashBinItemUseCase,
+        RestoreTrashBinItemUseCase,
+        TrashBinBulkActionUseCase
     ]
 });

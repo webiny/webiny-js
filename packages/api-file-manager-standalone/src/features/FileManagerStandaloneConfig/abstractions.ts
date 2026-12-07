@@ -1,12 +1,14 @@
 import { createAbstraction } from "@webiny/feature/api";
 
 export interface IFileManagerStandaloneConfig {
-    readonly storagePath: string;
+    /** Secret that signs upload tokens. */
     readonly uploadSecret: string;
-    /** The API's public origin (no trailing slash), e.g. https://api.example.com. */
-    readonly apiUrl: string;
 }
 
+/**
+ * Upload settings. The standalone API handler reads them from env when the server starts and
+ * passes them to `FileManagerStandaloneFeature.register()`.
+ */
 export const FileManagerStandaloneConfig = createAbstraction<IFileManagerStandaloneConfig>(
     "FileManagerServer/Config"
 );

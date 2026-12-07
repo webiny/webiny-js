@@ -1,7 +1,6 @@
 import * as aws from "@pulumi/aws";
 import { createPulumiApp, isResourceOfType } from "@webiny/pulumi";
 import { CoreCognito } from "./CoreCognito.js";
-import { CoreDynamo } from "./CoreDynamo.js";
 import { OpenSearch } from "./CoreOpenSearch.js";
 import { CoreEventBus } from "./CoreEventBus.js";
 import { CoreFileManger } from "./CoreFileManager.js";
@@ -13,17 +12,24 @@ import {
     type TableDefinition
 } from "~/pulumi/utils/addServiceManifestTableItem.js";
 import * as random from "@pulumi/random";
+import { addServiceManifestsOutput, createCoreServiceManifest } from "./coreServiceManifests.js";
+import { projectUsesPostgres } from "~/pulumi/apps/extensions/projectUsesPostgres.js";
 
 import { getAwsProjectSdk } from "~/pulumi/getAwsProjectSdk.js";
-import { CorePulumi } from "~/abstractions/features/pulumi/index.js";
+import { CorePulumi } from "@webiny/project-extensions-aws/abstractions/features/pulumi/index.js";
 import { corePulumi } from "~/pulumi/features/CorePulumi/index.js";
 import { getOsConfigFromExtension } from "~/pulumi/apps/extensions/getOsConfigFromExtension.js";
 import { getVpcConfigFromExtension } from "~/pulumi/apps/extensions/getVpcConfigFromExtension.js";
 import { isVpcEnabled } from "~/pulumi/apps/extensions/isVpcEnabled.js";
+import { isProductionDefaultEnabled } from "~/pulumi/apps/extensions/isProductionDefaultEnabled.js";
+import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/DynamoDbPitr.js";
+import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/S3BucketVersioning.js";
 import { applyAwsResourceTags, getAwsRegion } from "~/pulumi/apps/awsUtils.js";
 import { configureS3BucketMalwareProtection } from "./configureS3BucketMalwareProtection.js";
-import * as pulumi from "@pulumi/pulumi";
-import { CoreAuditLogsDynamo } from "~/pulumi/index.js";
+import { addCoreDynamoDb } from "./coreDynamoDb.js";
+import { addCoreVpcEndpoints, addDynamoDbGatewayEndpoint } from "./coreVpcEndpoints.js";
+import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 
 export type CorePulumiApp = ReturnType<typeof createCorePulumiApp>;
 
@@ -42,6 +48,7 @@ export function createCorePulumiApp() {
             }>("core");
             const vpcExtensionsConfig = getVpcConfigFromExtension(projectConfig);
             const opensearchExtensionConfig = getOsConfigFromExtension(projectConfig);
+            const usesPostgres = Boolean(getPostgresConfigFromExtension(projectConfig));
 
             const deploymentId = new random.RandomId("deploymentId", { byteLength: 8 });
 
@@ -174,47 +181,10 @@ export function createCorePulumiApp() {
                         }
                     });
 
-                    const { vpc, subnets, routeTables } = resources.vpc!;
-                    addResource(aws.ec2.VpcEndpoint, {
-                        name: "vpc-s3-vpc-endpoint",
-                        config: {
-                            vpcId: vpc.output.id,
-                            serviceName: pulumi.interpolate`com.amazonaws.${region}.s3`,
-                            routeTableIds: [routeTables.privateSubnets.output.id]
-                        }
-                    });
-
-                    addResource(aws.ec2.VpcEndpoint, {
-                        name: "vpc-dynamodb-vpc-endpoint",
-                        config: {
-                            vpcId: vpc.output.id,
-                            serviceName: pulumi.interpolate`com.amazonaws.${region}.dynamodb`,
-                            routeTableIds: [routeTables.privateSubnets.output.id]
-                        }
-                    });
-
-                    addResource(aws.ec2.VpcEndpoint, {
-                        name: "vpc-sqs-vpc-endpoint",
-                        config: {
-                            vpcId: vpc.output.id,
-                            serviceName: pulumi.interpolate`com.amazonaws.${region}.sqs`,
-                            vpcEndpointType: "Interface",
-                            privateDnsEnabled: true,
-                            securityGroupIds: [vpc.output.defaultSecurityGroupId],
-                            subnetIds: subnets.private.map(subNet => subNet.output.id)
-                        }
-                    });
-
-                    addResource(aws.ec2.VpcEndpoint, {
-                        name: "vpc-events-vpc-endpoint",
-                        config: {
-                            vpcId: vpc.output.id,
-                            serviceName: pulumi.interpolate`com.amazonaws.${region}.events`,
-                            vpcEndpointType: "Interface",
-                            privateDnsEnabled: true,
-                            securityGroupIds: [vpc.output.defaultSecurityGroupId],
-                            subnetIds: subnets.private.map(subNet => subNet.output.id)
-                        }
+                    addCoreVpcEndpoints(app, {
+                        vpc: resources.vpc!,
+                        region,
+                        usesPostgres
                     });
                 }
             });
@@ -232,14 +202,42 @@ export function createCorePulumiApp() {
             const isProduction = app.env.isProduction;
             const protect = isProduction;
 
-            // Setup DynamoDB table
-            const dynamoDbTable = app.addModule(CoreDynamo, { protect });
-            const auditLogsDynamoDbTable = app.addModule(CoreAuditLogsDynamo, { protect });
+            // Both default to on for production environments; `enabled` on the extension overrides it.
+            const pointInTimeRecovery = isProductionDefaultEnabled(
+                projectConfig,
+                DynamoDbPitr,
+                isProduction
+            );
+            const s3BucketVersioning = isProductionDefaultEnabled(
+                projectConfig,
+                S3BucketVersioning,
+                isProduction
+            );
+
+            // DynamoDB tables: none with `<Infra.AuroraPostgres />`.
+            const { dynamoDbTable } = addCoreDynamoDb(app, {
+                usesPostgres,
+                protect,
+                pointInTimeRecovery
+            });
 
             // Setup VPC
             const vpc = isVpcEnabled(vpcExtensionsConfig, isProduction)
                 ? app.addModule(CoreVpc)
                 : null;
+
+            /*
+             * With a `<Infra.TenantStorage.AuroraPostgres>` on a DynamoDB default storage, the API
+             * functions reach both from the VPC. The DynamoDB gateway endpoint keeps the DynamoDB
+             * traffic off the NAT gateway. `useVpcEndpoints` adds it with the other endpoints.
+             */
+            const usesVpcEndpoints =
+                typeof vpcExtensionsConfig === "object" &&
+                Boolean(vpcExtensionsConfig.useVpcEndpoints);
+            const hasTenantStorages = getTenantStoragesFromExtension(projectConfig).length > 0;
+            if (vpc && hasTenantStorages && !usesPostgres && !usesVpcEndpoints) {
+                addDynamoDbGatewayEndpoint(app, { vpc, region: getAwsRegion(app) });
+            }
 
             // Setup Cognito
             const cognito = app.addModule(CoreCognito, {
@@ -279,7 +277,10 @@ export function createCorePulumiApp() {
             const eventBus = app.addModule(CoreEventBus);
 
             // Setup file core bucket
-            const { bucket: fileManagerBucket } = app.addModule(CoreFileManger, { protect });
+            const { bucket: fileManagerBucket } = app.addModule(CoreFileManger, {
+                protect,
+                versioning: s3BucketVersioning
+            });
 
             let opensearch;
             if (searchEngineType === "opensearch") {
@@ -297,7 +298,8 @@ export function createCorePulumiApp() {
                 opensearch = app.addModule(OpenSearch, {
                     protect,
                     namePrefix: namePrefixForOs,
-                    prevDomainName
+                    prevDomainName,
+                    pointInTimeRecovery
                 });
             }
 
@@ -307,14 +309,6 @@ export function createCorePulumiApp() {
                 deploymentId: deploymentId.hex,
                 region: aws.config.region,
                 fileManagerBucketId: fileManagerBucket.output.id,
-                primaryDynamodbTableArn: dynamoDbTable.output.arn,
-                primaryDynamodbTableName: dynamoDbTable.output.name,
-                primaryDynamodbTableHashKey: dynamoDbTable.output.hashKey,
-                primaryDynamodbTableRangeKey: dynamoDbTable.output.rangeKey,
-                auditLogsDynamodbTableArn: auditLogsDynamoDbTable.output.arn,
-                auditLogsDynamodbTableName: auditLogsDynamoDbTable.output.name,
-                auditLogsDynamodbTableHashKey: auditLogsDynamoDbTable.output.hashKey,
-                auditLogsDynamodbTableRangeKey: auditLogsDynamoDbTable.output.rangeKey,
                 cognitoUserPoolId: cognito.userPool.output.id,
                 cognitoUserPoolArn: cognito.userPool.output.arn,
                 cognitoUserPoolPasswordPolicy: cognito.userPool.output.passwordPolicy,
@@ -337,8 +331,15 @@ export function createCorePulumiApp() {
         }
     });
 
-    const app = withServiceManifest(baseApp, manifests => {
-        const dynamoTable = baseApp.resources.dynamoDbTable;
+    const app = withServiceManifest(baseApp, async manifests => {
+        // With Postgres, the api deploy stores them in the database (see `addServiceManifestsOutput`).
+        if (await projectUsesPostgres()) {
+            addServiceManifestsOutput(baseApp, manifests);
+            return;
+        }
+
+        // Without Postgres, the core always has its DynamoDB table.
+        const dynamoTable = baseApp.resources.dynamoDbTable!;
 
         const table: TableDefinition = {
             tableName: dynamoTable.output.name,
@@ -350,21 +351,13 @@ export function createCorePulumiApp() {
     });
 
     app.addHandler(() => {
-        app.addServiceManifest({
-            name: "core",
-            manifest: {
-                eventBus: {
-                    arn: baseApp.resources.eventBus.output.arn,
-                    name: baseApp.resources.eventBus.output.name
-                },
-                dynamodbTable: {
-                    arn: baseApp.resources.dynamoDbTable.output.arn,
-                    name: baseApp.resources.dynamoDbTable.output.name,
-                    hashKey: baseApp.resources.dynamoDbTable.output.hashKey,
-                    rangeKey: baseApp.resources.dynamoDbTable.output.rangeKey
-                }
-            }
-        });
+        app.addServiceManifest(
+            createCoreServiceManifest({
+                eventBus: baseApp.resources.eventBus,
+                // None with `<Infra.AuroraPostgres />`, so the manifest has only the event bus.
+                dynamoDbTable: baseApp.resources.dynamoDbTable
+            })
+        );
     });
 
     return app;

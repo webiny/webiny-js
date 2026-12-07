@@ -1,5 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { FilesListCache } from "../shared/abstractions.js";
 import {
@@ -35,7 +38,7 @@ function createFile(overrides: Partial<FmFile> = {}): FmFile {
     };
 }
 
-type MockGateway = IDeleteFileGateway & { execute: ReturnType<typeof vi.fn> };
+type MockGateway = IDeleteFileGateway & { execute: Mock };
 
 function createMockGateway(): MockGateway {
     const execute = vi.fn<(params: DeleteFileGatewayParams) => Promise<boolean>>();
@@ -92,7 +95,7 @@ describe("DeleteFile Feature", () => {
         const useCase = container.resolve(UseCaseAbstraction);
         const result = await useCase.execute({ id: "file-1" });
 
-        expect(result.success).toBe(true);
+        expect(result.isOk()).toBe(true);
     });
 
     it("should remove the file from cache after successful deletion", async () => {
@@ -128,15 +131,37 @@ describe("DeleteFile Feature", () => {
     // Error handling.
     // -----------------------------------------------------------------------
 
-    it("should return error result when gateway throws", async () => {
+    it("should fail with the gateway's error, keeping its code and data", async () => {
+        mockGateway.execute.mockRejectedValue(
+            new GatewayError({
+                code: "FileManager/File/NotAuthorizedError",
+                message: "Not authorized.",
+                data: { reason: "read-only" }
+            })
+        );
+
+        const useCase = container.resolve(UseCaseAbstraction);
+        const result = await useCase.execute({ id: "file-1" });
+
+        expect(result.isFail()).toBe(true);
+        if (result.isFail()) {
+            expect(result.error.is("FileManager/File/NotAuthorizedError")).toBe(true);
+            expect(result.error.message).toBe("Not authorized.");
+            expect(result.error.data).toEqual({ reason: "read-only" });
+        }
+    });
+
+    it("should fail with a DomainError when the gateway breaks its contract", async () => {
         mockGateway.execute.mockRejectedValue(new Error("Delete failed"));
 
         const useCase = container.resolve(UseCaseAbstraction);
         const result = await useCase.execute({ id: "file-1" });
 
-        expect(result.success).toBe(false);
-        if (!result.success) {
-            expect(result.error.code).toBe("DELETE_FILE_ERROR");
+        expect(result.isFail()).toBe(true);
+        if (result.isFail()) {
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(Error);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
             expect(result.error.message).toBe("Delete failed");
         }
     });

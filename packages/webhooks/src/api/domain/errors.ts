@@ -4,7 +4,7 @@ import { parseZodError } from "@webiny/utils";
 import type { ValidationIssue } from "@webiny/utils";
 
 export class WebhookNotFoundError extends BaseError {
-    override readonly code = "WEBHOOK_NOT_FOUND" as const;
+    override readonly code = "Webhooks/Webhook/NotFound" as const;
 
     constructor(id: string) {
         super({ message: `Webhook "${id}" was not found.` });
@@ -12,7 +12,7 @@ export class WebhookNotFoundError extends BaseError {
 }
 
 export class WebhookDeliveryNotFoundError extends BaseError {
-    override readonly code = "WEBHOOK_DELIVERY_NOT_FOUND" as const;
+    override readonly code = "Webhooks/Delivery/NotFound" as const;
 
     constructor(id: string) {
         super({ message: `Webhook delivery "${id}" was not found.` });
@@ -24,7 +24,7 @@ interface WebhookValidationErrorData {
 }
 
 export class WebhookValidationError extends BaseError<WebhookValidationErrorData> {
-    override readonly code = "WEBHOOK_VALIDATION_ERROR" as const;
+    override readonly code = "Webhooks/Webhook/ValidationError" as const;
 
     constructor(error: string | ZodError) {
         if (typeof error === "string") {
@@ -43,7 +43,7 @@ interface WebhookPersistenceErrorData {
 }
 
 export class WebhookPersistenceError extends BaseError<WebhookPersistenceErrorData> {
-    override readonly code = "WEBHOOK_PERSISTENCE_ERROR" as const;
+    override readonly code = "Webhooks/Webhook/PersistenceError" as const;
 
     constructor(error: Error) {
         super({ message: error.message, data: { originalMessage: error.message } });
@@ -66,8 +66,28 @@ export class WebhookPersistenceError extends BaseError<WebhookPersistenceErrorDa
     }
 }
 
+interface WebhookDeliveryNotQueuedErrorData {
+    deliveryId: string;
+    // False when the delivery could not be marked failed either, so it is still stored as pending.
+    markedFailed: boolean;
+}
+
+export class WebhookDeliveryNotQueuedError extends BaseError<WebhookDeliveryNotQueuedErrorData> {
+    override readonly code = "Webhooks/Delivery/NotQueued" as const;
+
+    constructor(params: { message: string; deliveryId: string; markedFailed: boolean }) {
+        super({
+            message: `Could not queue the webhook delivery: ${params.message}`,
+            data: {
+                deliveryId: params.deliveryId,
+                markedFailed: params.markedFailed
+            }
+        });
+    }
+}
+
 export class WebhookModelNotFoundError extends BaseError {
-    override readonly code = "WEBHOOK_MODEL_NOT_FOUND" as const;
+    override readonly code = "Webhooks/WebhookModel/NotFound" as const;
 
     constructor(modelId: string) {
         super({ message: `Webhook model "${modelId}" was not found.` });
@@ -75,7 +95,7 @@ export class WebhookModelNotFoundError extends BaseError {
 }
 
 export class WebhookVerificationFailedError extends BaseError {
-    override readonly code = "WEBHOOK_VERIFICATION_FAILED" as const;
+    override readonly code = "Webhooks/Webhook/VerificationFailed" as const;
 
     constructor(message: string) {
         super({ message });
@@ -83,7 +103,7 @@ export class WebhookVerificationFailedError extends BaseError {
 }
 
 export class WebhookNotAuthorizedError extends BaseError {
-    override readonly code = "WEBHOOK_NOT_AUTHORIZED" as const;
+    override readonly code = "Webhooks/Webhook/NotAuthorized" as const;
 
     constructor() {
         super({ message: "Not authorized!" });

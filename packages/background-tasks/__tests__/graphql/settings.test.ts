@@ -77,7 +77,7 @@ describe("graphql - settings", () => {
 
         expect(result.data.backgroundTasks.updateSettings.data).toBeNull();
         expect(result.data.backgroundTasks.updateSettings.error).toMatchObject({
-            code: "BackgroundTasks/ValidationError",
+            code: "BackgroundTasks/Task/ValidationError",
             message: "Validation failed."
         });
     });
@@ -89,7 +89,7 @@ describe("graphql - settings", () => {
 
         expect(result.data.backgroundTasks.updateSettings.data).toBeNull();
         expect(result.data.backgroundTasks.updateSettings.error).toMatchObject({
-            code: "BackgroundTasks/ValidationError",
+            code: "BackgroundTasks/Task/ValidationError",
             message: "Validation failed."
         });
     });

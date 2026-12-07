@@ -11,11 +11,15 @@ import { ListUsersUseCase } from "~/features/users/ListUsers/index.js";
 import { users } from "~tests/mocks/users.js";
 import { ApiCoreFeature } from "~/ApiCoreFeature.js";
 import { registerApiCoreStorageOperations } from "~/features/storageOperations/abstractions.js";
-import type { ApiCoreStorageOperations } from "~/types/core.js";
+import type { ApiCoreStorageOperationsBuilder } from "~/types/core.js";
 import { RootTenantValue } from "~/domain/tenancy/RootTenantValue.js";
 import type { SecurityPermission } from "~/types/security.js";
 import { Authorizer } from "~/features/security/authorization/Authorizer/index.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
+import { AuthenticatedIdentity } from "~/features/security/IdentityContext/index.js";
+import { IdentityContext } from "~/features/security/IdentityContext/index.js";
+import { Logger } from "~/features/logger/index.js";
+import { NullLogger } from "~/features/logger/index.js";
 
 class TestAuthorizer implements Authorizer.Interface {
     async authorize(): Promise<SecurityPermission[] | null> {
@@ -30,10 +34,12 @@ describe("Users", function () {
         // Create a new container for each test
         container = new Container();
 
-        const apiCoreStorage = getStorageOps<ApiCoreStorageOperations>("apiCore");
+        const apiCoreStorage = getStorageOps<ApiCoreStorageOperationsBuilder>("apiCore");
         const testLicense = License.fromLicenseDto(createTestWcpLicense());
 
         registerApiCoreStorageOperations(container, apiCoreStorage.storageOperations);
+        const logger = new NullLogger();
+        container.registerInstance(Logger, logger);
         ApiCoreFeature.register(container, { wcpLicense: testLicense });
         container.registerInstance(Authorizer, new TestAuthorizer());
 
@@ -107,7 +113,7 @@ describe("Users", function () {
         const getUserBResult = await getUser.execute({ email: userB.email });
 
         expect(getUserBResult.isFail()).toBe(true);
-        expect(getUserBResult.error?.code).toBe("AdminUser/NotFound");
+        expect(getUserBResult.error?.code).toBe("Security/AdminUser/NotFound");
 
         // Get userA - should still exist
         const getUserAResult = await getUser.execute({ email: userA.email });
@@ -132,7 +138,7 @@ describe("Users", function () {
         const createDuplicateResult = await createUser.execute(users.userA);
 
         expect(createDuplicateResult.isFail()).toBe(true);
-        expect(createDuplicateResult.error?.code).toBe("AdminUser/EmailTaken");
+        expect(createDuplicateResult.error?.code).toBe("Security/AdminUser/EmailTaken");
         expect(createDuplicateResult.error?.data).toEqual({
             email: users.userA.email
         });
@@ -158,7 +164,7 @@ describe("Users", function () {
         });
 
         expect(updateUserBResult.isFail()).toBe(true);
-        expect(updateUserBResult.error?.code).toBe("AdminUser/EmailTaken");
+        expect(updateUserBResult.error?.code).toBe("Security/AdminUser/EmailTaken");
     });
 
     it("should get user by id", async () => {
@@ -209,7 +215,7 @@ describe("Users", function () {
         const getUserResult = await getUser.execute({ email: "nonexistent@example.com" });
 
         expect(getUserResult.isFail()).toBe(true);
-        expect(getUserResult.error?.code).toBe("AdminUser/NotFound");
+        expect(getUserResult.error?.code).toBe("Security/AdminUser/NotFound");
     });
 
     it("should update user fields", async () => {
@@ -252,5 +258,67 @@ describe("Users", function () {
 
         expect(listUsersResult.isOk()).toBe(true);
         expect(listUsersResult.value).toEqual([]);
+    });
+
+    it("should filter users by id_in", async () => {
+        const createUser = container.resolve(CreateUserUseCase);
+        const listUsers = container.resolve(ListUsersUseCase);
+
+        const userA = await createUser.execute(users.userA);
+        await createUser.execute(users.userB);
+
+        const result = await listUsers.execute({ where: { id_in: [userA.value.id] } });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value.map(user => user.id)).toEqual([userA.value.id]);
+    });
+
+    it("should filter users by teams_in", async () => {
+        const createUser = container.resolve(CreateUserUseCase);
+        const listUsers = container.resolve(ListUsersUseCase);
+
+        const userA = await createUser.execute({ ...users.userA, teams: ["team-a", "team-b"] });
+        await createUser.execute({ ...users.userB, teams: ["team-c"] });
+
+        const result = await listUsers.execute({ where: { teams_in: ["team-b", "team-x"] } });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value.map(user => user.id)).toEqual([userA.value.id]);
+    });
+
+    it("should combine id_in and teams_in", async () => {
+        const createUser = container.resolve(CreateUserUseCase);
+        const listUsers = container.resolve(ListUsersUseCase);
+
+        const userA = await createUser.execute({ ...users.userA, teams: ["team-a"] });
+        const userB = await createUser.execute({ ...users.userB, teams: ["team-a"] });
+
+        const result = await listUsers.execute({
+            where: { id_in: [userB.value.id], teams_in: ["team-a"] }
+        });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value.map(user => user.id)).toEqual([userB.value.id]);
+        expect(result.value.map(user => user.id)).not.toContain(userA.value.id);
+    });
+
+    it("should set createdBy only when someone is signed in", async () => {
+        const createUser = container.resolve(CreateUserUseCase);
+        const identityContext = container.resolve(IdentityContext);
+
+        const anonymousResult = await createUser.execute(users.userA);
+        expect(anonymousResult.isOk()).toBe(true);
+        expect(anonymousResult.value.createdBy).toBeNull();
+
+        identityContext.setIdentity(
+            new AuthenticatedIdentity({ id: "admin-1", displayName: "Admin", type: "admin" })
+        );
+        const signedInResult = await createUser.execute(users.userB);
+        expect(signedInResult.isOk()).toBe(true);
+        expect(signedInResult.value.createdBy).toEqual({
+            id: "admin-1",
+            displayName: "Admin",
+            type: "admin"
+        });
     });
 });

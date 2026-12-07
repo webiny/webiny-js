@@ -8,7 +8,11 @@ import { ModelCreateFromErrorEvent } from "./events.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { ModelNotAuthorizedError, ModelValidationError } from "~/domain/contentModel/errors.js";
+import {
+    ModelNotAuthorizedError,
+    ModelNotFoundError,
+    ModelValidationError
+} from "~/domain/contentModel/errors.js";
 import { createZodError } from "@webiny/utils";
 import { removeUndefinedValues } from "@webiny/utils";
 import { createModelCreateFromValidation } from "~/domain/contentModel/schemas.js";
@@ -59,6 +63,11 @@ class CreateModelFromUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const original = getResult.value;
 
+        // Private models are internal; they can't be used as a source for new models.
+        if (original.isPrivate) {
+            return Result.fail(new ModelNotFoundError(modelId));
+        }
+
         // Validate input (merge with original description if not provided)
         const validationResult = await createModelCreateFromValidation().safeParseAsync({
             ...input,
@@ -67,7 +76,9 @@ class CreateModelFromUseCaseImpl implements UseCaseAbstraction.Interface {
 
         if (!validationResult.success) {
             const zodError = createZodError(validationResult.error);
-            return Result.fail(new ModelValidationError(zodError.message));
+            return Result.fail(
+                new ModelValidationError({ message: zodError.message, data: zodError.data })
+            );
         }
 
         const data = removeUndefinedValues(validationResult.data);
@@ -123,9 +134,14 @@ class CreateModelFromUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         // Publish after event
-        await this.eventPublisher.publish(new ModelAfterCreateFromEvent({ model, original }));
+        await this.eventPublisher.publish(
+            new ModelAfterCreateFromEvent({
+                model: result.value,
+                original
+            })
+        );
 
-        return Result.ok(model);
+        return Result.ok(result.value);
     }
 }
 

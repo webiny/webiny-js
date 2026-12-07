@@ -1,3 +1,5 @@
+import type { ListUsersWhere } from "~/features/users/shared/types.js";
+
 export interface CreatedBy {
     id: string;
     displayName: string | null;
@@ -54,9 +56,7 @@ export interface GetUserParams {
 }
 
 export interface ListUsersParams {
-    where?: {
-        id_in?: string[];
-    };
+    where?: ListUsersWhere;
     sort?: string[];
 }
 
@@ -71,6 +71,15 @@ export interface StorageOperationsGetUserParams extends GetUserParams {
     where: GetUserParams["where"] & {
         tenant: string;
     };
+}
+
+export interface StorageOperationsGetUserAcrossTenantsParams {
+    id: string;
+    tenants: string[];
+}
+
+export interface StorageOperationsListUserRecordsParams {
+    id: string;
 }
 
 export interface StorageOperationsCreateUserParams<TUser> {
@@ -94,6 +103,22 @@ export interface AdminUsersStorageOperations {
     getUser<TUser extends AdminUser = AdminUser>(
         params: StorageOperationsGetUserParams
     ): Promise<TUser | null>;
+
+    /**
+     * Load the user records with the given ID from each of the given tenants.
+     * Tenants that don't have a record for this ID are skipped.
+     */
+    getUserAcrossTenants<TUser extends AdminUser = AdminUser>(
+        params: StorageOperationsGetUserAcrossTenantsParams
+    ): Promise<TUser[]>;
+
+    /**
+     * Load the user records with the given ID from every tenant, through the user→tenant index.
+     * Records written before the index existed may be missing: `getUserAcrossTenants` finds those.
+     */
+    listUserRecords<TUser extends AdminUser = AdminUser>(
+        params: StorageOperationsListUserRecordsParams
+    ): Promise<TUser[]>;
 
     listUsers<TUser extends AdminUser = AdminUser>(
         params: StorageOperationsListUsersParams

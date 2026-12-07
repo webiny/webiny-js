@@ -8,11 +8,9 @@ class UpdateFolderUseCaseWithLoadingImpl implements UseCaseAbstraction.Interface
         private decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    async execute(folder: UseCaseAbstraction.Params) {
-        await this.loadingRepository.runCallBack(
-            this.decoratee.execute(folder),
-            LoadingActionsEnum.update
-        );
+    async execute(folder: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        const execution = this.decoratee.execute(folder);
+        return this.loadingRepository.runCallBack(execution, LoadingActionsEnum.update);
     }
 }
 

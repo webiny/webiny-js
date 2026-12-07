@@ -5,7 +5,7 @@ import { getStorageOps } from "~/testing/environment.js";
 import { License } from "@webiny/wcp";
 import { ApiCoreFeature } from "~/ApiCoreFeature.js";
 import { registerApiCoreStorageOperations } from "~/features/storageOperations/abstractions.js";
-import type { ApiCoreStorageOperations } from "~/types/core.js";
+import type { ApiCoreStorageOperationsBuilder } from "~/types/core.js";
 import { RootTenantValue } from "~/domain/tenancy/RootTenantValue.js";
 import type { SecurityPermission } from "~/types/security.js";
 import { Authorizer } from "~/features/security/authorization/Authorizer/index.js";
@@ -15,6 +15,8 @@ import { GetApiKeyBySlugUseCase } from "~/features/security/apiKeys/GetApiKeyByS
 import { GetApiKeyByTokenUseCase } from "~/features/security/apiKeys/GetApiKeyByToken/index.js";
 import { ApiKeyFactory } from "~/features/security/apiKeys/shared/abstractions.js";
 import type { CodeApiKey } from "~/features/security/apiKeys/shared/abstractions.js";
+import { Logger } from "~/features/logger/index.js";
+import { NullLogger } from "~/features/logger/index.js";
 
 class TestAuthorizer implements Authorizer.Interface {
     async authorize(): Promise<SecurityPermission[] | null> {
@@ -46,10 +48,12 @@ describe("API Keys", function () {
         // Create a new container for each test
         const container = new Container();
 
-        const apiCoreStorage = getStorageOps<ApiCoreStorageOperations>("apiCore");
+        const apiCoreStorage = getStorageOps<ApiCoreStorageOperationsBuilder>("apiCore");
         const testLicense = License.fromLicenseDto(createTestWcpLicense());
 
         registerApiCoreStorageOperations(container, apiCoreStorage.storageOperations);
+        const logger = new NullLogger();
+        container.registerInstance(Logger, logger);
         ApiCoreFeature.register(container, { wcpLicense: testLicense });
         container.registerInstance(Authorizer, new TestAuthorizer());
 
@@ -155,7 +159,7 @@ describe("API Keys", function () {
         const result = await getApiKeyBySlug.execute("non-existent-slug");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("ApiKey/NotFound");
+        expect(result.error?.code).toBe("Security/ApiKey/NotFound");
     });
 
     it("should return error when getting non-existent API key by token", async () => {
@@ -165,7 +169,7 @@ describe("API Keys", function () {
         const result = await getApiKeyByToken.execute("wat_non_existent_token");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("ApiKey/NotFound");
+        expect(result.error?.code).toBe("Security/ApiKey/NotFound");
     });
 
     it("should get factory API key by slug", async () => {
@@ -221,7 +225,7 @@ describe("API Keys", function () {
         });
 
         expect(createResult2.isFail()).toBe(true);
-        expect(createResult2.error?.code).toBe("ApiKey/Validation");
+        expect(createResult2.error?.code).toBe("Security/ApiKey/Validation");
     });
 
     it("should prevent creating API key with duplicate slug from factory", async () => {
@@ -237,7 +241,7 @@ describe("API Keys", function () {
         });
 
         expect(createResult.isFail()).toBe(true);
-        expect(createResult.error?.code).toBe("ApiKey/Validation");
+        expect(createResult.error?.code).toBe("Security/ApiKey/Validation");
     });
 
     it("should allow database API key to override factory key when DB key exists first", async () => {
@@ -287,6 +291,6 @@ describe("API Keys", function () {
         });
 
         expect(createResult.isFail()).toBe(true);
-        expect(createResult.error?.code).toBe("ApiKey/Validation");
+        expect(createResult.error?.code).toBe("Security/ApiKey/Validation");
     });
 });

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getDevProxyUrls } from "~/serve/devProxy/getDevProxyUrls.js";
 import { pointAppsAtDevProxy } from "~/serve/devProxy/pointAppsAtDevProxy.js";
 import { reserveDevProxyPorts } from "~/serve/devProxy/reserveDevProxyPorts.js";
 import { isDevProxyEnabled } from "~/serve/devProxy/isDevProxyEnabled.js";
@@ -14,6 +15,7 @@ const MANAGED_VARS = [
     "WEBINY_API_PORT",
     "WEBINY_ADMIN_PORT",
     "WEBINY_API_URL",
+    "WEBINY_ADMIN_URL",
     "WEBINY_ADMIN_API_URL",
     "WEBINY_ADMIN_WS_API_URL"
 ];
@@ -45,7 +47,7 @@ describe("reserveDevProxyPorts", () => {
     const prepareAndPoint = async (params: Partial<IReserveDevProxyPortsParams> = {}) => {
         const urls = await prepare(params);
         if (urls) {
-            pointAppsAtDevProxy(urls);
+            pointAppsAtDevProxy();
         }
         return urls;
     };
@@ -184,18 +186,43 @@ describe("reserveDevProxyPorts", () => {
 
             // `<Admin.WebsocketsUrl>` beats the API URL when a project sets it, and pinning it to a
             // port is the obvious thing to write, so leaving this unset sends the socket elsewhere.
-            expect(process.env.WEBINY_ADMIN_WS_API_URL).toBe("/api");
+            expect(process.env.WEBINY_ADMIN_WS_API_URL).toBe("/api/ws");
         });
 
         it("gives the api an absolute one, since it hands out URLs to clients", async () => {
             const urls = await prepareAndPoint();
 
-            expect(process.env.WEBINY_API_URL).toBe(`${urls!.url}/api`);
             expect(urls!.apiUrl).toBe(`${urls!.url}/api`);
         });
 
+        it("can be read back later by whoever starts the api, for watch and serve alike", async () => {
+            // `spawnApiServer` reads these to point the api at the proxy. It runs long after the
+            // command reserved the ports, and `serve` never calls `pointAppsAtDevProxy`, so it can't
+            // rely on either having handed it the URLs. Before, `serve` started the api with the
+            // config's fallback URL, a port nothing listens on behind the proxy.
+            const urls = await prepare();
+
+            expect(getDevProxyUrls()).toEqual(urls);
+        });
+
+        it("reads back nothing when no proxy was reserved", async () => {
+            await prepare({ enabled: false });
+
+            expect(getDevProxyUrls()).toBeNull();
+        });
+
+        it("leaves the api's own URLs to whoever starts it", async () => {
+            // The config render set these; `spawnApiServer` overrides them for the api process only.
+            process.env.WEBINY_API_URL = "http://localhost:3002";
+
+            await prepareAndPoint();
+
+            expect(process.env.WEBINY_API_URL).toBe("http://localhost:3002");
+        });
+
         it("takes over the admin URLs, because by now the config has already set them", async () => {
-            // `<Admin.ApiUrl>` emits an env var, and webiny.config was evaluated before the command
+            // `<Admin.ApiUrl>`, when a project renders it, emits an env var, and webiny.config was
+            // evaluated before the command
             // handler ran, so filling in blanks would never win. Pointing admin anywhere other than
             // the proxy is broken while the proxy is in front, so the proxy owns these; `--no-proxy`
             // is the way out. AWS does the same in SetAdminEnvVarsBeforeWatch.
@@ -205,7 +232,7 @@ describe("reserveDevProxyPorts", () => {
             await prepareAndPoint();
 
             expect(process.env.WEBINY_ADMIN_API_URL).toBe("/api");
-            expect(process.env.WEBINY_ADMIN_WS_API_URL).toBe("/api");
+            expect(process.env.WEBINY_ADMIN_WS_API_URL).toBe("/api/ws");
         });
 
         it("leaves every URL alone when only the ports are reserved", async () => {
@@ -216,6 +243,7 @@ describe("reserveDevProxyPorts", () => {
             expect(urls).not.toBeNull();
             expect(process.env.WEBINY_ADMIN_API_URL).toBeUndefined();
             expect(process.env.WEBINY_API_URL).toBeUndefined();
+            expect(process.env.WEBINY_ADMIN_URL).toBeUndefined();
             expect(Number(process.env.WEBINY_API_PORT)).toBeGreaterThan(0);
         });
     });

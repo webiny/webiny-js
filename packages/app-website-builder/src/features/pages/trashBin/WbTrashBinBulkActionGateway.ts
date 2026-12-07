@@ -2,15 +2,23 @@ import type {
     ITrashBinBulkActionGateway,
     ITrashBinBulkActionParams,
     ITrashBinBulkActionResult
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import { TrashBinBulkActionGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+} from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { TrashBinBulkActionGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+
+interface BulkActionsErrorResponse {
+    code: string;
+    message: string;
+    data?: unknown;
+}
 
 interface BulkActionsResponse {
     websiteBuilder: {
         bulkActions: {
             data: { id: string } | null;
-            error: { code: string; message: string } | null;
+            error: BulkActionsErrorResponse | null;
         };
     };
 }
@@ -19,8 +27,9 @@ class WbTrashBinBulkActionGatewayImpl implements ITrashBinBulkActionGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: ITrashBinBulkActionParams): Promise<ITrashBinBulkActionResult> {
-        const response = await this.client.execute<BulkActionsResponse>({
-            query: `
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<BulkActionsResponse>({
+                query: `
                 mutation WbBulkActions($action: WbBulkActionsInput!) {
                     websiteBuilder {
                         bulkActions(action: $action) {
@@ -30,18 +39,20 @@ class WbTrashBinBulkActionGatewayImpl implements ITrashBinBulkActionGateway {
                             error {
                                 code
                                 message
+                                data
                             }
                         }
                     }
                 }
             `,
-            variables: { action: params }
+                variables: { action: params }
+            });
+
+            return response.websiteBuilder.bulkActions;
         });
 
-        const { data, error } = response.websiteBuilder.bulkActions;
-
-        if (error || !data) {
-            throw new Error(error?.message || "Could not perform the bulk action.");
+        if (!data) {
+            throw new GatewayError({ message: "Could not perform the bulk action." });
         }
 
         return data;

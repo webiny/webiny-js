@@ -1,0 +1,258 @@
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
+import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
+import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
+import { ForcePublishApp } from "~/settings/apps/abstractions.js";
+import { GetWorkflowSettingsUseCase } from "~/settings/useCases/getWorkflowSettings/abstractions.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
+import { collectNameLookupIds } from "~/settings/presentation/userNames/collectNameLookupIds.js";
+import { applyNameAnswers } from "~/settings/presentation/userNames/applyNameAnswers.js";
+import { isNotAuthorized } from "~/settings/presentation/userNames/isNotAuthorized.js";
+import { lookupUserNames } from "~/settings/presentation/userNames/lookupUserNames.js";
+import type { UserNamesAnswer } from "~/settings/presentation/userNames/lookupUserNames.js";
+import { toUnknownName } from "~/settings/presentation/userNames/toUnknownName.js";
+import { ForcePublishPagePresenter as Abstraction } from "./abstractions.js";
+import type { ForcePublishDialogRequest } from "./abstractions.js";
+import type { ForcePublishPageInitParams } from "./abstractions.js";
+import type { ForcePublishPageStatus } from "./abstractions.js";
+import type { ForcePublishRowVm } from "./abstractions.js";
+import type { ForcePublishSavedParams } from "./ForcePublishSource.js";
+import { buildForcePublishRowVm } from "./buildForcePublishRowVm.js";
+
+/*
+ * The Force publish page: loads the whole list once the viewer may manage it, keeps it as the
+ * last-loaded list, and builds the rows. The dialogs read and write through it as their
+ * `ForcePublishSource`. Nothing opens before the list is loaded: a save from an unloaded list
+ * would wipe the stored one.
+ */
+class ForcePublishPagePresenterImpl implements Abstraction.Interface {
+    private canManage = false;
+    private status: ForcePublishPageStatus = "loading";
+    // The list from the last load or the last successful save.
+    private overrides: WorkflowPublishingOverride[] = [];
+    private names = new Map<string, SettingsUserName>();
+    private namesFailed = false;
+    private dialog: ForcePublishDialogRequest | null = null;
+    // Every load and dispose starts a new one; an older answer is dropped.
+    private loadToken = 0;
+    // Every name lookup, load and dispose starts a new one; an older lookup's answer is dropped.
+    private namesToken = 0;
+
+    constructor(
+        private getWorkflowSettingsUseCase: GetWorkflowSettingsUseCase.Interface,
+        private listWorkflowUsersUseCase: ListWorkflowUsersUseCase.Interface,
+        private apps: ForcePublishApp.Interface[]
+    ) {
+        makeAutoObservable<
+            ForcePublishPagePresenterImpl,
+            | "getWorkflowSettingsUseCase"
+            | "listWorkflowUsersUseCase"
+            | "apps"
+            | "overrides"
+            | "names"
+            | "dialog"
+            | "loadToken"
+            | "namesToken"
+        >(this, {
+            getWorkflowSettingsUseCase: false,
+            listWorkflowUsersUseCase: false,
+            apps: false,
+            overrides: observableRef,
+            names: observableRef,
+            dialog: observableRef,
+            loadToken: false,
+            namesToken: false
+        });
+    }
+
+    get vm(): Abstraction.ViewModel {
+        const rows = this.buildRows();
+        return {
+            status: this.status,
+            canAdd: this.canManage && this.status === "ready" && this.apps.length > 0,
+            rows,
+            empty: this.status === "ready" && rows.length === 0,
+            namesFailed: this.namesFailed,
+            dialog: this.dialog
+        };
+    }
+
+    async init(params: ForcePublishPageInitParams): Promise<void> {
+        this.dispose();
+        this.canManage = params.canManage;
+        if (!params.canManage) {
+            this.status = "noAccess";
+            return;
+        }
+        await this.reload();
+    }
+
+    async reload(): Promise<void> {
+        if (!this.canManage) {
+            return;
+        }
+        this.loadToken += 1;
+        // A lookup of an earlier list is dropped; the new list starts its own.
+        this.namesToken += 1;
+        const token = this.loadToken;
+        this.status = "loading";
+        this.dialog = null;
+        const result = await this.getWorkflowSettingsUseCase.execute();
+        if (result.isFail()) {
+            if (token === this.loadToken) {
+                this.applyLoadFailure(result.error);
+            }
+            return;
+        }
+        const settings = result.value;
+        if (token !== this.loadToken) {
+            return;
+        }
+        this.overrides = settings.publishingOverrides;
+        this.status = "ready";
+        // The list is ready now, so the lookup runs.
+        await this.retryNames();
+    }
+
+    /*
+     * Names the users of the list: the ids without a name, in chunks of 200, concurrently. A failed
+     * chunk leaves its ids unknown and shows the banner; `NotAuthorized` shows no access.
+     */
+    async retryNames(): Promise<void> {
+        if (this.status !== "ready") {
+            return;
+        }
+        const ids = collectNameLookupIds(this.overrides, this.names);
+        this.namesToken += 1;
+        const token = this.namesToken;
+        if (ids.length === 0) {
+            this.namesFailed = false;
+            return;
+        }
+        const answers = await lookupUserNames(this.listWorkflowUsersUseCase, ids);
+        if (token !== this.namesToken) {
+            return;
+        }
+        this.applyNameAnswers(answers);
+    }
+
+    openAdd(): void {
+        if (this.status !== "ready" || this.apps.length === 0) {
+            return;
+        }
+        this.dialog = { kind: "add", userId: null, app: null };
+    }
+
+    openEdit(userId: string, app: string): void {
+        if (!this.canOpen(userId, app) || !this.isRegistered(app)) {
+            return;
+        }
+        this.dialog = { kind: "edit", userId, app };
+    }
+
+    openRemove(userId: string, app: string): void {
+        if (!this.canOpen(userId, app)) {
+            return;
+        }
+        this.dialog = { kind: "remove", userId, app };
+    }
+
+    closeDialog(): void {
+        this.dialog = null;
+    }
+
+    getOverrides(): WorkflowPublishingOverride[] {
+        return this.overrides;
+    }
+
+    getApps(): ForcePublishApp.Interface[] {
+        return this.apps;
+    }
+
+    getUserName(userId: string): SettingsUserName {
+        const known = this.names.get(userId);
+        if (known !== undefined) {
+            return known;
+        }
+        return toUnknownName(userId);
+    }
+
+    applySaved(params: ForcePublishSavedParams): void {
+        this.overrides = params.settings.publishingOverrides;
+        const user = params.user;
+        if (user !== null) {
+            const names = new Map(this.names);
+            names.set(user.id, {
+                userId: user.id,
+                label: user.displayName,
+                state: "found",
+                teamNames: user.teams.map(team => team.name)
+            });
+            this.names = names;
+        }
+        // Names only for ids the saved record brings that the page does not know yet.
+        void this.retryNames();
+    }
+
+    dispose(): void {
+        this.loadToken += 1;
+        this.namesToken += 1;
+        this.canManage = false;
+        this.status = "loading";
+        this.overrides = [];
+        this.names = new Map();
+        this.namesFailed = false;
+        this.dialog = null;
+    }
+
+    private applyNameAnswers(answers: UserNamesAnswer[]): void {
+        const applied = applyNameAnswers(this.names, answers);
+        if (applied.noAccess) {
+            this.status = "noAccess";
+            this.dialog = null;
+            return;
+        }
+        this.names = applied.names;
+        this.namesFailed = applied.failed;
+    }
+
+    private applyLoadFailure(error: GetWorkflowSettingsUseCase.Error): void {
+        if (isNotAuthorized(error)) {
+            this.status = "noAccess";
+            return;
+        }
+        // A transport failure and any other server error show the same load error.
+        this.status = "failed";
+    }
+
+    private isRegistered(appId: string): boolean {
+        return this.apps.some(app => app.id === appId);
+    }
+
+    private canOpen(userId: string, app: string): boolean {
+        if (this.status !== "ready") {
+            return false;
+        }
+        return this.overrides.some(item => item.userId === userId && item.app === app);
+    }
+
+    private buildRows(): ForcePublishRowVm[] {
+        if (this.status !== "ready") {
+            return [];
+        }
+        return this.overrides.map(override => {
+            const name = this.getUserName(override.userId);
+            const app = this.apps.find(item => item.id === override.app);
+            return buildForcePublishRowVm(override, name, app);
+        });
+    }
+}
+
+export const ForcePublishPagePresenter = Abstraction.createImplementation({
+    implementation: ForcePublishPagePresenterImpl,
+    dependencies: [
+        GetWorkflowSettingsUseCase,
+        ListWorkflowUsersUseCase,
+        [ForcePublishApp, { multiple: true }]
+    ]
+});

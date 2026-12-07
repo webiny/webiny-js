@@ -4,7 +4,7 @@ description: >
   The hub skill for all API/backend architecture in Webiny. Covers architecture overview,
   Services vs UseCases, feature naming and organization, feature structure templates,
   DI decision tree, anti-patterns, createFeature, createAbstraction, container registration,
-  domain errors, entity patterns, naming conventions, scoping rules, and code conventions.
+  domain errors, entity and value object patterns, naming conventions, scoping rules, and code conventions.
   Use this skill for ANY backend API work — it references sub-skills for deep implementation details.
 ---
 
@@ -283,6 +283,46 @@ async execute(): Promise<CodeRole[]> {
 }
 ```
 
+### ❌ Logic or scope switching in a GraphQL resolver
+
+A resolver only routes the request to the right use case and maps its `Result` to a response. It never checks permissions, never switches tenant scope, never disables authorization, and never calls a repository. The same goes for a schema factory's `getSchemaKey()` and `execute()`: when they need data, they call a use case.
+
+```ts
+// WRONG — the resolver knows the mechanics
+resolver: (tenantScopes: TenantScopes.Interface, identityContext: IdentityContext.Interface) => {
+  return async ({ args }) => {
+    return identityContext.withoutAuthorization(() =>
+      tenantScopes.withRootTenant(scope =>
+        scope.resolve(UpdateTenantRepository).execute(args.id, args.input)
+      )
+    );
+  };
+};
+
+// CORRECT — the resolver routes to a use case, which owns the checks and the switch
+resolver: (updateTenant: UpdateTenantUseCase.Interface) => {
+  return async ({ args }) => {
+    const result = await updateTenant.execute(args.id, args.input);
+    return result.isFail() ? new ErrorResponse(result.error) : new Response(true);
+  };
+};
+```
+
+### ❌ A new abstraction for a simple mechanism
+
+If existing abstractions already do the thing, use them. Don't wrap two calls in a new abstraction to give the combination a name: it hides the mechanism behind a name that sounds like a separate concept, and every reader has to open it to learn it's two calls.
+
+```ts
+// WRONG — a "RootTenantCms" abstraction whose whole job is two existing calls
+run(cb) {
+  return this.identityContext.withoutAuthorization(() => this.tenantScopes.withRootTenant(cb));
+}
+
+// CORRECT — the use case calls TenantScopes and IdentityContext itself, after its checks
+```
+
+A new abstraction has to earn its place: a domain concept, a point others will decorate or replace, or a contract with several implementations. Before adding one, consult the architect (the person directing the work): explain why it deserves to exist, what it does that the existing abstractions don't, and who besides your code will use it. Wait for the answer before building it.
+
 ### ❌ Separate handlers/ directory
 
 ```
@@ -299,6 +339,26 @@ throw new Error("Not found");
 // CORRECT
 return Result.fail(new EntityNotFoundError(id));
 ```
+
+### ❌ Helper functions for domain values
+
+```ts
+// WRONG — the rules of one domain value scattered across helper functions and call sites
+// domain/globalComponentEntryId.ts
+export const createGlobalComponentEntryId = (name: string, language: string) => `wbgc-${hash(name, language)}`;
+// utils/language.ts
+export const normalizeLanguage = (language?: string | null) => language || "default";
+export const isDefaultLanguage = (language?: string | null) => !language || language === "default";
+// SomeUseCase.ts
+const language = input.language || "default"; // the rule, copied again
+
+// CORRECT — one value object owns the value and its rules
+const language = GlobalComponentLanguage.from(input.language);
+const entryId = GlobalComponentEntryId.from(input.name, language.toString());
+if (language.isDefault()) { ... }
+```
+
+See [Value Objects for Domain Values](#value-objects-for-domain-values).
 
 ### ❌ Not filtering event handlers by model/entity type
 
@@ -324,7 +384,8 @@ api/
 ├── Extension.ts              # API entry point (createFeature, registers everything)
 ├── domain/
 │   ├── errors.ts             # Domain-specific errors (extend BaseError)
-│   ├── EntityId.ts           # Value object for entity IDs
+│   ├── EntityId.ts           # Value object for entity IDs (one file per value object)
+│   ├── EntityLanguage.ts     # Value object for any other domain value with rules
 │   ├── EntityModel.ts        # CMS model definition (ModelFactory)
 │   └── EntityModelExtension.ts  # Abstraction for extending the model
 ├── features/
@@ -471,7 +532,7 @@ Every feature defines domain-specific errors extending `BaseError`:
 import { BaseError } from "webiny/api";
 
 export class EntityNotFoundError extends BaseError {
-  override readonly code = "Entity/NotFound" as const;
+  override readonly code = "MyExt/Entity/NotFound" as const;
 
   constructor(id: string) {
     super({ message: `Entity with id "${id}" was not found!` });
@@ -479,7 +540,7 @@ export class EntityNotFoundError extends BaseError {
 }
 
 export class EntityPersistenceError extends BaseError<{ error: Error }> {
-  override readonly code = "Entity/Persist" as const;
+  override readonly code = "MyExt/Entity/PersistenceError" as const;
 
   constructor(error: Error) {
     super({ message: error.message, data: { error } });
@@ -490,7 +551,7 @@ export class EntityPersistenceError extends BaseError<{ error: Error }> {
 **Rules:**
 
 - Extend `BaseError` from `webiny/api`
-- Use `override readonly code` with a namespaced string (`"Domain/ErrorType"`)
+- Use `override readonly code` with a three-part `App/Entity/Error` string (`"MyExt/Entity/NotFound"`): your app's namespace, what the error is about, and what went wrong
 - Use `as const` on the code for type narrowing
 - If passing `data`, define a type and pass it as generic: `BaseError<TDataType>`
 
@@ -527,6 +588,62 @@ export namespace CreateEntityUseCase {
 
 ## Entity / Value Object Patterns
 
+### Value Objects for Domain Values
+
+**RULE:** any domain value that has rules — how it's derived, normalised, defaulted, validated or compared — is a **value object**: a class in `domain/`, named after the domain concept. Never a loose helper function (`createXyzId()`, `normalizeXyz()`, `isDefaultXyz()`), a `utils/` module, or a rule repeated inline at call sites (`language || "default"`).
+
+Typical domain values: entry ids derived from other values, language codes with a fallback, keys and slugs, paths, names with format rules, documents with invariants (e.g. "exactly one main content element").
+
+A plain string with no rules (a title, a description) stays a string — don't wrap it.
+
+**Shape:**
+
+- **Private constructor** — instances only come from named static factories.
+- **Static factories** named after the source of the value: `from(...)` for input, `fromStored(...)` when stored data needs different handling (legacy shapes, missing values), `create()` / `createDefault()` for new values.
+- **Named constants** as `static readonly` members, not module-level magic strings.
+- **Query methods** for every question callers ask: `isDefault()`, `equals(other)`, `matches(raw)`. Callers never compare raw values themselves.
+- **`toString()`** (or readonly fields for compound values) to hand the raw value to persistence, GraphQL and events.
+- **Immutable** — a change returns a new instance (`withX(...)`).
+- **No dependencies** — no DI, no I/O. Pure helpers it uses internally (hashing, `EntryId`) are fine.
+
+```ts
+// domain/EntityLanguage.ts
+/**
+ * The language an entity is stored in: the language code it was created in, or `"default"` without one.
+ */
+export class EntityLanguage {
+  static readonly DEFAULT = "default";
+
+  private constructor(private readonly code: string) {}
+
+  static from(language: unknown): EntityLanguage {
+    return typeof language === "string" && language.length > 0
+      ? new EntityLanguage(language)
+      : new EntityLanguage(EntityLanguage.DEFAULT);
+  }
+
+  isDefault(): boolean {
+    return this.code === EntityLanguage.DEFAULT;
+  }
+
+  equals(other: EntityLanguage): boolean {
+    return other.code === this.code;
+  }
+
+  toString(): string {
+    return this.code;
+  }
+}
+```
+
+**Where they're used:**
+
+- Create the value object at the boundary — in the use case from its input, in the mapper from the stored entry — and pass it through domain logic.
+- Turn it back into a raw value with `toString()` only at the edge: the repository's storage call, a GraphQL response, an event payload.
+- Abstractions may keep raw types in their public `Input` (so external callers and replaced repositories stay simple), but the use case converts them to value objects before doing anything with them.
+- If a raw value can be invalid, the value object owns the check (e.g. `validate()` or `isValid()`); the use case turns a failure into a domain error and returns `Result.fail(...)`.
+- When a value is needed by both API and Admin, the value object lives in `shared/` (see **webiny-full-stack-architect**) — never two copies of the rule.
+
 ### Entity ID Value Object
 
 ```ts
@@ -534,11 +651,45 @@ export namespace CreateEntityUseCase {
 import { EntryId } from "webiny/api/cms/entry";
 
 export class EntityId {
-  static from(id?: string) {
-    if (id) {
-      return EntryId.from(id).id; // Ensure clean id without revision suffix
-    }
-    return EntryId.create().id;
+  private constructor(private readonly id: string) {}
+
+  static create(): EntityId {
+    return new EntityId(EntryId.create().id);
+  }
+
+  static from(id: string): EntityId {
+    return new EntityId(EntryId.from(id).id); // Ensure clean id without revision suffix
+  }
+
+  equals(other: EntityId): boolean {
+    return other.id === this.id;
+  }
+
+  toString(): string {
+    return this.id;
+  }
+}
+```
+
+An id **derived from other values** (so the same inputs always give the same entry, and two concurrent first saves can't create two records) is a value object too:
+
+```ts
+// domain/EntitySettingsEntryId.ts
+// Core packages use `createCacheKey` from `@webiny/utils` (as `ScheduledActionId` in api-scheduler does).
+// Extensions don't have it: hash with `createHash` from `node:crypto` instead.
+import { createCacheKey } from "@webiny/utils";
+
+export class EntitySettingsEntryId {
+  private constructor(private readonly id: string) {}
+
+  static from(name: string, language: EntityLanguage): EntitySettingsEntryId {
+    return new EntitySettingsEntryId(
+      `settings-${createCacheKey([name, language.toString()]).slice(-24)}`
+    );
+  }
+
+  toString(): string {
+    return this.id;
   }
 }
 ```
@@ -602,21 +753,32 @@ export {
 | CMS Model      | Register normally     | Registered once at boot           |
 | GraphQL Schema | Register normally     | Registered once at boot           |
 
+Singletons are per tenant scope, not per process: each tenant's scope gets its own instance, so a repository's cache never mixes tenants.
+
+### Tenants, storages and the catalog
+
+- **A tenant scope runs on one storage**: the tenant's core `settings.storage`, or the deploy's default storage (`DEFAULT_TENANT_STORAGE`). Root is always on the default storage. Your repositories and gateways don't choose a database: storage features register in the scope, so whatever you resolve there already talks to that tenant's storage.
+- **Process-wide state must be keyed by storage**, not by table name alone. Two tenants on two Postgres databases share a process; a static cache keyed only by `tableName` would mix their rows.
+- **Root is the catalog.** Every tenant's core record (with `parent`, `path`, `settings.storage`), the global key-value store and every Tenant Manager entry are root's data. Reach your own root-owned data with `TenantScopes.withRootTenant`. The switch belongs in the use case, after its permission checks: authorize in the caller's own scope first, then call root inside `IdentityContext.withoutAuthorization` and resolve a plain repository from root's scope. The consumer (a resolver, another use case) never learns about the mechanics.
+- **The hierarchy lives in core.** A tenant's `parent` is the tenant that created it, and its `path` is its ancestors and itself, root first (`root/A/A1`). Both are set once, at creation, and never change. `ListTenantsUseCase` (`webiny/api/tenancy`) lists every tenant (no params), a tenant's direct children (`{ parent }`) or all its descendants (`{ parent, descendants: true }`). To check whether X is above Y, compare paths with `TenantPath` (`y.isDescendantOf(x)`): no query needed. New tenant ids may not contain `/` or `#`.
+- **Install order.** A tenant's storage is copied into core `settings.storage` before any `AppInstaller` runs, and the new scope's `TenantStorageReadiness` is checked first, so your installer always seeds the tenant's own storage.
+
 ---
 
 ## Naming Conventions
 
-| Artifact    | Pattern                                       | Example                           |
-| ----------- | --------------------------------------------- | --------------------------------- |
-| Feature dir | `{businessCapability}` (camelCase)            | `syncToLingotek`, `createEntity`  |
-| UseCase     | `{Action}{Entity}UseCase`                     | `CreateTenantUseCase`             |
-| Service     | `{Domain}Service`                             | `LingotekService`                 |
-| Repository  | `{Action}{Entity}Repository`                  | `CreateTenantRepository`          |
-| Event       | `{Entity}{Before\|After}{Action}Event`        | `TenantBeforeDisableEvent`        |
-| Handler     | `{Entity}{Before\|After}{Action}EventHandler` | `TenantBeforeDisableEventHandler` |
-| Decorator   | `{Action}{Entity}With{Concern}`               | `GetEntityByIdWithAuthorization`  |
-| Mapper      | `EntryTo{Entity}Mapper`                       | `EntryToFolderMapper`             |
-| Error       | `{Entity}{Problem}Error`                      | `EntityNotFoundError`             |
+| Artifact     | Pattern                                       | Example                           |
+| ------------ | --------------------------------------------- | --------------------------------- |
+| Feature dir  | `{businessCapability}` (camelCase)            | `syncToLingotek`, `createEntity`  |
+| UseCase      | `{Action}{Entity}UseCase`                     | `CreateTenantUseCase`             |
+| Service      | `{Domain}Service`                             | `LingotekService`                 |
+| Repository   | `{Action}{Entity}Repository`                  | `CreateTenantRepository`          |
+| Event        | `{Entity}{Before\|After}{Action}Event`        | `TenantBeforeDisableEvent`        |
+| Handler      | `{Entity}{Before\|After}{Action}EventHandler` | `TenantBeforeDisableEventHandler` |
+| Decorator    | `{Action}{Entity}With{Concern}`               | `GetEntityByIdWithAuthorization`  |
+| Mapper       | `EntryTo{Entity}Mapper`                       | `EntryToFolderMapper`             |
+| Error        | `{Entity}{Problem}Error`                      | `EntityNotFoundError`             |
+| Value object | `{Entity}{Concept}` in `domain/{Name}.ts`     | `GlobalComponentLanguage`         |
 
 ---
 
@@ -631,12 +793,14 @@ export {
 - All operations return `Result<T, E>`. Check `result.isFail()` before `result.value`
 - Never return `null` — use domain-specific NotFoundError
 - Wrap infrastructure errors in domain errors
+- Domain values with rules are value objects in `domain/` — never helper functions or inline rules
 
 ## Checklist
 
 When building a new API feature:
 
 - [ ] Domain errors defined extending `BaseError` with `override readonly code`
+- [ ] Every domain value with rules (derived id, language, key, slug, document invariants) is a value object in `domain/`, with no helper functions or `utils/` modules for it
 - [ ] Abstractions define error interfaces, union types, and namespaces with `Interface` + `Error`
 - [ ] UseCase implements abstraction `.Interface`, uses `createImplementation`
 - [ ] Repository implements abstraction `.Interface`, uses CMS use cases, wraps errors
@@ -677,6 +841,10 @@ Creates a feature definition that the framework loads as an extension.
 5. **No `process.env` at runtime** — deployed API services must NEVER read `process.env`. All configuration flows through `BuildParams`.
 6. **Scoping** — use cases = transient (default), services/repositories = singleton (`.inSingletonScope()`).
 7. **Import extensions** — always use `.js` extensions in import paths (ESM).
+8. **Value objects, not helpers** — a domain value with rules is a value object class in `domain/`; its rules live only there.
+9. **Constructor injection only, except across tenants** — never resolve services by hand. Injected services act on the current tenant; to work in another tenant (root, or each of several), inject `TenantScopes` and resolve that tenant's services from the `TenantScope` its callback gets (`scope.resolve()`, `scope.resolveAll()`). See `webiny-dependency-injection`.
+10. **Resolvers only route** — a GraphQL resolver calls one use case and maps its `Result`. It never checks permissions, switches scope, disables authorization or touches a repository. Switching tenant scope happens inside the use case, after its permission checks.
+11. **No new abstraction for a simple mechanism** — if existing abstractions already do the thing, use them directly. To add a new abstraction, consult the architect first and explain why it deserves to exist.
 
 ## Related Skills
 

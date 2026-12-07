@@ -4,7 +4,7 @@ import { GetFrontendSettingsUseCase } from "~/admin/features/getSettings/abstrac
 import { UpdateFrontendSettingsUseCase } from "~/admin/features/updateSettings/abstractions.js";
 import { CACHE_KEY } from "~/admin/features/settingsCache.js";
 import { settingsCache } from "~/admin/features/settingsCache.js";
-import { isValidFrontendDomain } from "~/shared/isValidFrontendDomain.js";
+import { FrontendDomain } from "~/shared/FrontendDomain.js";
 import type { IFrontendSettings } from "~/shared/types.js";
 import type { IStarterKit } from "~/shared/types.js";
 
@@ -39,10 +39,13 @@ class StarterKitConfigPresenterImpl implements PresenterAbstraction.Interface {
             return;
         }
         this.loading = true;
-        this.getSettings
-            .execute()
-            .then(settings => this.onLoaded(settings))
-            .catch(() => this.onLoadFailed());
+        void this.getSettings.execute().then(result => {
+            if (result.isFail()) {
+                this.onLoadFailed();
+                return;
+            }
+            this.onLoaded(result.value);
+        });
     }
 
     setDomain(domain: string): void {
@@ -51,22 +54,22 @@ class StarterKitConfigPresenterImpl implements PresenterAbstraction.Interface {
 
     async save(): Promise<PresenterAbstraction.SaveResult> {
         this.saving = true;
-        try {
-            await this.updateSettings.execute({ domain: this.domain });
-            settingsCache.set(CACHE_KEY, {
-                domain: this.domain,
-                starterKits: this.starterKits
-            });
-            return { saved: true };
-        } catch (error) {
-            return { saved: false, message: (error as Error).message };
-        } finally {
-            this.onSaveFinished();
+        const result = await this.updateSettings.execute({ domain: this.domain });
+        this.onSaveFinished();
+
+        if (result.isFail()) {
+            return { saved: false, message: result.error.message };
         }
+
+        settingsCache.set(CACHE_KEY, {
+            domain: this.domain,
+            starterKits: this.starterKits
+        });
+        return { saved: true };
     }
 
     private get domainError(): string | null {
-        if (isValidFrontendDomain(this.domain)) {
+        if (FrontendDomain.from(this.domain).isValid()) {
             return null;
         }
         return "Enter an http:// or https:// URL.";

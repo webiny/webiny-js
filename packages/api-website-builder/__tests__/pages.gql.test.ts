@@ -80,9 +80,59 @@ describe("Pages CRUD", () => {
         expect(getResponse.data.websiteBuilder.getPageByPath.error).toBeNull();
         expect(getResponse.data.websiteBuilder.getPageByPath.data).toMatchObject({
             id: expect.any(String),
+            version: 1,
             properties: expect.objectContaining({
                 title: pageMocks.pageA.properties.title
             })
+        });
+    });
+
+    it("should return version, metadata and extensions by path", async () => {
+        const metadata = { documentType: "page" };
+        const extensions = { seo: { noIndex: true } };
+        const [createResponse] = await handler.wb.createPage({
+            data: { ...pageMocks.pageA, metadata, extensions }
+        });
+        const page = createResponse.data.websiteBuilder.createPage.data;
+        await handler.wb.publishPage({ id: page.id });
+
+        const [byPathResponse] = await handler.wb.getPageByPath({
+            path: pageMocks.pageA.properties.path
+        });
+        const [byIdResponse] = await handler.wb.getPageById({ id: page.id });
+
+        const byPath = byPathResponse.data.websiteBuilder.getPageByPath.data;
+        const byId = byIdResponse.data.websiteBuilder.getPageById.data;
+
+        expect(byPathResponse.errors).toBeUndefined();
+        expect(byPath).toMatchObject({
+            id: page.id,
+            version: byId.version,
+            metadata,
+            extensions
+        });
+        expect(byId.metadata).toEqual(metadata);
+    });
+
+    it("should return the same data for the minimal by-path selection", async () => {
+        const [createResponse] = await handler.wb.createPage({
+            data: pageMocks.pageA
+        });
+        const page = createResponse.data.websiteBuilder.createPage.data;
+        await handler.wb.publishPage({ id: page.id });
+
+        const [response] = await handler.wb.getPageByPathMinimal({
+            path: pageMocks.pageA.properties.path
+        });
+
+        expect(response.data.websiteBuilder.getPageByPath).toEqual({
+            data: {
+                id: page.id,
+                properties: page.properties,
+                bindings: page.bindings,
+                elements: page.elements
+            },
+            error: null
         });
     });
 
@@ -269,12 +319,6 @@ describe("Pages CRUD", () => {
         expect(getAfterRestoreResponse.data.websiteBuilder.getPageById.error).toBeNull();
         expect(getAfterRestoreResponse.data.websiteBuilder.getPageById.data).toMatchObject(page);
 
-        // should not be possible to delete because the page is not trashed
-        const [tryToDeleteResponse] = await handler.wb.deletePage({ id: page.id });
-
-        expect(tryToDeleteResponse.data.websiteBuilder.deletePage.error).not.toBeNull();
-        expect(tryToDeleteResponse.data.websiteBuilder.deletePage.data).toBeNull();
-
         // trash page again
         const [trashPageAgainResponse] = await handler.wb.trashPage({ id: page.id });
         expect(trashPageAgainResponse.data.websiteBuilder.trashPage.error).toBeNull();
@@ -297,13 +341,31 @@ describe("Pages CRUD", () => {
         expect(getResponse.data.websiteBuilder.getPageById.error).not.toBeNull();
     });
 
+    it("should delete a page permanently that is not in the trash bin", async () => {
+        const [createResponse] = await handler.wb.createPage({
+            data: pageMocks.pageA
+        });
+        const page = createResponse.data.websiteBuilder.createPage.data;
+
+        const [deleteResponse] = await handler.wb.deletePage({ id: page.id });
+
+        expect(deleteResponse.data.websiteBuilder.deletePage.error).toBeNull();
+        expect(deleteResponse.data.websiteBuilder.deletePage.data).toBe(true);
+
+        const [listTrashedResponse] = await handler.wb.listTrashedPages();
+        expect(listTrashedResponse.data.websiteBuilder.listTrashedPages.data).toHaveLength(0);
+
+        const [getResponse] = await handler.wb.getPageById({ id: page.id });
+        expect(getResponse.data.websiteBuilder.getPageById.data).toBeNull();
+    });
+
     it("should enforce security rules", async () => {
         const anonymousHandler = useGraphQlHandler({ identity: null });
 
         const notAuthorizedResponse = {
             data: null,
             error: {
-                code: "NOT_AUTHORIZED",
+                code: "Security/Identity/NotAuthorized",
                 message: "Not authorized!",
                 data: null
             }
@@ -366,6 +428,39 @@ describe("Pages CRUD", () => {
         });
     });
 
+    it("should not allow a read-only wb wildcard to read or update integrations", async () => {
+        const [seed] = await handler.wb.updateIntegrations({
+            data: { shop: { apiKey: "secret-key" } }
+        });
+        expect(seed.data.websiteBuilder.updateIntegrations.error).toBeNull();
+
+        const readOnlyHandler = useGraphQlHandler({
+            permissions: [{ name: "wb.*", rwd: "r" }]
+        });
+
+        const [getResponse] = await readOnlyHandler.wb.getIntegrations({});
+        expect(getResponse.data.websiteBuilder.getIntegrations.data).toBeNull();
+        expect(getResponse.data.websiteBuilder.getIntegrations.error.code).toBe(
+            "Security/Identity/NotAuthorized"
+        );
+
+        const [updateResponse] = await readOnlyHandler.wb.updateIntegrations({
+            data: { shop: { apiKey: "replaced" } }
+        });
+        expect(updateResponse.data.websiteBuilder.updateIntegrations.error.code).toBe(
+            "Security/Identity/NotAuthorized"
+        );
+
+        // An explicit integrations permission still works.
+        const integrationsHandler = useGraphQlHandler({
+            permissions: [{ name: "wb.integrations" }]
+        });
+        const [allowed] = await integrationsHandler.wb.getIntegrations({});
+        expect(allowed.data.websiteBuilder.getIntegrations.data).toMatchObject({
+            shop: { apiKey: "secret-key" }
+        });
+    });
+
     it("should require wb.integrations permission for updateIntegrations", async () => {
         const limitedHandler = useGraphQlHandler({
             permissions: [{ name: "wb.page", rwd: "rwd" }]
@@ -376,7 +471,7 @@ describe("Pages CRUD", () => {
         });
         expect(updateResponse.data.websiteBuilder.updateIntegrations.error).not.toBeNull();
         expect(updateResponse.data.websiteBuilder.updateIntegrations.error.code).toBe(
-            "NOT_AUTHORIZED"
+            "Security/Identity/NotAuthorized"
         );
     });
 

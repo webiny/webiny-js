@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { IWebsocketsIdentity } from "~/types.js";
+import type { IWebsocketsIdentity } from "@webiny/api-core/features/websockets/index.js";
 
 export interface IWebsocketsConnectionRegistryData {
     connectionId: string;
@@ -7,6 +7,11 @@ export interface IWebsocketsConnectionRegistryData {
     tenant: string;
     connectedOn: string;
     endpoint: string;
+    /*
+     * The process holding the live socket, on a server that runs several processes. Absent where
+     * one service holds every socket (API Gateway on AWS) and on rows written before it existed.
+     */
+    owner?: string;
 }
 
 export interface IWebsocketsConnectionRegistryRegisterParams {
@@ -15,6 +20,7 @@ export interface IWebsocketsConnectionRegistryRegisterParams {
     identity: IWebsocketsIdentity;
     endpoint: string;
     connectedOn: string;
+    owner?: string;
 }
 
 export interface IWebsocketsConnectionRegistryUnregisterParams {

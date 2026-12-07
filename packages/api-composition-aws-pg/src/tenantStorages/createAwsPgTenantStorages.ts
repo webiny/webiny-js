@@ -1,0 +1,127 @@
+import type { Knex } from "knex";
+import type { Container } from "@webiny/di";
+import type { AwsTenantStorages } from "@webiny/api-composition-aws";
+import {
+    createPgStorage,
+    readTenantStoragesEnv,
+    TENANT_STORAGES_ENV,
+    type TenantStorageEnvEntry
+} from "@webiny/api-storage-pg";
+import {
+    createLambdaPgConnection,
+    getLambdaPgKnex
+} from "~/connection/createLambdaPgConnection.js";
+import { SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
+import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
+
+type Env = Record<string, string | undefined>;
+
+/** The storage family `createAwsPgTenantStorages` runs. */
+const POSTGRES = "postgres";
+
+export interface CreateAwsPgTenantStoragesOptions {
+    /** Where `WEBINY_TENANT_STORAGES` and the function's pool size are read from. Default: `process.env`. */
+    env?: Env;
+    /**
+     * The connection a storage's requests run on. Default: the execution environment's pool of the
+     * storage (`getLambdaPgKnex`), from its settings in `WEBINY_TENANT_STORAGES`. Injectable so tests
+     * can point a storage at a local Postgres.
+     */
+    connect?: (storage: TenantStorageEnvEntry) => Knex;
+    /**
+     * Opens the connection a storage's schema setup runs on; the setup closes it. Default: a
+     * connection to the storage's `WEBINY_PG_WRITER_HOST`, else its `WEBINY_PG_HOST`.
+     */
+    connectSetup?: (storage: TenantStorageEnvEntry) => Knex;
+}
+
+/*
+ * A storage's settings, with the function's pool size: one execution environment of the web function
+ * serves several requests at once, so its deploy sets `WEBINY_PG_POOL_MAX` on it, and every Postgres
+ * storage of the function gets that pool. A storage's own setting wins.
+ */
+const settingsOf = (storage: TenantStorageEnvEntry, env: Env): Env => {
+    const poolMax = env.WEBINY_PG_POOL_MAX;
+    if (!poolMax || storage.connection.WEBINY_PG_POOL_MAX) {
+        return storage.connection;
+    }
+    return { ...storage.connection, WEBINY_PG_POOL_MAX: poolMax };
+};
+
+/* The API's requests connect elsewhere than the setup (an RDS Proxy): the setup waits for it. */
+const apiConnectionToWaitFor = (settings: Env): (() => Knex) | undefined => {
+    const apiHost = settings.WEBINY_PG_HOST;
+    const writerHost = settings.WEBINY_PG_WRITER_HOST;
+    if (!apiHost || !writerHost || apiHost === writerHost) {
+        return undefined;
+    }
+    return () => createLambdaPgConnection({ env: settings });
+};
+
+const registerStorages = (container: Container, options: CreateAwsPgTenantStoragesOptions) => {
+    const env = options.env ?? process.env;
+    const entries = readTenantStoragesEnv(env);
+    if (!entries.length) {
+        return;
+    }
+
+    for (const entry of entries) {
+        if (entry.type !== POSTGRES) {
+            throw new Error(
+                `Storage "${entry.id}" in ${TENANT_STORAGES_ENV} is of type "${entry.type}"; the API on AWS runs extra storages on Postgres only.`
+            );
+        }
+        const settings = settingsOf(entry, env);
+        const knex = options.connect
+            ? options.connect(entry)
+            : getLambdaPgKnex({ storage: entry.id, env: settings });
+
+        const storage = createPgStorage({
+            id: entry.id,
+            label: entry.label,
+            retired: entry.retired === true,
+            knex,
+            // The schema-setup event set every storage up before the deploy finished.
+            schemaManaged: true
+        });
+        storage.register(container);
+
+        container.registerInstance(SqlSchemaSetupConnection, {
+            storage: storage.id,
+            open: options.connectSetup
+                ? () => options.connectSetup!(entry)
+                : () => {
+                      return createLambdaPgConnection({
+                          env: settings,
+                          host: settings.WEBINY_PG_WRITER_HOST || settings.WEBINY_PG_HOST
+                      });
+                  },
+            openApi: options.connectSetup ? undefined : apiConnectionToWaitFor(settings)
+        });
+    }
+
+    // Every deploy sets each storage's schema up with the schema-setup event, whatever the default
+    // storage is: a DynamoDB default has none of its own.
+    SqlSchemaSetupFeature.register(container);
+};
+
+/**
+ * The extra Postgres storages of the API on AWS, each an Aurora cluster the deploy provisions
+ * (`<Infra.TenantStorage.AuroraPostgres>`), for the `tenantStorages` of the DynamoDB, DynamoDB +
+ * OpenSearch and Postgres handlers. Their connections are read from `WEBINY_TENANT_STORAGES`, which
+ * the deploy sets on every API function: a JSON list of `{ id, label, retired, type, connection }`,
+ * where `connection` holds the storage's `WEBINY_PG_*` settings (its proxy or writer host, its writer
+ * host, its secret's ARN). Unset or empty: no extra storage.
+ *
+ * Each storage gets its own connection pool per execution environment (`getLambdaPgKnex`) and its own
+ * schema-setup connection to its writer, so the schema-setup event sets every storage up. Only the
+ * tenants whose `settings.storage` names one run on it; root, the tenant registry and the global
+ * key-value store stay on the default storage.
+ */
+export function createAwsPgTenantStorages(
+    options: CreateAwsPgTenantStoragesOptions = {}
+): AwsTenantStorages {
+    return {
+        register: container => registerStorages(container, options)
+    };
+}

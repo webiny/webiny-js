@@ -1,86 +1,86 @@
 import { createImplementation } from "@webiny/feature/api";
+import { KernelExecution } from "@webiny/api-kernel-core";
 import { TenantContext as Abstraction } from "./abstractions.js";
 import type { Tenant } from "~/types/tenancy.js";
-import { GetRootTenantUseCase } from "~/features/tenancy/GetRootTenant/index.js";
-import { TenantIsDisabledError } from "./errors.js";
+import {
+    TenantAlreadySetError,
+    TenantScopesUnavailableError,
+    assertTenantEnabled
+} from "./errors.js";
+import { type TenantScope, TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
 
+/**
+ * The tenant of a tenant scope's container. Every service of the container is built for that
+ * tenant; work in another tenant runs in that tenant's scope (`TenantScopes.withTenant()`).
+ */
 class TenantContextImpl implements Abstraction.Interface {
     private currentTenant: Tenant | null = null;
 
-    constructor(private getRootTenant: GetRootTenantUseCase.Interface) {}
+    constructor(
+        private kernelExecution: KernelExecution.Interface | undefined,
+        private tenantScopes: TenantScopes.Interface | undefined
+    ) {}
 
     getTenant(): Tenant {
+        this.kernelExecution?.assertCurrent("TenantContext");
         return this.currentTenant!;
     }
 
-    setTenant(tenant: Tenant): void {
-        if (tenant.isInstalled && tenant.status === "disabled") {
-            throw new TenantIsDisabledError();
-        }
-        this.currentTenant = tenant;
-    }
-
     /*
-     * Puts back the tenant that was current before a `with*` call. That can be none at all: work
-     * outside an HTTP request (a background task, a scheduled action) starts without a tenant.
-     * Restoring is not switching, so it skips the checks `setTenant` makes.
+     * Sets the container's tenant, once. Every service of the container was built for that tenant,
+     * so switching to another one would leave them acting on the first. Setting the same tenant
+     * again refreshes its record: the system install replaces the bootstrap root with the real one.
      */
-    private restoreTenant(tenant: Tenant | null): void {
+    setTenant(tenant: Tenant): void {
+        this.kernelExecution?.assertCurrent("TenantContext");
+        assertTenantEnabled(tenant);
+
+        if (this.currentTenant && this.currentTenant.id !== tenant.id) {
+            throw new TenantAlreadySetError(this.currentTenant.id, tenant.id);
+        }
         this.currentTenant = tenant;
     }
 
-    async withRootTenant<T>(cb: () => T): Promise<T> {
-        const initialTenant = this.currentTenant;
-        const rootTenant = await this.getRootTenant.execute();
-        if (!rootTenant.isOk()) {
-            return rootTenant.error as T;
-        }
-
-        const tenant = rootTenant.value;
-
-        this.setTenant(tenant);
-        try {
-            return await cb();
-        } finally {
-            // Make sure that, whatever happens in the callback, the tenant is set back to the initial one.
-            this.restoreTenant(initialTenant);
-        }
+    /** @deprecated See the abstraction. */
+    async withRootTenant<T>(cb: (tenant: Tenant, scope: TenantScope.Interface) => T): Promise<T> {
+        // The callback may be synchronous: its value is returned as the promise's.
+        return this.getTenantScopes().withRootTenant(async scope => cb(scope.tenant, scope));
     }
 
+    /** @deprecated See the abstraction. */
     async withEachTenant<TReturn>(
         tenants: Tenant[],
-        cb: (tenant: Tenant) => Promise<TReturn>
+        cb: (tenant: Tenant, scope: TenantScope.Interface) => Promise<TReturn>
     ): Promise<TReturn[]> {
-        const initialTenant = this.currentTenant;
-        const results = [];
-        for (const tenant of tenants) {
-            this.setTenant(tenant);
-            try {
-                results.push(await cb(tenant));
-            } finally {
-                this.restoreTenant(initialTenant);
-            }
-        }
-        return results;
+        return this.getTenantScopes().withEachTenant(tenants, scope => cb(scope.tenant, scope));
     }
 
+    /** @deprecated See the abstraction. */
     async withTenant<TReturn>(
         tenant: Tenant,
-        cb: (tenant: Tenant) => Promise<TReturn>
+        cb: (tenant: Tenant, scope: TenantScope.Interface) => Promise<TReturn>
     ): Promise<TReturn> {
-        const initialTenant = this.currentTenant;
-        this.setTenant(tenant);
-        try {
-            return await cb(tenant);
-        } finally {
-            // Make sure that, whatever happens in the callback, the tenant is set back to the initial one.
-            this.restoreTenant(initialTenant);
+        return this.getTenantScopes().withTenant(tenant, scope => cb(scope.tenant, scope));
+    }
+
+    private getTenantScopes(): TenantScopes.Interface {
+        this.kernelExecution?.assertCurrent("TenantContext");
+        if (!this.tenantScopes) {
+            throw new TenantScopesUnavailableError();
         }
+        return this.tenantScopes;
     }
 }
 
+/*
+ * In a tenant scope, `TenantScopes` comes from the request container. Optional: a bare container
+ * (no `registerApiRequestStack()` or `ApiCoreFeature`) has none, and only the `with*` methods need it.
+ */
 export const TenantContext = createImplementation({
     abstraction: Abstraction,
     implementation: TenantContextImpl,
-    dependencies: [GetRootTenantUseCase]
+    dependencies: [
+        [KernelExecution, { optional: true }],
+        [TenantScopes, { optional: true }]
+    ]
 });

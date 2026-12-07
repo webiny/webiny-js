@@ -1,9 +1,11 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { ModelsCache } from "~/features/model/abstractions.js";
+import type { CmsModel } from "~/types.js";
 import {
     CreateModelRepository as RepositoryAbstraction,
     CreateModelGateway
 } from "./abstractions.js";
-import type { CreateModelParams } from "./abstractions.js";
-import { ModelsCache } from "~/features/model/abstractions.js";
 
 class CreateModelRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -11,10 +13,17 @@ class CreateModelRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: CreateModelGateway.Interface
     ) {}
 
-    async execute(data: CreateModelParams) {
-        const model = await this.gateway.execute(data);
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        let model: CmsModel;
+        try {
+            model = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.addItems([model]);
-        return model;
+
+        return Result.ok(model);
     }
 }
 

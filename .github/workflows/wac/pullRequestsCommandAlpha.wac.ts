@@ -1,4 +1,4 @@
-import { BUILD_PACKAGES_RUNNER } from "./utils/index.js";
+import { DEFAULT_RUNNER } from "./utils/index.js";
 import { createJob, createSlashCommandWorkflow } from "./jobs/index.js";
 import {
     createInstallBuildSteps,
@@ -7,6 +7,12 @@ import {
     createYarnCacheSteps,
     withCommonParams
 } from "./steps/index.js";
+import { ALPHA_SECTION } from "./release/prBodySteps.js";
+import { commitLink } from "./release/prBodySteps.js";
+import { installCommand } from "./release/prBodySteps.js";
+import { prBodyEnv } from "./release/prBodySteps.js";
+import { replacePrBodySection } from "./release/prBodySteps.js";
+import { versionBadge } from "./release/versionBadge.js";
 
 // The HEAD branch of the PR (e.g. "release/6.6.0") — used as checkout path and working dir.
 const PR_BRANCH = "${{ needs.prBranch.outputs.pr-branch }}";
@@ -15,6 +21,9 @@ const PR_BRANCH = "${{ needs.prBranch.outputs.pr-branch }}";
 // checkout PATH (a stable, readable directory name) and the release-version source.
 const PR_SHA = "${{ needs.prBranch.outputs.pr-sha }}";
 const RELEASE_VERSION = "${{ needs.prBranch.outputs.release-version }}";
+
+const alphaInstallCommand = installCommand("${ALPHA_VERSION}");
+const alphaBadge = versionBadge("alpha", "ALPHA_VERSION", "purple");
 
 const installBuildSteps = createInstallBuildSteps({ workingDirectory: PR_BRANCH });
 const yarnCacheSteps = createYarnCacheSteps({
@@ -84,12 +93,13 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
             name: "Build",
             needs: ["prBranch"],
             checkout: { path: PR_BRANCH, ref: PR_SHA },
-            "runs-on": BUILD_PACKAGES_RUNNER,
+            "runs-on": DEFAULT_RUNNER,
             steps: [...yarnCacheSteps, ...installBuildSteps, ...runBuildCacheUploadSteps]
         }),
         npmReleaseAlpha: createJob({
             needs: ["prBranch", "build"],
             name: "NPM release (alpha)",
+            permissions: { "pull-requests": "write" },
             env: {
                 NPM_TOKEN: "${{ secrets.NPM_TOKEN }}",
                 SLACK_RELEASE_CHANNEL_WEBHOOK: "${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}"
@@ -126,6 +136,34 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
                     ],
                     { "working-directory": PR_BRANCH }
                 ),
+                {
+                    // The alpha is on NPM by now, so a failed GitHub API call must not fail the job.
+                    name: "Report alpha on PR",
+                    "continue-on-error": true,
+                    env: {
+                        ...prBodyEnv,
+                        ALPHA_VERSION: "${{ steps.release.outputs.alpha-version }}",
+                        PR_SHA,
+                        ACTOR: "${{ github.event.comment.user.login }}"
+                    },
+                    run: [
+                        "set -euo pipefail",
+                        'SHORT_SHA="${PR_SHA:0:7}"',
+                        'PUBLISHED_AT="$(date -u "+%Y-%m-%d %H:%M UTC")"',
+                        replacePrBodySection(ALPHA_SECTION, [
+                            "### Latest alpha",
+                            "",
+                            alphaBadge,
+                            "",
+                            "| | |",
+                            "| --- | --- |",
+                            "| Version | `${ALPHA_VERSION}` |",
+                            `| Commit | ${commitLink} |`,
+                            "| Published | ${PUBLISHED_AT} by @${ACTOR} |",
+                            `| Install | ${alphaInstallCommand} |`
+                        ])
+                    ].join("\n")
+                },
                 {
                     name: "Notify Slack - Alpha Release",
                     env: {

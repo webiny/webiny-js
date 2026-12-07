@@ -117,7 +117,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
         const result = await useCase.execute({ email: EMAIL, code: "000000", password: PASSWORD });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
         expect(setPassword).not.toHaveBeenCalled();
     });
 
@@ -134,6 +136,34 @@ describe("ResetPasswordWithCodeUseCase", () => {
      * at all to a script, so the code is not protected by being hard to guess. It is protected by
      * dying after a few wrong ones.
      */
+    /**
+     * A request row the task has not given a code yet, or never will because the address has no
+     * account. It must not match anything, and a guess against it must not count as an attempt.
+     */
+    it("skips a request with no code yet without counting a guess against it", async () => {
+        const pending = storedCode({ id: "pending", codeHash: null });
+        const { useCase, codes, setPassword } = setup({ rows: [pending] });
+
+        const result = await useCase.execute({ email: EMAIL, code: CODE, password: PASSWORD });
+
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
+        expect(setPassword).not.toHaveBeenCalled();
+        expect(codes.rows[0]!.attempts).toBe(0);
+    });
+
+    it("finds the code behind a newer request that has no code yet", async () => {
+        const older = storedCode({ id: "older", createdOn: anHourAgo() });
+        const pending = storedCode({ id: "pending", codeHash: null });
+        const { useCase, setPassword } = setup({ rows: [older, pending] });
+
+        const result = await useCase.execute({ email: EMAIL, code: CODE, password: PASSWORD });
+
+        expect(result.isFail()).toBe(false);
+        expect(setPassword).toHaveBeenCalled();
+    });
+
     it("kills the code once the guesses run out, even with the right code after", async () => {
         const { useCase } = setup();
 
@@ -148,7 +178,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
         });
 
         expect(withTheRightCode.isFail()).toBe(true);
-        expect(withTheRightCode.isFail() && withTheRightCode.error.code).toBe("INVALID_RESET_CODE");
+        expect(withTheRightCode.isFail() && withTheRightCode.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
     });
 
     it("refuses a code that has already been spent", async () => {
@@ -159,7 +191,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
 
         expect(first.isFail()).toBe(false);
         expect(second.isFail()).toBe(true);
-        expect(second.isFail() && second.error.code).toBe("INVALID_RESET_CODE");
+        expect(second.isFail() && second.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
     });
 
     /**
@@ -191,7 +225,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
         const result = await useCase.execute({ email: EMAIL, code: CODE, password: PASSWORD });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
     });
 
     it("reports an expired code exactly as it reports a wrong one", async () => {
@@ -217,7 +253,9 @@ describe("ResetPasswordWithCodeUseCase", () => {
         const result = await useCase.execute({ email: EMAIL, code: CODE, password: PASSWORD });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidCode"
+        );
         expect(setPassword).not.toHaveBeenCalled();
     });
 
@@ -231,19 +269,16 @@ describe("ResetPasswordWithCodeUseCase", () => {
         const rejected = await useCase.execute({ email: EMAIL, code: CODE, password: "short" });
 
         expect(rejected.isFail()).toBe(true);
-        expect(rejected.isFail() && rejected.error.code).toBe("WEAK_PASSWORD");
+        expect(rejected.isFail() && rejected.error.code).toBe("SelfHostedAuth/Password/TooWeak");
         expect(codes.rows[0]!.usedOn).toBeNull();
     });
 
     /**
-     * The two halves are keyed differently on purpose, and this is where that shows. Code rows are
-     * stored under a lowercased address, so the code is still found; credentials are looked up
-     * exactly as typed, the way `LoginUseCase` looks them up, so the account is not. The outcome
-     * matches what the same user would get trying to sign in with that spelling.
-     *
-     * Both screens lowercase the field before sending it, so this is the direct-API case.
+     * Code rows and credentials are both keyed by the normalized address, so the same address in
+     * other capitals finds the code and the account. Both screens lowercase the field before
+     * sending it, so this is the direct-API case.
      */
-    it("finds the code under any capitals, but still needs the address the account uses", async () => {
+    it("completes for the address in any capitals", async () => {
         const { useCase, codes } = setup();
 
         const result = await useCase.execute({
@@ -252,11 +287,8 @@ describe("ResetPasswordWithCodeUseCase", () => {
             password: PASSWORD
         });
 
-        expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_CODE");
-
-        // Found, so it was not the code lookup that failed: a wrong code would have cost an attempt.
-        expect(codes.rows[0]!.attempts).toBe(0);
+        expect(result.isFail()).toBe(false);
+        expect(codes.rows[0]!.usedOn).not.toBeNull();
     });
 
     it("completes for the address the account is stored under", async () => {

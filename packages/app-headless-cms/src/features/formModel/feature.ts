@@ -3,6 +3,7 @@ import { CmsFormModelBuilder as CmsFormModelBuilderAbstraction } from "./abstrac
 import { CmsFieldTypeMapper } from "./abstractions.js";
 import { CmsFormModelBuilderImpl } from "./CmsFormModelBuilder.js";
 import { CmsRefFieldType } from "./CmsRefFieldType.js";
+import { CmsRefFieldValueFormatter } from "./CmsRefFieldValueFormatter.js";
 import { CmsFieldRenderer } from "~/presentation/fieldRenderers/abstractions.js";
 
 export const CmsFormModelFeature = createFeature({
@@ -15,6 +16,7 @@ export const CmsFormModelFeature = createFeature({
         );
         container.registerInstance(CmsFormModelBuilderAbstraction, builder);
         container.register(CmsRefFieldType);
+        container.register(CmsRefFieldValueFormatter);
     },
     resolve(container) {
         return {

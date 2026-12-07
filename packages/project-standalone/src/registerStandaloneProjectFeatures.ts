@@ -8,6 +8,11 @@ import { GenerateApiDbConnection } from "./deploy/GenerateApiDbConnection.js";
 import { CopyExternalDependencies } from "./deploy/CopyExternalDependencies.js";
 import { PruneUnusedDbDriver } from "./deploy/PruneUnusedDbDriver.js";
 import { EmitDeployEntry } from "./deploy/EmitDeployEntry.js";
+import { StandaloneAdminStackOutputService } from "./services/AwsOnlyServices/StandaloneAdminStackOutputService.js";
+import { StandaloneApiGqlClientService } from "./services/AwsOnlyServices/StandaloneApiGqlClientService.js";
+import { StandaloneApiStackOutputService } from "./services/AwsOnlyServices/StandaloneApiStackOutputService.js";
+import { StandaloneCoreStackOutputService } from "./services/AwsOnlyServices/StandaloneCoreStackOutputService.js";
+import { StandaloneInvokeLambdaFunctionService } from "./services/AwsOnlyServices/StandaloneInvokeLambdaFunctionService.js";
 
 export const registerStandaloneProjectFeatures = (container: Container): void => {
     // Replace the default (AWS) workspace builder with the standalone hosting-type one.
@@ -22,8 +27,6 @@ export const registerStandaloneProjectFeatures = (container: Container): void =>
     // Copy the server `webiny.config.base.tsx` (renders <Project />, not <ProjectAws />) into the
     // workspace, so none of the AWS deploy/Pulumi hooks are composed in the standalone hosting type.
     container.registerDecorator(BuildStandaloneProjectWorkspace);
-    // The admin API URL is configured via `<Admin.ApiUrl>` in webiny.config.tsx (baked into the
-    // bundle as WEBINY_ADMIN_API_URL), so no env-mutating watch hook is needed here.
     // Boot the built api handler as a live, reload-on-rebuild HTTP server during `watch api`
     // (standalone hosting-type counterpart to project-aws's Lambda invocation forwarding).
     container.registerDecorator(standaloneWatch);
@@ -44,4 +47,14 @@ export const registerStandaloneProjectFeatures = (container: Container): void =>
     // single-driver (no better-sqlite3 in a postgres build, and vice versa).
     container.register(PruneUnusedDbDriver);
     container.register(EmitDeployEntry);
+
+    /*
+     * AWS services that `webiny/infra` exports in every project. Calling one throws an error that
+     * names the hosting type it belongs to.
+     */
+    container.register(StandaloneCoreStackOutputService).inSingletonScope();
+    container.register(StandaloneApiStackOutputService).inSingletonScope();
+    container.register(StandaloneAdminStackOutputService).inSingletonScope();
+    container.register(StandaloneApiGqlClientService).inSingletonScope();
+    container.register(StandaloneInvokeLambdaFunctionService).inSingletonScope();
 };

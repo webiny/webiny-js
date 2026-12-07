@@ -1,10 +1,9 @@
-import type { Role } from "../../types.js";
 import { GetRoleUseCase as UseCaseAbstraction, GetRoleRepository } from "./abstractions.js";
 
 class GetRoleUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetRoleRepository.Interface) {}
 
-    async execute(id: string): Promise<Role> {
+    async execute(id: string): UseCaseAbstraction.Return {
         return this.repository.execute(id);
     }
 }

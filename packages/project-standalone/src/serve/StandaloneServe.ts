@@ -1,5 +1,10 @@
 import { createImplementation } from "@webiny/di";
-import { GetApp, Serve, UiService } from "@webiny/project/abstractions/index.js";
+import {
+    GetApp,
+    GetProjectConfigService,
+    Serve,
+    UiService
+} from "@webiny/project/abstractions/index.js";
 import {
     ServersWatcher,
     type IServerProcessSpec
@@ -8,6 +13,9 @@ import { spawnApiServer } from "./spawnApiServer.js";
 import { spawnAdminServer } from "./spawnAdminServer.js";
 import { spawnDevProxy } from "./spawnDevProxy.js";
 import { isDevProxyEnabled } from "./devProxy/index.js";
+import { createDatabaseProcesses } from "./databaseProcesses.js";
+import { getStandaloneDatabase } from "../deploy/getStandaloneDbDriver.js";
+import { formatStandaloneStoragesLine } from "../deploy/tenantStoragesEnv.js";
 
 /**
  * Standalone hosting-type Serve implementation: describes the server process(es) for the requested app(s) as
@@ -19,7 +27,8 @@ import { isDevProxyEnabled } from "./devProxy/index.js";
 export class StandaloneServe implements Serve.Interface {
     constructor(
         private getApp: GetApp.Interface,
-        private ui: UiService.Interface
+        private ui: UiService.Interface,
+        private getProjectConfigService: GetProjectConfigService.Interface
     ) {}
 
     async execute(params: Serve.Params): Promise<Serve.Result> {
@@ -43,10 +52,23 @@ export class StandaloneServe implements Serve.Interface {
         const specs: IServerProcessSpec[] = [];
 
         if (serveApi) {
+            /*
+             * `<Infra.Pglite>` and each `<Infra.TenantStorage.Pglite>`: start the databases first;
+             * the api waits until they are all ready, then starts with the extra storages in its
+             * environment.
+             */
+            const database = await getStandaloneDatabase(this.getProjectConfigService);
+            this.ui.info("%s", formatStandaloneStoragesLine(database));
+            const databases = createDatabaseProcesses(database);
+            specs.push(...databases.specs);
+
             const app = this.getApp.execute("api");
             specs.push({
                 name: "api",
-                spawn: () => spawnApiServer(app, { watch: false, ignoreGenericPort: both })
+                spawn: async () => {
+                    await databases.ready;
+                    return spawnApiServer(app, { watch: false, ignoreGenericPort: both });
+                }
             });
         }
 
@@ -71,5 +93,5 @@ export class StandaloneServe implements Serve.Interface {
 export const standaloneServe = createImplementation({
     abstraction: Serve,
     implementation: StandaloneServe,
-    dependencies: [GetApp, UiService]
+    dependencies: [GetApp, UiService, GetProjectConfigService]
 });

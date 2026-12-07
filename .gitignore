@@ -76,3 +76,5 @@ tsconfig.build.tmp-*.json
 .design-sync
 ds-bundle
 .ds-sync
+
+.webiny-testing/

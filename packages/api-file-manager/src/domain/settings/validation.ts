@@ -1,5 +1,4 @@
 import zod from "zod";
-import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
 
 const MIN_FILE_SIZE = 0;
 const MAX_FILE_SIZE = 10737418240;
@@ -8,6 +7,9 @@ const uploadMinFileSizeValidation = zod
     .number()
     .min(MIN_FILE_SIZE, {
         message: `Value needs to be greater than or equal to ${MIN_FILE_SIZE}.`
+    })
+    .max(MAX_FILE_SIZE, {
+        message: `Value needs to be lesser than or equal to ${MAX_FILE_SIZE}.`
     })
     .nullish()
     .transform(value => {
@@ -26,26 +28,46 @@ const uploadMaxFileSizeValidation = zod
     })
     .optional();
 
+const isHttpUrl = (value: string): boolean => {
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:";
+    } catch {
+        return false;
+    }
+};
+
 export const updateSettingsValidation = zod.object({
     uploadMinFileSize: uploadMinFileSizeValidation,
     uploadMaxFileSize: uploadMaxFileSizeValidation,
+    /*
+     * Omitted stays omitted, so a partial update keeps the stored prefix. An empty value is kept
+     * as empty: UpdateSettingsUseCase stores it as "no custom prefix".
+     */
     srcPrefix: zod
         .string()
+        .refine(value => !value || isHttpUrl(value), {
+            message: "Value needs to be an absolute http(s) URL."
+        })
         .optional()
-        .transform(async value => {
+        .transform(value => {
             if (!value) {
-                const manifest = await ServiceDiscovery.load();
-                if (!manifest || !manifest.api) {
-                    return "";
-                }
-
-                const { domain } = manifest.api.cloudfront;
-
-                return `https://${domain}/files/`;
+                return value;
             }
-            if (typeof value === "string") {
-                return value.endsWith("/") ? value : value + "/";
-            }
-            return value;
+            return value.endsWith("/") ? value : value + "/";
         })
 });
+
+/**
+ * Validates the settings after the input has been merged with the stored settings,
+ * so rules that span fields also hold for partial updates.
+ */
+export const mergedSettingsValidation = zod
+    .object({
+        uploadMinFileSize: zod.number(),
+        uploadMaxFileSize: zod.number()
+    })
+    .refine(settings => settings.uploadMinFileSize <= settings.uploadMaxFileSize, {
+        path: ["uploadMinFileSize"],
+        message: "Value needs to be lesser than or equal to the maximum file upload size."
+    });

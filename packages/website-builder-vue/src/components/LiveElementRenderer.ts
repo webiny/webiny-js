@@ -1,10 +1,13 @@
 import { defineComponent, ref, computed, watch, onMounted, h, Fragment, type PropType } from "vue";
-import { contentSdk, type DocumentElement, type ComponentInput } from "@webiny/website-builder-sdk";
+import { type DocumentElement, type ComponentInput } from "@webiny/website-builder-sdk";
 import { ElementSlot } from "./ElementSlot.js";
 import { useViewport } from "~/composables/useViewport.js";
 import { useBindingsForElement } from "~/composables/useBindingsForElement.js";
 import { useDocumentState } from "~/composables/useDocumentState.js";
 import { useDocumentStore } from "~/components/DocumentStoreProvider.js";
+import { useContentClient } from "~/components/ContentClientProvider.js";
+import { useMobxTracking } from "~/composables/useMobxTracking.js";
+import { pickDeclaredProps } from "./pickDeclaredProps.js";
 
 /**
  * Resolves a single document element into its rendered Vue subtree.
@@ -12,7 +15,7 @@ import { useDocumentStore } from "~/components/DocumentStoreProvider.js";
  * Steps:
  *  1. Determines the current breakpoint (starts at "desktop" for SSR safety).
  *  2. Fetches merged bindings for the element at that breakpoint.
- *  3. Calls contentSdk.resolveElement() to get the list of component instances.
+ *  3. Calls resolveElement() on the content client to get the list of component instances.
  *  4. Renders each instance, optionally wrapping it in a style div.
  */
 export const LiveElementRenderer = defineComponent({
@@ -47,8 +50,17 @@ export const LiveElementRenderer = defineComponent({
         const elementBindings = useBindingsForElement(elementId.value, breakpoint);
         const state = useDocumentState();
         const documentStore = useDocumentStore();
+        const client = useContentClient();
+        /*
+         * `resolveElement` reads MobX state, such as content entries that `contentEntryCache`
+         * fetches in the editor. Track those reads so the element re-renders when they change.
+         */
+        const mobx = useMobxTracking("WebinyLiveElementRenderer");
 
         return () => {
+            // Subscribes this render function to the MobX reaction.
+            void mobx.version.value;
+
             const { element } = props;
             if (!element?.component) {
                 return null;
@@ -70,13 +82,14 @@ export const LiveElementRenderer = defineComponent({
 
             const doc = documentStore.getDocument();
 
-            const instances = contentSdk.resolveElement({
+            const params = {
                 element,
                 state: state.value,
                 elementBindings: elementBindings.value,
                 cache: doc?.__cache,
                 onResolved
-            });
+            };
+            const instances = mobx.track(() => client.resolveElement(params));
 
             if (!instances) {
                 return null;
@@ -86,12 +99,16 @@ export const LiveElementRenderer = defineComponent({
                 const { component: Component, inputs, styles, manifest } = resolved;
                 const autoApplyStyles = manifest.autoApplyStyles !== false;
 
-                const userVNode = h(Component, {
-                    key: `${element.id}-${index}`,
+                const rendererProps = pickDeclaredProps(Component, {
                     inputs,
                     styles,
                     element,
-                    breakpoint: breakpoint.value
+                    breakpoint: breakpoint.value,
+                    breakpoints: viewport.value.breakpoints.map(bp => bp.name)
+                });
+                const userVNode = h(Component, {
+                    key: `${element.id}-${index}`,
+                    ...rendererProps
                 });
 
                 if (!autoApplyStyles) {

@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse, CmsModel } from "~/types.js";
 import {
@@ -26,19 +27,15 @@ function createMutation(model: CmsModel) {
 class DeleteEntryGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute({ model, id }: IDeleteEntryParams) {
-        const response = await this.client.execute<DeleteEntryResponse>({
-            query: createMutation(model),
-            variables: { revision: id, permanently: false }
+    async execute({ model, id }: IDeleteEntryParams): GatewayAbstraction.Return {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteEntryResponse>({
+                query: createMutation(model),
+                variables: { revision: id, permanently: false }
+            });
+
+            return response.content;
         });
-
-        const { error } = response.content;
-
-        if (error) {
-            throw new Error(error.message || "Could not delete entry");
-        }
-
-        return true;
     }
 }
 
