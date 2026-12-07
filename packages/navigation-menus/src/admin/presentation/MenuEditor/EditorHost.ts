@@ -1,3 +1,4 @@
+import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import type { MenuEditorVm } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
@@ -18,4 +19,6 @@ export interface EditorHost {
     changeNodeType(id: string, type: string): string | null;
     /** The node's `data` and `expandPlacement` equal the loaded tree's; false for a new node. */
     isNodeDataUnchanged(nodeId: string): boolean;
+    /** The latest build's issues of the node (`build.vm.nodeIssues`); empty without any. */
+    nodeBuildIssues(nodeId: string): MenuNodeIssue[];
 }

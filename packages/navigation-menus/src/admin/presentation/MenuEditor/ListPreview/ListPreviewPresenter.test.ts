@@ -8,6 +8,7 @@ import type {
     ListNodePreviewIssue,
     ListPreviewNode
 } from "~/admin/domain/ListNodePreview.js";
+import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
@@ -188,6 +189,10 @@ class FakeEditorHost implements EditorHost {
 
     isNodeDataUnchanged(): boolean {
         return this.unchanged;
+    }
+
+    nodeBuildIssues(): MenuNodeIssue[] {
+        return [];
     }
 
     select(id: string | null): void {

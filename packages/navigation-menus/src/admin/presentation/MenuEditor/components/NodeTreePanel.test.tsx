@@ -504,6 +504,29 @@ describe("NodeTreePanel", () => {
         consoleError.mockRestore();
     });
 
+    it("shows the generated nodes note and the list node usage when a list node exists", async () => {
+        await renderPanel();
+
+        expect(
+            screen.getByText(
+                "Generated nodes can't be dragged or edited. Edit their list node to change them."
+            )
+        ).toBeTruthy();
+        expect(screen.getByText("List nodes")).toBeTruthy();
+        expect(screen.getByText("1 of 20 in this menu")).toBeTruthy();
+        const bar = screen.getByRole("progressbar");
+        expect(bar.getAttribute("aria-valuenow")).toBe("1");
+        expect(bar.getAttribute("aria-valuemax")).toBe("20");
+    });
+
+    it("shows neither the note nor the usage without a list node", async () => {
+        await renderPanel({ tree: createTree().filter(item => item.type !== "testList") });
+
+        expect(screen.queryByText(/Generated nodes can't be dragged/)).toBeNull();
+        expect(screen.queryByText("List nodes")).toBeNull();
+        expect(screen.queryByRole("progressbar")).toBeNull();
+    });
+
     it("shows the empty state for a tree without nodes", async () => {
         const presenter = await renderPanel({ tree: [] });
 

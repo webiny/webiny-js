@@ -256,18 +256,34 @@ const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
     );
 });
 
+/** The invalid query Alert at the form top (Decision 10). */
+const QueryInvalidAlert = observer(({ vm }: NodeFormProps) =>
+    vm.queryInvalid ? (
+        <Grid.Column span={12}>
+            <Alert type={"danger"}>
+                <Heading level={6}>{vm.queryInvalid.alertTitle}</Heading>
+                <div>{vm.queryInvalid.alertText}</div>
+            </Alert>
+        </Grid.Column>
+    ) : null
+);
+
 const NodeFormFields = observer((props: NodeFormProps) => {
     const { vm } = props;
-    const issues =
-        vm.issues.other.length > 0 ? (
-            <Grid.Column span={12}>
-                <Alert type={"danger"}>
-                    {vm.issues.other.map((issue, index) => (
-                        <div key={`${index}-${issue}`}>{issue}</div>
-                    ))}
-                </Alert>
-            </Grid.Column>
-        ) : null;
+    const issues = (
+        <>
+            <QueryInvalidAlert {...props} />
+            {vm.issues.other.length > 0 ? (
+                <Grid.Column span={12}>
+                    <Alert type={"danger"}>
+                        {vm.issues.other.map((issue, index) => (
+                            <div key={`${index}-${issue}`}>{issue}</div>
+                        ))}
+                    </Alert>
+                </Grid.Column>
+            ) : null}
+        </>
+    );
     if (vm.kind === "unknown") {
         return (
             <Grid>
@@ -333,6 +349,9 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
                     <>
                         <Heading level={4}>{title}</Heading>
                         <Tag content={vm.typeLabel} variant={"neutral-muted"} />
+                        {vm.queryInvalid ? (
+                            <Tag content={vm.queryInvalid.tag} variant={"destructive-light"} />
+                        ) : null}
                     </>
                 }
                 description={vm.breadcrumb || undefined}

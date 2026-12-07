@@ -15,7 +15,8 @@ import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
 import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
-import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
+import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
+import type { ListPreviewPresenter, ListPreviewVm } from "../ListPreview/abstractions.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
 import { NodeFormPresenter } from "./NodeFormPresenter.js";
@@ -63,7 +64,8 @@ const NODE_TYPES: EditorNodeType[] = [
         {
             type: "testList",
             placementLabel: "Show pages",
-            titleDescription: () => "Shown only when pages appear as children."
+            titleDescription: () => "Shown only when pages appear as children.",
+            itemNoun: "pages"
         },
         true
     ),
@@ -126,6 +128,21 @@ const createTree = (): EditorNode[] => [
 
 const NO_ISSUES: Record<string, NodeValidationIssues> = {};
 
+const HIDDEN_PREVIEW: ListPreviewVm = {
+    visible: false,
+    loading: false,
+    rows: [],
+    shown: 0,
+    total: null,
+    showAll: false,
+    notReady: null,
+    issues: [],
+    generalIssues: [],
+    queryError: null,
+    failed: false,
+    signal: null
+};
+
 /** An editor host holding only what the node form reads. */
 class FakeEditorHost implements EditorHost {
     notifier: EditorNotifier | null = null;
@@ -140,9 +157,12 @@ class FakeEditorHost implements EditorHost {
     nodeIssues: Record<string, NodeValidationIssues> = NO_ISSUES;
     changeNodeType: Mock = vi.fn(() => null);
     updates: EditorNodePatch[] = [];
-    // The node form reads neither.
+    // The node form does not read it.
     generated = {} as unknown as GeneratedRowsPresenter.Interface;
-    listPreview = {} as unknown as ListPreviewPresenter.Interface;
+    previewVm: ListPreviewVm = HIDDEN_PREVIEW;
+    buildIssues: Record<string, MenuNodeIssue[]> = {};
+    publishedRevisionId: string | null = null;
+    dataUnchanged = true;
 
     constructor() {
         makeAutoObservable(this, {
@@ -153,12 +173,22 @@ class FakeEditorHost implements EditorHost {
             changeNodeType: false,
             updates: false,
             generated: false,
-            listPreview: false
+            previewVm: observableRef,
+            buildIssues: observableRef
         });
     }
 
+    /** The node form reads only the preview's `vm`. */
+    get listPreview(): ListPreviewPresenter.Interface {
+        return { vm: this.previewVm } as unknown as ListPreviewPresenter.Interface;
+    }
+
     isNodeDataUnchanged(): boolean {
-        return true;
+        return this.dataUnchanged;
+    }
+
+    nodeBuildIssues(nodeId: string): MenuNodeIssue[] {
+        return this.buildIssues[nodeId] ?? [];
     }
 
     get vm(): MenuEditorVm {
@@ -171,7 +201,7 @@ class FakeEditorHost implements EditorHost {
             languageLabel: "Any language",
             status: "draft",
             latestRevisionId: "main#0001",
-            publishedRevisionId: null,
+            publishedRevisionId: this.publishedRevisionId,
             isCopy: this.isCopy,
             sourceLanguageLabel: this.sourceLanguageLabel,
             syncMode: null,
@@ -649,6 +679,167 @@ describe("NodeFormPresenter", () => {
         it("is not set outside a copy", () => {
             host.select("synced");
             expect(presenter.vm.copyNote).toBeNull();
+        });
+    });
+
+    describe("preview field errors", () => {
+        const preview = (extra: Partial<ListPreviewVm>): ListPreviewVm => ({
+            ...HIDDEN_PREVIEW,
+            visible: true,
+            ...extra
+        });
+
+        const issue = (path: string, message: string, code = "invalidData") => ({
+            path,
+            code,
+            message
+        });
+
+        it("land on their exact keys and the title issue on Title", () => {
+            host.select("list");
+            runInAction(() => {
+                host.previewVm = preview({
+                    issues: [
+                        issue("nodes.list.data.where.AND.1.region", "Unknown field."),
+                        issue("nodes.list.data.sort.0", "Not sortable."),
+                        issue("nodes.list.data.limit", "Use 100 or less."),
+                        issue("nodes.list.title", "Title is required.", "titleRequired"),
+                        issue("nodes.list.data", "No longer valid.", "queryInvalid")
+                    ]
+                });
+            });
+
+            expect(presenter.vm.issues.data).toEqual({
+                "where.AND.1.region": "Unknown field.",
+                "sort.0": "Not sortable.",
+                limit: "Use 100 or less."
+            });
+            expect(presenter.vm.issues.title).toBe("Title is required.");
+            expect(presenter.vm.issues.other).toEqual([]);
+        });
+
+        it("sit under the save issues: save issues win per key", () => {
+            host.select("list");
+            runInAction(() => {
+                host.nodeIssues = {
+                    list: {
+                        title: "Saved title issue.",
+                        data: { limit: "Saved limit issue." },
+                        extensions: {},
+                        other: ["Saved other."]
+                    }
+                };
+                host.previewVm = preview({
+                    issues: [
+                        issue("nodes.list.data.limit", "Preview limit issue."),
+                        issue("nodes.list.data.sort.0", "Preview sort issue."),
+                        issue("nodes.list.title", "Preview title issue.", "titleRequired")
+                    ]
+                });
+            });
+
+            expect(presenter.vm.issues).toEqual({
+                title: "Saved title issue.",
+                data: { limit: "Saved limit issue.", "sort.0": "Preview sort issue." },
+                extensions: {},
+                other: ["Saved other."]
+            });
+        });
+
+        it("merge nothing while the preview is not ready", () => {
+            host.select("list");
+            runInAction(() => {
+                host.previewVm = preview({
+                    notReady: "both",
+                    issues: [
+                        issue("nodes.list.data.modelId", "Pick a model."),
+                        issue("nodes.list.title", "Title is required.", "titleRequired")
+                    ]
+                });
+            });
+
+            expect(presenter.vm.issues.data).toEqual({});
+            expect(presenter.vm.issues.title).toBeNull();
+        });
+    });
+
+    describe("query invalid", () => {
+        const CHILDREN_TEXT =
+            "The last build skipped it, so the live menu shows none of its pages. The whole node is hidden on the website until you fix the field marked below.";
+
+        const signal = (hasDataIssue: boolean, hasQueryError = false): ListPreviewVm => ({
+            ...HIDDEN_PREVIEW,
+            visible: true,
+            signal: { hasDataIssue, hasQueryError }
+        });
+
+        beforeEach(() => {
+            runInAction(() => {
+                host.buildIssues = { list: [{ code: "queryInvalid", field: "limit" }] };
+            });
+            host.select("list");
+        });
+
+        it("is shown with the build's queryInvalid and a preview data issue", () => {
+            runInAction(() => {
+                host.previewVm = signal(true);
+            });
+
+            expect(presenter.vm.queryInvalid).toEqual({
+                tag: "Query invalid",
+                alertTitle: "This rule is no longer valid",
+                alertText: CHILDREN_TEXT
+            });
+        });
+
+        it("stays while the next preview loads, on the last answer's signal", () => {
+            runInAction(() => {
+                host.previewVm = { ...signal(true), loading: true };
+            });
+
+            expect(presenter.vm.queryInvalid).not.toBeNull();
+        });
+
+        it("follows the placement", () => {
+            runInAction(() => {
+                host.previewVm = signal(false, true);
+                host.tree = updateNode(host.tree, "list", { expandPlacement: "inline" });
+            });
+
+            expect(presenter.vm.queryInvalid?.alertText).toBe(
+                "The last build skipped it, so its pages are missing from the live menu. The nodes around it are not affected. Fix the field marked below."
+            );
+        });
+
+        it("is hidden once the preview is clean", () => {
+            runInAction(() => {
+                host.previewVm = signal(false);
+            });
+
+            expect(presenter.vm.queryInvalid).toBeNull();
+        });
+
+        it("without a preview, only for the published latest revision and unchanged data", () => {
+            expect(presenter.vm.queryInvalid).toBeNull();
+
+            runInAction(() => {
+                host.publishedRevisionId = "main#0001";
+            });
+            expect(presenter.vm.queryInvalid).not.toBeNull();
+
+            runInAction(() => {
+                host.dataUnchanged = false;
+            });
+            expect(presenter.vm.queryInvalid).toBeNull();
+        });
+
+        it("is null for a node the build did not skip", () => {
+            runInAction(() => {
+                host.previewVm = signal(true);
+            });
+            host.select("ext");
+
+            expect(presenter.vm.queryInvalid).toBeNull();
         });
     });
 });

@@ -11,7 +11,7 @@ import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js"
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
-import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type {
     MenuDetails,
@@ -678,6 +678,11 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             compareStructural(node.data, loaded.data) &&
             (node.expandPlacement ?? "children") === (loaded.expandPlacement ?? "children")
         );
+    }
+
+    nodeBuildIssues(nodeId: string): MenuNodeIssue[] {
+        const { nodeIssues } = this.build.vm;
+        return Object.hasOwn(nodeIssues, nodeId) ? nodeIssues[nodeId] : [];
     }
 
     confirmMoveInCopy(dontAskAgain: boolean): void {
