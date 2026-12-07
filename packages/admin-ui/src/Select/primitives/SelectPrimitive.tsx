@@ -36,6 +36,7 @@ type SelectTriggerProps = SelectPrimitives.SelectValueProps &
     SelectTriggerVm & {
         size: VariantProps<typeof selectTriggerVariants>["size"];
         variant: VariantProps<typeof selectTriggerVariants>["variant"];
+        width?: VariantProps<typeof selectTriggerVariants>["width"];
         invalid: VariantProps<typeof selectTriggerVariants>["invalid"];
         startIcon?: React.ReactElement;
         endIcon?: React.ReactElement;
@@ -50,6 +51,7 @@ const Trigger = ({
     hasValue,
     size,
     variant,
+    width,
     startIcon,
     endIcon,
     selectedIcon,
@@ -92,6 +94,7 @@ const Trigger = ({
             id={id}
             size={size}
             variant={variant}
+            width={width}
             invalid={invalid}
             startIcon={startIcon ?? selectedIcon}
             endIcon={endIcon}
@@ -248,11 +251,17 @@ interface SelectPrimitiveProps {
      * Style variant of the select trigger.
      */
     variant?: VariantProps<typeof selectTriggerVariants>["variant"];
+    /**
+     * `full` (default) fills the container; `auto` sizes the trigger to its content, for a select
+     * that sits inline next to other elements (a toolbar switcher).
+     */
+    width?: VariantProps<typeof selectTriggerVariants>["width"];
 }
 
 const SelectPrimitive = (props: SelectPrimitiveProps) => {
     const { vm, changeValue, resetValue } = useSelect(props);
-    const { id, size, variant, startIcon, endIcon, invalid, disabled, ...selectRootProps } = props;
+    const { id, size, variant, width, startIcon, endIcon, invalid, disabled, ...selectRootProps } =
+        props;
 
     return (
         <SelectPrimitiveRenderer
@@ -262,6 +271,7 @@ const SelectPrimitive = (props: SelectPrimitiveProps) => {
                 id,
                 size,
                 variant,
+                width,
                 startIcon,
                 endIcon,
                 invalid,

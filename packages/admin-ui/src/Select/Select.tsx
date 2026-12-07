@@ -28,7 +28,7 @@ const DecoratableSelect = ({
     const id = useMemo(() => generateId(props.id), [props.id]);
 
     return (
-        <div className={"w-full"}>
+        <div className={props.width === "auto" ? "w-fit max-w-full" : "w-full"}>
             <FormComponentLabel
                 htmlFor={id}
                 text={label}
