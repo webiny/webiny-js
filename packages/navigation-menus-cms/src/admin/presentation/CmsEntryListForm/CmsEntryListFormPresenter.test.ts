@@ -259,7 +259,7 @@ describe("CmsEntryListFormPresenter", () => {
             const row = presenter.vm.query.rows[0];
             expect(row.unavailable).toBe("operator");
             expect(presenter.vm.errors.conditions.rows[row.key]).toBe(
-                "Body starts with is no longer allowed."
+                'The condition "Body starts with" is no longer allowed.'
             );
         });
 
@@ -278,7 +278,7 @@ describe("CmsEntryListFormPresenter", () => {
             expect(title.unavailable).toBeNull();
             expect(subtitle.unavailable).toBe("field");
             expect(presenter.vm.errors.conditions.rows[subtitle.key]).toBe(
-                "subtitle is is no longer allowed."
+                'The condition "subtitle is" is no longer allowed.'
             );
         });
 

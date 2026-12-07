@@ -27,7 +27,7 @@ describe("listConditionErrors", () => {
         );
 
         expect(result).toEqual({
-            rows: { r1: "Title contains is no longer allowed.", r2: "Too long." },
+            rows: { r1: 'The condition "Title contains" is no longer allowed.', r2: "Too long." },
             extra: "Bad folder.",
             block: null
         });
