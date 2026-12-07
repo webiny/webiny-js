@@ -679,6 +679,56 @@ describe("ListPreviewPresenter", () => {
             expect(presenter.vm).toMatchObject({ requested: true, shown: 2 });
         });
 
+        it("an idle selected node shows the tree's preview when the tree loads it, without a request", async () => {
+            host.select("news");
+            await flush();
+            expect(presenter.vm.requested).toBe(false);
+
+            await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 2 });
+            expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
+
+            host.updateNode("news", { data: { modelId: "page" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+            expect(sentNodes(1)[0].data).toEqual({ modelId: "page" });
+        });
+
+        it("a tree load that was running at selection is picked up when it lands", async () => {
+            const pending = deferred<PreviewResult>();
+            previewListNodes.mockReturnValueOnce(pending.promise);
+            const loading = generated.load({
+                menuId: "main",
+                nodes: [host.tree[0]],
+                enabled: true
+            });
+
+            host.select("news");
+            await flush();
+            expect(presenter.vm.requested).toBe(false);
+
+            pending.resolve(Result.ok([preview("news", previewNodes(3))]));
+            await loading;
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 3 });
+        });
+
+        it("after the widget's own load, a tree load of the node changes nothing", async () => {
+            selectAndLoad("news");
+            await flush();
+            expect(presenter.vm.shown).toBe(2);
+
+            previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(4))]));
+            await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
+
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+            expect(generated.previewOf("news")?.nodes).toHaveLength(4);
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 2 });
+        });
+
         it("reuses a selection preview for a collapsed list node", async () => {
             selectAndLoad("news");
             await flush();
