@@ -13,8 +13,8 @@ export interface QuietReloadHost {
     readonly token: MenuEditToken | null;
     /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
     canReloadQuietly(): boolean;
-    generatedRowsLoadInput(node: EditorNode): GeneratedRowsLoadInput;
-    /** Every expanded list node still in the tree reads its preview again. */
+    generatedRowsLoadInput(nodes: EditorNode[]): GeneratedRowsLoadInput;
+    /** Every expanded list node still in the tree reads its preview again, in one call. */
     reloadExpandedPreviews(): void;
     /** Takes the read menu, group, record, token and tree (a MobX action). */
     adoptQuietReload(details: MenuDetails): void;

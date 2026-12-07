@@ -582,7 +582,7 @@ describe("ListPreviewPresenter", () => {
             previewListNodes.mockReturnValueOnce(pending.promise);
             const loading = generated.load({
                 menuId: "main",
-                node: host.tree[2],
+                nodes: [host.tree[2]],
                 enabled: true
             });
             expect(generated.vm.loadingIds).toEqual(["fresh"]);
