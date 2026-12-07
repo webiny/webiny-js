@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Button, Link, Loader, Tag } from "@webiny/admin-ui";
+import { Button, Link, Tag } from "@webiny/admin-ui";
 import type { ButtonProps, TagProps } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
@@ -61,7 +61,8 @@ export const BuildStatusControl = observer(({ presenter }: BuildStatusControlPro
     if (vm.kind === "building") {
         return (
             <>
-                <Loader size={"xs"} text={BUILDING_TEXT} />
+                {/* One-line Tag, as in the menu list: the Loader stacked its text and grew the toolbar. */}
+                <Tag variant={"neutral-muted"} content={BUILDING_TEXT} />
                 <BuildAction enabled={vm.canStop} reason={vm.rebuildDisabledReason}>
                     <Button
                         variant={"ghost"}
