@@ -1,6 +1,14 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { IconButton, Link, Tag, Text, Tree, type WithDefaultNodeData } from "@webiny/admin-ui";
+import {
+    ButtonGroup,
+    IconButton,
+    Link,
+    Tag,
+    Text,
+    Tree,
+    type WithDefaultNodeData
+} from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
@@ -12,6 +20,7 @@ import type { IMenuEditorPresenter } from "../abstractions.js";
 import { GENERATED_TAG, rowFlags } from "../rowFlags.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
 
+const ROW_ACTIONS_LABEL = "Row actions";
 const MUTED = "text-neutral-strong";
 const ADD_CHILD_LABEL = "Add child node";
 
@@ -74,7 +83,11 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
             size={"xs"}
             aria-label={ADD_CHILD_LABEL}
             disabled={addChildReason !== null}
-            onClick={() => presenter.openAddNode(node.id)}
+            onClick={event => {
+                // The row's own click selects and focuses the tree; the action keeps its focus.
+                event.stopPropagation();
+                presenter.openAddNode(node.id);
+            }}
         />
     );
 
@@ -92,15 +105,15 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
                 <Text size={"sm"}>{hiddenText(countDescendants(node))}</Text>
             ) : null}
             {selected ? (
-                // The row's own click selects and focuses the tree; the actions keep their focus.
-                <span onClick={event => event.stopPropagation()}>
+                // `ButtonGroup` centres the actions on the row's icon and title.
+                <ButtonGroup label={ROW_ACTIONS_LABEL} variant={"ghost"} kind={"icon"} size={"sm"}>
                     {addChildReason ? (
                         <DisabledWithReason reason={addChildReason}>{addChild}</DisabledWithReason>
                     ) : (
                         addChild
                     )}
                     <NodeActionsMenu presenter={presenter} nodeId={node.id} />
-                </span>
+                </ButtonGroup>
             ) : null}
         </>
     );
