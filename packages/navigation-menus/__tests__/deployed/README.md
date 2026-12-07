@@ -36,6 +36,8 @@ Find each one in the list by the prefix (search box).
 | `<prefix> Plain draft`              | A draft that was never published                                |
 | `<prefix> Entry list` (optional)    | See below                                                       |
 | `<prefix> Editor tree`              | Published `en` menu for the menu editor, with a `de` copy       |
+| `<prefix> List nodes`               | Published `en-gb` menu with list and single-target nodes        |
+| `<prefix> Invalid list`             | Published `en-gb` menu whose entry list is `queryInvalid`       |
 
 ### Needs attention (`queryInvalid`), optional
 
@@ -69,6 +71,23 @@ model in the Admin; the menu rebuilds and the row turns "Needs attention".
 
 Editor states that depend on what you do in the editor (unsaved changes, validation errors,
 read-only revisions) are reached by using the editor.
+
+### List nodes (plan 7c)
+
+Needs the website builder and Headless CMS packages of the menus on the environment, plus the
+language `en-gb`. A step without its data on the environment is skipped with a printed reason.
+Real ids are resolved at run time (`describeNodeType("cmsModel")`, the CMS manage listing,
+`websiteBuilder.listPages`). The CMS manage URL is `WEBINY_API_URL` with `/graphql` replaced by
+`/cms/manage`.
+
+- `<prefix> List nodes`: a `wbPageList` (children placement, `path_startsWith` condition, title),
+  a `cmsEntryList` (inline, limit 5) of the first eligible model (`code-article` when present),
+  a `cmsEntry`, a `cmsModel` and a `wbPage`.
+- `<prefix> Invalid list`: the script creates the throwaway model `seed7cThrowaway` (fields
+  `title`, `slug`, `region`) with two published entries, publishes a menu whose `cmsEntryList`
+  filters on `region`, waits for its build, removes `region` from the model and triggers
+  `rebuildMenu`. It prints the final `nodeIssues` (`queryInvalid`, `fieldRemoved`). The model
+  stays on the environment; a second run skips this step because the model exists.
 
 ## Not seedable, covered by tests
 

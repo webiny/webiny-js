@@ -11,6 +11,7 @@ interface NavigationMenuNodeInput {
     data: Record<string, unknown>;
     extensions: Record<string, unknown>;
     hidden?: boolean;
+    expandPlacement?: string;
     children: NavigationMenuNodeInput[];
 }
 
@@ -37,8 +38,15 @@ interface GraphQLError {
     message: string;
 }
 
+type GraphQLData = Record<string, Record<string, Record<string, unknown>>>;
+
+interface Envelope {
+    data: unknown;
+    error: unknown;
+}
+
 interface GraphQLEnvelope {
-    data?: Record<string, Record<string, Record<string, unknown>>>;
+    data?: GraphQLData;
     errors?: GraphQLError[];
 }
 
@@ -161,8 +169,8 @@ if (!apiUrl || !apiKey) {
     );
 }
 
-const request = async (query: string, variables: object): Promise<WriteResponse> => {
-    const response = await fetch(apiUrl as string, {
+const post = async (url: string, query: string, variables: object): Promise<GraphQLData> => {
+    const response = await fetch(url, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -177,9 +185,48 @@ const request = async (query: string, variables: object): Promise<WriteResponse>
     if (envelope.errors?.length || !envelope.data) {
         return fail(`GraphQL error: ${JSON.stringify(envelope.errors ?? envelope)}`);
     }
-    const [operation] = Object.values(envelope.data.navigationMenus);
+    return envelope.data;
+};
+
+const request = async (query: string, variables: object): Promise<WriteResponse> => {
+    const data = await post(apiUrl as string, query, variables);
+    const [operation] = Object.values(data.navigationMenus);
     return operation as unknown as WriteResponse;
 };
+
+/** The CMS manage endpoint sits next to the main one: `/graphql` becomes `/cms/manage`. */
+const cmsUrl = (apiUrl as string).replace(/\/graphql\/?$/, "/cms/manage");
+
+/** A CMS manage or website builder operation: the single field under its namespace, unwrapped. */
+const unwrapEnvelope = (label: string, envelope: Envelope): unknown => {
+    if (envelope.error) {
+        return fail(`${label} failed: ${JSON.stringify(envelope.error)}`);
+    }
+    return envelope.data;
+};
+
+const cmsOperation = async (
+    label: string,
+    query: string,
+    variables: object = {}
+): Promise<unknown> => {
+    const data = await post(cmsUrl, query, variables);
+    const [operation] = Object.values(data);
+    return unwrapEnvelope(label, operation as unknown as Envelope);
+};
+
+const nestedOperation = async (
+    label: string,
+    namespace: string,
+    query: string,
+    variables: object = {}
+): Promise<unknown> => {
+    const data = await post(apiUrl as string, query, variables);
+    const [operation] = Object.values(data[namespace]);
+    return unwrapEnvelope(label, operation as unknown as Envelope);
+};
+
+const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
 const unwrap = (label: string, response: WriteResponse): WriteResult => {
     if (response.error || !response.data) {
@@ -235,6 +282,471 @@ const createCopy = async (menuId: string, language: string): Promise<WriteResult
     );
     console.log(`copy      ${language}  menuId=${result.menu.menuId}`);
     return result;
+};
+
+const EDITOR_LANGUAGE = "en-gb";
+const THROWAWAY_MODEL_ID = "seed7cThrowaway";
+const THROWAWAY_API_NAME = "SeedThrowaway";
+
+interface ModelRef {
+    modelId: string;
+    name: string;
+}
+
+interface ListedModel {
+    modelId: string;
+    singularApiName: string;
+    pluralApiName: string;
+}
+
+interface ListedEntry {
+    id: string;
+    entryId: string;
+}
+
+interface ListedPage {
+    entryId: string;
+    status: string;
+}
+
+interface ContentModelGroup {
+    id: string;
+    slug: string;
+}
+
+interface ContentModelField {
+    id: string;
+    fieldId: string;
+    type: string;
+    label: string;
+    storageId?: string;
+    renderer: { name: string };
+}
+
+interface ContentModelState {
+    layout: string[][];
+    fields: ContentModelField[];
+}
+
+interface BuildStatus {
+    building: boolean;
+    languages: { language: string; builtAt: string | null; error: { message: string } | null }[];
+    nodeIssues: unknown;
+}
+
+const textField = (fieldId: string, label: string): ContentModelField => ({
+    id: fieldId,
+    fieldId,
+    type: "text",
+    label,
+    renderer: { name: "text-input" }
+});
+
+const THROWAWAY_FIELDS = [
+    textField("title", "Title"),
+    textField("slug", "Slug"),
+    textField("region", "Region")
+];
+
+const listNode = (
+    id: string,
+    type: string,
+    title: string | undefined,
+    data: Record<string, unknown>,
+    expandPlacement: string
+): NavigationMenuNodeInput => ({
+    id,
+    type,
+    ...(title ? { title } : {}),
+    data,
+    extensions: {},
+    expandPlacement,
+    children: []
+});
+
+const plainNode = (
+    id: string,
+    type: string,
+    title: string,
+    data: Record<string, unknown>
+): NavigationMenuNodeInput => ({ id, type, title, data, extensions: {}, children: [] });
+
+const findNavigationModel = async (): Promise<ModelRef | undefined> => {
+    const data = (await nestedOperation(
+        "describeNodeType cmsModel",
+        "navigationMenus",
+        /* GraphQL */ `
+            query SeedDescribeCmsModel {
+                navigationMenus {
+                    describeNodeType(type: "cmsModel") {
+                        data
+                        error {
+                            code
+                            message
+                        }
+                    }
+                }
+            }
+        `
+    )) as { models: ModelRef[] };
+    return data.models.find(model => model.modelId === "code-article") ?? data.models[0];
+};
+
+const findEntry = async (modelId: string): Promise<ListedEntry | undefined> => {
+    const models = (await cmsOperation(
+        "listContentModels",
+        /* GraphQL */ `
+            query SeedListModels {
+                listContentModels {
+                    data {
+                        modelId
+                        singularApiName
+                        pluralApiName
+                    }
+                    error {
+                        message
+                    }
+                }
+            }
+        `
+    )) as ListedModel[];
+    const model = models.find(item => item.modelId === modelId);
+    if (!model) {
+        return undefined;
+    }
+    const entries = (await cmsOperation(
+        `list ${model.pluralApiName}`,
+        /* GraphQL */ `
+            query SeedListEntries {
+                list${model.pluralApiName}(limit: 1) {
+                    data {
+                        id
+                        entryId
+                    }
+                    error {
+                        message
+                    }
+                }
+            }
+        `
+    )) as ListedEntry[];
+    return entries[0];
+};
+
+const findPage = async (): Promise<ListedPage | undefined> => {
+    const pages = (await nestedOperation(
+        "listPages",
+        "websiteBuilder",
+        /* GraphQL */ `
+            query SeedListPages {
+                websiteBuilder {
+                    listPages(limit: 50) {
+                        data {
+                            entryId
+                            status
+                        }
+                        error {
+                            message
+                        }
+                    }
+                }
+            }
+        `
+    )) as ListedPage[];
+    return pages.find(page => page.status === "published") ?? pages[0];
+};
+
+/**
+ * The throwaway model: created with a `region` field, two published entries, then (after the
+ * menu filtering on `region` built) updated without that field.
+ */
+const CREATE_MODEL = /* GraphQL */ `
+    mutation SeedCreateModel($data: CmsContentModelCreateInput!) {
+        createContentModel(data: $data) {
+            data {
+                modelId
+            }
+            error {
+                message
+                code
+                data
+            }
+        }
+    }
+`;
+
+const UPDATE_MODEL = /* GraphQL */ `
+    mutation SeedUpdateModel($modelId: ID!, $data: CmsContentModelUpdateInput!) {
+        updateContentModel(modelId: $modelId, data: $data) {
+            data {
+                modelId
+            }
+            error {
+                message
+                code
+                data
+            }
+        }
+    }
+`;
+
+const createThrowawayModel = async (): Promise<boolean> => {
+    const existing = await post(
+        cmsUrl,
+        /* GraphQL */ `
+            query SeedHasModel($modelId: ID!) {
+                getContentModel(modelId: $modelId) {
+                    data {
+                        modelId
+                    }
+                }
+            }
+        `,
+        { modelId: THROWAWAY_MODEL_ID }
+    ).catch(() => undefined);
+    if (existing?.getContentModel?.data) {
+        console.log(`skipped   throwaway model "${THROWAWAY_MODEL_ID}" exists already`);
+        return false;
+    }
+    const groups = (await cmsOperation(
+        "listContentModelGroups",
+        /* GraphQL */ `
+            query SeedListGroups {
+                listContentModelGroups {
+                    data {
+                        id
+                        slug
+                    }
+                    error {
+                        message
+                    }
+                }
+            }
+        `
+    )) as ContentModelGroup[];
+    const group = groups.find(item => item.slug === "ungrouped") ?? groups[0];
+    if (!group) {
+        console.log("skipped   throwaway model: dev has no content model group");
+        return false;
+    }
+    await cmsOperation("createContentModel", CREATE_MODEL, {
+        data: {
+            name: "Seed 7c throwaway",
+            modelId: THROWAWAY_MODEL_ID,
+            singularApiName: THROWAWAY_API_NAME,
+            pluralApiName: `${THROWAWAY_API_NAME}s`,
+            group: group.id,
+            titleFieldId: "title",
+            fields: THROWAWAY_FIELDS,
+            layout: THROWAWAY_FIELDS.map(field => [field.id])
+        }
+    });
+    console.log(`created   throwaway model ${THROWAWAY_MODEL_ID} (fields title, slug, region)`);
+    return true;
+};
+
+const createPublishedEntry = async (values: Record<string, string>, attempt = 0): Promise<void> => {
+    try {
+        const created = (await cmsOperation(
+            `create ${THROWAWAY_API_NAME}`,
+            /* GraphQL */ `
+                mutation SeedCreateEntry($data: ${THROWAWAY_API_NAME}Input!) {
+                    create${THROWAWAY_API_NAME}(data: $data) {
+                        data {
+                            id
+                        }
+                        error {
+                            message
+                            code
+                        }
+                    }
+                }
+            `,
+            { data: { values } }
+        )) as ListedEntry;
+        await cmsOperation(
+            `publish ${THROWAWAY_API_NAME}`,
+            /* GraphQL */ `
+                mutation SeedPublishEntry($revision: ID!) {
+                    publish${THROWAWAY_API_NAME}(revision: $revision) {
+                        data {
+                            id
+                        }
+                        error {
+                            message
+                            code
+                        }
+                    }
+                }
+            `,
+            { revision: created.id }
+        );
+        console.log(`entry     ${values.slug} published`);
+    } catch (error) {
+        // The entry API of a new model appears after the schema refreshes.
+        if (attempt >= 5) {
+            throw error;
+        }
+        await sleep(3000);
+        return createPublishedEntry(values, attempt + 1);
+    }
+};
+
+const removeRegionField = async (): Promise<void> => {
+    const fields = THROWAWAY_FIELDS.filter(field => field.fieldId !== "region");
+    const state: ContentModelState = {
+        fields,
+        layout: fields.map(field => [field.id])
+    };
+    await cmsOperation("updateContentModel", UPDATE_MODEL, {
+        modelId: THROWAWAY_MODEL_ID,
+        data: { ...state, titleFieldId: "title" }
+    });
+    console.log(`updated   ${THROWAWAY_MODEL_ID}: field "region" removed`);
+};
+
+const GET_STATUS = /* GraphQL */ `
+    query SeedBuildStatus($menuId: ID!) {
+        navigationMenus {
+            getMenuBuildStatus(menuId: $menuId) {
+                data {
+                    building
+                    languages {
+                        language
+                        builtAt
+                        error {
+                            message
+                        }
+                    }
+                    nodeIssues
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const REBUILD_MENU = /* GraphQL */ `
+    mutation SeedRebuildMenu($menuId: ID!) {
+        navigationMenus {
+            rebuildMenu(menuId: $menuId) {
+                data
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const waitForBuild = async (menuId: string): Promise<BuildStatus> => {
+    let status: BuildStatus | undefined;
+    for (let attempt = 0; attempt < 40; attempt++) {
+        await sleep(3000);
+        status = (await nestedOperation(
+            `getMenuBuildStatus ${menuId}`,
+            "navigationMenus",
+            GET_STATUS,
+            { menuId }
+        )) as BuildStatus;
+        if (!status.building && status.languages.every(item => item.builtAt || item.error)) {
+            return status;
+        }
+    }
+    return fail(`The build of ${menuId} did not finish in time.`);
+};
+
+const seedEditorLists = async (prefix: string): Promise<void> => {
+    // 7. List nodes and the three single-target nodes, ids resolved at run time.
+    const model = await findNavigationModel();
+    const entry = model ? await findEntry(model.modelId) : undefined;
+    const page = await findPage();
+    const tree: NavigationMenuNodeInput[] = [
+        listNode(
+            "node-pages-list",
+            "wbPageList",
+            "Pages by path",
+            { where: { path_startsWith: "/" }, limit: 5 },
+            "children"
+        )
+    ];
+    if (model) {
+        tree.push(
+            listNode(
+                "node-entries-list",
+                "cmsEntryList",
+                undefined,
+                { modelId: model.modelId, limit: 5 },
+                "inline"
+            ),
+            plainNode("node-model", "cmsModel", `${model.name} model`, { modelId: model.modelId })
+        );
+        if (entry) {
+            tree.push(
+                plainNode("node-entry", "cmsEntry", "One entry", {
+                    modelId: model.modelId,
+                    entryId: entry.entryId
+                })
+            );
+        } else {
+            console.log(`skipped   cmsEntry: model "${model.modelId}" has no entries on dev`);
+        }
+    } else {
+        console.log("skipped   cmsEntryList, cmsEntry, cmsModel: dev lists no navigation model");
+    }
+    if (page) {
+        tree.push(
+            plainNode("node-page", "wbPage", "One page", {
+                entryId: page.entryId,
+                rootEntryId: page.entryId
+            })
+        );
+    } else {
+        console.log("skipped   wbPage: dev has no pages");
+    }
+    const lists = await createMenu({
+        title: `${prefix} List nodes`,
+        slug: `${prefix}-list-nodes`,
+        language: EDITOR_LANGUAGE,
+        tree
+    });
+    await publishMenu(lists);
+
+    // 8. The invalid CMS list: filter on a field of a throwaway model, then remove the field.
+    if (!(await createThrowawayModel())) {
+        return;
+    }
+    await createPublishedEntry({ title: "North one", slug: "north-one", region: "north" });
+    await createPublishedEntry({ title: "South one", slug: "south-one", region: "south" });
+    const invalid = await createMenu({
+        title: `${prefix} Invalid list`,
+        slug: `${prefix}-invalid`,
+        language: EDITOR_LANGUAGE,
+        tree: [
+            listNode(
+                "node-invalid-list",
+                "cmsEntryList",
+                "Entries by region",
+                { modelId: THROWAWAY_MODEL_ID, where: { region: "north" }, limit: 5 },
+                "inline"
+            )
+        ]
+    });
+    const published = await publishMenu(invalid);
+    await waitForBuild(published.menu.menuId);
+    await removeRegionField();
+    unwrap(
+        `rebuildMenu ${published.menu.menuId}`,
+        await request(REBUILD_MENU, { menuId: published.menu.menuId })
+    );
+    const status = await waitForBuild(published.menu.menuId);
+    console.log(
+        `invalid   menuId=${published.menu.menuId} nodeIssues=${JSON.stringify(status.nodeIssues)}`
+    );
 };
 
 const main = async (): Promise<void> => {
@@ -358,6 +870,8 @@ const main = async (): Promise<void> => {
     });
     await publishMenu(editor);
     await createCopy(editor.menu.menuId, "de");
+
+    await seedEditorLists(prefix);
 
     console.log("Done. Delete by prefix in the list: copies before roots.");
 };
