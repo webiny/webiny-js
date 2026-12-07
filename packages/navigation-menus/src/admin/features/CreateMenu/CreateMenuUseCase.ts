@@ -1,15 +1,18 @@
-import { CreateMenuGateway, CreateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { CreateMenuInput } from "./abstractions.js";
+import {
+    CreateMenuRepository,
+    CreateMenuUseCase as UseCaseAbstraction,
+    type CreateMenuInput
+} from "./abstractions.js";
 
 class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: CreateMenuGateway.Interface) {}
+    constructor(private readonly repository: CreateMenuRepository.Interface) {}
 
-    async execute(input: CreateMenuInput): Promise<string> {
-        return this.gateway.execute(input);
+    async execute(input: CreateMenuInput): UseCaseAbstraction.Return {
+        return this.repository.execute(input);
     }
 }
 
 export const CreateMenuUseCase = UseCaseAbstraction.createImplementation({
     implementation: CreateMenuUseCaseImpl,
-    dependencies: [CreateMenuGateway]
+    dependencies: [CreateMenuRepository]
 });

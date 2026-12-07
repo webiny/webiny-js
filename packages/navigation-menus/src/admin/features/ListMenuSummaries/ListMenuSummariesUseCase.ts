@@ -1,18 +1,17 @@
-import type { MenuSummaryList } from "~/admin/domain/MenuSummary.js";
 import {
-    ListMenuSummariesGateway,
+    ListMenuSummariesRepository,
     ListMenuSummariesUseCase as UseCaseAbstraction
 } from "./abstractions.js";
 
 class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: ListMenuSummariesGateway.Interface) {}
+    constructor(private readonly repository: ListMenuSummariesRepository.Interface) {}
 
-    async execute(): Promise<MenuSummaryList> {
-        return this.gateway.execute();
+    async execute(): UseCaseAbstraction.Return {
+        return this.repository.execute();
     }
 }
 
 export const ListMenuSummariesUseCase = UseCaseAbstraction.createImplementation({
     implementation: ListMenuSummariesUseCaseImpl,
-    dependencies: [ListMenuSummariesGateway]
+    dependencies: [ListMenuSummariesRepository]
 });

@@ -1,18 +1,17 @@
-import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import {
-    ListNodeFieldsGateway,
+    ListNodeFieldsRepository,
     ListNodeFieldsUseCase as UseCaseAbstraction
 } from "./abstractions.js";
 
 class ListNodeFieldsUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: ListNodeFieldsGateway.Interface) {}
+    constructor(private readonly repository: ListNodeFieldsRepository.Interface) {}
 
-    async execute(): Promise<NodeFieldsData> {
-        return this.gateway.execute();
+    async execute(): UseCaseAbstraction.Return {
+        return this.repository.execute();
     }
 }
 
 export const ListNodeFieldsUseCase = UseCaseAbstraction.createImplementation({
     implementation: ListNodeFieldsUseCaseImpl,
-    dependencies: [ListNodeFieldsGateway]
+    dependencies: [ListNodeFieldsRepository]
 });

@@ -1,8 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { ListNodeFieldsGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -24,15 +23,9 @@ const LIST_NODE_FIELDS = /* GraphQL */ `
     }
 `;
 
-interface ListNodeFieldsErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface ListNodeFieldsEnvelope {
     data: NodeFieldsData | null;
-    error: ListNodeFieldsErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface ListNodeFieldsNavigationMenus {
@@ -46,30 +39,19 @@ interface ListNodeFieldsResponse {
 class ListNodeFieldsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<NodeFieldsData> {
-        let envelope: ListNodeFieldsEnvelope;
-        try {
+    async execute(): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListNodeFieldsResponse>({
                 query: LIST_NODE_FIELDS
             });
-            envelope = response.navigationMenus.listNodeFields;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not load the node fields.",
-                data: null
-            });
+            return response.navigationMenus.listNodeFields;
+        });
+
+        if (data === null) {
+            throw new GatewayError({ message: "Could not load the node fields." });
         }
 
-        if (envelope.error || envelope.data === null) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not load the node fields.",
-                data: envelope.error?.data ?? null
-            });
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

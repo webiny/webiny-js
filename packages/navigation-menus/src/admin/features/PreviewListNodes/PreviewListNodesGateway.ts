@@ -1,8 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import { PreviewListNodesGateway as GatewayAbstraction } from "./abstractions.js";
@@ -36,15 +35,9 @@ const PREVIEW_LIST_NODES = /* GraphQL */ `
     }
 `;
 
-interface PreviewListNodesErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface PreviewListNodesEnvelope {
     data: ListNodePreview[] | null;
-    error: PreviewListNodesErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface PreviewListNodesNavigationMenus {
@@ -58,35 +51,24 @@ interface PreviewListNodesResponse {
 class PreviewListNodesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(menuId: string, nodes: EditorNode[]): Promise<ListNodePreview[]> {
+    async execute(menuId: string, nodes: EditorNode[]): GatewayAbstraction.Return {
         if (nodes.length === 0) {
             return [];
         }
 
-        let envelope: PreviewListNodesEnvelope;
-        try {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<PreviewListNodesResponse>({
                 query: PREVIEW_LIST_NODES,
                 variables: { input: { menuId, nodes } }
             });
-            envelope = response.navigationMenus.previewListNodes;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not preview the list nodes.",
-                data: null
-            });
+            return response.navigationMenus.previewListNodes;
+        });
+
+        if (data === null) {
+            throw new GatewayError({ message: "Could not preview the list nodes." });
         }
 
-        if (envelope.error || envelope.data === null) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not preview the list nodes.",
-                data: envelope.error?.data ?? null
-            });
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

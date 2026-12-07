@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
 import { ListMenuSummariesGateway as GatewayAbstraction } from "./abstractions.js";
 import { ListMenuSummariesGateway } from "./ListMenuSummariesGateway.js";
@@ -62,8 +59,8 @@ const expectGatewayError = async (
     code: string
 ): Promise<void> => {
     const error = await gateway.execute().catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-    expect((error as NavigationMenuGatewayError).code).toBe(code);
+    expect(error).toBeInstanceOf(GatewayError);
+    expect((error as GatewayError).code).toBe(code);
 };
 
 describe("ListMenuSummariesGateway", () => {
@@ -107,20 +104,20 @@ describe("ListMenuSummariesGateway", () => {
         }
     });
 
-    it("uses the transport code when data and error are both null", async () => {
+    it("uses the default code when data and error are both null", async () => {
         const client = createFakeClient(
             vi.fn().mockResolvedValue({
                 navigationMenus: { listMenuSummaries: { data: null, error: null } }
             })
         );
 
-        await expectGatewayError(createGateway(client), TRANSPORT_ERROR_CODE);
+        await expectGatewayError(createGateway(client), GatewayError.DEFAULT_CODE);
     });
 
-    it("throws NavigationMenuGatewayError when the navigationMenus key is missing", async () => {
+    it("throws GatewayError when the navigationMenus key is missing", async () => {
         const client = createFakeClient(vi.fn().mockResolvedValue({}));
 
-        await expectGatewayError(createGateway(client), TRANSPORT_ERROR_CODE);
+        await expectGatewayError(createGateway(client), GatewayError.DEFAULT_CODE);
     });
 
     it("sends the listMenuSummaries query and maps data", async () => {
@@ -140,7 +137,7 @@ describe("ListMenuSummariesGateway", () => {
         expect(String(request.query)).toContain("running");
     });
 
-    it("throws NavigationMenuGatewayError carrying the envelope error", async () => {
+    it("throws GatewayError carrying the envelope error", async () => {
         const client = createFakeClient(
             vi.fn().mockResolvedValue({
                 navigationMenus: {
@@ -160,22 +157,22 @@ describe("ListMenuSummariesGateway", () => {
             .execute()
             .catch((e: unknown) => e);
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        const gatewayError = error as NavigationMenuGatewayError;
+        expect(error).toBeInstanceOf(GatewayError);
+        const gatewayError = error as GatewayError;
         expect(gatewayError.code).toBe("NavigationMenus/Menu/NotAuthorized");
         expect(gatewayError.message).toBe("Not authorized.");
         expect(gatewayError.data).toEqual({ reason: "x" });
     });
 
-    it("rethrows a transport error as NavigationMenuGatewayError", async () => {
+    it("rethrows a transport error as GatewayError", async () => {
         const client = createFakeClient(vi.fn().mockRejectedValue(new Error("Network down")));
 
         const error = await createGateway(client)
             .execute()
             .catch((e: unknown) => e);
 
-        expect(error).toBeInstanceOf(NavigationMenuGatewayError);
-        const gatewayError = error as NavigationMenuGatewayError;
+        expect(error).toBeInstanceOf(GatewayError);
+        const gatewayError = error as GatewayError;
         expect(gatewayError.code).not.toBe("");
         expect(gatewayError.message).toBe("Network down");
     });

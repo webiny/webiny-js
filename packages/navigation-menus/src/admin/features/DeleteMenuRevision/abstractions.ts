@@ -1,4 +1,15 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
+    NavigationMenuPersistenceError,
+    NavigationMenuPublishedRevisionDeleteError
+} from "~/admin/domain/errors.js";
+
+// Gateway
 
 export interface IDeleteMenuRevisionGateway {
     execute(revisionId: string): Promise<boolean>;
@@ -10,10 +21,54 @@ export const DeleteMenuRevisionGateway = createAbstraction<IDeleteMenuRevisionGa
 
 export namespace DeleteMenuRevisionGateway {
     export type Interface = IDeleteMenuRevisionGateway;
+    export type Params = string;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<boolean>;
 }
 
+// Repository
+
+export interface IDeleteMenuRevisionRepositoryErrors {
+    notFound: NavigationMenuNotFoundError;
+    notAuthorized: NavigationMenuNotAuthorizedError;
+    publishedRevisionDelete: NavigationMenuPublishedRevisionDeleteError;
+    persistence: NavigationMenuPersistenceError;
+    domain: DomainError;
+}
+
+type RepositoryError =
+    IDeleteMenuRevisionRepositoryErrors[keyof IDeleteMenuRevisionRepositoryErrors];
+
+export interface IDeleteMenuRevisionRepository {
+    execute(revisionId: string): Promise<Result<boolean, RepositoryError>>;
+}
+
+export const DeleteMenuRevisionRepository = createAbstraction<IDeleteMenuRevisionRepository>(
+    "NavigationMenus/DeleteMenuRevisionRepository"
+);
+
+export namespace DeleteMenuRevisionRepository {
+    export type Interface = IDeleteMenuRevisionRepository;
+    export type Params = string;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<boolean, RepositoryError>>;
+}
+
+// Use Case
+
+export interface IDeleteMenuRevisionErrors {
+    notFound: NavigationMenuNotFoundError;
+    notAuthorized: NavigationMenuNotAuthorizedError;
+    publishedRevisionDelete: NavigationMenuPublishedRevisionDeleteError;
+    persistence: NavigationMenuPersistenceError;
+    domain: DomainError;
+}
+
+type UseCaseError = IDeleteMenuRevisionErrors[keyof IDeleteMenuRevisionErrors];
+
 export interface IDeleteMenuRevisionUseCase {
-    execute(revisionId: string): Promise<boolean>;
+    execute(revisionId: string): Promise<Result<boolean, UseCaseError>>;
 }
 
 export const DeleteMenuRevisionUseCase = createAbstraction<IDeleteMenuRevisionUseCase>(
@@ -22,4 +77,7 @@ export const DeleteMenuRevisionUseCase = createAbstraction<IDeleteMenuRevisionUs
 
 export namespace DeleteMenuRevisionUseCase {
     export type Interface = IDeleteMenuRevisionUseCase;
+    export type Params = string;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<boolean, UseCaseError>>;
 }

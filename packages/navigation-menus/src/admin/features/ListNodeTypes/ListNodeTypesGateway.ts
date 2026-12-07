@@ -1,8 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { ListNodeTypesGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -27,15 +26,9 @@ const LIST_NODE_TYPES = /* GraphQL */ `
     }
 `;
 
-interface ListNodeTypesErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface ListNodeTypesEnvelope {
     data: NodeTypeInfo[] | null;
-    error: ListNodeTypesErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface ListNodeTypesNavigationMenus {
@@ -49,30 +42,19 @@ interface ListNodeTypesResponse {
 class ListNodeTypesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<NodeTypeInfo[]> {
-        let envelope: ListNodeTypesEnvelope;
-        try {
+    async execute(): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListNodeTypesResponse>({
                 query: LIST_NODE_TYPES
             });
-            envelope = response.navigationMenus.listNodeTypes;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not load the node types.",
-                data: null
-            });
+            return response.navigationMenus.listNodeTypes;
+        });
+
+        if (data === null) {
+            throw new GatewayError({ message: "Could not load the node types." });
         }
 
-        if (envelope.error || envelope.data === null) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not load the node types.",
-                data: envelope.error?.data ?? null
-            });
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

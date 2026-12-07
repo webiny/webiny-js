@@ -1,8 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { RebuildMenuGateway as GatewayAbstraction } from "./abstractions.js";
 
 const REBUILD_MENU = /* GraphQL */ `
@@ -20,15 +19,9 @@ const REBUILD_MENU = /* GraphQL */ `
     }
 `;
 
-interface RebuildMenuErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface RebuildMenuEnvelope {
     data: boolean | null;
-    error: RebuildMenuErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface RebuildMenuNavigationMenus {
@@ -42,31 +35,20 @@ interface RebuildMenuResponse {
 class RebuildMenuGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(menuId: string): Promise<boolean> {
-        let envelope: RebuildMenuEnvelope;
-        try {
+    async execute(menuId: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<RebuildMenuResponse>({
                 query: REBUILD_MENU,
                 variables: { menuId }
             });
-            envelope = response.navigationMenus.rebuildMenu;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not rebuild the menu.",
-                data: null
-            });
+            return response.navigationMenus.rebuildMenu;
+        });
+
+        if (data === null) {
+            throw new GatewayError({ message: "Could not rebuild the menu." });
         }
 
-        if (envelope.error || envelope.data === null) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not rebuild the menu.",
-                data: envelope.error?.data ?? null
-            });
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

@@ -1,8 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { UpdateMenuInput } from "./abstractions.js";
 import { UpdateMenuGateway as GatewayAbstraction } from "./abstractions.js";
@@ -46,15 +45,9 @@ const UPDATE_MENU = /* GraphQL */ `
     }
 `;
 
-interface UpdateMenuErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface UpdateMenuEnvelope {
     data: MenuWriteResult | null;
-    error: UpdateMenuErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface UpdateMenuNavigationMenus {
@@ -68,31 +61,20 @@ interface UpdateMenuResponse {
 class UpdateMenuGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(input: UpdateMenuInput): Promise<MenuWriteResult> {
-        let envelope: UpdateMenuEnvelope;
-        try {
+    async execute(input: UpdateMenuInput): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<UpdateMenuResponse>({
                 query: UPDATE_MENU,
                 variables: { input }
             });
-            envelope = response.navigationMenus.updateMenu;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not save the menu.",
-                data: null
-            });
+            return response.navigationMenus.updateMenu;
+        });
+
+        if (!data) {
+            throw new GatewayError({ message: "Could not save the menu." });
         }
 
-        if (envelope.error || !envelope.data) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not save the menu.",
-                data: envelope.error?.data ?? null
-            });
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 
