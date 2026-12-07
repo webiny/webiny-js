@@ -46,6 +46,8 @@ interface ISetupOptions {
     build?: MenuBuildStatus;
     /** Opens this older revision instead of the latest. */
     revision?: string;
+    /** The latest revision's tree the load reads; `LOADED_TREE` by default. */
+    tree?: EditorNode[];
 }
 
 const node = (id: string, children: EditorNode[] = []): EditorNode => ({
@@ -136,7 +138,9 @@ describe("MenuEditorPresenter quiet reload", () => {
 
         getMenu = vi.fn(async (_menuId: string, revision: string) =>
             Result.ok(
-                revision === "latest" ? createDetails(LOADED_TREE) : createDetails([], revision)
+                revision === "latest"
+                    ? createDetails(options.tree ?? LOADED_TREE)
+                    : createDetails([], revision)
             )
         );
         container.registerInstance(GetMenuUseCase, {
@@ -250,16 +254,23 @@ describe("MenuEditorPresenter quiet reload", () => {
         expect(presenter.vm.expandedIds).toEqual(["a"]);
     });
 
-    it("previews the list nodes of the adopted tree", async () => {
-        await setup();
+    it("a quiet reload reads again only the expanded list nodes", async () => {
+        const news: EditorNode = { ...node("news"), type: "testList" };
+        const posts: EditorNode = { ...node("posts"), type: "testList" };
+        const tree = [...LOADED_TREE, news, posts];
+        await setup({ tree });
         expect(previewListNodes).not.toHaveBeenCalled();
-        const list: EditorNode = { ...node("news"), type: "testList" };
-        getMenu.mockResolvedValueOnce(Result.ok(createDetails([...LOADED_TREE, list])));
+        presenter.setExpandedIds(["news"]);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(previewListNodes).toHaveBeenCalledTimes(1);
+        previewListNodes.mockClear();
+        getMenu.mockResolvedValueOnce(Result.ok(createDetails([...tree, node("c")])));
 
         await pollBuildEnd();
 
+        expect(ids()).toEqual(["a", "b", "news", "posts", "c"]);
         expect(previewListNodes).toHaveBeenCalledTimes(1);
-        expect(previewListNodes).toHaveBeenCalledWith("main", [list]);
+        expect(previewListNodes).toHaveBeenCalledWith("main", [news]);
     });
 
     it("does not reload a dirty editor and keeps its edits", async () => {

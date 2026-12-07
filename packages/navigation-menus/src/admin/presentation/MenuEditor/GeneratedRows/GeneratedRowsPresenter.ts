@@ -2,13 +2,11 @@ import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
 import type { ListNodePreview, ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
-import { listNodesInOrder } from "~/admin/domain/menuTree/treeQueries.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
-import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import { sameListPreviewInput } from "../sameListPreviewInput.js";
 import { GeneratedRowsPresenter as Abstraction, PREVIEW_ROWS } from "./abstractions.js";
 import type {
-    GeneratedRowsRefreshInput,
+    GeneratedRowsLoadInput,
     GeneratedRowsVm,
     IGeneratedRowsPresenter
 } from "./abstractions.js";
@@ -20,17 +18,25 @@ interface GeneratedEntry {
     sent: EditorNode;
     placement: GeneratedRows["placement"];
     preview: ListNodePreview;
+    /** ISO time the answer arrived. */
+    readAt: string;
 }
+
+/** The ids without the given one; the same array when it is absent. */
+const without = (ids: string[], id: string): string[] =>
+    ids.includes(id) ? ids.filter(item => item !== id) : ids;
 
 class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
     private entries: GeneratedEntry[] = [];
     /** List node ids whose "Show all (n)" was used. */
     private shownAll: string[] = [];
-    private showGenerated = true;
-    private loading = false;
-    /** Each `refresh` and `reset` takes the next number; an older result is dropped. */
+    private loadingIds: string[] = [];
+    private failedIds: string[] = [];
+    /** Each `load` takes the next number. */
     private sequence = 0;
-    /** Each `adopt` takes the next number; a refresh keeps nodes adopted after it started. */
+    /** List node id to the number of its running load; a result applies only with it. */
+    private tokens = new Map<string, number>();
+    /** Each `adopt` takes the next number; a load keeps a node adopted after it started. */
     private adoptions = 0;
     /** List node id to the `adoptions` number of its last adopt. */
     private adoptedAt = new Map<string, number>();
@@ -38,12 +44,23 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
     constructor(private readonly previewListNodes: PreviewListNodesUseCase.Interface) {
         makeAutoObservable<
             GeneratedRowsPresenterImpl,
-            "entries" | "shownAll" | "sequence" | "adoptions" | "adoptedAt" | "previewListNodes"
+            | "entries"
+            | "shownAll"
+            | "loadingIds"
+            | "failedIds"
+            | "sequence"
+            | "tokens"
+            | "adoptions"
+            | "adoptedAt"
+            | "previewListNodes"
         >(this, {
             vm: computed,
             entries: observableRef,
             shownAll: observableRef,
+            loadingIds: observableRef,
+            failedIds: observableRef,
             sequence: false,
+            tokens: false,
             adoptions: false,
             adoptedAt: false,
             previewListNodes: false
@@ -52,9 +69,8 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
 
     get vm(): GeneratedRowsVm {
         const rows: Record<string, GeneratedRows> = {};
-        const counts: Record<string, number> = {};
         const queryErrors: Record<string, ListNodeQueryError> = {};
-        let generatedCount = 0;
+        const readAt: Record<string, string> = {};
         for (const entry of this.entries) {
             const { nodes, queryError } = entry.preview;
             const all = this.shownAll.includes(entry.nodeId);
@@ -64,71 +80,62 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
                 rows: shown.map(node => ({ key: node.key, title: node.title, url: node.url })),
                 showAllCount: shown.length < nodes.length ? nodes.length : null
             };
-            counts[entry.nodeId] = nodes.length;
             if (queryError) {
                 queryErrors[entry.nodeId] = queryError;
             }
-            generatedCount += nodes.length;
+            readAt[entry.nodeId] = entry.readAt;
         }
         return {
             rows,
-            counts,
             queryErrors,
-            generatedCount,
-            showGenerated: this.showGenerated,
-            loading: this.loading
+            readAt,
+            loadingIds: this.loadingIds,
+            failedIds: this.failedIds
         };
     }
 
-    async refresh(input: GeneratedRowsRefreshInput): Promise<void> {
+    async load(input: GeneratedRowsLoadInput): Promise<void> {
+        if (!input.enabled) {
+            return;
+        }
+        const { node } = input;
+        const nodeId = node.id;
         this.sequence += 1;
-        const sequence = this.sequence;
+        const token = this.sequence;
+        this.tokens.set(nodeId, token);
         const startedAt = this.adoptions;
-        // Over the list limit (a sync can push a copy past it) only the first ones are sent.
-        const nodes = input.enabled
-            ? listNodesInOrder(input.tree, input.kinds).slice(0, MAX_LIST_NODES)
-            : [];
-        if (nodes.length === 0) {
-            this.entries = [];
-            this.loading = false;
+        this.loadingIds = [...without(this.loadingIds, nodeId), nodeId];
+        this.failedIds = without(this.failedIds, nodeId);
+        const result = await this.previewListNodes.execute(input.menuId, [node]);
+        if (this.tokens.get(nodeId) !== token) {
             return;
         }
-        this.loading = true;
-        const result = await this.previewListNodes.execute(input.menuId, nodes);
-        if (sequence !== this.sequence) {
-            return;
-        }
-        if (result.isFail()) {
-            // Nothing is shown to the user for now (designer question, Decision 15).
-            runInAction(() => {
-                this.entries = this.adoptedSince(startedAt);
-                this.loading = false;
-            });
-            return;
-        }
-        const byNodeId = new Map(result.value.map(preview => [preview.nodeId, preview]));
-        const entries: GeneratedEntry[] = [];
-        const adopted = this.adoptedSince(startedAt);
-        for (const node of nodes) {
-            const kept = adopted.find(entry => entry.nodeId === node.id);
-            if (kept) {
-                entries.push(kept);
-                continue;
-            }
-            const preview = byNodeId.get(node.id);
-            if (preview) {
-                entries.push({
-                    nodeId: node.id,
-                    sent: node,
-                    placement: node.expandPlacement ?? "children",
-                    preview
-                });
-            }
-        }
+        const preview = result.isFail()
+            ? null
+            : (result.value.find(item => item.nodeId === nodeId) ?? null);
         runInAction(() => {
-            this.entries = entries;
-            this.loading = false;
+            this.tokens.delete(nodeId);
+            this.loadingIds = without(this.loadingIds, nodeId);
+            // A selection preview adopted after the load started is newer: it stays.
+            if ((this.adoptedAt.get(nodeId) ?? 0) > startedAt) {
+                return;
+            }
+            if (!preview) {
+                this.removeEntry(nodeId);
+                this.failedIds = [...this.failedIds, nodeId];
+                return;
+            }
+            this.putEntry(node, preview);
         });
+    }
+
+    drop(nodeId: string): void {
+        this.tokens.delete(nodeId);
+        this.adoptedAt.delete(nodeId);
+        this.removeEntry(nodeId);
+        this.shownAll = without(this.shownAll, nodeId);
+        this.loadingIds = without(this.loadingIds, nodeId);
+        this.failedIds = without(this.failedIds, nodeId);
     }
 
     showAll(listNodeId: string): void {
@@ -137,25 +144,11 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
         }
     }
 
-    setShowGenerated(show: boolean): void {
-        this.showGenerated = show;
-    }
-
     adopt(node: EditorNode, preview: ListNodePreview): void {
-        const nodeId = node.id;
         this.adoptions += 1;
-        this.adoptedAt.set(nodeId, this.adoptions);
-        const entry: GeneratedEntry = {
-            nodeId,
-            sent: node,
-            placement: node.expandPlacement ?? "children",
-            preview
-        };
-        const index = this.entries.findIndex(item => item.nodeId === nodeId);
-        this.entries =
-            index === -1
-                ? [...this.entries, entry]
-                : this.entries.map((item, at) => (at === index ? entry : item));
+        this.adoptedAt.set(node.id, this.adoptions);
+        this.failedIds = without(this.failedIds, node.id);
+        this.putEntry(node, preview);
     }
 
     previewOf(nodeId: string): ListNodePreview | null {
@@ -168,17 +161,34 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
     }
 
     reset(): void {
-        this.sequence += 1;
+        this.tokens.clear();
         this.adoptedAt.clear();
         this.entries = [];
         this.shownAll = [];
-        this.showGenerated = true;
-        this.loading = false;
+        this.loadingIds = [];
+        this.failedIds = [];
     }
 
-    /** The current entries of nodes adopted after the given `adoptions` number. */
-    private adoptedSince(startedAt: number): GeneratedEntry[] {
-        return this.entries.filter(entry => (this.adoptedAt.get(entry.nodeId) ?? 0) > startedAt);
+    /** Stores or replaces the node's entry, read now. */
+    private putEntry(node: EditorNode, preview: ListNodePreview): void {
+        const entry: GeneratedEntry = {
+            nodeId: node.id,
+            sent: node,
+            placement: node.expandPlacement ?? "children",
+            preview,
+            readAt: new Date().toISOString()
+        };
+        const index = this.entries.findIndex(item => item.nodeId === node.id);
+        this.entries =
+            index === -1
+                ? [...this.entries, entry]
+                : this.entries.map((item, at) => (at === index ? entry : item));
+    }
+
+    private removeEntry(nodeId: string): void {
+        if (this.entries.some(entry => entry.nodeId === nodeId)) {
+            this.entries = this.entries.filter(entry => entry.nodeId !== nodeId);
+        }
     }
 }
 

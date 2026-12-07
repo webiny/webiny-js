@@ -30,7 +30,7 @@ type PreviewResult = Result<ListNodePreview[], DomainError>;
 
 /** The part of the generated rows the list preview reads and calls. */
 interface IFakeGenerated {
-    vm: { loading: boolean };
+    vm: { loadingIds: string[] };
     previewFor: Mock;
     adopt: Mock;
 }
@@ -151,7 +151,7 @@ class FakeEditorHost implements EditorHost {
     canEdit = true;
     unchanged = false;
     fakeGenerated: IFakeGenerated = {
-        vm: { loading: false },
+        vm: { loadingIds: [] },
         previewFor: vi.fn(() => null),
         adopt: vi.fn()
     };
@@ -400,15 +400,28 @@ describe("ListPreviewPresenter", () => {
             expect(presenter.vm.signal).toEqual({ hasDataIssue: true, hasQueryError: false });
         });
 
-        it("requests while the generated rows load", async () => {
+        it("waits while the node's own load runs", async () => {
             host.unchanged = true;
-            host.fakeGenerated.vm.loading = true;
+            host.fakeGenerated.vm.loadingIds = ["news"];
             host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
 
             host.select("news");
             await flush();
 
+            expect(host.fakeGenerated.previewFor).not.toHaveBeenCalled();
             expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
+        it("reuses the generated preview while another node's load runs", async () => {
+            host.unchanged = true;
+            host.fakeGenerated.vm.loadingIds = ["fresh"];
+            host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
+
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(presenter.vm.shown).toBe(4);
         });
 
         it("requests for a changed node", async () => {
@@ -560,6 +573,28 @@ describe("ListPreviewPresenter", () => {
 
             expect(previewListNodes).toHaveBeenCalledTimes(1);
             expect(presenter.vm.shown).toBe(2);
+        });
+
+        it("reuses a selection preview for a collapsed list node", async () => {
+            host.select("news");
+            await flush();
+            const pending = deferred<PreviewResult>();
+            previewListNodes.mockReturnValueOnce(pending.promise);
+            const loading = generated.load({
+                menuId: "main",
+                node: host.tree[2],
+                enabled: true
+            });
+            expect(generated.vm.loadingIds).toEqual(["fresh"]);
+
+            host.select("about");
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.shown).toBe(2);
+            pending.resolve(Result.ok([preview("fresh", previewNodes(1))]));
+            await loading;
         });
     });
 

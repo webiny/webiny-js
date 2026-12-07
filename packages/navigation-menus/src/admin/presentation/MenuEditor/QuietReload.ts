@@ -43,7 +43,7 @@ export class QuietReload {
             return true;
         });
         if (adopted) {
-            void host.generated.refresh(host.generatedRowsInput());
+            host.reloadExpandedPreviews();
         }
     }
 }

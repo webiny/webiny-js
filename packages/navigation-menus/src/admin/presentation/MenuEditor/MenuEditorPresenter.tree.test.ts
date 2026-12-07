@@ -700,6 +700,132 @@ describe("MenuEditorPresenter tree commands", () => {
         });
     });
 
+    describe("preview loads on expand", () => {
+        const answer = async (_menuId: string, nodes: EditorNode[]) =>
+            Result.ok(
+                nodes.map(item => ({
+                    nodeId: item.id,
+                    nodes: [],
+                    totalCount: null,
+                    queryError: null,
+                    issues: []
+                }))
+            );
+
+        /** a(b), news (list), legacy (a list node with a child from older data), deeplist (list). */
+        const expandTree = (): EditorNode[] => [
+            node("a", [node("b")]),
+            node("news", [], { type: "testList" }),
+            node("legacy", [node("deep")], { type: "testList" }),
+            node("deeplist", [], { type: "testList" })
+        ];
+
+        const sentIds = (previewListNodes: Mock): string[][] =>
+            previewListNodes.mock.calls.map(call =>
+                (call as [string, EditorNode[]])[1].map(item => item.id)
+            );
+
+        it("expanding a list node loads its preview, collapsing drops it, expanding again reads again", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+
+            presenter.setExpandedIds(["news"]);
+            await vi.waitFor(() => expect(presenter.generated.previewOf("news")).not.toBeNull());
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(previewListNodes).toHaveBeenCalledWith("main", [expandTree()[1]]);
+
+            presenter.setExpandedIds([]);
+            expect(presenter.generated.previewOf("news")).toBeNull();
+
+            presenter.setExpandedIds(["news"]);
+            await vi.waitFor(() => expect(presenter.generated.previewOf("news")).not.toBeNull());
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+        });
+
+        it("expanding a plain node reads nothing", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+
+            presenter.setExpandedIds(["a"]);
+
+            expect(presenter.vm.expandedIds).toEqual(["a"]);
+            expect(previewListNodes).not.toHaveBeenCalled();
+        });
+
+        it("keeps a list node that stays expanded without reading it again", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+            presenter.setExpandedIds(["news"]);
+
+            presenter.setExpandedIds(["news", "a"]);
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
+        it("selecting a node under a list node's ancestors loads only list nodes the reveal expands", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+
+            presenter.select("deep");
+
+            expect(presenter.vm.expandedIds).toEqual(["legacy"]);
+            expect(sentIds(previewListNodes)).toEqual([["legacy"]]);
+        });
+
+        it("a reveal that expands no list node reads nothing", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+
+            presenter.select("b");
+
+            expect(presenter.vm.expandedIds).toEqual(["a"]);
+            expect(previewListNodes).not.toHaveBeenCalled();
+        });
+
+        it("a search that expands ancestors loads only list nodes it expands", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+
+            presenter.setSearch("deep");
+
+            expect(presenter.vm.expandedIds).toEqual(["legacy"]);
+            expect(sentIds(previewListNodes)).toEqual([["legacy"]]);
+        });
+
+        it("preview row ids passed to setExpandedIds are ignored", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+
+            presenter.setExpandedIds(["news", "gen:news:row-1", "all:news", "missing"]);
+
+            expect(presenter.vm.expandedIds).toEqual(["news"]);
+            expect(sentIds(previewListNodes)).toEqual([["news"]]);
+        });
+
+        it("refreshPreview reads the node again", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+            presenter.setExpandedIds(["news"]);
+
+            presenter.refreshPreview("news");
+            presenter.refreshPreview("a");
+            presenter.refreshPreview("missing");
+
+            expect(sentIds(previewListNodes)).toEqual([["news"], ["news"]]);
+        });
+
+        it("without canEdit an expand reads nothing", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), canEdit: false, previewListNodes });
+
+            presenter.setExpandedIds(["news"]);
+            presenter.refreshPreview("news");
+
+            expect(presenter.vm.expandedIds).toEqual(["news"]);
+            expect(previewListNodes).not.toHaveBeenCalled();
+        });
+    });
+
     describe("list preview", () => {
         const listTree = (): EditorNode[] => [
             node("a"),
@@ -720,7 +846,7 @@ describe("MenuEditorPresenter tree commands", () => {
                 return Result.ok(answer);
             });
             await setup({ tree: listTree(), previewListNodes });
-            await vi.waitFor(() => expect(presenter.generated.vm.loading).toBe(false));
+            await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
 
             presenter.select("news");
             presenter.listPreview.refresh();

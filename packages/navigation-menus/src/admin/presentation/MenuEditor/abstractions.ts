@@ -181,7 +181,13 @@ export interface IMenuEditorPresenter extends EditorHost {
     load(input: MenuEditorLoadInput): Promise<void>;
     /** Opens the node's ancestors. */
     select(nodeId: string | null): void;
+    /**
+     * Keeps only ids of tree nodes; a newly expanded list node loads its preview, a collapsed one
+     * drops it.
+     */
     setExpandedIds(ids: string[]): void;
+    /** Reads the list node's preview again (the tree's "Refresh"). */
+    refreshPreview(nodeId: string): void;
     /** Opens the add node dialog; it closes when a node is added. */
     openAddNode(parentId: string | null): void;
     /** Adds the last child of the parent (null: the top level), selects it and opens its ancestors. */
