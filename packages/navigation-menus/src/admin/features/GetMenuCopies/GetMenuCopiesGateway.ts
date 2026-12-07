@@ -3,26 +3,13 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import { GetMenuCopiesGateway as GatewayAbstraction } from "./abstractions.js";
+import { GET_MENU_COPIES_SELECTION } from "./getMenuCopiesSelection.js";
 
 const GET_MENU_COPIES = /* GraphQL */ `
     query GetMenuCopies($menuId: ID!) {
         navigationMenus {
             getMenuCopies(menuId: $menuId) {
-                data {
-                    rootMenuId
-                    copies {
-                        menuId
-                        title
-                        language
-                        status
-                        syncMode
-                    }
-                }
-                error {
-                    code
-                    message
-                    data
-                }
+                ${GET_MENU_COPIES_SELECTION}
             }
         }
     }

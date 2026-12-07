@@ -18,6 +18,8 @@ import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
+import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
@@ -179,6 +181,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
     container.registerInstance(GetMenuBuildStatusUseCase, {
         execute: vi.fn(async () => Result.ok(BUILD))
     } as unknown as GetMenuBuildStatusUseCase.Interface);
+    container.registerInstance(LoadMenuEditorUseCase, createLoadMenuEditorFake(container));
     container.registerInstance(ListLanguagesUseCase, {
         execute: vi.fn(async () => Result.ok([{ id: "1", code: "en-US", name: "English (US)" }]))
     } as unknown as ListLanguagesUseCase.Interface);
