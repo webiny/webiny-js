@@ -54,6 +54,7 @@ import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { staleSaveText } from "./staleSaveText.js";
 import { adoptsWriteMenu } from "./writeAdoption.js";
+import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 
 interface IDeferred<T> {
     promise: Promise<T>;
@@ -401,6 +402,29 @@ describe("MenuEditorPresenter save and publish", () => {
             const [menuId, nodes] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
             expect(menuId).toBe("main");
             expect(nodes.map(item => item.id)).toEqual(["news", "posts"]);
+        });
+
+        it("a save with more than 20 expanded list nodes sends at most 20 in one call", async () => {
+            const ids = Array.from({ length: MAX_LIST_NODES + 1 }, (_, index) => `list${index}`);
+            await setup({
+                tree: [node("a"), ...ids.map(id => node(id, [], { type: "testList" }))]
+            });
+            // Opened last-first: the cap keeps the first ones in tree order.
+            presenter.setExpandedIds([...ids].reverse());
+            await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
+            const opened = previewListNodes.mock.calls.map(call =>
+                (call as [string, EditorNode[]])[1].map(item => item.id)
+            );
+            expect(opened).toEqual([ids.slice(0, MAX_LIST_NODES)]);
+            previewListNodes.mockClear();
+            echoSave({ savedOn: SAVED_ON });
+
+            presenter.updateNode("a", { title: "Start" });
+            await presenter.save();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            const [, nodes] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
+            expect(nodes.map(item => item.id)).toEqual(ids.slice(0, MAX_LIST_NODES));
         });
 
         it("sends the token and the tree without tombstones and keeps the tombstone list", async () => {

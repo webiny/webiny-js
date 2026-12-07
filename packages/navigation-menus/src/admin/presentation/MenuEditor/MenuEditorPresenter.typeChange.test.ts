@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
@@ -6,6 +7,7 @@ import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js"
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
@@ -72,6 +74,15 @@ const createTree = (): EditorNode[] => [
     node("mystery", "mysteryType")
 ];
 
+/** One preview row titled with the node's type, so a test sees which query answered. */
+const typedPreview = (item: EditorNode): ListNodePreview => ({
+    nodeId: item.id,
+    nodes: [{ key: `${item.id}-row`, title: item.type, url: null, reason: null }],
+    totalCount: null,
+    queryError: null,
+    issues: []
+});
+
 const NODE_TYPES: NodeTypeInfo[] = [
     { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
     {
@@ -124,6 +135,7 @@ const BUILD: MenuBuildStatus = {
 
 describe("MenuEditorPresenter type change", () => {
     let presenter: Abstraction.Interface;
+    let previewListNodes: Mock;
 
     const find = (id: string): EditorNode | null => findNode(presenter.vm.tree, id);
 
@@ -181,8 +193,11 @@ describe("MenuEditorPresenter type change", () => {
         container.registerInstance(ListMenuRevisionsUseCase, {
             execute: vi.fn(async () => Result.ok([]))
         } as unknown as ListMenuRevisionsUseCase.Interface);
+        previewListNodes = vi.fn(async (_menuId: string, nodes: EditorNode[]) =>
+            Result.ok(nodes.map(typedPreview))
+        );
         container.registerInstance(PreviewListNodesUseCase, {
-            execute: vi.fn(async () => Result.ok([]))
+            execute: previewListNodes
         } as unknown as PreviewListNodesUseCase.Interface);
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(MenuBuildMessages).inSingletonScope();
@@ -270,6 +285,39 @@ describe("MenuEditorPresenter type change", () => {
 
         expect(find("list0")?.type).toBe("otherList");
         expect(presenter.vm.listNodeCount).toBe(MAX_LIST_NODES);
+    });
+
+    it("retyping an expanded list node to another list type reads its preview again and shows no old rows", async () => {
+        await setup([node("news", "testList"), node("plain", "group")]);
+        presenter.setExpandedIds(["news"]);
+        await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
+        expect(presenter.generated.vm.rows.news?.rows.map(row => row.title)).toEqual(["testList"]);
+        previewListNodes.mockClear();
+
+        expect(presenter.changeNodeType("news", "otherList")).toBeNull();
+
+        expect(presenter.generated.vm.rows.news).toBeUndefined();
+        expect(presenter.vm.expandedIds).toEqual(["news"]);
+        expect(previewListNodes).toHaveBeenCalledTimes(1);
+        const [, sent] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
+        expect(sent.map(item => [item.id, item.type])).toEqual([["news", "otherList"]]);
+        await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
+        expect(presenter.generated.vm.rows.news?.rows.map(row => row.title)).toEqual(["otherList"]);
+    });
+
+    it("retyping an expanded list node to a plain type drops its preview and collapses it", async () => {
+        await setup([node("news", "testList"), node("plain", "group")]);
+        presenter.setExpandedIds(["news"]);
+        await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
+        previewListNodes.mockClear();
+
+        expect(presenter.changeNodeType("news", "group")).toBeNull();
+
+        expect(find("news")?.type).toBe("group");
+        expect(presenter.generated.vm.rows.news).toBeUndefined();
+        expect(presenter.generated.vm.readAt.news).toBeUndefined();
+        expect(presenter.vm.expandedIds).toEqual([]);
+        expect(previewListNodes).not.toHaveBeenCalled();
     });
 
     it("refuses to retype an unknown node", () => {
