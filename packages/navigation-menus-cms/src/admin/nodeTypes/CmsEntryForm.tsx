@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, AutoComplete, Text } from "@webiny/admin-ui";
+import { Alert, AutoComplete, Tag, Text } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
@@ -20,16 +20,23 @@ interface EntryAutoCompleteOption {
     item?: CmsEntryOption;
 }
 
+interface EntryStatusProps {
+    entry: CmsEntryOption;
+}
+
 /** "Published" when the entry has a published revision, else "Draft". */
-const entryDescription = (entry: CmsEntryOption): string => {
-    return entry.published ? "Published" : "Draft";
+const EntryStatus = ({ entry }: EntryStatusProps) => {
+    if (entry.published) {
+        return <Tag content={"Published"} variant={"success-light"} />;
+    }
+    return <Tag content={"Draft"} variant={"neutral-muted"} />;
 };
 
 const EntryOption = (entry: CmsEntryOption) => {
     return (
-        <div className={"flex flex-col"}>
+        <div className={"flex items-center gap-sm"}>
             <Text>{entry.title}</Text>
-            <Text size={"sm"}>{entryDescription(entry)}</Text>
+            <EntryStatus entry={entry} />
         </div>
     );
 };
@@ -145,7 +152,7 @@ export const CmsEntryForm = observer((props: NodeDataFormProps) => {
                 loading={vm.searching}
                 placeholder={vm.pickedState === "loading" ? LOADING_ENTRY_TEXT : undefined}
                 emptyMessage={vm.searchError ?? EMPTY_TEXT}
-                description={picked ? entryDescription(picked) : undefined}
+                description={picked ? <EntryStatus entry={picked} /> : undefined}
                 validation={error ? { isValid: false, message: error } : undefined}
             />
             {vm.pickedState === "missing" ? (
