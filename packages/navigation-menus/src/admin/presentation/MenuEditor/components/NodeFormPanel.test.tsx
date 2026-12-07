@@ -172,11 +172,19 @@ const TestListForm = (props: NodeDataFormProps) => {
     );
 };
 
-/** A link form that reports its picked target's title on mount. */
-const TestLinkForm = ({ onTargetTitle }: NodeDataFormProps) => {
+/** The props of every render of `TestLinkForm`, oldest first. */
+const linkFormRenders: NodeDataFormProps[] = [];
+
+/**
+ * A link form that reports its picked target's title from an effect that lists the callback, as
+ * the CMS model select does.
+ */
+const TestLinkForm = (props: NodeDataFormProps) => {
+    linkFormRenders.push(props);
+    const { onTargetTitle } = props;
     useEffect(() => {
         onTargetTitle("Pricing plans");
-    }, []);
+    }, [onTargetTitle]);
     return <span>{"Link form"}</span>;
 };
 
@@ -786,6 +794,32 @@ describe("NodeFormPanel", () => {
             fireEvent.change(textInput(/Title/), { target: { value: "Plans" } });
 
             expect(form().queryByText("Uses page title")).toBeNull();
+        });
+
+        it("renders a form that reports its target title from an effect and settles", async () => {
+            const { presenter } = await renderPanels();
+            linkFormRenders.length = 0;
+            selectNode(presenter, "pricing");
+
+            expect(textInput(/Title/).getAttribute("placeholder")).toBe("Pricing plans");
+            expect(linkFormRenders.length).toBeLessThanOrEqual(3);
+        });
+
+        it("keeps onChange and onTargetTitle stable across renders of one node", async () => {
+            const { presenter } = await renderPanels();
+            linkFormRenders.length = 0;
+            selectNode(presenter, "pricing");
+
+            act(() => {
+                fireEvent.change(textInput(/Title/), { target: { value: "Plans" } });
+            });
+
+            expect(linkFormRenders.length).toBeGreaterThan(1);
+            const [first] = linkFormRenders;
+            for (const props of linkFormRenders) {
+                expect(props.onChange).toBe(first.onChange);
+                expect(props.onTargetTitle).toBe(first.onTargetTitle);
+            }
         });
     });
 
