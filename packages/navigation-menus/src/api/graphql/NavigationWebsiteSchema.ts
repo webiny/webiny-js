@@ -6,6 +6,7 @@ import { GetWebsiteMenuUseCase } from "~/api/features/GetWebsiteMenu/abstraction
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import type { NodeFieldType } from "~/api/features/NodeFields/types.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
+import { nestMenuNodes } from "~/api/domain/nestMenuNodes.js";
 
 interface IWebsiteMenuArgs {
     slug: string;
@@ -95,8 +96,20 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
                 error: NavigationMenuError
             }
 
+            type NavigationMenuTree {
+                slug: String!
+                language: String
+                nodes: JSON!
+            }
+
+            type NavigationMenuTreeResponse {
+                data: NavigationMenuTree
+                error: NavigationMenuError
+            }
+
             extend type NavigationMenusQuery {
                 getNavigationMenu(slug: String!, language: String): NavigationWebsiteMenuResponse!
+                getNavigationMenuTree(slug: String!, language: String): NavigationMenuTreeResponse
             }
         `);
 
@@ -117,6 +130,28 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
                         slug: menu.slug,
                         language: menu.language ?? null,
                         nodes: flatten(menu.nodes, null, [])
+                    });
+                };
+            }
+        });
+
+        builder.addResolver<IWebsiteMenuArgs>({
+            path: "NavigationMenusQuery.getNavigationMenuTree",
+            dependencies: [GetWebsiteMenuUseCase],
+            resolver: (getWebsiteMenu: GetWebsiteMenuUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await getWebsiteMenu.execute({
+                        slug: args.slug,
+                        language: args.language
+                    });
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    const menu = result.value;
+                    return new Response({
+                        slug: menu.slug,
+                        language: menu.language ?? null,
+                        nodes: nestMenuNodes(flatten(menu.nodes, null, []))
                     });
                 };
             }
