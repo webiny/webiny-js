@@ -283,7 +283,9 @@ describe("CmsEntryListForm", () => {
             errors: { "where.AND.1.title": "Bad title." }
         });
 
-        expect(await screen.findByText("Body starts with is no longer allowed.")).toBeTruthy();
+        expect(
+            await screen.findByText('The condition "Body starts with" is no longer allowed.')
+        ).toBeTruthy();
         expect(screen.getByText("Bad title.")).toBeTruthy();
         expect(
             screen.getByText("This order is no longer available. Pick another order.")

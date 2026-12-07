@@ -218,7 +218,9 @@ describe("WbPageListForm", () => {
             errors: { "where.AND.1.folderId": "Bad folder.", "sort.0": "Bad sort." }
         });
 
-        expect(await screen.findByText("Title starts with is no longer allowed.")).toBeTruthy();
+        expect(
+            await screen.findByText('The condition "Title starts with" is no longer allowed.')
+        ).toBeTruthy();
         expect(screen.getByText("Bad folder.")).toBeTruthy();
         expect(screen.getByText("Bad sort.")).toBeTruthy();
         expect(

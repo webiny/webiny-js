@@ -61,13 +61,13 @@ describe("list form helpers", () => {
     it("words an unavailable row with the label or the id", () => {
         const fields = createQueryFields();
         expect(unavailableRowText(row("title", "not_contains"), fields)).toBe(
-            "Title does not contain is no longer allowed."
+            'The condition "Title does not contain" is no longer allowed.'
         );
         expect(unavailableRowText(row("publishedOn", "lte"), fields)).toBe(
-            "Published on on or before is no longer allowed."
+            'The condition "Published on on or before" is no longer allowed.'
         );
-        expect(unavailableRowText(row("region", "in"), fields)).toBe(
-            "region is any of is no longer allowed."
+        expect(unavailableRowText(row("region", "eq"), fields)).toBe(
+            'The condition "region is" is no longer allowed.'
         );
     });
 

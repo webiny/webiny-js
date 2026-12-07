@@ -163,7 +163,7 @@ describe("WbPageListFormPresenter", () => {
             const row = presenter.vm.query.rows[0];
             expect(row.unavailable).toBe("operator");
             expect(presenter.vm.errors.conditions.rows[row.key]).toBe(
-                "Title starts with is no longer allowed."
+                'The condition "Title starts with" is no longer allowed.'
             );
         });
 
@@ -449,7 +449,7 @@ describe("WbPageListFormPresenter", () => {
                 const [path, title] = presenter.vm.query.rows;
 
                 expect(presenter.vm.errors.conditions.rows[title.key]).toBe(
-                    "Title contains is no longer allowed."
+                    'The condition "Title contains" is no longer allowed.'
                 );
                 expect(presenter.vm.errors.conditions.rows[path.key]).toBeUndefined();
             });
