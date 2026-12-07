@@ -1,6 +1,165 @@
+import React, { useCallback, useEffect } from "react";
+import { observer } from "mobx-react-lite";
+import { Alert, AutoComplete, Text } from "@webiny/admin-ui";
+import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
+import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
+import { ModelSelect } from "~/admin/ModelSelect.js";
+import { CmsEntryFormPresenterFeature } from "~/admin/presentation/CmsEntryForm/feature.js";
+import type { CmsEntryFormVm } from "~/admin/presentation/CmsEntryForm/abstractions.js";
 
-/** Stub until the entry picker form lands. */
-export const CmsEntryForm = (_: NodeDataFormProps) => {
-    return null;
+const MISSING_TEXT = "This entry no longer exists or you can't open it.";
+const FAILED_TEXT = "The entry could not be loaded.";
+const EMPTY_TEXT = "No entries found.";
+const LOADING_ENTRY_TEXT = "Loading entry…";
+
+/** An admin-ui AutoComplete option; `item` is what `optionRenderer` gets. */
+interface EntryAutoCompleteOption {
+    label: string;
+    value: string;
+    item?: CmsEntryOption;
+}
+
+/** "Published" when the entry has a published revision, else "Draft". */
+const entryDescription = (entry: CmsEntryOption): string => {
+    return entry.published ? "Published" : "Draft";
 };
+
+const EntryOption = (entry: CmsEntryOption) => {
+    return (
+        <div className={"flex flex-col"}>
+            <Text>{entry.title}</Text>
+            <Text size={"sm"}>{entryDescription(entry)}</Text>
+        </div>
+    );
+};
+
+const toOption = (entry: CmsEntryOption): EntryAutoCompleteOption => ({
+    label: entry.title,
+    value: entry.entryId,
+    item: entry
+});
+
+/**
+ * The field's value: the stored id once its read-back has an answer. The AutoComplete takes an
+ * option's label only when its `value` changes, so the value waits for the option to show.
+ */
+const shownValue = (vm: CmsEntryFormVm, entryId: string | null): string | undefined => {
+    if (!entryId || vm.pickedState === "loading" || vm.pickedState === "none") {
+        return undefined;
+    }
+    return entryId;
+};
+
+/**
+ * The searched entries, with the stored entry first so the field shows it: the read-back entry,
+ * or the bare id when it cannot be read. Once the user searches, the stored entry stays only when
+ * the search returned it, so a failed or empty search shows its message instead of the stored entry.
+ */
+const autoCompleteOptions = (
+    vm: CmsEntryFormVm,
+    entryId: string | null
+): EntryAutoCompleteOption[] => {
+    const options = vm.options.map(toOption);
+    const value = shownValue(vm, entryId);
+    if (!value || vm.search !== "" || vm.options.some(entry => entry.entryId === value)) {
+        return options;
+    }
+    const stored = vm.picked ? toOption(vm.picked) : { label: value, value };
+    return [stored, ...options];
+};
+
+const storedString = (value: unknown): string | null => {
+    return typeof value === "string" && value !== "" ? value : null;
+};
+
+/** The target title is the entry's, not the model's name. */
+const ignoreModelName = (): void => undefined;
+
+export const CmsEntryForm = observer((props: NodeDataFormProps) => {
+    const { data, onChange, errors, readOnly, onTargetTitle } = props;
+    const { presenter } = useFeature(CmsEntryFormPresenterFeature);
+    const { vm } = presenter;
+    const modelId = storedString(data.modelId);
+    const entryId = storedString(data.entryId);
+
+    useEffect(() => {
+        presenter.init({ modelId, entryId, onTargetTitle });
+    }, [presenter, modelId, entryId, onTargetTitle]);
+
+    useEffect(() => {
+        return () => presenter.dispose();
+    }, [presenter]);
+
+    const onModelChange = useCallback(
+        (next: string) => {
+            if (next === modelId) {
+                return;
+            }
+            onChange({ ...presenter.setModel(next) });
+        },
+        [presenter, modelId, onChange]
+    );
+
+    const options = autoCompleteOptions(vm, entryId);
+
+    const onValueChange = useCallback(
+        (value: string) => {
+            if (value === entryId) {
+                return;
+            }
+            const entry = options.find(option => option.value === value)?.item;
+            if (!entry) {
+                onChange(modelId ? { modelId } : {});
+                return;
+            }
+            onChange({ ...presenter.pick(entry) });
+        },
+        [presenter, options, modelId, entryId, onChange]
+    );
+
+    const onValueSearch = useCallback((text: string) => presenter.setSearch(text), [presenter]);
+
+    const error = errors.entryId;
+    const picked = vm.pickedState === "found" ? vm.picked : null;
+
+    return (
+        <div className={"flex flex-col gap-sm"}>
+            <ModelSelect
+                value={modelId ?? ""}
+                onChange={onModelChange}
+                onNameChange={ignoreModelName}
+                error={errors.modelId}
+                readOnly={readOnly}
+            />
+            <AutoComplete
+                label={"Entry"}
+                required={true}
+                disabled={readOnly || !modelId}
+                value={shownValue(vm, entryId)}
+                options={options}
+                optionRenderer={EntryOption}
+                onValueChange={onValueChange}
+                onValueSearch={onValueSearch}
+                shouldFilter={false}
+                loading={vm.searching}
+                placeholder={vm.pickedState === "loading" ? LOADING_ENTRY_TEXT : undefined}
+                emptyMessage={vm.searchError ?? EMPTY_TEXT}
+                description={picked ? entryDescription(picked) : undefined}
+                validation={error ? { isValid: false, message: error } : undefined}
+            />
+            {vm.pickedState === "missing" ? (
+                <Alert type={"warning"} variant={"subtle"} size={"sm"}>
+                    {MISSING_TEXT}
+                </Alert>
+            ) : null}
+            {vm.pickedState === "failed" ? (
+                <Alert type={"danger"} variant={"subtle"} size={"sm"}>
+                    {FAILED_TEXT}
+                </Alert>
+            ) : null}
+        </div>
+    );
+});
+
+CmsEntryForm.displayName = "CmsEntryForm";

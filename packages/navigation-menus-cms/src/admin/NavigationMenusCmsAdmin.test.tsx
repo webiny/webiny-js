@@ -10,7 +10,9 @@ import type { NavigationMenusConfigData } from "@webiny/navigation-menus/admin/c
 import type { NavigationMenuNode } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { NavigationMenusCmsAdmin } from "./NavigationMenusCmsAdmin.js";
+import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClient/index.js";
 import { ModelOptionsPresenterFeature } from "./presentation/ModelOptions/feature.js";
+import { CmsEntryFormPresenterFeature } from "./presentation/CmsEntryForm/feature.js";
 
 interface ProbeProps {
     onConfig: (config: NavigationMenusConfigData) => void;
@@ -65,6 +67,22 @@ describe("NavigationMenusCmsAdmin", () => {
         const second = ModelOptionsPresenterFeature.resolve(container).presenter;
 
         expect(first.vm.loading).toBe(false);
+        expect(first).not.toBe(second);
+    });
+
+    it("registers the entry form's presenter and its features", async () => {
+        const container = new Container();
+        container.registerInstance(CmsGraphQLClient, {
+            execute: async () => ({})
+        } as unknown as CmsGraphQLClient.Interface);
+        let config: NavigationMenusConfigData | undefined;
+        renderAdmin(container, value => (config = value));
+        await waitFor(() => expect(config?.nodeTypes.length).toBeGreaterThan(0));
+
+        const first = CmsEntryFormPresenterFeature.resolve(container).presenter;
+        const second = CmsEntryFormPresenterFeature.resolve(container).presenter;
+
+        expect(first.vm.pickedState).toBe("none");
         expect(first).not.toBe(second);
     });
 
