@@ -701,7 +701,7 @@ describe("ListPreviewPresenter", () => {
     });
 
     describe("rows", () => {
-        it("shows the first 5 rows, then every row after show all", async () => {
+        it("keeps the first 5 rows and holds every row for the dialog", async () => {
             previewListNodes.mockResolvedValueOnce(
                 Result.ok([preview("news", previewNodes(7), { totalCount: 40 })])
             );
@@ -711,11 +711,16 @@ describe("ListPreviewPresenter", () => {
             expect(presenter.vm.rows).toHaveLength(5);
             expect(presenter.vm.shown).toBe(7);
             expect(presenter.vm.total).toBe(40);
-            expect(presenter.vm.showAll).toBe(false);
+            expect(presenter.vm.allRows).toHaveLength(7);
+            expect(presenter.vm.dialogOpen).toBe(false);
 
-            presenter.toggleShowAll();
-            expect(presenter.vm.rows).toHaveLength(7);
-            expect(presenter.vm.showAll).toBe(true);
+            presenter.openDialog();
+            expect(presenter.vm.dialogOpen).toBe(true);
+            expect(presenter.vm.rows).toHaveLength(5);
+            expect(presenter.vm.allRows).toHaveLength(7);
+
+            presenter.closeDialog();
+            expect(presenter.vm.dialogOpen).toBe(false);
         });
 
         it("names why a row has no URL", async () => {
@@ -738,15 +743,15 @@ describe("ListPreviewPresenter", () => {
             ]);
         });
 
-        it("drops show all on another selection", async () => {
+        it("closes the dialog on another selection", async () => {
             host.select("news");
             await flush();
-            presenter.toggleShowAll();
+            presenter.openDialog();
 
             host.select("fresh");
             await flush();
 
-            expect(presenter.vm.showAll).toBe(false);
+            expect(presenter.vm.dialogOpen).toBe(false);
         });
     });
 });
