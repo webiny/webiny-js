@@ -8,12 +8,14 @@ import { parseListQueryDescription } from "@webiny/navigation-menus/admin/domain
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
 import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
 import { limitErrorText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitErrorText.js";
+import { limitToText } from "@webiny/navigation-menus/admin/presentation/ListQuery/limitToText.js";
 import {
     CONDITIONS_UNAVAILABLE_TEXT,
     ORDER_UNAVAILABLE_TEXT
 } from "@webiny/navigation-menus/admin/presentation/ListQuery/listQueryTexts.js";
 import { parseLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/parseLimitText.js";
 import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
+import { sameWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/sameWhere.js";
 import { unavailableRowText } from "@webiny/navigation-menus/admin/presentation/ListQuery/unavailableRowText.js";
 import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
 import type {
@@ -43,14 +45,6 @@ const storedSort = (data: Record<string, unknown>): WbPageListSort | null => {
     }
     const first = Array.isArray(data.sort) ? data.sort[0] : undefined;
     return isSort(first) ? first : null;
-};
-
-const limitToText = (limit: unknown): string => {
-    return typeof limit === "number" ? String(limit) : "";
-};
-
-const sameWhere = (a: unknown, b: unknown): boolean => {
-    return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 };
 
 class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
@@ -212,17 +206,17 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
      * knows the cause: an unavailable row, an order or a limit the description no longer allows.
      */
     private formErrors(): WbPageListErrors {
+        const mapped = this.query.errorsFor(this.errors);
         return {
-            conditions: this.conditionErrors(),
-            folder: this.query.errorsFor(this.errors).extra,
+            conditions: this.conditionErrors(mapped),
+            folder: mapped.extra,
             sort: this.sortError(),
             limit: this.limitError(),
             raw: rawWhereErrors(this.errors)
         };
     }
 
-    private conditionErrors(): ConditionErrors {
-        const result = this.query.errorsFor(this.errors);
+    private conditionErrors(result: ConditionErrors): ConditionErrors {
         const rows = { ...result.rows };
         for (const row of this.query.rows) {
             if (row.unavailable) {
