@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { observer } from "mobx-react-lite";
-import { FormLayoutTree } from "@webiny/app-admin";
+import React from "react";
+import { useFeature } from "@webiny/app";
+import { createReactiveComponent, FormLayoutTree, LayoutTreeFeature } from "@webiny/app-admin";
 import { CollapsibleSidePanel, CollapsibleSidePanelHeader, Icon, Input } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as LayersIcon } from "@webiny/icons/layers.svg";
@@ -11,10 +11,10 @@ import { usePanelOpen } from "./usePanelOpen.js";
  * The left column of the entry editor: the fields of the entry as a tree, with a search box that
  * filters it. Collapses to a rail, and remembers that choice across entries.
  */
-export const LayoutPanel = observer(() => {
+export const LayoutPanel = createReactiveComponent(() => {
     const { vm } = useContentEntryFormPresenter();
+    const { presenter: layoutTree } = useFeature(LayoutTreeFeature);
     const [open, setOpen] = usePanelOpen("cms-entry-editor/layout-panel");
-    const [query, setQuery] = useState("");
 
     if (!vm.form) {
         return null;
@@ -43,9 +43,9 @@ export const LayoutPanel = observer(() => {
                 </div>
                 <div className={"shrink-0 px-sm pb-sm"}>
                     <Input
-                        value={query}
-                        onChange={value => setQuery(value as unknown as string)}
-                        onEscape={() => setQuery("")}
+                        value={layoutTree.vm.query}
+                        onChange={(value: string) => layoutTree.setQuery(value)}
+                        onEscape={() => layoutTree.setQuery("")}
                         placeholder={"Search fields..."}
                         aria-label={"Search fields"}
                         variant={"secondary"}
@@ -54,7 +54,7 @@ export const LayoutPanel = observer(() => {
                     />
                 </div>
                 <div className={"min-h-0 flex-1 overflow-y-auto px-xs pb-md"}>
-                    <FormLayoutTree form={vm.form} query={query} />
+                    <FormLayoutTree form={vm.form} />
                 </div>
             </div>
         </CollapsibleSidePanel>

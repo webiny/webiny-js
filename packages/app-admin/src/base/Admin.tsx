@@ -22,6 +22,7 @@ import { TenantSwitcherPresenterFeature } from "~/presentation/tenantSwitcher/fe
 import { DebuggerFeature } from "~/features/debugger/feature.js";
 import { DebuggerPresenterFeature } from "~/presentation/debugger/feature.js";
 import { FormModelFeature } from "~/features/formModel/feature.js";
+import { LayoutTreeFeature } from "~/features/formModel/layoutTree/feature.js";
 import type { PluginCollection } from "@webiny/plugins/types.js";
 import { AdminConfigPlugin, AdminConfigProvider } from "~/config/AdminConfig.js";
 import { WebinySdkFeature } from "~/features/webinySdk/feature.js";
@@ -80,6 +81,7 @@ export const Admin = ({ children, createLegacyPlugins }: AdminProps) => {
     DateFormatterFeature.register(container);
     StringFormatterFeature.register(container);
     FormModelFeature.register(container);
+    LayoutTreeFeature.register(container);
     WebinySdkFeature.register(container);
     ListPresenterFeature.register(container);
     ListCustomIconsFeature.register(container);

@@ -1,0 +1,62 @@
+import { createAbstraction } from "@webiny/feature/admin";
+import type { IFormVM } from "../abstractions.js";
+import type { LayoutTreeNodeKind } from "./buildLayoutTree.js";
+
+/** Where the search text sits in a label, so the view can draw it in bold. */
+export interface ILayoutTreeLabelMatch {
+    start: number;
+    end: number;
+}
+
+export interface ILayoutTreeItemViewModel {
+    id: string;
+    kind: LayoutTreeNodeKind;
+    label: string;
+    /** The first occurrence of the search text in `label`, or `null`. */
+    match: ILayoutTreeLabelMatch | null;
+    fieldType?: string;
+    isTemplated?: boolean;
+    /** This node's own validation message. */
+    error?: string;
+    /** True when this node or anything under it has a validation error. */
+    hasErrors: boolean;
+    hasChildren: boolean;
+    open: boolean;
+    /** False while searching: every container that holds a match is shown open. */
+    canToggle: boolean;
+    selected: boolean;
+    children: ILayoutTreeItemViewModel[];
+}
+
+export interface ILayoutTreeViewModel {
+    query: string;
+    items: ILayoutTreeItemViewModel[];
+    /** Set when a search matches no field. */
+    emptyMessage: string | null;
+}
+
+export interface ILayoutTreePresenter {
+    readonly vm: ILayoutTreeViewModel;
+    /**
+     * The form the tree shows. The form view model is a new object whenever the form changes shape
+     * (a list item added), so this keeps what is collapsed and selected: node ids are field paths.
+     */
+    setForm(form: IFormVM | null): void;
+    /** Shows only the nodes whose label contains `query`, with the containers above them. */
+    setQuery(query: string): void;
+    toggle(id: string): void;
+    /** Selects the node and scrolls the form to it, opening its tab on the way. */
+    select(id: string): void;
+    /** Forgets the form, the search, and what was collapsed and selected. */
+    dispose(): void;
+}
+
+export const LayoutTreePresenter = createAbstraction<ILayoutTreePresenter>(
+    "FormModel/LayoutTreePresenter"
+);
+
+export namespace LayoutTreePresenter {
+    export type Interface = ILayoutTreePresenter;
+    export type ViewModel = ILayoutTreeViewModel;
+    export type ItemViewModel = ILayoutTreeItemViewModel;
+}
