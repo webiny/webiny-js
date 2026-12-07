@@ -65,6 +65,8 @@ export const NodeActionsMenu = observer(
                         variant={"ghost"}
                         size={placement === "header" ? "sm" : "xs"}
                         aria-label={"Node actions"}
+                        // In a tree row the row's own click selects the node; the menu keeps focus.
+                        onClick={event => event.stopPropagation()}
                     />
                 }
             >
