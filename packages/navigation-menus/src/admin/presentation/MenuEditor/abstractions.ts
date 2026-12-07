@@ -8,6 +8,7 @@ import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import type { RevisionsPresenter } from "./Revisions/abstractions.js";
 import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { NodeFormPresenter } from "./NodeForm/abstractions.js";
+import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
@@ -171,6 +172,8 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly revisions: RevisionsPresenter.Interface;
     readonly generated: GeneratedRowsPresenter.Interface;
     readonly nodeForm: NodeFormPresenter.Interface;
+    /** The selected list node's preview, beside its form (Decision 9). */
+    readonly listPreview: ListPreviewPresenter.Interface;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
     load(input: MenuEditorLoadInput): Promise<void>;

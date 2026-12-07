@@ -74,6 +74,7 @@ import { RevisionsPresenter } from "./Revisions/abstractions.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { GeneratedRowsRefreshInput } from "./GeneratedRows/abstractions.js";
 import { NodeFormPresenter } from "./NodeForm/abstractions.js";
+import { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -191,6 +192,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         public readonly revisions: RevisionsPresenter.Interface,
         public readonly generated: GeneratedRowsPresenter.Interface,
         public readonly nodeForm: NodeFormPresenter.Interface,
+        public readonly listPreview: ListPreviewPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         this.quietReload = new QuietReload(this, getMenu);
@@ -256,6 +258,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             revisions: false,
             generated: false,
             nodeForm: false,
+            listPreview: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -271,6 +274,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         build.attach(this);
         revisions.attach(this);
         nodeForm.attach(this);
+        listPreview.attach(this);
     }
 
     get vm(): MenuEditorVm {
@@ -664,6 +668,18 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         }
     }
 
+    isNodeDataUnchanged(nodeId: string): boolean {
+        const node = findNode(this.tree, nodeId);
+        const loaded = findNode(this.loadedTree, nodeId);
+        if (!node || !loaded) {
+            return false;
+        }
+        return (
+            compareStructural(node.data, loaded.data) &&
+            (node.expandPlacement ?? "children") === (loaded.expandPlacement ?? "children")
+        );
+    }
+
     confirmMoveInCopy(dontAskAgain: boolean): void {
         const dialog = this.dialog;
         if (dialog?.kind !== "moveInCopy") {
@@ -829,6 +845,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.buildEndReaction = null;
         this.build.dispose();
         this.nodeForm.dispose();
+        this.listPreview.dispose();
     }
 
     /** The list nodes of the working tree go to one preview call (Decision 15). */
@@ -884,6 +901,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.revisions.reset();
         this.generated.reset();
         this.nodeForm.reset();
+        this.listPreview.reset();
         this.lastLoadInput = input;
         this.loading = true;
         this.loadError = null;
@@ -1251,6 +1269,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         RevisionsPresenter,
         GeneratedRowsPresenter,
         NodeFormPresenter,
+        ListPreviewPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });

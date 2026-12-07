@@ -1,0 +1,402 @@
+import {
+    makeAutoObservable,
+    compareStructural,
+    computed,
+    observableRef,
+    reaction,
+    runInAction
+} from "mobx";
+import type { IReactionDisposer } from "mobx";
+import type {
+    ListNodePreview,
+    ListNodePreviewIssue,
+    ListPreviewNode
+} from "~/admin/domain/ListNodePreview.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
+import type { EditorHost } from "../EditorHost.js";
+import { PREVIEW_ROWS } from "../GeneratedRows/abstractions.js";
+import { mapValidationIssues } from "../mapValidationIssues.js";
+import { ListPreviewPresenter as Abstraction } from "./abstractions.js";
+import type {
+    IListPreviewPresenter,
+    ListPreviewNotReady,
+    ListPreviewRow,
+    ListPreviewVm,
+    QueryInvalidPreviewSignal
+} from "./abstractions.js";
+
+/** After the last change of the trigger key (Decision 9). */
+const DEBOUNCE_MS = 600;
+const TITLE_REQUIRED = "titleRequired";
+const DATA_PATH = "data";
+const DATA_PREFIX = "data.";
+
+const HIDDEN_VM: ListPreviewVm = {
+    visible: false,
+    loading: false,
+    rows: [],
+    shown: 0,
+    total: null,
+    showAll: false,
+    notReady: null,
+    issues: [],
+    generalIssues: [],
+    queryError: null,
+    failed: false,
+    signal: null
+};
+
+/** The selected node, when its preview may be shown. */
+interface PreviewTarget {
+    menuId: string;
+    node: EditorNode;
+}
+
+/** An answer with the node as it was sent. */
+interface PreviewAnswer {
+    node: EditorNode;
+    preview: ListNodePreview;
+}
+
+/**
+ * What the reaction follows: the selection, and the trigger key of the selected node (its `data`,
+ * `expandPlacement` and whether its title is empty; review I6a).
+ */
+interface WatchKey {
+    nodeId: string | null;
+    visible: boolean;
+    data: Record<string, unknown> | null;
+    placement: string | null;
+    titleEmpty: boolean;
+}
+
+const sameWatchKey = (a: WatchKey, b: WatchKey): boolean =>
+    a.nodeId === b.nodeId &&
+    a.visible === b.visible &&
+    a.placement === b.placement &&
+    a.titleEmpty === b.titleEmpty &&
+    compareStructural(a.data, b.data);
+
+/** The issue path after `nodes.<id>.`; the whole path when it names no node. */
+const issueTail = (nodeId: string, path: string): string => {
+    const prefix = `nodes.${nodeId}`;
+    if (path === prefix) {
+        return "";
+    }
+    return path.startsWith(`${prefix}.`) ? path.slice(prefix.length + 1) : path;
+};
+
+const isDataTail = (tail: string): boolean => tail === DATA_PATH || tail.startsWith(DATA_PREFIX);
+
+/** No value, or an empty one: what a form has not filled in yet. */
+const isMissing = (value: unknown): boolean =>
+    value === undefined || value === null || value === "";
+
+/**
+ * Not ready when every issue is `titleRequired` or names a `data` key the sent node lacks (a new
+ * list without a model or a title; check N4).
+ */
+const notReadyOf = (answer: PreviewAnswer): ListPreviewNotReady | null => {
+    const { node, preview } = answer;
+    if (preview.issues.length === 0) {
+        return null;
+    }
+    let title = false;
+    let data = false;
+    for (const issue of preview.issues) {
+        if (issue.code === TITLE_REQUIRED) {
+            title = true;
+            continue;
+        }
+        const tail = issueTail(node.id, issue.path);
+        if (!tail.startsWith(DATA_PREFIX)) {
+            return null;
+        }
+        const key = tail.slice(DATA_PREFIX.length).split(".")[0];
+        if (!isMissing(node.data[key])) {
+            return null;
+        }
+        data = true;
+    }
+    if (title && data) {
+        return "both";
+    }
+    return title ? "title" : "data";
+};
+
+/** The messages of issues that map to no field (preflight F6). */
+const generalIssuesOf = (nodeId: string, issues: ListNodePreviewIssue[]): string[] => {
+    const mapped = mapValidationIssues(issues.map(item => ({ ...item, nodeId })));
+    return mapped.byNode[nodeId]?.other ?? [];
+};
+
+const signalOf = (answer: PreviewAnswer): QueryInvalidPreviewSignal => ({
+    hasDataIssue: answer.preview.issues.some(item =>
+        isDataTail(issueTail(answer.node.id, item.path))
+    ),
+    hasQueryError: answer.preview.queryError !== null
+});
+
+const toRow = (item: ListPreviewNode): ListPreviewRow => {
+    let reason: ListPreviewRow["reason"] = null;
+    if (item.reason === "unsafeUrl") {
+        reason = "unsafeUrl";
+    } else if (item.reason === "noUrl" || item.url === null) {
+        reason = "noUrl";
+    }
+    return { key: item.key, title: item.title, url: item.url, reason };
+};
+
+class ListPreviewPresenterImpl implements IListPreviewPresenter {
+    private host: EditorHost | null = null;
+    private answer: PreviewAnswer | null = null;
+    private loading = false;
+    private failed = false;
+    private showAll = false;
+    /** Each request, selection and edit takes the next number; an older answer is dropped. */
+    private sequence = 0;
+    private timer: ReturnType<typeof setTimeout> | null = null;
+    private disposers: IReactionDisposer[] = [];
+
+    constructor(private readonly previewListNodes: PreviewListNodesUseCase.Interface) {
+        makeAutoObservable<
+            ListPreviewPresenterImpl,
+            | "host"
+            | "answer"
+            | "loading"
+            | "failed"
+            | "showAll"
+            | "sequence"
+            | "timer"
+            | "disposers"
+            | "previewListNodes"
+        >(this, {
+            vm: computed,
+            host: observableRef,
+            answer: observableRef,
+            loading: true,
+            failed: true,
+            showAll: true,
+            sequence: false,
+            timer: false,
+            disposers: false,
+            previewListNodes: false
+        });
+    }
+
+    get vm(): ListPreviewVm {
+        const target = this.target();
+        if (!target) {
+            return HIDDEN_VM;
+        }
+        const answer = this.answer?.node.id === target.node.id ? this.answer : null;
+        const signal = answer ? signalOf(answer) : null;
+        if (!answer || this.failed) {
+            return {
+                ...HIDDEN_VM,
+                visible: true,
+                loading: this.loading,
+                showAll: this.showAll,
+                failed: this.failed,
+                signal
+            };
+        }
+        const { preview } = answer;
+        const rows = preview.nodes.map(toRow);
+        const notReady = notReadyOf(answer);
+        return {
+            visible: true,
+            loading: this.loading,
+            rows: this.showAll ? rows : rows.slice(0, PREVIEW_ROWS),
+            shown: rows.length,
+            total: preview.totalCount,
+            showAll: this.showAll,
+            notReady,
+            issues: preview.issues,
+            generalIssues: notReady ? [] : generalIssuesOf(answer.node.id, preview.issues),
+            queryError: preview.queryError?.message ?? null,
+            failed: false,
+            signal
+        };
+    }
+
+    attach(host: EditorHost): void {
+        this.host = host;
+        this.watch();
+    }
+
+    refresh(): void {
+        void this.request();
+    }
+
+    toggleShowAll(): void {
+        this.showAll = !this.showAll;
+    }
+
+    reset(): void {
+        this.clearTimer();
+        this.sequence += 1;
+        this.answer = null;
+        this.loading = false;
+        this.failed = false;
+        this.showAll = false;
+        // A view mounted again (StrictMode, Fast Refresh) loads again on the same presenter.
+        if (this.host && this.disposers.length === 0) {
+            this.watch();
+        }
+    }
+
+    dispose(): void {
+        this.clearTimer();
+        this.sequence += 1;
+        for (const dispose of this.disposers) {
+            dispose();
+        }
+        this.disposers = [];
+    }
+
+    private watch(): void {
+        this.disposers.push(
+            reaction(
+                () => this.watchKey(),
+                (key, previous) => this.follow(key, previous),
+                { equals: sameWatchKey, fireImmediately: true }
+            )
+        );
+    }
+
+    private follow(key: WatchKey, previous: WatchKey | undefined): void {
+        const selectionChanged =
+            previous === undefined ||
+            previous.nodeId !== key.nodeId ||
+            previous.visible !== key.visible;
+        if (selectionChanged) {
+            this.select(key);
+            return;
+        }
+        if (key.visible) {
+            this.schedule();
+        }
+    }
+
+    /** A new selection: the generated rows' preview of an unchanged node, else a request now. */
+    private select(key: WatchKey): void {
+        this.clearTimer();
+        this.sequence += 1;
+        this.answer = null;
+        this.loading = false;
+        this.failed = false;
+        this.showAll = false;
+        const target = this.target();
+        if (!key.visible || !target || !this.host) {
+            return;
+        }
+        const { generated } = this.host;
+        const nodeId = target.node.id;
+        if (!generated.vm.loading && this.host.isNodeDataUnchanged(nodeId)) {
+            const preview = generated.previewOf(nodeId);
+            if (preview) {
+                this.answer = { node: target.node, preview };
+                return;
+            }
+        }
+        void this.request();
+    }
+
+    /** An edit: older answers are dropped, one request follows the last edit. */
+    private schedule(): void {
+        this.clearTimer();
+        this.sequence += 1;
+        this.loading = false;
+        this.timer = setTimeout(() => {
+            this.timer = null;
+            void this.request();
+        }, DEBOUNCE_MS);
+    }
+
+    private async request(): Promise<void> {
+        const target = this.target();
+        if (!target) {
+            return;
+        }
+        this.clearTimer();
+        this.sequence += 1;
+        const sequence = this.sequence;
+        this.loading = true;
+        const node: EditorNode = { ...target.node, children: [] };
+        const result = await this.previewListNodes.execute(target.menuId, [node]);
+        if (sequence !== this.sequence) {
+            return;
+        }
+        const preview = result.isFail()
+            ? null
+            : (result.value.find(item => item.nodeId === node.id) ?? null);
+        if (!preview) {
+            runInAction(() => {
+                this.loading = false;
+                this.failed = true;
+            });
+            return;
+        }
+        runInAction(() => {
+            this.answer = { node, preview };
+            this.loading = false;
+            this.failed = false;
+        });
+        // The tree's generated rows follow the widget with no extra call (review I6b).
+        this.host?.generated.adopt(node.id, node.expandPlacement ?? "children", preview);
+    }
+
+    private clearTimer(): void {
+        if (this.timer !== null) {
+            clearTimeout(this.timer);
+            this.timer = null;
+        }
+    }
+
+    private watchKey(): WatchKey {
+        const target = this.target();
+        if (!target) {
+            return {
+                nodeId: this.host?.vm.selectedId ?? null,
+                visible: false,
+                data: null,
+                placement: null,
+                titleEmpty: false
+            };
+        }
+        const { node } = target;
+        return {
+            nodeId: node.id,
+            visible: true,
+            data: node.data,
+            placement: node.expandPlacement ?? null,
+            titleEmpty: !node.title
+        };
+    }
+
+    /** The selected node when its type expands and the user may edit menus (the API needs it). */
+    private target(): PreviewTarget | null {
+        const host = this.host;
+        const id = host?.vm.selectedId ?? null;
+        if (!host || id === null || !host.vm.canEdit) {
+            return null;
+        }
+        const node = findNode(host.vm.tree, id);
+        if (!node) {
+            return null;
+        }
+        const nodeType = host.vm.nodeTypes.find(item => item.type === node.type);
+        if (!nodeType?.expands) {
+            return null;
+        }
+        return { menuId: host.vm.menuId, node };
+    }
+}
+
+export const ListPreviewPresenter = Abstraction.createImplementation({
+    implementation: ListPreviewPresenterImpl,
+    dependencies: [PreviewListNodesUseCase]
+});
