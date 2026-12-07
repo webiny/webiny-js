@@ -7,6 +7,12 @@
 export const API_PREFIX = "/api";
 
 /**
+ * The OAuth authorization server metadata the api serves (RFC 8414). The proxy sends it to the api
+ * without the prefix: clients look for it at the origin's root, with the api's path after it.
+ */
+export const OAUTH_METADATA_PATH = "/.well-known/oauth-authorization-server";
+
+/**
  * Where the proxy starts looking for a port. 3001 is the port the admin dev server used to bind, so
  * it's what muscle memory and existing bookmarks already point at. A second project running at the
  * same time lands on 3002, a third on 3003, and so on.

@@ -315,6 +315,25 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
         });
     });
 
+    // OAuth (`webinyctl login`) is opt-out too: on unless the project sets `oauth: false`.
+    describe("oauth", () => {
+        it("stays on when config leaves it unset, with or without a license", () => {
+            for (const present of [true, false]) {
+                const flags = flagsFor({}, { present });
+
+                expect(flags.isExplicitlyDisabled("oauth")).toBe(false);
+                expect(flags.toDto().oauth).toBe(true);
+            }
+        });
+
+        it("is off when config disables it", () => {
+            const flags = flagsFor({ oauth: false }, { present: true });
+
+            expect(flags.isExplicitlyDisabled("oauth")).toBe(true);
+            expect(flags.toDto().oauth).toBe(false);
+        });
+    });
+
     /*
      * The Tenant Manager's storage picker is the project's own switch: off unless the config turns it
      * on, whatever the license.

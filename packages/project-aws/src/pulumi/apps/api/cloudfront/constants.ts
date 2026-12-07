@@ -50,6 +50,13 @@ export const FORWARD_HEADERS = [
     "X-Webiny-Debug"
 ];
 
+/**
+ * The OAuth authorization server's endpoints (`@webiny/api-oauth`): `/oauth/*`, and its metadata at
+ * `/.well-known/oauth-authorization-server`. Served by the API like `/graphql`, never cached. A
+ * project that turns OAuth off still routes them, and the API answers 404.
+ */
+export const OAUTH_PATH_PATTERNS = ["/oauth/*", "/.well-known/oauth-authorization-server*"];
+
 export const ID_TOKEN_COOKIES = {
     forward: "whitelist",
     whitelistedNames: ["wby-id-token"]

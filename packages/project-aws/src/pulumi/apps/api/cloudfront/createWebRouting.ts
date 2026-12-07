@@ -6,12 +6,13 @@ import {
     ALL_METHODS,
     API_VIEWER_HEADERS,
     CORS_PREFLIGHT_HEADERS,
+    OAUTH_PATH_PATTERNS,
     WEB_ORIGIN_ID
 } from "./constants.js";
 
 /**
- * The web function's origin and behaviors: `/graphql` and `/cms*` without caching, and `/wb/*` with
- * caching keyed on the auth headers. `<Api.Route>` paths are added to these later, by
+ * The web function's origin and behaviors: `/graphql`, `/cms*` and the OAuth endpoints without
+ * caching, and `/wb/*` with caching keyed on the auth headers. `<Api.Route>` paths are added to these later, by
  * `addWebRouteBehavior`, with `routeCachePolicyId`.
  */
 export function createWebRouting(app: PulumiApp, graphqlWeb: ApiGraphqlWeb) {
@@ -124,7 +125,7 @@ export function createWebRouting(app: PulumiApp, graphqlWeb: ApiGraphqlWeb) {
     });
 
     const behaviors: OrderedCacheBehavior[] = [];
-    for (const pathPattern of ["/graphql", "/cms*"]) {
+    for (const pathPattern of ["/graphql", "/cms*", ...OAUTH_PATH_PATTERNS]) {
         behaviors.push({
             compress: true,
             allowedMethods: ALL_METHODS,

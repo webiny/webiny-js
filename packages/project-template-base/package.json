@@ -14,6 +14,7 @@
   "license": "MIT",
   "dependencies": {
     "@webiny/ai-powerups": "0.0.0",
+    "@webiny/api-oauth": "0.0.0",
     "@webiny/bug-reporter": "0.0.0",
     "@webiny/collaboration": "0.0.0",
     "@webiny/frontend-settings": "0.0.0",

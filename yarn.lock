@@ -11762,6 +11762,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@webiny/api-oauth@npm:0.0.0, @webiny/api-oauth@workspace:packages/api-oauth":
+  version: 0.0.0-use.local
+  resolution: "@webiny/api-oauth@workspace:packages/api-oauth"
+  dependencies:
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-core-testing": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/api-kernel-core": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    react: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+  languageName: unknown
+  linkType: soft
+
 "@webiny/api-object-storage-disk@npm:0.0.0, @webiny/api-object-storage-disk@workspace:packages/api-object-storage-disk":
   version: 0.0.0-use.local
   resolution: "@webiny/api-object-storage-disk@workspace:packages/api-object-storage-disk"
@@ -14072,6 +14092,7 @@ __metadata:
   resolution: "@webiny/project-template-base@workspace:packages/project-template-base"
   dependencies:
     "@webiny/ai-powerups": "npm:0.0.0"
+    "@webiny/api-oauth": "npm:0.0.0"
     "@webiny/bug-reporter": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/collaboration": "npm:0.0.0"

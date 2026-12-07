@@ -1,0 +1,309 @@
+import { describe, expect, it } from "vitest";
+import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/index.js";
+import { createOpaqueToken, createRecordId, hashOpaqueToken } from "~/domain/opaqueTokens.js";
+import { GRANT_MODEL_ID } from "~/domain/constants.js";
+import { REFRESH_TOKEN_MODEL_ID } from "~/domain/constants.js";
+import type { AuthorizationCode } from "~/domain/types.js";
+import type { AuthorizationRequest } from "~/domain/types.js";
+import type { DeviceAuthorization } from "~/domain/types.js";
+import type { Grant } from "~/domain/types.js";
+import type { RefreshToken } from "~/domain/types.js";
+import { AuthorizationRequestRepository } from "~/features/authorizationRequests/abstractions.js";
+import { AuthorizationCodeRepository } from "~/features/authorizationCodes/abstractions.js";
+import { GrantRepository } from "~/features/grants/abstractions.js";
+import { RefreshTokenRepository } from "~/features/refreshTokens/abstractions.js";
+import { DeviceAuthorizationRepository } from "~/features/deviceAuthorizations/abstractions.js";
+import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
+import { createOAuthTestHandler } from "./helpers/createOAuthTestHandler.js";
+
+const MINUTE = 60 * 1000;
+
+const createGrant = (overrides: Partial<Grant> = {}): Grant => {
+    const now = Date.now();
+    return {
+        id: createRecordId(),
+        tenant: "root",
+        clientId: "webinyctl",
+        clientName: "webinyctl",
+        identity: { id: "user-1", type: "admin", displayName: "John Doe", email: "john@x.com" },
+        scope: "webiny",
+        status: "active",
+        createdAt: now,
+        expiresAt: now + 60 * MINUTE,
+        lastUsedAt: null,
+        revokedAt: null,
+        ...overrides
+    };
+};
+
+const createRefreshToken = (grantId: string, token: string): RefreshToken => {
+    const now = Date.now();
+    return {
+        tokenHash: hashOpaqueToken(token),
+        grantId,
+        tenant: "root",
+        clientId: "webinyctl",
+        status: "active",
+        createdAt: now,
+        expiresAt: now + 60 * MINUTE,
+        rotatedAt: null
+    };
+};
+
+describe("OAuth repositories", () => {
+    it("stores a pending authorization request and treats an expired one as missing", async () => {
+        const handler = createOAuthTestHandler();
+        const container = await handler.getRootContainer();
+        const repository = container.resolve(AuthorizationRequestRepository);
+
+        const now = Date.now();
+        const request: AuthorizationRequest = {
+            id: createRecordId(),
+            clientId: "webinyctl",
+            redirectUri: "http://127.0.0.1:53123/callback",
+            state: "state-1",
+            codeChallenge: "challenge",
+            codeChallengeMethod: "S256",
+            scope: "webiny",
+            createdAt: now,
+            expiresAt: now + 10 * MINUTE
+        };
+        const expired: AuthorizationRequest = {
+            ...request,
+            id: createRecordId(),
+            expiresAt: now - 1
+        };
+
+        expect((await repository.create(request)).isOk()).toBe(true);
+        expect((await repository.create(expired)).isOk()).toBe(true);
+
+        expect((await repository.get(request.id)).value).toEqual(request);
+        expect((await repository.get(expired.id)).value).toBe(null);
+        expect((await repository.get("never-created")).value).toBe(null);
+
+        expect((await repository.delete(request.id)).isOk()).toBe(true);
+        expect((await repository.get(request.id)).value).toBe(null);
+    });
+
+    it("finds an authorization code by the hash of the code and remembers it was used", async () => {
+        const handler = createOAuthTestHandler();
+        const container = await handler.getRootContainer();
+        const repository = container.resolve(AuthorizationCodeRepository);
+
+        const code = createOpaqueToken();
+        const now = Date.now();
+        const record: AuthorizationCode = {
+            codeHash: hashOpaqueToken(code),
+            grantId: createRecordId(),
+            tenant: "root",
+            clientId: "webinyctl",
+            redirectUri: "http://127.0.0.1:53123/callback",
+            codeChallenge: "challenge",
+            codeChallengeMethod: "S256",
+            createdAt: now,
+            expiresAt: now + MINUTE,
+            usedAt: null
+        };
+        await repository.create(record);
+
+        // Stored under the hash: the code itself is never an id.
+        expect((await repository.get(code)).value).toBe(null);
+        const found = await repository.get(hashOpaqueToken(code));
+        expect(found.value).toEqual(record);
+
+        // Single use: once redeemed, a second presentation can be told apart from a bad code.
+        await repository.markUsed(record.codeHash, now + 1000);
+        expect((await repository.get(record.codeHash)).value).toMatchObject({ usedAt: now + 1000 });
+
+        const expiredCode = createOpaqueToken();
+        await repository.create({
+            ...record,
+            codeHash: hashOpaqueToken(expiredCode),
+            expiresAt: now - 1
+        });
+        expect((await repository.get(hashOpaqueToken(expiredCode))).value).toBe(null);
+    });
+
+    it("rotates refresh tokens and deletes every token of a grant", async () => {
+        const handler = createOAuthTestHandler();
+        const container = await handler.getRootContainer();
+        const repository = container.resolve(RefreshTokenRepository);
+
+        const grantId = createRecordId();
+        const first = createRefreshToken(grantId, createOpaqueToken());
+        const second = createRefreshToken(grantId, createOpaqueToken());
+        const otherGrant = createRefreshToken(createRecordId(), createOpaqueToken());
+        await repository.create(first);
+        await repository.create(second);
+        await repository.create(otherGrant);
+
+        expect((await repository.get(first.tokenHash)).value).toEqual(first);
+
+        await repository.markRotated(first.tokenHash, 12345);
+        expect((await repository.get(first.tokenHash)).value).toMatchObject({
+            status: "rotated",
+            rotatedAt: 12345
+        });
+
+        expect((await repository.deleteByGrant(grantId)).isOk()).toBe(true);
+        expect((await repository.get(first.tokenHash)).value).toBe(null);
+        expect((await repository.get(second.tokenHash)).value).toBe(null);
+        expect((await repository.get(otherGrant.tokenHash)).value).toEqual(otherGrant);
+    });
+
+    it("lists grants by tenant and by identity, leaving expired ones out unless asked", async () => {
+        const handler = createOAuthTestHandler();
+        const container = await handler.getRootContainer();
+        const repository = container.resolve(GrantRepository);
+
+        const root = createGrant();
+        const acme = createGrant({ tenant: "acme" });
+        const otherUser = createGrant({
+            tenant: "acme",
+            identity: { id: "user-2", type: "admin", displayName: "Jane" }
+        });
+        const expired = createGrant({ expiresAt: Date.now() - 1 });
+        for (const grant of [root, acme, otherUser, expired]) {
+            expect((await repository.create(grant)).isOk()).toBe(true);
+        }
+
+        expect((await repository.get(root.id)).value).toEqual(root);
+        expect((await repository.get(expired.id)).value).toBe(null);
+
+        const byTenant = await repository.list({ tenant: "acme" });
+        expect(byTenant.value.map(grant => grant.id).sort()).toEqual(
+            [acme.id, otherUser.id].sort()
+        );
+
+        const byIdentity = await repository.list({ identityId: "user-1" });
+        expect(byIdentity.value.map(grant => grant.id).sort()).toEqual([root.id, acme.id].sort());
+
+        const withExpired = await repository.list({ identityId: "user-1", includeExpired: true });
+        expect(withExpired.value.map(grant => grant.id).sort()).toEqual(
+            [root.id, acme.id, expired.id].sort()
+        );
+
+        await repository.update(acme.id, { status: "revoked", revokedAt: 999 });
+        expect((await repository.get(acme.id)).value).toMatchObject({
+            status: "revoked",
+            revokedAt: 999
+        });
+    });
+
+    it("finds a device login by its user code and by the hash of its device code", async () => {
+        const handler = createOAuthTestHandler();
+        const container = await handler.getRootContainer();
+        const repository = container.resolve(DeviceAuthorizationRepository);
+
+        const now = Date.now();
+        const deviceCode = createOpaqueToken();
+        const authorization: DeviceAuthorization = {
+            deviceCodeHash: hashOpaqueToken(deviceCode),
+            userCode: "BCDFGHJK",
+            clientId: "webinyctl",
+            scope: "webiny",
+            status: "pending",
+            grantId: null,
+            tenant: null,
+            interval: 5,
+            lastPolledAt: null,
+            createdAt: now,
+            expiresAt: now + 10 * MINUTE
+        };
+        // An older, expired login that once had the same user code.
+        await repository.create({
+            ...authorization,
+            deviceCodeHash: hashOpaqueToken(createOpaqueToken()),
+            createdAt: now - 20 * MINUTE,
+            expiresAt: now - 10 * MINUTE
+        });
+        await repository.create(authorization);
+
+        expect((await repository.getByUserCode("BCDFGHJK")).value).toEqual(authorization);
+        expect((await repository.get(authorization.deviceCodeHash)).value).toEqual(authorization);
+
+        await repository.update(authorization.deviceCodeHash, {
+            status: "approved",
+            grantId: "grant-1",
+            tenant: "acme"
+        });
+        expect((await repository.get(authorization.deviceCodeHash)).value).toMatchObject({
+            status: "approved",
+            grantId: "grant-1",
+            tenant: "acme"
+        });
+    });
+
+    it("writes and reads records with no signed-in user", async () => {
+        const handler = createOAuthTestHandler({ identity: null });
+        const container = await handler.getRootContainer();
+        const repository = container.resolve(GrantRepository);
+
+        const grant = createGrant();
+        expect((await repository.create(grant)).isOk()).toBe(true);
+        expect((await repository.get(grant.id)).value).toEqual(grant);
+        expect((await repository.update(grant.id, { lastUsedAt: 1 })).isOk()).toBe(true);
+        expect((await repository.delete(grant.id)).isOk()).toBe(true);
+        expect((await repository.get(grant.id)).value).toBe(null);
+    });
+
+    it("deletes every refresh token of a grant that has more than one batch of them", async () => {
+        const handler = createOAuthTestHandler();
+        const container = await handler.getRootContainer();
+        const repository = container.resolve(RefreshTokenRepository);
+
+        const grantId = createRecordId();
+        const tokens = Array.from({ length: 55 }, () => {
+            return createRefreshToken(grantId, createOpaqueToken());
+        });
+        for (const token of tokens) {
+            await repository.create(token);
+        }
+
+        expect((await repository.deleteByGrant(grantId)).isOk()).toBe(true);
+        for (const token of [tokens[0], tokens[49], tokens[50], tokens[54]]) {
+            expect((await repository.get(token.tokenHash)).value).toBe(null);
+        }
+    });
+
+    it("saves records in the root tenant when resolved from root's scope on a sub-tenant's request", async () => {
+        const handler = createOAuthTestHandler();
+        const grant = createGrant({ tenant: "acme" });
+        const token = createRefreshToken(grant.id, createOpaqueToken());
+
+        const fromAcme = await handler.withTenant("acme", async scope => {
+            // As a use case does: the repositories come from root's scope.
+            const readBack = await scope.resolve(TenantScopes).withRootTenant(async root => {
+                await root.resolve(GrantRepository).create(grant);
+                await root.resolve(RefreshTokenRepository).create(token);
+                return root.resolve(GrantRepository).get(grant.id);
+            });
+            // Acme's own CMS doesn't have it.
+            const inAcme = await scope.resolve(GrantRepository).get(grant.id);
+            return { readBack: readBack.value, inAcme: inAcme.value };
+        });
+
+        expect(fromAcme.readBack).toEqual(grant);
+        expect(fromAcme.inAcme).toBe(null);
+
+        // Root's CMS has both, stored under the grant id and the token's hash.
+        const root = await handler.getRootContainer();
+        const getEntry = async (modelId: string, id: string) => {
+            const model = await root.resolve(GetModelUseCase).execute(modelId);
+            const entry = await root
+                .resolve(GetEntryByIdUseCase)
+                .execute(model.value!, `${id}#0001`);
+            return entry.isOk() ? entry.value : null;
+        };
+
+        expect(await getEntry(GRANT_MODEL_ID, grant.id)).toMatchObject({
+            tenant: "root",
+            values: { tenant: "acme", identityId: "user-1" }
+        });
+        expect(await getEntry(REFRESH_TOKEN_MODEL_ID, token.tokenHash)).toMatchObject({
+            tenant: "root",
+            values: { grantId: grant.id, status: "active" }
+        });
+    });
+});

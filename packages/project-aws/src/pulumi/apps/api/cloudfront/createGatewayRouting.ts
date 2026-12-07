@@ -1,9 +1,9 @@
 import type { ApiGateway } from "../ApiGateway.js";
 import type { DistributionOrigin, OrderedCacheBehavior } from "./constants.js";
-import { ALL_METHODS, FORWARD_HEADERS } from "./constants.js";
+import { ALL_METHODS, FORWARD_HEADERS, OAUTH_PATH_PATTERNS } from "./constants.js";
 
 /**
- * API Gateway's origin and the `/cms*` and `/wb/*` behaviors, for projects that turn the web function
+ * API Gateway's origin and the `/cms*`, `/wb/*` and OAuth behaviors, for projects that turn the web function
  * off. API Gateway also serves files and `/graphql` there, through the default behavior.
  */
 export function createGatewayRouting(gateway: ApiGateway) {
@@ -22,7 +22,7 @@ export function createGatewayRouting(gateway: ApiGateway) {
     };
 
     const behaviors: OrderedCacheBehavior[] = [];
-    for (const pathPattern of ["/cms*", "/wb/*"]) {
+    for (const pathPattern of ["/cms*", "/wb/*", ...OAUTH_PATH_PATTERNS]) {
         behaviors.push({
             compress: true,
             allowedMethods: ALL_METHODS,

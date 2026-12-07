@@ -60,6 +60,11 @@ export interface IFeatureFlagsDto {
      */
     webhooks?: boolean;
     /**
+     * On unless explicitly `false`. Webiny as an OAuth authorization server, which `webinyctl login`
+     * signs in through. `false` keeps it out of the API build entirely.
+     */
+    oauth?: boolean;
+    /**
      * Opt-in. Shows the Tenant Manager's storage picker and Storage column, for a deploy that
      * declares extra tenant storages (`Infra.TenantStorage.*`). Only the UI: a tenant whose
      * `settings.storage` names a storage keeps running there when it's off.

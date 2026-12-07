@@ -3,6 +3,7 @@
   "include": ["src"],
   "references": [
     { "path": "../ai-powerups/tsconfig.build.json" },
+    { "path": "../api-oauth/tsconfig.build.json" },
     { "path": "../bug-reporter/tsconfig.build.json" },
     { "path": "../collaboration/tsconfig.build.json" },
     { "path": "../frontend-settings/tsconfig.build.json" },
@@ -21,6 +22,8 @@
       "~tests/*": ["./__tests__/*"],
       "@webiny/ai-powerups/*": ["../ai-powerups/src/*"],
       "@webiny/ai-powerups": ["../ai-powerups/src"],
+      "@webiny/api-oauth/*": ["../api-oauth/src/*"],
+      "@webiny/api-oauth": ["../api-oauth/src"],
       "@webiny/bug-reporter/*": ["../bug-reporter/src/*"],
       "@webiny/bug-reporter": ["../bug-reporter/src"],
       "@webiny/collaboration/*": ["../collaboration/src/*"],

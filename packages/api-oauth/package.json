@@ -1,0 +1,40 @@
+{
+  "name": "@webiny/api-oauth",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./*": "./*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webiny/webiny-js.git",
+    "directory": "packages/api-oauth"
+  },
+  "description": "Webiny as an OAuth 2.1 authorization server: issues Webiny's own tokens to first-party clients such as webinyctl.",
+  "author": "Webiny Ltd.",
+  "license": "MIT",
+  "dependencies": {
+    "@webiny/api-core": "0.0.0",
+    "@webiny/api-headless-cms": "0.0.0",
+    "@webiny/api-kernel-core": "0.0.0",
+    "@webiny/feature": "0.0.0",
+    "@webiny/project": "0.0.0",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@webiny/api-core-testing": "0.0.0",
+    "@webiny/api-headless-cms-testing": "0.0.0",
+    "@webiny/build-tools": "0.0.0",
+    "@webiny/di": "^2.0.0",
+    "rimraf": "^6.1.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "webiny": {
+    "publishFrom": "dist"
+  }
+}

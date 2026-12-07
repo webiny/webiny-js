@@ -743,6 +743,12 @@ Stored transport settings are core: a transport that needs them registers a `Tra
 - **Usage:** `.execute({ name, elements, bindings })` replaces the stored instance of that one global component, through `SaveGlobalComponentRepository`; other global components are not touched. Fails with `WebsiteBuilder/GlobalComponent/ValidationError` (nothing written) when `elements` or `bindings` is not an object, or `elements` lacks the `$global:{name}` element of that component. Requires `wb.page` edit permission. GraphQL: `websiteBuilder { saveGlobalComponent(name: String!, data: WbGlobalComponentInput!) }`. `UpdatePageUseCase` is decorated to drop `$global:*` elements (and everything inside them) and their bindings, so pages never store globals.
 - **Custom storage:** register your own `GetGlobalComponentRepository`, `ListGlobalComponentsRepository` and `SaveGlobalComponentRepository` implementations to keep global components in another system.
 
+### OAuth records and signing keys (`@webiny/api-oauth`)
+
+- **Import:** `import { GrantRepository, RefreshTokenRepository, SigningKeys } from "@webiny/api-oauth"` (also `AuthorizationRequestRepository`, `AuthorizationCodeRepository`, `DeviceAuthorizationRepository`, `OAuthConfig`, `OAuthClients`, `OAuthIssuer`)
+- **Interface Type:** See `packages/api-oauth/src/features/*/abstractions.ts`
+- **Usage:** Webiny as an OAuth 2.1 authorization server, added to every project by `<OAuth />` in `DefaultExtensions` and turned off with the `oauth: false` feature flag. Every record is an entry of a private model (`wbyOAuth*`) in the root tenant. The repositories are plain CMS repositories that know nothing about scopes: whoever uses them (a use case, `SigningKeys`) resolves them inside `TenantScopes.withRootTenant`, whichever tenant the request is for. A record's `tenant` value is the tenant it is about. Codes, refresh tokens and device codes are stored under their SHA-256 hash (`hashOpaqueToken`), and an expired record reads as `null`. `SigningKeys.getCurrent()` returns the ES256 key tokens are signed with: `WEBINY_OAUTH_SIGNING_KEY` when set, otherwise the oldest stored key (one is created and stored on first use, with its private JWK encrypted by `Encryption`). Stored keys are kept per process in `SigningKeysCache` for `SIGNING_KEYS_MAX_AGE` (300 s, the JWKS `max-age`), and `listPublic()` decrypts nothing. Routes: `GET /.well-known/oauth-authorization-server[/*]` (RFC 8414) and `GET /oauth/jwks`.
+
 ---
 
 ## Notes

@@ -135,6 +135,21 @@ describe("DevProxy", () => {
         expect(api.requests).toHaveLength(0);
     });
 
+    it("sends the OAuth server metadata at the origin's root to the api, path intact", async () => {
+        const { proxy, api, admin } = await setup();
+
+        // RFC 8414: an issuer at `<origin>/api` publishes its metadata here.
+        expect(await (await get(proxy, "/.well-known/oauth-authorization-server/api")).text()).toBe(
+            "served /.well-known/oauth-authorization-server/api"
+        );
+        expect(await (await get(proxy, "/.well-known/oauth-authorization-server")).text()).toBe(
+            "served /.well-known/oauth-authorization-server"
+        );
+
+        expect(admin.requests).toHaveLength(0);
+        expect(api.requests[0].headers["x-forwarded-prefix"]).toBe("/api");
+    });
+
     it("tells the api what origin and prefix the client actually used", async () => {
         const { proxy, api, admin } = await setup();
 
