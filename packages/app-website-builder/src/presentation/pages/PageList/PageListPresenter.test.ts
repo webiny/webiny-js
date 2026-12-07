@@ -2,6 +2,7 @@ import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { observable } from "mobx";
 import { Container } from "@webiny/di";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
 import { FolderTreePresenter } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
@@ -201,6 +202,7 @@ describe("PageListPresenter", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         const container = new Container();
+        container.registerInstance(EventPublisher, { publish: async () => {} });
 
         cache = new ListCache<Page>("entryId");
         container.registerInstance(PageListCache, cache);

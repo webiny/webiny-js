@@ -33,6 +33,7 @@
     "@webiny/app-graphql-playground": "0.0.0",
     "@webiny/app-headless-cms": "0.0.0",
     "@webiny/app-headless-cms-common": "0.0.0",
+    "@webiny/app-scheduler": "0.0.0",
     "@webiny/app-website-builder": "0.0.0",
     "@webiny/app-websockets": "0.0.0",
     "@webiny/background-tasks": "0.0.0",
@@ -146,6 +147,7 @@
     "./admin/cms/lexical": "./admin/cms/lexical.js",
     "./admin/cms/model": "./admin/cms/model.js",
     "./admin/cms": "./admin/cms.js",
+    "./admin/scheduler": "./admin/scheduler.js",
     "./admin/website-builder/lexical": "./admin/website-builder/lexical.js",
     "./admin/website-builder/page/editor": "./admin/website-builder/page/editor.js",
     "./admin/website-builder/page/list": "./admin/website-builder/page/list.js",
@@ -166,7 +168,7 @@
     "./infra": "./infra.js",
     "./api/tenant-manager": "./api/tenant-manager.js"
   },
-  "exportGenerationHash": "f246f6a0328ea236f3b3600ef069413fc10fb5c99521329d212b1ac4c7d88258",
+  "exportGenerationHash": "72c3832c585dcbd92df9b0e802043634124e7d0e6e45ef3bee212b7392e1dc44",
   "webiny": {
     "publishFrom": "dist"
   }

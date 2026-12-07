@@ -2,6 +2,7 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
+import type { IEventHandler } from "@webiny/app/features/eventPublisher/index.js";
 import type { Page } from "~/domain/Page/Page.js";
 import type { PageGatewayDto } from "~/features/pages/getPage/PageGatewayDto.js";
 import type {
@@ -10,6 +11,7 @@ import type {
     PagePersistenceError,
     PageValidationError
 } from "~/domain/Page/errors.js";
+import type { PageAfterPublishFailedEvent } from "./events.js";
 
 // Use Case
 
@@ -53,6 +55,29 @@ export namespace PublishPageUseCase {
     export type Params = PublishPageParams;
     export type Error = UseCaseError;
     export type Return = Promise<Result<Page, UseCaseError>>;
+}
+
+// Events
+
+export interface PageAfterPublishFailedEventPayload {
+    /** The id of the page revision that failed to publish. */
+    id: string;
+    /**
+     * The same error as on the failed `Result` the use case returns. Narrow it with
+     * `error.is(code)`: the API's own code and `data` are kept as they are (for example
+     * `PUBLISH_VALIDATION_FAILED` with `data.issues`), and the gateway's error is in `error.reason`.
+     */
+    error: UseCaseError;
+}
+
+/** Reacts to a single page that failed to publish. */
+export const PageAfterPublishFailedEventHandler = createAbstraction<
+    IEventHandler<PageAfterPublishFailedEvent>
+>("WebsiteBuilder/PageAfterPublishFailedEventHandler");
+
+export namespace PageAfterPublishFailedEventHandler {
+    export type Interface = IEventHandler<PageAfterPublishFailedEvent>;
+    export type Event = PageAfterPublishFailedEvent;
 }
 
 // Repository

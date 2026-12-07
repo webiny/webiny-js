@@ -29,6 +29,9 @@ export {
 export type { IUpdatePageErrors } from "@webiny/app-website-builder/features/pages/updatePage/abstractions.js";
 export { PublishPageUseCase } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
 export type { IPublishPageErrors } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
+// Published when publishing a single page fails (editor, page list, revision history); never in bulk.
+export { PageAfterPublishFailedEventHandler } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
+export type { PageAfterPublishFailedEventPayload } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
 export { PublishPageFeature } from "@webiny/app-website-builder/features/pages/publishPage/feature.js";
 export { SharedPageInfrastructureFeature } from "@webiny/app-website-builder/features/pages/shared/feature.js";
 export { Page } from "@webiny/app-website-builder/domain/Page/Page.js";

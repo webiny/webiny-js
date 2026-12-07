@@ -9,6 +9,7 @@ import { AwsExtensions } from "./webiny.config.aws.js";
 import { StandaloneExtensions } from "./webiny.config.standalone.js";
 import { ApplyDiscountExtension } from "@/extensions/bulkActions/applyDiscount/ApplyDiscountExtension.js";
 import { AiContentExtension } from "@/extensions/bulkActions/aiContent/AiContentExtension.js";
+import { PublishValidationExtension } from "@/extensions/publishValidation/PublishValidationExtension.js";
 
 /**
  * In this monorepo we develop both hosting types. The CLI bin sets WEBINY_HOSTING_TYPE ("aws" via
@@ -58,6 +59,8 @@ export const Extensions = () => {
                 </FeatureFlag.CanUse>
             </FeatureFlag.CanUseMultiTenancy>
             <Admin.Extension src={"@/extensions/folderDropConfirmation/index.tsx"} />
+            {/* Publish validation demo: structured publish errors and the admin failure events (API + Admin) */}
+            <PublishValidationExtension />
 
             {/*<Admin.Extension src={"@/extensions/AdminTitleLogo/AdminTitleLogo.tsx"} />*/}
             {/*<Admin.Extension src={"/extensions/AdminTheme/AdminTheme.tsx"} />*/}

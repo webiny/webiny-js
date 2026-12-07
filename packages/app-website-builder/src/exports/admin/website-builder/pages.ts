@@ -18,6 +18,9 @@ export { UpdatePageUseCase, UpdatePageGateway } from "~/features/pages/updatePag
 export type { IUpdatePageErrors } from "~/features/pages/updatePage/abstractions.js";
 export { PublishPageUseCase } from "~/features/pages/publishPage/abstractions.js";
 export type { IPublishPageErrors } from "~/features/pages/publishPage/abstractions.js";
+// Published when publishing a single page fails (editor, page list, revision history); never in bulk.
+export { PageAfterPublishFailedEventHandler } from "~/features/pages/publishPage/abstractions.js";
+export type { PageAfterPublishFailedEventPayload } from "~/features/pages/publishPage/abstractions.js";
 export { PublishPageFeature } from "~/features/pages/publishPage/feature.js";
 export { SharedPageInfrastructureFeature } from "~/features/pages/shared/feature.js";
 export { Page } from "~/domain/Page/Page.js";

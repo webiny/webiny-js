@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { Page } from "~/domain/Page/Page.js";
@@ -55,6 +56,8 @@ function setup(failing: string[]) {
     };
 
     const container = new Container();
+
+    container.registerInstance(EventPublisher, { publish: async () => {} });
     container.registerInstance(PageListCache, new ListCache<Page>("entryId"));
     container.registerInstance(FullPageCache, new ListCache<Page>("id"));
     container.registerInstance(PageRevisionsCache, pageRevisionsCacheFactory.getCache());

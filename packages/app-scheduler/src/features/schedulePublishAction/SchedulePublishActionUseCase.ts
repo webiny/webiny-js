@@ -1,5 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
+import { EventPublisher, publishEventSafely } from "@webiny/app/features/eventPublisher/index.js";
+import { ScheduledActionAfterScheduleFailedEvent } from "~/features/scheduledActionAfterScheduleFailed/events.js";
 import {
     SchedulePublishActionUseCase as UseCaseAbstraction,
     SchedulePublishActionGateway
@@ -10,19 +12,33 @@ import {
  * the gateway's error as the failed `Result` itself.
  */
 class SchedulePublishActionUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: SchedulePublishActionGateway.Interface) {}
+    constructor(
+        private gateway: SchedulePublishActionGateway.Interface,
+        private eventPublisher: EventPublisher.Interface
+    ) {}
 
     async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         try {
             const { item } = await this.gateway.execute(params);
             return Result.ok(item);
-        } catch (error) {
-            return Result.fail(DomainError.from(error));
+        } catch (gatewayError) {
+            const error = DomainError.from(gatewayError);
+            // A handler that throws is logged; the failed `Result` is returned as it is.
+            await publishEventSafely(
+                this.eventPublisher,
+                new ScheduledActionAfterScheduleFailedEvent({
+                    id: params.targetId,
+                    namespace: params.namespace,
+                    action: "publish",
+                    error
+                })
+            );
+            return Result.fail(error);
         }
     }
 }
 
 export const SchedulePublishActionUseCase = UseCaseAbstraction.createImplementation({
     implementation: SchedulePublishActionUseCaseImpl,
-    dependencies: [SchedulePublishActionGateway]
+    dependencies: [SchedulePublishActionGateway, EventPublisher]
 });
