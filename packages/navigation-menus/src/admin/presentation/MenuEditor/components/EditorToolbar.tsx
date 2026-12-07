@@ -58,8 +58,11 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         aria-label={BACK_TEXT}
                         onClick={() => goToRoute(Routes.List)}
                     />
-                    <Heading level={5}>{vm.title}</Heading>
-                    <Tag variant={status.variant} content={status.text} />
+                    {/* `HeaderBar` has no gap between its start items; same layout-only wrapper as the CMS model editor header. */}
+                    <div className={"flex items-center gap-sm min-w-0"}>
+                        <Heading level={5}>{vm.title}</Heading>
+                        <Tag variant={status.variant} content={status.text} />
+                    </div>
                 </>
             }
             middle={showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
