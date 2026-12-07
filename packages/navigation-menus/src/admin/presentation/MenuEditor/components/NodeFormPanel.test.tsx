@@ -631,6 +631,29 @@ describe("NodeFormPanel", () => {
             expect(inline.getAttribute("aria-checked")).toBe("true");
         });
 
+        it("removes the placement again with As children, so the editor is not dirty", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "news");
+            const loaded = presenter.vm.tree.find(item => item.id === "news");
+            const radio = (index: number): HTMLElement =>
+                within(form().getByRole("radiogroup", { name: "Show pages" })).getAllByRole(
+                    "radio"
+                )[index];
+
+            act(() => {
+                fireEvent.click(radio(1));
+            });
+            expect(presenter.vm.dirty).toBe(true);
+            act(() => {
+                fireEvent.click(radio(0));
+            });
+
+            const news = presenter.vm.tree.find(item => item.id === "news");
+            expect(Object.hasOwn(news ?? {}, "expandPlacement")).toBe(false);
+            expect(news).toStrictEqual(loaded);
+            expect(presenter.vm.dirty).toBe(false);
+        });
+
         it("orders Title, placement, then the data form for a list type", async () => {
             const { presenter } = await renderPanels();
             selectNode(presenter, "news");
@@ -705,6 +728,16 @@ describe("NodeFormPanel", () => {
                 true
             );
             expect(isBefore(note, form().getByRole("textbox", { name: "Draft" }))).toBe(true);
+        });
+
+        it("is not shown for a node from the original without a data form", async () => {
+            const { presenter } = await renderPanels({ copy: true });
+            act(() => {
+                presenter.updateNode("about", { sourceNodeId: "src-about" });
+            });
+            selectNode(presenter, "about");
+
+            expect(form().queryByText(COPY_NOTE)).toBeNull();
         });
 
         it("is not shown for a node added in the copy or outside a copy", async () => {
