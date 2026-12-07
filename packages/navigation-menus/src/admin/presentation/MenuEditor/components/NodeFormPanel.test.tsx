@@ -755,6 +755,21 @@ describe("NodeFormPanel", () => {
             expect(form().getByText("1 matching · read only")).toBeTruthy();
         });
 
+        it("puts a list node's form and preview in one form frame, so they line up when wrapped", async () => {
+            const { presenter } = await renderPanels({
+                previewRows: [
+                    { key: "r1", title: "Spring sale", url: "/spring-sale", reason: null }
+                ]
+            });
+            selectNode(presenter, "news");
+
+            await form().findByText("/spring-sale");
+            const frame = formHeading().closest(".webiny-data-list");
+            expect(frame).not.toBeNull();
+            expect(frame?.contains(form().getByText("Preview"))).toBe(true);
+            expect(screen.getByTestId("form").querySelectorAll(".webiny-data-list").length).toBe(1);
+        });
+
         it("shows no list preview for other types or without edit permission", async () => {
             const { presenter } = await renderPanels();
             selectNode(presenter, "contact");
