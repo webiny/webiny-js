@@ -20,16 +20,15 @@ export const GenericModelLoader = ({ modelId, children }: GenericModelLoaderProp
         setModel(null);
         setError(null);
 
-        getModelUseCase
-            .execute({ modelId })
-            .then(loadedModel => {
-                container.resolve(CmsModelAccessorAbstraction).setModel(loadedModel);
-                setModel(loadedModel);
-            })
-            .catch(err => {
-                console.error("[GenericModelLoader] Failed to load model:", err);
-                setError(err instanceof Error ? err.message : String(err));
-            });
+        getModelUseCase.execute({ modelId }).then(result => {
+            if (result.isFail()) {
+                console.error("[GenericModelLoader] Failed to load model:", result.error);
+                setError(result.error.message);
+                return;
+            }
+            container.resolve(CmsModelAccessorAbstraction).setModel(result.value);
+            setModel(result.value);
+        });
     }, [modelId]);
 
     if (error) {

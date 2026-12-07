@@ -1,9 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import type { WorkflowUserList } from "~/editor/domain/types.js";
 import { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
 import type { WorkflowPublishingOverride } from "~/settings/domain/types.js";
-import type { WorkflowSettings } from "~/settings/domain/types.js";
 import { ForcePublishApp } from "~/settings/apps/abstractions.js";
 import { GetWorkflowSettingsUseCase } from "~/settings/useCases/getWorkflowSettings/abstractions.js";
 import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
@@ -11,6 +9,7 @@ import { collectNameLookupIds } from "~/settings/presentation/userNames/collectN
 import { applyNameAnswers } from "~/settings/presentation/userNames/applyNameAnswers.js";
 import { isNotAuthorized } from "~/settings/presentation/userNames/isNotAuthorized.js";
 import { lookupUserNames } from "~/settings/presentation/userNames/lookupUserNames.js";
+import type { UserNamesAnswer } from "~/settings/presentation/userNames/lookupUserNames.js";
 import { toUnknownName } from "~/settings/presentation/userNames/toUnknownName.js";
 import { ForcePublishPagePresenter as Abstraction } from "./abstractions.js";
 import type { ForcePublishDialogRequest } from "./abstractions.js";
@@ -98,15 +97,14 @@ class ForcePublishPagePresenterImpl implements Abstraction.Interface {
         const token = this.loadToken;
         this.status = "loading";
         this.dialog = null;
-        let settings: WorkflowSettings;
-        try {
-            settings = await this.getWorkflowSettingsUseCase.execute();
-        } catch (error) {
+        const result = await this.getWorkflowSettingsUseCase.execute();
+        if (result.isFail()) {
             if (token === this.loadToken) {
-                this.applyLoadFailure(error);
+                this.applyLoadFailure(result.error);
             }
             return;
         }
+        const settings = result.value;
         if (token !== this.loadToken) {
             return;
         }
@@ -207,7 +205,7 @@ class ForcePublishPagePresenterImpl implements Abstraction.Interface {
         this.dialog = null;
     }
 
-    private applyNameAnswers(answers: PromiseSettledResult<WorkflowUserList>[]): void {
+    private applyNameAnswers(answers: UserNamesAnswer[]): void {
         const applied = applyNameAnswers(this.names, answers);
         if (applied.noAccess) {
             this.status = "noAccess";
@@ -218,7 +216,7 @@ class ForcePublishPagePresenterImpl implements Abstraction.Interface {
         this.namesFailed = applied.failed;
     }
 
-    private applyLoadFailure(error: unknown): void {
+    private applyLoadFailure(error: GetWorkflowSettingsUseCase.Error): void {
         if (isNotAuthorized(error)) {
             this.status = "noAccess";
             return;

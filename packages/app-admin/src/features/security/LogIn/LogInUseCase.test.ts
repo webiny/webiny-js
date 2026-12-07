@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -6,6 +7,8 @@ import { LogInFeature } from "./feature.js";
 import { AuthenticationContextFeature } from "~/features/security/AuthenticationContext/feature.js";
 import { IdentityContextFeature } from "~/features/security/IdentityContext/feature.js";
 import { TenancyFeature } from "~/features/tenancy/feature.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { NoPermissionsError, TenantSelectionFailedError } from "~/domain/security/errors.js";
 
 const createLocalStorage = (initial: Record<string, any> = {}): LocalStorage.Interface => {
     const values = new Map<string, any>(Object.entries(initial));
@@ -81,7 +84,7 @@ describe("LogIn feature: tenant resolution", () => {
 
         const result = await login();
 
-        expect(result).toEqual({ type: "loggedIn" });
+        expect(result.value).toEqual({ type: "loggedIn" });
         expect(currentTenant()).toBe("acme");
         expect(execute).toHaveBeenCalledTimes(1);
     });
@@ -137,7 +140,7 @@ describe("LogIn feature: tenant resolution", () => {
 
         const result = await login();
 
-        expect(result).toEqual({ type: "switchingTenant", tenantId: "root" });
+        expect(result.value).toEqual({ type: "switchingTenant", tenantId: "root" });
         expect(currentTenant()).toBe("root");
     });
 
@@ -148,7 +151,7 @@ describe("LogIn feature: tenant resolution", () => {
 
         const result = await login();
 
-        expect(result).toEqual({ type: "switchingTenant", tenantId: "acme" });
+        expect(result.value).toEqual({ type: "switchingTenant", tenantId: "acme" });
         expect(currentTenant()).toBe("acme");
         expect(storage.get("tenantId")).toBe("acme");
         // The tenancy provider reloads the app on this change.
@@ -164,20 +167,20 @@ describe("LogIn feature: tenant resolution", () => {
 
         const result = await login();
 
-        expect(result).toEqual({ type: "selectTenant", tenants });
+        expect(result.value).toEqual({ type: "selectTenant", tenants });
         expect(currentTenant()).toBe("root");
     });
 
     it("reports no access when the user has no tenant", async () => {
         execute.mockResolvedValue(tenantSelectionRequired([]));
-        expect(await login()).toEqual({ type: "noTenantAccess" });
+        expect((await login()).value).toEqual({ type: "noTenantAccess" });
 
         execute.mockResolvedValue(
             loginResponse({
                 error: { code: "Security/Identity/NotAuthorized", message: "Missing user profile!" }
             })
         );
-        expect(await login()).toEqual({ type: "noTenantAccess" });
+        expect((await login()).value).toEqual({ type: "noTenantAccess" });
         expect(currentTenant()).toBe("root");
     });
 
@@ -188,32 +191,34 @@ describe("LogIn feature: tenant resolution", () => {
 
         const result = await login();
 
-        expect(result).toEqual({ type: "switchingTenant", tenantId: "acme" });
+        expect(result.value).toEqual({ type: "switchingTenant", tenantId: "acme" });
         expect(currentTenant()).toBe("acme");
     });
 
-    it("throws instead of switching to the tenant it's already on", async () => {
+    it("fails instead of switching to the tenant it's already on", async () => {
         setup("acme");
         const onChange = vi.fn();
         TenancyFeature.resolve(container).service.onTenantChange(onChange);
         execute.mockResolvedValue(tenantSelectionRequired([{ id: "acme", name: "Acme" }]));
 
-        await expect(login()).rejects.toMatchObject({
-            code: "Security/Identity/TenantSelectionFailed"
-        });
+        const result = await login();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(TenantSelectionFailedError);
+        expect(result.error.is("Security/Identity/TenantSelectionFailed")).toBe(true);
         expect(onChange).not.toHaveBeenCalled();
     });
 
     it.each([
-        ["deleted", { message: "Unable to load tenant!", code: "Tenancy/TenantNotFound" }],
-        ["disabled", { message: "Tenant is disabled!", code: "Tenancy/TenantDisabled" }]
+        ["deleted", { message: "Unable to load tenant!", code: "Tenancy/Tenant/NotFound" }],
+        ["disabled", { message: "Tenant is disabled!", code: "Tenancy/Tenant/Disabled" }]
     ])("retries through root when the stored tenant is %s", async (_, requestError) => {
         setup("old-tenant");
         execute.mockRejectedValue(requestError);
 
         const result = await login();
 
-        expect(result).toEqual({ type: "switchingTenant", tenantId: "root" });
+        expect(result.value).toEqual({ type: "switchingTenant", tenantId: "root" });
         expect(currentTenant()).toBe("root");
     });
 
@@ -221,27 +226,57 @@ describe("LogIn feature: tenant resolution", () => {
         setup("root");
         execute.mockRejectedValue({
             message: "Tenant is disabled!",
-            code: "Tenancy/TenantDisabled"
+            code: "Tenancy/Tenant/Disabled"
         });
 
-        await expect(login()).rejects.toMatchObject({ code: "Tenancy/TenantDisabled" });
+        const result = await login();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+        expect(result.error.is("Tenancy/Tenant/Disabled")).toBe(true);
         expect(currentTenant()).toBe("root");
     });
 
-    it("throws errors that aren't about the tenant, with their message", async () => {
+    it("fails with the API's error, code, message and data unchanged, when it isn't about the tenant", async () => {
         execute.mockResolvedValue(
-            loginResponse({ error: { code: "SOMETHING", message: "Something broke." } })
+            loginResponse({
+                error: {
+                    code: "SOMETHING",
+                    message: "Something broke.",
+                    data: { reason: "broken" }
+                }
+            })
         );
 
-        await expect(login()).rejects.toMatchObject({
-            code: "SOMETHING",
-            message: "Something broke."
-        });
+        const result = await login();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+        expect(result.error.is("SOMETHING")).toBe(true);
+        expect(result.error.message).toBe("Something broke.");
+        expect(result.error.data).toEqual({ reason: "broken" });
     });
 
-    it("throws when the user has no permissions on the tenant", async () => {
+    it("fails with the default gateway code when the request fails without a code", async () => {
+        execute.mockRejectedValue(new Error("Network error: Failed to fetch"));
+
+        const result = await login();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.is("Core/Error/Unknown")).toBe(true);
+        expect(result.error.message).toBe("Network error: Failed to fetch");
+    });
+
+    it("fails when the user has no permissions on the tenant", async () => {
         execute.mockResolvedValue(loginResponse({ data: { ...identityDto, permissions: [] } }));
 
-        await expect(login()).rejects.toThrow("You have no permissions on this tenant!");
+        const result = await login();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(NoPermissionsError);
+        expect(result.error.is("Security/Identity/NoPermissions")).toBe(true);
+        expect(result.error.message).toBe("You have no permissions on this tenant!");
     });
 });

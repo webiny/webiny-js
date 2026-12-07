@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
@@ -31,11 +32,11 @@ const createRepository = (customSrcPrefix: string) => {
 
     const repository: GetSettingsRepository.Interface = {
         settings: null,
-        execute: async () => toSettings(),
+        execute: async () => Result.ok(toSettings()),
         save: async data => {
             saved.push(data);
             stored = data.srcPrefix === DEFAULT_SRC_PREFIX ? "" : data.srcPrefix;
-            return toSettings();
+            return Result.ok(toSettings());
         }
     };
 

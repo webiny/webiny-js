@@ -1,15 +1,15 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { ListWorkflowUsersUseCase } from "~/config/useCases/listWorkflowUsers/abstractions.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
 import { createWorkflowUserSummary } from "~/editor/testing/editorFixtures.js";
-import { SettingsErrorCode } from "~/settings/domain/SettingsErrorCode.js";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
 import { createAnaExclusion } from "~/settings/testing/exclusionFixtures.js";
 import { createBenExclusion } from "~/settings/testing/exclusionFixtures.js";
@@ -28,7 +28,9 @@ const NAMES: Record<string, string> = {
 };
 
 // Answers an ids lookup: a known id with its name, `user-gone` as missing, anything else as `Name {id}`.
-const answerLookup = async (params: ListWorkflowUsersUseCase.Params): Promise<WorkflowUserList> => {
+const answerLookup = async (
+    params: ListWorkflowUsersUseCase.Params
+): ListWorkflowUsersUseCase.Return => {
     const ids = params.ids ?? [];
     const found = ids.filter(id => id !== "user-gone");
     const users = found.map(id => {
@@ -36,7 +38,8 @@ const answerLookup = async (params: ListWorkflowUsersUseCase.Params): Promise<Wo
         return createWorkflowUserSummary({ id, displayName, teamIds: [] });
     });
     const missingIds = ids.filter(id => id === "user-gone");
-    return { users, missingIds };
+    const list: WorkflowUserList = { users, missingIds };
+    return Result.ok(list);
 };
 
 const createMany = (count: number): WorkflowExclusion[] => {
@@ -48,10 +51,10 @@ const createMany = (count: number): WorkflowExclusion[] => {
     return list;
 };
 
-const notAuthorized = (): GraphQLOperationError => {
-    return new GraphQLOperationError({
+const notAuthorized = (): DomainError => {
+    return new DomainError({
         message: "Not authorized.",
-        code: SettingsErrorCode.NotAuthorized
+        code: "Workflows/Workflow/NotAuthorized"
     });
 };
 
@@ -117,7 +120,9 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
 
     it("shows the banner and the raw ids when the lookup fails", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
-        listWorkflowUsers.execute.mockRejectedValueOnce(new Error("Network down."));
+        listWorkflowUsers.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down." }))
+        );
 
         await presenter.init(MANAGE);
 
@@ -129,7 +134,9 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
     it("retries only the ids that are still unresolved", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup(createMany(250));
         listWorkflowUsers.execute.mockImplementationOnce(answerLookup);
-        listWorkflowUsers.execute.mockRejectedValueOnce(new Error("Network down."));
+        listWorkflowUsers.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down." }))
+        );
 
         await presenter.init(MANAGE);
 
@@ -156,7 +163,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
 
     it("switches to no access when the lookup answers NotAuthorized (Q68.4)", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
-        listWorkflowUsers.execute.mockRejectedValueOnce(notAuthorized());
+        listWorkflowUsers.execute.mockResolvedValueOnce(Result.fail(notAuthorized()));
 
         await presenter.init(MANAGE);
 
@@ -167,7 +174,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
 
     it("drops the answer of a lookup that a reload superseded", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
-        const first = createDeferred<WorkflowUserList>();
+        const first = createDeferred<Result<WorkflowUserList, DomainError>>();
         listWorkflowUsers.execute.mockReturnValueOnce(first.promise);
         listWorkflowUsers.execute.mockImplementation(answerLookup);
 
@@ -175,7 +182,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
         await vi.waitFor(() => expect(listWorkflowUsers.execute).toHaveBeenCalledTimes(1));
         await presenter.reload();
         const stale = createWorkflowUserSummary({ id: "user-ana", displayName: "Stale Name" });
-        first.resolve({ users: [stale], missingIds: [] });
+        first.resolve(Result.ok({ users: [stale], missingIds: [] }));
         await init;
 
         expect(listWorkflowUsers.execute).toHaveBeenCalledTimes(2);
@@ -184,7 +191,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
 
     it("drops the answer of a lookup that a newer save superseded", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
-        const first = createDeferred<WorkflowUserList>();
+        const first = createDeferred<Result<WorkflowUserList, DomainError>>();
         listWorkflowUsers.execute.mockReturnValueOnce(first.promise);
         listWorkflowUsers.execute.mockImplementation(answerLookup);
 
@@ -200,7 +207,7 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
         });
         await vi.waitFor(() => expect(presenter.getUserName("user-cid").label).toBe("Cid Horvat"));
         const stale = createWorkflowUserSummary({ id: "user-ana", displayName: "Stale Name" });
-        first.resolve({ users: [stale], missingIds: [] });
+        first.resolve(Result.ok({ users: [stale], missingIds: [] }));
         await init;
 
         expect(presenter.getUserName("user-ana").label).toBe("Ana Kovač");
@@ -260,14 +267,14 @@ describe("ExclusionsPagePresenter: user names (R321, Review Focus 4)", () => {
 
     it("drops a pending lookup on dispose", async () => {
         const { presenter, listWorkflowUsers } = createExclusionsPageSetup([createAnaExclusion()]);
-        const pending = createDeferred<WorkflowUserList>();
+        const pending = createDeferred<Result<WorkflowUserList, DomainError>>();
         listWorkflowUsers.execute.mockReturnValueOnce(pending.promise);
 
         const init = presenter.init(MANAGE);
         await vi.waitFor(() => expect(listWorkflowUsers.execute).toHaveBeenCalledTimes(1));
         presenter.dispose();
         const ana = createWorkflowUserSummary({ id: "user-ana", displayName: "Ana Kovač" });
-        pending.resolve({ users: [ana], missingIds: [] });
+        pending.resolve(Result.ok({ users: [ana], missingIds: [] }));
         await init;
 
         expect(presenter.getUserName("user-ana").state).toBe("unknown");

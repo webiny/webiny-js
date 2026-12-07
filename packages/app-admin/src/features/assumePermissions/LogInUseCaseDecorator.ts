@@ -10,15 +10,14 @@ import { AssumePermissionsContext } from "./abstractions.js";
  * behind is caught here, after the fact, in the two ways it can go wrong:
  *
  * - The login fails. A preview that no longer resolves (the role was deleted, or it belongs to
- *   another tenant) grants nothing, and a login with no permissions throws. Without this the user
+ *   another tenant) grants nothing, and a login with no permissions fails. Without this the user
  *   would be stuck on that error screen, because the selection survives a reload.
  * - It was started by someone else. A session can end without going through log out, so the next
  *   person on the browser would otherwise inherit whatever the last one was previewing.
  *
- * Any login failure drops the preview, not only the one a bad preview causes. The login path throws
- * plain errors, so there is nothing to tell "no permissions" from a network error by. That errs on
- * the safe side: a transient failure costs the preview and one retry, and the user is back on
- * their own permissions. Narrowing it needs a typed error from LogInUseCase.
+ * Any login failure drops the preview, not only the one a bad preview causes. That errs on the safe
+ * side: a transient failure costs the preview and one retry, and the user is back on their own
+ * permissions.
  */
 class LogInUseCaseDecoratorImpl implements LogInUseCase.Interface {
     constructor(
@@ -27,22 +26,20 @@ class LogInUseCaseDecoratorImpl implements LogInUseCase.Interface {
         private decoratee: LogInUseCase.Interface
     ) {}
 
-    async execute(params: LogInUseCase.Params): Promise<LogInUseCase.Result> {
+    async execute(params: LogInUseCase.Params): LogInUseCase.Return {
         const active = this.assumePermissionsContext.get();
 
         if (!active) {
             return this.decoratee.execute(params);
         }
 
-        let result: LogInUseCase.Result;
-        try {
-            result = await this.decoratee.execute(params);
-        } catch {
+        const result = await this.decoratee.execute(params);
+        if (result.isFail()) {
             return this.loginWithoutAssumedPermissions(params);
         }
 
         // Not logged in yet (the user is moving to, or picking, another tenant): no identity to check.
-        if (result.type !== "loggedIn") {
+        if (result.value.type !== "loggedIn") {
             return result;
         }
 
@@ -54,9 +51,7 @@ class LogInUseCaseDecoratorImpl implements LogInUseCase.Interface {
         return result;
     }
 
-    private async loginWithoutAssumedPermissions(
-        params: LogInUseCase.Params
-    ): Promise<LogInUseCase.Result> {
+    private async loginWithoutAssumedPermissions(params: LogInUseCase.Params): LogInUseCase.Return {
         this.assumePermissionsContext.set(null);
         return this.decoratee.execute(params);
     }

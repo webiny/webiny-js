@@ -22,8 +22,19 @@ class BulkDuplicatePresenterImpl implements Abstraction.Interface {
     }
 
     private async duplicateItem(item: Page, report: Report): Promise<void> {
-        await this.duplicatePageUseCase.execute({ id: item.id });
+        const result = await this.duplicatePageUseCase.execute({ id: item.id });
+        if (result.isFail()) {
+            report.error({
+                id: item.id,
+                title: item.properties.title,
+                message: result.error.message,
+                error: result.error
+            });
+            return;
+        }
+
         report.success({
+            id: item.id,
             title: item.properties.title,
             message: "Page successfully duplicated."
         });

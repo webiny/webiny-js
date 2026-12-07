@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry, CmsErrorResponse, CmsModel } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
@@ -6,7 +7,6 @@ import {
     type IUpdateEntryParams
 } from "./abstractions.js";
 import { EntryDataPreparer } from "~/features/contentEntry/valueTransformers/EntryDataPreparer.js";
-import { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
 
 interface UpdateEntryResponse {
     content: {
@@ -36,20 +36,22 @@ class UpdateEntryGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, revisionId, data, options }: IUpdateEntryParams) {
+    async execute({
+        model,
+        revisionId,
+        data,
+        options
+    }: IUpdateEntryParams): GatewayAbstraction.Return {
         const preparedData = this.preparer.prepareEntryData(data, model.fields);
 
-        const response = await this.client.execute<UpdateEntryResponse>({
-            query: createMutation(model, this.fields),
-            variables: { revision: revisionId, data: preparedData, options }
+        const { data: entry } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateEntryResponse>({
+                query: createMutation(model, this.fields),
+                variables: { revision: revisionId, data: preparedData, options }
+            });
+
+            return response.content;
         });
-
-        const { data: entry, error } = response.content;
-
-        if (!entry) {
-            throw new CmsEntryError(error, "Could not update entry");
-        }
-
         return entry;
     }
 }

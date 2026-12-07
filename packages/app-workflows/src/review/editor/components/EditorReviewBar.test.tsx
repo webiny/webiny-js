@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -15,8 +16,7 @@ import { RouteUrl } from "@webiny/app/features/router/RouteUrl.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
+import { Result } from "@webiny/feature/admin";
 import { StepState } from "~/review/domain/StepState.js";
 import { ReviewActionDialogPresenterFeature } from "~/review/presentation/actionDialog/feature.js";
 import { ReviewDetailsPresenterFeature } from "~/review/presentation/reviewDetails/feature.js";
@@ -84,7 +84,7 @@ const createSession = (vmOverrides = {}) => {
     });
     const flags = createFlags({ canApprove: true });
     const loaded = createReviewWithFlags(review, flags);
-    fakes.getReview.execute.mockResolvedValue(loaded);
+    fakes.getReview.execute.mockResolvedValue(Result.ok(loaded));
     const vm = createTargetReviewViewModel(vmOverrides);
     const presenter = createFakePresenter(vm);
     return { session: new EditorReviewSession(presenter), presenter, fakes };
@@ -187,11 +187,13 @@ describe("EditorReviewBar", () => {
 
     it("refreshes the bar's presenter when an action inside the drawer hit a conflict", async () => {
         const { session, presenter, fakes } = createSession();
-        fakes.approveReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotCurrent
-            })
+        fakes.approveReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         renderBar(session, fakes);
         fireEvent.click(screen.getByText("Review details"));

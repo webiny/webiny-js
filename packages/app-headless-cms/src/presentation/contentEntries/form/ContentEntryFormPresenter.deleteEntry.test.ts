@@ -1,11 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import type { CmsContentEntry } from "~/types.js";
@@ -32,7 +34,7 @@ const ENTRY = {
     meta: { title: "Entry 1", locked: false, status: "draft" }
 } as unknown as CmsContentEntry;
 
-async function setup(deleteEntry: () => Promise<boolean>) {
+async function setup(deleteEntry: () => DeleteEntryUseCase.Return) {
     const container = new Container();
     const form = { setData: vi.fn(), reset: vi.fn(), vm: {}, isDirty: false };
 
@@ -52,7 +54,7 @@ async function setup(deleteEntry: () => Promise<boolean>) {
         )
     } as unknown as Confirmation.Interface);
     container.registerInstance(CmsModelContext, { getModel: () => MODEL, setModel: vi.fn() });
-    container.registerInstance(GetEntryUseCase, { execute: vi.fn(async () => ENTRY) });
+    container.registerInstance(GetEntryUseCase, { execute: vi.fn(async () => Result.ok(ENTRY)) });
     container.registerInstance(CreateEntryUseCase, { execute: vi.fn() });
     container.registerInstance(CreateRevisionFromUseCase, { execute: vi.fn() });
     container.registerInstance(UpdateEntryUseCase, { execute: vi.fn() });
@@ -69,7 +71,7 @@ async function setup(deleteEntry: () => Promise<boolean>) {
 
 describe("ContentEntryFormPresenter.deleteEntry", () => {
     it("clears the entry and the form after a successful trash", async () => {
-        const presenter = await setup(async () => true);
+        const presenter = await setup(async () => Result.ok());
         expect(presenter.vm.entry).not.toBeNull();
 
         const result = await presenter.deleteEntry();
@@ -79,8 +81,10 @@ describe("ContentEntryFormPresenter.deleteEntry", () => {
         expect(presenter.vm.form).toBeNull();
     });
 
-    it("keeps the entry and the form and returns false when the use case returns false (warning dismissed)", async () => {
-        const presenter = await setup(async () => false);
+    it("keeps the entry and the form and returns false when the use case fails", async () => {
+        const presenter = await setup(async () =>
+            Result.fail(new DomainError({ message: "The entry is in an active review." }))
+        );
 
         const result = await presenter.deleteEntry();
 
@@ -89,10 +93,10 @@ describe("ContentEntryFormPresenter.deleteEntry", () => {
         expect(presenter.vm.canDelete).toBe(true);
     });
 
-    it("keeps the entry and returns false when the use case throws", async () => {
-        const presenter = await setup(async () => {
-            throw new Error("Network down");
-        });
+    it("keeps the entry and returns false when the API can't be reached", async () => {
+        const presenter = await setup(async () =>
+            Result.fail(new DomainError({ message: "Network down" }))
+        );
 
         const result = await presenter.deleteEntry();
 

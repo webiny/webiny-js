@@ -7,6 +7,7 @@ import { Content } from "./dialog/Content.js";
 import { createValidationValue } from "./dialog/validationValue.js";
 import { useDialogState } from "./dialog/state.js";
 import { useContentModelsPresenter } from "~/presentation/contentModels/useContentModelsPresenter.js";
+import { ModelDeleteConfirmationInvalidError } from "~/domain/contentModel/errors.js";
 
 export interface FullyDeleteModelDialogProps {
     model: CmsModel;
@@ -45,25 +46,18 @@ export const FullyDeleteModelDialog = ({
     const startProcessing = useCallback(() => {
         const value = createValidationValue(model!);
         if (confirmation !== value) {
-            setError({
-                message: "Confirmation value is not correct.",
-                code: "CONFIRMATION_ERROR"
-            });
+            setError(new ModelDeleteConfirmationInvalidError());
             return;
         }
         setStatusConfirmed();
 
         (async () => {
-            try {
-                const result = await presenter.deleteModel(model!.modelId, confirmation);
-                setStatusProcessed(result);
-            } catch (ex: any) {
-                setStatusError({
-                    message: ex.message,
-                    code: ex.code ?? "FULLY_DELETE_MODEL_ERROR",
-                    data: ex.data ?? {}
-                });
+            const result = await presenter.deleteModel(model!.modelId, confirmation);
+            if (result.isFail()) {
+                setStatusError(result.error);
+                return;
             }
+            setStatusProcessed(result.value);
         })();
     }, [state]);
 

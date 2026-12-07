@@ -1,3 +1,5 @@
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import React from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -43,13 +45,15 @@ type ListResult = ReviewListPage | Error;
 // The injected list use case (R355): answers the given results in order, then empty pages.
 const createListReviews = (...results: ListResult[]) => {
     const execute = vi.fn<ListReviewsUseCase.Interface["execute"]>();
-    execute.mockResolvedValue(page([]));
+    execute.mockResolvedValue(Result.ok(page([])));
     results.forEach(result => {
         if (result instanceof Error) {
-            execute.mockRejectedValueOnce(result);
+            execute.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: result.message }))
+            );
             return;
         }
-        execute.mockResolvedValueOnce(result);
+        execute.mockResolvedValueOnce(Result.ok(result));
     });
     return { execute };
 };
@@ -287,7 +291,7 @@ describe("review dashboard widgets", () => {
 
     it("shows the loading skeleton before the first response", async () => {
         const execute = vi.fn<ListReviewsUseCase.Interface["execute"]>();
-        const pending = new Promise<ReviewListPage>(() => undefined);
+        const pending = new Promise<Awaited<ListReviewsUseCase.Return>>(() => undefined);
         execute.mockReturnValue(pending);
         mount(
             <ReviewMyRequestsWidget
@@ -330,9 +334,9 @@ describe("review dashboard widgets", () => {
         // One injected use case answers both widgets, by the list each asks for.
         const execute = vi.fn<ListReviewsUseCase.Interface["execute"]>(async params => {
             if (params.scope === "myRequests") {
-                return page([requestedItem]);
+                return Result.ok(page([requestedItem]));
             }
-            return page([mineItem]);
+            return Result.ok(page([mineItem]));
         });
         const listReviews = { execute };
         const { activity } = mount(

@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class RoleStorageError extends BaseError {
-    override readonly code = "ROLE_STORAGE_ERROR" as const;
+    override readonly code = "Security/Role/PersistenceError" as const;
 
     constructor(error: Error) {
         super({
@@ -11,7 +11,7 @@ export class RoleStorageError extends BaseError {
 }
 
 export class RoleNotFoundError extends BaseError {
-    override readonly code = "ROLE_NOT_FOUND" as const;
+    override readonly code = "Security/Role/NotFound" as const;
 
     constructor() {
         super({
@@ -25,7 +25,7 @@ type NotAuthorizedErrorData = {
 };
 
 export class NotAuthorizedError extends BaseError<NotAuthorizedErrorData> {
-    override readonly code = "NOT_AUTHORIZED" as const;
+    override readonly code = "Security/Identity/NotAuthorized" as const;
 
     constructor(data: NotAuthorizedErrorData = {}) {
         super({
@@ -40,7 +40,7 @@ type RoleExistsErrorData = {
 };
 
 export class RoleExistsError extends BaseError<RoleExistsErrorData> {
-    override readonly code = "ROLE_EXISTS" as const;
+    override readonly code = "Security/Role/AlreadyExists" as const;
 
     constructor(slug: string) {
         super({
@@ -51,7 +51,7 @@ export class RoleExistsError extends BaseError<RoleExistsErrorData> {
 }
 
 export class CannotUpdatePluginRolesError extends BaseError {
-    override readonly code = "CANNOT_UPDATE_PLUGIN_ROLES" as const;
+    override readonly code = "Security/Role/CannotUpdatePluginRole" as const;
 
     constructor() {
         super({
@@ -61,7 +61,7 @@ export class CannotUpdatePluginRolesError extends BaseError {
 }
 
 export class CannotDeletePluginRolesError extends BaseError {
-    override readonly code = "CANNOT_DELETE_PLUGIN_ROLES" as const;
+    override readonly code = "Security/Role/CannotDeletePluginRole" as const;
 
     constructor() {
         super({
@@ -71,7 +71,7 @@ export class CannotDeletePluginRolesError extends BaseError {
 }
 
 export class CannotUpdateSystemRolesError extends BaseError {
-    override readonly code = "CANNOT_UPDATE_SYSTEM_ROLES" as const;
+    override readonly code = "Security/Role/CannotUpdateSystemRole" as const;
 
     constructor() {
         super({
@@ -81,7 +81,7 @@ export class CannotUpdateSystemRolesError extends BaseError {
 }
 
 export class CannotDeleteSystemRolesError extends BaseError {
-    override readonly code = "CANNOT_DELETE_SYSTEM_ROLES" as const;
+    override readonly code = "Security/Role/CannotDeleteSystemRole" as const;
 
     constructor() {
         super({
@@ -95,7 +95,7 @@ type RoleValidationErrorData = {
 };
 
 export class RoleValidationError extends BaseError<RoleValidationErrorData> {
-    override readonly code = "ROLE_VALIDATION_ERROR" as const;
+    override readonly code = "Security/Role/ValidationError" as const;
 
     constructor(message: string) {
         super({

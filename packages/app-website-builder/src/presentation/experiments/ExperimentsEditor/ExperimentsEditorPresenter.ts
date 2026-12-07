@@ -1,5 +1,19 @@
 import { makeAutoObservable, computed, runInAction } from "mobx";
-import { ExperimentsGateway } from "~/features/experiments/index.js";
+import type { Result } from "@webiny/feature/admin";
+import {
+    CreateExperimentUseCase,
+    CreateVariantUseCase,
+    DeleteExperimentUseCase,
+    DeleteVariantUseCase,
+    GetVariantUseCase,
+    ListVariantsUseCase,
+    PauseExperimentUseCase,
+    ResumeExperimentUseCase,
+    StartExperimentUseCase,
+    StopExperimentUseCase,
+    UpdateExperimentUseCase,
+    UpdateVariantUseCase
+} from "~/features/experiments/index.js";
 import type {
     ExperimentDto,
     UpdateExperimentInput,
@@ -17,6 +31,17 @@ import {
 import { ExperimentsEditorDataSource } from "./abstractions/ExperimentsEditorDataSource.js";
 import { bucketColor } from "../shared/variantColors.js";
 
+/**
+ * The presenter's actions reject on failure (their callers catch and report), so a failed `Result`
+ * rejects with its error.
+ */
+const valueOrThrow = <T, E>(result: Result<T, E>): T => {
+    if (result.isFail()) {
+        throw result.error;
+    }
+    return result.value;
+};
+
 class ExperimentsEditorPresenterImpl implements IExperimentsEditorPresenter {
     // Revision id of the page being edited (e.g. "<entryId>#0001"); the baseline for its experiments.
     private baselineRevisionId = "";
@@ -33,8 +58,19 @@ class ExperimentsEditorPresenterImpl implements IExperimentsEditorPresenter {
     private loadToken = 0;
 
     constructor(
-        private readonly gateway: ExperimentsGateway.Interface,
-        private readonly dataSource: ExperimentsEditorDataSource.Interface
+        private readonly dataSource: ExperimentsEditorDataSource.Interface,
+        private readonly pauseExperimentUseCase: PauseExperimentUseCase.Interface,
+        private readonly resumeExperimentUseCase: ResumeExperimentUseCase.Interface,
+        private readonly startExperimentUseCase: StartExperimentUseCase.Interface,
+        private readonly stopExperimentUseCase: StopExperimentUseCase.Interface,
+        private readonly createExperimentUseCase: CreateExperimentUseCase.Interface,
+        private readonly updateExperimentUseCase: UpdateExperimentUseCase.Interface,
+        private readonly deleteExperimentUseCase: DeleteExperimentUseCase.Interface,
+        private readonly listVariantsUseCase: ListVariantsUseCase.Interface,
+        private readonly getVariantUseCase: GetVariantUseCase.Interface,
+        private readonly createVariantUseCase: CreateVariantUseCase.Interface,
+        private readonly updateVariantUseCase: UpdateVariantUseCase.Interface,
+        private readonly deleteVariantUseCase: DeleteVariantUseCase.Interface
     ) {
         makeAutoObservable(this, { vm: computed });
     }
@@ -207,7 +243,7 @@ class ExperimentsEditorPresenterImpl implements IExperimentsEditorPresenter {
         if (!experiment) {
             return;
         }
-        await this.gateway.pauseExperiment(experiment.entryId);
+        valueOrThrow(await this.pauseExperimentUseCase.execute(experiment.entryId));
         runInAction(() => {
             this.paused = true;
         });
@@ -218,7 +254,7 @@ class ExperimentsEditorPresenterImpl implements IExperimentsEditorPresenter {
         if (!experiment) {
             return;
         }
-        await this.gateway.resumeExperiment(experiment.entryId);
+        valueOrThrow(await this.resumeExperimentUseCase.execute(experiment.entryId));
         runInAction(() => {
             this.paused = false;
         });
@@ -233,13 +269,13 @@ class ExperimentsEditorPresenterImpl implements IExperimentsEditorPresenter {
             experiment => experiment.status === "running" && experiment.id !== experimentId
         );
         if (active) {
-            await this.gateway.stopExperiment(active.id);
+            valueOrThrow(await this.stopExperimentUseCase.execute(active.id));
         }
-        return this.gateway.startExperiment(experimentId);
+        return valueOrThrow(await this.startExperimentUseCase.execute(experimentId));
     }
 
-    deactivate(experimentId: string): Promise<ExperimentDto> {
-        return this.gateway.stopExperiment(experimentId);
+    async deactivate(experimentId: string): Promise<ExperimentDto> {
+        return valueOrThrow(await this.stopExperimentUseCase.execute(experimentId));
     }
 
     /**
@@ -248,53 +284,83 @@ class ExperimentsEditorPresenterImpl implements IExperimentsEditorPresenter {
      * variant ids. The experiment key is carried in the analytics config.
      */
     async createExperiment(payload: NewExperimentPayload): Promise<ExperimentDto> {
-        const experiment = await this.gateway.createExperiment({
-            pageEntryId: this.pageEntryId,
-            baselineRevisionId: this.baselineRevisionId,
-            name: payload.name,
-            targeting: { trafficPercentage: 100 },
-            analytics: { provider: "posthog", experimentKey: payload.key },
-            trafficSplit: { control: payload.control.weight, variants: {} }
-        });
+        const experiment = valueOrThrow(
+            await this.createExperimentUseCase.execute({
+                pageEntryId: this.pageEntryId,
+                baselineRevisionId: this.baselineRevisionId,
+                name: payload.name,
+                targeting: { trafficPercentage: 100 },
+                analytics: { provider: "posthog", experimentKey: payload.key },
+                trafficSplit: { control: payload.control.weight, variants: {} }
+            })
+        );
 
         const variantSplit: Record<string, number> = {};
         for (const variant of payload.variants) {
-            const created = await this.gateway.createVariant({
-                experimentId: experiment.id,
-                name: variant.name
-            });
-            await this.gateway.updateVariant(created.id, { status: "ready" });
+            const created = valueOrThrow(
+                await this.createVariantUseCase.execute({
+                    experimentId: experiment.id,
+                    name: variant.name
+                })
+            );
+            valueOrThrow(await this.updateVariantUseCase.execute(created.id, { status: "ready" }));
             variantSplit[created.entryId] = variant.weight;
         }
 
-        return this.gateway.updateExperiment(experiment.id, {
-            trafficSplit: { control: payload.control.weight, variants: variantSplit }
-        });
+        return valueOrThrow(
+            await this.updateExperimentUseCase.execute(experiment.id, {
+                trafficSplit: { control: payload.control.weight, variants: variantSplit }
+            })
+        );
     }
 
-    updateExperiment(id: string, input: UpdateExperimentInput): Promise<ExperimentDto> {
-        return this.gateway.updateExperiment(id, input);
+    async updateExperiment(id: string, input: UpdateExperimentInput): Promise<ExperimentDto> {
+        return valueOrThrow(await this.updateExperimentUseCase.execute(id, input));
     }
 
     /** Delete an experiment along with its variants. */
     async deleteExperiment(experimentId: string): Promise<boolean> {
-        const variants = await this.gateway.listVariants(experimentId).catch(() => []);
+        // Variants that can't be listed or deleted don't stop the experiment from being deleted.
+        const listed = await this.listVariantsUseCase.execute(experimentId);
+        const variants = listed.isOk() ? listed.value : [];
         for (const variant of variants) {
-            await this.gateway.deleteVariant(variant.id).catch(() => undefined);
+            await this.deleteVariantUseCase.execute(variant.id);
         }
-        return this.gateway.deleteExperiment(experimentId);
+        return valueOrThrow(await this.deleteExperimentUseCase.execute(experimentId));
     }
 
-    getVariant(id: string): Promise<VariantContentDto | null> {
-        return this.gateway.getVariant(id);
+    /** `null` when there is no such variant. */
+    async getVariant(id: string): Promise<VariantContentDto | null> {
+        const result = await this.getVariantUseCase.execute(id);
+        if (result.isFail()) {
+            if (result.error.is("WebsiteBuilder/Variant/NotFound")) {
+                return null;
+            }
+            throw result.error;
+        }
+        return result.value;
     }
 
-    saveVariant(revisionId: string, doc: Record<string, any>): Promise<VariantDto> {
-        return this.gateway.updateVariant(revisionId, doc);
+    async saveVariant(revisionId: string, doc: Record<string, any>): Promise<VariantDto> {
+        return valueOrThrow(await this.updateVariantUseCase.execute(revisionId, doc));
     }
 }
 
 export const ExperimentsEditorPresenter = Abstraction.createImplementation({
     implementation: ExperimentsEditorPresenterImpl,
-    dependencies: [ExperimentsGateway, ExperimentsEditorDataSource]
+    dependencies: [
+        ExperimentsEditorDataSource,
+        PauseExperimentUseCase,
+        ResumeExperimentUseCase,
+        StartExperimentUseCase,
+        StopExperimentUseCase,
+        CreateExperimentUseCase,
+        UpdateExperimentUseCase,
+        DeleteExperimentUseCase,
+        ListVariantsUseCase,
+        GetVariantUseCase,
+        CreateVariantUseCase,
+        UpdateVariantUseCase,
+        DeleteVariantUseCase
+    ]
 });

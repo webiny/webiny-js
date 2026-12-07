@@ -29,9 +29,13 @@ import { PageReviewPublishAction } from "./PageReviewPublishAction.js";
 
 const force = vi.hoisted(() => {
     return {
-        publishPage: vi.fn(async (_params: { id: string }) => undefined),
+        publishPage: vi.fn(async (_params: { id: string }) => {
+            const { Result } = await import("@webiny/feature/admin");
+            return Result.ok();
+        }),
         goToRoute: vi.fn(),
         showSuccessToast: vi.fn(),
+        showWarningToast: vi.fn(),
         order: [] as string[]
     };
 });
@@ -47,7 +51,13 @@ vi.mock("@webiny/app-admin", async importOriginal => {
 
 vi.mock("@webiny/admin-ui", async importOriginal => {
     const original = await importOriginal<Record<string, unknown>>();
-    return { ...original, useToast: () => ({ showSuccessToast: force.showSuccessToast }) };
+    return {
+        ...original,
+        useToast: () => ({
+            showSuccessToast: force.showSuccessToast,
+            showWarningToast: force.showWarningToast
+        })
+    };
 });
 
 vi.mock("@webiny/icons/publish.svg", () => {

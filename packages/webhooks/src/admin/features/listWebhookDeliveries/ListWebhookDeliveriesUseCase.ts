@@ -1,15 +1,20 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import {
-    ListWebhookDeliveriesGateway,
     ListWebhookDeliveriesUseCase as UseCaseAbstraction,
-    type ListWebhookDeliveriesParams,
-    type ListWebhookDeliveriesResult
+    ListWebhookDeliveriesGateway,
+    type ListWebhookDeliveriesParams
 } from "./abstractions.js";
 
 class ListWebhookDeliveriesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListWebhookDeliveriesGateway.Interface) {}
 
-    async execute(params: ListWebhookDeliveriesParams): Promise<ListWebhookDeliveriesResult> {
-        return this.gateway.execute(params);
+    async execute(params: ListWebhookDeliveriesParams): UseCaseAbstraction.Return {
+        try {
+            return Result.ok(await this.gateway.execute(params));
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

@@ -1,10 +1,10 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { Redirect, type RedirectData } from "~/domain/Redirect/Redirect.js";
 import { REDIRECT_FIELDS } from "~/features/redirects/shared/graphqlFields.js";
 import {
     ListRedirectsGateway as GatewayAbstraction,
     type ListRedirectsGatewayParams,
-    type ListRedirectsGatewayResult,
     type ListRedirectsMeta
 } from "./abstractions.js";
 
@@ -41,7 +41,7 @@ interface ListRedirectsResponse {
         listRedirects: {
             data: RedirectData[] | null;
             meta: ListRedirectsMeta;
-            error: { code: string; message: string; data: unknown } | null;
+            error: { code: string; message: string; data: any } | null;
         };
     };
 }
@@ -49,27 +49,25 @@ interface ListRedirectsResponse {
 class ListRedirectsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: ListRedirectsGatewayParams): Promise<ListRedirectsGatewayResult> {
-        const response = await this.client.execute<ListRedirectsResponse>({
-            query: LIST_REDIRECTS,
-            variables: {
-                search: params.search,
-                where: params.where,
-                sort: params.sort,
-                limit: params.limit,
-                after: params.after
-            }
+    async execute(params: ListRedirectsGatewayParams): GatewayAbstraction.Return {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListRedirectsResponse>({
+                query: LIST_REDIRECTS,
+                variables: {
+                    search: params.search,
+                    where: params.where,
+                    sort: params.sort,
+                    limit: params.limit,
+                    after: params.after
+                }
+            });
+
+            return response.websiteBuilder.listRedirects;
         });
-
-        const { data, error, meta } = response.websiteBuilder.listRedirects;
-
-        if (error) {
-            throw new Error(error.message || "Could not fetch redirects.");
-        }
 
         return {
             data: (data ?? []).map(item => Redirect.create(item)),
-            meta
+            meta: meta ?? { cursor: null, totalCount: 0, hasMoreItems: false }
         };
     }
 }

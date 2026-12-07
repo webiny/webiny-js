@@ -532,7 +532,7 @@ Every feature defines domain-specific errors extending `BaseError`:
 import { BaseError } from "webiny/api";
 
 export class EntityNotFoundError extends BaseError {
-  override readonly code = "Entity/NotFound" as const;
+  override readonly code = "MyExt/Entity/NotFound" as const;
 
   constructor(id: string) {
     super({ message: `Entity with id "${id}" was not found!` });
@@ -540,7 +540,7 @@ export class EntityNotFoundError extends BaseError {
 }
 
 export class EntityPersistenceError extends BaseError<{ error: Error }> {
-  override readonly code = "Entity/Persist" as const;
+  override readonly code = "MyExt/Entity/PersistenceError" as const;
 
   constructor(error: Error) {
     super({ message: error.message, data: { error } });
@@ -551,7 +551,7 @@ export class EntityPersistenceError extends BaseError<{ error: Error }> {
 **Rules:**
 
 - Extend `BaseError` from `webiny/api`
-- Use `override readonly code` with a namespaced string (`"Domain/ErrorType"`)
+- Use `override readonly code` with a three-part `App/Entity/Error` string (`"MyExt/Entity/NotFound"`): your app's namespace, what the error is about, and what went wrong
 - Use `as const` on the code for type narrowing
 - If passing `data`, define a type and pass it as generic: `BaseError<TDataType>`
 

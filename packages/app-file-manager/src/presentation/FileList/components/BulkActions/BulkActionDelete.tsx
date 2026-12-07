@@ -27,27 +27,23 @@ export const BulkActionDelete = observer(function BulkActionDelete() {
             loadingLabel: `Processing ${filesLabel}`,
             execute: async () => {
                 await worker.processInSeries(async ({ item, report }) => {
-                    try {
-                        const result = await deleteFileUseCase.execute({ id: item.id });
+                    const result = await deleteFileUseCase.execute({ id: item.id });
 
-                        if (!result.success) {
-                            report.error({
-                                title: `${item.name}`,
-                                message: result.error.message
-                            });
-                            return;
-                        }
-
-                        report.success({
-                            title: `${item.name}`,
-                            message: "File successfully deleted."
-                        });
-                    } catch (e) {
+                    if (result.isFail()) {
                         report.error({
+                            id: item.id,
                             title: `${item.name}`,
-                            message: (e as Error).message
+                            message: result.error.message,
+                            error: result.error
                         });
+                        return;
                     }
+
+                    report.success({
+                        id: item.id,
+                        title: `${item.name}`,
+                        message: "File successfully deleted."
+                    });
                 });
 
                 worker.resetItems();

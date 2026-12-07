@@ -169,9 +169,9 @@ describe("WB workflow wrappers", () => {
         const stored = await store(reader);
         const deleted = await remove(reader, "wb-workflow");
 
-        expect(stored.error.code).toBe("Workflows/NotAuthorized");
+        expect(stored.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(stored.error.data).toEqual({ action: "manage workflows" });
-        expect(deleted.error.code).toBe("Workflows/NotAuthorized");
+        expect(deleted.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(engineCalls).toEqual([]);
     });
 
@@ -238,7 +238,7 @@ describe("WB workflow wrappers", () => {
 
         const result = await act(anonymous);
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 
@@ -303,8 +303,8 @@ describe("WB workflow wrappers", () => {
         const listed = await list(nobody);
         const got = await get(nobody, "wb-workflow");
 
-        expect(listed.error.code).toBe("Workflows/NotAuthorized");
-        expect(got.error.code).toBe("Workflows/NotAuthorized");
+        expect(listed.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(got.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(expectOk(await list(workflowsEditor)).map(workflow => workflow.id)).toEqual([
             "wb-workflow"
         ]);

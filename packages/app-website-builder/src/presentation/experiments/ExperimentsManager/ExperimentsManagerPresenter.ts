@@ -1,6 +1,6 @@
 import { makeAutoObservable, computed, reaction, runInAction, type IReactionDisposer } from "mobx";
 import slugify from "slugify";
-import { ExperimentsGateway } from "~/features/experiments/index.js";
+import { ListVariantsUseCase } from "~/features/experiments/index.js";
 import type { ExperimentDto, VariantDto } from "~/features/experiments/index.js";
 import type {
     ExperimentFormInitial,
@@ -36,12 +36,12 @@ class ExperimentsManagerPresenterImpl implements IExperimentsManagerPresenter {
     constructor(
         private readonly hub: ExperimentsEditorPresenter.Interface,
         // Read-only variant listing for card summaries and the edit form; all mutations go via the hub.
-        private readonly gateway: ExperimentsGateway.Interface
+        private readonly listVariants: ListVariantsUseCase.Interface
     ) {
-        makeAutoObservable<this, "hub" | "gateway">(this, {
+        makeAutoObservable<this, "hub" | "listVariants">(this, {
             vm: computed,
             hub: false,
-            gateway: false
+            listVariants: false
         });
     }
 
@@ -137,24 +137,16 @@ class ExperimentsManagerPresenterImpl implements IExperimentsManagerPresenter {
     /** Load the variants for every listed experiment so the cards render as pure observers. */
     private loadCardVariants(): void {
         for (const experiment of this.experiments) {
-            this.gateway
-                .listVariants(experiment.id)
-                .then(list => {
-                    runInAction(() => {
-                        this.variantsByExperiment = {
-                            ...this.variantsByExperiment,
-                            [experiment.id]: list
-                        };
-                    });
-                })
-                .catch(() => {
-                    runInAction(() => {
-                        this.variantsByExperiment = {
-                            ...this.variantsByExperiment,
-                            [experiment.id]: []
-                        };
-                    });
+            this.listVariants.execute(experiment.id).then(result => {
+                // A card whose variants can't be loaded shows none.
+                const list = result.isOk() ? result.value : [];
+                runInAction(() => {
+                    this.variantsByExperiment = {
+                        ...this.variantsByExperiment,
+                        [experiment.id]: list
+                    };
                 });
+            });
         }
     }
 
@@ -168,7 +160,11 @@ class ExperimentsManagerPresenterImpl implements IExperimentsManagerPresenter {
     }
 
     async startEdit(experiment: ExperimentDto): Promise<void> {
-        const variants = await this.gateway.listVariants(experiment.id);
+        const result = await this.listVariants.execute(experiment.id);
+        if (result.isFail()) {
+            throw result.error;
+        }
+        const variants = result.value;
         const split = experiment.trafficSplit ?? { control: 100, variants: {} };
         const buckets = [
             {
@@ -256,5 +252,5 @@ class ExperimentsManagerPresenterImpl implements IExperimentsManagerPresenter {
 
 export const ExperimentsManagerPresenter = Abstraction.createImplementation({
     implementation: ExperimentsManagerPresenterImpl,
-    dependencies: [ExperimentsEditorPresenter, ExperimentsGateway]
+    dependencies: [ExperimentsEditorPresenter, ListVariantsUseCase]
 });

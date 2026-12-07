@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { MovePageRepository as RepositoryAbstraction, MovePageGateway } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
@@ -8,8 +10,13 @@ class MovePageRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: MovePageGateway.Interface
     ) {}
 
-    async execute(id: string, folderId: string): Promise<void> {
-        await this.gateway.execute(id, folderId);
+    async execute(id: string, folderId: string): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(id, folderId);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.updateItems(p => {
             if (p.id === id) {
                 return Page.create({
@@ -22,6 +29,8 @@ class MovePageRepositoryImpl implements RepositoryAbstraction.Interface {
 
             return p;
         });
+
+        return Result.ok();
     }
 }
 

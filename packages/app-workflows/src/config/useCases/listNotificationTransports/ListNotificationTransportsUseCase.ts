@@ -1,11 +1,10 @@
 import { WorkflowConfigRepository } from "~/config/repository/abstractions.js";
-import type { NotificationTransport } from "~/editor/domain/types.js";
 import { ListNotificationTransportsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ListNotificationTransportsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: WorkflowConfigRepository.Interface) {}
 
-    public execute(): Promise<NotificationTransport[]> {
+    public execute(): UseCaseAbstraction.Return {
         return this.repository.listNotificationTransports();
     }
 }

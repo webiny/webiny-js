@@ -4,3 +4,7 @@ export {
     CompareEntryRevisionsRepository,
     CompareEntryRevisionsGateway
 } from "./abstractions.js";
+export type {
+    ICompareEntryRevisionsErrors,
+    ICompareEntryRevisionsRepositoryErrors
+} from "./abstractions.js";

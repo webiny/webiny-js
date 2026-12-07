@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { DeleteApiKeyGateway as GatewayAbstraction } from "./abstractions.js";
 
 const DELETE_API_KEY = /* GraphQL */ `
@@ -9,6 +11,7 @@ const DELETE_API_KEY = /* GraphQL */ `
                 error {
                     code
                     message
+                    data
                 }
             }
         }
@@ -17,27 +20,21 @@ const DELETE_API_KEY = /* GraphQL */ `
 
 interface DeleteApiKeyResponse {
     security: {
-        deleteApiKey: {
-            data: boolean | null;
-            error: { code: string; message: string } | null;
-        };
+        deleteApiKey: GraphQLResponseEnvelope<boolean | null>;
     };
 }
 
 class DeleteApiKeyGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(id: string): Promise<void> {
-        const response = await this.client.execute<DeleteApiKeyResponse>({
-            query: DELETE_API_KEY,
-            variables: { id }
+    async execute(id: string): GatewayAbstraction.Return {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteApiKeyResponse>({
+                query: DELETE_API_KEY,
+                variables: { id }
+            });
+            return response.security.deleteApiKey;
         });
-
-        const { error } = response.security.deleteApiKey;
-
-        if (error) {
-            throw new Error(error.message);
-        }
     }
 }
 

@@ -1,6 +1,6 @@
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
+import { DomainError } from "@webiny/feature/admin";
 import { isRecord } from "~/editor/model/isRecord.js";
+import type { StoreWorkflowUseCase } from "~/editor/useCases/storeWorkflow/abstractions.js";
 
 export interface ValidationFailure {
     kind: "validation";
@@ -26,7 +26,7 @@ export interface ServerFailure {
     message: string;
 }
 
-// The request did not get an answer: a plain `Error` from the transport.
+// The request did not get an answer: a `DomainError` without a code of the API.
 export interface TransportFailure {
     kind: "transport";
 }
@@ -45,8 +45,9 @@ function readString(source: Record<string, unknown>, key: string): string | null
     return typeof value === "string" && value !== "" ? value : null;
 }
 
-function mapValidation(error: GraphQLOperationError): ValidationFailure {
-    const data = isRecord(error.data) ? error.data : {};
+// The API's data is read defensively: it may come from any server version.
+function mapValidation(error: StoreWorkflowUseCase.Error): ValidationFailure {
+    const data: Record<string, unknown> = isRecord(error.data) ? error.data : {};
 
     return {
         kind: "validation",
@@ -58,8 +59,8 @@ function mapValidation(error: GraphQLOperationError): ValidationFailure {
     };
 }
 
-function mapConflict(error: GraphQLOperationError): ConflictFailure {
-    const data = isRecord(error.data) ? error.data : {};
+function mapConflict(error: StoreWorkflowUseCase.Error): ConflictFailure {
+    const data: Record<string, unknown> = isRecord(error.data) ? error.data : {};
     const savedBy = isRecord(data.savedBy) ? data.savedBy : {};
     const name = readString(savedBy, "displayName");
 
@@ -67,21 +68,21 @@ function mapConflict(error: GraphQLOperationError): ConflictFailure {
 }
 
 /*
- * Maps what a failed store call threw to what the presenter does about it (R267, R276). The use
- * cases throw `GraphQLOperationError` for a server error (`code` is a `WorkflowErrorCode`, `data`
- * is the server's data) and let a transport `Error` pass (R204).
+ * Maps the error of a failed store to what the presenter does about it (R267, R276). An error the
+ * API answered with keeps its code and data; a failure without an answer has the default
+ * code (R204).
  */
-export const mapSaveError = (error: unknown): SaveFailure => {
-    if (!(error instanceof GraphQLOperationError)) {
+export const mapSaveError = (error: StoreWorkflowUseCase.Error): SaveFailure => {
+    if (error.is(DomainError.DEFAULT_CODE)) {
         return { kind: "transport" };
     }
-    if (error.code === WorkflowErrorCode.Validation) {
+    if (error.is("Workflows/Workflow/Validation")) {
         return mapValidation(error);
     }
-    if (error.code === WorkflowErrorCode.Conflict) {
+    if (error.is("Workflows/Workflow/Conflict")) {
         return mapConflict(error);
     }
-    if (error.code === WorkflowErrorCode.NotFound) {
+    if (error.is("Workflows/Workflow/NotFound")) {
         return { kind: "notFound" };
     }
     return { kind: "server", message: error.message };

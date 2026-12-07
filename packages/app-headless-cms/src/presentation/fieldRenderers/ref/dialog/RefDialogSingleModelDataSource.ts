@@ -56,11 +56,16 @@ export class RefDialogSingleModelDataSource extends SimpleDataSource<CmsReferenc
             after: params.cursor
         });
 
-        const mapped = result.data.map(entry => toReferenceEntry(entry, this.model));
+        // The list presenter shows a failed fetch from what the data source throws.
+        if (result.isFail()) {
+            throw result.error;
+        }
+
+        const mapped = result.value.data.map(entry => toReferenceEntry(entry, this.model));
 
         return {
             data: mapped,
-            meta: result.meta
+            meta: result.value.meta
         };
     }
 

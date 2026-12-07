@@ -2,7 +2,7 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstra
 import { ERROR_FIELDS } from "~/review/gateway/reviewFields.js";
 import type { WorkflowsOperationResponse } from "~/editor/gateway/dto.js";
 import type { EditorEnvelope } from "~/editor/gateway/dto.js";
-import { toOperationError } from "~/gateway/toOperationError.js";
+import { requireEnvelopeData } from "~/gateway/requireEnvelopeData.js";
 import type { PublishingOverrideDto } from "../dto.js";
 import { PublishingOverridesGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -27,18 +27,16 @@ class PublishingOverridesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async list(): Promise<PublishingOverrideDto[]> {
-        const response = await this.client.execute<
-            WorkflowsOperationResponse<
-                "listMyPublishingOverrides",
-                EditorEnvelope<PublishingOverrideDto[]>
-            >
-        >({ query: LIST_MY_PUBLISHING_OVERRIDES });
-
-        const envelope = response.workflows.listMyPublishingOverrides;
-        if (envelope.error || !envelope.data) {
-            throw toOperationError(envelope.error);
-        }
-        return envelope.data;
+        const { data } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<
+                    "listMyPublishingOverrides",
+                    EditorEnvelope<PublishingOverrideDto[]>
+                >
+            >({ query: LIST_MY_PUBLISHING_OVERRIDES });
+            return response.workflows.listMyPublishingOverrides;
+        });
+        return data;
     }
 }
 

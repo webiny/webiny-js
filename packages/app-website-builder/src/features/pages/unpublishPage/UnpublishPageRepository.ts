@@ -1,8 +1,12 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import {
     UnpublishPageRepository as RepositoryAbstraction,
     UnpublishPageGateway
 } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
+import { PageNotFoundError } from "~/domain/Page/errors.js";
+import type { PageGatewayDto } from "~/features/pages/getPage/PageGatewayDto.js";
 import { PageRevision } from "~/domain/PageRevision/PageRevision.js";
 import {
     PageListCache,
@@ -18,8 +22,18 @@ class UnpublishPageRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: UnpublishPageGateway.Interface
     ) {}
 
-    async execute(page: Page) {
-        const result = await this.gateway.execute(page.id);
+    async execute(page: Page): RepositoryAbstraction.Return {
+        let result: PageGatewayDto | null;
+        try {
+            result = await this.gateway.execute(page.id);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
+        if (!result) {
+            return Result.fail(new PageNotFoundError(page.id));
+        }
+
         const unpublishedPage = Page.create(result);
 
         this.listCache.updateItems(existingPage => {
@@ -42,6 +56,8 @@ class UnpublishPageRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             return revision;
         });
+
+        return Result.ok();
     }
 }
 

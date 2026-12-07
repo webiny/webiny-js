@@ -91,7 +91,7 @@ describe("CMS request and get review wrappers", () => {
 
         const result = await request(reader, entry);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "request a review" });
     });
 
@@ -105,7 +105,7 @@ describe("CMS request and get review wrappers", () => {
 
         const result = await request(requester, lockedEntry);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "request a review" });
         expect(engineCalls).toEqual([]);
     });
@@ -172,9 +172,9 @@ describe("CMS request and get review wrappers", () => {
         const folderDenied = await getReview(reviewer, review.id);
         const modelDenied = await getReview(nobody, review.id);
 
-        expect(folderDenied.error.code).toBe("Workflows/NotAuthorized");
+        expect(folderDenied.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(folderDenied.error.data).toEqual({ action: "view this review" });
-        expect(modelDenied.error.code).toBe("Workflows/NotAuthorized");
+        expect(modelDenied.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(modelDenied.error.data).toEqual({ action: "view this review" });
     });
 
@@ -195,8 +195,8 @@ describe("CMS request and get review wrappers", () => {
         const requested = await request(anonymous, entry);
         const viewed = await getReview(anonymous, review.id);
 
-        expect(requested.error.code).toBe("Workflows/NotAuthenticated");
-        expect(viewed.error.code).toBe("Workflows/NotAuthenticated");
+        expect(requested.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(viewed.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 

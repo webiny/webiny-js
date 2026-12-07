@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import React from "react";
 import { cleanup } from "@testing-library/react";
 import { render } from "@testing-library/react";
@@ -22,6 +23,7 @@ import { PublishingOverridesRepository } from "@webiny/app-workflows/review/publ
 import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
 import "~/types.js";
 import { PageBulkPublishGate } from "./PageBulkPublishGate.js";
+import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
 
 interface FakeListVm {
     rows: Page[];
@@ -86,11 +88,11 @@ const mountGate = (params: MountParams) => {
     };
     const container = new Container();
     const execute = vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>();
-    execute.mockResolvedValue(params.workflow);
+    execute.mockResolvedValue(boundWorkflowResult(params.workflow, "wb.page"));
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
     container.registerInstance(PublishingOverridesRepository, {
-        load: async () => undefined,
+        load: async () => Result.ok(),
         reset: () => undefined,
         canForcePublish: () => params.listedUser ?? false
     });

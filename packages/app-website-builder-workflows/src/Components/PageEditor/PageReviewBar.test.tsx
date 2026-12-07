@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import React from "react";
 import { cleanup } from "@testing-library/react";
 import { render } from "@testing-library/react";
@@ -132,7 +133,7 @@ describe("PageReviewBar", () => {
         let cachedWhenRead: Page | undefined;
         getPage.execute.mockImplementation(async params => {
             cachedWhenRead = cache.getItem(page => page.id === params.id);
-            return Page.create({ id: params.id });
+            return Result.ok(Page.create({ id: params.id }));
         });
         const reloader = presenter.init.mock.calls[0][0].contentReloader;
         if (!reloader) {

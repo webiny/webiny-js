@@ -1,4 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { ReviewStepRunGoneError } from "~/domain/review/errors.js";
+import type { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import type { ReviewListPage } from "~/review/domain/ReviewListPage.js";
 import type { BlockingReview } from "~/review/domain/types.js";
@@ -23,37 +27,58 @@ import type { RejectReviewGatewayParams } from "~/review/gateway/params.js";
 import type { ReviewStepGatewayParams } from "~/review/gateway/params.js";
 import type { TakeOverReviewGatewayParams } from "~/review/gateway/params.js";
 
+export interface IReviewRepositoryErrors {
+    targetReviewNotFound: TargetReviewNotFoundError;
+    stepRunGone: ReviewStepRunGoneError;
+    domain: DomainError;
+}
+
+/*
+ * What one repository method answers: its value, or the gateway's error unchanged. A lookup adds
+ * the NotFound error it raises itself (`TExtra`).
+ */
+type RepositoryReturn<T, TExtra = never> = Promise<Result<T, DomainError | TExtra>>;
+
 /*
  * The review data of every app (R343, R350): domain values over `ReviewGateway`, and the workflow
- * list cached per app. It never swallows an error.
+ * list cached per app. Every async method returns a `Result`: a failure of the gateway is the
+ * failed `Result`, the gateway's error wrapped in a `DomainError` (the API's code and data are kept). A revision with
+ * no review fails with `TargetReviewNotFoundError`, a step run whose task record is gone with
+ * `ReviewStepRunGoneError`.
  */
 export interface IReviewRepository {
     // The workflow list of the namespace's app, read once and cached until it is invalidated.
-    listWorkflows(namespace: string): Promise<ReviewWorkflow[]>;
+    listWorkflows(namespace: string): RepositoryReturn<ReviewWorkflow[]>;
     // Drops the app's cached list, also a load in flight; callers already awaiting keep their result.
     invalidateWorkflows(app: WorkflowAppKind): void;
-    getTargetReview(params: ReviewTarget): Promise<ReviewWithFlags | null>;
-    getReview(params: GetReviewGatewayParams): Promise<ReviewWithFlags>;
-    listStepCandidates(params: ListStepCandidatesParams): Promise<StepCandidate[]>;
+    getTargetReview(
+        params: ReviewTarget
+    ): RepositoryReturn<ReviewWithFlags, TargetReviewNotFoundError>;
+    getReview(params: GetReviewGatewayParams): RepositoryReturn<ReviewWithFlags>;
+    listStepCandidates(params: ListStepCandidatesParams): RepositoryReturn<StepCandidate[]>;
     listReviewStepCandidates(
         params: ListReviewStepCandidatesGatewayParams
-    ): Promise<StepCandidate[]>;
-    getStepRun(params: GetStepRunGatewayParams): Promise<ReviewStepRunInfo | null>;
-    listReviews(params: ListReviewsGatewayParams): Promise<ReviewListPage>;
-    requestReview(params: RequestReviewParams): Promise<Review>;
-    startStep(params: ReviewStepGatewayParams): Promise<Review>;
-    takeOverStep(params: TakeOverReviewGatewayParams): Promise<Review>;
-    reassignStep(params: ReassignReviewGatewayParams): Promise<Review>;
-    approveStep(params: ApproveReviewGatewayParams): Promise<Review>;
-    rejectStep(params: RejectReviewGatewayParams): Promise<Review>;
-    cancelReview(params: CancelReviewGatewayParams): Promise<Review>;
-    restartStep(params: ReviewStepGatewayParams): Promise<Review>;
-    cancelForDelete(params: CancelForDeleteParams): Promise<Review[]>;
-    listBlockingReviews(params: ListBlockingReviewsParams): Promise<BlockingReview[]>;
+    ): RepositoryReturn<StepCandidate[]>;
+    getStepRun(
+        params: GetStepRunGatewayParams
+    ): RepositoryReturn<ReviewStepRunInfo, ReviewStepRunGoneError>;
+    listReviews(params: ListReviewsGatewayParams): RepositoryReturn<ReviewListPage>;
+    requestReview(params: RequestReviewParams): RepositoryReturn<Review>;
+    startStep(params: ReviewStepGatewayParams): RepositoryReturn<Review>;
+    takeOverStep(params: TakeOverReviewGatewayParams): RepositoryReturn<Review>;
+    reassignStep(params: ReassignReviewGatewayParams): RepositoryReturn<Review>;
+    approveStep(params: ApproveReviewGatewayParams): RepositoryReturn<Review>;
+    rejectStep(params: RejectReviewGatewayParams): RepositoryReturn<Review>;
+    cancelReview(params: CancelReviewGatewayParams): RepositoryReturn<Review>;
+    restartStep(params: ReviewStepGatewayParams): RepositoryReturn<Review>;
+    cancelForDelete(params: CancelForDeleteParams): RepositoryReturn<Review[]>;
+    listBlockingReviews(params: ListBlockingReviewsParams): RepositoryReturn<BlockingReview[]>;
 }
 
 export const ReviewRepository = createAbstraction<IReviewRepository>("Workflows/ReviewRepository");
 
 export namespace ReviewRepository {
     export type Interface = IReviewRepository;
+    export type Errors = IReviewRepositoryErrors;
+    export type Return<T, TExtra = never> = RepositoryReturn<T, TExtra>;
 }

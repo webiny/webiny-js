@@ -2,23 +2,29 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { CommentsPresenter } from "~/admin/presentation/comments/CommentsPresenter.js";
-import { CommentsPresenter as Abstraction } from "~/admin/presentation/comments/abstractions.js";
-import { CollaborationApi } from "~/admin/features/api/abstractions.js";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { CollaborationFeature } from "~/admin/features/feature.js";
+import { CommentsPresenterFeature } from "~/admin/presentation/comments/feature.js";
+import { CommentsPresenter } from "~/admin/presentation/comments/abstractions.js";
 import type { CollabThread } from "~/admin/types.js";
 
 const thread = (id: string, locator: string, resolved = false) => {
     return { id, locator, resolved, anchor: { exists: true } } as unknown as CollabThread;
 };
 
+// Only the GraphQL client is faked, so the real gateway and use cases run.
 const createPresenter = (threads: CollabThread[]) => {
+    const execute = async ({ query }: { query: string }) => {
+        if (query.includes("listUsers")) {
+            return { adminUsers: { listUsers: { data: [], error: null } } };
+        }
+        return { collaboration: { listCollabThreads: { data: threads, meta: null, error: null } } };
+    };
     const container = new Container();
-    container.registerInstance(CollaborationApi, {
-        listThreads: async () => ({ items: threads }),
-        listMentionableUsers: async () => []
-    } as unknown as CollaborationApi.Interface);
-    container.register(CommentsPresenter);
-    return container.resolve(Abstraction);
+    container.registerInstance(MainGraphQLClient, { execute } as MainGraphQLClient.Interface);
+    CollaborationFeature.register(container);
+    CommentsPresenterFeature.register(container);
+    return container.resolve(CommentsPresenter);
 };
 
 describe("CommentsPresenter field toggle", () => {

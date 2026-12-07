@@ -26,12 +26,14 @@ export const useUnpublishPageConfirmationDialog = ({
     const openUnpublishPageConfirmationDialog = useCallback(
         () =>
             showConfirmation(async () => {
-                try {
-                    await unpublishPage({ id: page.id });
-                    showSnackbar(`${page.properties.title} was unpublished successfully!`);
-                } catch (ex) {
-                    showSnackbar(ex.message || `Error while unpublishing ${page.properties.title}`);
+                const result = await unpublishPage({ id: page.id });
+                if (result.isFail()) {
+                    showSnackbar(
+                        result.error.message || `Error while unpublishing ${page.properties.title}`
+                    );
+                    return;
                 }
+                showSnackbar(`${page.properties.title} was unpublished successfully!`);
             }),
         [page]
     );

@@ -1,6 +1,9 @@
 import { makeAutoObservable, observable, runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { parseIdentifier } from "@webiny/utils/parseIdentifier.js";
 import { WbPageStatus } from "~/constants.js";
+import { LayoutNotFoundError } from "~/domain/Layout/errors.js";
 import {
     type CreateLayoutData,
     type Layout,
@@ -9,13 +12,14 @@ import {
     LayoutsRepository as RepositoryAbstraction,
     type UpdateLayoutData
 } from "./abstractions.js";
-import { isLayoutNotFoundError } from "./errors.js";
 
 const byTitle = (a: Layout, b: Layout) => {
     return (a.properties.title || "").localeCompare(b.properties.title || "");
 };
 
 const byVersionDesc = (a: Layout, b: Layout) => b.version - a.version;
+
+type Return<T> = RepositoryAbstraction.Return<T>;
 
 class LayoutsRepositoryImpl implements RepositoryAbstraction.Interface {
     public layouts: Layout[] = [];
@@ -24,9 +28,9 @@ class LayoutsRepositoryImpl implements RepositoryAbstraction.Interface {
     private revisions = observable.map<string, Layout[]>();
 
     constructor(private gateway: LayoutsGateway.Interface) {
-        makeAutoObservable<LayoutsRepositoryImpl, "gateway">(
+        makeAutoObservable<LayoutsRepositoryImpl, "gateway" | "call">(
             this,
-            { gateway: false },
+            { gateway: false, call: false },
             { autoBind: true }
         );
     }
@@ -35,68 +39,99 @@ class LayoutsRepositoryImpl implements RepositoryAbstraction.Interface {
         return this.revisions.get(entryId) ?? [];
     }
 
-    async list() {
-        this.loading = true;
-        try {
-            const layouts = await this.gateway.list();
+    async list(): Return<Layout[]> {
+        runInAction(() => {
+            this.loading = true;
+        });
+        const result = await this.call(() => this.gateway.list());
+        runInAction(() => {
+            if (result.isOk()) {
+                this.layouts = [...result.value].sort(byTitle);
+            }
+            this.loading = false;
+        });
+        return result;
+    }
+
+    async get(id: string): Return<Layout> {
+        const result = await this.call(() => this.gateway.get(id));
+        if (result.isFail()) {
+            return Result.fail(result.error);
+        }
+        if (!result.value) {
+            return Result.fail(new LayoutNotFoundError(id));
+        }
+        return Result.ok(result.value);
+    }
+
+    async getRevisions(entryId: string): Return<Layout[]> {
+        const result = await this.call(() => this.gateway.getRevisions(entryId));
+        if (result.isOk()) {
+            const revisions = result.value;
             runInAction(() => {
-                this.layouts = [...layouts].sort(byTitle);
-            });
-            return layouts;
-        } finally {
-            runInAction(() => {
-                this.loading = false;
+                this.revisions.set(entryId, [...revisions].sort(byVersionDesc));
             });
         }
+        return result;
     }
 
-    get(id: string) {
-        return this.gateway.get(id);
-    }
-
-    async getRevisions(entryId: string) {
-        const revisions = await this.gateway.getRevisions(entryId);
-        runInAction(() => {
-            this.revisions.set(entryId, [...revisions].sort(byVersionDesc));
-        });
-        return revisions;
-    }
-
-    getPageLayout(layoutId: string, language: string | null) {
-        return this.gateway.getPageLayout(layoutId, language);
+    async getPageLayout(layoutId: string, language: string | null): Return<Layout> {
+        const result = await this.call(() => this.gateway.getPageLayout(layoutId, language));
+        if (result.isFail()) {
+            return Result.fail(result.error);
+        }
+        if (!result.value) {
+            // No published layout renders the page.
+            return Result.fail(new LayoutNotFoundError(layoutId));
+        }
+        return Result.ok(result.value);
     }
 
     getUsage(id: string) {
-        return this.gateway.getUsage(id);
+        return this.call(() => this.gateway.getUsage(id));
     }
 
-    async getSettings() {
-        const settings = await this.gateway.getSettings();
-        runInAction(() => {
-            this.settings = settings;
-        });
-        return settings;
+    async getSettings(): Return<LayoutSettings> {
+        const result = await this.call(() => this.gateway.getSettings());
+        if (result.isOk()) {
+            const settings = result.value;
+            runInAction(() => {
+                this.settings = settings;
+            });
+        }
+        return result;
     }
 
-    async create(data: CreateLayoutData) {
-        const layout = await this.gateway.create(data);
-        this.setLatest(layout);
-        return layout;
+    async create(data: CreateLayoutData): Return<Layout> {
+        const result = await this.call(() => this.gateway.create(data));
+        if (result.isOk()) {
+            this.setLatest(result.value);
+        }
+        return result;
     }
 
-    async update(id: string, data: UpdateLayoutData) {
-        const layout = await this.gateway.update(id, data);
+    async update(id: string, data: UpdateLayoutData): Return<Layout> {
+        const result = await this.call(() => this.gateway.update(id, data));
+        if (result.isFail()) {
+            return result;
+        }
+
+        const layout = result.value;
         runInAction(() => {
             this.layouts = this.layouts
                 .map(item => (item.id === layout.id ? layout : item))
                 .sort(byTitle);
             this.updateRevisions(layout.entryId, item => (item.id === layout.id ? layout : item));
         });
-        return layout;
+        return result;
     }
 
-    async publish(id: string) {
-        const published = await this.gateway.publish(id);
+    async publish(id: string): Return<Layout> {
+        const result = await this.call(() => this.gateway.publish(id));
+        if (result.isFail()) {
+            return result;
+        }
+        const published = result.value;
 
         // Only one revision of an entry is published, so the one published before it is now unpublished.
         const apply = (item: Layout): Layout => {
@@ -117,11 +152,15 @@ class LayoutsRepositoryImpl implements RepositoryAbstraction.Interface {
             );
             this.updateRevisions(published.entryId, apply);
         });
-        return published;
+        return result;
     }
 
-    async unpublish(id: string) {
-        const unpublished = await this.gateway.unpublish(id);
+    async unpublish(id: string): Return<Layout> {
+        const result = await this.call(() => this.gateway.unpublish(id));
+        if (result.isFail()) {
+            return result;
+        }
+        const unpublished = result.value;
 
         const apply = (item: Layout): Layout => {
             return item.id === unpublished.id ? unpublished : { ...item, live: null };
@@ -133,11 +172,16 @@ class LayoutsRepositoryImpl implements RepositoryAbstraction.Interface {
             );
             this.updateRevisions(unpublished.entryId, apply);
         });
-        return unpublished;
+        return result;
     }
 
-    async createRevisionFrom(id: string) {
-        const revision = await this.gateway.createRevisionFrom(id);
+    async createRevisionFrom(id: string): Return<Layout> {
+        const result = await this.call(() => this.gateway.createRevisionFrom(id));
+        if (result.isFail()) {
+            return result;
+        }
+        const revision = result.value;
+
         runInAction(() => {
             this.setLatest(revision);
             const revisions = this.revisions.get(revision.entryId);
@@ -150,11 +194,14 @@ class LayoutsRepositoryImpl implements RepositoryAbstraction.Interface {
                 );
             }
         });
-        return revision;
+        return result;
     }
 
-    async deleteRevision(id: string) {
-        await this.gateway.deleteRevision(id);
+    async deleteRevision(id: string): Return<void> {
+        const result = await this.call(() => this.gateway.deleteRevision(id));
+        if (result.isFail()) {
+            return result;
+        }
         const entryId = parseIdentifier(id).id;
 
         runInAction(() => {
@@ -168,46 +215,63 @@ class LayoutsRepositoryImpl implements RepositoryAbstraction.Interface {
         });
 
         if (!this.layouts.some(item => item.entryId === entryId)) {
-            return;
+            return Result.ok();
         }
 
         // The entry's latest revision, and whether it's live, may have changed: reload it.
-        try {
-            const latest = await this.gateway.get(entryId);
-            this.setLatest(latest);
-        } catch (error) {
-            // Any other failure leaves the layout listed as it was: the revision is deleted all the same.
-            if (!isLayoutNotFoundError(error)) {
-                return;
-            }
+        const latest = await this.get(entryId);
+        if (latest.isOk()) {
+            this.setLatest(latest.value);
+        } else if (latest.error.is("WebsiteBuilder/Layout/NotFound")) {
             // The entry's last revision was deleted, so the API deleted the entry.
             this.removeEntry(entryId);
         }
+        // Any other failure leaves the layout listed as it was: the revision is deleted all the same.
+        return Result.ok();
     }
 
-    async delete(entryId: string) {
-        await this.gateway.delete(entryId);
-        this.removeEntry(entryId);
+    async delete(entryId: string): Return<void> {
+        const result = await this.call(() => this.gateway.delete(entryId));
+        if (result.isOk()) {
+            this.removeEntry(entryId);
+        }
+        return result;
     }
 
-    async duplicate(id: string) {
-        const layout = await this.gateway.duplicate(id);
-        this.setLatest(layout);
-        return layout;
+    async duplicate(id: string): Return<Layout> {
+        const result = await this.call(() => this.gateway.duplicate(id));
+        if (result.isOk()) {
+            this.setLatest(result.value);
+        }
+        return result;
     }
 
-    async translate(id: string, language: string) {
-        const layout = await this.gateway.translate(id, language);
-        this.setLatest(layout);
-        return layout;
+    async translate(id: string, language: string): Return<Layout> {
+        const result = await this.call(() => this.gateway.translate(id, language));
+        if (result.isOk()) {
+            this.setLatest(result.value);
+        }
+        return result;
     }
 
-    async setDefaultLayout(entryId: string | null) {
-        const settings = await this.gateway.setDefaultLayout(entryId);
-        runInAction(() => {
-            this.settings = settings;
-        });
-        return settings;
+    async setDefaultLayout(entryId: string | null): Return<LayoutSettings> {
+        const result = await this.call(() => this.gateway.setDefaultLayout(entryId));
+        if (result.isOk()) {
+            const settings = result.value;
+            runInAction(() => {
+                this.settings = settings;
+            });
+        }
+        return result;
+    }
+
+    // Runs a gateway call: its value, or what it threw as the failed `Result`.
+    private async call<T>(run: () => Promise<T>): Promise<Result<T, DomainError>> {
+        try {
+            return Result.ok(await run());
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 
     // Make a revision the listed (latest) revision of its entry.

@@ -11,3 +11,15 @@ export type { IGetEntryGraphQLFieldSelection } from "~/features/contentEntry/get
 // on the API side (webiny/api/cms/entry).
 export { BulkActionFeature } from "~/features/contentEntry/bulkAction/feature.js";
 export { BulkActionUseCase } from "~/features/contentEntry/bulkAction/abstractions.js";
+export type { IBulkActionErrors } from "~/features/contentEntry/bulkAction/abstractions.js";
+
+// Content entry errors, with the API's codes. Narrow a failed `Result`'s error with `error.is(code)`.
+export {
+    EntryNotFoundError,
+    EntryValidationError,
+    EntryLockedError,
+    EntryNotAuthorizedError,
+    EntryAlreadyExistsError,
+    EntryPersistenceError
+} from "~/domain/contentEntry/errors.js";
+export type { EntryInvalidField } from "~/domain/contentEntry/errors.js";

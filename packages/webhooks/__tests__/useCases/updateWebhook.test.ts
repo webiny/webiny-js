@@ -71,7 +71,7 @@ describe("UpdateWebhookUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should reject empty events array on update", async () => {
@@ -84,7 +84,7 @@ describe("UpdateWebhookUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should fail when webhook does not exist", async () => {
@@ -96,7 +96,7 @@ describe("UpdateWebhookUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should fail when user has no edit permission", async () => {
@@ -109,6 +109,6 @@ describe("UpdateWebhookUseCase", () => {
         const result = await updateUseCase.execute("any-id", { name: "Nope" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 });

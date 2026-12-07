@@ -22,8 +22,22 @@ class BulkMovePresenterImpl implements Abstraction.Interface {
     }
 
     private async moveItem(item: Page, report: Report, folderId: string): Promise<void> {
-        await this.movePageUseCase.execute({ id: item.id, folderId });
-        report.success({ title: item.properties.title, message: "Page successfully moved." });
+        const result = await this.movePageUseCase.execute({ id: item.id, folderId });
+        if (result.isFail()) {
+            report.error({
+                id: item.id,
+                title: item.properties.title,
+                message: result.error.message,
+                error: result.error
+            });
+            return;
+        }
+
+        report.success({
+            id: item.id,
+            title: item.properties.title,
+            message: "Page successfully moved."
+        });
     }
 }
 

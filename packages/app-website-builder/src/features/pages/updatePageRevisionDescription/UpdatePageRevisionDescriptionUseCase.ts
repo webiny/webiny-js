@@ -8,8 +8,8 @@ class UpdatePageRevisionDescriptionUseCaseImpl implements UseCaseAbstraction.Int
         private readonly repository: UpdatePageRevisionDescriptionRepository.Interface
     ) {}
 
-    public async execute(params: UseCaseAbstraction.Params) {
-        await this.repository.execute(params.id, params.revisionDescription);
+    public async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.repository.execute(params.id, params.revisionDescription);
     }
 }
 
