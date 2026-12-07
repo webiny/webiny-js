@@ -1,15 +1,15 @@
-import type { MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
-import { PublishMenuGateway, PublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import { PublishMenuRepository, PublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private gateway: PublishMenuGateway.Interface) {}
+    constructor(private readonly repository: PublishMenuRepository.Interface) {}
 
-    async execute(revisionId: string, token: MenuEditToken): Promise<MenuWriteResult> {
-        return this.gateway.execute(revisionId, token);
+    async execute(revisionId: string, token: MenuEditToken): UseCaseAbstraction.Return {
+        return this.repository.execute(revisionId, token);
     }
 }
 
 export const PublishMenuUseCase = UseCaseAbstraction.createImplementation({
     implementation: PublishMenuUseCaseImpl,
-    dependencies: [PublishMenuGateway]
+    dependencies: [PublishMenuRepository]
 });

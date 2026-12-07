@@ -1,8 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -31,15 +29,9 @@ const LIST_MENU_REVISIONS = /* GraphQL */ `
     }
 `;
 
-interface ListMenuRevisionsErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface ListMenuRevisionsEnvelope {
     data: MenuRevisionItem[] | null;
-    error: ListMenuRevisionsErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface ListMenuRevisionsNavigationMenus {
@@ -53,31 +45,16 @@ interface ListMenuRevisionsResponse {
 class ListMenuRevisionsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(menuId: string): Promise<MenuRevisionItem[]> {
-        let envelope: ListMenuRevisionsEnvelope;
-        try {
+    async execute(menuId: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ListMenuRevisionsResponse>({
                 query: LIST_MENU_REVISIONS,
                 variables: { menuId }
             });
-            envelope = response.navigationMenus.listMenuRevisions;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not load the revisions.",
-                data: null
-            });
-        }
+            return response.navigationMenus.listMenuRevisions;
+        });
 
-        if (envelope.error || envelope.data === null) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not load the revisions.",
-                data: envelope.error?.data ?? null
-            });
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

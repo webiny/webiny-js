@@ -1,8 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    NavigationMenuGatewayError,
-    TRANSPORT_ERROR_CODE
-} from "~/admin/domain/NavigationMenuGatewayError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import { GetMenuCopiesGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -30,15 +28,9 @@ const GET_MENU_COPIES = /* GraphQL */ `
     }
 `;
 
-interface GetMenuCopiesErrorEnvelope {
-    code: string | null;
-    message: string | null;
-    data: Record<string, unknown> | null;
-}
-
 interface GetMenuCopiesEnvelope {
     data: MenuCopiesData | null;
-    error: GetMenuCopiesErrorEnvelope | null;
+    error: GraphQLResponseEnvelopeError | null;
 }
 
 interface GetMenuCopiesNavigationMenus {
@@ -52,31 +44,16 @@ interface GetMenuCopiesResponse {
 class GetMenuCopiesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(menuId: string): Promise<MenuCopiesData> {
-        let envelope: GetMenuCopiesEnvelope;
-        try {
+    async execute(menuId: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<GetMenuCopiesResponse>({
                 query: GET_MENU_COPIES,
                 variables: { menuId }
             });
-            envelope = response.navigationMenus.getMenuCopies;
-        } catch (e) {
-            throw new NavigationMenuGatewayError({
-                code: TRANSPORT_ERROR_CODE,
-                message: e instanceof Error ? e.message : "Could not load the copies.",
-                data: null
-            });
-        }
+            return response.navigationMenus.getMenuCopies;
+        });
 
-        if (envelope.error || envelope.data === null) {
-            throw new NavigationMenuGatewayError({
-                code: envelope.error?.code || TRANSPORT_ERROR_CODE,
-                message: envelope.error?.message || "Could not load the copies.",
-                data: envelope.error?.data ?? null
-            });
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 
