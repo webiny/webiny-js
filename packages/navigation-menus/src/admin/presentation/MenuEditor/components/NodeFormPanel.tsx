@@ -356,38 +356,39 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     // `Card` takes the header the artboard draws: icon, title and type tag on one line, the
     // breadcrumb under them, the actions on the right. The node id sits under the card.
     const card = (
-        <SimpleForm size={"lg"}>
-            <Card
-                icon={<Card.Icon icon={vm.typeIcon ?? <CategoryIcon />} label={vm.typeLabel} />}
-                title={
-                    <>
-                        <Heading level={4}>{title}</Heading>
-                        <Tag content={vm.headerTag} variant={"neutral-muted"} />
-                        {vm.queryInvalid ? (
-                            <Tag content={vm.queryInvalid.tag} variant={"destructive-light"} />
-                        ) : null}
-                    </>
-                }
-                description={vm.breadcrumb || undefined}
-                actions={presenter.vm.readOnly ? undefined : <HeaderActions {...formProps} />}
-                actionsPosition={"header"}
-                elevation={"small"}
-            >
-                <NodeFormFields {...formProps} />
-            </Card>
-        </SimpleForm>
+        <Card
+            icon={<Card.Icon icon={vm.typeIcon ?? <CategoryIcon />} label={vm.typeLabel} />}
+            title={
+                <>
+                    <Heading level={4}>{title}</Heading>
+                    <Tag content={vm.headerTag} variant={"neutral-muted"} />
+                    {vm.queryInvalid ? (
+                        <Tag content={vm.queryInvalid.tag} variant={"destructive-light"} />
+                    ) : null}
+                </>
+            }
+            description={vm.breadcrumb || undefined}
+            actions={presenter.vm.readOnly ? undefined : <HeaderActions {...formProps} />}
+            actionsPosition={"header"}
+            elevation={"small"}
+        >
+            <NodeFormFields {...formProps} />
+        </Card>
     );
     if (!presenter.listPreview.vm.visible) {
-        return card;
+        return <SimpleForm size={"lg"}>{card}</SimpleForm>;
     }
     // A list node: the form and its preview side by side, wrapping when narrow (Decision 9,
-    // `NodeList` artboard); nothing sits under them.
+    // `NodeList` artboard); nothing sits under them. One frame for both, wide enough for the two
+    // columns, so a wrapped preview has the form's width.
     return (
-        <div className={"flex flex-wrap gap-md items-start"}>
-            <div className={"flex-[3_1_520px] min-w-0"}>{card}</div>
-            <div className={"flex-[2_1_300px] min-w-0"}>
-                <ListPreviewWidget preview={presenter.listPreview} />
+        <SimpleForm size={"xl"}>
+            <div className={"flex flex-wrap gap-md items-start"}>
+                <div className={"flex-[3_1_520px] min-w-0"}>{card}</div>
+                <div className={"flex-[2_1_300px] min-w-0"}>
+                    <ListPreviewWidget preview={presenter.listPreview} />
+                </div>
             </div>
-        </div>
+        </SimpleForm>
     );
 });
