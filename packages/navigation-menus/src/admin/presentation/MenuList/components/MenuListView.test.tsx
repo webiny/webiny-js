@@ -3,6 +3,7 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
 import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
@@ -10,7 +11,7 @@ import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractio
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
 import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
@@ -44,8 +45,8 @@ interface IRenderOptions {
     truncated?: boolean;
     canDelete?: boolean;
     canEdit?: boolean;
-    rebuildError?: Error;
-    deleteError?: Error;
+    rebuildError?: DomainError;
+    deleteError?: DomainError | NavigationMenuHasCopiesError;
     canCreate?: boolean;
     slugCheck?: MenuSlugCheck;
 }
@@ -147,32 +148,33 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
         items: options.summaries,
         truncated: options.truncated ?? false
     };
-    const listMenuSummaries = vi.fn(async () => list);
+    const listMenuSummaries = vi.fn(async () => Result.ok(list));
     container.registerInstance(ListMenuSummariesUseCase, {
         execute: listMenuSummaries
     } as unknown as ListMenuSummariesUseCase.Interface);
     container.registerInstance(DeleteMenuUseCase, {
         execute: vi.fn(async () => {
             if (options.deleteError) {
-                throw options.deleteError;
+                return Result.fail(options.deleteError);
             }
+            return Result.ok(undefined);
         })
     } as unknown as DeleteMenuUseCase.Interface);
     const rebuildMenu = vi.fn(async () => {
         if (options.rebuildError) {
-            throw options.rebuildError;
+            return Result.fail(options.rebuildError);
         }
-        return true;
+        return Result.ok(true);
     });
     container.registerInstance(RebuildMenuUseCase, {
         execute: rebuildMenu
     } as unknown as RebuildMenuUseCase.Interface);
-    const createMenu = vi.fn(async () => "new-menu#0001");
+    const createMenu = vi.fn(async () => Result.ok("new-menu#0001"));
     container.registerInstance(CreateMenuUseCase, {
         execute: createMenu
     } as unknown as CreateMenuUseCase.Interface);
-    const checkMenuSlug = vi.fn(
-        async () => options.slugCheck ?? { available: true, takenByTitle: null }
+    const checkMenuSlug = vi.fn(async () =>
+        Result.ok(options.slugCheck ?? { available: true, takenByTitle: null })
     );
     container.registerInstance(CheckMenuSlugUseCase, {
         execute: checkMenuSlug
@@ -316,7 +318,7 @@ describe("MenuListView", () => {
     it("shows the error of a failing rebuild", async () => {
         await renderView({
             summaries: [publishedFooter],
-            rebuildError: new Error("Build queue is down.")
+            rebuildError: new DomainError({ message: "Build queue is down." })
         });
 
         const items = await openRowMenu("Footer");
@@ -396,11 +398,7 @@ describe("MenuListView", () => {
     it("names a copy the list didn't load by its menu id in the blocked dialog", async () => {
         await renderView({
             summaries: [footer],
-            deleteError: new NavigationMenuGatewayError({
-                code: "NavigationMenus/Menu/HasCopies",
-                message: "Menu has copies.",
-                data: { copyIds: ["ghost-copy"] }
-            })
+            deleteError: new NavigationMenuHasCopiesError("footer", ["ghost-copy"])
         });
 
         const items = await openRowMenu("Footer");

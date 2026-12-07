@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
@@ -164,22 +165,22 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
     const details = createDetails(options.tree ?? createTree());
     const canEdit = options.canEdit ?? true;
     container.registerInstance(GetMenuUseCase, {
-        execute: vi.fn(async () => details)
+        execute: vi.fn(async () => Result.ok(details))
     } as unknown as GetMenuUseCase.Interface);
     container.registerInstance(ListNodeTypesUseCase, {
-        execute: vi.fn(async () => NODE_TYPES)
+        execute: vi.fn(async () => Result.ok(NODE_TYPES))
     } as unknown as ListNodeTypesUseCase.Interface);
     container.registerInstance(ListNodeFieldsUseCase, {
-        execute: vi.fn(async () => ({ fields: [], layout: [] }))
+        execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
     } as unknown as ListNodeFieldsUseCase.Interface);
     container.registerInstance(GetMenuCopiesUseCase, {
-        execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+        execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
     } as unknown as GetMenuCopiesUseCase.Interface);
     container.registerInstance(GetMenuBuildStatusUseCase, {
-        execute: vi.fn(async () => BUILD)
+        execute: vi.fn(async () => Result.ok(BUILD))
     } as unknown as GetMenuBuildStatusUseCase.Interface);
     container.registerInstance(ListLanguagesUseCase, {
-        execute: vi.fn(async () => [{ id: "1", code: "en-US", name: "English (US)" }])
+        execute: vi.fn(async () => Result.ok([{ id: "1", code: "en-US", name: "English (US)" }]))
     } as unknown as ListLanguagesUseCase.Interface);
     container.registerInstance(UpdateMenuUseCase, {
         execute: vi.fn()
@@ -194,16 +195,16 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
         execute: vi.fn()
     } as unknown as DeleteMenuRevisionUseCase.Interface);
     container.registerInstance(ListMenuRevisionsUseCase, {
-        execute: vi.fn(async () => [])
+        execute: vi.fn(async () => Result.ok([]))
     } as unknown as ListMenuRevisionsUseCase.Interface);
     container.registerInstance(RebuildMenuUseCase, {
-        execute: vi.fn(async () => true)
+        execute: vi.fn(async () => Result.ok(true))
     } as unknown as RebuildMenuUseCase.Interface);
     container.registerInstance(StopMenuBuildUseCase, {
-        execute: vi.fn(async () => true)
+        execute: vi.fn(async () => Result.ok(true))
     } as unknown as StopMenuBuildUseCase.Interface);
     container.registerInstance(PreviewListNodesUseCase, {
-        execute: vi.fn(async () => PREVIEW)
+        execute: vi.fn(async () => Result.ok(PREVIEW))
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => canEdit),

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
@@ -131,30 +132,32 @@ describe("MenuEditorPresenter quiet reload", () => {
         const container = new Container();
 
         getMenu = vi.fn(async (_menuId: string, revision: string) =>
-            revision === "latest" ? createDetails(LOADED_TREE) : createDetails([], revision)
+            Result.ok(
+                revision === "latest" ? createDetails(LOADED_TREE) : createDetails([], revision)
+            )
         );
         container.registerInstance(GetMenuUseCase, {
             execute: getMenu
         } as unknown as GetMenuUseCase.Interface);
         container.registerInstance(ListNodeTypesUseCase, {
-            execute: vi.fn(async () => NODE_TYPES)
+            execute: vi.fn(async () => Result.ok(NODE_TYPES))
         } as unknown as ListNodeTypesUseCase.Interface);
         container.registerInstance(ListNodeFieldsUseCase, {
-            execute: vi.fn(async () => ({ fields: [], layout: [] }))
+            execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
         } as unknown as ListNodeFieldsUseCase.Interface);
         container.registerInstance(GetMenuCopiesUseCase, {
-            execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+            execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
         } as unknown as GetMenuCopiesUseCase.Interface);
-        getMenuBuildStatus = vi.fn(async () => BUILT);
-        getMenuBuildStatus.mockResolvedValueOnce(options.build ?? BUILDING);
+        getMenuBuildStatus = vi.fn(async () => Result.ok(BUILT));
+        getMenuBuildStatus.mockResolvedValueOnce(Result.ok(options.build ?? BUILDING));
         container.registerInstance(GetMenuBuildStatusUseCase, {
             execute: getMenuBuildStatus
         } as unknown as GetMenuBuildStatusUseCase.Interface);
         container.registerInstance(RebuildMenuUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as RebuildMenuUseCase.Interface);
         container.registerInstance(StopMenuBuildUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as StopMenuBuildUseCase.Interface);
 
         updateMenu = vi.fn();
@@ -186,11 +189,11 @@ describe("MenuEditorPresenter quiet reload", () => {
             execute: vi.fn()
         } as unknown as DeleteMenuRevisionUseCase.Interface);
         container.registerInstance(ListMenuRevisionsUseCase, {
-            execute: vi.fn(async () => [])
+            execute: vi.fn(async () => Result.ok([]))
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
-        previewListNodes = vi.fn(async () => []);
+        previewListNodes = vi.fn(async () => Result.ok([]));
         container.registerInstance(PreviewListNodesUseCase, {
             execute: previewListNodes
         } as unknown as PreviewListNodesUseCase.Interface);
@@ -226,7 +229,7 @@ describe("MenuEditorPresenter quiet reload", () => {
 
     it("adopts the latest revision of a clean editor when the build ends, keeping the selection", async () => {
         await setup();
-        getMenu.mockResolvedValueOnce(createDetails(REBUILT_TREE));
+        getMenu.mockResolvedValueOnce(Result.ok(createDetails(REBUILT_TREE)));
         presenter.select("a1");
         expect(presenter.vm.building).toBe(true);
 
@@ -246,7 +249,7 @@ describe("MenuEditorPresenter quiet reload", () => {
         await setup();
         expect(previewListNodes).not.toHaveBeenCalled();
         const list: EditorNode = { ...node("news"), type: "testList" };
-        getMenu.mockResolvedValueOnce(createDetails([...LOADED_TREE, list]));
+        getMenu.mockResolvedValueOnce(Result.ok(createDetails([...LOADED_TREE, list])));
 
         await pollBuildEnd();
 
@@ -287,7 +290,7 @@ describe("MenuEditorPresenter quiet reload", () => {
 
     it("changes nothing when the reload read fails", async () => {
         await setup();
-        getMenu.mockRejectedValueOnce(new Error("Network error."));
+        getMenu.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Network error." })));
 
         await pollBuildEnd();
 
@@ -298,11 +301,11 @@ describe("MenuEditorPresenter quiet reload", () => {
     });
 
     describe("drops the read result", () => {
-        let read: IDeferred<MenuDetails>;
+        let read: IDeferred<Result<MenuDetails, DomainError>>;
 
         const holdRead = async (): Promise<void> => {
             await setup();
-            read = deferred<MenuDetails>();
+            read = deferred<Result<MenuDetails, DomainError>>();
             getMenu.mockReturnValueOnce(read.promise);
             await pollBuildEnd();
             expect(getMenu).toHaveBeenCalledTimes(1);
@@ -312,7 +315,7 @@ describe("MenuEditorPresenter quiet reload", () => {
             await holdRead();
             presenter.updateNode("b", { title: "Contact" });
 
-            read.resolve(createDetails(REBUILT_TREE));
+            read.resolve(Result.ok(createDetails(REBUILT_TREE)));
             await vi.advanceTimersByTimeAsync(0);
 
             expect(ids()).toEqual(["a", "b"]);
@@ -324,7 +327,7 @@ describe("MenuEditorPresenter quiet reload", () => {
             await holdRead();
             presenter.openAddNode(null);
 
-            read.resolve(createDetails(REBUILT_TREE));
+            read.resolve(Result.ok(createDetails(REBUILT_TREE)));
             await vi.advanceTimersByTimeAsync(0);
 
             expect(ids()).toEqual(["a", "b"]);
@@ -333,22 +336,24 @@ describe("MenuEditorPresenter quiet reload", () => {
 
         it("when a save started meanwhile", async () => {
             await holdRead();
-            const write = deferred<MenuWriteResult>();
+            const write = deferred<Result<MenuWriteResult, DomainError>>();
             updateMenu.mockReturnValueOnce(write.promise);
             presenter.updateNode("b", { title: "Contact" });
             const saving = presenter.save();
             expect(presenter.vm.saving).toBe(true);
 
-            read.resolve(createDetails(REBUILT_TREE));
+            read.resolve(Result.ok(createDetails(REBUILT_TREE)));
             await vi.advanceTimersByTimeAsync(0);
             expect(ids()).toEqual(["a", "b"]);
 
             const sent = updateMenu.mock.calls[0][0] as UpdateMenuInput;
-            write.resolve({
-                menu: createDetails(sent.tree).menu,
-                token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
-                syncModeChanged: null
-            });
+            write.resolve(
+                Result.ok({
+                    menu: createDetails(sent.tree).menu,
+                    token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                    syncModeChanged: null
+                })
+            );
             await saving;
             expect(ids()).toEqual(["a", "b"]);
             expect(presenter.vm.tree[1].title).toBe("Contact");
@@ -356,16 +361,18 @@ describe("MenuEditorPresenter quiet reload", () => {
 
         it("when a publish adopted a newer token meanwhile", async () => {
             await holdRead();
-            publishMenu.mockImplementationOnce(async () => ({
-                menu: createDetails(LOADED_TREE).menu,
-                token: createToken({ publishedRevisionId: "main#0002" }),
-                syncModeChanged: null
-            }));
+            publishMenu.mockImplementationOnce(async () =>
+                Result.ok({
+                    menu: createDetails(LOADED_TREE).menu,
+                    token: createToken({ publishedRevisionId: "main#0002" }),
+                    syncModeChanged: null
+                })
+            );
             await presenter.publish();
             expect(publishMenu).toHaveBeenCalledTimes(1);
             expect(presenter.vm.publishedRevisionId).toBe("main#0002");
 
-            read.resolve(createDetails(REBUILT_TREE));
+            read.resolve(Result.ok(createDetails(REBUILT_TREE)));
             await vi.advanceTimersByTimeAsync(0);
 
             expect(ids()).toEqual(["a", "b"]);
@@ -375,12 +382,12 @@ describe("MenuEditorPresenter quiet reload", () => {
 
         it("when a newer load started meanwhile", async () => {
             await holdRead();
-            getMenu.mockResolvedValueOnce(createDetails(NEWER_LOAD_TREE));
-            getMenuBuildStatus.mockResolvedValueOnce(BUILT);
+            getMenu.mockResolvedValueOnce(Result.ok(createDetails(NEWER_LOAD_TREE)));
+            getMenuBuildStatus.mockResolvedValueOnce(Result.ok(BUILT));
             await presenter.load({ menuId: "main", revision: null });
             expect(ids()).toEqual(["x"]);
 
-            read.resolve(createDetails(REBUILT_TREE));
+            read.resolve(Result.ok(createDetails(REBUILT_TREE)));
             await vi.advanceTimersByTimeAsync(0);
 
             expect(ids()).toEqual(["x"]);
@@ -390,7 +397,7 @@ describe("MenuEditorPresenter quiet reload", () => {
     it("a load that resets the build presenter does not trigger a quiet reload", async () => {
         await setup();
         expect(presenter.vm.building).toBe(true);
-        getMenuBuildStatus.mockResolvedValueOnce(BUILT);
+        getMenuBuildStatus.mockResolvedValueOnce(Result.ok(BUILT));
 
         await presenter.load({ menuId: "main", revision: null });
         await vi.advanceTimersByTimeAsync(120_000);
@@ -402,7 +409,7 @@ describe("MenuEditorPresenter quiet reload", () => {
 
     it("reloads quietly after the 60 s fallback read when no build message came", async () => {
         await setup();
-        getMenu.mockResolvedValueOnce(createDetails(REBUILT_TREE));
+        getMenu.mockResolvedValueOnce(Result.ok(createDetails(REBUILT_TREE)));
 
         await vi.advanceTimersByTimeAsync(59_000);
         expect(getMenu).not.toHaveBeenCalled();
@@ -442,16 +449,20 @@ describe("MenuEditorPresenter quiet reload", () => {
     describe("build status after writes", () => {
         it("reads the build status after a save; a publish shows building without a read", async () => {
             await setup({ build: BUILT });
-            updateMenu.mockImplementation(async (input: UpdateMenuInput) => ({
-                menu: createDetails(input.tree).menu,
-                token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
-                syncModeChanged: null
-            }));
-            publishMenu.mockImplementation(async () => ({
-                menu: createDetails(LOADED_TREE).menu,
-                token: createToken({ publishedRevisionId: "main#0002" }),
-                syncModeChanged: null
-            }));
+            updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
+                Result.ok({
+                    menu: createDetails(input.tree).menu,
+                    token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                    syncModeChanged: null
+                })
+            );
+            publishMenu.mockImplementation(async () =>
+                Result.ok({
+                    menu: createDetails(LOADED_TREE).menu,
+                    token: createToken({ publishedRevisionId: "main#0002" }),
+                    syncModeChanged: null
+                })
+            );
 
             presenter.updateNode("b", { title: "Contact" });
             await presenter.save();
@@ -469,15 +480,17 @@ describe("MenuEditorPresenter quiet reload", () => {
 
         it("a publish shows building, and the build message reloads quietly", async () => {
             await setup({ build: BUILT });
-            publishMenu.mockImplementation(async () => ({
-                menu: createDetails(LOADED_TREE).menu,
-                token: createToken({ publishedRevisionId: "main#0002" }),
-                syncModeChanged: null
-            }));
+            publishMenu.mockImplementation(async () =>
+                Result.ok({
+                    menu: createDetails(LOADED_TREE).menu,
+                    token: createToken({ publishedRevisionId: "main#0002" }),
+                    syncModeChanged: null
+                })
+            );
             await presenter.publish();
             expect(presenter.vm.building).toBe(true);
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
-            getMenu.mockResolvedValueOnce(createDetails(REBUILT_TREE));
+            getMenu.mockResolvedValueOnce(Result.ok(createDetails(REBUILT_TREE)));
 
             await pollBuildEnd();
 
@@ -489,13 +502,15 @@ describe("MenuEditorPresenter quiet reload", () => {
 
         it("a save that starts a build reloads quietly when its build message comes", async () => {
             await setup({ build: BUILT });
-            updateMenu.mockImplementation(async (input: UpdateMenuInput) => ({
-                menu: createDetails(input.tree).menu,
-                token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
-                syncModeChanged: null
-            }));
-            getMenuBuildStatus.mockResolvedValueOnce(BUILDING);
-            getMenu.mockResolvedValueOnce(createDetails(REBUILT_TREE));
+            updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
+                Result.ok({
+                    menu: createDetails(input.tree).menu,
+                    token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                    syncModeChanged: null
+                })
+            );
+            getMenuBuildStatus.mockResolvedValueOnce(Result.ok(BUILDING));
+            getMenu.mockResolvedValueOnce(Result.ok(createDetails(REBUILT_TREE)));
 
             presenter.updateNode("b", { title: "Contact" });
             await presenter.save();

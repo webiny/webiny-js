@@ -83,37 +83,34 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
             return;
         }
         this.loading = true;
-        try {
-            const previews = await this.previewListNodes.execute(input.menuId, nodes);
-            if (sequence !== this.sequence) {
-                return;
-            }
-            const byNodeId = new Map(previews.map(preview => [preview.nodeId, preview]));
-            const entries: GeneratedEntry[] = [];
-            for (const node of nodes) {
-                const preview = byNodeId.get(node.id);
-                if (preview) {
-                    entries.push({
-                        nodeId: node.id,
-                        placement: node.expandPlacement ?? "children",
-                        preview
-                    });
-                }
-            }
-            runInAction(() => {
-                this.entries = entries;
-                this.loading = false;
-            });
-        } catch {
-            if (sequence !== this.sequence) {
-                return;
-            }
+        const result = await this.previewListNodes.execute(input.menuId, nodes);
+        if (sequence !== this.sequence) {
+            return;
+        }
+        if (result.isFail()) {
             // Nothing is shown to the user for now (designer question, Decision 15).
             runInAction(() => {
                 this.entries = [];
                 this.loading = false;
             });
+            return;
         }
+        const byNodeId = new Map(result.value.map(preview => [preview.nodeId, preview]));
+        const entries: GeneratedEntry[] = [];
+        for (const node of nodes) {
+            const preview = byNodeId.get(node.id);
+            if (preview) {
+                entries.push({
+                    nodeId: node.id,
+                    placement: node.expandPlacement ?? "children",
+                    preview
+                });
+            }
+        }
+        runInAction(() => {
+            this.entries = entries;
+            this.loading = false;
+        });
     }
 
     showAll(listNodeId: string): void {

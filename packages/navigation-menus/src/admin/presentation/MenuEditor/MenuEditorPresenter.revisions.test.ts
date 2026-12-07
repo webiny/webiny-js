@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { runInAction } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
@@ -18,7 +19,6 @@ import type {
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { describeUnsavedEdits } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
@@ -220,8 +220,8 @@ const writeResult = (
     syncModeChanged
 });
 
-const staleError = (data: Record<string, unknown>): NavigationMenuGatewayError =>
-    new NavigationMenuGatewayError({
+const staleError = (data: Record<string, unknown>): DomainError =>
+    new DomainError({
         code: "NavigationMenus/Menu/Stale",
         message: "The navigation menu was changed in the meantime.",
         data
@@ -242,25 +242,25 @@ describe("MenuEditorPresenter revisions", () => {
         const container = new Container();
         const details = createDetails(options);
 
-        getMenu = vi.fn(async () => details);
+        getMenu = vi.fn(async () => Result.ok(details));
         container.registerInstance(GetMenuUseCase, {
             execute: getMenu
         } as unknown as GetMenuUseCase.Interface);
         container.registerInstance(ListNodeTypesUseCase, {
-            execute: vi.fn(async () => NODE_TYPES)
+            execute: vi.fn(async () => Result.ok(NODE_TYPES))
         } as unknown as ListNodeTypesUseCase.Interface);
         container.registerInstance(ListNodeFieldsUseCase, {
-            execute: vi.fn(async () => ({ fields: [], layout: [] }))
+            execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
         } as unknown as ListNodeFieldsUseCase.Interface);
         container.registerInstance(GetMenuCopiesUseCase, {
-            execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+            execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
         } as unknown as GetMenuCopiesUseCase.Interface);
-        getMenuBuildStatus = vi.fn(async () => BUILD);
+        getMenuBuildStatus = vi.fn(async () => Result.ok(BUILD));
         container.registerInstance(GetMenuBuildStatusUseCase, {
             execute: getMenuBuildStatus
         } as unknown as GetMenuBuildStatusUseCase.Interface);
         container.registerInstance(ListLanguagesUseCase, {
-            execute: vi.fn(async () => LANGUAGES)
+            execute: vi.fn(async () => Result.ok(LANGUAGES))
         } as unknown as ListLanguagesUseCase.Interface);
 
         updateMenu = vi.fn();
@@ -275,12 +275,12 @@ describe("MenuEditorPresenter revisions", () => {
         container.registerInstance(UnpublishMenuUseCase, {
             execute: unpublishMenu
         } as unknown as UnpublishMenuUseCase.Interface);
-        deleteMenuRevision = vi.fn(async () => true);
+        deleteMenuRevision = vi.fn(async () => Result.ok(true));
         container.registerInstance(DeleteMenuRevisionUseCase, {
             execute: deleteMenuRevision
         } as unknown as DeleteMenuRevisionUseCase.Interface);
         const revisions = options.revisions ?? createRevisions(options);
-        listMenuRevisions = vi.fn(async () => revisions);
+        listMenuRevisions = vi.fn(async () => Result.ok(revisions));
         container.registerInstance(ListMenuRevisionsUseCase, {
             execute: listMenuRevisions
         } as unknown as ListMenuRevisionsUseCase.Interface);
@@ -299,15 +299,15 @@ describe("MenuEditorPresenter revisions", () => {
             keys: vi.fn(() => [])
         } as unknown as LocalStorage.Interface);
         container.registerInstance(RebuildMenuUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as RebuildMenuUseCase.Interface);
         container.registerInstance(StopMenuBuildUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok(true))
         } as unknown as StopMenuBuildUseCase.Interface);
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
         container.registerInstance(PreviewListNodesUseCase, {
-            execute: vi.fn(async () => [])
+            execute: vi.fn(async () => Result.ok([]))
         } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
         container.register(GeneratedRowsPresenter);
@@ -349,11 +349,13 @@ describe("MenuEditorPresenter revisions", () => {
             await setup({ publishedRevisionId: "main#0006" });
             const returned = [...createTree(), node("f")];
             unpublishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    returned,
-                    { publishedRevisionId: null },
-                    { status: "unpublished" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        returned,
+                        { publishedRevisionId: null },
+                        { status: "unpublished" }
+                    )
                 )
             );
             presenter.updateNode("a", { title: "Start" });
@@ -381,11 +383,13 @@ describe("MenuEditorPresenter revisions", () => {
         it("keeps the working tree when a newer draft exists", async () => {
             await setup({ publishedRevisionId: "main#0005" });
             unpublishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    [node("x")],
-                    { publishedRevisionId: null },
-                    { id: "main#0005", version: 5, status: "unpublished" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: null },
+                        { id: "main#0005", version: 5, status: "unpublished" }
+                    )
                 )
             );
             presenter.updateNode("a", { title: "Start" });
@@ -404,11 +408,13 @@ describe("MenuEditorPresenter revisions", () => {
         it("unpublishes an original without a dialog", async () => {
             await setup({ publishedRevisionId: "main#0006" });
             unpublishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    createTree(),
-                    { publishedRevisionId: null },
-                    { status: "unpublished" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        createTree(),
+                        { publishedRevisionId: null },
+                        { status: "unpublished" }
+                    )
                 )
             );
 
@@ -426,12 +432,14 @@ describe("MenuEditorPresenter revisions", () => {
                 publishedRevisionId: "main-de#0006"
             });
             unpublishMenu.mockResolvedValue(
-                writeResult(
-                    "main-de",
-                    createTree(),
-                    { publishedRevisionId: null },
-                    { status: "unpublished" },
-                    "draft"
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: null },
+                        { status: "unpublished" },
+                        "draft"
+                    )
                 )
             );
 
@@ -483,7 +491,7 @@ describe("MenuEditorPresenter revisions", () => {
 
         it("opens the stale dialog without edits from a clean editor", async () => {
             await setup({ publishedRevisionId: "main#0006" });
-            unpublishMenu.mockRejectedValueOnce(staleError({ cause: "publish" }));
+            unpublishMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
 
             await presenter.unpublish();
 
@@ -508,11 +516,13 @@ describe("MenuEditorPresenter revisions", () => {
         it("rolls back to revision 5 and keeps the working tree and the unsaved edits", async () => {
             await setup({ publishedRevisionId: "main#0006" });
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    [node("x")],
-                    { publishedRevisionId: "main#0005" },
-                    { id: "main#0005", version: 5, status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: "main#0005" },
+                        { id: "main#0005", version: 5, status: "published" }
+                    )
                 )
             );
             presenter.updateNode("a", { title: "Start" });
@@ -538,14 +548,18 @@ describe("MenuEditorPresenter revisions", () => {
         it("publishes the latest revision on a publish copy, saving first, without a dialog", async () => {
             await setup({ copy: true, syncMode: "publish" });
             updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
-                writeResult(input.menuId, input.tree, { savedOn: "2026-12-05T09:30:00.000Z" })
+                Result.ok(
+                    writeResult(input.menuId, input.tree, { savedOn: "2026-12-05T09:30:00.000Z" })
+                )
             );
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main-de",
-                    createTree(),
-                    { publishedRevisionId: "main-de#0006" },
-                    { status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0006" },
+                        { status: "published" }
+                    )
                 )
             );
             presenter.updateNode("a", { title: "Start" });
@@ -566,12 +580,14 @@ describe("MenuEditorPresenter revisions", () => {
         it("asks first on a publish copy, then rolls back to revision 5", async () => {
             await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main-de",
-                    createTree(),
-                    { publishedRevisionId: "main-de#0005" },
-                    { id: "main-de#0005", version: 5, status: "published" },
-                    "draft"
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0005" },
+                        { id: "main-de#0005", version: 5, status: "published" },
+                        "draft"
+                    )
                 )
             );
 
@@ -605,19 +621,23 @@ describe("MenuEditorPresenter revisions", () => {
         it("keeps the viewed tree in a revision view and shows the viewed revision's new status", async () => {
             await setup({ revision: "main#0005", publishedRevisionId: "main#0006" });
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    [node("x")],
-                    { publishedRevisionId: "main#0005" },
-                    { id: "main#0005", version: 5, status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: "main#0005" },
+                        { id: "main#0005", version: 5, status: "published" }
+                    )
                 )
             );
             unpublishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    [node("y")],
-                    { publishedRevisionId: null },
-                    { status: "unpublished" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("y")],
+                        { publishedRevisionId: null },
+                        { status: "unpublished" }
+                    )
                 )
             );
             const viewed = presenter.vm.tree;
@@ -637,20 +657,24 @@ describe("MenuEditorPresenter revisions", () => {
         it("takes the Draft mode from the result, so a rollback after an unpublish asks nothing", async () => {
             await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
             unpublishMenu.mockResolvedValue(
-                writeResult(
-                    "main-de",
-                    createTree(),
-                    { publishedRevisionId: null },
-                    { status: "unpublished" },
-                    "draft"
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: null },
+                        { status: "unpublished" },
+                        "draft"
+                    )
                 )
             );
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main-de",
-                    createTree(),
-                    { publishedRevisionId: "main-de#0005" },
-                    { id: "main-de#0005", version: 5, status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0005" },
+                        { id: "main-de#0005", version: 5, status: "published" }
+                    )
                 )
             );
 
@@ -672,20 +696,24 @@ describe("MenuEditorPresenter revisions", () => {
         it("takes the Draft mode from a rollback, so the next unpublish asks nothing", async () => {
             await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main-de",
-                    createTree(),
-                    { publishedRevisionId: "main-de#0005" },
-                    { id: "main-de#0005", version: 5, status: "published" },
-                    "draft"
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0005" },
+                        { id: "main-de#0005", version: 5, status: "published" },
+                        "draft"
+                    )
                 )
             );
             unpublishMenu.mockResolvedValue(
-                writeResult(
-                    "main-de",
-                    createTree(),
-                    { publishedRevisionId: null },
-                    { id: "main-de#0005", version: 5, status: "unpublished" }
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: null },
+                        { id: "main-de#0005", version: 5, status: "unpublished" }
+                    )
                 )
             );
 
@@ -736,19 +764,20 @@ describe("MenuEditorPresenter revisions", () => {
         it("reloads the editor and the build status after deleting the latest revision", async () => {
             await setup();
             getMenu.mockResolvedValueOnce(
-                createDetails(
-                    {},
-                    {
-                        tree: [node("x")],
-                        menu: { id: "main#0005", version: 5 },
-                        token: { latestRevisionId: "main#0005" }
-                    }
+                Result.ok(
+                    createDetails(
+                        {},
+                        {
+                            tree: [node("x")],
+                            menu: { id: "main#0005", version: 5 },
+                            token: { latestRevisionId: "main#0005" }
+                        }
+                    )
                 )
             );
-            listMenuRevisions.mockResolvedValue([
-                revisionItem("main", 5, "draft"),
-                revisionItem("main", 4, "draft")
-            ]);
+            listMenuRevisions.mockResolvedValue(
+                Result.ok([revisionItem("main", 5, "draft"), revisionItem("main", 4, "draft")])
+            );
 
             const outcome = await presenter.deleteRevision("main#0006");
 
@@ -768,15 +797,16 @@ describe("MenuEditorPresenter revisions", () => {
             await setup({ revision: "main#0005" });
             expect(presenter.vm.readOnly).toBe(true);
             getMenu.mockResolvedValueOnce(
-                createDetails(
-                    { revision: "main#0005" },
-                    { token: { latestRevisionId: "main#0005" } }
+                Result.ok(
+                    createDetails(
+                        { revision: "main#0005" },
+                        { token: { latestRevisionId: "main#0005" } }
+                    )
                 )
             );
-            listMenuRevisions.mockResolvedValue([
-                revisionItem("main", 5, "draft"),
-                revisionItem("main", 4, "draft")
-            ]);
+            listMenuRevisions.mockResolvedValue(
+                Result.ok([revisionItem("main", 5, "draft"), revisionItem("main", 4, "draft")])
+            );
 
             const outcome = await presenter.deleteRevision("main#0006");
 
@@ -788,11 +818,13 @@ describe("MenuEditorPresenter revisions", () => {
 
             const token = createToken("main", { latestRevisionId: "main#0005" });
             publishMenu.mockResolvedValue(
-                writeResult(
-                    "main",
-                    createTree(),
-                    { latestRevisionId: "main#0005", publishedRevisionId: "main#0004" },
-                    { id: "main#0004", version: 4, status: "published" }
+                Result.ok(
+                    writeResult(
+                        "main",
+                        createTree(),
+                        { latestRevisionId: "main#0005", publishedRevisionId: "main#0004" },
+                        { id: "main#0004", version: 4, status: "published" }
+                    )
                 )
             );
 
@@ -835,7 +867,7 @@ describe("MenuEditorPresenter revisions", () => {
 
         it("shows a delete error in the revisions and never the stale dialog", async () => {
             await setup();
-            deleteMenuRevision.mockRejectedValueOnce(staleError({ cause: "editor" }));
+            deleteMenuRevision.mockResolvedValueOnce(Result.fail(staleError({ cause: "editor" })));
 
             const outcome = await presenter.deleteRevision("main#0004");
 

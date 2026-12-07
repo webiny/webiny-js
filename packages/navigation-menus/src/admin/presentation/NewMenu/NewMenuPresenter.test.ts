@@ -1,23 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import { NavigationMenuSlugTakenError } from "~/admin/domain/errors.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import { NewMenuPresenter as Abstraction } from "./abstractions.js";
 import { NewMenuPresenter } from "./NewMenuPresenter.js";
 
+type CheckResult = Result<MenuSlugCheck, DomainError>;
+
 interface ISetupOptions {
     languages?: LanguageDto[] | null;
-    check?: (slug: string) => Promise<MenuSlugCheck>;
+    /** The languages read fails with this message. */
+    languagesError?: string;
+    check?: (slug: string) => Promise<CheckResult>;
     create?: Mock;
 }
 
 interface IDeferredCheck {
-    promise: Promise<MenuSlugCheck>;
+    promise: Promise<CheckResult>;
     resolve: (check: MenuSlugCheck) => void;
 }
 
@@ -25,15 +30,15 @@ const AVAILABLE: MenuSlugCheck = { available: true, takenByTitle: null };
 
 const deferred = (): IDeferredCheck => {
     let resolve: (check: MenuSlugCheck) => void = () => undefined;
-    const promise = new Promise<MenuSlugCheck>(res => {
-        resolve = res;
+    const promise = new Promise<CheckResult>(res => {
+        resolve = check => res(Result.ok(check));
     });
     return { promise, resolve };
 };
 
 const setup = (options: ISetupOptions = {}) => {
-    const check = vi.fn(options.check ?? (async () => AVAILABLE));
-    const create = options.create ?? vi.fn(async () => "menu-1#0001");
+    const check = vi.fn(options.check ?? (async () => Result.ok(AVAILABLE)));
+    const create = options.create ?? vi.fn(async () => Result.ok("menu-1#0001"));
     const container = new Container();
     container.registerInstance(CheckMenuSlugUseCase, {
         execute: check
@@ -41,9 +46,14 @@ const setup = (options: ISetupOptions = {}) => {
     container.registerInstance(CreateMenuUseCase, {
         execute: create
     } as unknown as CreateMenuUseCase.Interface);
-    if (options.languages) {
+    const languagesError = options.languagesError;
+    if (languagesError) {
         container.registerInstance(ListLanguagesUseCase, {
-            execute: vi.fn(async () => options.languages)
+            execute: vi.fn(async () => Result.fail(new DomainError({ message: languagesError })))
+        } as unknown as ListLanguagesUseCase.Interface);
+    } else if (options.languages) {
+        container.registerInstance(ListLanguagesUseCase, {
+            execute: vi.fn(async () => Result.ok(options.languages))
         } as unknown as ListLanguagesUseCase.Interface);
     }
     container.register(NewMenuPresenter);
@@ -110,7 +120,7 @@ describe("NewMenuPresenter", () => {
 
     it("names the owner of a taken identifier", async () => {
         const { presenter } = setup({
-            check: async () => ({ available: false, takenByTitle: "Main menu" })
+            check: async () => Result.ok({ available: false, takenByTitle: "Main menu" })
         });
         presenter.open();
         presenter.setTitle("Main");
@@ -158,9 +168,7 @@ describe("NewMenuPresenter", () => {
 
     it("shows the error message when the check fails", async () => {
         const { presenter } = setup({
-            check: async () => {
-                throw new Error("Network down");
-            }
+            check: async () => Result.fail(new DomainError({ message: "Network down" }))
         });
         presenter.open();
         presenter.setTitle("Menu");
@@ -188,7 +196,7 @@ describe("NewMenuPresenter", () => {
     it("ignores a slow response for an older identifier", async () => {
         const slow = deferred();
         const { presenter, check } = setup({
-            check: slug => (slug === "old" ? slow.promise : Promise.resolve(AVAILABLE))
+            check: slug => (slug === "old" ? slow.promise : Promise.resolve(Result.ok(AVAILABLE)))
         });
         presenter.open();
         presenter.setTitle("Menu");
@@ -211,7 +219,7 @@ describe("NewMenuPresenter", () => {
     it("ignores a response that arrives after the identifier changed but before the next check", async () => {
         const slow = deferred();
         const { presenter } = setup({
-            check: slug => (slug === "old" ? slow.promise : Promise.resolve(AVAILABLE))
+            check: slug => (slug === "old" ? slow.promise : Promise.resolve(Result.ok(AVAILABLE)))
         });
         presenter.open();
         presenter.setTitle("Menu");
@@ -270,6 +278,17 @@ describe("NewMenuPresenter", () => {
         expect(presenter.vm.language).toBeNull();
     });
 
+    it("lists no languages when the languages read fails", async () => {
+        const { presenter } = setup({ languagesError: "Languages unavailable." });
+        presenter.open();
+        await settle(0);
+
+        expect(presenter.vm.languageOptions).toEqual([]);
+        expect(presenter.vm.error).toBeNull();
+        presenter.setLanguage("de-DE");
+        expect(presenter.vm.language).toBe("de-DE");
+    });
+
     it("creates the menu, closes and returns the menu id", async () => {
         const { presenter, create } = setup();
         presenter.open();
@@ -300,16 +319,10 @@ describe("NewMenuPresenter", () => {
 
     it("shows the taken state with the owner when createMenu loses the race", async () => {
         const check = vi
-            .fn<(slug: string) => Promise<MenuSlugCheck>>()
-            .mockResolvedValueOnce(AVAILABLE)
-            .mockResolvedValueOnce({ available: false, takenByTitle: "Main menu" });
-        const create = vi.fn(async () => {
-            throw new NavigationMenuGatewayError({
-                code: "NavigationMenus/MenuGroup/SlugTaken",
-                message: "Identifier taken.",
-                data: null
-            });
-        });
+            .fn<(slug: string) => Promise<CheckResult>>()
+            .mockResolvedValueOnce(Result.ok(AVAILABLE))
+            .mockResolvedValueOnce(Result.ok({ available: false, takenByTitle: "Main menu" }));
+        const create = vi.fn(async () => Result.fail(new NavigationMenuSlugTakenError("main")));
         const { presenter } = setup({ check, create });
         presenter.open();
         presenter.setTitle("Main");
@@ -327,9 +340,7 @@ describe("NewMenuPresenter", () => {
     });
 
     it("stays open with the error on another create failure", async () => {
-        const create = vi.fn(async () => {
-            throw new Error("Boom");
-        });
+        const create = vi.fn(async () => Result.fail(new DomainError({ message: "Boom" })));
         const { presenter } = setup({ create });
         presenter.open();
         presenter.setTitle("Main");
@@ -347,8 +358,8 @@ describe("NewMenuPresenter", () => {
         let finish: (menuId: string) => void = () => undefined;
         const create = vi.fn(
             () =>
-                new Promise<string>(resolve => {
-                    finish = resolve;
+                new Promise<Result<string, DomainError>>(resolve => {
+                    finish = menuId => resolve(Result.ok(menuId));
                 })
         );
         const { presenter } = setup({ create });
