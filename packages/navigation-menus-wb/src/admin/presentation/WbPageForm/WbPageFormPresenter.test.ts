@@ -82,6 +82,7 @@ describe("WbPageFormPresenter", () => {
             presenter.init({ entryId: null, onTargetTitle });
 
             presenter.setSearch("a");
+            expect(presenter.vm.searching).toBe(true);
             await vi.advanceTimersByTimeAsync(200);
             presenter.setSearch("ab");
             expect(presenter.vm.search).toBe("ab");
@@ -177,6 +178,18 @@ describe("WbPageFormPresenter", () => {
             expect(presenter.vm.picked).toEqual(ABOUT);
             expect(onTargetTitle).toHaveBeenCalledTimes(1);
             expect(onTargetTitle).toHaveBeenCalledWith("About");
+        });
+
+        it("reports no title for an untitled page", async () => {
+            const { presenter, read, onTargetTitle } = setup();
+            read.mockResolvedValueOnce(Result.ok([{ ...ABOUT, title: "" }]));
+
+            presenter.init({ entryId: "about", onTargetTitle });
+            await flush();
+            presenter.pick({ ...CONTACT, title: "" });
+
+            expect(presenter.vm.pickedState).toBe("found");
+            expect(onTargetTitle.mock.calls).toEqual([[null], [null]]);
         });
 
         it("shows a page the read does not return as missing", async () => {
