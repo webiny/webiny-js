@@ -371,6 +371,18 @@ describe("NodeTreePanel", () => {
         ).toBeTruthy();
     });
 
+    it("a preview row shows its tag before the URL, and the URL truncates", async () => {
+        await renderPanel({ tree: inlineNewsTree() });
+        fireEvent.click(within(rowOf("News")).getByText(TRIGGER));
+        await screen.findByText("Article 1");
+
+        const article = rowOf("Article 1");
+        const tag = within(article).getByText("Preview");
+        const url = within(article).getByText("/news/article-1");
+        expect(tag.compareDocumentPosition(url) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(url.classList.contains("truncate")).toBe(true);
+    });
+
     it("reads the preview again from Refresh on the info row", async () => {
         const presenter = await renderPanel();
         act(() => presenter.setExpandedIds(["news"]));
