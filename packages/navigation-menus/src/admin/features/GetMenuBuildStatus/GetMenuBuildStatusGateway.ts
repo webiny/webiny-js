@@ -3,31 +3,13 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import { GetMenuBuildStatusGateway as GatewayAbstraction } from "./abstractions.js";
+import { GET_MENU_BUILD_STATUS_SELECTION } from "./getMenuBuildStatusSelection.js";
 
 const GET_MENU_BUILD_STATUS = /* GraphQL */ `
     query GetMenuBuildStatus($menuId: ID!) {
         navigationMenus {
             getMenuBuildStatus(menuId: $menuId) {
-                data {
-                    building
-                    outdated
-                    slugConflict
-                    languages {
-                        menuId
-                        language
-                        builtAt
-                        error {
-                            message
-                            at
-                        }
-                    }
-                    nodeIssues
-                }
-                error {
-                    code
-                    message
-                    data
-                }
+                ${GET_MENU_BUILD_STATUS_SELECTION}
             }
         }
     }

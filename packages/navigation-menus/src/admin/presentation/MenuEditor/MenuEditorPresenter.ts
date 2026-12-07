@@ -13,7 +13,7 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
-import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type {
     MenuEditToken,
     MenuGroupData,
@@ -59,10 +59,9 @@ import {
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
-import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
-import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
+import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
@@ -165,7 +164,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     private viewingRevision: ViewedRevision | null = null;
     private serverNodeTypes: NodeTypeInfo[] = [];
     private nodeFields: NodeFieldsData = EMPTY_NODE_FIELDS;
-    private copies: MenuCopiesData | null = null;
+    private copies: MenuCopyItem[] = [];
     /** The first build status read; the build status presenter starts with it. */
     private buildStatus: MenuBuildStatus | null = null;
     private languages: LanguageDto[] | null = null;
@@ -187,8 +186,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         private readonly getMenu: GetMenuUseCase.Interface,
         private readonly listNodeTypes: ListNodeTypesUseCase.Interface,
         private readonly listNodeFields: ListNodeFieldsUseCase.Interface,
-        private readonly getMenuCopies: GetMenuCopiesUseCase.Interface,
-        private readonly getMenuBuildStatus: GetMenuBuildStatusUseCase.Interface,
+        private readonly loadMenuEditor: LoadMenuEditorUseCase.Interface,
         private readonly updateMenu: UpdateMenuUseCase.Interface,
         private readonly publishMenu: PublishMenuUseCase.Interface,
         private readonly unpublishMenu: UnpublishMenuUseCase.Interface,
@@ -227,8 +225,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             | "getMenu"
             | "listNodeTypes"
             | "listNodeFields"
-            | "getMenuCopies"
-            | "getMenuBuildStatus"
+            | "loadMenuEditor"
             | "updateMenu"
             | "publishMenu"
             | "unpublishMenu"
@@ -267,8 +264,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
-            getMenuCopies: false,
-            getMenuBuildStatus: false,
+            loadMenuEditor: false,
             updateMenu: false,
             publishMenu: false,
             unpublishMenu: false,
@@ -346,26 +342,19 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
 
         const languages = this.listLanguages ? this.listLanguages.execute() : Promise.resolve(null);
 
-        const [
-            detailsResult,
-            nodeTypesResult,
-            nodeFieldsResult,
-            copiesResult,
-            buildStatusResult,
-            languagesResult
-        ] = await Promise.all([
-            this.getMenu.execute(input.menuId, input.revision ?? "latest"),
+        // One request for the menu data; node types, node fields and languages answer from the
+        // session cache after the first editor open.
+        const [loadResult, nodeTypesResult, nodeFieldsResult, languagesResult] = await Promise.all([
+            this.loadMenuEditor.execute(input.menuId, input.revision ?? "latest"),
             this.listNodeTypes.execute(),
             this.listNodeFields.execute(),
-            this.getMenuCopies.execute(input.menuId),
-            this.getMenuBuildStatus.execute(input.menuId),
             languages
         ]);
         if (sequence !== this.loadSequence) {
             return;
         }
-        if (detailsResult.isFail()) {
-            this.failLoad(detailsResult.error.message);
+        if (loadResult.isFail()) {
+            this.failLoad(loadResult.error.message);
             return;
         }
         if (nodeTypesResult.isFail()) {
@@ -376,19 +365,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             this.failLoad(nodeFieldsResult.error.message);
             return;
         }
-        if (copiesResult.isFail()) {
-            this.failLoad(copiesResult.error.message);
-            return;
-        }
-        if (buildStatusResult.isFail()) {
-            this.failLoad(buildStatusResult.error.message);
-            return;
-        }
-        const details = detailsResult.value;
+        const { menu: details, copies, buildStatus } = loadResult.value;
         const nodeTypes = nodeTypesResult.value;
         const nodeFields = nodeFieldsResult.value;
-        const copies = copiesResult.value;
-        const buildStatus = buildStatusResult.value;
         // A failed language read leaves the editor without names: the codes are the labels.
         const languageList = languagesResult?.isOk() ? languagesResult.value : null;
         runInAction(() => {
@@ -1119,7 +1098,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         this.viewingRevision = null;
         this.serverNodeTypes = [];
         this.nodeFields = EMPTY_NODE_FIELDS;
-        this.copies = null;
+        this.copies = [];
         this.buildStatus = null;
         this.languages = null;
         this.tree = [];
@@ -1441,7 +1420,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             label: `${this.languageLabel(this.rootLanguage())} · original`,
             current: group.rootMenuId === menuId
         };
-        const copies = (this.copies?.copies ?? []).map(copy => ({
+        const copies = this.copies.map(copy => ({
             menuId: copy.menuId,
             label: `${this.languageLabel(copy.language)} · copy`,
             current: copy.menuId === menuId
@@ -1464,8 +1443,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         GetMenuUseCase,
         ListNodeTypesUseCase,
         ListNodeFieldsUseCase,
-        GetMenuCopiesUseCase,
-        GetMenuBuildStatusUseCase,
+        LoadMenuEditorUseCase,
         UpdateMenuUseCase,
         PublishMenuUseCase,
         UnpublishMenuUseCase,
