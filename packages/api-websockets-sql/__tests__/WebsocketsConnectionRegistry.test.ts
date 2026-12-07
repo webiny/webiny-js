@@ -234,6 +234,28 @@ describe("WebsocketsConnectionRegistry (SQL)", () => {
             expect(connection.owner).toBeUndefined();
         });
 
+        // The registry is built per request; only the first one on a connection checks the table.
+        it("checks the table once per connection, not on every call", async () => {
+            const schemaQueries: string[] = [];
+            knex.on("query", (query: { sql: string }) => {
+                if (/sqlite_master|table_info|information_schema/i.test(query.sql)) {
+                    schemaQueries.push(query.sql);
+                }
+            });
+
+            await registry.register(makeRegisterParams("conn-1"));
+            const checksOnFirstUse = schemaQueries.length;
+
+            const nextRequest = createRegistry(knex);
+            await nextRequest.register(makeRegisterParams("conn-2"));
+            await nextRequest.listViaIdentity("user1");
+            await nextRequest.updateLastSeen("conn-2");
+            await nextRequest.unregister({ connectionId: "conn-1" });
+
+            expect(checksOnFirstUse).toBeGreaterThan(0);
+            expect(schemaQueries).toHaveLength(checksOnFirstUse);
+        });
+
         // After an upgrade every browser reconnects at once; each first call finds the column missing.
         it("registers connections that arrive together while the column is being added", async () => {
             await knex.schema.createTable("WebsocketsConnections", table => {

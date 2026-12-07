@@ -1,5 +1,11 @@
 import { WebinyError } from "@webiny/error";
-import { KnexClient, SqlSchemaConfig, SqlSchemaSetup } from "@webiny/api-core-sql";
+import {
+    getConnectionKey,
+    getSchemaMemory,
+    KnexClient,
+    SqlSchemaConfig,
+    SqlSchemaSetup
+} from "@webiny/api-core-sql";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { TableName } from "~/TableName/abstractions.js";
 import { toIsoString } from "~/toIsoString.js";
@@ -222,12 +228,19 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
         }
     }
 
-    /* At runtime: nothing when the schema is managed (`SqlSchemaConfig`). */
+    /*
+     * At runtime: nothing when the schema is managed (`SqlSchemaConfig`). Otherwise the table is set
+     * up once per process and connection. The registry is built for every request, so what it learned
+     * is kept in the process's schema memory, not on the instance.
+     */
     private async prepareTable(): Promise<void> {
         if (this.schemaConfig?.isManaged()) {
             return;
         }
-        await this.setupSchema();
+        const memory = getSchemaMemory(
+            `websockets.sql.connections:${getConnectionKey(this.knex.client)}:${this.tableName}`
+        );
+        await memory.once(() => this.setupSchema());
     }
 
     /* Creates and migrates the table, whatever the mode (deploy-time schema setup). */
