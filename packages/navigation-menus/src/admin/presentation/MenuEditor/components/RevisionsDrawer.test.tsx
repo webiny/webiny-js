@@ -3,6 +3,7 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
 import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
@@ -25,7 +26,7 @@ vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 interface ISetupOptions {
     host?: Partial<MenuEditorVm>;
     outcome?: RevisionDeleteOutcome;
-    listError?: Error;
+    listError?: DomainError;
     /** `deleteRevision` puts this error on the drawer and resolves "failed", as the editor does. */
     deleteError?: string;
 }
@@ -64,9 +65,9 @@ const setup = async (options: ISetupOptions = {}) => {
     container.registerInstance(ListMenuRevisionsUseCase, {
         execute: vi.fn(async () => {
             if (options.listError) {
-                throw options.listError;
+                return Result.fail(options.listError);
             }
-            return ITEMS;
+            return Result.ok(ITEMS);
         })
     } as unknown as ListMenuRevisionsUseCase.Interface);
     container.register(RevisionsPresenter);
@@ -263,7 +264,7 @@ describe("RevisionsDrawer", () => {
     });
 
     it("shows an error as an alert", async () => {
-        await setup({ listError: new Error("Revisions failed.") });
+        await setup({ listError: new DomainError({ message: "Revisions failed." }) });
 
         expect(await screen.findByText("Revisions failed.")).toBeTruthy();
     });

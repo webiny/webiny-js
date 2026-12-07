@@ -3,12 +3,12 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
@@ -195,22 +195,22 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     const details = createDetails(createTree());
     const canEdit = options.canEdit ?? true;
     container.registerInstance(GetMenuUseCase, {
-        execute: vi.fn(async () => details)
+        execute: vi.fn(async () => Result.ok(details))
     } as unknown as GetMenuUseCase.Interface);
     container.registerInstance(ListNodeTypesUseCase, {
-        execute: vi.fn(async () => NODE_TYPES)
+        execute: vi.fn(async () => Result.ok(NODE_TYPES))
     } as unknown as ListNodeTypesUseCase.Interface);
     container.registerInstance(ListNodeFieldsUseCase, {
-        execute: vi.fn(async () => options.nodeFields ?? NO_FIELDS)
+        execute: vi.fn(async () => Result.ok(options.nodeFields ?? NO_FIELDS))
     } as unknown as ListNodeFieldsUseCase.Interface);
     container.registerInstance(GetMenuCopiesUseCase, {
-        execute: vi.fn(async () => ({ rootMenuId: "main", copies: [] }))
+        execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
     } as unknown as GetMenuCopiesUseCase.Interface);
     container.registerInstance(GetMenuBuildStatusUseCase, {
-        execute: vi.fn(async () => BUILD)
+        execute: vi.fn(async () => Result.ok(BUILD))
     } as unknown as GetMenuBuildStatusUseCase.Interface);
     container.registerInstance(ListLanguagesUseCase, {
-        execute: vi.fn(async () => [{ id: "1", code: "en-US", name: "English (US)" }])
+        execute: vi.fn(async () => Result.ok([{ id: "1", code: "en-US", name: "English (US)" }]))
     } as unknown as ListLanguagesUseCase.Interface);
     const updateMenu = vi.fn();
     container.registerInstance(UpdateMenuUseCase, {
@@ -226,16 +226,16 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
         execute: vi.fn()
     } as unknown as DeleteMenuRevisionUseCase.Interface);
     container.registerInstance(ListMenuRevisionsUseCase, {
-        execute: vi.fn(async () => [])
+        execute: vi.fn(async () => Result.ok([]))
     } as unknown as ListMenuRevisionsUseCase.Interface);
     container.registerInstance(RebuildMenuUseCase, {
-        execute: vi.fn(async () => true)
+        execute: vi.fn(async () => Result.ok(true))
     } as unknown as RebuildMenuUseCase.Interface);
     container.registerInstance(StopMenuBuildUseCase, {
-        execute: vi.fn(async () => true)
+        execute: vi.fn(async () => Result.ok(true))
     } as unknown as StopMenuBuildUseCase.Interface);
     container.registerInstance(PreviewListNodesUseCase, {
-        execute: vi.fn(async () => [])
+        execute: vi.fn(async () => Result.ok([]))
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => canEdit),
@@ -373,27 +373,29 @@ describe("NodeFormPanel", () => {
 
     it("shows a server data error on the URL input and other issues on top", async () => {
         const { presenter, updateMenu } = await renderPanels();
-        updateMenu.mockRejectedValueOnce(
-            new NavigationMenuGatewayError({
-                code: "NavigationMenus/Menu/ValidationError",
-                message: "Validation failed.",
-                data: {
-                    issues: [
-                        {
-                            path: "nodes.contact.data.url",
-                            nodeId: "contact",
-                            code: "invalid",
-                            message: "Enter a valid URL."
-                        },
-                        {
-                            path: "nodes.contact.overrides",
-                            nodeId: "contact",
-                            code: "invalid",
-                            message: "Overrides are not allowed."
-                        }
-                    ]
-                }
-            })
+        updateMenu.mockResolvedValueOnce(
+            Result.fail(
+                new DomainError({
+                    code: "NavigationMenus/Menu/ValidationError",
+                    message: "Validation failed.",
+                    data: {
+                        issues: [
+                            {
+                                path: "nodes.contact.data.url",
+                                nodeId: "contact",
+                                code: "invalid",
+                                message: "Enter a valid URL."
+                            },
+                            {
+                                path: "nodes.contact.overrides",
+                                nodeId: "contact",
+                                code: "invalid",
+                                message: "Overrides are not allowed."
+                            }
+                        ]
+                    }
+                })
+            )
         );
         act(() => {
             presenter.updateNode("legacy", { title: "Legacy links" });
@@ -417,12 +419,14 @@ describe("NodeFormPanel", () => {
             code: "invalid",
             message: "Overrides are not allowed."
         };
-        updateMenu.mockRejectedValueOnce(
-            new NavigationMenuGatewayError({
-                code: "NavigationMenus/Menu/ValidationError",
-                message: "Validation failed.",
-                data: { issues: [overrides, overrides] }
-            })
+        updateMenu.mockResolvedValueOnce(
+            Result.fail(
+                new DomainError({
+                    code: "NavigationMenus/Menu/ValidationError",
+                    message: "Validation failed.",
+                    data: { issues: [overrides, overrides] }
+                })
+            )
         );
         act(() => {
             presenter.updateNode("legacy", { title: "Legacy links" });

@@ -7,6 +7,7 @@ import {
     runInAction
 } from "mobx";
 import type { IReactionDisposer } from "mobx";
+import type { Result } from "@webiny/feature/admin";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -20,7 +21,7 @@ import type {
     MenuRevisionData,
     MenuWriteResult
 } from "~/admin/domain/MenuDetails.js";
-import { NavigationMenuGatewayError } from "~/admin/domain/NavigationMenuGatewayError.js";
+import type { NavigationMenuStaleErrorData } from "~/admin/domain/errors.js";
 import { canHaveChildren, canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
 import type {
     EditorNode,
@@ -92,7 +93,7 @@ import type {
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { createNodeKinds } from "./editorNodeKinds.js";
 import { editorStatus, revisionStatus } from "./editorStatus.js";
-import type { GatewayValidationIssue, NodeValidationIssues } from "./mapValidationIssues.js";
+import type { NodeValidationIssues } from "./mapValidationIssues.js";
 import { mapValidationIssues } from "./mapValidationIssues.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
 import {
@@ -106,6 +107,12 @@ import { searchNodes } from "./searchNodes.js";
 import { staleSaveText } from "./staleSaveText.js";
 import { adoptsWriteMenu } from "./writeAdoption.js";
 
+/** What a save, publish, rollback or unpublish can fail with. */
+type MenuWriteError =
+    | UpdateMenuUseCase.Error
+    | PublishMenuUseCase.Error
+    | UnpublishMenuUseCase.Error;
+
 const ANY_LANGUAGE_LABEL = "Any language";
 // Placeholders (Decisions 10, 19, 20).
 const SEARCH_MOVE_REASON = "Clear the search to move nodes.";
@@ -116,8 +123,6 @@ const TOP_LEVEL_TEXT = "Top level";
 const PATH_SEPARATOR = " › ";
 const DONT_ASK_AGAIN = "1";
 const EMPTY_NODE_FIELDS: NodeFieldsData = { fields: [], layout: [] };
-const VALIDATION_ERROR_CODE = "NavigationMenus/Menu/ValidationError";
-const STALE_ERROR_CODE = "NavigationMenus/Menu/Stale";
 const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
 // Decision 6; the texts other than the permission one are placeholders.
 const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
@@ -339,77 +344,98 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         const sequence = this.loadSequence;
         this.reset(input);
 
-        const languages = this.listLanguages
-            ? this.listLanguages.execute().catch(() => null)
-            : Promise.resolve(null);
+        const languages = this.listLanguages ? this.listLanguages.execute() : Promise.resolve(null);
 
-        try {
-            const [details, nodeTypes, nodeFields, copies, buildStatus, languageList] =
-                await Promise.all([
-                    this.getMenu.execute(input.menuId, input.revision ?? "latest"),
-                    this.listNodeTypes.execute(),
-                    this.listNodeFields.execute(),
-                    this.getMenuCopies.execute(input.menuId),
-                    this.getMenuBuildStatus.execute(input.menuId),
-                    languages
-                ]);
-            if (sequence !== this.loadSequence) {
-                return;
-            }
-            runInAction(() => {
-                const { tree, tombstones } = splitTombstones(details.menu.tree);
-                const isRevisionView =
-                    input.revision !== null && input.revision !== details.token.latestRevisionId;
-
-                this.menu = details.menu;
-                this.group = details.group;
-                this.record = details.record;
-                this.token = details.token;
-                this.viewingRevision = isRevisionView
-                    ? {
-                          id: details.menu.id,
-                          version: details.menu.version,
-                          status: details.menu.status
-                      }
-                    : null;
-                this.serverNodeTypes = nodeTypes;
-                this.nodeFields = nodeFields;
-                this.copies = copies;
-                this.buildStatus = buildStatus;
-                this.languages = languageList;
-                this.tree = tree;
-                this.loadedTree = tree;
-                this.tombstones = tombstones;
-                this.selectedId = tree[0]?.id ?? null;
-                this.loading = false;
-                this.build.start({
-                    menuId: input.menuId,
-                    groupId: details.group.groupId,
-                    status: buildStatus,
-                    languageLabel: code => this.languageLabel(code),
-                    canEdit: this.permissions.canEdit("menu"),
-                    hasPublished: details.token.publishedRevisionId !== null,
-                    latest: !isRevisionView
-                });
-            });
-            void this.generated.refresh(this.generatedRowsInput());
-            this.buildEndReaction = reaction(
-                () => this.build.vm.building,
-                (building, wasBuilding) => {
-                    if (wasBuilding && !building) {
-                        void this.quietReload();
-                    }
-                }
-            );
-        } catch (error) {
-            if (sequence !== this.loadSequence) {
-                return;
-            }
-            runInAction(() => {
-                this.loading = false;
-                this.loadError = error instanceof Error ? error.message : String(error);
-            });
+        const [
+            detailsResult,
+            nodeTypesResult,
+            nodeFieldsResult,
+            copiesResult,
+            buildStatusResult,
+            languagesResult
+        ] = await Promise.all([
+            this.getMenu.execute(input.menuId, input.revision ?? "latest"),
+            this.listNodeTypes.execute(),
+            this.listNodeFields.execute(),
+            this.getMenuCopies.execute(input.menuId),
+            this.getMenuBuildStatus.execute(input.menuId),
+            languages
+        ]);
+        if (sequence !== this.loadSequence) {
+            return;
         }
+        if (detailsResult.isFail()) {
+            this.failLoad(detailsResult.error.message);
+            return;
+        }
+        if (nodeTypesResult.isFail()) {
+            this.failLoad(nodeTypesResult.error.message);
+            return;
+        }
+        if (nodeFieldsResult.isFail()) {
+            this.failLoad(nodeFieldsResult.error.message);
+            return;
+        }
+        if (copiesResult.isFail()) {
+            this.failLoad(copiesResult.error.message);
+            return;
+        }
+        if (buildStatusResult.isFail()) {
+            this.failLoad(buildStatusResult.error.message);
+            return;
+        }
+        const details = detailsResult.value;
+        const nodeTypes = nodeTypesResult.value;
+        const nodeFields = nodeFieldsResult.value;
+        const copies = copiesResult.value;
+        const buildStatus = buildStatusResult.value;
+        // A failed language read leaves the editor without names: the codes are the labels.
+        const languageList = languagesResult?.isOk() ? languagesResult.value : null;
+        runInAction(() => {
+            const { tree, tombstones } = splitTombstones(details.menu.tree);
+            const isRevisionView =
+                input.revision !== null && input.revision !== details.token.latestRevisionId;
+
+            this.menu = details.menu;
+            this.group = details.group;
+            this.record = details.record;
+            this.token = details.token;
+            this.viewingRevision = isRevisionView
+                ? {
+                      id: details.menu.id,
+                      version: details.menu.version,
+                      status: details.menu.status
+                  }
+                : null;
+            this.serverNodeTypes = nodeTypes;
+            this.nodeFields = nodeFields;
+            this.copies = copies;
+            this.buildStatus = buildStatus;
+            this.languages = languageList;
+            this.tree = tree;
+            this.loadedTree = tree;
+            this.tombstones = tombstones;
+            this.selectedId = tree[0]?.id ?? null;
+            this.loading = false;
+            this.build.start({
+                menuId: input.menuId,
+                groupId: details.group.groupId,
+                status: buildStatus,
+                languageLabel: code => this.languageLabel(code),
+                canEdit: this.permissions.canEdit("menu"),
+                hasPublished: details.token.publishedRevisionId !== null,
+                latest: !isRevisionView
+            });
+        });
+        void this.generated.refresh(this.generatedRowsInput());
+        this.buildEndReaction = reaction(
+            () => this.build.vm.building,
+            (building, wasBuilding) => {
+                if (wasBuilding && !building) {
+                    void this.quietReload();
+                }
+            }
+        );
     }
 
     select(nodeId: string | null): void {
@@ -714,31 +740,29 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         }
         const sequence = this.loadSequence;
         this.saving = true;
-        try {
-            const result = await this.updateMenu.execute({ menuId, token, tree: this.tree });
-            if (sequence !== this.loadSequence) {
-                return false;
-            }
-            runInAction(() => {
-                this.saving = false;
-                this.adoptSave(result);
-                this.nodeIssues = {};
-                this.generalIssues = [];
-            });
-            void this.build.refresh();
-            void this.generated.refresh(this.generatedRowsInput());
-            this.notifier?.success(SAVED_TEXT);
-            return true;
-        } catch (error) {
-            if (sequence !== this.loadSequence) {
-                return false;
-            }
+        const result = await this.updateMenu.execute({ menuId, token, tree: this.tree });
+        if (sequence !== this.loadSequence) {
+            return false;
+        }
+        if (result.isFail()) {
+            const error = result.error;
             runInAction(() => {
                 this.saving = false;
                 this.showWriteError(error);
             });
             return false;
         }
+        const saved = result.value;
+        runInAction(() => {
+            this.saving = false;
+            this.adoptSave(saved);
+            this.nodeIssues = {};
+            this.generalIssues = [];
+        });
+        void this.build.refresh();
+        void this.generated.refresh(this.generatedRowsInput());
+        this.notifier?.success(SAVED_TEXT);
+        return true;
     }
 
     async publish(): Promise<void> {
@@ -761,28 +785,27 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             // it would drop that read.
             this.build.markBuilding();
         });
-        try {
-            const result = await this.publishMenu.execute(token.latestRevisionId, token);
-            if (sequence !== this.loadSequence) {
-                return;
-            }
-            runInAction(() => {
-                this.saving = false;
-                this.adoptPublish(result);
-            });
-            void this.revisions.reload();
-            this.notifier?.success(PUBLISHED_TEXT);
-        } catch (error) {
-            if (sequence !== this.loadSequence) {
-                return;
-            }
+        const result = await this.publishMenu.execute(token.latestRevisionId, token);
+        if (sequence !== this.loadSequence) {
+            return;
+        }
+        if (result.isFail()) {
+            const error = result.error;
             runInAction(() => {
                 this.saving = false;
                 this.showWriteError(error);
             });
             // No build started: a read takes the mark back.
             void this.build.refresh();
+            return;
         }
+        const published = result.value;
+        runInAction(() => {
+            this.saving = false;
+            this.adoptPublish(published);
+        });
+        void this.revisions.reload();
+        this.notifier?.success(PUBLISHED_TEXT);
     }
 
     async publishRevision(revisionId: string, version: number): Promise<void> {
@@ -852,9 +875,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         const drawerOpen = this.revisions.vm.open;
         this.saving = true;
         this.revisions.setError(null);
-        try {
-            await this.deleteMenuRevision.execute(revisionId);
-        } catch (error) {
+        const result = await this.deleteMenuRevision.execute(revisionId);
+        if (result.isFail()) {
             if (sequence !== this.loadSequence) {
                 return "failed";
             }
@@ -863,7 +885,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             });
             await this.revisions.reload();
             // A delete sends no token, so it is never stale (Decision 11).
-            this.revisions.setError(error instanceof Error ? error.message : String(error));
+            this.revisions.setError(result.error.message);
             void this.build.refresh();
             return "failed";
         }
@@ -933,31 +955,32 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
         const sequence = this.loadSequence;
         const tree = this.tree;
         const token = this.token;
-        try {
-            const details = await this.getMenu.execute(menuId, "latest");
-            const adopted = runInAction(() => {
-                if (
-                    sequence !== this.loadSequence ||
-                    this.tree !== tree ||
-                    // A publish adopted a newer token meanwhile; the read must not roll it back.
-                    this.token !== token ||
-                    !this.canReloadQuietly()
-                ) {
-                    return false;
-                }
-                this.menu = details.menu;
-                this.group = details.group;
-                this.record = details.record;
-                this.token = details.token;
-                this.build.setHasPublished(details.token.publishedRevisionId !== null);
-                this.replaceTree(details.menu.tree);
-                return true;
-            });
-            if (adopted) {
-                void this.generated.refresh(this.generatedRowsInput());
-            }
-        } catch {
+        const result = await this.getMenu.execute(menuId, "latest");
+        if (result.isFail()) {
             // The quiet reload is best effort; the editor keeps what it shows.
+            return;
+        }
+        const details = result.value;
+        const adopted = runInAction(() => {
+            if (
+                sequence !== this.loadSequence ||
+                this.tree !== tree ||
+                // A publish adopted a newer token meanwhile; the read must not roll it back.
+                this.token !== token ||
+                !this.canReloadQuietly()
+            ) {
+                return false;
+            }
+            this.menu = details.menu;
+            this.group = details.group;
+            this.record = details.record;
+            this.token = details.token;
+            this.build.setHasPublished(details.token.publishedRevisionId !== null);
+            this.replaceTree(details.menu.tree);
+            return true;
+        });
+        if (adopted) {
+            void this.generated.refresh(this.generatedRowsInput());
         }
     }
 
@@ -1021,7 +1044,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     private async writeRevision(
         action: ModeSwitchAction,
         version: number | null,
-        write: () => Promise<MenuWriteResult>
+        write: () => Promise<Result<MenuWriteResult, MenuWriteError>>
     ): Promise<void> {
         const sequence = this.loadSequence;
         // Callers may have awaited before, so outside the action (MobX strict mode).
@@ -1029,45 +1052,52 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             this.saving = true;
             this.revisions.setError(null);
         });
-        try {
-            const result = await write();
-            if (sequence !== this.loadSequence) {
-                return;
-            }
-            runInAction(() => {
-                this.saving = false;
-                this.adoptPublish(result);
-                // The next unpublish or rollback of this copy must not offer the switch again.
-                if (result.syncModeChanged && this.record) {
-                    this.record = { ...this.record, syncMode: result.syncModeChanged };
-                }
-            });
-            void this.build.refresh();
-            void this.revisions.reload();
-            if (result.syncModeChanged === "draft") {
-                this.notifier?.info(
-                    SYNC_MODE_DRAFT_TITLE,
-                    syncModeDraftMessage(
-                        action,
-                        version,
-                        this.languageLabel(this.menu?.language ?? null)
-                    )
-                );
-            }
-        } catch (error) {
-            if (sequence !== this.loadSequence) {
-                return;
-            }
+        const result = await write();
+        if (sequence !== this.loadSequence) {
+            return;
+        }
+        if (result.isFail()) {
+            const error = result.error;
             runInAction(() => {
                 this.saving = false;
                 this.showWriteError(error);
             });
+            return;
+        }
+        const written = result.value;
+        runInAction(() => {
+            this.saving = false;
+            this.adoptPublish(written);
+            // The next unpublish or rollback of this copy must not offer the switch again.
+            if (written.syncModeChanged && this.record) {
+                this.record = { ...this.record, syncMode: written.syncModeChanged };
+            }
+        });
+        void this.build.refresh();
+        void this.revisions.reload();
+        if (written.syncModeChanged === "draft") {
+            this.notifier?.info(
+                SYNC_MODE_DRAFT_TITLE,
+                syncModeDraftMessage(
+                    action,
+                    version,
+                    this.languageLabel(this.menu?.language ?? null)
+                )
+            );
         }
     }
 
     /** Clean, not saving and no dialog: a quiet reload can't drop anything the user sees. */
     private canReloadQuietly(): boolean {
         return !this.isDirty() && !this.saving && this.dialog === null;
+    }
+
+    /** A read of the load failed: the editor shows its message instead of the menu. */
+    private failLoad(message: string): void {
+        runInAction(() => {
+            this.loading = false;
+            this.loadError = message;
+        });
     }
 
     private reset(input: MenuEditorLoadInput): void {
@@ -1185,12 +1215,10 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
     }
 
     /** Validation issues, the stale dialog or the message; the edits and the token stay. */
-    private showWriteError(error: unknown): void {
-        if (error instanceof NavigationMenuGatewayError && error.code === VALIDATION_ERROR_CODE) {
+    private showWriteError(error: MenuWriteError): void {
+        if (error.is("NavigationMenus/Menu/ValidationError")) {
             const issues = error.data?.issues;
-            const mapped = mapValidationIssues(
-                Array.isArray(issues) ? (issues as GatewayValidationIssue[]) : []
-            );
+            const mapped = mapValidationIssues(Array.isArray(issues) ? issues : []);
             this.nodeIssues = mapped.byNode;
             this.generalIssues = mapped.general;
             const firstNode = this.firstNodeWithIssues();
@@ -1200,8 +1228,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             this.notifier?.error(FIX_ERRORS_TEXT);
             return;
         }
-        if (error instanceof NavigationMenuGatewayError && error.code === STALE_ERROR_CODE) {
-            const data = error.data ?? {};
+        if (error.is("NavigationMenus/Menu/Stale")) {
+            const data: Partial<NavigationMenuStaleErrorData> = error.data ?? {};
             const cause = STALE_CAUSES.find(item => item === data.cause) ?? "editor";
             const edits = this.unsavedEdits();
             const isCopy = this.record !== null && this.record.source !== null;
@@ -1221,7 +1249,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter {
             };
             return;
         }
-        this.notifier?.error(error instanceof Error ? error.message : String(error));
+        this.notifier?.error(error.message);
     }
 
     /** In tree order. */
