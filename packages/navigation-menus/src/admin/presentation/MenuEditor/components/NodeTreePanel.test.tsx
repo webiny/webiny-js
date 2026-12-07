@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/admin";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
@@ -64,6 +64,7 @@ interface IGeneralIssuesState {
 interface ISetupOptions {
     tree?: EditorNode[];
     canEdit?: boolean;
+    previewFails?: boolean;
 }
 
 const node = (
@@ -209,7 +210,11 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
         execute: vi.fn(async () => Result.ok(true))
     } as unknown as StopMenuBuildUseCase.Interface);
     container.registerInstance(PreviewListNodesUseCase, {
-        execute: vi.fn(async () => Result.ok(PREVIEW))
+        execute: vi.fn(async () =>
+            options.previewFails
+                ? Result.fail(new DomainError({ message: "Network down." }))
+                : Result.ok(PREVIEW)
+        )
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => canEdit),
@@ -289,6 +294,14 @@ const clickMenuItem = (items: HTMLElement[], text: string): void => {
     fireEvent.click(within(menuItem(items, text)).getByText(text));
 };
 
+const TRIGGER = "Open / Close tree item";
+
+/** The tree with News as an in-line list. */
+const inlineNewsTree = (): EditorNode[] =>
+    createTree().map(item =>
+        item.id === "news" ? { ...item, expandPlacement: "inline" as const } : item
+    );
+
 const topLevelIds = (presenter: Abstraction.Interface): string[] =>
     presenter.vm.tree.map(item => item.id);
 
@@ -332,16 +345,93 @@ describe("NodeTreePanel", () => {
         ).toBeTruthy();
     });
 
-    it("renders generated rows without drag handle and with the Generated tag", async () => {
-        const presenter = await renderPanel();
-        act(() => presenter.setExpandedIds(["news"]));
+    it("has no show generated toggle and counts the hand-made nodes", async () => {
+        await renderPanel();
 
+        expect(screen.queryByText(/generated/i)).toBeNull();
+        expect(screen.getByText("7 nodes")).toBeTruthy();
+    });
+
+    it("expands a collapsed in-line list row into preview rows and the info row", async () => {
+        const presenter = await renderPanel({ tree: inlineNewsTree() });
+        expect(screen.queryByText("Article 1")).toBeNull();
+
+        fireEvent.click(within(rowOf("News")).getByText(TRIGGER));
+
+        expect(presenter.vm.expandedIds).toContain("news");
         await screen.findByText("Article 1");
         const article = rowOf("Article 1");
-        expect(within(article).getByText("Generated")).toBeTruthy();
+        expect(within(article).getByText("Preview")).toBeTruthy();
+        expect(within(article).getByText("/news/article-1")).toBeTruthy();
         expect(within(article).queryByText("Drag to reorder")).toBeNull();
         expect(within(rowOf("News")).getByText("Drag to reorder")).toBeTruthy();
         expect(screen.queryByText("Article 6")).toBeNull();
+        expect(
+            screen.getByText(/^Preview from \d{2}:\d{2} · may differ from the live menu$/)
+        ).toBeTruthy();
+    });
+
+    it("reads the preview again from Refresh on the info row", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.setExpandedIds(["news"]));
+        await screen.findByText("Article 1");
+        const load = vi.spyOn(presenter.generated, "load");
+
+        fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+        expect(load).toHaveBeenCalledTimes(1);
+        expect(load.mock.calls[0][0].nodes.map(item => item.id)).toEqual(["news"]);
+        expect(await screen.findByText("Article 1")).toBeTruthy();
+    });
+
+    it("selects nothing from a click on a preview row or the info row", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.setExpandedIds(["news"]));
+        await screen.findByText("Article 1");
+        const selectedBefore = presenter.vm.selectedId;
+
+        fireEvent.click(screen.getByText("Article 1"));
+        fireEvent.click(screen.getByText(/^Preview from /));
+
+        expect(presenter.vm.selectedId).toBe(selectedBefore);
+        expect(selectedBefore).not.toBe("news");
+    });
+
+    it("says a failed preview read could not load, with Refresh, and keeps working", async () => {
+        const presenter = await renderPanel({ previewFails: true });
+        act(() => presenter.setExpandedIds(["news"]));
+
+        expect(await screen.findByText("Couldn't load the preview.")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
+        expect(screen.queryByText("Article 1")).toBeNull();
+
+        fireEvent.click(screen.getByText("About"));
+        expect(presenter.vm.selectedId).toBe("about");
+    });
+
+    it("expands a childless list node from its trigger", async () => {
+        const presenter = await renderPanel();
+
+        fireEvent.click(within(rowOf("News")).getByText(TRIGGER));
+
+        expect(presenter.vm.expandedIds).toContain("news");
+        expect(await screen.findByText("Article 1")).toBeTruthy();
+    });
+
+    it("gives a list node no expand trigger without canEdit", async () => {
+        await renderPanel({ canEdit: false });
+
+        expect(within(rowOf("News")).queryByText(TRIGGER)).toBeNull();
+    });
+
+    it("expands a focused collapsed list node with ArrowRight and loads its preview", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.select("news"));
+
+        expect(pressOnTree("ArrowRight").defaultPrevented).toBe(true);
+
+        expect(presenter.vm.expandedIds).toContain("news");
+        expect(await screen.findByText("Article 1")).toBeTruthy();
     });
 
     it("shows all generated rows from the Show all (12) link", async () => {
@@ -482,12 +572,12 @@ describe("NodeTreePanel", () => {
         consoleError.mockRestore();
     });
 
-    it("shows the generated nodes note and the list node usage when a list node exists", async () => {
+    it("shows the preview rows note and the list node usage when a list node exists", async () => {
         await renderPanel();
 
         expect(
             screen.getByText(
-                "Generated nodes can't be dragged or edited. Edit their list node to change them."
+                "Preview rows show what a list returns now. They can't be dragged or edited."
             )
         ).toBeTruthy();
         expect(screen.getByText("List nodes")).toBeTruthy();
@@ -500,7 +590,7 @@ describe("NodeTreePanel", () => {
     it("shows neither the note nor the usage without a list node", async () => {
         await renderPanel({ tree: createTree().filter(item => item.type !== "testList") });
 
-        expect(screen.queryByText(/Generated nodes can't be dragged/)).toBeNull();
+        expect(screen.queryByText(/Preview rows show what a list returns now/)).toBeNull();
         expect(screen.queryByText("List nodes")).toBeNull();
         expect(screen.queryByRole("progressbar")).toBeNull();
     });
