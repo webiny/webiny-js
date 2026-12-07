@@ -49,7 +49,6 @@
     "@webiny/project": "0.0.0",
     "@webiny/project-extensions": "0.0.0",
     "@webiny/project-extensions-aws": "0.0.0",
-    "@webiny/sdk": "0.0.0",
     "@webiny/tenant-manager": "0.0.0",
     "@webiny/utils": "0.0.0",
     "@webiny/validation": "0.0.0",
@@ -171,7 +170,7 @@
     "./infra": "./infra.js",
     "./api/tenant-manager": "./api/tenant-manager.js"
   },
-  "exportGenerationHash": "c572c79589306b3bab792575bedf6051cd21756a81ec6eb7b6e7bea4b011986e",
+  "exportGenerationHash": "d56282f4963a69fe87cbb644ed4c43950075319d9467c1a470f2b4de655f3afb",
   "webiny": {
     "publishFrom": "dist"
   }
