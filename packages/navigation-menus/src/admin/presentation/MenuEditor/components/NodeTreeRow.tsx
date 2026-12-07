@@ -153,12 +153,14 @@ export const NodeTreeRow = observer(({ presenter, row, node }: NodeTreeRowProps)
         return (
             <>
                 <Text className={MUTED}>{row.label}</Text>
+                <span className={"shrink-0"}>
+                    <Tag content={PREVIEW_TAG.text} variant={PREVIEW_TAG.variant} />
+                </span>
                 {row.url ? (
-                    <Text size={"sm"} className={MUTED}>
+                    <Text size={"sm"} className={`${MUTED} min-w-0 truncate`}>
                         {row.url}
                     </Text>
                 ) : null}
-                <Tag content={PREVIEW_TAG.text} variant={PREVIEW_TAG.variant} />
             </>
         );
     }
