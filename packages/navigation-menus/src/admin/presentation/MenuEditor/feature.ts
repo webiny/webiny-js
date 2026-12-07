@@ -5,6 +5,7 @@ import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { DescribeNodeTypeRepository } from "~/admin/features/DescribeNodeType/DescribeNodeTypeRepository.js";
 import { ListFolderOptionsRepository } from "~/admin/features/ListFolderOptions/ListFolderOptionsRepository.js";
 
@@ -18,6 +19,7 @@ export const MenuEditorPresenterFeature = createFeature({
         container.register(RevisionsPresenter);
         container.register(GeneratedRowsPresenter);
         container.register(NodeFormPresenter);
+        container.register(ListPreviewPresenter);
         container.register(MenuEditorPresenter);
         container.register(DescribeNodeTypeRepository).inSingletonScope();
         container.register(ListFolderOptionsRepository).inSingletonScope();

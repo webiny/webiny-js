@@ -40,6 +40,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildM
 import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "../ListPreview/ListPreviewPresenter.js";
 import { moveInCopyStorageKey } from "../moveInCopyStorageKey.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 
@@ -250,6 +251,7 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
     container.register(RevisionsPresenter);
     container.register(GeneratedRowsPresenter);
     container.register(NodeFormPresenter);
+    container.register(ListPreviewPresenter);
     container.register(MenuEditorPresenter);
 
     const presenter = container.resolve(Abstraction);

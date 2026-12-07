@@ -302,4 +302,93 @@ describe("GeneratedRowsPresenter", () => {
         await presenter.refresh(input([node("news", "testList")]));
         expect(presenter.vm.rows["news"].rows).toHaveLength(PREVIEW_ROWS);
     });
+
+    describe("adopt and previewOf", () => {
+        it("keeps each node's whole preview for previewOf", async () => {
+            const news = preview("news", previewNodes(2), {
+                totalCount: 40,
+                issues: [{ path: "nodes.news.data.limit", code: "invalidData", message: "Bad." }]
+            });
+            previewListNodes.mockResolvedValue(Result.ok([news]));
+
+            await presenter.refresh(input([node("news", "testList")]));
+
+            expect(presenter.previewOf("news")).toEqual(news);
+            expect(presenter.previewOf("posts")).toBeNull();
+        });
+
+        it("replaces a node's entry with an adopted preview", async () => {
+            previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(2))]));
+            await presenter.refresh(input(createTree()));
+
+            const adopted = preview("news", previewNodes(7, "adopted"), { totalCount: 7 });
+            presenter.adopt("news", "inline", adopted);
+
+            expect(presenter.previewOf("news")).toEqual(adopted);
+            expect(presenter.vm.rows["news"].placement).toBe("inline");
+            expect(presenter.vm.rows["news"].rows[0].title).toBe("adopted 1");
+            expect(presenter.vm.counts["news"]).toBe(7);
+        });
+
+        it("adds an entry for a node the last refresh did not return", () => {
+            const adopted = preview("news", previewNodes(1));
+
+            presenter.adopt("news", "children", adopted);
+
+            expect(presenter.previewOf("news")).toEqual(adopted);
+            expect(Object.keys(presenter.vm.rows)).toEqual(["news"]);
+        });
+
+        it("keeps an adopted preview over a refresh started before it", async () => {
+            const pending = deferred<Result<ListNodePreview[], DomainError>>();
+            previewListNodes.mockReturnValue(pending.promise);
+            const running = presenter.refresh(input(createTree()));
+
+            const adopted = preview("news", previewNodes(3, "adopted"));
+            presenter.adopt("news", "children", adopted);
+            pending.resolve(
+                Result.ok([
+                    preview("news", previewNodes(1, "old")),
+                    preview("posts", previewNodes(2, "post"))
+                ])
+            );
+            await running;
+
+            expect(presenter.previewOf("news")).toEqual(adopted);
+            expect(presenter.vm.rows["posts"].rows).toHaveLength(2);
+            expect(presenter.vm.loading).toBe(false);
+        });
+
+        it("keeps an adopted preview when a refresh started before it fails", async () => {
+            const pending = deferred<Result<ListNodePreview[], DomainError>>();
+            previewListNodes.mockReturnValue(pending.promise);
+            const running = presenter.refresh(input(createTree()));
+
+            const adopted = preview("news", previewNodes(3, "adopted"));
+            presenter.adopt("news", "children", adopted);
+            pending.resolve(Result.fail(new DomainError({ message: "Network down." })));
+            await running;
+
+            expect(Object.keys(presenter.vm.rows)).toEqual(["news"]);
+            expect(presenter.previewOf("news")).toEqual(adopted);
+        });
+
+        it("takes a refresh started after the adopt", async () => {
+            presenter.adopt("news", "children", preview("news", previewNodes(3, "adopted")));
+            const fresh = preview("news", previewNodes(1, "fresh"));
+            previewListNodes.mockResolvedValue(Result.ok([fresh]));
+
+            await presenter.refresh(input([node("news", "testList")]));
+
+            expect(presenter.previewOf("news")).toEqual(fresh);
+        });
+
+        it("drops adopted previews on reset", () => {
+            presenter.adopt("news", "children", preview("news", previewNodes(1)));
+
+            presenter.reset();
+
+            expect(presenter.previewOf("news")).toBeNull();
+        });
+    });
 });

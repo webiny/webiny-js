@@ -13,6 +13,7 @@ import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { ListNodePreview, ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -40,6 +41,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildM
 import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "../ListPreview/ListPreviewPresenter.js";
 import { NodeFormPanel } from "./NodeFormPanel.js";
 import { NodeTreePanel } from "./NodeTreePanel.js";
 
@@ -48,6 +50,7 @@ vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/more_horiz.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/visibility.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/visibility_off.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/drag_indicator.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
@@ -71,6 +74,8 @@ interface ISetupOptions {
     nodeFields?: NodeFieldsData;
     /** The menu is a copy of "main" (its record has a source). */
     copy?: boolean;
+    /** Every sent list node previews with these rows; without it the preview answers nothing. */
+    previewRows?: ListPreviewNode[];
 }
 
 interface ISetupResult {
@@ -290,8 +295,21 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     container.registerInstance(StopMenuBuildUseCase, {
         execute: vi.fn(async () => Result.ok(true))
     } as unknown as StopMenuBuildUseCase.Interface);
+    const previewRows = options.previewRows;
     container.registerInstance(PreviewListNodesUseCase, {
-        execute: vi.fn(async () => Result.ok([]))
+        execute: vi.fn(async (_menuId: string, nodes: EditorNode[]) =>
+            Result.ok(
+                previewRows
+                    ? nodes.map((item): ListNodePreview => ({
+                          nodeId: item.id,
+                          nodes: previewRows,
+                          totalCount: null,
+                          queryError: null,
+                          issues: []
+                      }))
+                    : []
+            )
+        )
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => canEdit),
@@ -312,6 +330,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     container.register(RevisionsPresenter);
     container.register(GeneratedRowsPresenter);
     container.register(NodeFormPresenter);
+    container.register(ListPreviewPresenter);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
     presenter.setNodeTypeConfigs(CONFIGS);
@@ -664,6 +683,32 @@ describe("NodeFormPanel", () => {
             expect(isBefore(title, placement)).toBe(true);
             expect(isBefore(placement, data)).toBe(true);
             expect(form().getByText("Shown only when pages appear as children.")).toBeTruthy();
+        });
+
+        it("shows the list preview beside a list node's form", async () => {
+            const { presenter } = await renderPanels({
+                previewRows: [
+                    { key: "r1", title: "Spring sale", url: "/spring-sale", reason: null }
+                ]
+            });
+            selectNode(presenter, "news");
+
+            expect(await form().findByText("/spring-sale")).toBeTruthy();
+            const preview = form().getByText("Preview");
+            expect(isBefore(formHeading(), preview)).toBe(true);
+            expect(isBefore(form().getByRole("textbox", { name: "Draft" }), preview)).toBe(true);
+            expect(form().getByText("1 matching · read only")).toBeTruthy();
+        });
+
+        it("shows no list preview for other types or without edit permission", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "contact");
+            expect(form().queryByText("Preview")).toBeNull();
+            cleanup();
+
+            const readOnly = await renderPanels({ canEdit: false });
+            selectNode(readOnly.presenter, "news");
+            expect(form().queryByText("Preview")).toBeNull();
         });
 
         it("keeps the data form before Title for other types", async () => {

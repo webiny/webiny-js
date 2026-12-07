@@ -47,6 +47,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildM
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 
 interface ISetupOptions {
     tree?: EditorNode[];
@@ -316,6 +317,7 @@ describe("MenuEditorPresenter revisions", () => {
         container.register(GeneratedRowsPresenter);
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(NodeFormPresenter);
+        container.register(ListPreviewPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         notifier = {

@@ -32,6 +32,7 @@ import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/featu
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 
@@ -204,6 +205,7 @@ describe("MenuEditorPresenter quiet reload", () => {
         container.register(GeneratedRowsPresenter);
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(NodeFormPresenter);
+        container.register(ListPreviewPresenter);
         container.register(MenuEditorPresenter);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         presenter = container.resolve(Abstraction);

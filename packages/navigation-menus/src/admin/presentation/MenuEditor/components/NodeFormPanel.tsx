@@ -25,6 +25,7 @@ import { DisabledWithReason } from "~/admin/presentation/MenuList/components/Dis
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { NodeFormVm, NodeTypeOption } from "../NodeForm/abstractions.js";
 import { BASIC_GROUP } from "../nodeTypeGroups.js";
+import { ListPreviewWidget } from "./ListPreviewWidget.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
 
 const MUTED = "text-neutral-strong";
@@ -324,7 +325,7 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
 
     // `Card` takes the header the artboard draws: icon, title and type tag on one line, the
     // breadcrumb under them, the actions on the right. The node id sits under the card.
-    return (
+    const card = (
         <SimpleForm size={"lg"}>
             <Card
                 icon={<Card.Icon icon={vm.typeIcon ?? <CategoryIcon />} label={vm.typeLabel} />}
@@ -342,5 +343,18 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
                 <NodeFormFields {...formProps} />
             </Card>
         </SimpleForm>
+    );
+    if (!presenter.listPreview.vm.visible) {
+        return card;
+    }
+    // A list node: the form and its preview side by side, wrapping when narrow (Decision 9,
+    // `NodeList` artboard); nothing sits under them.
+    return (
+        <div className={"flex flex-wrap gap-md items-start"}>
+            <div className={"flex-[3_1_520px] min-w-0"}>{card}</div>
+            <div className={"flex-[2_1_300px] min-w-0"}>
+                <ListPreviewWidget preview={presenter.listPreview} />
+            </div>
+        </div>
     );
 });

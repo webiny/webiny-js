@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
@@ -9,6 +10,7 @@ import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
 import {
     indentPosition,
@@ -45,6 +47,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildM
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { searchNodes } from "./searchNodes.js";
 
@@ -52,6 +55,7 @@ interface ISetupOptions {
     tree?: EditorNode[];
     copy?: boolean;
     canEdit?: boolean;
+    previewListNodes?: Mock;
 }
 
 interface ISavingState {
@@ -244,12 +248,13 @@ describe("MenuEditorPresenter tree commands", () => {
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
         container.registerInstance(PreviewListNodesUseCase, {
-            execute: vi.fn(async () => Result.ok([]))
+            execute: options.previewListNodes ?? vi.fn(async () => Result.ok([]))
         } as unknown as PreviewListNodesUseCase.Interface);
         container.register(RevisionsPresenter);
         container.register(GeneratedRowsPresenter);
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(NodeFormPresenter);
+        container.register(ListPreviewPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         presenter.setNodeTypeConfigs(CONFIGS);
@@ -692,6 +697,57 @@ describe("MenuEditorPresenter tree commands", () => {
             );
             expect(presenter.addChildDisabledReason("l9")).toBeNull();
             expect(presenter.addChildDisabledReason("plain")).toBeNull();
+        });
+    });
+
+    describe("list preview", () => {
+        const listTree = (): EditorNode[] => [
+            node("a"),
+            node("news", [], { type: "testList", data: { limit: 3 } })
+        ];
+
+        it("hands its answer to the generated rows the editor exposes", async () => {
+            const answers: ListNodePreview[] = [];
+            const previewListNodes = vi.fn(async (_menuId: string, nodes: EditorNode[]) => {
+                const answer = nodes.map(item => ({
+                    nodeId: item.id,
+                    nodes: [],
+                    totalCount: answers.length,
+                    queryError: null,
+                    issues: []
+                }));
+                answers.push(...answer);
+                return Result.ok(answer);
+            });
+            await setup({ tree: listTree(), previewListNodes });
+            await vi.waitFor(() => expect(presenter.generated.vm.loading).toBe(false));
+
+            presenter.select("news");
+            presenter.listPreview.refresh();
+            await vi.waitFor(() => expect(presenter.listPreview.vm.loading).toBe(false));
+
+            expect(presenter.listPreview.vm.visible).toBe(true);
+            expect(presenter.generated.previewOf("news")).toBe(answers[answers.length - 1]);
+        });
+
+        it("knows whether a node's data and placement equal the loaded tree's", async () => {
+            await setup({ tree: listTree() });
+            expect(presenter.isNodeDataUnchanged("news")).toBe(true);
+
+            presenter.updateNode("news", { title: "Latest" });
+            expect(presenter.isNodeDataUnchanged("news")).toBe(true);
+
+            presenter.updateNode("news", { data: { limit: 4 } });
+            expect(presenter.isNodeDataUnchanged("news")).toBe(false);
+
+            presenter.updateNode("news", { data: { limit: 3 } });
+            expect(presenter.isNodeDataUnchanged("news")).toBe(true);
+
+            presenter.updateNode("news", { expandPlacement: "inline" });
+            expect(presenter.isNodeDataUnchanged("news")).toBe(false);
+
+            presenter.addNode("group", null);
+            expect(presenter.isNodeDataUnchanged(presenter.vm.selectedId ?? "")).toBe(false);
         });
     });
 });
