@@ -191,8 +191,10 @@ const requireImplements = {
     }
 };
 
-// One import declaration per named specifier. The default or namespace import,
-// if there is one, stays with the first named import.
+/*
+ * One import declaration per named specifier. The default or namespace import,
+ * if there is one, stays with the first named import.
+ */
 function splitImport(sourceCode: any, node: any, named: any[]): string {
     const typePrefix = node.importKind === "type" ? "type " : "";
     const source = sourceCode.getText(node.source);
@@ -240,13 +242,16 @@ const oneImportPerLine = {
                     data: { count: String(named.length) }
                 };
 
-                // Rebuilding the declaration would drop comments and import
-                // attributes, so those are reported but left for a human to split.
+                /*
+                 * Rebuilding the declaration would drop comments and import
+                 * attributes, so those are reported but left for a human to split.
+                 */
                 const hasAttributes = (node.attributes ?? []).length > 0;
                 const hasComments = sourceCode.getCommentsInside(node).length > 0;
                 if (!hasAttributes && !hasComments) {
                     report.fix = (fixer: any) => {
-                        return fixer.replaceText(node, splitImport(sourceCode, node, named));
+                        const replacement = splitImport(sourceCode, node, named);
+                        return fixer.replaceText(node, replacement);
                     };
                 }
 
