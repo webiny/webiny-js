@@ -253,8 +253,8 @@ export namespace DenyDeviceAuthorizationUseCase {
 }
 
 /*
- * The record work the consent use cases share. Each is resolved from root's scope, where the records
- * live: the use cases enter it (`TenantScopes`) after their own checks.
+ * The record work the consent use cases share, over the OAuth record use cases (which keep the
+ * records in the root tenant).
  */
 
 export interface PendingAuthorizationRequest {

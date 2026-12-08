@@ -94,7 +94,7 @@ const setup = () => {
             container.register(GreetTool);
             container.register(FailingTool);
             container.register(AssistantOnlyTool);
-            // `<Api.BuildParam paramName="Mcp" value={{ hiddenTools: [...] }} />`.
+            // `<McpServer.HiddenTools tools={[...]} />`.
             container.registerInstance(BuildParam, {
                 key: "Mcp",
                 value: { hiddenTools: ["createRole", "updateUserAccess"] }

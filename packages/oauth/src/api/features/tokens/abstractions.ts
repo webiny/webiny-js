@@ -19,8 +19,7 @@ export interface TokenResponse {
 
 /**
  * Hands out a fresh access token and refresh token for a usable grant, and records the grant as
- * used. The refresh token lives as long as the grant. Works on the records of the scope it is
- * resolved in: root's.
+ * used. The refresh token lives as long as the grant.
  */
 export interface IGrantTokens {
     issue(grant: Grant, issuer: string): Promise<Result<TokenResponse, OAuthProtocolError>>;
@@ -37,8 +36,7 @@ export type TokenRequestParams = Record<string, string>;
 
 /**
  * One grant type of `POST /oauth/token`. The route picks the one whose `grantType` the request
- * names. Every answer that isn't tokens is an `OAuthProtocolError`. Resolve it from root's scope:
- * the records it reads are root's.
+ * names. Every answer that isn't tokens is an `OAuthProtocolError`.
  */
 export interface ITokenGrantHandler {
     readonly grantType: string;
@@ -66,7 +64,7 @@ export interface IExchangeTokenUseCase {
 
 /**
  * `POST /oauth/token`: authenticates the client (its secret, for a confidential one), then hands
- * the request to the `TokenGrantHandler` of its `grant_type`. Resolve it from root's scope.
+ * the request to the `TokenGrantHandler` of its `grant_type`.
  */
 export const ExchangeTokenUseCase = createAbstraction<IExchangeTokenUseCase>(
     "OAuth/ExchangeTokenUseCase"

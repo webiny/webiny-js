@@ -17,6 +17,17 @@ export class OAuthPersistenceError extends BaseError<{ modelId: string }> {
             data: { modelId }
         });
     }
+
+    // Whatever a storage call failed or threw with.
+    static from(modelId: string, error: unknown): OAuthPersistenceError {
+        if (error instanceof Error) {
+            return new OAuthPersistenceError(modelId, error);
+        }
+        if (error && typeof error === "object" && "message" in error) {
+            return new OAuthPersistenceError(modelId, { message: String(error.message) });
+        }
+        return new OAuthPersistenceError(modelId, { message: String(error) });
+    }
 }
 
 export class InvalidSigningKeyError extends BaseError {

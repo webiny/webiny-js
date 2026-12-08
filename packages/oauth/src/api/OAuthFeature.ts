@@ -7,7 +7,6 @@ import { DeviceAuthorizationModel } from "~/api/models/DeviceAuthorizationModel.
 import { SigningKeyModel } from "~/api/models/SigningKeyModel.js";
 import { ClientModel } from "~/api/models/ClientModel.js";
 import { BuildParamsOAuthConfig } from "~/api/features/config/BuildParamsOAuthConfig.js";
-import { ClientRepository } from "~/api/features/clients/ClientRepository.js";
 import { RegisteredOAuthClients } from "~/api/features/clients/RegisteredOAuthClients.js";
 import { OAuthClientAuthenticator } from "~/api/features/clients/OAuthClientAuthenticator.js";
 import { FetchedClientMetadataDocuments } from "~/api/features/clients/FetchedClientMetadataDocuments.js";
@@ -18,12 +17,13 @@ import { ApiOAuthResource } from "~/api/features/resources/ApiOAuthResource.js";
 import { RegisteredOAuthResources } from "~/api/features/resources/RegisteredOAuthResources.js";
 import { RegisterClientUseCase } from "~/api/features/registration/RegisterClientUseCase.js";
 import { RegisterRouteDefinition } from "~/api/routes/RegisterRoute.js";
-import { AuthorizationRequestRepository } from "~/api/features/authorizationRequests/AuthorizationRequestRepository.js";
-import { AuthorizationCodeRepository } from "~/api/features/authorizationCodes/AuthorizationCodeRepository.js";
-import { GrantRepository } from "~/api/features/grants/GrantRepository.js";
-import { RefreshTokenRepository } from "~/api/features/refreshTokens/RefreshTokenRepository.js";
-import { DeviceAuthorizationRepository } from "~/api/features/deviceAuthorizations/DeviceAuthorizationRepository.js";
-import { SigningKeyRepository } from "~/api/features/signingKeys/SigningKeyRepository.js";
+import { ClientsFeature } from "~/api/features/clients/feature.js";
+import { AuthorizationRequestsFeature } from "~/api/features/authorizationRequests/feature.js";
+import { AuthorizationCodesFeature } from "~/api/features/authorizationCodes/feature.js";
+import { GrantsFeature } from "~/api/features/grants/feature.js";
+import { RefreshTokensFeature } from "~/api/features/refreshTokens/feature.js";
+import { DeviceAuthorizationsFeature } from "~/api/features/deviceAuthorizations/feature.js";
+import { SigningKeysFeature } from "~/api/features/signingKeys/feature.js";
 import { SigningKeysService } from "~/api/features/signingKeys/SigningKeysService.js";
 import { SigningKeysCache } from "~/api/features/signingKeys/abstractions.js";
 import { MemorySigningKeysCache } from "~/api/features/signingKeys/MemorySigningKeysCache.js";
@@ -78,8 +78,8 @@ const clientMetadataDocumentCache = new MemoryClientMetadataDocumentCache();
 
 /**
  * Webiny as an OAuth 2.1 authorization server. Registered in every tenant scope; its records are
- * read and written in the root tenant's scope whichever tenant a request is for. The repositories
- * know nothing about scopes: whoever uses them resolves them from root's (`TenantScopes`).
+ * read and written in the root tenant's scope whichever tenant a request is for: each record use
+ * case enters root's scope and runs its repository there, so nothing else deals with scopes.
  */
 export const OAuthFeature = createFeature({
     name: "OAuth",
@@ -98,7 +98,6 @@ export const OAuthFeature = createFeature({
         container.register(BuildParamsOAuthConfig).inSingletonScope();
 
         // Clients: registered ones (RFC 7591), and ones named by their metadata document's URL.
-        container.register(ClientRepository).inSingletonScope();
         container.registerInstance(ClientMetadataDocumentCache, clientMetadataDocumentCache);
         container.register(HttpsMetadataDocumentFetcher).inSingletonScope();
         container.register(FetchedClientMetadataDocuments).inSingletonScope();
@@ -112,14 +111,15 @@ export const OAuthFeature = createFeature({
         container.register(ApiOAuthResource);
         container.register(RegisteredOAuthResources);
 
-        // Storage.
-        container.register(AuthorizationRequestRepository).inSingletonScope();
-        container.register(AuthorizationCodeRepository).inSingletonScope();
-        container.register(GrantRepository).inSingletonScope();
-        container.register(RefreshTokenRepository).inSingletonScope();
-        container.register(DeviceAuthorizationRepository).inSingletonScope();
-        container.register(SigningKeyRepository).inSingletonScope();
-        // The record work the consent use cases share, resolved from root's scope like the above.
+        // The records: one use case per operation, each with its repository.
+        ClientsFeature.register(container);
+        AuthorizationRequestsFeature.register(container);
+        AuthorizationCodesFeature.register(container);
+        GrantsFeature.register(container);
+        RefreshTokensFeature.register(container);
+        DeviceAuthorizationsFeature.register(container);
+        SigningKeysFeature.register(container);
+        // The record work the consent use cases share.
         container.register(LoadAuthorizationRequestRepository).inSingletonScope();
         container.register(LoadPendingDeviceAuthorizationRepository).inSingletonScope();
         container.register(SaveGrantRepository).inSingletonScope();
@@ -140,10 +140,7 @@ export const OAuthFeature = createFeature({
         container.register(GrantTokens);
         container.register(GrantRevoker);
 
-        /*
-         * The endpoints a client talks to. Their routes resolve the use cases from root's scope,
-         * where the records are, so the use cases' dependencies are root's.
-         */
+        // The endpoints a client talks to.
         container.register(RegisterClientUseCase);
         container.register(StartAuthorizationUseCase);
         container.register(StartDeviceAuthorizationUseCase);

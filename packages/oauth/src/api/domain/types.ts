@@ -79,7 +79,7 @@ export type StoredAuthorizationRequestDto = Omit<AuthorizationRequestDto, "resou
     Partial<Pick<AuthorizationRequestDto, "resource">>;
 
 /** An authorization code, stored under the hash of the code. Redeemable once. */
-export interface AuthorizationCode {
+export interface AuthorizationCodeDto {
     codeHash: string;
     grantId: string;
     clientId: string;
@@ -90,6 +90,21 @@ export interface AuthorizationCode {
     expiresAt: number;
     // Set when the code is redeemed. A code presented again after that revokes its grant.
     usedAt: number | null;
+    // Which token request redeemed it: of two requests that overlap, the one whose id is stored won.
+    redemptionId: string | null;
+}
+
+/**
+ * An authorization code as storage may hold it: one stored before redemptions were recorded has no
+ * `redemptionId`, and a field with no value may be missing.
+ */
+export type StoredAuthorizationCodeDto = Omit<AuthorizationCodeDto, "usedAt" | "redemptionId"> &
+    Partial<Pick<AuthorizationCodeDto, "usedAt" | "redemptionId">>;
+
+/** One token request's redemption of an authorization code. */
+export interface AuthorizationCodeRedemption {
+    id: string;
+    at: number;
 }
 
 export type GrantStatus = "active" | "revoked";
@@ -127,7 +142,7 @@ export type StoredGrantDto = Omit<GrantDto, "tenants" | "resource" | "lastUsedAt
 export type RefreshTokenStatus = "active" | "rotated";
 
 /** A refresh token, stored under the hash of the token. */
-export interface RefreshToken {
+export interface RefreshTokenDto {
     tokenHash: string;
     grantId: string;
     clientId: string;
@@ -136,6 +151,18 @@ export interface RefreshToken {
     createdAt: number;
     expiresAt: number;
     rotatedAt: number | null;
+    // Which exchange rotated it: of two exchanges that overlap, the one whose id is stored won.
+    rotationId: string | null;
+}
+
+/** A refresh token as storage may hold it: one stored before rotation was recorded has neither. */
+export type StoredRefreshTokenDto = Omit<RefreshTokenDto, "rotatedAt" | "rotationId"> &
+    Partial<Pick<RefreshTokenDto, "rotatedAt" | "rotationId">>;
+
+/** One exchange's claim on a refresh token: a random id, and when it was made. */
+export interface RefreshTokenRotation {
+    id: string;
+    at: number;
 }
 
 export type DeviceAuthorizationStatus = "pending" | "approved" | "denied";
@@ -188,12 +215,4 @@ export interface PrivateSigningJwk {
     x: string;
     y: string;
     d: string;
-}
-
-/** A signing key pair. */
-export interface SigningKey {
-    kid: string;
-    publicJwk: PublicSigningJwk;
-    privateJwk: PrivateSigningJwk;
-    createdAt: number;
 }

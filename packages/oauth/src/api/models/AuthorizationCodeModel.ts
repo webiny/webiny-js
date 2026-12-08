@@ -24,7 +24,8 @@ class AuthorizationCodeModelImpl implements ModelFactory.Interface {
                     codeChallengeMethod: fields.text().label("Code challenge method"),
                     createdAt: fields.number().label("Created at"),
                     expiresAt: fields.number().label("Expires at"),
-                    usedAt: fields.number().label("Used at")
+                    usedAt: fields.number().label("Used at"),
+                    redemptionId: fields.text().label("Redemption ID")
                 }))
         ];
     }

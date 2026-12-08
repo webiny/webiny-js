@@ -1,18 +1,23 @@
 import React from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
-import type { IConsentCommands } from "./abstractions.js";
-import type { IConsentViewModel } from "./abstractions.js";
+import type { IConsentPresenter } from "./abstractions.js";
 import { ConsentTenant } from "./ConsentTenant.js";
 
 export interface ConsentCardProps {
-    consent: IConsentViewModel;
-    error: string | null;
-    presenter: IConsentCommands;
+    presenter: IConsentPresenter;
 }
 
-export const ConsentCard = ({ consent, error, presenter }: ConsentCardProps) => {
+export const ConsentCard = createReactiveComponent(function ConsentCard({
+    presenter
+}: ConsentCardProps) {
+    const { consent, error } = presenter.vm;
+    if (!consent) {
+        return null;
+    }
+
     return (
         <div className={"flex flex-col gap-md"} data-testid={"oauth-consent"}>
             <div className={"flex items-center gap-sm"}>
@@ -34,7 +39,7 @@ export const ConsentCard = ({ consent, error, presenter }: ConsentCardProps) => 
             <Text as={"div"} size={"sm"} className={"text-neutral-strong"}>
                 {consent.clientNote}
             </Text>
-            <ConsentTenant consent={consent} presenter={presenter} />
+            <ConsentTenant presenter={presenter} />
             <Text as={"div"} size={"sm"} className={"text-neutral-strong"}>
                 Signed in as {consent.signedInAs}. Only allow it if you started this login.
             </Text>
@@ -55,4 +60,4 @@ export const ConsentCard = ({ consent, error, presenter }: ConsentCardProps) => 
             </div>
         </div>
     );
-};
+});

@@ -1,14 +1,12 @@
 import { Result } from "@webiny/feature/api";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { UserCode } from "~/api/domain/UserCode.js";
-import { inRootTenant } from "~/api/features/shared/inRootTenant.js";
 import { ConsentingUser, LoadPendingDeviceAuthorizationRepository } from "./abstractions.js";
 import { GetDeviceAuthorizationUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class GetDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private consentingUser: ConsentingUser.Interface,
-        private tenantScopes: TenantScopes.Interface
+        private loadPending: LoadPendingDeviceAuthorizationRepository.Interface
     ) {}
 
     async execute(userCode: string) {
@@ -17,9 +15,7 @@ class GetDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface 
             return Result.fail(user.error);
         }
 
-        const pending = await inRootTenant(this.tenantScopes, root => {
-            return root.resolve(LoadPendingDeviceAuthorizationRepository).load(userCode);
-        });
+        const pending = await this.loadPending.load(userCode);
         if (pending.isFail()) {
             return Result.fail(pending.error);
         }
@@ -44,5 +40,5 @@ class GetDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface 
 
 export const GetDeviceAuthorizationUseCase = UseCaseAbstraction.createImplementation({
     implementation: GetDeviceAuthorizationUseCaseImpl,
-    dependencies: [ConsentingUser, TenantScopes]
+    dependencies: [ConsentingUser, LoadPendingDeviceAuthorizationRepository]
 });

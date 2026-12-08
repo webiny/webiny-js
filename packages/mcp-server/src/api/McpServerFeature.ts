@@ -18,10 +18,11 @@ import { ProtectedResourceMetadataRouteDefinition } from "~/api/routes/Protected
  * The project's MCP endpoint, `<api>/mcp`, registered in every tenant scope next to the OAuth
  * server it signs its users in with.
  *
- * Gated here, at register time, on `aiPowerups.mcp`, the way AI Power-Ups gates itself: the licence
- * is refreshed before any feature registers, so a licence bought after the last deploy counts
- * without a redeploy. When it is off nothing is registered: `/mcp` and its metadata answer 404, and
- * the OAuth server refuses tokens for `<api>/mcp`.
+ * Gated here, at register time, on `aiPowerups.mcp`, the way AI Power-Ups gates itself. The licence
+ * doesn't cover it yet, so it is the project's own flag: on only with `aiPowerups: { mcp: true }`
+ * (`aiPowerups: true` alone doesn't turn it on, see `OPT_IN_FLAGS` in `@webiny/feature-flags`).
+ * When it is off nothing is registered: `/mcp` and its metadata answer 404, and the OAuth server
+ * refuses tokens for `<api>/mcp`.
  */
 export const McpServerFeature = createFeature({
     name: "McpServer",

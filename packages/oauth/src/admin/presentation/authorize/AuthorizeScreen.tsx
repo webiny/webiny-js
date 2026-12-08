@@ -28,7 +28,7 @@ export const AuthorizeScreen = createReactiveComponent(function AuthorizeScreen(
     if (vm.status === "consent" && vm.consent) {
         return (
             <ConsentLayout title={`Allow ${vm.consent.clientName}?`}>
-                <ConsentCard consent={vm.consent} error={vm.error} presenter={presenter} />
+                <ConsentCard presenter={presenter} />
             </ConsentLayout>
         );
     }

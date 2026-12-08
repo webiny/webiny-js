@@ -11,7 +11,8 @@ import { DeviceAuthorization } from "~/api/domain/DeviceAuthorization.js";
 import { UserCode } from "~/api/domain/UserCode.js";
 import { ClientAuthenticator } from "~/api/features/clients/abstractions.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
-import { DeviceAuthorizationRepository } from "~/api/features/deviceAuthorizations/abstractions.js";
+import { CreateDeviceAuthorizationUseCase } from "~/api/features/deviceAuthorizations/createDeviceAuthorization/index.js";
+import { GetDeviceAuthorizationByUserCodeUseCase } from "~/api/features/deviceAuthorizations/getDeviceAuthorizationByUserCode/index.js";
 import { OAuthResources } from "~/api/features/resources/abstractions.js";
 import { StartDeviceAuthorizationUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -24,7 +25,8 @@ const USER_CODE_ATTEMPTS = 5;
 class StartDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private clients: ClientAuthenticator.Interface,
-        private deviceAuthorizations: DeviceAuthorizationRepository.Interface,
+        private createAuthorization: CreateDeviceAuthorizationUseCase.Interface,
+        private getByUserCode: GetDeviceAuthorizationByUserCodeUseCase.Interface,
         private publicUrls: PublicUrls.Interface,
         private config: OAuthConfig.Interface,
         private resources: OAuthResources.Interface
@@ -74,7 +76,7 @@ class StartDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interfac
             now: Date.now(),
             lifetime
         });
-        const saved = await this.deviceAuthorizations.create(authorization);
+        const saved = await this.createAuthorization.execute(authorization);
         if (saved.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(saved.error.message));
         }
@@ -97,7 +99,7 @@ class StartDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interfac
     private async createUnusedUserCode(): Promise<Result<UserCode, OAuthProtocolError>> {
         for (let attempt = 0; attempt < USER_CODE_ATTEMPTS; attempt++) {
             const candidate = UserCode.generate();
-            const existing = await this.deviceAuthorizations.getByUserCode(candidate.toString());
+            const existing = await this.getByUserCode.execute(candidate.toString());
             if (existing.isFail()) {
                 return Result.fail(OAuthProtocolError.serverError(existing.error.message));
             }
@@ -115,7 +117,8 @@ export const StartDeviceAuthorizationUseCase = UseCaseAbstraction.createImplemen
     implementation: StartDeviceAuthorizationUseCaseImpl,
     dependencies: [
         ClientAuthenticator,
-        DeviceAuthorizationRepository,
+        CreateDeviceAuthorizationUseCase,
+        GetDeviceAuthorizationByUserCodeUseCase,
         PublicUrls,
         OAuthConfig,
         OAuthResources

@@ -32,6 +32,13 @@ export type KnownFeatureFlag =
 
 export type FeatureFlagName = KnownFeatureFlag | (string & {});
 
+/**
+ * Flags a `true` parent doesn't switch on: each is on only when it is itself set to `true`.
+ * `aiPowerups: true` turns on the AI Power-Ups, not the MCP endpoint that opens their tools to
+ * outside agents.
+ */
+const OPT_IN_FLAGS: ReadonlySet<FeatureFlagName> = new Set<FeatureFlagName>(["aiPowerups.mcp"]);
+
 export class FeatureFlags {
     static fromDto(dto: IFeatureFlagsDto): FeatureFlags {
         return new FeatureFlags(dto);
@@ -61,6 +68,10 @@ export class FeatureFlags {
     }
 
     isEnabled(name: FeatureFlagName): boolean {
+        if (OPT_IN_FLAGS.has(name)) {
+            return this.isSetToTrue(name);
+        }
+
         const segments = name.split(".");
         let current: unknown = this.flags;
 
@@ -83,6 +94,19 @@ export class FeatureFlags {
         if (typeof current === "object" && current !== null) {
             return true;
         }
+        return current === true;
+    }
+
+    private isSetToTrue(name: FeatureFlagName): boolean {
+        let current: unknown = this.flags;
+
+        for (const segment of name.split(".")) {
+            if (typeof current !== "object" || current === null) {
+                return false;
+            }
+            current = (current as Record<string, unknown>)[segment];
+        }
+
         return current === true;
     }
 

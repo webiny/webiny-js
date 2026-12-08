@@ -7,7 +7,7 @@ import { CodeChallenge } from "~/api/domain/CodeChallenge.js";
 import { OAuthScope } from "~/api/domain/OAuthScope.js";
 import { RedirectUri } from "~/api/domain/RedirectUri.js";
 import { AuthorizationRequest } from "~/api/domain/AuthorizationRequest.js";
-import { AuthorizationRequestRepository } from "~/api/features/authorizationRequests/abstractions.js";
+import { CreateAuthorizationRequestUseCase } from "~/api/features/authorizationRequests/createAuthorizationRequest/index.js";
 import { ClientAuthenticator } from "~/api/features/clients/abstractions.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
 import { OAuthResources } from "~/api/features/resources/abstractions.js";
@@ -19,7 +19,7 @@ const ADMIN_CONSENT_PATH = "/oauth/authorize";
 class StartAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private clients: ClientAuthenticator.Interface,
-        private requests: AuthorizationRequestRepository.Interface,
+        private createRequest: CreateAuthorizationRequestUseCase.Interface,
         private publicUrls: PublicUrls.Interface,
         private config: OAuthConfig.Interface,
         private resources: OAuthResources.Interface
@@ -125,7 +125,7 @@ class StartAuthorizationUseCaseImpl implements UseCaseAbstraction.Interface {
             now: Date.now(),
             lifetime: this.config.lifetimes.authorizationRequest
         });
-        const saved = await this.requests.create(request);
+        const saved = await this.createRequest.execute(request);
         if (saved.isFail()) {
             return redirectError(OAuthProtocolError.serverError(saved.error.message));
         }
@@ -141,7 +141,7 @@ export const StartAuthorizationUseCase = UseCaseAbstraction.createImplementation
     implementation: StartAuthorizationUseCaseImpl,
     dependencies: [
         ClientAuthenticator,
-        AuthorizationRequestRepository,
+        CreateAuthorizationRequestUseCase,
         PublicUrls,
         OAuthConfig,
         OAuthResources

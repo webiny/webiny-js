@@ -1,19 +1,17 @@
 import { HttpRouteDefinition } from "@webiny/api-kernel-core";
 import { HttpRouteHandler } from "@webiny/api-kernel-core";
 import { getHeader } from "@webiny/api-kernel-core";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import { FormParams } from "~/api/domain/FormParams.js";
 import { OAuthIssuer } from "~/api/features/issuer/abstractions.js";
-import { inRootTenant } from "~/api/features/shared/inRootTenant.js";
 import { ExchangeTokenUseCase } from "~/api/features/tokens/abstractions.js";
 import { noStore, sendJsonError } from "./responses.js";
 
 /** `POST /oauth/token`: codes, refresh tokens and device codes exchanged for tokens. */
 class TokenRouteImpl implements HttpRouteHandler.Interface {
     constructor(
-        private tenantScopes: TenantScopes.Interface,
-        private issuer: OAuthIssuer.Interface
+        private issuer: OAuthIssuer.Interface,
+        private exchangeToken: ExchangeTokenUseCase.Interface
     ) {}
 
     async handle(request: HttpRouteHandler.Request, response: HttpRouteHandler.Response) {
@@ -35,9 +33,7 @@ class TokenRouteImpl implements HttpRouteHandler.Interface {
             params: form.toRecord(),
             authorization: getHeader(request.headers, "authorization") || undefined
         };
-        const result = await inRootTenant(this.tenantScopes, root => {
-            return root.resolve(ExchangeTokenUseCase).execute(tokenRequest, issuer.value);
-        });
+        const result = await this.exchangeToken.execute(tokenRequest, issuer.value);
         if (result.isFail()) {
             return sendJsonError(response, result.error);
         }
@@ -48,7 +44,7 @@ class TokenRouteImpl implements HttpRouteHandler.Interface {
 
 export const TokenRoute = HttpRouteHandler.createImplementation({
     implementation: TokenRouteImpl,
-    dependencies: [TenantScopes, OAuthIssuer]
+    dependencies: [OAuthIssuer, ExchangeTokenUseCase]
 });
 
 class TokenRouteDefinitionImpl implements HttpRouteDefinition.Interface {

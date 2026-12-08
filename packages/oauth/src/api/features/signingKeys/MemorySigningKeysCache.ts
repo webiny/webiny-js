@@ -1,6 +1,6 @@
 import { SIGNING_KEYS_MAX_AGE } from "~/api/domain/constants.js";
 import type { PublicSigningJwk } from "~/api/domain/types.js";
-import type { SigningKey } from "~/api/domain/types.js";
+import type { SigningKey } from "~/api/domain/SigningKey.js";
 import type { SigningKeysCache } from "./abstractions.js";
 
 interface Entry<T> {

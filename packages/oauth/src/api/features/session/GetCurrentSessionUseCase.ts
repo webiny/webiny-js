@@ -1,15 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { OAuthNotAuthenticatedError } from "~/api/domain/errors.js";
 import type { OAuthPersistenceError } from "~/api/domain/errors.js";
 import type { Grant } from "~/api/domain/Grant.js";
 import { IdentityEmail } from "~/api/domain/IdentityEmail.js";
 import { OAuthActor } from "~/api/domain/OAuthActor.js";
 import { CoveredTenantsRepository } from "~/api/features/coveredTenants/abstractions.js";
-import { GrantRepository } from "~/api/features/grants/abstractions.js";
-import { inRootTenant } from "~/api/features/shared/inRootTenant.js";
+import { GetGrantUseCase } from "~/api/features/grants/getGrant/index.js";
 import { VerifiedGrant } from "~/api/features/identity/abstractions.js";
 import { GetCurrentSessionUseCase as UseCaseAbstraction } from "./abstractions.js";
 
@@ -17,9 +15,9 @@ class GetCurrentSessionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private identityContext: IdentityContext.Interface,
         private tenantContext: TenantContext.Interface,
-        private tenantScopes: TenantScopes.Interface,
         private verifiedGrant: VerifiedGrant.Interface,
-        private coveredTenants: CoveredTenantsRepository.Interface
+        private coveredTenants: CoveredTenantsRepository.Interface,
+        private getGrant: GetGrantUseCase.Interface
     ) {}
 
     async execute() {
@@ -76,9 +74,7 @@ class GetCurrentSessionUseCaseImpl implements UseCaseAbstraction.Interface {
         if (verified) {
             return Result.ok(verified);
         }
-        return inRootTenant(this.tenantScopes, root => {
-            return root.resolve(GrantRepository).get(grantId);
-        });
+        return this.getGrant.execute(grantId);
     }
 }
 
@@ -87,8 +83,8 @@ export const GetCurrentSessionUseCase = UseCaseAbstraction.createImplementation(
     dependencies: [
         IdentityContext,
         TenantContext,
-        TenantScopes,
         VerifiedGrant,
-        CoveredTenantsRepository
+        CoveredTenantsRepository,
+        GetGrantUseCase
     ]
 });

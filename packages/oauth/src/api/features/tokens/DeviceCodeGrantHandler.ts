@@ -3,8 +3,10 @@ import { DEVICE_CODE_GRANT } from "~/api/domain/constants.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import type { OAuthClient } from "~/api/domain/OAuthClient.js";
 import { OpaqueToken } from "~/api/domain/OpaqueToken.js";
-import { DeviceAuthorizationRepository } from "~/api/features/deviceAuthorizations/abstractions.js";
-import { GrantRepository } from "~/api/features/grants/abstractions.js";
+import { GetDeviceAuthorizationByDeviceCodeUseCase } from "~/api/features/deviceAuthorizations/getDeviceAuthorizationByDeviceCode/index.js";
+import { UpdateDeviceAuthorizationUseCase } from "~/api/features/deviceAuthorizations/updateDeviceAuthorization/index.js";
+import { DeleteDeviceAuthorizationUseCase } from "~/api/features/deviceAuthorizations/deleteDeviceAuthorization/index.js";
+import { GetGrantUseCase } from "~/api/features/grants/getGrant/index.js";
 import { GrantTokens, TokenGrantHandler } from "./abstractions.js";
 
 type Outcome = Result<TokenGrantHandler.Response, OAuthProtocolError>;
@@ -20,8 +22,10 @@ class DeviceCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
     readonly grantType = DEVICE_CODE_GRANT;
 
     constructor(
-        private deviceAuthorizations: DeviceAuthorizationRepository.Interface,
-        private grants: GrantRepository.Interface,
+        private getAuthorization: GetDeviceAuthorizationByDeviceCodeUseCase.Interface,
+        private updateAuthorization: UpdateDeviceAuthorizationUseCase.Interface,
+        private deleteAuthorization: DeleteDeviceAuthorizationUseCase.Interface,
+        private getGrant: GetGrantUseCase.Interface,
         private grantTokens: GrantTokens.Interface
     ) {}
 
@@ -34,7 +38,7 @@ class DeviceCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
         }
 
         const deviceCodeHash = OpaqueToken.from(deviceCode).hash();
-        const stored = await this.deviceAuthorizations.get(deviceCodeHash);
+        const stored = await this.getAuthorization.execute(deviceCodeHash);
         if (stored.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(stored.error.message));
         }
@@ -62,7 +66,7 @@ class DeviceCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
             const interval = tooSoon
                 ? authorization.interval + SLOW_DOWN_STEP
                 : authorization.interval;
-            const updated = await this.deviceAuthorizations.update(deviceCodeHash, {
+            const updated = await this.updateAuthorization.execute(deviceCodeHash, {
                 interval,
                 lastPolledAt: now
             });
@@ -81,7 +85,7 @@ class DeviceCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
             return this.finish(deviceCodeHash, Result.fail(denied));
         }
 
-        const grant = await this.grants.get(authorization.grantId);
+        const grant = await this.getGrant.execute(authorization.grantId);
         if (grant.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(grant.error.message));
         }
@@ -111,7 +115,7 @@ class DeviceCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
 
     // The device code has done its job, approved or denied: it can't be redeemed again.
     private async finish(deviceCodeHash: string, outcome: Outcome): Promise<Outcome> {
-        const deleted = await this.deviceAuthorizations.delete(deviceCodeHash);
+        const deleted = await this.deleteAuthorization.execute(deviceCodeHash);
         if (deleted.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(deleted.error.message));
         }
@@ -121,5 +125,11 @@ class DeviceCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
 
 export const DeviceCodeGrantHandler = TokenGrantHandler.createImplementation({
     implementation: DeviceCodeGrantHandlerImpl,
-    dependencies: [DeviceAuthorizationRepository, GrantRepository, GrantTokens]
+    dependencies: [
+        GetDeviceAuthorizationByDeviceCodeUseCase,
+        UpdateDeviceAuthorizationUseCase,
+        DeleteDeviceAuthorizationUseCase,
+        GetGrantUseCase,
+        GrantTokens
+    ]
 });

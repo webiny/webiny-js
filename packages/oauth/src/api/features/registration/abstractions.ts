@@ -24,7 +24,7 @@ export interface ClientRegistrationResponse {
 /**
  * `POST /oauth/register` (RFC 7591): any client may register, unless the project turned dynamic
  * registration off or limited the hosts its redirect URIs may point to. Registering grants nothing:
- * the person still approves the client on the consent screen. Resolve it from root's scope.
+ * the person still approves the client on the consent screen.
  */
 export interface IRegisterClientUseCase {
     execute(body: unknown): Promise<Result<ClientRegistrationResponse, OAuthProtocolError>>;

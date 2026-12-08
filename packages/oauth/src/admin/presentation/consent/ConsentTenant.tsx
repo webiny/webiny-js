@@ -1,18 +1,24 @@
 import React from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { MultiSelect } from "@webiny/admin-ui";
-import type { IConsentCommands } from "./abstractions.js";
-import type { IConsentViewModel } from "./abstractions.js";
+import type { IConsentPresenter } from "./abstractions.js";
 
 export interface ConsentTenantProps {
-    consent: IConsentViewModel;
-    presenter: IConsentCommands;
+    presenter: IConsentPresenter;
 }
 
 /**
  * The tenants the grant covers, as a dropdown of every tenant the person can use, even with a single
  * tenant, so they see it's a choice. The tenant Admin is in starts ticked.
  */
-export const ConsentTenant = ({ consent, presenter }: ConsentTenantProps) => {
+export const ConsentTenant = createReactiveComponent(function ConsentTenant({
+    presenter
+}: ConsentTenantProps) {
+    const { consent } = presenter.vm;
+    if (!consent) {
+        return null;
+    }
+
     return (
         <MultiSelect
             label={"Tenants"}
@@ -25,4 +31,4 @@ export const ConsentTenant = ({ consent, presenter }: ConsentTenantProps) => {
             onChange={tenantIds => presenter.selectTenants(tenantIds)}
         />
     );
-};
+});

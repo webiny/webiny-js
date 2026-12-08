@@ -1,13 +1,10 @@
 import { Result } from "@webiny/feature/api";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
-import { SIGNING_KEY_MODEL_ID } from "~/api/domain/constants.js";
-import { OAuthPersistenceError } from "~/api/domain/errors.js";
-import { generateSigningKey } from "~/api/domain/signingKey/generateSigningKey.js";
-import { parseSigningKey } from "~/api/domain/signingKey/parseSigningKey.js";
+import { SigningKey } from "~/api/domain/SigningKey.js";
 import type { PublicSigningJwk } from "~/api/domain/types.js";
-import type { SigningKey } from "~/api/domain/types.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
-import { SigningKeyRepository } from "./abstractions.js";
+import { CreateSigningKeyUseCase } from "./createSigningKey/index.js";
+import { ListPublicSigningKeysUseCase } from "./listPublicSigningKeys/index.js";
+import { ListSigningKeysUseCase } from "./listSigningKeys/index.js";
 import { SigningKeys } from "./abstractions.js";
 import { SigningKeysCache } from "./abstractions.js";
 
@@ -23,7 +20,9 @@ interface StoredKeys {
 
 class SigningKeysServiceImpl implements SigningKeys.Interface {
     constructor(
-        private tenantScopes: TenantScopes.Interface,
+        private listSigningKeys: ListSigningKeysUseCase.Interface,
+        private listPublicSigningKeys: ListPublicSigningKeysUseCase.Interface,
+        private createSigningKey: CreateSigningKeyUseCase.Interface,
         private config: OAuthConfig.Interface,
         private cache: SigningKeysCache.Interface
     ) {}
@@ -51,7 +50,7 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
         }
 
         // The public halves only: the JWKS has no use for the private keys.
-        const stored = await this.inRoot(repository => repository.listPublic());
+        const stored = await this.listPublicSigningKeys.execute();
         if (stored.isFail()) {
             return Result.fail(stored.error);
         }
@@ -83,7 +82,7 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
             return Result.ok(cached);
         }
 
-        const stored = await this.inRoot(repository => this.listOrCreate(repository));
+        const stored = await this.listOrCreate();
         if (stored.isFail()) {
             return Result.fail(stored.error);
         }
@@ -102,7 +101,7 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
         if (cached) {
             return Result.ok(cached);
         }
-        const parsed = parseSigningKey(value);
+        const parsed = SigningKey.parse(value);
         if (parsed.isFail()) {
             return Result.fail(parsed.error);
         }
@@ -110,10 +109,8 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
         return Result.ok(parsed.value);
     }
 
-    private async listOrCreate(
-        repository: SigningKeyRepository.Interface
-    ): Promise<Result<StoredKeys, SigningKeys.Error>> {
-        const stored = await repository.list();
+    private async listOrCreate(): Promise<Result<StoredKeys, SigningKeys.Error>> {
+        const stored = await this.listSigningKeys.execute();
         if (stored.isFail()) {
             return Result.fail(stored.error);
         }
@@ -125,13 +122,13 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
          * First use. Another instance may be creating its own key right now. Listing again after
          * the write picks the oldest, so both settle on the same one, and both keys stay published.
          */
-        const created = generateSigningKey(Date.now());
-        const saved = await repository.create(created);
+        const created = SigningKey.generate(Date.now());
+        const saved = await this.createSigningKey.execute(created);
         if (saved.isFail()) {
             return Result.fail(saved.error);
         }
 
-        const afterCreate = await repository.list();
+        const afterCreate = await this.listSigningKeys.execute();
         if (afterCreate.isFail()) {
             return Result.fail(afterCreate.error);
         }
@@ -141,27 +138,15 @@ class SigningKeysServiceImpl implements SigningKeys.Interface {
         // Storage that doesn't list a record right after writing it (an eventually consistent index).
         return Result.ok({ keys: [created], listed: false });
     }
-
-    /*
-     * Every tenant signs with the root tenant's keys, so they are read and written in root's scope.
-     * Entering root's scope can itself throw (its storage, its record), which is reported like any
-     * other persistence failure.
-     */
-    private async inRoot<T>(
-        cb: (repository: SigningKeyRepository.Interface) => Promise<Result<T, SigningKeys.Error>>
-    ): Promise<Result<T, SigningKeys.Error>> {
-        try {
-            return await this.tenantScopes.withRootTenant(scope => {
-                return cb(scope.resolve(SigningKeyRepository));
-            });
-        } catch (error) {
-            const reason = error instanceof Error ? error : { message: String(error) };
-            return Result.fail(new OAuthPersistenceError(SIGNING_KEY_MODEL_ID, reason));
-        }
-    }
 }
 
 export const SigningKeysService = SigningKeys.createImplementation({
     implementation: SigningKeysServiceImpl,
-    dependencies: [TenantScopes, OAuthConfig, SigningKeysCache]
+    dependencies: [
+        ListSigningKeysUseCase,
+        ListPublicSigningKeysUseCase,
+        CreateSigningKeyUseCase,
+        OAuthConfig,
+        SigningKeysCache
+    ]
 });

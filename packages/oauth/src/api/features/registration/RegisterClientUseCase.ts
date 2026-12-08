@@ -5,13 +5,13 @@ import { JsonBody } from "~/api/domain/JsonBody.js";
 import { OAuthClient } from "~/api/domain/OAuthClient.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import { RecordId } from "~/api/domain/RecordId.js";
-import { ClientRepository } from "~/api/features/clients/abstractions.js";
+import { CreateClientUseCase } from "~/api/features/clients/createClient/index.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
 import { RegisterClientUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class RegisterClientUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
-        private clients: ClientRepository.Interface,
+        private createClient: CreateClientUseCase.Interface,
         private config: OAuthConfig.Interface
     ) {}
 
@@ -55,7 +55,7 @@ class RegisterClientUseCaseImpl implements UseCaseAbstraction.Interface {
             lifetime: this.config.lifetimes.unapprovedClient
         });
 
-        const saved = await this.clients.create(client);
+        const saved = await this.createClient.execute(client);
         if (saved.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(saved.error.message));
         }
@@ -90,5 +90,5 @@ class RegisterClientUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const RegisterClientUseCase = UseCaseAbstraction.createImplementation({
     implementation: RegisterClientUseCaseImpl,
-    dependencies: [ClientRepository, OAuthConfig]
+    dependencies: [CreateClientUseCase, OAuthConfig]
 });

@@ -16,7 +16,8 @@ class RefreshTokenModelImpl implements ModelFactory.Interface {
                     status: fields.text().label("Status").required("Status is required."),
                     createdAt: fields.number().label("Created at"),
                     expiresAt: fields.number().label("Expires at"),
-                    rotatedAt: fields.number().label("Rotated at")
+                    rotatedAt: fields.number().label("Rotated at"),
+                    rotationId: fields.text().label("Rotation ID")
                 }))
         ];
     }

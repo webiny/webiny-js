@@ -43,13 +43,6 @@ const LICENSE_CHECKS: Record<string, (license: ILicense) => boolean> = {
     "aiPowerups.websiteBuilder.pageTranslation": l => l.canUseAiPageTranslation(),
     "aiPowerups.lexicalGeneration": l => l.canUseAiLexicalGeneration(),
     "aiPowerups.adminAssistant": l => l.canUseAiAdminAssistant(),
-    /*
-     * Granted to everyone until the revenue control panel (WCP) can sell it: switch this to
-     * `l => l.canUseAiMcp()` then. That capability must also require AI Power-Ups, as
-     * `canUseAiAdminAssistant` does, because this table checks each sub-flag on its own. Listed here
-     * already so the config can only turn it off: `aiPowerups: { mcp: false }`, or `aiPowerups: false`.
-     */
-    "aiPowerups.mcp": () => true,
     "aiPowerups.cms.entryGeneration": l => l.canUseAiEntryGeneration(),
     "aiPowerups.cms.entryComparison": l => l.canUseAiEntryComparison(),
     "aiPowerups.cms.entryTranslation": l => l.canUseAiEntryTranslation(),

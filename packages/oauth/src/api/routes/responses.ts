@@ -12,8 +12,7 @@ export const noStore = (response: HttpRouteHandler.Response): HttpRouteHandler.R
 
 /** The error as RFC 6749 §5.2 JSON. Anything that isn't a protocol error is the server's fault. */
 export const sendJsonError = (response: HttpRouteHandler.Response, error: Error) => {
-    const protocolError =
-        error instanceof OAuthProtocolError ? error : OAuthProtocolError.serverError(error.message);
+    const protocolError = OAuthProtocolError.from(error);
     return noStore(response).status(protocolError.status).json(protocolError.toResponseBody());
 };
 
@@ -31,8 +30,7 @@ const escapeHtml = (value: string): string => {
  * client or its redirect URI is the problem, so the person at the browser is the only one to tell.
  */
 export const sendErrorPage = (response: HttpRouteHandler.Response, error: Error) => {
-    const protocolError =
-        error instanceof OAuthProtocolError ? error : OAuthProtocolError.serverError(error.message);
+    const protocolError = OAuthProtocolError.from(error);
 
     const html = `<!doctype html>
 <html lang="en">

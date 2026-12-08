@@ -3,12 +3,12 @@ import { DeviceAuthorizationNotFoundError } from "~/api/domain/errors.js";
 import { OAuthPersistenceError } from "~/api/domain/errors.js";
 import { UserCode } from "~/api/domain/UserCode.js";
 import { OAuthClients } from "~/api/features/clients/abstractions.js";
-import { DeviceAuthorizationRepository } from "~/api/features/deviceAuthorizations/abstractions.js";
+import { GetDeviceAuthorizationByUserCodeUseCase } from "~/api/features/deviceAuthorizations/getDeviceAuthorizationByUserCode/index.js";
 import { LoadPendingDeviceAuthorizationRepository as RepositoryAbstraction } from "./abstractions.js";
 
 class LoadPendingDeviceAuthorizationRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
-        private deviceAuthorizations: DeviceAuthorizationRepository.Interface,
+        private getByUserCode: GetDeviceAuthorizationByUserCodeUseCase.Interface,
         private clients: OAuthClients.Interface
     ) {}
 
@@ -18,7 +18,7 @@ class LoadPendingDeviceAuthorizationRepositoryImpl implements RepositoryAbstract
             return Result.fail(new DeviceAuthorizationNotFoundError(userCode));
         }
 
-        const stored = await this.deviceAuthorizations.getByUserCode(code.toString());
+        const stored = await this.getByUserCode.execute(code.toString());
         if (stored.isFail()) {
             return Result.fail(stored.error);
         }
@@ -41,5 +41,5 @@ class LoadPendingDeviceAuthorizationRepositoryImpl implements RepositoryAbstract
 
 export const LoadPendingDeviceAuthorizationRepository = RepositoryAbstraction.createImplementation({
     implementation: LoadPendingDeviceAuthorizationRepositoryImpl,
-    dependencies: [DeviceAuthorizationRepository, OAuthClients]
+    dependencies: [GetDeviceAuthorizationByUserCodeUseCase, OAuthClients]
 });

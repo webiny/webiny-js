@@ -6,10 +6,11 @@ import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEn
 import { EncryptionConfig } from "@webiny/api-core/features/encryption/index.js";
 import { SIGNING_KEYS_MAX_AGE } from "~/api/domain/constants.js";
 import { SIGNING_KEY_MODEL_ID } from "~/api/domain/constants.js";
-import { generateSigningKey } from "~/api/domain/signingKey/generateSigningKey.js";
+import { SigningKey } from "~/api/domain/SigningKey.js";
 import { OAuthConfig } from "~/api/domain/OAuthConfig.js";
 import { OAuthConfig as OAuthConfigAbstraction } from "~/api/features/config/abstractions.js";
-import { SigningKeyRepository } from "~/api/features/signingKeys/abstractions.js";
+import { CreateSigningKeyUseCase } from "~/api/features/signingKeys/createSigningKey/index.js";
+import { ListSigningKeysUseCase } from "~/api/features/signingKeys/listSigningKeys/index.js";
 import { SigningKeys } from "~/api/features/signingKeys/abstractions.js";
 import { MemorySigningKeysCache } from "~/api/features/signingKeys/MemorySigningKeysCache.js";
 import { createOAuthTestHandler } from "./helpers/createOAuthTestHandler.js";
@@ -78,7 +79,7 @@ describe("OAuth signing keys", () => {
             }
         ]);
 
-        const stored = await container.resolve(SigningKeyRepository).list();
+        const stored = await container.resolve(ListSigningKeysUseCase).execute();
         expect(stored.value).toHaveLength(1);
     });
 
@@ -107,11 +108,11 @@ describe("OAuth signing keys", () => {
         const container = await handler.getRootContainer();
 
         // Two API instances that started at once, each storing a key.
-        const older = generateSigningKey(1000);
-        const newer = generateSigningKey(2000);
-        const repository = container.resolve(SigningKeyRepository);
-        await repository.create(newer);
-        await repository.create(older);
+        const older = SigningKey.generate(1000);
+        const newer = SigningKey.generate(2000);
+        const createKey = container.resolve(CreateSigningKeyUseCase);
+        await createKey.execute(newer);
+        await createKey.execute(older);
 
         const signingKeys = container.resolve(SigningKeys);
         expect((await signingKeys.getCurrent()).value.kid).toBe(older.kid);
@@ -135,7 +136,7 @@ describe("OAuth signing keys", () => {
         expect(published.value[0].kid).toBe(current.value.kid);
 
         // Nothing is generated or stored while the variable is set.
-        const stored = await container.resolve(SigningKeyRepository).list();
+        const stored = await container.resolve(ListSigningKeysUseCase).execute();
         expect(stored.value).toEqual([]);
     });
 
@@ -168,7 +169,8 @@ describe("OAuth signing keys", () => {
         ]);
 
         // A key stored by another instance is not seen until the kept set goes stale.
-        await container.resolve(SigningKeyRepository).create(generateSigningKey(Date.now() + 1));
+        const another = SigningKey.generate(Date.now() + 1);
+        await container.resolve(CreateSigningKeyUseCase).execute(another);
         const fromCache = await signingKeys.listPublic();
         expect(fromCache.value.map(key => key.kid)).toEqual([current.value.kid]);
 
@@ -180,8 +182,8 @@ describe("OAuth signing keys", () => {
     it("publishes the stored keys without decrypting a private key", async () => {
         const handler = withoutDecrypt();
         const container = await handler.getRootContainer();
-        const key = generateSigningKey(1000);
-        await container.resolve(SigningKeyRepository).create(key);
+        const key = SigningKey.generate(1000);
+        await container.resolve(CreateSigningKeyUseCase).execute(key);
 
         const published = await container.resolve(SigningKeys).listPublic();
         expect(published.isOk()).toBe(true);
@@ -198,20 +200,24 @@ describe("OAuth signing keys", () => {
 
         const fromAcme = await handler.withTenant("acme", async scope => {
             const current = await scope.resolve(SigningKeys).getCurrent();
+            const kid = current.value.kid;
             // Acme's own CMS has no key.
-            const inAcme = await scope.resolve(SigningKeyRepository).list();
-            return { kid: current.value.kid, inAcme: inAcme.value };
+            const model = await scope.resolve(GetModelUseCase).execute(SIGNING_KEY_MODEL_ID);
+            const inAcme = await scope
+                .resolve(GetEntryByIdUseCase)
+                .execute(model.value!, `${kid}#0001`);
+            return { kid, inAcme: inAcme.isOk() };
         });
-        expect(fromAcme.inAcme).toEqual([]);
+        expect(fromAcme.inAcme).toBe(false);
 
         const root = await handler.getRootContainer();
-        const inRoot = await root.resolve(SigningKeyRepository).list();
+        const inRoot = await root.resolve(ListSigningKeysUseCase).execute();
         expect(inRoot.value.map(key => key.kid)).toEqual([fromAcme.kid]);
     });
 
     it("lets the kept keys go stale after the JWKS max-age", () => {
         const cache = new MemorySigningKeysCache();
-        const key = generateSigningKey(1000);
+        const key = SigningKey.generate(1000);
         const now = Date.now();
         const clock = vi.spyOn(Date, "now").mockReturnValue(now);
 

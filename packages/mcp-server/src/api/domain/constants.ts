@@ -1,4 +1,4 @@
-// Where a project configures the endpoint: `<Api.BuildParam paramName="Mcp" value={{ ... }} />`.
+// The build param `<McpServer.HiddenTools tools={[...]} />` writes the endpoint's configuration to.
 export const MCP_BUILD_PARAM = "Mcp";
 
 // The endpoint, under the API: `<api>/mcp`. Also the path its OAuth resource is registered at.

@@ -57,6 +57,14 @@ export class OAuthProtocolError extends BaseError<OAuthProtocolErrorData> {
         return { error: this.data.error, error_description: this.message };
     }
 
+    /** Any error as the client sees it: a protocol error as it is, anything else the server's fault. */
+    static from(error: Error): OAuthProtocolError {
+        if (error instanceof OAuthProtocolError) {
+            return error;
+        }
+        return OAuthProtocolError.serverError(error.message);
+    }
+
     static invalidRequest(description: string) {
         return new OAuthProtocolError("invalid_request", description);
     }

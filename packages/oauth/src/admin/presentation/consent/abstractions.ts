@@ -28,11 +28,28 @@ export interface IConsentViewModel {
 }
 
 /**
- * What the consent card calls. Both consent presenters implement it.
+ * The part of a consent presenter's view model the consent card reads.
+ */
+export interface IConsentPresenterViewModel {
+    // Set while the screen shows the consent card.
+    consent: IConsentViewModel | null;
+    // Why Allow or Deny failed.
+    error: string | null;
+}
+
+/**
+ * What the consent card calls.
  */
 export interface IConsentCommands {
     allow(): Promise<void>;
     deny(): Promise<void>;
     // Ticks exactly these tenants. Ids the screen doesn't offer are ignored.
     selectTenants(tenantIds: string[]): void;
+}
+
+/**
+ * The presenter the consent card receives. The authorize and device presenters both extend it.
+ */
+export interface IConsentPresenter extends IConsentCommands {
+    readonly vm: IConsentPresenterViewModel;
 }

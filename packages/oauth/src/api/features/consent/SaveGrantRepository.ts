@@ -1,9 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import type { Grant } from "~/api/domain/Grant.js";
 import type { OAuthClient } from "~/api/domain/OAuthClient.js";
-import { ClientRepository } from "~/api/features/clients/abstractions.js";
-import { GrantRepository } from "~/api/features/grants/abstractions.js";
-import { RefreshTokenRepository } from "~/api/features/refreshTokens/abstractions.js";
+import { ApproveClientUseCase } from "~/api/features/clients/approveClient/index.js";
+import { CreateGrantUseCase } from "~/api/features/grants/createGrant/index.js";
+import { DeleteGrantUseCase } from "~/api/features/grants/deleteGrant/index.js";
+import { ListGrantsUseCase } from "~/api/features/grants/listGrants/index.js";
+import { DeleteGrantRefreshTokensUseCase } from "~/api/features/refreshTokens/deleteGrantRefreshTokens/index.js";
 import { SaveGrantRepository as RepositoryAbstraction } from "./abstractions.js";
 
 // How many expired grants are deleted at once while a new grant is saved.
@@ -11,23 +13,25 @@ const CLEANUP_BATCH_SIZE = 10;
 
 class SaveGrantRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
-        private grants: GrantRepository.Interface,
-        private refreshTokens: RefreshTokenRepository.Interface,
-        private clients: ClientRepository.Interface
+        private approveClient: ApproveClientUseCase.Interface,
+        private createGrant: CreateGrantUseCase.Interface,
+        private listGrants: ListGrantsUseCase.Interface,
+        private deleteGrant: DeleteGrantUseCase.Interface,
+        private deleteGrantRefreshTokens: DeleteGrantRefreshTokensUseCase.Interface
     ) {}
 
     async save(grant: Grant, client: OAuthClient) {
-        const approved = await this.clients.approve(client);
+        const approved = await this.approveClient.execute(client);
         if (approved.isFail()) {
             return Result.fail(approved.error);
         }
 
-        const saved = await this.grants.create(grant);
+        const saved = await this.createGrant.execute(grant);
         if (saved.isFail()) {
             return Result.fail(saved.error);
         }
 
-        const existing = await this.grants.list({
+        const existing = await this.listGrants.execute({
             identityId: grant.identity.id,
             includeExpired: true
         });
@@ -40,8 +44,8 @@ class SaveGrantRepositoryImpl implements RepositoryAbstraction.Interface {
         for (let start = 0; start < expired.length; start += CLEANUP_BATCH_SIZE) {
             const batch = expired.slice(start, start + CLEANUP_BATCH_SIZE);
             const deletions = batch.map(async old => {
-                await this.refreshTokens.deleteByGrant(old.id);
-                await this.grants.delete(old.id);
+                await this.deleteGrantRefreshTokens.execute(old.id);
+                await this.deleteGrant.execute(old.id);
             });
             await Promise.all(deletions);
         }
@@ -52,5 +56,11 @@ class SaveGrantRepositoryImpl implements RepositoryAbstraction.Interface {
 
 export const SaveGrantRepository = RepositoryAbstraction.createImplementation({
     implementation: SaveGrantRepositoryImpl,
-    dependencies: [GrantRepository, RefreshTokenRepository, ClientRepository]
+    dependencies: [
+        ApproveClientUseCase,
+        CreateGrantUseCase,
+        ListGrantsUseCase,
+        DeleteGrantUseCase,
+        DeleteGrantRefreshTokensUseCase
+    ]
 });

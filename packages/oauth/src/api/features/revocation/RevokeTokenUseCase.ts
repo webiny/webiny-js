@@ -7,7 +7,7 @@ import { OpaqueToken } from "~/api/domain/OpaqueToken.js";
 import { AccessToken } from "~/api/domain/AccessToken.js";
 import { AccessTokens } from "~/api/features/accessTokens/abstractions.js";
 import { ClientAuthenticator } from "~/api/features/clients/abstractions.js";
-import { RefreshTokenRepository } from "~/api/features/refreshTokens/abstractions.js";
+import { GetRefreshTokenUseCase } from "~/api/features/refreshTokens/getRefreshToken/index.js";
 import { GrantRevoker, RevokeTokenUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 interface TokenOwner {
@@ -18,7 +18,7 @@ interface TokenOwner {
 class RevokeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private clients: ClientAuthenticator.Interface,
-        private refreshTokens: RefreshTokenRepository.Interface,
+        private getRefreshToken: GetRefreshTokenUseCase.Interface,
         private accessTokens: AccessTokens.Interface,
         private revoker: GrantRevoker.Interface
     ) {}
@@ -83,7 +83,7 @@ class RevokeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.ok({ grantId: claims.value.grant_id, clientId: claims.value.client_id });
         }
 
-        const stored = await this.refreshTokens.get(OpaqueToken.from(token).hash());
+        const stored = await this.getRefreshToken.execute(OpaqueToken.from(token).hash());
         if (stored.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(stored.error.message));
         }
@@ -96,5 +96,5 @@ class RevokeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const RevokeTokenUseCase = UseCaseAbstraction.createImplementation({
     implementation: RevokeTokenUseCaseImpl,
-    dependencies: [ClientAuthenticator, RefreshTokenRepository, AccessTokens, GrantRevoker]
+    dependencies: [ClientAuthenticator, GetRefreshTokenUseCase, AccessTokens, GrantRevoker]
 });

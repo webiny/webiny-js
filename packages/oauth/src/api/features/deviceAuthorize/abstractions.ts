@@ -22,8 +22,7 @@ export interface DeviceAuthorizationResponse {
  * `POST /oauth/device_authorization` (RFC 8628 §3.1): a login for a device with no browser. The
  * device shows the user code and polls `/oauth/token`; the user enters the code on Admin's
  * `/device` page and approves. A confidential client authenticates as it would at the token
- * endpoint. `issuer` is the API's URL, for the `resource` the login is for. Resolve it from root's
- * scope: the login is stored in root's.
+ * endpoint. `issuer` is the API's URL, for the `resource` the login is for.
  */
 export interface IStartDeviceAuthorizationUseCase {
     execute(

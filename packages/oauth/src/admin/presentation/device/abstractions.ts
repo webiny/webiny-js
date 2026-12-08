@@ -1,10 +1,11 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IConsentCommands } from "~/admin/presentation/consent/abstractions.js";
+import type { IConsentPresenter } from "~/admin/presentation/consent/abstractions.js";
+import type { IConsentPresenterViewModel } from "~/admin/presentation/consent/abstractions.js";
 import type { IConsentViewModel } from "~/admin/presentation/consent/abstractions.js";
 
 export type DeviceStatus = "enterCode" | "loading" | "consent" | "approved" | "denied";
 
-export interface IDeviceViewModel {
+export interface IDeviceViewModel extends IConsentPresenterViewModel {
     status: DeviceStatus;
     // The code field's value.
     userCode: string;
@@ -17,7 +18,7 @@ export interface IDeviceViewModel {
     doneMessage: string | null;
 }
 
-export interface IDevicePresenter extends IConsentCommands {
+export interface IDevicePresenter extends IConsentPresenter {
     readonly vm: IDeviceViewModel;
     // With the code from the link the device printed, looks it up right away.
     init(userCode: string | undefined): Promise<void>;

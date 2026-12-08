@@ -3,17 +3,17 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import { OpaqueToken } from "~/api/domain/OpaqueToken.js";
 import type { Grant } from "~/api/domain/Grant.js";
-import type { RefreshToken } from "~/api/domain/types.js";
+import { RefreshToken } from "~/api/domain/RefreshToken.js";
 import { AccessTokens } from "~/api/features/accessTokens/abstractions.js";
-import { GrantRepository } from "~/api/features/grants/abstractions.js";
-import { RefreshTokenRepository } from "~/api/features/refreshTokens/abstractions.js";
+import { UpdateGrantUseCase } from "~/api/features/grants/updateGrant/index.js";
+import { CreateRefreshTokenUseCase } from "~/api/features/refreshTokens/createRefreshToken/index.js";
 import { GrantTokens as Abstraction } from "./abstractions.js";
 
 class GrantTokensImpl implements Abstraction.Interface {
     constructor(
         private accessTokens: AccessTokens.Interface,
-        private refreshTokens: RefreshTokenRepository.Interface,
-        private grants: GrantRepository.Interface,
+        private createRefreshToken: CreateRefreshTokenUseCase.Interface,
+        private updateGrant: UpdateGrantUseCase.Interface,
         private logger: Logger.Interface
     ) {}
 
@@ -26,17 +26,15 @@ class GrantTokensImpl implements Abstraction.Interface {
         }
 
         const refreshToken = OpaqueToken.generate();
-        const record: RefreshToken = {
+        const record = RefreshToken.create({
             tokenHash: refreshToken.hash(),
             grantId: grant.id,
             clientId: grant.clientId,
-            status: "active",
-            createdAt: now,
+            now,
             // A refresh token can't outlive its grant: the grant's expiry is absolute.
-            expiresAt: grant.expiresAt,
-            rotatedAt: null
-        };
-        const saved = await this.refreshTokens.create(record);
+            expiresAt: grant.expiresAt
+        });
+        const saved = await this.createRefreshToken.execute(record);
         if (saved.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(saved.error.message));
         }
@@ -45,7 +43,7 @@ class GrantTokensImpl implements Abstraction.Interface {
          * When the grant was last used, for the user's list of connected apps. Only bookkeeping: the
          * tokens already exist, and failing now would leave the client without them.
          */
-        const touched = await this.grants.update(grant.id, { lastUsedAt: now });
+        const touched = await this.updateGrant.execute(grant.id, { lastUsedAt: now });
         if (touched.isFail()) {
             this.logger.warn(
                 { error: touched.error, grantId: grant.id },
@@ -67,5 +65,5 @@ class GrantTokensImpl implements Abstraction.Interface {
 
 export const GrantTokens = Abstraction.createImplementation({
     implementation: GrantTokensImpl,
-    dependencies: [AccessTokens, RefreshTokenRepository, GrantRepository, Logger]
+    dependencies: [AccessTokens, CreateRefreshTokenUseCase, UpdateGrantUseCase, Logger]
 });

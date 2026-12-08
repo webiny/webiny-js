@@ -1,23 +1,25 @@
 import { Result } from "@webiny/feature/api";
-import { GrantRepository } from "~/api/features/grants/abstractions.js";
-import { RefreshTokenRepository } from "~/api/features/refreshTokens/abstractions.js";
+import { GetGrantUseCase } from "~/api/features/grants/getGrant/index.js";
+import { UpdateGrantUseCase } from "~/api/features/grants/updateGrant/index.js";
+import { DeleteGrantRefreshTokensUseCase } from "~/api/features/refreshTokens/deleteGrantRefreshTokens/index.js";
 import { GrantRevoker as Abstraction } from "./abstractions.js";
 
 class GrantRevokerImpl implements Abstraction.Interface {
     constructor(
-        private grants: GrantRepository.Interface,
-        private refreshTokens: RefreshTokenRepository.Interface
+        private getGrant: GetGrantUseCase.Interface,
+        private updateGrant: UpdateGrantUseCase.Interface,
+        private deleteGrantRefreshTokens: DeleteGrantRefreshTokensUseCase.Interface
     ) {}
 
     async revoke(grantId: string) {
-        const grant = await this.grants.get(grantId);
+        const grant = await this.getGrant.execute(grantId);
         if (grant.isFail()) {
             return Result.fail(grant.error);
         }
 
         // An expired grant reads as missing, and stops working by itself.
         if (grant.value && grant.value.status !== "revoked") {
-            const updated = await this.grants.update(grantId, {
+            const updated = await this.updateGrant.execute(grantId, {
                 status: "revoked",
                 revokedAt: Date.now()
             });
@@ -26,11 +28,11 @@ class GrantRevokerImpl implements Abstraction.Interface {
             }
         }
 
-        return this.refreshTokens.deleteByGrant(grantId);
+        return this.deleteGrantRefreshTokens.execute(grantId);
     }
 }
 
 export const GrantRevoker = Abstraction.createImplementation({
     implementation: GrantRevokerImpl,
-    dependencies: [GrantRepository, RefreshTokenRepository]
+    dependencies: [GetGrantUseCase, UpdateGrantUseCase, DeleteGrantRefreshTokensUseCase]
 });

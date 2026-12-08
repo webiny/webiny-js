@@ -1,18 +1,18 @@
 import { Result } from "@webiny/feature/api";
 import { AuthorizationRequestNotFoundError } from "~/api/domain/errors.js";
 import { OAuthPersistenceError } from "~/api/domain/errors.js";
-import { AuthorizationRequestRepository } from "~/api/features/authorizationRequests/abstractions.js";
+import { GetAuthorizationRequestByIdUseCase } from "~/api/features/authorizationRequests/getAuthorizationRequestById/index.js";
 import { OAuthClients } from "~/api/features/clients/abstractions.js";
 import { LoadAuthorizationRequestRepository as RepositoryAbstraction } from "./abstractions.js";
 
 class LoadAuthorizationRequestRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
-        private requests: AuthorizationRequestRepository.Interface,
+        private getRequest: GetAuthorizationRequestByIdUseCase.Interface,
         private clients: OAuthClients.Interface
     ) {}
 
     async load(id: string) {
-        const stored = await this.requests.get(id);
+        const stored = await this.getRequest.execute(id);
         if (stored.isFail()) {
             return Result.fail(stored.error);
         }
@@ -36,5 +36,5 @@ class LoadAuthorizationRequestRepositoryImpl implements RepositoryAbstraction.In
 
 export const LoadAuthorizationRequestRepository = RepositoryAbstraction.createImplementation({
     implementation: LoadAuthorizationRequestRepositoryImpl,
-    dependencies: [AuthorizationRequestRepository, OAuthClients]
+    dependencies: [GetAuthorizationRequestByIdUseCase, OAuthClients]
 });

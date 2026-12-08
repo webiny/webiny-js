@@ -1,4 +1,5 @@
 import React from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
@@ -9,7 +10,9 @@ export interface DeviceCodeFormProps {
     presenter: DevicePresenter.Interface;
 }
 
-export const DeviceCodeForm = ({ presenter }: DeviceCodeFormProps) => {
+export const DeviceCodeForm = createReactiveComponent(function DeviceCodeForm({
+    presenter
+}: DeviceCodeFormProps) {
     const { vm } = presenter;
 
     return (
@@ -41,4 +44,4 @@ export const DeviceCodeForm = ({ presenter }: DeviceCodeFormProps) => {
             </div>
         </form>
     );
-};
+});

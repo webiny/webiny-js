@@ -1,10 +1,11 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IConsentCommands } from "~/admin/presentation/consent/abstractions.js";
+import type { IConsentPresenter } from "~/admin/presentation/consent/abstractions.js";
+import type { IConsentPresenterViewModel } from "~/admin/presentation/consent/abstractions.js";
 import type { IConsentViewModel } from "~/admin/presentation/consent/abstractions.js";
 
 export type AuthorizeStatus = "loading" | "consent" | "error" | "leaving";
 
-export interface IAuthorizeViewModel {
+export interface IAuthorizeViewModel extends IConsentPresenterViewModel {
     status: AuthorizeStatus;
     // Set while `status` is "consent".
     consent: IConsentViewModel | null;
@@ -14,7 +15,7 @@ export interface IAuthorizeViewModel {
     leavingMessage: string | null;
 }
 
-export interface IAuthorizePresenter extends IConsentCommands {
+export interface IAuthorizePresenter extends IConsentPresenter {
     readonly vm: IAuthorizeViewModel;
     // Loads the request the API's `/oauth/authorize` redirected here with.
     init(requestId: string | undefined): Promise<void>;

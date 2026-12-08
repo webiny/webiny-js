@@ -5,8 +5,8 @@ import type { McpConfigInput } from "~/api/domain/McpConfig.js";
 import { McpConfig } from "./abstractions.js";
 
 /**
- * The configuration from the project's `<Api.BuildParam paramName="Mcp" value={{ ... }} />`, e.g.
- * `{ hiddenTools: ["createRole", "updateUserAccess"] }`.
+ * The configuration from the `Mcp` build param, which the project sets with
+ * `<McpServer.HiddenTools tools={["createRole", "updateUserAccess"]} />`.
  */
 class BuildParamsMcpConfigImpl implements McpConfig.Interface {
     private readonly config: McpConfigValue;

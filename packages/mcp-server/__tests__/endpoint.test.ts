@@ -21,6 +21,16 @@ const initialize = {
 };
 
 describe("The MCP endpoint", () => {
+    it("is off until the config turns it on: the licence doesn't cover it yet", async () => {
+        const handler = createMcpTestHandler({ featureFlags: {} });
+
+        const endpoint = await handler.mcp(initialize, null);
+        expect(endpoint.statusCode).toBe(404);
+
+        const metadata = await handler.request({ path: METADATA_PATH });
+        expect(metadata.statusCode).toBe(404);
+    });
+
     it("is off with `aiPowerups: { mcp: false }`: no endpoint, no metadata, no tokens for it", async () => {
         const handler = createMcpTestHandler({ featureFlags: { aiPowerups: { mcp: false } } });
 

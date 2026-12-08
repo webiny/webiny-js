@@ -1,6 +1,8 @@
 import React from "react";
 import { ApiExtension } from "@webiny/project/extensions/index.js";
+import { ExtensionDefinitions } from "@webiny/project/extensions/index.js";
 import { FeatureFlag } from "@webiny/project";
+import { McpHiddenTools } from "./McpHiddenTools.js";
 
 /**
  * The project's own remote MCP server, at `<api>/mcp`. Outside agents (claude.ai, Claude Desktop,
@@ -8,14 +10,22 @@ import { FeatureFlag } from "@webiny/project";
  * tools the project registers as `AiSdkToolDefinition`s: the same ones the Admin assistant has.
  *
  * It needs the OAuth server, so a project that turns OAuth off (`oauth: false`) leaves it out of the
- * build. The rest of the gate is at runtime: it is an AI Power-Ups feature (`aiPowerups.mcp`), which
- * the API checks against the live licence when it registers its features, so a licence bought after
- * the last deploy turns it on without a redeploy. `aiPowerups: { mcp: false }` turns it off.
+ * build. The rest of the gate is at runtime, on the `aiPowerups.mcp` flag, which the API checks when
+ * it registers its features. The licence can't sell it yet, so the project's config decides: it is
+ * off until the project sets `aiPowerups: { mcp: true }`.
+ *
+ * Every project mounts it through `DefaultExtensions`, so it takes no props. A project configures
+ * it with `<McpServer.HiddenTools tools={[...]} />` in its `webiny.config.tsx`.
  */
-export const McpServer = () => {
+const McpServerExtension = () => {
     return (
-        <FeatureFlag.CanUseOAuth>
-            <ApiExtension src={import.meta.dirname + "/api/Extension.js"} />
-        </FeatureFlag.CanUseOAuth>
+        <>
+            <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
+            <FeatureFlag.CanUseOAuth>
+                <ApiExtension src={import.meta.dirname + "/api/Extension.js"} />
+            </FeatureFlag.CanUseOAuth>
+        </>
     );
 };
+
+export const McpServer = Object.assign(McpServerExtension, { HiddenTools: McpHiddenTools });

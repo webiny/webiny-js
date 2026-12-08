@@ -14,8 +14,7 @@ type OAuthClientsError = OAuthUnknownClientError | OAuthPersistenceError;
 /**
  * The clients Webiny issues tokens to, by `client_id`: one that registered itself (RFC 7591), or one
  * whose `client_id` is the `https` URL of its metadata document, fetched on demand. The project's
- * client policy decides whether metadata documents are accepted. Resolve it from root's scope,
- * where registered clients are stored.
+ * client policy decides whether metadata documents are accepted.
  */
 export interface IOAuthClients {
     get(clientId: string): Promise<Result<OAuthClient, OAuthClientsError>>;
@@ -26,24 +25,6 @@ export const OAuthClients = createAbstraction<IOAuthClients>("OAuth/Clients");
 export namespace OAuthClients {
     export type Interface = IOAuthClients;
     export type Error = OAuthClientsError;
-}
-
-/**
- * Registered clients, by id. A client whose registration lapsed before a user approved it is unknown,
- * as if it never registered. Resolve it from root's scope.
- */
-export interface IClientRepository {
-    create(client: OAuthClient): Promise<Result<void, OAuthPersistenceError>>;
-    get(id: string): Promise<Result<OAuthClient, OAuthClientsError>>;
-    /** A user approved the client: its registration stops lapsing. */
-    approve(client: OAuthClient): Promise<Result<void, OAuthPersistenceError>>;
-}
-
-export const ClientRepository = createAbstraction<IClientRepository>("OAuth/ClientRepository");
-
-export namespace ClientRepository {
-    export type Interface = IClientRepository;
-    export type GetError = OAuthClientsError;
 }
 
 type ClientMetadataDocumentOutcome = Result<OAuthClient, OAuthUnknownClientError>;
@@ -129,8 +110,7 @@ export interface ClientRequest {
  * Finds the client a request comes from and checks it may use `grantType`. `identify` is for
  * `/oauth/authorize`, where a client only names itself; `authenticate` also checks the secret of a
  * confidential client. Every failure is the protocol's answer: `invalid_client`,
- * `unauthorized_client`, or `server_error` when the clients couldn't be read. Resolve it from
- * root's scope.
+ * `unauthorized_client`, or `server_error` when the clients couldn't be read.
  */
 export interface IClientAuthenticator {
     identify(

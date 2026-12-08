@@ -15,8 +15,6 @@ export interface StartAuthorizationRedirect {
  * Until the client and its redirect URI check out, an error is answered to the browser and never
  * sent to the redirect URI (RFC 6749 §4.1.2.1): that's the `fail` side. After that, an error goes
  * back to the client like an answer would, as `location`.
- *
- * Resolve it from root's scope: the request is stored in root's.
  */
 export interface IStartAuthorizationUseCase {
     execute(

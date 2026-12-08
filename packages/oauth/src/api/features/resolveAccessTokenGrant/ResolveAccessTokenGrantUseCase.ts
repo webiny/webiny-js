@@ -1,16 +1,14 @@
 import { Result } from "@webiny/feature/api";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { AccessToken } from "~/api/domain/AccessToken.js";
 import { InvalidAccessTokenError } from "~/api/domain/errors.js";
 import { AccessTokens } from "~/api/features/accessTokens/abstractions.js";
-import { GrantRepository } from "~/api/features/grants/abstractions.js";
-import { inRootTenant } from "~/api/features/shared/inRootTenant.js";
+import { GetGrantUseCase } from "~/api/features/grants/getGrant/index.js";
 import { ResolveAccessTokenGrantUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ResolveAccessTokenGrantUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private accessTokens: AccessTokens.Interface,
-        private tenantScopes: TenantScopes.Interface
+        private getGrant: GetGrantUseCase.Interface
     ) {}
 
     async execute(params: UseCaseAbstraction.Params) {
@@ -28,9 +26,7 @@ class ResolveAccessTokenGrantUseCaseImpl implements UseCaseAbstraction.Interface
             );
         }
 
-        const stored = await inRootTenant(this.tenantScopes, root => {
-            return root.resolve(GrantRepository).get(claims.grant_id);
-        });
+        const stored = await this.getGrant.execute(claims.grant_id);
         if (stored.isFail()) {
             return Result.fail(stored.error);
         }
@@ -49,5 +45,5 @@ class ResolveAccessTokenGrantUseCaseImpl implements UseCaseAbstraction.Interface
 
 export const ResolveAccessTokenGrantUseCase = UseCaseAbstraction.createImplementation({
     implementation: ResolveAccessTokenGrantUseCaseImpl,
-    dependencies: [AccessTokens, TenantScopes]
+    dependencies: [AccessTokens, GetGrantUseCase]
 });

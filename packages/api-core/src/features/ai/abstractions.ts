@@ -216,7 +216,7 @@ export interface IAiSdkToolDefinition<TInput = any> {
  * A tool AI agents can call: register one and the Admin assistant offers it, and so does the
  * project's MCP endpoint (`<api>/mcp`), where outside agents such as Claude or ChatGPT call it as
  * the signed-in user. `availableIn` limits it to one of the two; a project hides any tool from MCP
- * alone with `<Api.BuildParam paramName="Mcp" value={{ hiddenTools: ["toolName"] }} />`. Don't name a
+ * alone with `<McpServer.HiddenTools tools={["toolName"]} />`. Don't name a
  * tool argument `tenant`: MCP reserves it for the tenant a call runs in, on a connection that covers
  * several tenants, and leaves out a tool that defines it.
  */

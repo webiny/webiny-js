@@ -1,16 +1,12 @@
 import { Result } from "@webiny/feature/api";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
-import { inRootTenant } from "~/api/features/shared/inRootTenant.js";
 import { LoadAuthorizationRequestRepository } from "./abstractions.js";
 import { GetAuthorizationRequestClientUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class GetAuthorizationRequestClientUseCaseImpl implements UseCaseAbstraction.Interface {
-    constructor(private tenantScopes: TenantScopes.Interface) {}
+    constructor(private loadRequest: LoadAuthorizationRequestRepository.Interface) {}
 
     async execute(id: string) {
-        const pending = await inRootTenant(this.tenantScopes, root => {
-            return root.resolve(LoadAuthorizationRequestRepository).load(id);
-        });
+        const pending = await this.loadRequest.load(id);
         if (pending.isFail()) {
             return Result.fail(pending.error);
         }
@@ -29,5 +25,5 @@ class GetAuthorizationRequestClientUseCaseImpl implements UseCaseAbstraction.Int
 
 export const GetAuthorizationRequestClientUseCase = UseCaseAbstraction.createImplementation({
     implementation: GetAuthorizationRequestClientUseCaseImpl,
-    dependencies: [TenantScopes]
+    dependencies: [LoadAuthorizationRequestRepository]
 });

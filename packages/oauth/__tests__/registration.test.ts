@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { DEFAULT_LIFETIMES } from "~/api/domain/constants.js";
 import { OpaqueToken } from "~/api/domain/OpaqueToken.js";
-import { ClientRepository } from "~/api/features/clients/abstractions.js";
+import { GetClientUseCase } from "~/api/features/clients/getClient/index.js";
 import { TEST_API_URL } from "./helpers/createOAuthTestHandler.js";
 import { createOAuthTestHandler } from "./helpers/createOAuthTestHandler.js";
 import { createOAuthClient, createPkce } from "./helpers/oauthClient.js";
@@ -14,9 +13,7 @@ type Handler = ReturnType<typeof createOAuthTestHandler>;
 // The client as storage holds it, read in root's scope.
 const readStoredClient = async (handler: Handler, clientId: string) => {
     const root = await handler.getRootContainer();
-    const stored = await root.resolve(TenantScopes).withRootTenant(scope => {
-        return scope.resolve(ClientRepository).get(clientId);
-    });
+    const stored = await root.resolve(GetClientUseCase).execute(clientId);
     return stored.value!;
 };
 
@@ -124,9 +121,7 @@ describe("Dynamic client registration (RFC 7591)", () => {
         try {
             const root = await handler.getRootContainer();
             const lookup = (clientId: string) => {
-                return root.resolve(TenantScopes).withRootTenant(scope => {
-                    return scope.resolve(ClientRepository).get(clientId);
-                });
+                return root.resolve(GetClientUseCase).execute(clientId);
             };
             expect((await lookup(abandoned)).error?.code).toBe("OAuth/Client/Unknown");
             expect((await lookup(approved)).isOk()).toBe(true);

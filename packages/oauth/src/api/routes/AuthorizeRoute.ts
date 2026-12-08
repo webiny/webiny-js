@@ -1,16 +1,14 @@
 import { HttpRouteDefinition } from "@webiny/api-kernel-core";
 import { HttpRouteHandler } from "@webiny/api-kernel-core";
-import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { StartAuthorizationUseCase } from "~/api/features/authorize/abstractions.js";
 import { OAuthIssuer } from "~/api/features/issuer/abstractions.js";
-import { inRootTenant } from "~/api/features/shared/inRootTenant.js";
 import { noStore, sendErrorPage } from "./responses.js";
 
 /** `GET /oauth/authorize`: the browser arrives from the client and leaves for Admin's consent screen. */
 class AuthorizeRouteImpl implements HttpRouteHandler.Interface {
     constructor(
-        private tenantScopes: TenantScopes.Interface,
-        private issuer: OAuthIssuer.Interface
+        private issuer: OAuthIssuer.Interface,
+        private startAuthorization: StartAuthorizationUseCase.Interface
     ) {}
 
     async handle(request: HttpRouteHandler.Request, response: HttpRouteHandler.Response) {
@@ -20,9 +18,7 @@ class AuthorizeRouteImpl implements HttpRouteHandler.Interface {
         }
 
         const query = request.query ?? {};
-        const result = await inRootTenant(this.tenantScopes, root => {
-            return root.resolve(StartAuthorizationUseCase).execute(query, issuer.value);
-        });
+        const result = await this.startAuthorization.execute(query, issuer.value);
         if (result.isFail()) {
             return sendErrorPage(response, result.error);
         }
@@ -33,7 +29,7 @@ class AuthorizeRouteImpl implements HttpRouteHandler.Interface {
 
 export const AuthorizeRoute = HttpRouteHandler.createImplementation({
     implementation: AuthorizeRouteImpl,
-    dependencies: [TenantScopes, OAuthIssuer]
+    dependencies: [OAuthIssuer, StartAuthorizationUseCase]
 });
 
 class AuthorizeRouteDefinitionImpl implements HttpRouteDefinition.Interface {

@@ -2,8 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { ClientMetadataDocumentUrl } from "~/api/domain/ClientMetadataDocumentUrl.js";
 import { OAuthUnknownClientError } from "~/api/domain/errors.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
+import { GetClientUseCase } from "./getClient/index.js";
 import { ClientMetadataDocuments } from "./abstractions.js";
-import { ClientRepository } from "./abstractions.js";
 import { OAuthClients } from "./abstractions.js";
 
 /**
@@ -12,7 +12,7 @@ import { OAuthClients } from "./abstractions.js";
  */
 class RegisteredOAuthClientsImpl implements OAuthClients.Interface {
     constructor(
-        private repository: ClientRepository.Interface,
+        private getClient: GetClientUseCase.Interface,
         private documents: ClientMetadataDocuments.Interface,
         private config: OAuthConfig.Interface
     ) {}
@@ -35,11 +35,11 @@ class RegisteredOAuthClientsImpl implements OAuthClients.Interface {
             return this.documents.load(url.value);
         }
 
-        return this.repository.get(clientId);
+        return this.getClient.execute(clientId);
     }
 }
 
 export const RegisteredOAuthClients = OAuthClients.createImplementation({
     implementation: RegisteredOAuthClientsImpl,
-    dependencies: [ClientRepository, ClientMetadataDocuments, OAuthConfig]
+    dependencies: [GetClientUseCase, ClientMetadataDocuments, OAuthConfig]
 });

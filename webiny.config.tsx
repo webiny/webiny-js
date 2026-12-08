@@ -4,6 +4,7 @@ import { Api } from "webiny/extensions";
 import { Cli } from "webiny/extensions";
 import { Project } from "webiny/extensions";
 import { FeatureFlag } from "@webiny/project";
+import { McpServer } from "@webiny/mcp-server";
 import { MyFeature } from "@/extensions/myFeature/Extension.js";
 import { AwsExtensions } from "./webiny.config.aws.js";
 import { StandaloneExtensions } from "./webiny.config.standalone.js";
@@ -26,6 +27,8 @@ export const FeatureFlags = () => (
                 threatDetection: false
             },
             recordLocking: true,
+            // The remote MCP server at `<api>/mcp`: the project's own flag until the licence covers it.
+            aiPowerups: { mcp: true },
             // The Tenant Manager's storage picker, with the local PGlite tenant storage
             // (webiny.config.standalone.tsx).
             perTenantStorage: process.env.WEBINY_PGLITE_STORAGE === "1"
@@ -81,8 +84,8 @@ export const Extensions = () => {
             <Api.Extension src={"/extensions/models/ProductCategoryModel.ts"} />
             <Api.Extension src={"/extensions/models/ProductModel.ts"} />
             {/* MCP demo (phase 5 checks): a project tool, and a tool hidden from MCP only. */}
-            <Api.Extension src={"/extensions/mcpDemo/StoreHoursTool.ts"} />
-            <Api.BuildParam paramName="Mcp" value={{ hiddenTools: ["deleteRole"] }} />
+            <Api.Extension src={"/extensions/mcpDemo/McpDemo.ts"} />
+            <McpServer.HiddenTools tools={["deleteRole"]} />
             {/*<Api.Extension src={"/extensions/models/contactSubmission/ContactSubmissionModel.ts"} />*/}
             {/*<Api.Extension src={"/extensions/models/contactSubmission/ContactSubmissionHook.ts"} />*/}
             {/*<Admin.Extension*/}

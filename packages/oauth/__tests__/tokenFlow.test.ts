@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import { GrantRepository } from "~/api/features/grants/abstractions.js";
+import { RefreshToken } from "~/api/domain/RefreshToken.js";
+import { GetGrantUseCase } from "~/api/features/grants/getGrant/index.js";
 import { TEST_API_URL } from "./helpers/createOAuthTestHandler.js";
 import { createOAuthTestHandler } from "./helpers/createOAuthTestHandler.js";
 import { CLIENT_ID, REDIRECT_URI, createOAuthClient } from "./helpers/oauthClient.js";
@@ -124,6 +125,35 @@ describe("OAuth token flow", () => {
         expect((await client.refresh(first.body.refresh_token)).body.error).toBe("invalid_grant");
     });
 
+    it("lets no tokens through when one code is redeemed by two overlapping requests", async () => {
+        const { client, handler, canUse } = setup();
+
+        const { requestId, pkce } = await client.startLogin();
+        const decision = await client.approve(requestId);
+        const code = new URL(decision.data.redirectUrl).searchParams.get("code")!;
+        handler.signIn(null);
+        handler.setPermissions(USER.id, [{ name: "*" }]);
+
+        const results = await Promise.all([
+            client.exchangeCode(code, pkce.verifier),
+            client.exchangeCode(code, pkce.verifier)
+        ]);
+
+        // One code never forks into two token chains: at most one request gets tokens, the other
+        // is refused, and the grant is revoked, so whatever was issued stops working.
+        const succeeded = results.filter(result => result.statusCode === 200);
+        const refused = results.filter(result => result.statusCode === 400);
+        expect(succeeded.length).toBeLessThanOrEqual(1);
+        expect(refused.length).toBeGreaterThanOrEqual(1);
+        expect(refused[0].body.error).toBe("invalid_grant");
+        for (const result of succeeded) {
+            expect(await canUse(result.body.access_token)).toBe(false);
+            expect((await client.refresh(result.body.refresh_token)).body.error).toBe(
+                "invalid_grant"
+            );
+        }
+    });
+
     it("rotates the refresh token on every refresh", async () => {
         const { client, login, canUse } = setup();
         const tokens = await login();
@@ -140,10 +170,46 @@ describe("OAuth token flow", () => {
         expect(again.statusCode).toBe(200);
     });
 
+    it("refuses a refresh token exchanged moments ago without revoking the grant", async () => {
+        const { client, login, canUse } = setup();
+        const tokens = await login();
+        const refreshed = await client.refresh(tokens.refresh_token);
+
+        // A client refreshing from two requests at once, or retrying one that timed out.
+        const concurrent = await client.refresh(tokens.refresh_token);
+
+        expect(concurrent.statusCode).toBe(400);
+        expect(concurrent.body.error).toBe("invalid_grant");
+        expect(await canUse(refreshed.body.access_token)).toBe(true);
+        expect((await client.refresh(refreshed.body.refresh_token)).statusCode).toBe(200);
+    });
+
+    it("lets only one of two overlapping refreshes of one token through", async () => {
+        const { client, login, canUse } = setup();
+        const tokens = await login();
+
+        const results = await Promise.all([
+            client.refresh(tokens.refresh_token),
+            client.refresh(tokens.refresh_token)
+        ]);
+
+        const succeeded = results.filter(result => result.statusCode === 200);
+        const refused = results.filter(result => result.statusCode === 400);
+        expect(succeeded).toHaveLength(1);
+        expect(refused[0].body.error).toBe("invalid_grant");
+        // The grant is kept: the winner's tokens work.
+        expect(await canUse(succeeded[0].body.access_token)).toBe(true);
+        expect((await client.refresh(succeeded[0].body.refresh_token)).statusCode).toBe(200);
+    });
+
     it("revokes the whole grant when a rotated refresh token is presented again", async () => {
         const { client, login, canUse, handler } = setup();
         const tokens = await login();
         const refreshed = await client.refresh(tokens.refresh_token);
+
+        // Past the grace for concurrent refreshes.
+        const realNow = Date.now();
+        vi.spyOn(Date, "now").mockReturnValue(realNow + (RefreshToken.REUSE_GRACE + 1) * 1000);
 
         const reused = await client.refresh(tokens.refresh_token);
 
@@ -157,7 +223,7 @@ describe("OAuth token flow", () => {
 
         const container = await handler.getRootContainer();
         const grantId = (jwt.decode(tokens.access_token) as jwt.JwtPayload).grant_id;
-        const grant = await container.resolve(GrantRepository).get(grantId);
+        const grant = await container.resolve(GetGrantUseCase).execute(grantId);
         expect(grant.value).toMatchObject({ status: "revoked" });
     });
 

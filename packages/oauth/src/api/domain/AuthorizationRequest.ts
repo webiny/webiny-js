@@ -1,4 +1,5 @@
 import type { AuthorizationRequestDto, StoredAuthorizationRequestDto } from "./types.js";
+import { Expiry } from "./Expiry.js";
 import { RecordId } from "./RecordId.js";
 
 export interface CreateAuthorizationRequestParams {
@@ -88,6 +89,11 @@ export class AuthorizationRequest {
 
     get expiresAt(): number {
         return this.dto.expiresAt;
+    }
+
+    /** Whether it no longer counts at `now` (ms). Storage may not have deleted it yet. */
+    hasExpired(now: number): boolean {
+        return Expiry.at(this.dto.expiresAt).hasPassed(now);
     }
 
     toDto(): AuthorizationRequestDto {

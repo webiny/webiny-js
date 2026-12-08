@@ -1,4 +1,5 @@
 import React from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import type { DevicePresenter } from "./abstractions.js";
@@ -7,7 +8,9 @@ export interface DeviceDoneProps {
     presenter: DevicePresenter.Interface;
 }
 
-export const DeviceDone = ({ presenter }: DeviceDoneProps) => {
+export const DeviceDone = createReactiveComponent(function DeviceDone({
+    presenter
+}: DeviceDoneProps) {
     const { vm } = presenter;
     const type = vm.status === "approved" ? "success" : "info";
 
@@ -23,4 +26,4 @@ export const DeviceDone = ({ presenter }: DeviceDoneProps) => {
             </div>
         </div>
     );
-};
+});

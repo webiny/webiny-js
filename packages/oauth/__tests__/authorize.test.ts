@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AuthorizationRequestRepository } from "~/api/features/authorizationRequests/abstractions.js";
+import { GetAuthorizationRequestByIdUseCase } from "~/api/features/authorizationRequests/getAuthorizationRequestById/index.js";
 import { TEST_ADMIN_URL, TEST_API_URL } from "./helpers/createOAuthTestHandler.js";
 import { createOAuthTestHandler } from "./helpers/createOAuthTestHandler.js";
 import { REDIRECT_URI, authHeaders, createOAuthClient } from "./helpers/oauthClient.js";
@@ -82,7 +82,9 @@ describe("OAuth authorize request", () => {
 
         expect(`${location.origin}${location.pathname}`).toBe(`${TEST_ADMIN_URL}/oauth/authorize`);
         const container = await handler.getRootContainer();
-        const stored = await container.resolve(AuthorizationRequestRepository).get(requestId);
+        const stored = await container
+            .resolve(GetAuthorizationRequestByIdUseCase)
+            .execute(requestId);
         expect(stored.value).toMatchObject({
             clientId: "test-cli",
             redirectUri: REDIRECT_URI,
