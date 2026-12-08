@@ -32,6 +32,7 @@ import { ListReviewsByTargetsFeature } from "~/features/review/ListReviewsByTarg
 import { ListReviewCandidateTeamsFeature } from "~/features/review/ListReviewCandidateTeams/feature.js";
 import { ListReviewsFeature } from "~/features/review/ListReviews/feature.js";
 import { ListReviewedModelsFeature } from "~/features/review/ListReviewedModels/feature.js";
+import { ListReviewsAcrossAppsFeature } from "~/features/review/ListReviewsAcrossApps/feature.js";
 import { CancelTargetReviewsFeature } from "~/features/review/CancelTargetReviews/feature.js";
 import { DeleteTargetReviewsFeature } from "~/features/review/DeleteTargetReviews/feature.js";
 import { GetBoundWorkflowFeature } from "~/features/workflow/GetBoundWorkflow/feature.js";
@@ -144,6 +145,8 @@ export const WorkflowsFeature = createFeature({
         // Review lists for the app wrappers (spec 11)
         ListReviewsFeature.register(container);
         ListReviewedModelsFeature.register(container);
+        // The dashboard lists across apps (D1); the apps register their read filter providers.
+        ListReviewsAcrossAppsFeature.register(container);
         DeleteTargetReviewsFeature.register(container);
         CancelTargetReviewsFeature.register(container);
         GetBoundWorkflowFeature.register(container);

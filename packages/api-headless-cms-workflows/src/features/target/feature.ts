@@ -6,6 +6,7 @@ import { CmsEntryAccess } from "./CmsEntryAccess/CmsEntryAccess.js";
 import { CmsEntryFolderExistsService } from "./CmsEntryFolderExistsService/CmsEntryFolderExistsService.js";
 import { CmsEntryDeniedFolders } from "./CmsEntryDeniedFolders/CmsEntryDeniedFolders.js";
 import { CmsEntryReviewReadFilter } from "./CmsEntryReviewReadFilter/CmsEntryReviewReadFilter.js";
+import { CmsEntryReviewListReadFilterProvider } from "./CmsEntryReviewListReadFilterProvider.js";
 import { CandidateFolderReadRules } from "./CandidateFolderReadRules/CandidateFolderReadRules.js";
 import { CmsEntryReviewTargetLoader } from "./CmsEntryReviewTargetLoader.js";
 import { CmsEntryReviewTargetSync } from "./CmsEntryReviewTargetSync.js";
@@ -28,6 +29,8 @@ export const CmsTargetFeature = createFeature({
         // Caches folder read rules for one request.
         container.register(CmsEntryDeniedFolders).inContainerScope();
         container.register(CmsEntryReviewReadFilter);
+        // The CMS part of the review list across apps (D1).
+        container.register(CmsEntryReviewListReadFilterProvider);
         // Folder rules for routing candidates, shared with the Website Builder adapter.
         container.register(CandidateFolderReadRules);
 

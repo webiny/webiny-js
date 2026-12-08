@@ -1,6 +1,6 @@
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { ErrorResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse, ListErrorResponse, ListResponse, Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { GetMyPublishingOverridesUseCase } from "~/features/config/GetMyPublishingOverrides/index.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
@@ -13,6 +13,7 @@ import { ListWorkflowStepTypesUseCase } from "~/features/config/ListWorkflowStep
 import { ListWorkflowUsersUseCase } from "~/features/config/ListWorkflowUsers/index.js";
 import { ListWorkflowTeamsUseCase } from "~/features/config/ListWorkflowTeams/index.js";
 import { ListReviewCandidateTeamsUseCase } from "~/features/review/ListReviewCandidateTeams/index.js";
+import { ListReviewsAcrossAppsUseCase } from "~/features/review/ListReviewsAcrossApps/index.js";
 import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { parseReviewStepConfig } from "~/domain/workflow/reviewStepConfigSchema.js";
 import type {
@@ -387,6 +388,8 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         folder: WorkflowsReviewTargetFolder
         modelId: String!
         title: String!
+        "The content type's name when the review was requested (Article; Page for Website Builder pages). Null for older reviews."
+        contentTypeName: String
         author: WorkflowsReviewTargetAuthor!
     }
 
@@ -637,6 +640,25 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
+    "Whose reviews the list across apps shows."
+    enum WorkflowsReviewsAcrossAppsScope {
+        assignedToMe
+        pool
+        myRequests
+    }
+
+    input WorkflowsReviewsAcrossAppsWhere {
+        titleContains: String
+        "Default all."
+        state: WorkflowsReviewListState
+    }
+
+    type WorkflowsReviewsAcrossAppsResponse {
+        data: [WorkflowsReviewWithFlags!]
+        meta: WorkflowsListMeta
+        error: WorkflowsError
+    }
+
     type WorkflowsQuery {
         getSettings(includeExpired: Boolean): WorkflowsSettingsResponse!
         "The caller's own rows of the force publish list; needs no workflows permission."
@@ -654,6 +676,14 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         ): WorkflowsUserListResponse!
         "Search by team name (limit 50 by default, at most 200), or look up at most 200 ids."
         listTeams(search: String, ids: [String!], limit: Int): WorkflowsTeamListResponse!
+        "The viewer's reviews in every app (D1), as each app's own review list would show them."
+        listReviewsAcrossApps(
+            scope: WorkflowsReviewsAcrossAppsScope!
+            where: WorkflowsReviewsAcrossAppsWhere
+            sort: WorkflowsReviewListSort
+            limit: Int
+            after: String
+        ): WorkflowsReviewsAcrossAppsResponse!
     }
 
     type WorkflowsMutation {
@@ -978,6 +1008,32 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         return new ErrorResponse(result.error);
                     }
                     return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<ListReviewsAcrossAppsUseCase.Input>({
+            path: "WorkflowsQuery.listReviewsAcrossApps",
+            dependencies: [ListReviewsAcrossAppsUseCase, Logger],
+            resolver: (
+                listReviews: ListReviewsAcrossAppsUseCase.Interface,
+                logger: Logger.Interface
+            ) => {
+                return async ({ args }) => {
+                    const result = await listReviews.execute({
+                        scope: args.scope,
+                        where: args.where,
+                        sort: args.sort,
+                        limit: args.limit,
+                        after: args.after
+                    });
+                    if (result.isFail()) {
+                        if (hasErrorSource(result.error)) {
+                            logger.error({ err: result.error.source }, result.error.message);
+                        }
+                        return new ListErrorResponse(result.error);
+                    }
+                    return new ListResponse(result.value.items, result.value.meta);
                 };
             }
         });
