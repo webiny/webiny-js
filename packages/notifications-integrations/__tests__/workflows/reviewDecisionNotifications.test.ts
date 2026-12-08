@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Container, Result } from "@webiny/feature/api";
+import { Container } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ReviewRecipientReadFilter } from "@webiny/api-workflows/features/notifications/ReviewRecipientReadFilter/index.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
@@ -10,6 +11,9 @@ import {
 } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
 import { ReviewStepRejectedEventHandler } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
 import type { Actor, ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import { SECRET } from "../__helpers/secret.js";
+import { RecordingLogger } from "../__helpers/RecordingLogger.js";
+import { FakeReadFilter } from "../__helpers/FakeReadFilter.js";
 import { WorkflowApprovedNotificationHandler } from "~/api/workflows/WorkflowApprovedNotificationHandler.js";
 import { WorkflowRejectedNotificationHandler } from "~/api/workflows/WorkflowRejectedNotificationHandler.js";
 
@@ -45,46 +49,13 @@ const review = {
     ]
 } as unknown as ReviewData;
 
-const SECRET = "SECRET-TOKEN-4711";
 const APPROVED_TEXT = "Could not store a workflow approval notification in the inbox.";
 const REJECTED_TEXT = "Could not store a workflow rejection notification in the inbox.";
-
-interface LoggedError {
-    fields: Record<string, unknown>;
-    message: string;
-}
-
-class RecordingLogger {
-    public readonly errors: LoggedError[] = [];
-
-    public error(fields: Record<string, unknown>, message: string): void {
-        this.errors.push({ fields, message });
-    }
-}
-
-/** Lets the users in `readable` read the content; throws when `mode` is "throw". */
-class FakeReadFilter implements ReviewRecipientReadFilter.Interface {
-    public readonly readable = new Set<string>([REQUESTER.id]);
-    public readonly calls: ReviewRecipientReadFilter.Params[] = [];
-    public mode: "ok" | "throw" = "ok";
-
-    public async filter(
-        params: ReviewRecipientReadFilter.Params
-    ): Promise<ReviewRecipientReadFilter.User[]> {
-        this.calls.push(params);
-        if (this.mode === "throw") {
-            throw new Error(`The read filter crashed ${SECRET}.`);
-        }
-        return params.recipientIds
-            .filter(id => this.readable.has(id))
-            .map(id => ({ id, email: `${id}@webiny.test`, displayName: id, teams: [] }));
-    }
-}
 
 const setup = () => {
     const created: CreateNotificationUseCase.Input[] = [];
     const createMode = { throws: false };
-    const readFilter = new FakeReadFilter();
+    const readFilter = new FakeReadFilter([REQUESTER.id]);
     const logger = new RecordingLogger();
     const container = new Container();
     container.registerInstance(CreateNotificationUseCase, {

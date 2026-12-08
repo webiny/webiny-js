@@ -1,6 +1,9 @@
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { ErrorResponse, ListErrorResponse, ListResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { ListErrorResponse } from "@webiny/api-graphql";
+import { ListResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { GetMyPublishingOverridesUseCase } from "~/features/config/GetMyPublishingOverrides/index.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";

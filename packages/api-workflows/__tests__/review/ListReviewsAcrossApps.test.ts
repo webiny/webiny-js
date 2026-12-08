@@ -1,18 +1,21 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ListUserTeamsUseCase } from "@webiny/api-core/features/users/ListUserTeams/index.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { createTeam, FakeListUserTeams } from "~tests/__helpers/FakeListUserTeams.js";
-import {
-    CountingReviewList,
-    resetReviewListCalls,
-    reviewListCalls
-} from "~tests/__helpers/CountingReviewList.js";
-import {
-    type FixedReadFilter,
-    registerFixedReadFilterProvider
-} from "~tests/__helpers/FixedReviewListReadFilterProvider.js";
-import { type ListedReviewParams, seedListedReviews } from "~tests/__helpers/listedReviews.js";
-import { ARTICLE_MODEL, expectOk, REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { createTeam } from "~tests/__helpers/FakeListUserTeams.js";
+import { FakeListUserTeams } from "~tests/__helpers/FakeListUserTeams.js";
+import { CountingReviewList } from "~tests/__helpers/CountingReviewList.js";
+import { resetReviewListCalls } from "~tests/__helpers/CountingReviewList.js";
+import { reviewListCalls } from "~tests/__helpers/CountingReviewList.js";
+import type { FixedReadFilter } from "~tests/__helpers/FixedReviewListReadFilterProvider.js";
+import { registerFixedReadFilterProvider } from "~tests/__helpers/FixedReviewListReadFilterProvider.js";
+import type { ListedReviewParams } from "~tests/__helpers/listedReviews.js";
+import { seedListedReviews } from "~tests/__helpers/listedReviews.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
 import { ReviewPersistenceError } from "~/domain/review/errors.js";
 import type { Actor } from "~/domain/review/types.js";
@@ -53,8 +56,10 @@ const REVIEWS: ListedReviewParams[] = [
     // The pool: awaiting, the viewer's team, requested by someone else.
     { id: "pool-cms", minute: 1 },
     { id: "pool-page-own", minute: 2, model: PAGE_MODEL, authorId: VIEWER_ID },
-    // Pool rows the viewer cannot read: another author's page (own-only), a denied folder, an
-    // unreadable model.
+    /*
+     * Pool rows the viewer cannot read: another author's page (own-only), a denied folder, an
+     * unreadable model.
+     */
     { id: "pool-page-other", minute: 3, model: PAGE_MODEL },
     { id: "pool-cms-denied", minute: 4, folderId: DENIED_FOLDER_ID },
     { id: "pool-news", minute: 5, model: NEWS_MODEL },

@@ -8,10 +8,12 @@ export const matchesReviewReadFilter = (
     review: ReviewData,
     filter: ReviewListReadFilter
 ): boolean => {
-    // The target's folder: captured when the review was requested and kept in sync on the active
-    // reviews when the target moves or an update changes its folder (`SyncTargetFolderUseCase`,
-    // called by the app adapters). A cancelled review keeps the folder it had when it was
-    // cancelled; opening a review checks read access to the target as it is now.
+    /*
+     * The target's folder: captured when the review was requested and kept in sync on the active
+     * reviews when the target moves or an update changes its folder (`SyncTargetFolderUseCase`,
+     * called by the app adapters). A cancelled review keeps the folder it had when it was
+     * cancelled; opening a review checks read access to the target as it is now.
+     */
     const folderId = review.targetContext.folder?.id;
     if (folderId && filter.deniedFolderIds.includes(folderId)) {
         return false;

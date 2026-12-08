@@ -31,8 +31,10 @@ class WorkflowRejectedNotificationHandlerImpl implements ReviewStepRejectedEvent
         if (!recipientId || (actor.type === "user" && actor.id === recipientId)) {
             return;
         }
-        // The rejection is already saved: a failure here is logged (code and name only) and
-        // never fails it.
+        /*
+         * The rejection is already saved: a failure here is logged (code and name only) and
+         * never fails it.
+         */
         try {
             // Only a requester who can still read the content is told.
             const readers = await this.readFilter.filter({
@@ -53,26 +55,23 @@ class WorkflowRejectedNotificationHandlerImpl implements ReviewStepRejectedEvent
             });
             const parsedModel = this.modelParser.parse(review.model);
             const link = getReviewNotificationLink(parsedModel, review.targetId);
+            const notificationActor = toNotificationActor(actor, stepTitle);
 
             const created = await this.createNotification.execute({
                 recipientId,
                 type: NotificationType.rejected,
-                actor: toNotificationActor(actor, stepTitle),
+                actor: notificationActor,
                 title: review.title,
                 snippet: message.body,
                 link
             });
             if (created.isFail()) {
-                this.logger.error(
-                    { ...getErrorLogFields(created.error), reviewId: review.id, recipientId },
-                    CREATE_TEXT
-                );
+                const logFields = getErrorLogFields(created.error);
+                this.logger.error({ ...logFields, reviewId: review.id, recipientId }, CREATE_TEXT);
             }
         } catch (error) {
-            this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, recipientId },
-                CREATE_TEXT
-            );
+            const logFields = getErrorLogFields(error);
+            this.logger.error({ ...logFields, reviewId: review.id, recipientId }, CREATE_TEXT);
         }
     }
 }

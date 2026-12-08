@@ -112,8 +112,10 @@ describe("ReassignReviewStepUseCase (spec 5.1, R112, R119)", () => {
             assignmentSource: "reassign",
             assignment: { source: "reassign", by: manager }
         });
-        // The reassign check, then the notification to the new owner, which is told only if
-        // they can read the content.
+        /*
+         * The reassign check, then the notification to the new owner, which is told only if
+         * they can read the content.
+         */
         expect(users.calls).toEqual([
             {
                 input: { where: { id_in: ["user-anna"], teams_in: [REVIEW_TEAM_ID] } },

@@ -3,7 +3,8 @@ import { ROOT_FOLDER } from "@webiny/api-website-builder/constants.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { SyncTargetFolderUseCase } from "@webiny/api-workflows/features/review/SyncTargetFolder/index.js";
 import { hasErrorSource } from "@webiny/api-workflows/domain/hasErrorSource.js";
-import { WB_PAGE_FOLDER_TYPE, WB_PAGE_NAMESPACE } from "~/constants.js";
+import { WB_PAGE_FOLDER_TYPE } from "~/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 /**
  * A page update can carry a new `location`, which relocates the page without `MovePage`. When it
@@ -32,9 +33,10 @@ class SyncReviewFolderOnPageUpdateImpl implements PageAfterUpdateEventHandler.In
                 folderType: WB_PAGE_FOLDER_TYPE
             });
             if (synced.isFail()) {
+                const err = hasErrorSource(synced.error) ? synced.error.source : synced.error;
                 this.logger.error(
                     {
-                        err: hasErrorSource(synced.error) ? synced.error.source : synced.error,
+                        err,
                         model: WB_PAGE_NAMESPACE,
                         targetId: original.entryId
                     },

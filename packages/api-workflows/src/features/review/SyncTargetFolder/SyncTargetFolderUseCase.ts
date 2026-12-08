@@ -8,6 +8,11 @@ import { SyncTargetFolderUseCase as SyncTargetFolderUseCaseAbstraction } from ".
 /** How many review updates run at once. */
 const UPDATE_CONCURRENCY = 5;
 
+/**
+ * Writes a target's current folder into its active reviews. On an unbound model an in-progress
+ * review can be moved, so this full rewrite of the review may race a concurrent step action. The
+ * window is small and accepted.
+ */
 class SyncTargetFolderUseCaseImpl implements SyncTargetFolderUseCaseAbstraction.Interface {
     constructor(private reviewRepository: ReviewRepository.Interface) {}
 
@@ -22,8 +27,10 @@ class SyncTargetFolderUseCaseImpl implements SyncTargetFolderUseCaseAbstraction.
             return Result.fail(listed.error);
         }
 
-        // One active review per revision, so a target can have several. Inactive (cancelled)
-        // reviews are left as they are.
+        /*
+         * One active review per revision, so a target can have several. Inactive (cancelled)
+         * reviews are left as they are.
+         */
         const changed: ReviewData[] = [];
         for (const data of listed.value) {
             if (!data.isActive) {

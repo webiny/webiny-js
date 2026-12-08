@@ -323,8 +323,10 @@ describe("review notifications through the real saver (R181-R197)", () => {
         resetFakeTasks();
         recordedEvents.length = 0;
         loggedErrors.length = 0;
-        // Only recipients who can read the content are told: the requester can, unless a test
-        // takes it away.
+        /*
+         * Only recipients who can read the content are told: the requester can, unless a test
+         * takes it away.
+         */
         readableUsers.add(requester.id);
     });
 

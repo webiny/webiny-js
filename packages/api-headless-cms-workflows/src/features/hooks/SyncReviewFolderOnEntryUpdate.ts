@@ -30,17 +30,20 @@ class SyncReviewFolderOnEntryUpdateImpl implements EntryAfterUpdateEventHandler.
             return;
         }
 
+        const folderType = toCmsFolderType(model.modelId);
+
         try {
             const synced = await this.syncTargetFolder.execute({
                 model: namespace,
                 targetId: original.entryId,
                 folder: folderId && folderId !== ROOT_FOLDER ? folderId : null,
-                folderType: toCmsFolderType(model.modelId)
+                folderType
             });
             if (synced.isFail()) {
+                const err = hasErrorSource(synced.error) ? synced.error.source : synced.error;
                 this.logger.error(
                     {
-                        err: hasErrorSource(synced.error) ? synced.error.source : synced.error,
+                        err,
                         model: namespace,
                         targetId: original.entryId
                     },

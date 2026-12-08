@@ -1,15 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { Container, Result } from "@webiny/feature/api";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { Container } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
-import { NotificationPersistenceError } from "@webiny/notifications/api/domain/notification/errors.js";
 import { WorkflowModelParserService } from "@webiny/api-workflows/features/model/WorkflowModelParserService/index.js";
 import { ReviewNotificationSink } from "@webiny/api-workflows/features/notifications/ReviewNotificationSink/index.js";
 import type { NotificationMessage } from "@webiny/api-workflows/domain/notifications/types.js";
-import type { Actor, ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import { SECRET } from "../__helpers/secret.js";
+import { RecordingLogger } from "../__helpers/RecordingLogger.js";
+import { RecordingCreateNotification } from "../__helpers/RecordingCreateNotification.js";
 import { WorkflowNotificationsFeature } from "~/api/workflows/feature.js";
 
-const SECRET = "SECRET-TOKEN-4711";
 const CREATE_TEXT = "Could not store a workflow review notification in the inbox.";
 
 const REQUESTER: Actor = {
@@ -42,37 +46,6 @@ const createMessage = (body: string): NotificationMessage => {
         footer: "Footer"
     };
 };
-
-interface LoggedError {
-    fields: Record<string, unknown>;
-    message: string;
-}
-
-class RecordingLogger {
-    public readonly errors: LoggedError[] = [];
-
-    public error(fields: Record<string, unknown>, message: string): void {
-        this.errors.push({ fields, message });
-    }
-}
-
-/** Records every input; fails or throws for the recipient ids it is told to. */
-class RecordingCreateNotification {
-    public readonly created: CreateNotificationUseCase.Input[] = [];
-    public readonly failFor = new Set<string>();
-    public readonly throwFor = new Set<string>();
-
-    public async execute(input: CreateNotificationUseCase.Input) {
-        if (this.throwFor.has(input.recipientId)) {
-            throw new Error(`The storage crashed ${SECRET}.`);
-        }
-        if (this.failFor.has(input.recipientId)) {
-            return Result.fail(new NotificationPersistenceError(new Error(SECRET)));
-        }
-        this.created.push(input);
-        return Result.ok({});
-    }
-}
 
 const setup = () => {
     const createNotification = new RecordingCreateNotification();

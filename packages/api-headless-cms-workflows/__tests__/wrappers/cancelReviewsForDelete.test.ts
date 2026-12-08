@@ -16,8 +16,12 @@ import {
 } from "~tests/__helpers/entries.js";
 import { approveEntryReview, requestEntryReview } from "~tests/__helpers/engine.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
-import { REQUESTER, toActor, WRITER } from "~tests/__helpers/identities.js";
-import { CMS_DELETER, CMS_WRITER, WORKFLOWS_REASSIGN } from "~tests/__helpers/permissions.js";
+import { REQUESTER } from "~tests/__helpers/identities.js";
+import { toActor } from "~tests/__helpers/identities.js";
+import { WRITER } from "~tests/__helpers/identities.js";
+import { CMS_DELETER } from "~tests/__helpers/permissions.js";
+import { CMS_WRITER } from "~tests/__helpers/permissions.js";
+import { WORKFLOWS_REASSIGN } from "~tests/__helpers/permissions.js";
 import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
 import { countEngineCalls, engineCalls } from "~tests/__helpers/CountingEngineCalls.js";
 import {
@@ -415,6 +419,36 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
             await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
         );
         expect(stored.state).toBe("cancelled");
+    });
+
+    it("refuses a requester of only one of two in-progress reviews on the target, and cancels neither", async () => {
+        const { admin, entry, review } = await createScenario();
+        const model = await getAuthorModel(admin);
+        const second = expectOk(
+            await admin.container
+                .resolve(CreateEntryRevisionFromUseCase)
+                .execute(model, entry.id, { values: {} })
+        );
+        const secondReview = await requestEntryReview(admin, second, WRITER);
+        const requester = await createDeleterContext(CMS_DELETER, REQUESTER);
+
+        const result = await cancelForDelete(requester, {
+            model: AUTHOR_NAMESPACE,
+            targetId: entry.entryId,
+            action: "trash"
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(cancelledFacts()).toEqual([]);
+        const first = expectOk(
+            await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
+        );
+        const other = expectOk(
+            await admin.container.resolve(GetReviewUseCase).execute({ id: secondReview.id })
+        );
+        expect(first.state).toBe("inProgress");
+        expect(other.state).toBe("inProgress");
     });
 
     it("lets a user with reassign cancel another user's review", async () => {

@@ -9,14 +9,12 @@ import { createUserContext } from "~tests/__helpers/userContext.js";
 import { createPage, expectOk } from "~tests/__helpers/pages.js";
 import { approvePageReview, requestPageReview, storeWbWorkflow } from "~tests/__helpers/engine.js";
 import { createCmsReview } from "~tests/__helpers/cmsReview.js";
-import {
-    REQUESTER,
-    toActor,
-    WB_DELETER,
-    WB_WRITER,
-    WORKFLOWS_REASSIGN,
-    WRITER
-} from "~tests/__helpers/identities.js";
+import { REQUESTER } from "~tests/__helpers/identities.js";
+import { toActor } from "~tests/__helpers/identities.js";
+import { WB_DELETER } from "~tests/__helpers/identities.js";
+import { WB_WRITER } from "~tests/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/__helpers/identities.js";
+import { WRITER } from "~tests/__helpers/identities.js";
 import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
 import { countEngineCalls, engineCalls } from "~tests/__helpers/CountingEngineCalls.js";
 import {
@@ -485,6 +483,29 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
             await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
         );
         expect(stored.state).toBe("cancelled");
+    });
+
+    it("refuses a requester of only one of two in-progress reviews on the page, and cancels neither", async () => {
+        const { admin, page, review } = await createScenario();
+        const second = expectOk(
+            await admin.container.resolve(CreatePageRevisionFromUseCase).execute({ id: page.id })
+        );
+        const secondReview = await requestPageReview(admin, second, WRITER);
+        const requester = await createDeleterContext(WB_DELETER, REQUESTER);
+
+        const result = await cancelForDelete(requester, {
+            targetId: page.entryId,
+            action: "trash"
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(
+            recordedEvents.filter(event => event.eventType === "Workflows/Review/Cancelled")
+        ).toEqual([]);
+        const getReview = admin.container.resolve(GetReviewUseCase);
+        expect(expectOk(await getReview.execute({ id: review.id })).state).toBe("inProgress");
+        expect(expectOk(await getReview.execute({ id: secondReview.id })).state).toBe("inProgress");
     });
 
     it("lets a user with reassign cancel another user's review", async () => {

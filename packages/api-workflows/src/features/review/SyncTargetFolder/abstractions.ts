@@ -1,5 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewNotFoundError, ReviewPersistenceError } from "~/domain/review/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { ReviewNotFoundError } from "~/domain/review/errors.js";
+import type { ReviewPersistenceError } from "~/domain/review/errors.js";
 
 export interface SyncTargetFolderInput {
     /** Namespace id, e.g. "cms.article" or "wb.page". */

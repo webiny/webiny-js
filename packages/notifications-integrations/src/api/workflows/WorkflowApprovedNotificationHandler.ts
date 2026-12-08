@@ -31,8 +31,10 @@ class WorkflowApprovedNotificationHandlerImpl implements ReviewApprovedEventHand
         if (!recipientId || (actor.type === "user" && actor.id === recipientId)) {
             return;
         }
-        // The approval is already saved: a failure here is logged (code and name only) and
-        // never fails it.
+        /*
+         * The approval is already saved: a failure here is logged (code and name only) and
+         * never fails it.
+         */
         try {
             // Only a requester who can still read the content is told.
             const readers = await this.readFilter.filter({
@@ -46,26 +48,24 @@ class WorkflowApprovedNotificationHandlerImpl implements ReviewApprovedEventHand
             const step = review.steps[review.steps.length - 1];
             const parsedModel = this.modelParser.parse(review.model);
             const link = getReviewNotificationLink(parsedModel, review.targetId);
+            const notificationActor = toNotificationActor(actor, step?.title ?? "");
+            const message = buildApprovedMessage({ contentTitle: review.title });
 
             const created = await this.createNotification.execute({
                 recipientId,
                 type: NotificationType.approved,
-                actor: toNotificationActor(actor, step?.title ?? ""),
+                actor: notificationActor,
                 title: review.title,
-                snippet: buildApprovedMessage({ contentTitle: review.title }).body,
+                snippet: message.body,
                 link
             });
             if (created.isFail()) {
-                this.logger.error(
-                    { ...getErrorLogFields(created.error), reviewId: review.id, recipientId },
-                    CREATE_TEXT
-                );
+                const logFields = getErrorLogFields(created.error);
+                this.logger.error({ ...logFields, reviewId: review.id, recipientId }, CREATE_TEXT);
             }
         } catch (error) {
-            this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id, recipientId },
-                CREATE_TEXT
-            );
+            const logFields = getErrorLogFields(error);
+            this.logger.error({ ...logFields, reviewId: review.id, recipientId }, CREATE_TEXT);
         }
     }
 }

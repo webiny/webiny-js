@@ -35,20 +35,21 @@ class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
             return [];
         }
 
-        // One lookup for every id. The message of a lookup error may embed addresses, so only
-        // the code and the name are logged (R196).
+        /*
+         * One lookup for every id. The message of a lookup error may embed addresses, so only
+         * the code and the name are logged (R196).
+         */
         let found: Awaited<NotificationRecipientService.UsersReturn>;
         try {
             found = await this.recipientService.listUsers(recipientIds);
         } catch (error) {
-            this.logger.error({ ...getErrorLogFields(error), reviewId: review.id }, LOOKUP_TEXT);
+            const logFields = getErrorLogFields(error);
+            this.logger.error({ ...logFields, reviewId: review.id }, LOOKUP_TEXT);
             return [];
         }
         if (found.isFail()) {
-            this.logger.error(
-                { ...getErrorLogFields(found.error), reviewId: review.id },
-                LOOKUP_TEXT
-            );
+            const logFields = getErrorLogFields(found.error);
+            this.logger.error({ ...logFields, reviewId: review.id }, LOOKUP_TEXT);
             return [];
         }
         const users = found.value;
@@ -56,8 +57,10 @@ class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
             return [];
         }
 
-        // One read check for all of them: the target is read once, each user is checked as
-        // that user.
+        /*
+         * One read check for all of them: the target is read once, each user is checked as
+         * that user.
+         */
         const read: RoutingTargetReadScope = {
             type: "target",
             targetId: review.targetId,
@@ -71,10 +74,8 @@ class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
                 users
             });
         } catch (error) {
-            this.logger.error(
-                { ...getErrorLogFields(error), reviewId: review.id },
-                READ_CHECK_TEXT
-            );
+            const logFields = getErrorLogFields(error);
+            this.logger.error({ ...logFields, reviewId: review.id }, READ_CHECK_TEXT);
             return [];
         }
         const readable = new Set(readableIds);

@@ -1,4 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { MovePageUseCase } from "@webiny/api-website-builder/features/pages/MovePage/index.js";
@@ -6,28 +10,25 @@ import { PageAfterUpdateEvent } from "@webiny/api-website-builder/features/pages
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/__helpers/pages.js";
-import {
-    approvePageReview,
-    cancelPageReview,
-    readPage,
-    requestPageReview,
-    storeWbWorkflow
-} from "~tests/__helpers/engine.js";
-import {
-    ADMIN,
-    REASSIGNER,
-    REVIEWER,
-    WB_READER,
-    WORKFLOWS_REASSIGN
-} from "~tests/__helpers/identities.js";
+import { createPage } from "~tests/__helpers/pages.js";
+import { expectOk } from "~tests/__helpers/pages.js";
+import { approvePageReview } from "~tests/__helpers/engine.js";
+import { cancelPageReview } from "~tests/__helpers/engine.js";
+import { readPage } from "~tests/__helpers/engine.js";
+import { requestPageReview } from "~tests/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/__helpers/engine.js";
+import { ADMIN } from "~tests/__helpers/identities.js";
+import { REASSIGNER } from "~tests/__helpers/identities.js";
+import { REVIEWER } from "~tests/__helpers/identities.js";
+import { WB_READER } from "~tests/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/__helpers/identities.js";
 import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import { createWbFolder, registerAco } from "~tests/__helpers/aco.js";
-import {
-    failSyncTargetFolder,
-    throwSyncTargetFolder
-} from "~tests/__helpers/FailingSyncTargetFolder.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { createWbFolder } from "~tests/__helpers/aco.js";
+import { registerAco } from "~tests/__helpers/aco.js";
+import { failSyncTargetFolder } from "~tests/__helpers/failSyncTargetFolder.js";
+import { throwSyncTargetFolder } from "~tests/__helpers/throwSyncTargetFolder.js";
 import { ListWebsiteBuilderPageReviewsUseCase } from "~/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
 import type { ListWebsiteBuilderPageReviewsInput } from "~/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
 
@@ -76,9 +77,12 @@ const createScenario = async (legacyPlugins: unknown[] = [], cancelled = false) 
     ];
     const page = await createPage(admin, { title: "Page A", folderId: folders[0].id });
     const requested = await requestPageReview(admin, page);
-    const review = cancelled
-        ? await cancelPageReview(admin, requested)
-        : await approvePageReview(admin, requested);
+    let review;
+    if (cancelled) {
+        review = await cancelPageReview(admin, requested);
+    } else {
+        review = await approvePageReview(admin, requested);
+    }
     return { admin, page, review, folders };
 };
 

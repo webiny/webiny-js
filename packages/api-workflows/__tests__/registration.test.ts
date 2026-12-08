@@ -144,8 +144,10 @@ describe("WorkflowsFeature registration", () => {
         // The AI tool registry and the two built-in tools (Task 10)
         expect(container.resolveAll(WorkflowAiToolRegistryService)).toHaveLength(1);
         expect(container.resolveAll(WorkflowAiTool)).toHaveLength(2);
-        // No default loader, sync or target read access: the app adapters register one per
-        // namespace. The only read access is the test handler's `FakeReviewTargetReadAccess`.
+        /*
+         * No default loader, sync or target read access: the app adapters register one per
+         * namespace. The only read access is the test handler's `FakeReviewTargetReadAccess`.
+         */
         expect(container.resolveAll(ReviewTargetLoader)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetSync)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetReadAccess)).toHaveLength(1);

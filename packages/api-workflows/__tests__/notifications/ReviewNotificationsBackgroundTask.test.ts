@@ -20,7 +20,8 @@ import {
 } from "~tests/__helpers/routingContext.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { FakeListUsers, type FakeUser } from "~tests/__helpers/FakeListUsers.js";
-import { readableUsers, readAccessCalls } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readableUsers } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readAccessCalls } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
 import {
     RecordingEventPublisher,
     recordedEvents,
@@ -229,8 +230,10 @@ describe("review notifications inside the background-task step run (R188, R195, 
         resetFakeTasks();
         recordedEvents.length = 0;
         loggedErrors.length = 0;
-        // Only recipients who can read the content are told: the requester can, unless a test
-        // takes it away.
+        /*
+         * Only recipients who can read the content are told: the requester can, unless a test
+         * takes it away.
+         */
         readableUsers.add(requester.id);
     });
 

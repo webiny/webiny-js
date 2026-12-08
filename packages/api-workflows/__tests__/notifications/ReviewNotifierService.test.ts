@@ -10,6 +10,9 @@ import { createContextHandler } from "~tests/__helpers/handler.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { registerFaultyTenantContext, tenantFault } from "~tests/__helpers/FaultyTenantContext.js";
 import { FakeListUsers, type FakeUser } from "~tests/__helpers/FakeListUsers.js";
+import { SECRET } from "~tests/__helpers/secret.js";
+import { RecordingSink } from "~tests/__helpers/RecordingSink.js";
+import { ThrowingReadFilter } from "~tests/__helpers/ThrowingReadFilter.js";
 import { RecordingMailer } from "~tests/__helpers/RecordingMailer.js";
 import { FakeWebsocketConnections } from "~tests/__helpers/FakeWebsocketConnections.js";
 import { RecordingWebsocketsSend } from "~tests/__helpers/RecordingWebsocketsSend.js";
@@ -17,13 +20,11 @@ import { RecordingReviewWebsocketSender } from "~tests/__helpers/RecordingReview
 import { RecordingNotificationTransport } from "~tests/__helpers/RecordingNotificationTransport.js";
 import { FakeWorkflowsAdminUrl } from "~tests/__helpers/FakeWorkflowsAdminUrl.js";
 import { FakeReviewTargetLink } from "~tests/__helpers/FakeReviewTargetLink.js";
-import {
-    readableTeams,
-    readableUsers,
-    readAccessCalls,
-    readChecks,
-    throwingReadChecks
-} from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readableTeams } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readableUsers } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readAccessCalls } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
 import {
     createReviewStep,
     createStartedReview,
@@ -50,7 +51,6 @@ import { ReviewWebsocketSender } from "~/features/notifications/ReviewWebsocketS
 import { ReviewWebsocketSenderFeature } from "~/features/notifications/ReviewWebsocketSender/feature.js";
 import { ReviewNotificationSink } from "~/features/notifications/ReviewNotificationSink/index.js";
 
-const SECRET = "SECRET-TOKEN-4711";
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
 const LOOKUP_TEXT = "Could not look up the users to notify.";
 const NO_ADAPTER_TEXT = "No read access adapter answers for the namespace of a notification.";
@@ -127,28 +127,9 @@ const createMailReview = (): ReviewData => {
     return review;
 };
 
-/** A sink that records what it gets; with `mode: "throw"` it throws (a broken sink). */
-class RecordingSink implements ReviewNotificationSink.Interface {
-    public readonly received: ReviewNotificationSink.Params[] = [];
-    public mode: "ok" | "throw" = "ok";
-
-    public async receive(params: ReviewNotificationSink.Params): Promise<void> {
-        this.received.push(structuredClone(params));
-        if (this.mode === "throw") {
-            throw new Error(`The sink crashed ${SECRET}.`);
-        }
-    }
-}
-
 class ThrowingListUsers implements ListUsersUseCase.Interface {
     public async execute(): Promise<never> {
         throw new Error(`The user lookup crashed for anna@webiny.test ${SECRET}.`);
-    }
-}
-
-class ThrowingReadFilter implements ReviewRecipientReadFilter.Interface {
-    public async filter(): Promise<ReviewRecipientReadFilter.User[]> {
-        throw new Error(`The read filter crashed ${SECRET}.`);
     }
 }
 

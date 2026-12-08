@@ -43,10 +43,8 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
         }
         const step = review.steps.find(item => item.id === stepId);
         const actor = toNotificationActor(requester, step?.title ?? "");
-        const link = getReviewNotificationLink(
-            this.modelParser.parse(review.model),
-            review.targetId
-        );
+        const parsedModel = this.modelParser.parse(review.model);
+        const link = getReviewNotificationLink(parsedModel, review.targetId);
 
         // The notifier removes duplicates within a delivery; handlers put a person in one only.
         const notifications: RequestedNotification[] = deliveries.flatMap(delivery => {
@@ -67,9 +65,10 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
                     link
                 });
                 if (created.isFail()) {
+                    const logFields = getErrorLogFields(created.error);
                     this.logger.error(
                         {
-                            ...getErrorLogFields(created.error),
+                            ...logFields,
                             reviewId: review.id,
                             recipientId: notification.recipientId,
                             event
@@ -79,9 +78,10 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
                 }
             } catch (error) {
                 // Code and name only: a storage error message can embed anything.
+                const logFields = getErrorLogFields(error);
                 this.logger.error(
                     {
-                        ...getErrorLogFields(error),
+                        ...logFields,
                         reviewId: review.id,
                         recipientId: notification.recipientId,
                         event

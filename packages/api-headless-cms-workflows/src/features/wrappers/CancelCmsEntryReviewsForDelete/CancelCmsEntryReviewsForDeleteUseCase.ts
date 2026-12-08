@@ -102,8 +102,10 @@ class CancelCmsEntryReviewsForDeleteUseCaseImpl implements UseCase.Interface {
             return Result.ok([]);
         }
 
-        // Deleting does not grant cancelling: every review must be one the viewer may cancel
-        // (the requester, or a viewer with reassign), otherwise nothing is cancelled.
+        /*
+         * Deleting does not grant cancelling: every review must be one the viewer may cancel
+         * (the requester, or a viewer with reassign), otherwise nothing is cancelled.
+         */
         for (const review of inProgress) {
             if (!canCancelByPermission(review, viewer.value)) {
                 return Result.fail(

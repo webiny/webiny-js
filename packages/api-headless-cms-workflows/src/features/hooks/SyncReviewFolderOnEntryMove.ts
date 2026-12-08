@@ -11,6 +11,8 @@ import { toCmsFolderType } from "~/utils/folderType.js";
  * them by the folder the entry is in now. Public CMS models only (`cms.*`, folder type
  * `cms:<modelId>`), bound or not: reviews outlive an unbind. Website Builder pages move through
  * this use case too, but their adapter syncs them on its own page event with the page folder type.
+ * The page model is private and has its lifecycle events off, so no CMS events fire for pages: the
+ * CMS handlers handle `cms.*` models only.
  * Bulk move moves one entry at a time through the move use case, so it is covered too. A failure (a
  * failed result or a throw) is logged, not thrown: the entry is already moved, and a throw would
  * make the use case report a failed move (R81).
@@ -28,17 +30,20 @@ class SyncReviewFolderOnEntryMoveImpl implements EntryAfterMoveEventHandler.Inte
             return;
         }
 
+        const folderType = toCmsFolderType(model.modelId);
+
         try {
             const synced = await this.syncTargetFolder.execute({
                 model: namespace,
                 targetId: entry.entryId,
                 folder: folderId && folderId !== ROOT_FOLDER ? folderId : null,
-                folderType: toCmsFolderType(model.modelId)
+                folderType
             });
             if (synced.isFail()) {
+                const err = hasErrorSource(synced.error) ? synced.error.source : synced.error;
                 this.logger.error(
                     {
-                        err: hasErrorSource(synced.error) ? synced.error.source : synced.error,
+                        err,
                         model: namespace,
                         targetId: entry.entryId
                     },
