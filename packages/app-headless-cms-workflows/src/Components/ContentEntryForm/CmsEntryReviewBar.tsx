@@ -23,10 +23,10 @@ export const CmsEntryReviewBar = ContentEntryFormContent.createDecorator(Origina
         }
 
         // The bar sits in the form's column: the same centring, top padding and width as the
-        // form card (`ContentEntryFormContent`), with the form card moved up to the bar's gap.
+        // form card (`ContentEntryFormContent`), with the bar's own bottom padding as the gap above the form card.
         return (
             <>
-                <div className={"flex justify-center pt-xl"}>
+                <div className={"flex justify-center pt-xl pb-md"}>
                     <div style={{ width: props.width }}>
                         <EditorReviewBar
                             session={session}
@@ -36,7 +36,7 @@ export const CmsEntryReviewBar = ContentEntryFormContent.createDecorator(Origina
                         />
                     </div>
                 </div>
-                <Original {...props} className={"pt-md"} />
+                <Original {...props} className={"pt-0"} />
             </>
         );
     });
