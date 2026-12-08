@@ -16,6 +16,8 @@ export interface CreateGrantParams {
     scope: string;
     // The resource every token of the grant is for (RFC 8707), or `null` for the API itself.
     resource: string | null;
+    // The host the client sends the user back to after consent, `null` for a device login.
+    redirectHost: string | null;
     now: number;
     // Seconds.
     lifetime: number;
@@ -38,6 +40,7 @@ export class Grant {
             identity: params.identity,
             scope: params.scope,
             resource: params.resource,
+            redirectHost: params.redirectHost,
             status: "active",
             createdAt: params.now,
             expiresAt: params.now + params.lifetime * 1000,
@@ -48,13 +51,15 @@ export class Grant {
 
     /**
      * A grant as storage holds it. One stored before resources is for the API itself (`resource`
-     * `null`), one stored before tenant lists covers no tenant, and a missing timestamp is `null`.
+     * `null`), one stored before tenant lists covers no tenant, and a missing timestamp or redirect
+     * host is `null`.
      */
     static fromStored(stored: StoredGrantDto): Grant {
         return new Grant({
             ...stored,
             tenants: stored.tenants ?? [],
             resource: stored.resource ?? null,
+            redirectHost: stored.redirectHost ?? null,
             lastUsedAt: stored.lastUsedAt ?? null,
             revokedAt: stored.revokedAt ?? null
         });
@@ -74,8 +79,25 @@ export class Grant {
         return this.tenants.includes(tenantId);
     }
 
+    /**
+     * The tenants the grant still covers once `tenantId` is taken off it. When none are left, the
+     * grant is revoked instead of updated.
+     */
+    tenantsWithout(tenantId: string): GrantTenants {
+        return this.tenants.without(tenantId);
+    }
+
     get clientId(): string {
         return this.dto.clientId;
+    }
+
+    /** Whether `identityId` approved the grant: the user it acts as, who may revoke it. */
+    isApprovedBy(identityId: string): boolean {
+        return this.dto.identity.id === identityId;
+    }
+
+    get redirectHost(): string | null {
+        return this.dto.redirectHost;
     }
 
     get clientName(): string {

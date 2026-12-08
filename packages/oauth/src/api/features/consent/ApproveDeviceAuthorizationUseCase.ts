@@ -1,9 +1,11 @@
 import { Result } from "@webiny/feature/api";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { Grant } from "~/api/domain/Grant.js";
 import { GrantTenants } from "~/api/domain/GrantTenants.js";
 import { UserCode } from "~/api/domain/UserCode.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
 import { UpdateDeviceAuthorizationUseCase } from "~/api/features/deviceAuthorizations/updateDeviceAuthorization/index.js";
+import { GrantAfterApproveEvent } from "./events.js";
 import { ConsentingUser, LoadPendingDeviceAuthorizationRepository } from "./abstractions.js";
 import { SaveGrantRepository } from "./abstractions.js";
 import { ApproveDeviceAuthorizationUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -14,7 +16,8 @@ class ApproveDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interf
         private loadPending: LoadPendingDeviceAuthorizationRepository.Interface,
         private saveGrant: SaveGrantRepository.Interface,
         private updateAuthorization: UpdateDeviceAuthorizationUseCase.Interface,
-        private config: OAuthConfig.Interface
+        private config: OAuthConfig.Interface,
+        private eventPublisher: EventPublisher.Interface
     ) {}
 
     async execute(userCode: string, tenantIds: string[]) {
@@ -45,6 +48,8 @@ class ApproveDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interf
             identity: user.value.identity,
             scope: authorization.scope,
             resource: authorization.resource,
+            // A device has no redirect: it polls for its tokens.
+            redirectHost: null,
             now: Date.now(),
             lifetime: this.config.lifetimes.grant
         });
@@ -52,6 +57,7 @@ class ApproveDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interf
         if (savedGrant.isFail()) {
             return Result.fail(savedGrant.error);
         }
+        await this.eventPublisher.publish(new GrantAfterApproveEvent({ grant }));
 
         const updated = await this.updateAuthorization.execute(authorization.deviceCodeHash, {
             status: "approved",
@@ -76,6 +82,7 @@ export const ApproveDeviceAuthorizationUseCase = UseCaseAbstraction.createImplem
         LoadPendingDeviceAuthorizationRepository,
         SaveGrantRepository,
         UpdateDeviceAuthorizationUseCase,
-        OAuthConfig
+        OAuthConfig,
+        EventPublisher
     ]
 });

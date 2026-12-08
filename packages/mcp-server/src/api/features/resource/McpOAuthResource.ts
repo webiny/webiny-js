@@ -7,6 +7,7 @@ import { MCP_RESOURCE_PATH } from "~/api/domain/constants.js";
  */
 class McpOAuthResourceImpl implements OAuthResource.Interface {
     readonly path = MCP_RESOURCE_PATH;
+    readonly name = "MCP server";
 }
 
 export const McpOAuthResource = OAuthResource.createImplementation({

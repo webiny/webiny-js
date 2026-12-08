@@ -1,4 +1,5 @@
 import { Result } from "@webiny/feature/api";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { Grant } from "~/api/domain/Grant.js";
 import { GrantTenants } from "~/api/domain/GrantTenants.js";
 import { OpaqueToken } from "~/api/domain/OpaqueToken.js";
@@ -7,6 +8,7 @@ import { AuthorizationCode } from "~/api/domain/AuthorizationCode.js";
 import { CreateAuthorizationCodeUseCase } from "~/api/features/authorizationCodes/createAuthorizationCode/index.js";
 import { DeleteAuthorizationRequestUseCase } from "~/api/features/authorizationRequests/deleteAuthorizationRequest/index.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
+import { GrantAfterApproveEvent } from "./events.js";
 import { ConsentingUser, LoadAuthorizationRequestRepository } from "./abstractions.js";
 import { SaveGrantRepository } from "./abstractions.js";
 import { ApproveAuthorizationRequestUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -18,7 +20,8 @@ class ApproveAuthorizationRequestUseCaseImpl implements UseCaseAbstraction.Inter
         private saveGrant: SaveGrantRepository.Interface,
         private createCode: CreateAuthorizationCodeUseCase.Interface,
         private deleteRequest: DeleteAuthorizationRequestUseCase.Interface,
-        private config: OAuthConfig.Interface
+        private config: OAuthConfig.Interface,
+        private eventPublisher: EventPublisher.Interface
     ) {}
 
     async execute(id: string, tenantIds: string[]) {
@@ -51,6 +54,7 @@ class ApproveAuthorizationRequestUseCaseImpl implements UseCaseAbstraction.Inter
             identity: user.value.identity,
             scope: request.scope,
             resource: request.resource,
+            redirectHost: RedirectUri.from(request.redirectUri).host(),
             now,
             lifetime: this.config.lifetimes.grant
         });
@@ -58,6 +62,7 @@ class ApproveAuthorizationRequestUseCaseImpl implements UseCaseAbstraction.Inter
         if (savedGrant.isFail()) {
             return Result.fail(savedGrant.error);
         }
+        await this.eventPublisher.publish(new GrantAfterApproveEvent({ grant }));
 
         const code = OpaqueToken.generate();
         const record = AuthorizationCode.create({
@@ -97,6 +102,7 @@ export const ApproveAuthorizationRequestUseCase = UseCaseAbstraction.createImple
         SaveGrantRepository,
         CreateAuthorizationCodeUseCase,
         DeleteAuthorizationRequestUseCase,
-        OAuthConfig
+        OAuthConfig,
+        EventPublisher
     ]
 });

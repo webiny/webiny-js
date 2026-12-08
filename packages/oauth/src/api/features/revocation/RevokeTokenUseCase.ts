@@ -58,7 +58,7 @@ class RevokeTokenUseCaseImpl implements UseCaseAbstraction.Interface {
             );
         }
 
-        const revoked = await this.revoker.revoke(owner.value.grantId);
+        const revoked = await this.revoker.revoke(owner.value.grantId, "client");
         if (revoked.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(revoked.error.message));
         }

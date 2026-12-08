@@ -6,7 +6,17 @@ import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkToolHandler } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkTools } from "@webiny/api-core/features/ai/index.js";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
+import { McpToolAfterCallEventHandler } from "~/api/features/catalog/events.js";
 import { USER, createMcpTestHandler } from "./helpers/createMcpTestHandler.js";
+
+// Every tool call published, as an audit log handler would see it.
+const calls: {
+    tool: string;
+    tenant: string;
+    grant: string;
+    outcome: string;
+    error: string | null;
+}[] = [];
 
 // Records construction, so a test can tell "was the handler built" apart from "was it called".
 const built: string[] = [];
@@ -94,6 +104,18 @@ const setup = () => {
             container.register(GreetTool);
             container.register(FailingTool);
             container.register(AssistantOnlyTool);
+            container.registerInstance(McpToolAfterCallEventHandler, {
+                handle: async event => {
+                    const { toolName, tenant, grant, outcome, error } = event.payload;
+                    calls.push({
+                        tool: toolName,
+                        tenant: tenant.id,
+                        grant: grant.id,
+                        outcome,
+                        error
+                    });
+                }
+            });
             // `<McpServer.HiddenTools tools={[...]} />`.
             container.registerInstance(BuildParam, {
                 key: "Mcp",
@@ -214,5 +236,29 @@ describe("The MCP tool catalog", () => {
             ],
             isError: true
         });
+    });
+
+    it("publishes each call that reaches its tool, with the tenant and the connection, for the audit log", async () => {
+        const handler = setup();
+        const token = await connect(handler);
+        calls.length = 0;
+
+        await handler.callTool(token, "greet", { name: "Ada" });
+        await handler.callTool(token, "failing", { modelId: "article" });
+        // Refused before the tool ran: nothing to publish.
+        await handler.callTool(token, "greet", { name: 42 });
+
+        const [, payload] = token.split(".");
+        const grantId = JSON.parse(Buffer.from(payload, "base64url").toString()).grant_id;
+        expect(calls).toEqual([
+            { tool: "greet", tenant: "root", grant: grantId, outcome: "succeeded", error: null },
+            {
+                tool: "failing",
+                tenant: "root",
+                grant: grantId,
+                outcome: "failed",
+                error: "Model 'article' not found. Call listContentModels to see what exists."
+            }
+        ]);
     });
 });

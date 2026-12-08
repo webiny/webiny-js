@@ -10,6 +10,8 @@ import type { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
  */
 export interface IOAuthResource {
     readonly path: string;
+    // What Admin's Connected apps page calls it, next to its URL ("MCP server").
+    readonly name: string;
 }
 
 export const OAuthResource = createAbstraction<IOAuthResource>("OAuth/Resource");

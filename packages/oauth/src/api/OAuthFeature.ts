@@ -34,6 +34,11 @@ import { AuthorizationServerMetadataRouteDefinition } from "~/api/routes/Authori
 import { JwksRouteDefinition } from "~/api/routes/JwksRoute.js";
 import { JwtAccessTokens } from "~/api/features/accessTokens/JwtAccessTokens.js";
 import { GrantRevoker } from "~/api/features/revocation/GrantRevoker.js";
+import { GrantTenantRemover } from "~/api/features/revocation/GrantTenantRemover.js";
+import { TenantAccessGrantRevalidator } from "~/api/features/revalidation/TenantAccessGrantRevalidator.js";
+import { OAuthPermissionsFeature } from "~/api/features/permissions/feature.js";
+import { ConnectionsFeature } from "~/api/features/connections/feature.js";
+import { AutomaticRevocationFeature } from "~/api/features/automaticRevocation/feature.js";
 import { RevokeTokenUseCase } from "~/api/features/revocation/RevokeTokenUseCase.js";
 import { GrantTokens } from "~/api/features/tokens/GrantTokens.js";
 import { AuthorizationCodeGrantHandler } from "~/api/features/tokens/AuthorizationCodeGrantHandler.js";
@@ -139,6 +144,9 @@ export const OAuthFeature = createFeature({
         container.register(JwtAccessTokens).inSingletonScope();
         container.register(GrantTokens);
         container.register(GrantRevoker);
+        container.register(GrantTenantRemover);
+        // Asked on every refresh whether the grant's user may still have tokens.
+        container.register(TenantAccessGrantRevalidator);
 
         // The endpoints a client talks to.
         container.register(RegisterClientUseCase);
@@ -166,7 +174,13 @@ export const OAuthFeature = createFeature({
         container.register(ApproveDeviceAuthorizationUseCase);
         container.register(DenyDeviceAuthorizationUseCase);
         container.register(GetCurrentSessionUseCase);
+        // Connected apps: a user's own connections, and a tenant's for its admins.
+        OAuthPermissionsFeature.register(container);
+        ConnectionsFeature.register(container);
         container.register(OAuthSchema);
+
+        // Deleting a user, or disabling or deleting a tenant, takes that tenant off connections.
+        AutomaticRevocationFeature.register(container);
 
         /*
          * Requests that carry a Webiny access token: checked here for the API, in the tenant of

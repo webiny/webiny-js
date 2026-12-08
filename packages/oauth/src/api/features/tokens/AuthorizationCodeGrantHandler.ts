@@ -141,7 +141,7 @@ class AuthorizationCodeGrantHandlerImpl implements TokenGrantHandler.Interface {
     private async refuseReuse(
         grantId: string
     ): Promise<Result<GrantTokens.Response, OAuthProtocolError>> {
-        const revoked = await this.revoker.revoke(grantId);
+        const revoked = await this.revoker.revoke(grantId, "authorizationCodeReuse");
         if (revoked.isFail()) {
             return Result.fail(OAuthProtocolError.serverError(revoked.error.message));
         }

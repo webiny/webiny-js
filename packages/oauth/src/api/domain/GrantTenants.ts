@@ -27,6 +27,16 @@ export class GrantTenants {
         return this.ids.includes(tenantId);
     }
 
+    /** This list without `tenantId`. It may leave none: see `isEmpty`. */
+    without(tenantId: string): GrantTenants {
+        return new GrantTenants(this.ids.filter(id => id !== tenantId));
+    }
+
+    /** Whether no tenant is left, after `without`. A grant with none left is revoked. */
+    isEmpty(): boolean {
+        return this.ids.length === 0;
+    }
+
     /** The tenants of this list that `allowed` doesn't include. */
     outside(allowed: readonly string[]): string[] {
         return this.ids.filter(id => !allowed.includes(id));

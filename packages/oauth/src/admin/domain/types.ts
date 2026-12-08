@@ -51,3 +51,33 @@ export interface BrowserLocationDto {
     pathname: string;
     search: string;
 }
+
+/** A connection: one app acting for its user in the tenants it still covers. */
+export interface ConnectionDto {
+    id: string;
+    clientId: string;
+    clientName: string;
+    // The host the app sends the user back to, `null` for a device login.
+    redirectHost: string | null;
+    user: {
+        id: string;
+        displayName: string;
+        email: string | null;
+    };
+    tenants: ConsentTenantDto[];
+    createdAt: string;
+    lastUsedAt: string | null;
+    expiresAt: string;
+}
+
+/** An address apps connect to with a Webiny login, such as the MCP endpoint. */
+export interface ConnectionEndpointDto {
+    name: string;
+    url: string;
+}
+
+/** What revoking did: "revoked" ended the connection, "removed" took one tenant off it. */
+export interface ConnectionRevocationDto {
+    id: string;
+    result: "revoked" | "removed";
+}

@@ -124,6 +124,8 @@ export interface GrantDto {
     // The resource (RFC 8707) every token of the grant is for, its `aud`. `null` for the API itself,
     // as on an authorization request.
     resource: string | null;
+    // The host the client sent the user back to after consent. `null` for a device login.
+    redirectHost: string | null;
     status: GrantStatus;
     createdAt: number;
     // Absolute. Refreshing never moves it.
@@ -136,8 +138,31 @@ export interface GrantDto {
  * A grant as storage may hold it: one stored before resources has no `resource`, one stored before
  * tenant lists has no `tenants` (and covers no tenant), and a field with no value may be missing.
  */
-export type StoredGrantDto = Omit<GrantDto, "tenants" | "resource" | "lastUsedAt" | "revokedAt"> &
-    Partial<Pick<GrantDto, "tenants" | "resource" | "lastUsedAt" | "revokedAt">>;
+export type StoredGrantDto = Omit<
+    GrantDto,
+    "tenants" | "resource" | "redirectHost" | "lastUsedAt" | "revokedAt"
+> &
+    Partial<Pick<GrantDto, "tenants" | "resource" | "redirectHost" | "lastUsedAt" | "revokedAt">>;
+
+/**
+ * Why a tenant was taken off a grant, leaving it in its other tenants: an admin of that tenant
+ * revoked it there, the user's record there was deleted, or the tenant itself was disabled or
+ * deleted.
+ */
+export type GrantTenantRemovalReason = "admin" | "userDeleted" | "tenantDisabled" | "tenantDeleted";
+
+/**
+ * Why a grant ended: its client gave it up (RFC 7009), its user or an admin revoked it, one of its
+ * codes or refresh tokens was used twice, its last tenant was removed, or the revalidator refused
+ * it on refresh.
+ */
+export type GrantRevocationReason =
+    | "client"
+    | "user"
+    | "authorizationCodeReuse"
+    | "refreshTokenReuse"
+    | "revalidation"
+    | GrantTenantRemovalReason;
 
 export type RefreshTokenStatus = "active" | "rotated";
 
@@ -215,4 +240,37 @@ export interface PrivateSigningJwk {
     x: string;
     y: string;
     d: string;
+}
+
+/** A tenant as the consent screens and Connected apps name it. */
+export interface OAuthTenantDto {
+    id: string;
+    name: string;
+}
+
+/**
+ * A grant as Admin's Connected apps pages show it: the app, who approved it, the tenants it still
+ * covers (ones disabled or deleted since are left out), and its dates as ISO strings.
+ */
+export interface ConnectionDto {
+    id: string;
+    clientId: string;
+    clientName: string;
+    // The host the app sends the user back to, `null` for a device login.
+    redirectHost: string | null;
+    user: {
+        id: string;
+        displayName: string;
+        email: string | null;
+    };
+    tenants: OAuthTenantDto[];
+    createdAt: string;
+    lastUsedAt: string | null;
+    expiresAt: string;
+}
+
+/** An address an app connects to with a Webiny login, such as the MCP endpoint. */
+export interface ConnectionEndpointDto {
+    name: string;
+    url: string;
 }

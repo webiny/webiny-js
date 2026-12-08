@@ -34,12 +34,21 @@ class CoveredTenantsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private tenantScopes: TenantScopes.Interface) {}
 
     async list(grant: Grant) {
+        const tenants = await this.listForGrants([grant]);
+        if (tenants.isFail()) {
+            return Result.fail(tenants.error);
+        }
         const ids = grant.tenants.toArray();
+        return Result.ok(ids.flatMap(id => tenants.value.get(id) ?? []));
+    }
+
+    async listForGrants(grants: Grant[]) {
+        const ids = [...new Set(grants.flatMap(grant => grant.tenants.toArray()))];
         try {
             const tenants = await this.tenantScopes.withRootTenant(root => {
                 return Promise.all(ids.map(id => loadTenant(root, id)));
             });
-            return Result.ok(tenants.filter(isUsable));
+            return Result.ok(new Map(tenants.filter(isUsable).map(tenant => [tenant.id, tenant])));
         } catch (error) {
             const reason = error instanceof Error ? error : { message: String(error) };
             return Result.fail(new OAuthPersistenceError(TENANT_RECORDS, reason));

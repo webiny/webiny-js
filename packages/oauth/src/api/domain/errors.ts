@@ -193,3 +193,36 @@ export class MetadataDocumentFetchError extends BaseError<{ url: string }> {
         });
     }
 }
+
+/**
+ * The grant's revalidator refused it on refresh: by default, its user can no longer do anything in
+ * any tenant the grant covers. The grant is revoked, and the client has to sign in again.
+ */
+export class GrantRevalidationError extends BaseError<{ grantId: string }> {
+    override readonly code = "OAuth/Grant/RevalidationFailed" as const;
+
+    constructor(grantId: string, reason: string) {
+        super({ message: reason, data: { grantId } });
+    }
+}
+
+/** A connection the person can't see: not theirs, not in their tenant, already ended, or unknown. */
+export class ConnectionNotFoundError extends BaseError<{ id: string }> {
+    override readonly code = "OAuth/Connection/NotFound" as const;
+
+    constructor(id: string) {
+        super({
+            message: "This connection doesn't exist or has already ended.",
+            data: { id }
+        });
+    }
+}
+
+/** Listing or revoking a tenant's connections without the `oauth.connection` permission. */
+export class ConnectionsNotAuthorizedError extends BaseError {
+    override readonly code = "OAuth/Connection/NotAuthorized" as const;
+
+    constructor() {
+        super({ message: "You don't have permission to manage this tenant's connected apps." });
+    }
+}

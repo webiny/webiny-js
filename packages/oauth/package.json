@@ -25,6 +25,7 @@
     "@webiny/app": "0.0.0",
     "@webiny/app-admin": "0.0.0",
     "@webiny/feature": "0.0.0",
+    "@webiny/icons": "0.0.0",
     "@webiny/project": "0.0.0",
     "jsonwebtoken": "^9.0.3",
     "mobx": "^7.1.8",

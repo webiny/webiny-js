@@ -11,6 +11,7 @@ const MOVED_API_URL = "https://api.example.org";
 // A feature that serves a resource of its own, the way an MCP endpoint registers `/mcp`.
 class TestResourceImpl implements OAuthResource.Interface {
     readonly path = "/test-resource";
+    readonly name = "Test resource";
 }
 
 const TestResource = OAuthResource.createImplementation({

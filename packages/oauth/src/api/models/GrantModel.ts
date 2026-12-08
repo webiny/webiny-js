@@ -28,6 +28,8 @@ class GrantModelImpl implements ModelFactory.Interface {
                     scope: fields.text().label("Scope"),
                     // The resource the token is for (RFC 8707), its `aud`.
                     resource: fields.text().label("Resource"),
+                    // The host the client sent the user back to; empty for a device login.
+                    redirectHost: fields.text().label("Redirect host"),
                     status: fields.text().label("Status").required("Status is required."),
                     createdAt: fields.number().label("Created at"),
                     expiresAt: fields.number().label("Expires at"),

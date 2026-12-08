@@ -3,7 +3,9 @@ import type { Result } from "@webiny/feature/api";
 import type { OAuthPersistenceError } from "~/api/domain/errors.js";
 import type { GrantDto } from "~/api/domain/types.js";
 
-export type GrantChanges = Partial<Pick<GrantDto, "status" | "revokedAt" | "lastUsedAt">>;
+export type GrantChanges = Partial<
+    Pick<GrantDto, "tenants" | "status" | "revokedAt" | "lastUsedAt">
+>;
 
 export interface IUpdateGrantRepositoryErrors {
     persistence: OAuthPersistenceError;
@@ -35,7 +37,8 @@ export interface IUpdateGrantUseCaseErrors {
 type UseCaseError = IUpdateGrantUseCaseErrors[keyof IUpdateGrantUseCaseErrors];
 
 /**
- * Changes what can change on a grant: its status, when it was revoked, when it was last used. OAuth
+ * Changes what can change on a grant: the tenants it covers (only ever fewer), its status, when it
+ * was revoked, when it was last used. OAuth
  * records live in the root tenant, whichever tenant's scope this is used from.
  */
 export interface IUpdateGrantUseCase {

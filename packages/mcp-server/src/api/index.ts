@@ -7,6 +7,7 @@ export { McpResource } from "./domain/McpResource.js";
 export type { ProtectedResourceMetadata } from "./domain/McpResource.js";
 export { McpConfig } from "./features/config/abstractions.js";
 export { McpToolCatalog } from "./features/catalog/abstractions.js";
+export { McpToolAfterCallEvent, McpToolAfterCallEventHandler } from "./features/catalog/events.js";
 export { McpProtocolServer } from "./features/protocol/abstractions.js";
 export { McpResourceLocator } from "./features/resource/abstractions.js";
 export { ServeMcpRequestUseCase } from "./features/endpoint/abstractions.js";

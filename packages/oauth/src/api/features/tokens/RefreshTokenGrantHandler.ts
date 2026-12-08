@@ -11,6 +11,8 @@ import { GetRefreshTokenUseCase } from "~/api/features/refreshTokens/getRefreshT
 import { ClaimRefreshTokenRotationUseCase } from "~/api/features/refreshTokens/claimRefreshTokenRotation/index.js";
 import { ReleaseRefreshTokenRotationUseCase } from "~/api/features/refreshTokens/releaseRefreshTokenRotation/index.js";
 import { DeleteRefreshTokenUseCase } from "~/api/features/refreshTokens/deleteRefreshToken/index.js";
+import { GrantRevalidationError } from "~/api/domain/errors.js";
+import { OAuthGrantRevalidator } from "~/api/features/revalidation/abstractions.js";
 import { GrantRevoker } from "~/api/features/revocation/abstractions.js";
 import { GrantTokens, TokenGrantHandler } from "./abstractions.js";
 
@@ -33,6 +35,7 @@ class RefreshTokenGrantHandlerImpl implements TokenGrantHandler.Interface {
         private deleteRefreshToken: DeleteRefreshTokenUseCase.Interface,
         private getGrant: GetGrantUseCase.Interface,
         private revoker: GrantRevoker.Interface,
+        private revalidator: OAuthGrantRevalidator.Interface,
         private grantTokens: GrantTokens.Interface
     ) {}
 
@@ -75,7 +78,7 @@ class RefreshTokenGrantHandlerImpl implements TokenGrantHandler.Interface {
             if (record.wasRotatedWithinGrace(Date.now())) {
                 return Result.fail(OAuthProtocolError.invalidGrant(JUST_EXCHANGED));
             }
-            const revoked = await this.revoker.revoke(record.grantId);
+            const revoked = await this.revoker.revoke(record.grantId, "refreshTokenReuse");
             if (revoked.isFail()) {
                 return Result.fail(OAuthProtocolError.serverError(revoked.error.message));
             }
@@ -101,6 +104,19 @@ class RefreshTokenGrantHandlerImpl implements TokenGrantHandler.Interface {
         const resource = grant.value.servesResource(params.resource, issuer);
         if (resource.isFail()) {
             return Result.fail(resource.error);
+        }
+
+        // Whether the grant's user may still have tokens: refused, the grant ends.
+        const revalidated = await this.revalidator.revalidate(grant.value);
+        if (revalidated.isFail()) {
+            if (!(revalidated.error instanceof GrantRevalidationError)) {
+                return Result.fail(OAuthProtocolError.serverError(revalidated.error.message));
+            }
+            const revoked = await this.revoker.revoke(grant.value.id, "revalidation");
+            if (revoked.isFail()) {
+                return Result.fail(OAuthProtocolError.serverError(revoked.error.message));
+            }
+            return Result.fail(OAuthProtocolError.invalidGrant(revalidated.error.message));
         }
 
         /*
@@ -154,6 +170,7 @@ export const RefreshTokenGrantHandler = TokenGrantHandler.createImplementation({
         DeleteRefreshTokenUseCase,
         GetGrantUseCase,
         GrantRevoker,
+        OAuthGrantRevalidator,
         GrantTokens
     ]
 });

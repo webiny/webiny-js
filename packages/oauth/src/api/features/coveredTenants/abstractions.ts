@@ -10,6 +10,8 @@ import type { OAuthPersistenceError } from "~/api/domain/errors.js";
  */
 export interface ICoveredTenantsRepository {
     list(grant: Grant): Promise<Result<Tenant[], OAuthPersistenceError>>;
+    /** The same for several grants at once, each tenant read once: by tenant id. */
+    listForGrants(grants: Grant[]): Promise<Result<Map<string, Tenant>, OAuthPersistenceError>>;
 }
 
 export const CoveredTenantsRepository = createAbstraction<ICoveredTenantsRepository>(

@@ -9,6 +9,11 @@ import { GetAuthorizationRequestUseCase } from "~/api/features/consent/abstracti
 import { GetAuthorizationRequestClientUseCase } from "~/api/features/consent/abstractions.js";
 import { GetDeviceAuthorizationUseCase } from "~/api/features/consent/abstractions.js";
 import { GetCurrentSessionUseCase } from "~/api/features/session/abstractions.js";
+import { ListConnectionEndpointsUseCase } from "~/api/features/connections/abstractions.js";
+import { ListMyConnectionsUseCase } from "~/api/features/connections/abstractions.js";
+import { ListTenantConnectionsUseCase } from "~/api/features/connections/abstractions.js";
+import { RevokeMyConnectionUseCase } from "~/api/features/connections/abstractions.js";
+import { RevokeTenantConnectionUseCase } from "~/api/features/connections/abstractions.js";
 
 interface IdArgs {
     id: string;
@@ -33,6 +38,9 @@ interface ApproveDeviceArgs {
  * need a person signed in to Admin with the project's IdP; approving names the tenants the grant
  * covers, each one the user can use. Only
  * `getAuthorizationRequestClient` answers without a sign-in, and only with who is asking.
+ *
+ * Connected apps: a user lists and revokes their own connections; whoever holds `oauth.connection`
+ * in a tenant lists the connections covering it and takes that tenant off them.
  */
 class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("oauth/OAuthSchema");
@@ -149,7 +157,54 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
                 error: OAuthError
             }
 
+            type OAuthConnectionUser {
+                id: ID!
+                displayName: String!
+                email: String
+            }
+
+            type OAuthConnection {
+                id: ID!
+                clientId: String!
+                clientName: String!
+                redirectHost: String
+                user: OAuthConnectionUser!
+                tenants: [OAuthTenant!]!
+                createdAt: String!
+                lastUsedAt: String
+                expiresAt: String!
+            }
+
+            type OAuthConnectionListResponse {
+                data: [OAuthConnection!]
+                error: OAuthError
+            }
+
+            type OAuthConnectionRevocation {
+                id: ID!
+                # "revoked": the connection ended; "removed": it still covers other tenants.
+                result: String!
+            }
+
+            type OAuthConnectionRevocationResponse {
+                data: OAuthConnectionRevocation
+                error: OAuthError
+            }
+
+            type OAuthConnectionEndpoint {
+                name: String!
+                url: String!
+            }
+
+            type OAuthConnectionEndpointListResponse {
+                data: [OAuthConnectionEndpoint!]
+                error: OAuthError
+            }
+
             type OAuthQuery {
+                listMyConnections: OAuthConnectionListResponse!
+                listTenantConnections: OAuthConnectionListResponse!
+                listConnectionEndpoints: OAuthConnectionEndpointListResponse!
                 getAuthorizationRequest(id: ID!): OAuthAuthorizationRequestResponse!
                 # Needs no sign-in: only who is asking, for Admin's sign-in screen.
                 getAuthorizationRequestClient(id: ID!): OAuthAuthorizationRequestClientResponse!
@@ -158,6 +213,8 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
             }
 
             type OAuthMutation {
+                revokeMyConnection(id: ID!): OAuthConnectionRevocationResponse!
+                revokeTenantConnection(id: ID!): OAuthConnectionRevocationResponse!
                 approveAuthorizationRequest(
                     id: ID!
                     tenants: [ID!]!
@@ -297,6 +354,78 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
             resolver: (useCase: DenyDeviceAuthorizationUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await useCase.execute(args.userCode);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "OAuthQuery.listMyConnections",
+            dependencies: [ListMyConnectionsUseCase],
+            resolver: (useCase: ListMyConnectionsUseCase.Interface) => {
+                return async () => {
+                    const result = await useCase.execute();
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "OAuthQuery.listTenantConnections",
+            dependencies: [ListTenantConnectionsUseCase],
+            resolver: (useCase: ListTenantConnectionsUseCase.Interface) => {
+                return async () => {
+                    const result = await useCase.execute();
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver({
+            path: "OAuthQuery.listConnectionEndpoints",
+            dependencies: [ListConnectionEndpointsUseCase],
+            resolver: (useCase: ListConnectionEndpointsUseCase.Interface) => {
+                return async ({ context }) => {
+                    // The issuer falls back to the URL the request came in on.
+                    const headers = context?.request?.headers ?? {};
+                    const result = await useCase.execute({ headers });
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IdArgs>({
+            path: "OAuthMutation.revokeMyConnection",
+            dependencies: [RevokeMyConnectionUseCase],
+            resolver: (useCase: RevokeMyConnectionUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.id);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IdArgs>({
+            path: "OAuthMutation.revokeTenantConnection",
+            dependencies: [RevokeTenantConnectionUseCase],
+            resolver: (useCase: RevokeTenantConnectionUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.id);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }

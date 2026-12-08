@@ -3,6 +3,7 @@ import { AiSdkToolAvailability } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkToolHandlerResolver } from "@webiny/api-core/features/ai/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { McpUnknownToolError } from "~/api/domain/errors.js";
 import type { McpConnection } from "~/api/domain/McpConnection.js";
 import { TENANT_ARGUMENT } from "~/api/domain/McpTenantArgument.js";
@@ -11,6 +12,7 @@ import { McpToolResult } from "~/api/domain/McpToolResult.js";
 import { McpCallScope } from "~/api/features/callScope/abstractions.js";
 import { McpConfig } from "~/api/features/config/abstractions.js";
 import { McpToolCatalog } from "./abstractions.js";
+import { McpToolAfterCallEvent } from "./events.js";
 
 class RegistryMcpToolCatalogImpl implements McpToolCatalog.Interface {
     private readonly candidates: McpTool[];
@@ -54,9 +56,25 @@ class RegistryMcpToolCatalogImpl implements McpToolCatalog.Interface {
         }
 
         try {
-            const output = await this.callScope.run(connection, target.value.tenant, scope => {
+            const tenant = target.value.tenant;
+            const output = await this.callScope.run(connection, tenant, async scope => {
                 const handler = scope.resolve(AiSdkToolHandlerResolver).resolve(tool.handler);
-                return handler.execute(input.value);
+                // In the call's tenant, as the connection's user there, for its audit log.
+                const events = scope.resolve(EventPublisher);
+                const called = { toolName: tool.name, tenant, grant: connection.grant };
+                try {
+                    const value = await handler.execute(input.value);
+                    await events.publish(
+                        new McpToolAfterCallEvent({ ...called, outcome: "succeeded", error: null })
+                    );
+                    return value;
+                } catch (error) {
+                    const message = error instanceof Error ? error.message : String(error);
+                    await events.publish(
+                        new McpToolAfterCallEvent({ ...called, outcome: "failed", error: message })
+                    );
+                    throw error;
+                }
             });
             if (output.isFail()) {
                 return Result.ok(McpToolResult.fromError(output.error).toCallToolResult());

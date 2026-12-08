@@ -62,7 +62,39 @@ export { AuthenticateGrantUseCase } from "./features/authenticateGrant/abstracti
 export { Grant } from "./domain/Grant.js";
 export { GrantTenants } from "./domain/GrantTenants.js";
 export { CoveredTenantsRepository } from "./features/coveredTenants/abstractions.js";
-export { GrantRevoker, RevokeTokenUseCase } from "./features/revocation/abstractions.js";
+export {
+    GrantRevoker,
+    GrantTenantRemover,
+    RevokeTokenUseCase
+} from "./features/revocation/abstractions.js";
+export {
+    GrantAfterRevokeEvent,
+    GrantAfterRevokeEventHandler,
+    GrantAfterTenantRemoveEvent,
+    GrantAfterTenantRemoveEventHandler
+} from "./features/revocation/events.js";
+export {
+    GrantAfterApproveEvent,
+    GrantAfterApproveEventHandler
+} from "./features/consent/events.js";
+export { OAuthGrantRevalidator } from "./features/revalidation/abstractions.js";
+export { OAuthPermissions } from "./features/permissions/abstractions.js";
+export { OAUTH_PERMISSIONS_SCHEMA } from "./permissions.js";
+export {
+    ListMyConnectionsUseCase,
+    RevokeMyConnectionUseCase,
+    ListTenantConnectionsUseCase,
+    RevokeTenantConnectionUseCase,
+    ListConnectionEndpointsUseCase
+} from "./features/connections/abstractions.js";
+export { RemoveTenantFromConnectionsUseCase } from "./features/automaticRevocation/abstractions.js";
+export { Connection } from "./domain/Connection.js";
+export type {
+    ConnectionDto,
+    ConnectionEndpointDto,
+    GrantRevocationReason,
+    GrantTenantRemovalReason
+} from "./domain/types.js";
 export { ExchangeTokenUseCase, TokenGrantHandler } from "./features/tokens/abstractions.js";
 export { StartAuthorizationUseCase } from "./features/authorize/abstractions.js";
 export { StartDeviceAuthorizationUseCase } from "./features/deviceAuthorize/abstractions.js";
