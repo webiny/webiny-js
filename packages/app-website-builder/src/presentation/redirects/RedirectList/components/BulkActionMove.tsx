@@ -3,9 +3,9 @@ import { ReactComponent as MoveIcon } from "@webiny/icons/exit_to_app.svg";
 import { type NodeDto, Tooltip } from "@webiny/admin-ui";
 import { useMoveToFolderDialog } from "@webiny/app-aco";
 import { observer } from "mobx-react-lite";
+import { useFeature } from "@webiny/app";
 import { ROOT_FOLDER } from "~/constants.js";
-import { useContainer } from "@webiny/app";
-import { MoveRedirectUseCase } from "~/features/redirects/moveRedirect/abstractions.js";
+import { BulkMoveRedirectsFeature } from "~/presentation/redirects/bulkActions/feature.js";
 import { RedirectListConfig } from "../configs/RedirectListConfig.js";
 import { useRedirectListPresenter } from "./RedirectListPresenterProvider.js";
 import { getRedirectsLabel } from "./getRedirectsLabel.js";
@@ -15,17 +15,18 @@ const { useButtons, useDialog } = RedirectListConfig.Browser.BulkAction;
 export const BulkActionMove = observer(() => {
     const { ButtonDefault } = useButtons();
     const { vm, actions } = useRedirectListPresenter();
+    const { presenter: bulkMove } = useFeature(BulkMoveRedirectsFeature);
 
     const { showConfirmationDialog, showResultsDialog } = useDialog();
     const { showDialog: showMoveDialog } = useMoveToFolderDialog();
 
-    const container = useContainer();
-    const moveRedirectUseCase = container.resolve(MoveRedirectUseCase);
     const currentFolderId = vm.folders.currentFolderId;
+    const { rows } = vm.list;
+    const { selectedIds, selectedCount } = vm.list.selection;
 
     const redirectsLabel = useMemo(() => {
-        return getRedirectsLabel(vm.list.selection.selectedCount);
-    }, [vm.list.selection.selectedCount]);
+        return getRedirectsLabel(selectedCount);
+    }, [selectedCount]);
 
     const openWorkerDialog = useCallback(
         (folder: NodeDto) => {
@@ -34,40 +35,19 @@ export const BulkActionMove = observer(() => {
                 message: `You are about to move ${redirectsLabel} to ${folder.label}. Are you sure you want to continue?`,
                 loadingLabel: `Processing ${redirectsLabel}...`,
                 execute: async () => {
-                    await actions.worker.processInSeries(async ({ item, report }) => {
-                        const result = await moveRedirectUseCase.execute({
-                            id: item.id,
-                            folderId: folder.id
-                        });
-
-                        if (result.isFail()) {
-                            report.error({
-                                id: item.id,
-                                title: item.redirectFrom,
-                                message: result.error.message,
-                                error: result.error
-                            });
-                            return;
-                        }
-
-                        report.success({
-                            title: item.redirectFrom,
-                            message: "Redirect successfully moved."
-                        });
-                    });
-
+                    const selectedItems = rows.filter(row => selectedIds.has(row.id));
+                    await bulkMove.execute(selectedItems, folder.id);
                     actions.selection.deselectAll();
 
                     showResultsDialog({
-                        results: actions.worker.results,
+                        results: bulkMove.vm.results,
                         title: "Move redirects",
-                        message: "Finished moving redirects! See full report below:",
-                        onCancel: actions.worker.resetResults
+                        message: "Finished moving redirects! See full report below:"
                     });
                 }
             });
         },
-        [redirectsLabel]
+        [redirectsLabel, rows, selectedIds]
     );
 
     const openMoveDialog = () =>

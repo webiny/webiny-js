@@ -15,6 +15,8 @@ import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEnt
 import { DeleteEntryRevisionUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntryRevision/abstractions.js";
 import { PermanentlyDeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/permanentlyDeleteEntry/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-headless-cms/presentation/contentEntries/bulkActions/abstractions.js";
+import { BulkDeleteEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByIds/abstractions.js";
+import { EntryActionCancelledError } from "@webiny/app-headless-cms/domain/contentEntry/errors.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
@@ -183,11 +185,16 @@ describe("CmsReviewTrashFeature", () => {
             execute: vi.fn(async (_items: CmsContentEntry[], _allSelected: boolean) => true)
         };
         container.registerInstance(BulkDeletePresenter, bulkDecoratee);
+        container.registerInstance(BulkDeleteEntriesByIdsUseCase, {
+            execute: vi.fn(async () =>
+                Result.ok([{ id: "e2", result: Result.fail(new EntryActionCancelledError()) }])
+            )
+        });
         CmsReviewTrashFeature.register(container);
         return { container, guard, useCases, bulkDecoratee };
     }
 
-    it("decorates the three delete use cases and the bulk presenter", async () => {
+    it("decorates the three delete use cases, the bulk delete use case and the bulk presenter", async () => {
         const { container, guard } = setup();
 
         await container.resolve(DeleteEntryUseCase).execute({ model: MODEL, id: "entry-1" });
@@ -209,6 +216,13 @@ describe("CmsReviewTrashFeature", () => {
         ]);
         expect(guard.runResult.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
+
+        // The bulk delete hands each failed entry to the guard.
+        await container
+            .resolve(BulkDeleteEntriesByIdsUseCase)
+            .execute({ model: MODEL, ids: ["e2"] });
+        expect(guard.runResult).toHaveBeenCalledTimes(4);
+        expect(guard.runResult.mock.calls[3][0].revisionId).toBeNull();
     });
 
     it("checks the loaded rows for reviews in progress before the bulk task, through the decorated presenter", async () => {

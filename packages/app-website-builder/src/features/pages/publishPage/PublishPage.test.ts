@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { WbPageStatus, type WbStatus } from "~/constants.js";
 import { Page, pageListCache, fullPageCache } from "~/domain/Page/index.js";
 import { PageRevision, pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
@@ -100,6 +101,7 @@ describe("PublishPage", () => {
 
     it("should be able to publish a page", async () => {
         const container = new Container();
+        container.registerInstance(EventPublisher, { publish: async () => {} });
         container.registerInstance(PageListCache, pagesCache);
         container.registerInstance(FullPageCache, fullPageCache);
         container.registerInstance(PageRevisionsCache, pageRevisionsCacheFactory.getCache());
@@ -142,6 +144,7 @@ describe("PublishPage", () => {
 
     it("should not publish a page if id is missing", async () => {
         const container = new Container();
+        container.registerInstance(EventPublisher, { publish: async () => {} });
         container.registerInstance(PageListCache, pagesCache);
         container.registerInstance(FullPageCache, fullPageCache);
         container.registerInstance(PageRevisionsCache, pageRevisionsCacheFactory.getCache());
@@ -187,6 +190,8 @@ describe("PublishPage", () => {
         ]);
 
         const container = new Container();
+
+        container.registerInstance(EventPublisher, { publish: async () => {} });
         container.registerInstance(PageListCache, pagesCache);
         container.registerInstance(FullPageCache, fullPageCache);
         container.registerInstance(PageRevisionsCache, revisionsCache);

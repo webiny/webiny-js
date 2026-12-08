@@ -23,7 +23,8 @@ Read every rule in this folder before writing or editing code.
 | [no-container-as-service-locator.md](./no-container-as-service-locator.md)                             | Declare dependencies; don't inject a Container and resolve inside methods.                 |
 | [use-cases-go-through-repositories.md](./use-cases-go-through-repositories.md)                         | Use cases depend on a repository; only it touches storage operations.                      |
 | [no-mixed-layers-in-dependencies.md](./no-mixed-layers-in-dependencies.md)                             | A class that composes use cases uses them for every step; write the missing one.           |
-| [no-stateless-private-methods.md](./no-stateless-private-methods.md)                                   | A private method that never reads `this` becomes a module-level function.                  |
+| [no-stateless-private-methods.md](./no-stateless-private-methods.md)                                   | A private method that never reads `this` moves onto the concept it is about.               |
+| [no-free-standing-helpers.md](./no-free-standing-helpers.md)                                           | Logic lives on the class carrying the process or on a domain object, not in a helper.      |
 | [presenter-owns-component-state.md](./presenter-owns-component-state.md)                               | Non-trivial component state goes in a presenter, reached via `useFeature`.                 |
 | [services-through-di-not-react-context.md](./services-through-di-not-react-context.md)                 | Admin services and config are DI features reached with `useFeature`, not React context.    |
 | [reach-abstractions-through-the-namespace.md](./reach-abstractions-through-the-namespace.md)           | Use `Foo.Interface`; don't re-export the `IFoo` behind it.                                 |

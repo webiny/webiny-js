@@ -1,6 +1,7 @@
 import { DomainError } from "@webiny/feature/admin";
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { ScheduledActionNotFoundError } from "~/domain/errors.js";
@@ -39,6 +40,8 @@ function setup(answer: { scheduler?: Record<string, unknown>; error?: unknown })
     };
 
     const container = new Container();
+
+    container.registerInstance(EventPublisher, { publish: async () => {} });
     container.registerInstance(MainGraphQLClient, client);
     SchedulePublishActionFeature.register(container);
     GetScheduledActionFeature.register(container);

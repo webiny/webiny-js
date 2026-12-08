@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { Page } from "~/domain/Page/Page.js";
 import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
 import { WbPageStatus } from "~/constants.js";
 import { PublishPageGateway } from "~/features/pages/publishPage/abstractions.js";
-import { PublishPageUseCase } from "~/features/pages/publishPage/PublishPageUseCase.js";
 import { PublishPageRepository } from "~/features/pages/publishPage/PublishPageRepository.js";
+import { BulkPublishPagesByIdsUseCase } from "~/features/pages/bulkPublishPagesByIds/abstractions.js";
+import { BulkPublishPagesByIdsUseCase as BulkPublishPagesByIdsUseCaseImpl } from "~/features/pages/bulkPublishPagesByIds/BulkPublishPagesByIdsUseCase.js";
 import {
     FullPageCache,
     PageListCache,
@@ -37,7 +39,7 @@ const issues = [
 ];
 
 /*
- * Runs the real publish use case and repository, with only the gateway mocked. A page id listed
+ * Runs the real bulk publish use case and repository, with only the gateway mocked. A page id listed
  * in `failing` makes the gateway throw what `unwrapGraphQLResponse` throws for an error envelope.
  */
 function setup(failing: string[]) {
@@ -55,12 +57,13 @@ function setup(failing: string[]) {
     };
 
     const container = new Container();
+
     container.registerInstance(PageListCache, new ListCache<Page>("entryId"));
     container.registerInstance(FullPageCache, new ListCache<Page>("id"));
     container.registerInstance(PageRevisionsCache, pageRevisionsCacheFactory.getCache());
     container.registerInstance(PublishPageGateway, gateway);
     container.register(PublishPageRepository).inSingletonScope();
-    container.register(PublishPageUseCase);
+    container.register(BulkPublishPagesByIdsUseCaseImpl);
     container.register(BulkPublishPresenter);
 
     return { gateway, presenter: container.resolve(Abstraction) };
@@ -94,5 +97,37 @@ describe("BulkPublishPresenter", () => {
             message: "Page successfully published."
         });
         expect(published.error).toBeUndefined();
+    });
+
+    it("shows every page as failed with the error when the whole run fails", async () => {
+        const failure = new DomainError({
+            code: "WebsiteBuilder/Page/NotAuthorized",
+            message: "Not authorized!"
+        });
+        const container = new Container();
+        container.registerInstance(BulkPublishPagesByIdsUseCase, {
+            execute: vi.fn(async () => Result.fail(failure))
+        });
+        container.register(BulkPublishPresenter);
+        const presenter = container.resolve(Abstraction);
+
+        await presenter.execute([page("p1"), page("p2")]);
+
+        expect(presenter.vm.results).toEqual([
+            {
+                id: "p1#0001",
+                title: "Title p1",
+                status: "failure",
+                message: "Not authorized!",
+                error: failure
+            },
+            {
+                id: "p2#0001",
+                title: "Title p2",
+                status: "failure",
+                message: "Not authorized!",
+                error: failure
+            }
+        ]);
     });
 });

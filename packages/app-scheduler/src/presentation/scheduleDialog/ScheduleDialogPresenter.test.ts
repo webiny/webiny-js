@@ -2,6 +2,7 @@
 import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { DateFormatter } from "@webiny/app-admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { GetScheduledActionGateway } from "~/features/getScheduledAction/abstractions.js";
@@ -39,6 +40,8 @@ const setup = (params: { fail: boolean; getExecute?: () => Promise<unknown> }) =
     });
 
     const container = new Container();
+
+    container.registerInstance(EventPublisher, { publish: async () => {} });
     container.registerInstance(GetScheduledActionGateway, {
         execute: params.getExecute ?? vi.fn(async () => null)
     } as any);
