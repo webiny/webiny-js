@@ -33,7 +33,22 @@ export const StepColourRenderer = createFieldRenderer<"workflowStepColour">(({ f
     const pickerValue = value === "" ? undefined : value;
     const isPreset = STEP_COLOURS.some(colour => colour.value === value);
     // A stored value that is neither a preset nor a hex shows no selection.
-    const selectValue = isCustom ? CUSTOM_OPTION : isPreset ? value : undefined;
+    let selectValue: string | undefined;
+    if (isCustom) {
+        selectValue = CUSTOM_OPTION;
+    } else if (isPreset) {
+        selectValue = value;
+    }
+
+    const onPickerChange = (picked: string) => {
+        const upperCased = picked.toUpperCase();
+        field.onChange(upperCased);
+    };
+
+    const onHexChange = (typed: string) => {
+        const normalized = normalizeHexInput(typed);
+        field.onChange(normalized);
+    };
 
     const options = [
         ...STEP_COLOURS.map(colour => ({
@@ -82,7 +97,7 @@ export const StepColourRenderer = createFieldRenderer<"workflowStepColour">(({ f
                             label={"Custom colour"}
                             value={pickerValue}
                             disabled={field.disabled}
-                            onChangeComplete={picked => field.onChange(picked.toUpperCase())}
+                            onChangeComplete={onPickerChange}
                         />
                         <Input
                             label={"Hex colour"}
@@ -90,7 +105,7 @@ export const StepColourRenderer = createFieldRenderer<"workflowStepColour">(({ f
                             value={value.startsWith("#") ? value : ""}
                             disabled={field.disabled}
                             invalid={invalid}
-                            onChange={typed => field.onChange(normalizeHexInput(typed))}
+                            onChange={onHexChange}
                         />
                     </div>
                 )}

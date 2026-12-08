@@ -29,9 +29,11 @@ const SEGMENTS = [
 
 const SKELETON_ROWS = [0, 1, 2];
 
-// The shared card of both widgets: a flat, outlined admin-ui Widget with the segment in its header
-// and the rows or a state in its padded body. The widgets list every app (D1), so there is no
-// "View all": the Content Reviews lists stay per app.
+/*
+ * The shared card of both widgets: a flat, outlined admin-ui Widget with the segment in its header
+ * and the rows or a state in its padded body. The widgets list every app (D1), so there is no
+ * "View all": the Content Reviews lists stay per app.
+ */
 export const ReviewWidgetCard = createReactiveComponent((props: ReviewWidgetCardProps) => {
     const { kind, title, icon } = props;
     const { presenter } = useFeature(ReviewWidgetPresenterFeature);

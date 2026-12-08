@@ -63,6 +63,19 @@ vi.mock("@webiny/app-workflows/review/editor/components/EditorReviewBar.js", asy
         EditorReviewBar: (props: FakeBarProps) => {
             const action = props.primaryAction;
 
+            let actionButton: React.ReactElement | null = null;
+            if (action) {
+                actionButton = React.createElement(
+                    "button",
+                    {
+                        "data-testid": "primary-action",
+                        disabled: action.disabled ?? false,
+                        onClick: action.onClick
+                    },
+                    action.label
+                );
+            }
+
             return React.createElement(
                 "div",
                 {
@@ -71,17 +84,7 @@ vi.mock("@webiny/app-workflows/review/editor/components/EditorReviewBar.js", asy
                     "data-field-labels": JSON.stringify(props.fieldLabels ?? null),
                     "data-content-type-label": props.contentTypeLabel
                 },
-                action
-                    ? React.createElement(
-                          "button",
-                          {
-                              "data-testid": "primary-action",
-                              disabled: action.disabled ?? false,
-                              onClick: action.onClick
-                          },
-                          action.label
-                      )
-                    : null
+                actionButton
             );
         }
     };

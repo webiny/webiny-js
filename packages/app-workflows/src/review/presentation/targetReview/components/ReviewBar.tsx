@@ -159,7 +159,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
                             data-role={"review-bar-actions"}
                             className={"flex flex-wrap items-center justify-end gap-sm"}
                         >
-                            {primaryAction && vm.reviewKind === "rejected" ? (
+                            {primaryAction && vm.reviewKind === "rejected" && (
                                 <Button
                                     data-role={"review-bar-primary-action"}
                                     variant={"primary"}
@@ -167,7 +167,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
                                     disabled={primaryAction.disabled}
                                     onClick={primaryAction.onClick}
                                 />
-                            ) : null}
+                            )}
                             <ReviewActionList
                                 actions={vm.actions}
                                 busy={vm.busy}

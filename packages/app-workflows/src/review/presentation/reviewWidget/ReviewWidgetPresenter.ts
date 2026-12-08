@@ -11,7 +11,7 @@ import { getListReviewStateLabel } from "~/review/presentation/reviewList/getLis
 import { resolveRowBinding } from "~/review/presentation/reviewList/resolveRowBinding.js";
 import { getRowStateTag } from "~/review/presentation/targetReview/getRowStateTag.js";
 import type { ReviewListPage } from "~/review/domain/ReviewListPage.js";
-import { getNamespaceAppLabel } from "~/review/presentation/widgetAppLabels.js";
+import { ReviewNamespace } from "~/review/presentation/ReviewNamespace.js";
 import type { ReviewsAcrossAppsScope } from "~/review/domain/ReviewsAcrossAppsScope.js";
 import { ListReviewsAcrossAppsUseCase } from "~/review/useCases/listReviewsAcrossApps/abstractions.js";
 import { ReviewWidgetSource } from "~/review/widgetSource/abstractions.js";
@@ -56,11 +56,10 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
         private identityContext: IdentityContext.Interface,
         private sources: ReviewWidgetSource.Interface[]
     ) {
-        this.rowProvider = new CombinedReviewRowProvider(
-            sources.map(source => {
-                return source.rowProvider;
-            })
-        );
+        const rowProviders = sources.map(source => {
+            return source.rowProvider;
+        });
+        this.rowProvider = new CombinedReviewRowProvider(rowProviders);
         makeAutoObservable<
             ReviewWidgetPresenterImpl,
             | "listReviewsAcrossAppsUseCase"
@@ -333,13 +332,16 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
             stateLabel = stateTag.label;
         }
 
+        const namespace = ReviewNamespace.create(row.namespace);
+        const app = namespace.appLabel;
+
         return {
             reviewId: row.reviewId,
             title: row.title,
             stepTitle: row.stepTitle,
             stepColor: row.stepColor,
             contentType,
-            app: getNamespaceAppLabel(row.namespace),
+            app,
             stateLabel,
             stateVariant: stateTag.variant,
             lastChange: formatLastChange(row.lastChangedOn, now),

@@ -46,6 +46,19 @@ export class SelectOption {
         });
     }
 
+    static findIcon(options: SelectOption[], value: string): React.ReactElement | undefined {
+        for (const option of options) {
+            if (option.value === value) {
+                return option.icon;
+            }
+            const nested = SelectOption.findIcon(option.options, value);
+            if (nested) {
+                return nested;
+            }
+        }
+        return undefined;
+    }
+
     get label() {
         return this._label;
     }
