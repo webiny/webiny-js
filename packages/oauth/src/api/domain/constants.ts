@@ -30,7 +30,7 @@ export const METADATA_DOCUMENT_MIN_MAX_AGE = 30;
 // The algorithm Webiny signs its access tokens with.
 export const SIGNING_ALGORITHM = "ES256";
 
-// Where a project sets the lifetimes: `<Api.BuildParam paramName="OAuth" value={{ ... }} />`.
+// The build param `<OAuth grantLifetime={...} />` in `webiny.config.tsx` writes its settings to.
 export const OAUTH_BUILD_PARAM = "OAuth";
 
 // A signing key the deployment provides itself, instead of the one generated on first use.

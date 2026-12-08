@@ -5,6 +5,7 @@ import { Cli } from "webiny/extensions";
 import { Project } from "webiny/extensions";
 import { FeatureFlag } from "@webiny/project";
 import { McpServer } from "@webiny/mcp-server";
+import { OAuth } from "@webiny/oauth";
 import { MyFeature } from "@/extensions/myFeature/Extension.js";
 import { AwsExtensions } from "./webiny.config.aws.js";
 import { StandaloneExtensions } from "./webiny.config.standalone.js";
@@ -86,6 +87,9 @@ export const Extensions = () => {
             {/* MCP demo (phase 5 checks): a project tool, and a tool hidden from MCP only. */}
             <Api.Extension src={"/extensions/mcpDemo/McpDemo.ts"} />
             <McpServer.HiddenTools tools={["deleteRole"]} />
+            {/* OAuth server settings. DefaultExtensions already mounts it with the defaults; these are
+                the same values (7 days, 30 minutes), written out as an example. */}
+            <OAuth grantLifetime={7 * 24 * 3600} accessTokenLifetime={30 * 60} />
             {/*<Api.Extension src={"/extensions/models/contactSubmission/ContactSubmissionModel.ts"} />*/}
             {/*<Api.Extension src={"/extensions/models/contactSubmission/ContactSubmissionHook.ts"} />*/}
             {/*<Admin.Extension*/}

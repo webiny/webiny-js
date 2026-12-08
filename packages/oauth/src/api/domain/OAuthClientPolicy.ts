@@ -1,6 +1,6 @@
 import type { RedirectUri } from "./RedirectUri.js";
 
-/** The `clients` part of the `OAuth` build param, as the project wrote it. */
+/** The `clients` prop of `<OAuth />`, as the project wrote it (it reaches the API as a build param). */
 export interface OAuthClientPolicyInput {
     // Host names a client may send the browser back to: `claude.ai`, or `*.example.com` for any
     // subdomain. Leaving it out allows every host; anything else that isn't a host name allows none.
@@ -14,7 +14,7 @@ export interface OAuthClientPolicyInput {
 /**
  * Which clients the authorization server accepts. Open by default: any client may register or
  * name itself by its metadata document, and the person still approves each one on the consent
- * screen. A project narrows it with the `OAuth` build param's `clients`.
+ * screen. A project narrows it with `<OAuth clients={{ ... }} />` in its `webiny.config.tsx`.
  */
 export class OAuthClientPolicy {
     private constructor(

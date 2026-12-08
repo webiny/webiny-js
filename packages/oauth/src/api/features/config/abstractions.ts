@@ -5,11 +5,11 @@ import type { OAuthClientPolicy } from "~/api/domain/OAuthClientPolicy.js";
 
 /**
  * How the authorization server is set up. `OAuthFeature` registers `BuildParamsOAuthConfig`,
- * which builds it with `OAuthConfig.create(...)`: the grant and access token lifetimes come from
- * `<Api.BuildParam paramName="OAuth" value={{ grantLifetime, accessTokenLifetime }} />` (seconds),
- * the client policy from the same param's `clients` (`{ allowedRedirectHosts, dynamicRegistration,
- * metadataDocuments }`), the signing key from `WEBINY_OAUTH_SIGNING_KEY`, and everything else has a
- * fixed default.
+ * which builds it with `OAuthConfig.create(...)`: the grant and access token lifetimes (seconds) and
+ * the client policy (`{ allowedRedirectHosts, dynamicRegistration, metadataDocuments }`) come from
+ * the project's `<OAuth grantLifetime={...} accessTokenLifetime={...} clients={...} />` in
+ * `webiny.config.tsx`, which writes them to the `OAuth` build param; the signing key comes from
+ * `WEBINY_OAUTH_SIGNING_KEY`, and everything else has a fixed default.
  */
 export const OAuthConfig = createAbstraction<OAuthConfigValue>("OAuth/Config");
 
