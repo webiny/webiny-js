@@ -342,7 +342,7 @@ describe("File Manager AI tools", () => {
                     })
                 );
             };
-            const { callTool, getFile } = useToolHandler({
+            const { callTool, getFile, updateSettings } = useToolHandler({
                 storage,
                 plugins: [payloads.register, failingDeletes]
             });
@@ -357,6 +357,13 @@ describe("File Manager AI tools", () => {
                 uploadId: started.data.uploadId
             });
             expect(completed.error).toBeUndefined();
+
+            // A retry that fails before storing anything leaves the earlier attempt's mark alone.
+            await updateSettings({ data: { uploadMaxFileSize: 1 } });
+            const retried = await callTool("completeFileUpload", {
+                uploadId: started.data.uploadId
+            });
+            expect(retried.error).toContain("outside allowed range");
 
             // After expiry, neither the next upload nor completing the leftover again deletes them.
             const now = Date.now();

@@ -1,4 +1,5 @@
 import { makeAutoObservable } from "mobx";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Connection } from "~/admin/domain/Connection.js";
 import type { ConnectionEndpointDto } from "~/admin/domain/types.js";
 import { ListConnectionEndpointsUseCase } from "~/admin/features/connections/abstractions.js";
@@ -14,30 +15,35 @@ class ConnectedAppsPresenterImpl implements Abstraction.Interface {
     constructor(
         listConnections: ListMyConnectionsUseCase.Interface,
         revokeConnection: RevokeMyConnectionUseCase.Interface,
-        private listEndpoints: ListConnectionEndpointsUseCase.Interface
+        private listEndpoints: ListConnectionEndpointsUseCase.Interface,
+        notifications: Notifications.Interface
     ) {
-        this.list = new ConnectionListModel({
-            emptyMessage:
-                "No apps are connected to your account. Apps you allow on the consent screen show up here.",
-            load: () => listConnections.execute(),
-            revoke: id => revokeConnection.execute(id),
-            describeRow: connection => ({
-                id: connection.id,
-                appName: connection.clientName,
-                returnsTo: connection.describeReturnsTo(),
-                user: null,
-                tenants: connection.describeTenants(),
-                approved: connection.describeApproved(),
-                lastUsed: connection.describeLastUsed(),
-                expiry: connection.describeExpiry()
-            }),
-            describeRevoke: (connection: Connection) => ({
-                title: `Revoke ${connection.clientName}?`,
-                description: `${connection.clientName} loses access in ${connection.describeTenants()} right away. To use it again, connect it again.`,
-                confirmLabel: "Revoke"
-            }),
-            describeRevoked: connection => `${connection.clientName} was disconnected.`
-        });
+        this.list = new ConnectionListModel(
+            {
+                emptyMessage:
+                    "No apps are connected to your account. Apps you allow on the consent screen show up here.",
+                showsUser: false,
+                load: () => listConnections.execute(),
+                revoke: id => revokeConnection.execute(id),
+                describeRow: connection => ({
+                    id: connection.id,
+                    appName: connection.clientName,
+                    returnsTo: connection.describeReturnsTo(),
+                    user: null,
+                    tenants: connection.describeTenants(),
+                    approved: connection.describeApproved(),
+                    lastUsed: connection.describeLastUsed(),
+                    expiry: connection.describeExpiry()
+                }),
+                describeRevoke: (connection: Connection) => ({
+                    title: `Revoke ${connection.clientName}?`,
+                    description: `${connection.clientName} loses access in ${connection.describeTenants()} right away. To use it again, connect it again.`,
+                    confirmLabel: "Revoke"
+                }),
+                describeRevoked: connection => `${connection.clientName} was disconnected.`
+            },
+            notifications
+        );
         makeAutoObservable<ConnectedAppsPresenterImpl, "list" | "listEndpoints">(this, {
             list: false,
             listEndpoints: false
@@ -80,6 +86,7 @@ export const ConnectedAppsPresenter = Abstraction.createImplementation({
     dependencies: [
         ListMyConnectionsUseCase,
         RevokeMyConnectionUseCase,
-        ListConnectionEndpointsUseCase
+        ListConnectionEndpointsUseCase,
+        Notifications
     ]
 });

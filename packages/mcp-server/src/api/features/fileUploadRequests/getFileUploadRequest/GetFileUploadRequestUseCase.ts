@@ -12,7 +12,7 @@ class GetFileUploadRequestUseCaseImpl implements UseCaseAbstraction.Interface {
         private tenantScopes: TenantScopes.Interface
     ) {}
 
-    async execute(id: string): Promise<Result<FileUploadRequest | null, UseCaseAbstraction.Error>> {
+    async execute(id: string): Promise<Result<FileUploadRequest, UseCaseAbstraction.Error>> {
         /*
          * In root's scope, where every upload request lives. The records carry no permissions of
          * their own: whoever may call this was decided by its caller.

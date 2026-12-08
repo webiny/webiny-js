@@ -38,7 +38,7 @@ const setup = (options: { forbidden?: boolean } = {}) => {
     const container = new Container();
     ConnectionsFeature.register(container);
     TenantConnectionsPresenterFeature.register(container);
-    registerAdminFakes(container);
+    const fakes = registerAdminFakes(container);
 
     container.registerInstance(ConnectionsGateway, {
         listMine: async () => [],
@@ -64,7 +64,7 @@ const setup = (options: { forbidden?: boolean } = {}) => {
     });
 
     const { presenter } = TenantConnectionsPresenterFeature.resolve(container);
-    return { presenter, calls };
+    return { presenter, toasts: fakes.successToasts, errorToasts: fakes.errorToasts, calls };
 };
 
 describe("TenantConnectionsPresenter", () => {
@@ -72,6 +72,7 @@ describe("TenantConnectionsPresenter", () => {
         const { presenter } = setup();
         await presenter.init();
 
+        expect(presenter.vm.showUser).toBe(true);
         expect(presenter.vm.rows.map(row => [row.appName, row.user, row.tenants])).toEqual([
             ["Claude", "Jane Doe (jane@example.com)", "Root, Acme"],
             ["Codex", "Bob", "Root"]
@@ -79,7 +80,7 @@ describe("TenantConnectionsPresenter", () => {
     });
 
     it("explains that revoking a connection with other tenants only takes this one off it", async () => {
-        const { presenter, calls } = setup();
+        const { presenter, calls, toasts } = setup();
         await presenter.init();
 
         presenter.requestRevoke("grant-1");
@@ -92,11 +93,11 @@ describe("TenantConnectionsPresenter", () => {
 
         await presenter.confirmRevoke();
         expect(calls).toEqual(["listTenant", "revokeTenant grant-1", "listTenant"]);
-        expect(presenter.vm.notice).toBe("Claude no longer has access in Root.");
+        expect(toasts).toEqual(["Claude no longer has access in Root."]);
     });
 
     it("explains that revoking a connection's only tenant ends it", async () => {
-        const { presenter } = setup();
+        const { presenter, toasts } = setup();
         await presenter.init();
 
         presenter.requestRevoke("grant-2");
@@ -107,18 +108,18 @@ describe("TenantConnectionsPresenter", () => {
         });
 
         await presenter.confirmRevoke();
-        expect(presenter.vm.notice).toBe("Codex was disconnected.");
+        expect(toasts).toEqual(["Codex was disconnected."]);
         expect(presenter.vm.rows.map(row => row.appName)).toEqual(["Claude"]);
     });
 
     it("shows why the list didn't load", async () => {
-        const { presenter } = setup({ forbidden: true });
+        const { presenter, errorToasts } = setup({ forbidden: true });
         await presenter.init();
 
         expect(presenter.vm.status).toBe("failed");
-        expect(presenter.vm.error).toBe(
+        expect(errorToasts).toEqual([
             "You don't have permission to manage this tenant's connected apps."
-        );
+        ]);
         expect(presenter.vm.rows).toEqual([]);
     });
 });

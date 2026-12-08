@@ -2,7 +2,7 @@
 export interface IConnectionRowViewModel {
     id: string;
     appName: string;
-    // Where it returns to, or "Device login".
+    // The host it returns to, or "Device login".
     returnsTo: string;
     // Who it acts for; `null` on the user's own page.
     user: string | null;
@@ -24,12 +24,10 @@ export type ConnectionListStatus = "loading" | "ready" | "failed";
 export interface IConnectionListViewModel {
     status: ConnectionListStatus;
     rows: IConnectionRowViewModel[];
+    // Whether the rows belong to several users, so the list shows who each one acts for.
+    showUser: boolean;
     // Shown when there are no rows.
     emptyMessage: string;
-    // Why the list didn't load, or why revoking failed.
-    error: string | null;
-    // What the last revoke did.
-    notice: string | null;
     // Set while the person is confirming a revoke.
     confirmation: IRevokeConfirmationViewModel | null;
     revoking: boolean;

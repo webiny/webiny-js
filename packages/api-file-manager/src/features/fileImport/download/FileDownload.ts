@@ -17,7 +17,6 @@ import type { RemoteFileDownloader } from "./abstractions.js";
 type Outcome = Result<DownloadedFile, FileDownloadError>;
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
-
 /**
  * One download, from the first request to the last byte: the redirects it follows, the address
  * each hop connects to, and the size and time it's allowed. Aborting its signal (the timeout) stops
@@ -122,24 +121,15 @@ export class FileDownload {
             return Result.fail(new FileImportTooLargeError(href, maxBytes));
         }
 
-        const chunks: Buffer[] = [];
-        let size = 0;
-        const iterator = response.body[Symbol.asyncIterator]();
-        while (true) {
-            const next = await this.untilAborted(iterator.next());
-            if (next.done) {
-                break;
-            }
-            const chunk = Buffer.from(next.value);
-            size += chunk.length;
-            if (size > maxBytes) {
-                response.discard();
-                return Result.fail(new FileImportTooLargeError(href, maxBytes));
-            }
-            chunks.push(chunk);
+        const body =
+            response.contentLength === null
+                ? await this.readUnsized(href, response)
+                : await this.readSized(href, response, response.contentLength);
+        if (body.isFail()) {
+            return Result.fail(body.error);
         }
 
-        const contents = Buffer.concat(chunks);
+        const contents = body.value;
         return Result.ok(
             DownloadedFile.from({
                 contents,
@@ -148,6 +138,71 @@ export class FileDownload {
                 finalUrl: href
             })
         );
+    }
+
+    /*
+     * A body whose length the server declared (at most `maxBytes`, checked before) goes straight
+     * into one buffer of that size, so the file is held once. A body that doesn't match the
+     * declared length fails: Node's parser doesn't let that happen, but a transport could.
+     */
+    private async readSized(
+        href: string,
+        response: HttpsTransport.Response,
+        length: number
+    ): Promise<Result<Buffer, FileDownloadError>> {
+        const contents = Buffer.allocUnsafe(length);
+        let size = 0;
+        for await (const chunk of this.chunks(response)) {
+            if (size + chunk.byteLength > length) {
+                response.discard();
+                return Result.fail(this.lengthMismatch(href, length));
+            }
+            contents.set(chunk, size);
+            size += chunk.byteLength;
+        }
+        if (size !== length) {
+            return Result.fail(this.lengthMismatch(href, length));
+        }
+        return Result.ok(contents);
+    }
+
+    /*
+     * A body with no declared length: the chunks are kept until the end and then joined, so at
+     * the end it's briefly held twice. Joining also stops at `maxBytes`.
+     */
+    private async readUnsized(
+        href: string,
+        response: HttpsTransport.Response
+    ): Promise<Result<Buffer, FileDownloadError>> {
+        const { maxBytes } = this.params;
+        const chunks: Uint8Array[] = [];
+        let size = 0;
+        for await (const chunk of this.chunks(response)) {
+            size += chunk.byteLength;
+            if (size > maxBytes) {
+                response.discard();
+                return Result.fail(new FileImportTooLargeError(href, maxBytes));
+            }
+            chunks.push(chunk);
+        }
+        return Result.ok(Buffer.concat(chunks, size));
+    }
+
+    // The body's chunks, each one waited for only until the download times out.
+    private async *chunks(response: HttpsTransport.Response): AsyncGenerator<Uint8Array> {
+        const iterator = response.body[Symbol.asyncIterator]();
+        while (true) {
+            const next = await this.untilAborted(iterator.next());
+            if (next.done) {
+                return;
+            }
+            yield next.value;
+        }
+    }
+
+    private lengthMismatch(href: string, length: number): FileImportNetworkError {
+        const reason = `the response body doesn't match its Content-Length of ${length} bytes`;
+        return new FileImportNetworkError(href, reason);
     }
 
     // Rejects as soon as the download times out, whether or not `promise` listens to the signal.

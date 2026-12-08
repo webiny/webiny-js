@@ -30,10 +30,10 @@ class CompleteFileUploadRequestUseCaseImpl implements UseCaseAbstraction.Interfa
             return Result.fail(found.error);
         }
         const request = found.value;
-        if (!request || !request.isFor(identity.id)) {
+        if (!request.isFor(identity.id)) {
             return Result.fail(new FileUploadRequestNotFoundError(id));
         }
-        if (request.tenant !== this.tenantContext.getTenant().id) {
+        if (!request.isInTenant(this.tenantContext.getTenant().id)) {
             return Result.fail(new FileUploadRequestTenantError(id, request.tenant));
         }
 

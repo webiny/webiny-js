@@ -34,11 +34,11 @@ class CheckFileUploadRequestUseCaseImpl implements UseCaseAbstraction.Interface 
         }
         const request = found.value;
         // Another connection's request is as good as none.
-        if (!request || !request.wasMadeBy(actor.grantId)) {
+        if (!request.wasMadeBy(actor.grantId)) {
             return Result.fail(new FileUploadRequestNotFoundError(id));
         }
         // The file is in the request's tenant, and so is the call that reads it.
-        if (request.tenant !== this.tenantContext.getTenant().id) {
+        if (!request.isInTenant(this.tenantContext.getTenant().id)) {
             return Result.fail(new FileUploadRequestTenantError(id, request.tenant));
         }
 

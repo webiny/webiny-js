@@ -128,6 +128,11 @@ export class FileUploadRequest {
         return this.dto.identityId === identityId;
     }
 
+    // The file goes to the request's tenant, so only a call in that tenant can answer or read it.
+    isInTenant(tenantId: string): boolean {
+        return this.dto.tenant === tenantId;
+    }
+
     /** Where the request stands for whoever checks it: `expired` once it can't take a file. */
     progressAt(now: number): FileUploadRequestProgress {
         if (this.dto.status === "uploaded") {

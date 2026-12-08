@@ -45,7 +45,7 @@ class CompleteFileUploadUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const upload = found.value;
         // Someone else's upload is as good as none: its id says nothing about whether it exists.
-        if (!upload || !upload.isOwnedBy(identity.id)) {
+        if (!upload.isOwnedBy(identity.id)) {
             return Result.fail(new PendingUploadNotFoundError(id));
         }
         if (upload.hasExpired(Date.now())) {
@@ -73,12 +73,13 @@ class CompleteFileUploadUseCaseImpl implements UseCaseAbstraction.Interface {
 
         /*
          * Marked first, so that whatever happens next, deleting this upload never deletes bytes a
-         * file may hold.
+         * file may hold. Only a mark set by this call is cancelled below: an earlier attempt's mark
+         * stays, since the file that attempt created may hold the bytes.
          */
-        let completing = upload;
+        let markedHere: PendingUpload | null = null;
         if (upload.ownsContents) {
-            completing = upload.startCompleting(Date.now());
-            const marked = await this.updatePendingUpload.execute(completing);
+            markedHere = upload.startCompleting(Date.now());
+            const marked = await this.updatePendingUpload.execute(markedHere);
             if (marked.isFail()) {
                 return Result.fail(marked.error);
             }
@@ -94,8 +95,8 @@ class CompleteFileUploadUseCaseImpl implements UseCaseAbstraction.Interface {
             location: { folderId: upload.folderId }
         });
         if (created.isFail()) {
-            if (FileNotStoredErrors.some(type => created.error instanceof type)) {
-                await this.cancelCompleting(completing);
+            if (markedHere && FileNotStoredErrors.some(type => created.error instanceof type)) {
+                await this.cancelCompleting(markedHere);
             }
             return Result.fail(created.error);
         }

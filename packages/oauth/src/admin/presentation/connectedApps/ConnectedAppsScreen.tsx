@@ -19,8 +19,8 @@ export const ConnectedAppsScreen = createReactiveComponent(function ConnectedApp
     }, []);
 
     return (
-        <div className={"flex flex-col gap-lg p-lg max-w-[900px]"}>
-            <div className={"flex flex-col gap-sm"}>
+        <div className={"flex flex-col gap-lg p-lg"}>
+            <div className={"flex flex-col gap-sm max-w-[900px]"}>
                 <Heading level={4}>Connected apps</Heading>
                 <Text as={"div"} className={"text-neutral-strong"}>
                     {

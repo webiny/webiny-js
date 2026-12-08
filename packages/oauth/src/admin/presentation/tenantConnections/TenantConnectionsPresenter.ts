@@ -1,4 +1,5 @@
 import { makeAutoObservable } from "mobx";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { TenantContext } from "@webiny/app-admin/features/tenancy/abstractions.js";
 import type { Connection } from "~/admin/domain/Connection.js";
 import type { ConnectionRevocationDto } from "~/admin/domain/types.js";
@@ -13,27 +14,32 @@ class TenantConnectionsPresenterImpl implements Abstraction.Interface {
     constructor(
         listConnections: ListTenantConnectionsUseCase.Interface,
         revokeConnection: RevokeTenantConnectionUseCase.Interface,
-        private tenantContext: TenantContext.Interface
+        private tenantContext: TenantContext.Interface,
+        notifications: Notifications.Interface
     ) {
-        this.list = new ConnectionListModel({
-            emptyMessage: "No apps are connected in this tenant.",
-            load: () => listConnections.execute(),
-            revoke: id => revokeConnection.execute(id),
-            describeRow: connection => ({
-                id: connection.id,
-                appName: connection.clientName,
-                returnsTo: connection.describeReturnsTo(),
-                user: connection.describeUser(),
-                tenants: connection.describeTenants(),
-                approved: connection.describeApproved(),
-                lastUsed: connection.describeLastUsed(),
-                expiry: connection.describeExpiry()
-            }),
-            describeRevoke: connection => this.describeRevoke(connection),
-            describeRevoked: (connection, revocation) => {
-                return this.describeRevoked(connection, revocation);
-            }
-        });
+        this.list = new ConnectionListModel(
+            {
+                emptyMessage: "No apps are connected in this tenant.",
+                showsUser: true,
+                load: () => listConnections.execute(),
+                revoke: id => revokeConnection.execute(id),
+                describeRow: connection => ({
+                    id: connection.id,
+                    appName: connection.clientName,
+                    returnsTo: connection.describeReturnsTo(),
+                    user: connection.describeUser(),
+                    tenants: connection.describeTenants(),
+                    approved: connection.describeApproved(),
+                    lastUsed: connection.describeLastUsed(),
+                    expiry: connection.describeExpiry()
+                }),
+                describeRevoke: connection => this.describeRevoke(connection),
+                describeRevoked: (connection, revocation) => {
+                    return this.describeRevoked(connection, revocation);
+                }
+            },
+            notifications
+        );
         makeAutoObservable<TenantConnectionsPresenterImpl, "list" | "tenantContext">(this, {
             list: false,
             tenantContext: false
@@ -93,5 +99,10 @@ class TenantConnectionsPresenterImpl implements Abstraction.Interface {
 
 export const TenantConnectionsPresenter = Abstraction.createImplementation({
     implementation: TenantConnectionsPresenterImpl,
-    dependencies: [ListTenantConnectionsUseCase, RevokeTenantConnectionUseCase, TenantContext]
+    dependencies: [
+        ListTenantConnectionsUseCase,
+        RevokeTenantConnectionUseCase,
+        TenantContext,
+        Notifications
+    ]
 });

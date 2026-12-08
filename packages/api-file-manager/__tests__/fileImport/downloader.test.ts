@@ -172,6 +172,35 @@ describe("Downloading a file for an import", () => {
         expect(result.error?.code).toBe("FileManager/FileImport/TooLarge");
     });
 
+    it("reads a file with no Content-Length", async () => {
+        const { network, download } = setup();
+        network.hosts.set("cdn.example.com", ["93.184.216.34"]);
+        network.responses.set("https://cdn.example.com/stream.txt", {
+            contentLength: null,
+            chunks: [Buffer.from("one "), Buffer.from("two")]
+        });
+
+        const result = await download("https://cdn.example.com/stream.txt");
+
+        expect(result.value?.contents.toString()).toBe("one two");
+    });
+
+    it.each([
+        ["shorter", 10],
+        ["longer", 4]
+    ])("fails when the body is %s than its Content-Length", async (_label, contentLength) => {
+        const { network, download } = setup();
+        network.hosts.set("cdn.example.com", ["93.184.216.34"]);
+        network.responses.set("https://cdn.example.com/file.txt", {
+            contentLength,
+            chunks: [Buffer.from("abc"), Buffer.from("def")]
+        });
+
+        const result = await download("https://cdn.example.com/file.txt");
+
+        expect(result.error?.code).toBe("FileManager/FileImport/NetworkError");
+    });
+
     it("gives up when the download takes too long", async () => {
         const { network, download } = setup();
         network.hosts.set("slow.example.com", ["93.184.216.34"]);

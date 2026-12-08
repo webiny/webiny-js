@@ -104,8 +104,8 @@ export const createImportStore = (): ImportStore => {
 
 /*
  * What the background tasks package does for an import, in memory: the task is stored as created
- * by the identity starting it, and (unless the store says otherwise) runs right away, inline, with
- * its outcome stored the way the task runner stores it.
+ * by the identity starting it, and (unless the store says otherwise) runs right away, inline and
+ * with authorization off, with its outcome stored the way the task runner stores it.
  */
 class MemoryFileImportRepository implements FileImportRepository.Interface {
     private static nextId = 1;
@@ -170,7 +170,11 @@ class MemoryFileImportRepository implements FileImportRepository.Interface {
                 aborted: () => ({ status: TaskResultStatus.ABORTED })
             }
         };
-        const result: any = await handler.run({ input, definition, controller } as never);
+        // Like the task runner, which calls every handler with authorization off.
+        const identityContext = this.container.resolve(IdentityContext);
+        const result: any = await identityContext.withoutAuthorization(() => {
+            return handler.run({ input, definition, controller } as never);
+        });
         if (result.status === TaskResultStatus.DONE) {
             task.taskStatus = "success";
             task.output = result.output;

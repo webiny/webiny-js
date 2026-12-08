@@ -8,6 +8,7 @@ import {
     InvalidFileSizeError,
     PendingUploadLimitError
 } from "~/domain/file/errors.js";
+import { FolderId } from "~/domain/file/FolderId.js";
 import { PendingUpload } from "~/domain/pendingUpload/PendingUpload.js";
 import { UploadForm } from "~/domain/pendingUpload/UploadForm.js";
 import type { FileManagerSettings } from "~/domain/settings/types.js";
@@ -24,7 +25,6 @@ import { DeletePendingUploadRepository } from "~/features/pendingUpload/DeletePe
 import { ListPendingUploadsRepository } from "~/features/pendingUpload/ListPendingUploads/index.js";
 import { CreateFileUploadUseCase as UseCaseAbstraction } from "./abstractions.js";
 
-const ROOT_FOLDER_ID = "root";
 const LIFETIME_SECONDS = PendingUpload.LIFETIME_MS / 1000;
 
 class CreateFileUploadUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -83,7 +83,7 @@ class CreateFileUploadUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const upload = PendingUpload.create({
             file: file.value,
-            folderId: input.folderId || ROOT_FOLDER_ID,
+            folderId: FolderId.from(input.folderId).toString(),
             createdById: identity.id,
             now
         });

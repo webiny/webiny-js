@@ -1,5 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import type { DomainError, Result } from "@webiny/feature/admin";
+import type { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Connection } from "~/admin/domain/Connection.js";
 import type { ConnectionRevocationDto } from "~/admin/domain/types.js";
 import type { IConnectionListViewModel } from "./abstractions.js";
@@ -15,22 +16,29 @@ export interface ConnectionListSource {
     describeRevoke(connection: Connection): IRevokeConfirmationViewModel;
     describeRevoked(connection: Connection, revocation: ConnectionRevocationDto): string;
     readonly emptyMessage: string;
+    // Whether the rows belong to several users.
+    readonly showsUser: boolean;
 }
 
 /**
- * The state of a Connected apps list, shared by both pages' presenters: the connections, the
- * confirmation before a revoke, and what the last revoke did. After a revoke the list loads again.
+ * The state of a Connected apps list, shared by both pages' presenters: the connections and the
+ * confirmation before a revoke. What a revoke did, and why loading or revoking failed, are shown as
+ * toasts. After a revoke the list loads again.
  */
 export class ConnectionListModel {
     private status: ConnectionListStatus = "loading";
     private connections: Connection[] = [];
-    private error: string | null = null;
-    private notice: string | null = null;
     private confirmingId: string | null = null;
     private revoking = false;
 
-    constructor(private readonly source: ConnectionListSource) {
-        makeAutoObservable<ConnectionListModel, "source">(this, { source: false });
+    constructor(
+        private readonly source: ConnectionListSource,
+        private readonly notifications: Notifications.Interface
+    ) {
+        makeAutoObservable<ConnectionListModel, "source" | "notifications">(this, {
+            source: false,
+            notifications: false
+        });
     }
 
     get vm(): IConnectionListViewModel {
@@ -38,9 +46,8 @@ export class ConnectionListModel {
         return {
             status: this.status,
             rows: this.connections.map(connection => this.source.describeRow(connection)),
+            showUser: this.source.showsUser,
             emptyMessage: this.source.emptyMessage,
-            error: this.error,
-            notice: this.notice,
             confirmation: confirming ? this.source.describeRevoke(confirming) : null,
             revoking: this.revoking
         };
@@ -50,7 +57,8 @@ export class ConnectionListModel {
         this.startLoading();
         const result = await this.source.load();
         if (result.isFail()) {
-            this.loadFailed(result.error.message);
+            this.loadFailed();
+            this.notifications.error({ title: result.error.message });
             return;
         }
         this.loaded(result.value);
@@ -61,8 +69,6 @@ export class ConnectionListModel {
             return;
         }
         this.confirmingId = id;
-        this.error = null;
-        this.notice = null;
     }
 
     cancelRevoke(): void {
@@ -81,10 +87,14 @@ export class ConnectionListModel {
         this.revoking = true;
         const result = await this.source.revoke(connection.id);
         if (result.isFail()) {
-            this.revokeFailed(result.error.message);
+            this.revokeFailed();
+            this.notifications.error({ title: result.error.message });
             return;
         }
-        this.revoked(this.source.describeRevoked(connection, result.value));
+        this.revoked();
+        this.notifications.success({
+            title: this.source.describeRevoked(connection, result.value)
+        });
         await this.load();
     }
 
@@ -99,9 +109,8 @@ export class ConnectionListModel {
         this.status = "loading";
     }
 
-    private loadFailed(message: string): void {
+    private loadFailed(): void {
         this.status = "failed";
-        this.error = message;
         this.connections = [];
     }
 
@@ -110,15 +119,13 @@ export class ConnectionListModel {
         this.connections = connections;
     }
 
-    private revokeFailed(message: string): void {
+    private revokeFailed(): void {
         this.revoking = false;
         this.confirmingId = null;
-        this.error = message;
     }
 
-    private revoked(notice: string): void {
+    private revoked(): void {
         this.revoking = false;
         this.confirmingId = null;
-        this.notice = notice;
     }
 }

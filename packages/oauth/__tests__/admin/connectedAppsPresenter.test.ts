@@ -41,7 +41,7 @@ const setup = (options: { endpoints?: boolean } = {}) => {
     const container = new Container();
     ConnectionsFeature.register(container);
     ConnectedAppsPresenterFeature.register(container);
-    registerAdminFakes(container);
+    const fakes = registerAdminFakes(container);
 
     container.registerInstance(ConnectionsGateway, {
         listMine: async () => {
@@ -73,7 +73,13 @@ const setup = (options: { endpoints?: boolean } = {}) => {
     const failRevokes = () => {
         failRevoke = true;
     };
-    return { presenter, calls, failRevokes };
+    return {
+        presenter,
+        toasts: fakes.successToasts,
+        errorToasts: fakes.errorToasts,
+        calls,
+        failRevokes
+    };
 };
 
 describe("ConnectedAppsPresenter", () => {
@@ -82,22 +88,23 @@ describe("ConnectedAppsPresenter", () => {
         await presenter.init();
 
         expect(presenter.vm.status).toBe("ready");
+        expect(presenter.vm.showUser).toBe(false);
         expect(presenter.vm.rows).toEqual([
             {
                 id: "grant-claude",
                 appName: "Claude",
-                returnsTo: "Returns to claude.ai",
+                returnsTo: "claude.ai",
                 user: null,
                 tenants: "Root, Acme",
-                approved: expect.stringContaining("Approved Dec 1, 2026"),
+                approved: expect.stringMatching(/^Dec 1, 2026/),
                 lastUsed: "Not used yet",
-                expiry: expect.stringContaining("Ends Dec 8, 2026")
+                expiry: expect.stringMatching(/^Dec 8, 2026/)
             },
             expect.objectContaining({
                 appName: "Codex",
                 returnsTo: "Device login",
                 tenants: "Root",
-                lastUsed: expect.stringContaining("Last used Dec 2, 2026")
+                lastUsed: expect.stringMatching(/^Dec 2, 2026/)
             })
         ]);
     });
@@ -115,7 +122,7 @@ describe("ConnectedAppsPresenter", () => {
     });
 
     it("asks before revoking, and revokes only once confirmed", async () => {
-        const { presenter, calls } = setup();
+        const { presenter, calls, toasts } = setup();
         await presenter.init();
 
         presenter.requestRevoke("grant-claude");
@@ -134,20 +141,21 @@ describe("ConnectedAppsPresenter", () => {
         await presenter.confirmRevoke();
         expect(calls).toEqual(["listMine", "revokeMine grant-claude", "listMine"]);
         expect(presenter.vm.confirmation).toBe(null);
-        expect(presenter.vm.notice).toBe("Claude was disconnected.");
+        expect(toasts).toEqual(["Claude was disconnected."]);
         expect(presenter.vm.rows.map(row => row.appName)).toEqual(["Codex"]);
     });
 
     it("shows why a revoke failed and keeps the list", async () => {
-        const { presenter, failRevokes } = setup();
+        const { presenter, failRevokes, toasts, errorToasts } = setup();
         await presenter.init();
         failRevokes();
 
         presenter.requestRevoke("grant-device");
         await presenter.confirmRevoke();
-        expect(presenter.vm.error).toBe("This connection doesn't exist or has already ended.");
+        expect(errorToasts).toEqual(["This connection doesn't exist or has already ended."]);
         expect(presenter.vm.revoking).toBe(false);
         expect(presenter.vm.rows).toHaveLength(2);
+        expect(toasts).toEqual([]);
     });
 
     it("says so when nothing is connected", async () => {

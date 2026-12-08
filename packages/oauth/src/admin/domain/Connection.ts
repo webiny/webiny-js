@@ -20,12 +20,12 @@ export class Connection {
         return this.dto.clientName;
     }
 
-    /** Where the app sends the user after approval, or that it's a device login. */
+    /** The host the app sends the user back to after approval, or that it's a device login. */
     describeReturnsTo(): string {
         if (!this.dto.redirectHost) {
             return "Device login";
         }
-        return `Returns to ${this.dto.redirectHost}`;
+        return this.dto.redirectHost;
     }
 
     /** The user it acts for: their name, and their email when it adds something. */
@@ -56,18 +56,21 @@ export class Connection {
         return this.dto.tenants.some(tenant => tenant.id !== tenantId);
     }
 
+    /** When it was approved. */
     describeApproved(): string {
-        return `Approved ${DATE_FORMAT.format(new Date(this.dto.createdAt))}`;
+        return DATE_FORMAT.format(new Date(this.dto.createdAt));
     }
 
+    /** When it last got new tokens, or that it hasn't yet. */
     describeLastUsed(): string {
         if (!this.dto.lastUsedAt) {
             return "Not used yet";
         }
-        return `Last used ${DATE_FORMAT.format(new Date(this.dto.lastUsedAt))}`;
+        return DATE_FORMAT.format(new Date(this.dto.lastUsedAt));
     }
 
+    /** When the connection ends, at the latest. */
     describeExpiry(): string {
-        return `Ends ${DATE_FORMAT.format(new Date(this.dto.expiresAt))}`;
+        return DATE_FORMAT.format(new Date(this.dto.expiresAt));
     }
 }

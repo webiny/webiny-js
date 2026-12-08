@@ -3,6 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
+import { FileBeforeCreateEventHandler } from "~/features/file/CreateFile/index.js";
 import { FileImportFeature } from "~/features/fileImport/feature.js";
 import { createImportStore } from "./helpers.js";
 import { createNetwork } from "./helpers.js";
@@ -179,6 +182,41 @@ describe("importFileFromUrl and getFileImport", () => {
 
         expect(result.error).toContain("Not authorized");
         expect(store.tasks.size).toBe(0);
+    });
+
+    it("stores the file with the importer's own permissions, though tasks run with authorization off", async () => {
+        // What a folder-level rule on upload would read: the permission the store step is given.
+        const seen: Array<SecurityPermission | null> = [];
+        class RecordPermission implements FileBeforeCreateEventHandler.Interface {
+            constructor(private identityContext: IdentityContext.Interface) {}
+
+            async handle() {
+                seen.push(await this.identityContext.getPermission("fm.file"));
+            }
+        }
+        const registerHook = (container: Container) => {
+            container.register(
+                FileBeforeCreateEventHandler.createImplementation({
+                    implementation: RecordPermission,
+                    dependencies: [IdentityContext]
+                })
+            );
+        };
+        const { callTool } = useImportHandler({
+            network: servingHero(),
+            store: createImportStore(),
+            permissions: [{ name: "fm.file", rwd: "rw" }],
+            plugins: [registerHook]
+        });
+
+        const started = await callTool("importFileFromUrl", {
+            url: "https://cdn.example.com/images/hero.png",
+            folderId: "folder-1"
+        });
+        const polled = await callTool("getFileImport", { id: started.data.id });
+
+        expect(polled.data.status).toBe("done");
+        expect(seen).toEqual([{ name: "fm.file", rwd: "rw" }]);
     });
 
     it("offers both tools to the assistant and over MCP, and only the import writes", () => {

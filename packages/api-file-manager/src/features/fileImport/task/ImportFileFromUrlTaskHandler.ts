@@ -1,5 +1,6 @@
 import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { FileImportLimits } from "~/domain/fileImport/FileImportLimits.js";
 import { FileImportUrl } from "~/domain/fileImport/FileImportUrl.js";
 import type { ImportFileFromUrlTaskInput } from "~/domain/fileImport/types.js";
@@ -22,7 +23,8 @@ class ImportFileFromUrlTaskHandlerImpl implements TaskHandler.Interface<
     constructor(
         private getSettings: GetSettingsUseCase.Interface,
         private downloader: RemoteFileDownloader.Interface,
-        private storeFile: StoreFileUseCase.Interface
+        private storeFile: StoreFileUseCase.Interface,
+        private identityContext: IdentityContext.Interface
     ) {}
 
     async run({ input, controller }: RunParams): Promise<RunResult> {
@@ -58,7 +60,11 @@ class ImportFileFromUrlTaskHandlerImpl implements TaskHandler.Interface<
             name: input.name,
             folderId: input.folderId
         });
-        const stored = await this.storeFile.execute(storeInput);
+        // The task runner calls handlers with authorization off; the store step turns it back on,
+        // so the importer's own permissions (folder access, own files) decide, as on an upload.
+        const stored = await this.identityContext.withAuthorization(() => {
+            return this.storeFile.execute(storeInput);
+        });
         if (stored.isFail()) {
             return controller.response.error({
                 message: `Downloaded the file but couldn't store it: ${stored.error.message}`,
@@ -75,5 +81,5 @@ class ImportFileFromUrlTaskHandlerImpl implements TaskHandler.Interface<
 
 export const ImportFileFromUrlTaskHandler = TaskHandler.createImplementation({
     implementation: ImportFileFromUrlTaskHandlerImpl,
-    dependencies: [GetSettingsUseCase, RemoteFileDownloader, StoreFileUseCase]
+    dependencies: [GetSettingsUseCase, RemoteFileDownloader, StoreFileUseCase, IdentityContext]
 });

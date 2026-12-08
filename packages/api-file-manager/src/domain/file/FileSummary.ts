@@ -1,3 +1,4 @@
+import { FolderId } from "./FolderId.js";
 import type { File } from "./types.js";
 
 export interface FileSummaryDto {
@@ -28,7 +29,7 @@ export class FileSummary {
             type: file.type,
             size: file.size,
             url,
-            folderId: file.location?.folderId ?? "root",
+            folderId: FolderId.from(file.location?.folderId).toString(),
             tags: [...(file.tags ?? [])],
             description: file.description ?? "",
             createdOn: file.createdOn,

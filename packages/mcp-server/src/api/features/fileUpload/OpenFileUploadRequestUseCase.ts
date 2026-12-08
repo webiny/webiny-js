@@ -21,7 +21,7 @@ class OpenFileUploadRequestUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(found.error);
         }
         // A request made of someone else is as good as none.
-        if (!found.value || !found.value.isFor(identity.id)) {
+        if (!found.value.isFor(identity.id)) {
             return Result.fail(new FileUploadRequestNotFoundError(id));
         }
         return Result.ok(found.value.toPersonView(Date.now()));
