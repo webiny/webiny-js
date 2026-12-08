@@ -497,7 +497,7 @@ describe("CMS blocking reviews wrapper (R265)", () => {
             entryIds: [ann.entryId]
         });
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 

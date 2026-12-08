@@ -4,6 +4,7 @@ import { runInAction } from "mobx";
 import type { IFormModel } from "@webiny/app-admin";
 import type { IFormModelFactory } from "@webiny/app-admin";
 import { FormModelFactory } from "@webiny/app-admin";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { CreatePageUseCase } from "~/features/pages/createPage/abstractions.js";
 import type { CreatePageParams } from "~/features/pages/createPage/abstractions.js";
 import { CreatePagePresenter as PresenterAbstraction } from "./abstractions.js";
@@ -27,7 +28,8 @@ class CreatePagePresenterImpl implements PresenterAbstraction.Interface {
         private factory: IFormModelFactory,
         pageTypeProvider: PageTypeProvider.Interface,
         private modifiers: CreatePageFormModifier.Interface[],
-        private createPage: CreatePageUseCase.Interface
+        private createPage: CreatePageUseCase.Interface,
+        private notifications: Notifications.Interface
     ) {
         this.pageTypes = pageTypeProvider.getPageTypes();
 
@@ -108,13 +110,21 @@ class CreatePagePresenterImpl implements PresenterAbstraction.Interface {
         runInAction(() => {
             this.loading = true;
         });
-        try {
-            return await this.createPage.execute(input);
-        } finally {
-            runInAction(() => {
-                this.loading = false;
+        const result = await this.createPage.execute(input);
+
+        runInAction(() => {
+            this.loading = false;
+        });
+
+        if (result.isFail()) {
+            this.notifications.error({
+                title: "Could not create the page.",
+                description: result.error.message
             });
+            return null;
         }
+
+        return result.value;
     }
 
     private buildForm(): IFormModel {
@@ -171,6 +181,7 @@ export const CreatePagePresenter = PresenterAbstraction.createImplementation({
         FormModelFactory,
         PageTypeProvider,
         [CreatePageFormModifier, { multiple: true }],
-        CreatePageUseCase
+        CreatePageUseCase,
+        Notifications
     ]
 });

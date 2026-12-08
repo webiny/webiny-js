@@ -1,6 +1,8 @@
 import { computed } from "mobx";
 import { makeAutoObservable } from "mobx";
 import { runInAction } from "mobx";
+import type { BaseError } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { CreateLayoutRevisionFromUseCase } from "~/features/layouts/index.js";
@@ -86,77 +88,80 @@ class LayoutRevisionsPresenterImpl implements PresenterAbstraction.Interface {
         this.drawerOpen = open;
     }
 
-    publish(revision: PresenterAbstraction.RevisionRef) {
-        return this.run(
+    async publish(revision: PresenterAbstraction.RevisionRef) {
+        const done = await this.run(
             () => this.publishLayout.execute(revision.id),
             `Revision #${revision.version} was published.`,
             "Could not publish the revision"
         );
+        return done ? done.value : null;
     }
 
-    unpublish(revision: PresenterAbstraction.RevisionRef) {
-        return this.run(
+    async unpublish(revision: PresenterAbstraction.RevisionRef) {
+        const done = await this.run(
             () => this.unpublishLayout.execute(revision.id),
             `Revision #${revision.version} was unpublished.`,
             "Could not unpublish the revision"
         );
+        return done ? done.value : null;
     }
 
-    createRevisionFrom(revision: PresenterAbstraction.RevisionRef) {
-        return this.run(
+    async createRevisionFrom(revision: PresenterAbstraction.RevisionRef) {
+        const done = await this.run(
             () => this.createLayoutRevisionFrom.execute(revision.id),
             "A new revision was created.",
             "Could not create a new revision"
         );
+        return done ? done.value : null;
     }
 
     async deleteRevision(revision: PresenterAbstraction.RevisionRef) {
         const result = await this.run(
-            async () => {
-                await this.deleteLayoutRevision.execute(revision.id);
-                return true;
-            },
+            () => this.deleteLayoutRevision.execute(revision.id),
             `Revision #${revision.version} was deleted.`,
             "Could not delete the revision"
         );
-        return result === true;
+        return result !== null;
     }
 
     private async load(entryId: string) {
         this.loading = true;
-        try {
-            await this.getRevisions.execute(entryId);
-        } catch (error) {
+        const result = await this.getRevisions.execute(entryId);
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not load the layout's revisions",
-                description: getLayoutErrorMessage(error)
-            });
-        } finally {
-            runInAction(() => {
-                if (this.entryId === entryId) {
-                    this.loading = false;
-                }
+                description: getLayoutErrorMessage(result.error)
             });
         }
+        runInAction(() => {
+            if (this.entryId === entryId) {
+                this.loading = false;
+            }
+        });
     }
 
-    private async run<T>(action: () => Promise<T>, success: string, failure: string) {
+    // Runs an action, notifying about its outcome. Resolves with its value, or `null` if it failed.
+    private async run<T>(
+        action: () => Promise<Result<T, BaseError<any>>>,
+        success: string,
+        failure: string
+    ): Promise<{ value: T } | null> {
         this.mutating = true;
-        try {
-            const result = await action();
-            this.notifications.success({ title: success });
-            return result;
-        } catch (error) {
+        const result = await action();
+        runInAction(() => {
+            this.mutating = false;
+        });
+
+        if (result.isFail()) {
             this.notifications.warning({
                 title: failure,
-                description: getLayoutErrorMessage(error)
+                description: getLayoutErrorMessage(result.error)
             });
             return null;
-        } finally {
-            runInAction(() => {
-                this.mutating = false;
-            });
         }
+
+        this.notifications.success({ title: success });
+        return { value: result.value };
     }
 
     private getItemVm(revision: Layout): PresenterAbstraction.ItemViewModel {

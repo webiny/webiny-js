@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry } from "~/types.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -33,19 +34,16 @@ class DuplicateEntryGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, revisionId }: IDuplicateEntryParams) {
-        const response = await this.client.execute<DuplicateEntryResponse>({
-            query: createMutation(model, this.fields),
-            variables: { revision: revisionId }
+    async execute({ model, revisionId }: IDuplicateEntryParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DuplicateEntryResponse>({
+                query: createMutation(model, this.fields),
+                variables: { revision: revisionId }
+            });
+
+            return response.content;
         });
-
-        const { data: entry, error } = response.content;
-
-        if (!entry) {
-            throw new Error(error?.message || "Could not duplicate entry");
-        }
-
-        return entry;
+        return data;
     }
 }
 

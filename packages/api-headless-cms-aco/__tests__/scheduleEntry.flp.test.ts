@@ -87,7 +87,7 @@ describe("Scheduling an entry with folder level permissions", () => {
 
         const denied = await scheduleC(model, entry.id);
         expect(denied.isFail()).toBe(true);
-        expect(denied.error.code).toBe("Scheduler/NotAuthorized");
+        expect(denied.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
 
         await setLevel("editor");
 

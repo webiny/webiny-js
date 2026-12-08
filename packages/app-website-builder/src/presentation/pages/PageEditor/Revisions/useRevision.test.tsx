@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -6,7 +7,9 @@ import { vi } from "vitest";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
+import { Result } from "@webiny/feature/admin";
 import type { PageRevision } from "~/domain/PageRevision/index.js";
+import { PageActionCancelledError } from "~/domain/Page/errors.js";
 import { useRevision } from "./useRevision.js";
 
 interface CapturedDialog {
@@ -86,7 +89,7 @@ describe("useRevision deleteRevision", () => {
     });
 
     it("deletes the revision by id on confirm, then tells the user and the list", async () => {
-        mocks.deletePageRevision.mockResolvedValue(true);
+        mocks.deletePageRevision.mockResolvedValue(Result.ok());
 
         const onDeleted = await deleteAndConfirm();
 
@@ -97,8 +100,8 @@ describe("useRevision deleteRevision", () => {
         expect(onDeleted).toHaveBeenCalledWith(REVISION);
     });
 
-    it("stays silent when the delete was not carried out", async () => {
-        mocks.deletePageRevision.mockResolvedValue(false);
+    it("stays silent when the delete was cancelled", async () => {
+        mocks.deletePageRevision.mockResolvedValue(Result.fail(new PageActionCancelledError()));
 
         const onDeleted = await deleteAndConfirm();
 
@@ -108,8 +111,10 @@ describe("useRevision deleteRevision", () => {
         expect(onDeleted).not.toHaveBeenCalled();
     });
 
-    it("shows the error message instead of an unhandled rejection", async () => {
-        mocks.deletePageRevision.mockRejectedValue(new Error("Network down"));
+    it("shows the error message when the delete fails", async () => {
+        mocks.deletePageRevision.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Network down" }))
+        );
 
         const onDeleted = await deleteAndConfirm();
 

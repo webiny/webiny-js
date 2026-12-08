@@ -18,7 +18,11 @@ class ConnectionsSettingsImpl implements AiPowerUpsSettingsGroup.Interface {
     ) {}
 
     async init(): Promise<void> {
-        await this.useCase.execute();
+        // A group's `init()` rejects on failure: the settings presenter reports it per section.
+        const result = await this.useCase.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
     buildForm(form: AiPowerUpsSettingsGroup.FormBuilder): void {

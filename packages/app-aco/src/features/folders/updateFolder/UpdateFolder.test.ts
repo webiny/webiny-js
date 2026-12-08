@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { vi } from "vitest";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { type FolderPermission } from "@webiny/shared-aco/flp/flp.types.js";
 import { LoadingRepository } from "@webiny/app-utils";
 import { ROOT_FOLDER } from "~/constants.js";
@@ -430,7 +432,11 @@ describe("UpdateFolder", () => {
     it("should handle gateway errors gracefully", async () => {
         class UpdateFolderErrorMockGateway implements UpdateFolderGateway.Interface {
             async execute(): Promise<FolderDto> {
-                throw new Error("Gateway error");
+                throw new GatewayError({
+                    code: "Aco/Folder/NotAuthorizedError",
+                    message: "Gateway error",
+                    data: { reason: "test" }
+                });
             }
         }
 
@@ -439,16 +445,22 @@ describe("UpdateFolder", () => {
 
         const { updateFolder } = setupTest({ gateway });
 
-        await expect(
-            updateFolder.execute({
-                id: "any-folder-id",
-                title: "Updated Folder",
-                slug: "updated-folder",
-                parentId: "another-id",
-                permissions: [],
-                type
-            })
-        ).rejects.toThrow("Gateway error");
+        const result = await updateFolder.execute({
+            id: "any-folder-id",
+            title: "Updated Folder",
+            slug: "updated-folder",
+            parentId: "another-id",
+            permissions: [],
+            type
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+        expect(result.error.code).toBe("Aco/Folder/NotAuthorizedError");
+        expect(result.error.message).toBe("Gateway error");
+        expect(result.error.data).toEqual({ reason: "test" });
+        expect(result.error.is("Aco/Folder/NotAuthorizedError")).toBe(true);
 
         expect(spy).toHaveBeenCalledTimes(1);
     });

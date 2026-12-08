@@ -1,19 +1,27 @@
-import type { MailerSettings } from "~/admin/types.js";
-import type { TransportSettings } from "~/admin/types.js";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { SaveSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { SaveSettingsGateway } from "./abstractions.js";
 import { GetSettingsRepository } from "~/admin/features/getSettings/abstractions.js";
 
+/*
+ * Calls the gateway directly and turns what it throws into a failed `Result`. The stored settings
+ * are updated only when the save succeeds.
+ */
 class SaveSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private gateway: SaveSettingsGateway.Interface,
         private settingsRepository: GetSettingsRepository.Interface
     ) {}
 
-    async execute(data: TransportSettings): Promise<MailerSettings> {
-        const result = await this.gateway.execute(data);
-        this.settingsRepository.updateSettings(result);
-        return result;
+    async execute(data: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        try {
+            const saved = await this.gateway.execute(data);
+            this.settingsRepository.updateSettings(saved);
+            return Result.ok(saved);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

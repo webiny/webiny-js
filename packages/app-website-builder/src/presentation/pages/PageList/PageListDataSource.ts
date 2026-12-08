@@ -23,12 +23,17 @@ export class PageListDataSource extends FolderAwareDataSource<Page> {
     }
 
     async fetch(params: FetchParams): Promise<FetchResult<Page>> {
-        return this.listPagesUseCase.execute({
+        const result = await this.listPagesUseCase.execute({
             where: params.where,
             sort: params.sort,
             search: params.search,
             limit: params.limit,
             after: params.after
         });
+        // The list presenter shows a failed fetch from what the data source throws.
+        if (result.isFail()) {
+            throw result.error;
+        }
+        return result.value;
     }
 }

@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { GetContentEntriesGateway } from "~/features/contentEntry/getContentEntries/abstractions.js";
 import { GetContentEntriesUseCase } from "~/features/contentEntry/getContentEntries/abstractions.js";
 import { SearchContentEntriesUseCase } from "~/features/contentEntry/searchContentEntries/abstractions.js";
@@ -40,10 +42,10 @@ const createContainer = () => {
     const container = new Container();
     container.registerInstance(GetContentEntriesGateway, { execute: gateway });
     container.registerInstance(GetContentEntriesUseCase, {
-        execute: async () => ({ latest: [entries[0]], published: [] })
+        execute: async () => Result.ok({ latest: [entries[0]], published: [] })
     });
     container.registerInstance(SearchContentEntriesUseCase, {
-        execute: async () => ({ data: [entries[1]] })
+        execute: async () => Result.ok({ data: [entries[1]] })
     });
     ReferenceTitlesFeature.register(container);
     return { container, gateway, titles: container.resolve(Abstraction) };
@@ -118,5 +120,27 @@ describe("ReferenceTitles", () => {
         expect(titles.getTitle({ modelId: "location", id: "lincoln#0001" })).toBe("Lincoln Park");
         await tick();
         expect(gateway).not.toHaveBeenCalled();
+    });
+
+    it("remembers nothing when the reference inputs fail to load", async () => {
+        const container = new Container();
+        container.registerInstance(GetContentEntriesGateway, {
+            execute: async () => ({ latest: [], published: [] })
+        });
+        container.registerInstance(GetContentEntriesUseCase, {
+            execute: async () => Result.fail(new DomainError({ message: "Down" }))
+        });
+        container.registerInstance(SearchContentEntriesUseCase, {
+            execute: async () => Result.fail(new DomainError({ message: "Down" }))
+        });
+        ReferenceTitlesFeature.register(container);
+        const failingTitles = container.resolve(Abstraction);
+
+        const result = await container
+            .resolve(SearchContentEntriesUseCase)
+            .execute({ modelIds: ["location"] });
+
+        expect(result.isFail()).toBe(true);
+        expect(failingTitles.getTitle({ modelId: "location", id: "lincoln#0001" })).toBeUndefined();
     });
 });

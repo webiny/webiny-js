@@ -139,7 +139,7 @@ describe("Endpoint access", () => {
             data: null,
             error: {
                 message: `Not allowed to access "manage" endpoint.`,
-                code: "NOT_AUTHORIZED",
+                code: "Security/Identity/NotAuthorized",
                 data: null,
                 stack: null
             }
@@ -196,7 +196,7 @@ describe("Endpoint access", () => {
             data: null,
             error: {
                 message: `Not allowed to access "read" endpoint.`,
-                code: "NOT_AUTHORIZED",
+                code: "Security/Identity/NotAuthorized",
                 data: null,
                 stack: null
             }
@@ -253,7 +253,7 @@ describe("Endpoint access", () => {
             data: null,
             error: {
                 message: `Not allowed to access "preview" endpoint.`,
-                code: "NOT_AUTHORIZED",
+                code: "Security/Identity/NotAuthorized",
                 data: null,
                 stack: null
             }

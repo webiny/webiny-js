@@ -1,9 +1,10 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { Tenant } from "~/features/tenancy/abstractions.js";
 import { LogInGateway as Abstraction } from "./abstractions.js";
 import { LogInRepository } from "./abstractions.js";
 import { createLoginMutation } from "./createLoginMutation.js";
-import { LogInError } from "./LogInError.js";
 
 type LoginResultDTO =
     | ({ __typename: "SecurityIdentity" } & LogInRepository.IdentityDTO)
@@ -17,7 +18,7 @@ interface LoginMutationResponse {
                 code: string;
                 message: string;
                 data: Record<string, any> | null;
-            };
+            } | null;
         };
     };
 }
@@ -25,24 +26,16 @@ interface LoginMutationResponse {
 class LogInGatewayImpl implements Abstraction.Interface {
     constructor(private graphqlClient: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<Abstraction.Result> {
-        let response: LoginMutationResponse;
-        try {
-            response = await this.graphqlClient.execute<LoginMutationResponse>({
+    async execute(): Abstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.graphqlClient.execute<LoginMutationResponse>({
                 query: createLoginMutation()
             });
-        } catch (error) {
-            throw LogInError.from(error);
-        }
-
-        const { data, error } = response.security.login;
-
-        if (error) {
-            throw new LogInError(error);
-        }
+            return response.security.login;
+        });
 
         if (!data) {
-            throw new LogInError({ message: "Login returned no identity." });
+            throw new GatewayError({ message: "Login returned no identity." });
         }
 
         if (data.__typename === "SecurityLoginTenantSelection") {

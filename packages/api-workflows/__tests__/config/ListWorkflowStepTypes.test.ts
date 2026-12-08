@@ -412,7 +412,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
 
         const result = await listStepTypes.execute();
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "list the step types" });
     });
 
@@ -423,7 +423,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
             .resolve(IdentityContext)
             .withIdentity(new AnonymousIdentity(), () => listStepTypes.execute());
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("returns the lookup error when the permission check throws (R87)", async () => {

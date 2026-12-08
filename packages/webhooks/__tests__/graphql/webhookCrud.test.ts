@@ -72,7 +72,7 @@ describe("Webhook CRUD GraphQL", () => {
         const result = response.data.webhooks.getWebhook;
         expect(result.data).toBeNull();
         expect(result.error).toBeTruthy();
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should list webhooks via GraphQL", async () => {
@@ -202,7 +202,7 @@ describe("Webhook CRUD GraphQL", () => {
         const result = response.data.webhooks.updateWebhook;
         expect(result.data).toBeNull();
         expect(result.error).toBeTruthy();
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should delete a webhook via GraphQL", async () => {
@@ -232,7 +232,7 @@ describe("Webhook CRUD GraphQL", () => {
         });
 
         expect(getResponse.data.webhooks.getWebhook.data).toBeNull();
-        expect(getResponse.data.webhooks.getWebhook.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(getResponse.data.webhooks.getWebhook.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should return error when deleting non-existent webhook", async () => {
@@ -246,7 +246,7 @@ describe("Webhook CRUD GraphQL", () => {
         const result = response.data.webhooks.deleteWebhook;
         expect(result.data).toBeNull();
         expect(result.error).toBeTruthy();
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should reject duplicate slug via GraphQL", async () => {
@@ -267,7 +267,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = second.data.webhooks.createWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
         expect(result.error.message).toContain("already taken");
     });
 
@@ -286,7 +286,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = response.data.webhooks.createWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should fail create without write permission", async () => {
@@ -303,7 +303,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = response.data.webhooks.createWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 
     it("should fail list without read permission", async () => {
@@ -317,7 +317,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = response.data.webhooks.listWebhooks;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 
     it("should fail delete without delete permission", async () => {
@@ -343,7 +343,7 @@ describe("Webhook CRUD GraphQL", () => {
 
         const result = response.data.webhooks.deleteWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 
     it("should return the signing secret only to users with write permission", async () => {

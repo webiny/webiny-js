@@ -82,7 +82,7 @@ describe("Website Builder scheduling permissions", () => {
         const result = await schedule(contextB, SCHEDULED_ACTION_TYPE_PAGE, page.id, actionType);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Scheduler/NotAuthorized");
+        expect(result.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
     });
 
     it("should allow scheduling a page with publish access", async () => {
@@ -111,7 +111,7 @@ describe("Website Builder scheduling permissions", () => {
             ScheduledActionTypePublish
         );
         expect(refused.isFail()).toBe(true);
-        expect(refused.error.code).toBe("Scheduler/NotAuthorized");
+        expect(refused.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
 
         // Scheduled redirect actions are checked with redirect permissions.
         const editor = await createContext(identityB, [{ name: "wb.redirect", rwd: "rw" }]);

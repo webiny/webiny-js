@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import type { Team } from "../../types.js";
 import { TeamsListCache } from "../listTeams/abstractions.js";
 import { CreateTeamRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -10,10 +12,16 @@ class CreateTeamRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: TeamsListCache.Interface
     ) {}
 
-    async execute(data: ICreateTeamData): Promise<Team> {
-        const team = await this.gateway.execute(data);
+    async execute(data: ICreateTeamData): RepositoryAbstraction.Return {
+        let team: Team;
+        try {
+            team = await this.gateway.execute(data);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.addItems([team]);
-        return team;
+        return Result.ok(team);
     }
 }
 

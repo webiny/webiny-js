@@ -146,9 +146,9 @@ describe("Tenant hierarchy", () => {
         const withHash = await createTenant.execute({ ...input, id: "a#b" });
         const orphan = await createTenant.execute({ ...input, id: "orphan", parent: "nobody" });
 
-        expect(withSlash.error?.code).toBe("INVALID_TENANT_ID");
-        expect(withHash.error?.code).toBe("INVALID_TENANT_ID");
-        expect(orphan.error?.code).toBe("PARENT_TENANT_NOT_FOUND");
+        expect(withSlash.error?.code).toBe("Tenancy/Tenant/InvalidId");
+        expect(withHash.error?.code).toBe("Tenancy/Tenant/InvalidId");
+        expect(orphan.error?.code).toBe("Tenancy/Tenant/ParentNotFound");
         expect(await list()).toEqual(["root"]);
     });
 

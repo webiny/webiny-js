@@ -40,6 +40,7 @@ export interface IWebhookDeliveriesPagePresenter {
     setStatusFilter(status: string[]): void;
     clearFilters(): void;
     loadMore(): Promise<void>;
+    /** Rejects with the use case's error when the delivery could not be resent. */
     resend(id: string): Promise<void>;
 }
 

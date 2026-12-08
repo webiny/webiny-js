@@ -28,18 +28,18 @@ export function useDisableTenantDialog({ record }: UseDisableTenantDialog) {
             acceptLabel: "Yes, disable!",
             loadingLabel: "Disabling tenant...",
             async onAccept() {
-                try {
-                    await disableTenant();
-                    toast.showSuccessToast({
-                        title: "Tenant was disabled successfully!"
-                    });
-                } catch (e) {
+                const result = await disableTenant();
+                if (result.isFail()) {
                     toast.showWarningToast({
                         title: "Tenant could not be disabled!",
-                        description: e.message,
+                        description: result.error.message,
                         duration: Infinity
                     });
+                    return;
                 }
+                toast.showSuccessToast({
+                    title: "Tenant was disabled successfully!"
+                });
             }
         });
     }, [record.id]);

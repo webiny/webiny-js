@@ -8,7 +8,7 @@ import { readPayload } from "./readPayload.js";
 import type { BugReportStreamEvent } from "../shared/types.js";
 
 const STATUS_BY_CODE: Record<string, number> = {
-    BUG_REPORT_NOT_AUTHORIZED: 401
+    "BugReporter/BugReport/NotAuthorized": 401
 };
 
 async function* toSseFrames(events: AsyncGenerator<BugReportStreamEvent>): AsyncGenerator<string> {

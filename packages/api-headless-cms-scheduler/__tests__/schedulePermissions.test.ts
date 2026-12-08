@@ -127,7 +127,7 @@ describe("Scheduling permissions", () => {
         const result = await schedule(contextB, model, entry.id, actionType);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Scheduler/NotAuthorized");
+        expect(result.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
     });
 
     it("should refuse to schedule publishing of another user's entry with own-entries access", async () => {
@@ -162,7 +162,7 @@ describe("Scheduling permissions", () => {
         const result = await schedule(contextA, model, entry.id);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Scheduler/NotAuthorized");
+        expect(result.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
     });
 });
 
@@ -179,7 +179,7 @@ describe("Cancelling permissions", () => {
             .resolve(CancelScheduledActionUseCase)
             .execute({ ...action, tenant: "root" });
         expect(refused.isFail()).toBe(true);
-        expect(refused.error.code).toBe("Scheduler/NotAuthorized");
+        expect(refused.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
 
         const publisher = await createContext(identityB, cmsPermissions({ rwd: "r", pw: "pu" }));
         const allowed = await publisher.container
@@ -250,13 +250,13 @@ describe("Reading permissions", () => {
             where: { namespace: createNamespace(other.model) }
         });
         expect(refused.isFail()).toBe(true);
-        expect(refused.error.code).toBe("Scheduler/NotAuthorized");
+        expect(refused.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
 
         const missingModel = await useCase.execute({
             where: { namespace: createNamespace({ modelId: "nonExistingModel" }) }
         });
         expect(missingModel.isFail()).toBe(true);
-        expect(missingModel.error.code).toBe("Scheduler/NotAuthorized");
+        expect(missingModel.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
     });
 
     it("should refuse to list by a namespace prefix covering models the user can't read", async () => {
@@ -267,7 +267,7 @@ describe("Reading permissions", () => {
             where: { namespace_startsWith: CMS_NAMESPACE }
         });
         expect(refused.isFail()).toBe(true);
-        expect(refused.error.code).toBe("Scheduler/NotAuthorized");
+        expect(refused.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
 
         const prefixOfReadable = await restricted.container
             .resolve(ListScheduledActionsUseCase)
@@ -294,14 +294,14 @@ describe("Reading permissions", () => {
             id: otherAction.id
         });
         expect(byId.isFail()).toBe(true);
-        expect(byId.error.code).toBe("Scheduler/NotAuthorized");
+        expect(byId.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
 
         const byTarget = await contextB.container.resolve(GetTargetScheduledActionUseCase).execute({
             namespace: createNamespace(other.model),
             id: other.entry.id
         });
         expect(byTarget.isFail()).toBe(true);
-        expect(byTarget.error.code).toBe("Scheduler/NotAuthorized");
+        expect(byTarget.error.code).toBe("Scheduler/ScheduledAction/NotAuthorized");
 
         const reader = await createContext(identityB, cmsPermissions({ rwd: "r" }));
         const allowed = await reader.container.resolve(GetScheduledActionUseCase).execute({

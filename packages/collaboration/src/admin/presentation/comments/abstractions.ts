@@ -30,6 +30,10 @@ export interface ICommentsViewModel {
     resolvedThreads: CollabThread[];
     unresolvedCount: number;
     fieldCount: number;
+    /** Number of open threads per field locator, for the per-field comment control. */
+    threadCountByLocator: Record<string, number>;
+    /** Locator of the field whose threads the open panel is filtered to, or null. */
+    openFieldLocator: string | null;
     /** Tenant members available to @mention. */
     mentionableUsers: CollabUser[];
     /** Composer draft state (owned by the presenter, rendered by the thin composer view). */
@@ -49,6 +53,8 @@ export interface ICommentsPresenter {
     togglePanel(): void;
     /** Open the panel filtered to a single field's threads (from that field's comment marker). */
     openForField(locator: string): void;
+    /** Open the panel filtered to this field, or close it when it already is. */
+    toggleField(locator: string): void;
     /** Remove the field filter and show all threads again. */
     clearFieldFilter(): void;
     setActiveLocator(locator: string | null): void;

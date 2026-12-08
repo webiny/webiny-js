@@ -393,7 +393,7 @@ describe("Tenant-aware login", () => {
             expect(result).toEqual({
                 data: null,
                 error: {
-                    code: "AdminUser/Persistence",
+                    code: "Security/AdminUser/Persistence",
                     message: "Storage is unavailable.",
                     data: null
                 }
@@ -411,7 +411,7 @@ describe("Tenant-aware login", () => {
             expect(result).toEqual({
                 data: null,
                 error: {
-                    code: "AdminUser/Persistence",
+                    code: "Security/AdminUser/Persistence",
                     message: "Storage is unavailable.",
                     data: null
                 }

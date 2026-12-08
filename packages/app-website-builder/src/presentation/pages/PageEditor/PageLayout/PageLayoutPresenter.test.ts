@@ -1,9 +1,12 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { LayoutNotFoundError } from "~/domain/Layout/errors.js";
 import type { EditorPage } from "@webiny/website-builder-sdk";
 import { Editor } from "~/editorSdk/Editor.js";
 import { GetPageLayoutUseCase } from "~/features/layouts/getPageLayout/abstractions.js";
@@ -51,7 +54,7 @@ describe("PageLayoutPresenter", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        getLayout.execute.mockImplementation(async (id: string) => createLayout(id));
+        getLayout.execute.mockImplementation(async (id: string) => Result.ok(createLayout(id)));
 
         const container = new Container();
         container.registerInstance(GetPageLayoutUseCase, getLayout as any);
@@ -85,7 +88,7 @@ describe("PageLayoutPresenter", () => {
     });
 
     it("renders a layout without a published version as none, and doesn't load it again", async () => {
-        getLayout.execute.mockResolvedValue(null);
+        getLayout.execute.mockResolvedValue(Result.fail(new LayoutNotFoundError("draft-only")));
         const editor = createEditor("draft-only");
         presenter.init(editor);
         await flush();
@@ -112,7 +115,9 @@ describe("PageLayoutPresenter", () => {
     });
 
     it("renders a layout that can't be loaded as none, and doesn't load it again", async () => {
-        getLayout.execute.mockRejectedValue(new Error("Not found"));
+        getLayout.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Network error: failed to fetch" }))
+        );
         const editor = createEditor("missing");
         presenter.init(editor);
         await flush();
@@ -128,7 +133,7 @@ describe("PageLayoutPresenter", () => {
             if (id === "slow") {
                 return new Promise(resolve => (resolveSlow = resolve));
             }
-            return Promise.resolve(createLayout(id));
+            return Promise.resolve(Result.ok(createLayout(id)));
         });
 
         const editor = createEditor("slow");
@@ -139,7 +144,7 @@ describe("PageLayoutPresenter", () => {
         await flush();
         expect(shownLayoutId(editor)).toBe("fast");
 
-        resolveSlow(createLayout("slow"));
+        resolveSlow(Result.ok(createLayout("slow")));
         await flush();
         await flush();
         expect(shownLayoutId(editor)).toBe("fast");

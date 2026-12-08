@@ -16,7 +16,7 @@ const VALID_INPUT = {
 };
 
 describe("Webhook persistence error in GraphQL", () => {
-    it("should return data and stack fields on WEBHOOK_PERSISTENCE_ERROR", async () => {
+    it("should return data and stack fields on Webhooks/Webhook/PersistenceError", async () => {
         const originalDebug = process.env.DEBUG;
         process.env.DEBUG = "true";
 
@@ -48,7 +48,7 @@ describe("Webhook persistence error in GraphQL", () => {
 
             const result = response.data.webhooks.createWebhook;
             expect(result.data).toBeNull();
-            expect(result.error.code).toBe("WEBHOOK_PERSISTENCE_ERROR");
+            expect(result.error.code).toBe("Webhooks/Webhook/PersistenceError");
             expect(result.error.message).toBe("Connection refused");
             expect(result.error.data).toMatchObject({
                 originalMessage: "Connection refused",

@@ -1,9 +1,9 @@
 import { makeAutoObservable } from "mobx";
 import { runInAction } from "mobx";
-import { GetScheduledActionGateway } from "~/features/getScheduledAction/abstractions.js";
-import { CancelScheduledActionGateway } from "~/features/cancelScheduledAction/abstractions.js";
-import { SchedulePublishActionGateway } from "~/features/schedulePublishAction/abstractions.js";
-import { ScheduleUnpublishActionGateway } from "~/features/scheduleUnpublishAction/abstractions.js";
+import { GetScheduledActionUseCase } from "~/features/getScheduledAction/abstractions.js";
+import { CancelScheduledActionUseCase } from "~/features/cancelScheduledAction/abstractions.js";
+import { SchedulePublishActionUseCase } from "~/features/schedulePublishAction/abstractions.js";
+import { ScheduleUnpublishActionUseCase } from "~/features/scheduleUnpublishAction/abstractions.js";
 import { ScheduleActionType } from "~/types.js";
 import type { SchedulerEntry } from "~/types.js";
 import { DateFormatter } from "@webiny/app-admin";
@@ -21,10 +21,10 @@ class ScheduleDialogPresenterImpl implements IScheduleDialogPresenter {
     private entry: SchedulerEntry | null = null;
 
     constructor(
-        private readonly getGateway: GetScheduledActionGateway.Interface,
-        private readonly cancelGateway: CancelScheduledActionGateway.Interface,
-        private readonly publishGateway: SchedulePublishActionGateway.Interface,
-        private readonly unpublishGateway: ScheduleUnpublishActionGateway.Interface,
+        private readonly getScheduledAction: GetScheduledActionUseCase.Interface,
+        private readonly cancelScheduledAction: CancelScheduledActionUseCase.Interface,
+        private readonly schedulePublishAction: SchedulePublishActionUseCase.Interface,
+        private readonly scheduleUnpublishAction: ScheduleUnpublishActionUseCase.Interface,
         private readonly dateFormatter: DateFormatter.Interface
     ) {
         makeAutoObservable(this);
@@ -58,62 +58,72 @@ class ScheduleDialogPresenterImpl implements IScheduleDialogPresenter {
     async load(params: IScheduleDialogPresenterLoadParams): Promise<void> {
         this.loading = true;
 
-        try {
-            const entry = await this.getGateway.execute(params);
-            runInAction(() => {
-                this.entry = entry;
-                this.loading = false;
-            });
-        } catch (error) {
+        const result = await this.getScheduledAction.execute(params);
+
+        // Nothing scheduled is not a failure here: the dialog offers to schedule an action.
+        if (result.isFail() && !result.error.is("Scheduler/ScheduledAction/NotFound")) {
             runInAction(() => {
                 this.loading = false;
             });
-            throw error;
+            throw result.error;
         }
+
+        runInAction(() => {
+            this.entry = result.isOk() ? result.value : null;
+            this.loading = false;
+        });
     }
 
     async schedule(params: IScheduleDialogPresenterScheduleParams): Promise<void> {
         const { targetId, namespace, scheduleOn, actionType } = params;
+
+        const useCase = this.getScheduleUseCase(actionType);
+        if (!useCase) {
+            throw new Error(`Unsupported action type "${actionType}".`);
+        }
+
         this.loading = true;
 
-        try {
-            switch (actionType) {
-                case ScheduleActionType.publish:
-                    await this.publishGateway.execute({ namespace, targetId, scheduleOn });
-                    break;
-                case ScheduleActionType.unpublish:
-                    await this.unpublishGateway.execute({ namespace, targetId, scheduleOn });
-                    break;
-                default:
-                    throw new Error(`Unsupported action type "${actionType}".`);
-            }
-            runInAction(() => {
+        const result = await useCase.execute({ namespace, targetId, scheduleOn });
+
+        runInAction(() => {
+            if (result.isOk()) {
                 this.entry = null;
-                this.loading = false;
-            });
-        } catch (error) {
-            runInAction(() => {
-                this.loading = false;
-            });
+            }
+            this.loading = false;
+        });
+
+        if (result.isFail()) {
             // The caller shows a success toast and runs `onCompleted` when this resolves.
-            throw error;
+            throw result.error;
         }
     }
 
     async cancel(params: IScheduleDialogPresenterCancelParams): Promise<void> {
         this.loading = true;
 
-        try {
-            await this.cancelGateway.execute(params);
-            runInAction(() => {
+        const result = await this.cancelScheduledAction.execute(params);
+
+        runInAction(() => {
+            if (result.isOk()) {
                 this.entry = null;
-                this.loading = false;
-            });
-        } catch (error) {
-            runInAction(() => {
-                this.loading = false;
-            });
-            throw error;
+            }
+            this.loading = false;
+        });
+
+        if (result.isFail()) {
+            throw result.error;
+        }
+    }
+
+    private getScheduleUseCase(actionType: ScheduleActionType) {
+        switch (actionType) {
+            case ScheduleActionType.publish:
+                return this.schedulePublishAction;
+            case ScheduleActionType.unpublish:
+                return this.scheduleUnpublishAction;
+            default:
+                return null;
         }
     }
 
@@ -126,10 +136,10 @@ class ScheduleDialogPresenterImpl implements IScheduleDialogPresenter {
 export const ScheduleDialogPresenter = Abstraction.createImplementation({
     implementation: ScheduleDialogPresenterImpl,
     dependencies: [
-        GetScheduledActionGateway,
-        CancelScheduledActionGateway,
-        SchedulePublishActionGateway,
-        ScheduleUnpublishActionGateway,
+        GetScheduledActionUseCase,
+        CancelScheduledActionUseCase,
+        SchedulePublishActionUseCase,
+        ScheduleUnpublishActionUseCase,
         DateFormatter
     ]
 });

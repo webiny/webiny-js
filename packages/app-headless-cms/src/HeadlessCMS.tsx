@@ -45,6 +45,7 @@ import { CmsPlaygroundTabsFeature } from "~/admin/features/playgroundTabs/featur
 import { PreviewDecorator } from "~/presentation/contentEntries/preview/PreviewDecorator.js";
 import { ModelEditorComponentDiscovery } from "~/presentation/contentEntries/preview/ModelEditorComponentDiscovery.js";
 import { LivePreviewFeature } from "~/presentation/contentEntries/preview/feature.js";
+import { PreviewPanesFeature } from "~/presentation/contentEntries/preview/panes/feature.js";
 
 const HeadlessCMSExtension = () => {
     plugins.register(headlessCmsPlugins());
@@ -69,6 +70,7 @@ const HeadlessCMSExtension = () => {
                 ContentEntryFeature, which drawers also register into child containers. */}
             <RegisterFeature feature={EntryEventsFeature} />
             <RegisterFeature feature={LivePreviewFeature} />
+            <RegisterFeature feature={PreviewPanesFeature} />
             <RegisterFeature feature={CmsFieldRendererFeature} />
             <RegisterFeature feature={CmsFieldTypeFeature} />
             <RegisterFeature feature={FieldEditorFeature} />

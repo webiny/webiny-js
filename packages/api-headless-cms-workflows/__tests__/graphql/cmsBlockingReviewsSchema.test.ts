@@ -132,7 +132,9 @@ describe("CMS blocking reviews GraphQL (R265)", () => {
         });
 
         expect(result.listCmsEntryBlockingReviews.data).toBeNull();
-        expect(result.listCmsEntryBlockingReviews.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.listCmsEntryBlockingReviews.error.code).toBe(
+            "Security/Identity/NotAuthenticated"
+        );
         expect(engineCalls).toEqual([]);
     });
 });

@@ -17,6 +17,7 @@ import { DeleteFolderUseCase } from "~/features/folders/deleteFolder/abstraction
 import { GetFolderAncestorsUseCase } from "~/features/folders/getFolderAncestors/abstractions.js";
 import { GetFolderLevelPermissionUseCase } from "~/features/folders/getFolderLevelPermission/abstractions.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Folder } from "~/domain/folder/Folder.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { FolderDtoMapper } from "~/domain/folder/FolderDtoMapper.js";
@@ -44,7 +45,8 @@ class FolderTreePresenterImpl implements Abstraction.Interface {
         private getFolderAncestorsUseCase: GetFolderAncestorsUseCase.Interface,
         private getFolderLevelPermissionUseCase: GetFolderLevelPermissionUseCase.Interface,
         private formModelFactory: FormModelFactory.Interface,
-        private stringFormatter: StringFormatter.Interface
+        private stringFormatter: StringFormatter.Interface,
+        private notifications: Notifications.Interface
     ) {
         makeAutoObservable<FolderTreePresenterImpl, "callbacks" | "previousFolders">(
             this,
@@ -142,12 +144,14 @@ class FolderTreePresenterImpl implements Abstraction.Interface {
             this._loadingNodeIds = fetchableIds;
         });
 
-        try {
-            await this.listFoldersByParentIdsUseCase.execute(fetchableIds);
-        } finally {
-            runInAction(() => {
-                this._loadingNodeIds = [];
-            });
+        const result = await this.listFoldersByParentIdsUseCase.execute(fetchableIds);
+
+        runInAction(() => {
+            this._loadingNodeIds = [];
+        });
+
+        if (result.isFail()) {
+            this.showError(result.error.message);
         }
     }
 
@@ -158,7 +162,7 @@ class FolderTreePresenterImpl implements Abstraction.Interface {
             return;
         }
 
-        await this.updateFolderUseCase.execute({
+        const result = await this.updateFolderUseCase.execute({
             id: folderId,
             title: folder.title,
             slug: folder.slug,
@@ -166,6 +170,11 @@ class FolderTreePresenterImpl implements Abstraction.Interface {
             parentId: targetParentId,
             permissions: folder.permissions
         });
+
+        if (result.isFail()) {
+            this.showError(result.error.message);
+            return;
+        }
 
         await this.loadFolders();
     }
@@ -252,18 +261,24 @@ class FolderTreePresenterImpl implements Abstraction.Interface {
         }
 
         if (mode === "create") {
-            await this.createFolderUseCase.execute({
+            const result = await this.createFolderUseCase.execute({
                 title: data.title,
                 slug: data.slug,
                 type: this.foldersContext.type,
                 parentId: data.parentId ?? parentFolderId ?? null,
                 permissions: []
             });
+
+            // The dialog stays open, so the user can correct the data and try again.
+            if (result.isFail()) {
+                this.showError(result.error.message);
+                return false;
+            }
         } else if (mode === "edit" && folderId) {
             const folders = this.foldersCache.getItems();
             const folder = folders.find(f => f.id === folderId);
 
-            await this.updateFolderUseCase.execute({
+            const result = await this.updateFolderUseCase.execute({
                 id: folderId,
                 title: data.title,
                 slug: data.slug,
@@ -271,6 +286,11 @@ class FolderTreePresenterImpl implements Abstraction.Interface {
                 parentId: folder?.parentId ?? null,
                 permissions: folder?.permissions ?? []
             });
+
+            if (result.isFail()) {
+                this.showError(result.error.message);
+                return false;
+            }
         }
 
         runInAction(() => {
@@ -287,7 +307,13 @@ class FolderTreePresenterImpl implements Abstraction.Interface {
             folderId
         };
 
-        await this.deleteFolderUseCase.execute(folderId);
+        const result = await this.deleteFolderUseCase.execute(folderId);
+
+        // The dialog stays open, so the user can cancel it.
+        if (result.isFail()) {
+            this.showError(result.error.message);
+            return;
+        }
 
         runInAction(() => {
             this.foldersCache.removeItems(f => f.id === folderId);
@@ -304,13 +330,19 @@ class FolderTreePresenterImpl implements Abstraction.Interface {
             this.loading = true;
         });
 
-        try {
-            await this.listFoldersUseCase.execute();
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
+        const result = await this.listFoldersUseCase.execute();
+
+        runInAction(() => {
+            this.loading = false;
+        });
+
+        if (result.isFail()) {
+            this.showError(result.error.message);
         }
+    }
+
+    private showError(message: string): void {
+        this.notifications.error({ title: message });
     }
 
     private resolveValidFolderId(
@@ -411,6 +443,7 @@ export const FolderTreePresenter = Abstraction.createImplementation({
         GetFolderAncestorsUseCase,
         GetFolderLevelPermissionUseCase,
         FormModelFactory,
-        StringFormatter
+        StringFormatter,
+        Notifications
     ]
 });

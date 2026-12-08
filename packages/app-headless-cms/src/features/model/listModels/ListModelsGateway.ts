@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsModel } from "~/types.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -14,18 +15,16 @@ interface ListModelsResponse {
 class ListModelsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute() {
-        const response = await this.client.execute<ListModelsResponse>({
-            query: LIST_CONTENT_MODELS
+    async execute(): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListModelsResponse>({
+                query: LIST_CONTENT_MODELS
+            });
+
+            return response.listContentModels;
         });
 
-        const { data, error } = response.listContentModels;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not fetch models");
-        }
-
-        return data;
+        return data ?? [];
     }
 }
 

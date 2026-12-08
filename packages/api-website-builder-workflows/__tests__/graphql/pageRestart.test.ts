@@ -117,7 +117,7 @@ describe("WB restart GraphQL", () => {
         expect(refused.restartWebsiteBuilderPageReviewStep).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to restart a review step.",
                 data: { action: "restart a review step" }
             }
@@ -164,7 +164,7 @@ describe("WB restart GraphQL", () => {
         const result = await run(anonymous, RESTART_STEP, { reviewId: review.id, stepId: STEP_ID });
 
         expect(result.restartWebsiteBuilderPageReviewStep.error.code).toBe(
-            "Workflows/NotAuthenticated"
+            "Security/Identity/NotAuthenticated"
         );
     });
 });

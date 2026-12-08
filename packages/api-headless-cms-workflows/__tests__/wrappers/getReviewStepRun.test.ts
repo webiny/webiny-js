@@ -194,10 +194,10 @@ describe("CMS step run wrapper (R257, R258)", () => {
         const reviewer = await asUser(REVIEWER, CMS_READER);
         const refusedReviewer = await readStepRun(reviewer, review.id, CURRENT_TASK_ID);
 
-        expect(refusedRequester.error?.code).toBe("Workflows/NotAuthorized");
+        expect(refusedRequester.error?.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(refusedRequester.error?.data).toEqual(ACTION);
         expect(refusedRequester.error?.message).toBe("You are not allowed to view a step run.");
-        expect(refusedReviewer.error?.code).toBe("Workflows/NotAuthorized");
+        expect(refusedReviewer.error?.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(engineCalls).toEqual(["GetReview", "GetReview"]);
         expect(scriptedTaskReads.ids).toEqual([]);
     });
@@ -210,7 +210,7 @@ describe("CMS step run wrapper (R257, R258)", () => {
 
         const result = await readStepRun(editor, lockedReview.id, CURRENT_TASK_ID);
 
-        expect(result.error?.code).toBe("Workflows/NotAuthorized");
+        expect(result.error?.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error?.data).toEqual(ACTION);
         expect(engineCalls).toEqual(["GetReview"]);
         expect(scriptedTaskReads.ids).toEqual([]);
@@ -233,7 +233,7 @@ describe("CMS step run wrapper (R257, R258)", () => {
 
         const result = await readStepRun(anonymous, review.id, CURRENT_TASK_ID);
 
-        expect(result.error?.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error?.code).toBe("Security/Identity/NotAuthenticated");
         expect(scriptedTaskReads.ids).toEqual([]);
     });
 

@@ -1,7 +1,9 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import { ListEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { ListEntriesGateway } from "./abstractions.js";
-import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
-import type { IListEntriesRepositoryParams } from "./abstractions.js";
+import { type IListEntriesGatewayResult } from "./abstractions.js";
 
 class ListEntriesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -9,13 +11,18 @@ class ListEntriesRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: ListEntriesGateway.Interface
     ) {}
 
-    async execute(params: IListEntriesRepositoryParams) {
-        const result = await this.gateway.execute(params);
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        let result: IListEntriesGatewayResult;
+        try {
+            result = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         const cache = this.cacheProvider.get(params.model.modelId);
         cache.addItems(result.data);
 
-        return result;
+        return Result.ok(result);
     }
 }
 

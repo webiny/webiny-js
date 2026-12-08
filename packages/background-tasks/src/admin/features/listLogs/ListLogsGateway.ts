@@ -1,7 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { ListLogsGateway as GatewayAbstraction } from "./abstractions.js";
 import { type IListLogsInput } from "./abstractions.js";
-import { type IListLogsOutput } from "./abstractions.js";
+import { type IListLogsMeta } from "./abstractions.js";
 import type { TaskLog } from "~/admin/shared/types.js";
 
 const LIST_LOGS = /* GraphQL */ `
@@ -41,49 +42,41 @@ const LIST_LOGS = /* GraphQL */ `
     }
 `;
 
-type ListLogsResponse = {
+interface ListLogsResponse {
     backgroundTasks: {
-        listLogs:
-            | {
-                  data: TaskLog[];
-                  meta: { cursor: string | null; hasMoreItems: boolean; totalCount: number };
-                  error: null;
-              }
-            | {
-                  data: null;
-                  meta: null;
-                  error: { code: string; message: string; data: unknown };
-              };
+        listLogs: {
+            data: TaskLog[] | null;
+            meta: IListLogsMeta | null;
+            error: { code: string; message: string; data: unknown } | null;
+        };
     };
-};
+}
+
+const EMPTY_META: IListLogsMeta = { cursor: null, hasMoreItems: false, totalCount: 0 };
 
 class ListLogsGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(input: IListLogsInput): Promise<IListLogsOutput> {
-        const response = await this.client.execute<ListLogsResponse>({
-            query: LIST_LOGS,
-            variables: {
-                where: input.where,
-                sort: input.sort,
-                limit: input.limit,
-                after: input.after
-            }
+    async execute(input: IListLogsInput): GatewayAbstraction.Return {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListLogsResponse>({
+                query: LIST_LOGS,
+                variables: {
+                    where: input.where,
+                    sort: input.sort,
+                    limit: input.limit,
+                    after: input.after
+                }
+            });
+            return response.backgroundTasks.listLogs;
         });
 
-        const envelope = response.backgroundTasks.listLogs;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
-        const items = envelope.data.map(log => ({
-            ...log,
-            items: log.items || []
-        }));
-
         return {
-            items,
-            meta: envelope.meta
+            items: (data || []).map(log => ({
+                ...log,
+                items: log.items || []
+            })),
+            meta: meta || EMPTY_META
         };
     }
 }

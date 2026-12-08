@@ -1,7 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
-import { ListScheduledActionsGateway } from "~/features/listScheduledActions/abstractions.js";
-import { CancelScheduledActionGateway } from "~/features/cancelScheduledAction/abstractions.js";
+import { ListScheduledActionsUseCase } from "~/features/listScheduledActions/abstractions.js";
+import { CancelScheduledActionUseCase } from "~/features/cancelScheduledAction/abstractions.js";
 import { SchedulerListPresenter as Abstraction } from "./abstractions.js";
 import { type ISchedulerListPresenter } from "./abstractions.js";
 import { SchedulerListDataSource } from "./SchedulerListDataSource.js";
@@ -12,8 +12,8 @@ class SchedulerListPresenterImpl implements ISchedulerListPresenter {
 
     constructor(
         private readonly _listPresenter: ListPresenter.Interface<SchedulerEntry>,
-        private readonly listGateway: ListScheduledActionsGateway.Interface,
-        private readonly cancelGateway: CancelScheduledActionGateway.Interface
+        private readonly listScheduledActions: ListScheduledActionsUseCase.Interface,
+        private readonly cancelScheduledAction: CancelScheduledActionUseCase.Interface
     ) {
         makeAutoObservable(this);
     }
@@ -24,7 +24,7 @@ class SchedulerListPresenterImpl implements ISchedulerListPresenter {
 
     init(params: { namespace: string }) {
         this._namespace = params.namespace;
-        const dataSource = new SchedulerListDataSource(this.listGateway, params.namespace);
+        const dataSource = new SchedulerListDataSource(this.listScheduledActions, params.namespace);
         this._listPresenter.init({
             dataSource,
             initialSort: { field: "scheduledFor", direction: "DESC" },
@@ -43,12 +43,19 @@ class SchedulerListPresenterImpl implements ISchedulerListPresenter {
     }
 
     async cancelItem(id: string) {
-        await this.cancelGateway.execute({ namespace: this._namespace, id });
+        const result = await this.cancelScheduledAction.execute({
+            namespace: this._namespace,
+            id
+        });
+        // `useCancelSchedulerItem` shows the error when this rejects.
+        if (result.isFail()) {
+            throw result.error;
+        }
         await this._listPresenter.actions.refresh();
     }
 }
 
 export const SchedulerListPresenter = Abstraction.createImplementation({
     implementation: SchedulerListPresenterImpl,
-    dependencies: [ListPresenter, ListScheduledActionsGateway, CancelScheduledActionGateway]
+    dependencies: [ListPresenter, ListScheduledActionsUseCase, CancelScheduledActionUseCase]
 });

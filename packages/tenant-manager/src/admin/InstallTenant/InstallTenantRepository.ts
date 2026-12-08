@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { InstallTenantRepository as RepositoryAbstraction } from "./abstractions.js";
 import { InstallTenantGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
@@ -15,8 +17,12 @@ class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
         private tenantStorages?: TenantStoragesRepository.Interface
     ) {}
 
-    async execute(tenantId: string): Promise<void> {
-        await this.gateway.installTenant(tenantId);
+    async execute(tenantId: string): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.installTenant(tenantId);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         const cache = this.cacheProvider.get(TENANT_MODEL_ID);
         const entries = cache.getItems();
@@ -38,6 +44,8 @@ class InstallTenantRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             return { ...item, values };
         });
+
+        return Result.ok();
     }
 
     /**

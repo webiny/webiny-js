@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { FilesListCache } from "../shared/abstractions.js";
 import { FileFieldsProvider } from "../shared/FileFieldsProvider.js";
@@ -114,10 +115,8 @@ describe("UpdateFile Feature", () => {
             data: { name: "renamed.jpg" }
         });
 
-        expect(result.success).toBe(true);
-        if (result.success) {
-            expect(result.file).toEqual(updated);
-        }
+        expect(result.isOk()).toBe(true);
+        expect(result.value).toEqual(updated);
     });
 
     it("should pass accessControl through to the gateway", async () => {
@@ -203,8 +202,14 @@ describe("UpdateFile Feature", () => {
     // Error handling.
     // -----------------------------------------------------------------------
 
-    it("should return error result when gateway throws", async () => {
-        mockGateway.execute.mockRejectedValue(new Error("Update failed"));
+    it("should fail with the gateway's error, keeping its code and data", async () => {
+        mockGateway.execute.mockRejectedValue(
+            new GatewayError({
+                code: "FileManager/File/NotFoundError",
+                message: 'File with ID "file-1" not found.',
+                data: { id: "file-1" }
+            })
+        );
 
         const useCase = container.resolve(UseCaseAbstraction);
         const result = await useCase.execute({
@@ -212,10 +217,14 @@ describe("UpdateFile Feature", () => {
             data: { name: "renamed.jpg" }
         });
 
-        expect(result.success).toBe(false);
-        if (!result.success) {
-            expect(result.error.code).toBe("UPDATE_FILE_ERROR");
-            expect(result.error.message).toBe("Update failed");
+        expect(result.isFail()).toBe(true);
+        if (result.isFail()) {
+            const error = result.error;
+            expect(error.is("FileManager/File/NotFoundError")).toBe(true);
+            if (error.is("FileManager/File/NotFoundError")) {
+                expect(error.data.id).toBe("file-1");
+            }
+            expect(error.message).toBe('File with ID "file-1" not found.');
         }
     });
 

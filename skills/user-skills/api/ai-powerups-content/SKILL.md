@@ -75,7 +75,12 @@ import { useFeature } from "webiny/admin";
 import { GetSettingsFeature } from "webiny/admin/ai-powerups";
 
 const { useCase: getSettings } = useFeature(GetSettingsFeature);
-const settings = await getSettings.execute();
+const result = await getSettings.execute();
+if (result.isFail()) {
+  // AI Power Ups isn't configured or the request failed: result.error.message
+  return;
+}
+const settings = result.value;
 // settings.writerPersonas.presets / settings.readerPersonas.presets / settings.projects.presets
 // each preset: { id, name, description, ... }
 ```

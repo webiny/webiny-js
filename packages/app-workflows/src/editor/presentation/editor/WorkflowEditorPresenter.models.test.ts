@@ -1,13 +1,13 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
+import { Result } from "@webiny/feature/admin";
 import type { EditorStepType } from "~/editor/domain/types.js";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
-import { createDeferred } from "~/editor/testing/createDeferred.js";
+import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { createEditorStepType } from "~/editor/testing/editorFixtures.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
@@ -40,17 +40,19 @@ const BLOG = createWorkflowModelRow({
 const setupWithThreeModels = () => {
     const setup = createEditorPresenterSetup();
     setup.listWorkflowModels.execute.mockResolvedValue(
-        createWorkflowModelPage({ rows: [ARTICLE, PRESS, BLOG] })
+        Result.ok(createWorkflowModelPage({ rows: [ARTICLE, PRESS, BLOG] }))
     );
-    setup.getWorkflow.execute.mockImplementation(async (params): Promise<EditorWorkflow> => {
+    setup.getWorkflow.execute.mockImplementation(async params => {
         if (params.id === "workflow-2") {
-            return createEditorWorkflow({
-                id: "workflow-2",
-                name: "Press approval",
-                models: ["cms.press"]
-            });
+            return Result.ok(
+                createEditorWorkflow({
+                    id: "workflow-2",
+                    name: "Press approval",
+                    models: ["cms.press"]
+                })
+            );
         }
-        return createEditorWorkflow();
+        return Result.ok(createEditorWorkflow());
     });
     return setup;
 };
@@ -82,7 +84,9 @@ describe("WorkflowEditorPresenter: search (R280, QBZ-20)", () => {
     it("replaces the rows with the result of the new search", async () => {
         const { presenter, params, listWorkflowModels } = setupWithThreeModels();
         await presenter.init(params);
-        listWorkflowModels.execute.mockResolvedValue(createWorkflowModelPage({ rows: [BLOG] }));
+        listWorkflowModels.execute.mockResolvedValue(
+            Result.ok(createWorkflowModelPage({ rows: [BLOG] }))
+        );
         vi.useFakeTimers();
 
         presenter.setSearch("blog");
@@ -94,7 +98,9 @@ describe("WorkflowEditorPresenter: search (R280, QBZ-20)", () => {
     it("says No models match when the search finds nothing", async () => {
         const { presenter, params, listWorkflowModels } = setupWithThreeModels();
         await presenter.init(params);
-        listWorkflowModels.execute.mockResolvedValue(createWorkflowModelPage({ rows: [] }));
+        listWorkflowModels.execute.mockResolvedValue(
+            Result.ok(createWorkflowModelPage({ rows: [] }))
+        );
         vi.useFakeTimers();
 
         presenter.setSearch("zzz");
@@ -114,9 +120,11 @@ describe("WorkflowEditorPresenter: search (R280, QBZ-20)", () => {
     it("drops the answer of an older search", async () => {
         const { presenter, params, listWorkflowModels } = setupWithThreeModels();
         await presenter.init(params);
-        const first = createDeferred<ReturnType<typeof createWorkflowModelPage>>();
+        const first = createResultDeferred<ReturnType<typeof createWorkflowModelPage>>();
         listWorkflowModels.execute.mockReturnValueOnce(first.promise);
-        listWorkflowModels.execute.mockResolvedValueOnce(createWorkflowModelPage({ rows: [BLOG] }));
+        listWorkflowModels.execute.mockResolvedValueOnce(
+            Result.ok(createWorkflowModelPage({ rows: [BLOG] }))
+        );
         vi.useFakeTimers();
 
         presenter.setSearch("a");
@@ -134,10 +142,12 @@ describe("WorkflowEditorPresenter: load more (R280)", () => {
     it("appends the next page with the cursor while there is more", async () => {
         const { presenter, params, listWorkflowModels } = setupWithThreeModels();
         listWorkflowModels.execute.mockResolvedValueOnce(
-            createWorkflowModelPage({ rows: [ARTICLE], cursor: "c1", hasMoreItems: true })
+            Result.ok(
+                createWorkflowModelPage({ rows: [ARTICLE], cursor: "c1", hasMoreItems: true })
+            )
         );
         listWorkflowModels.execute.mockResolvedValueOnce(
-            createWorkflowModelPage({ rows: [PRESS] })
+            Result.ok(createWorkflowModelPage({ rows: [PRESS] }))
         );
         await presenter.init(params);
         expect(presenter.vm.panel.hasMore).toBe(true);
@@ -159,14 +169,18 @@ describe("WorkflowEditorPresenter: load more (R280)", () => {
     it("restarts at the first page after a load more and replaces the rows", async () => {
         const { presenter, params, listWorkflowModels } = setupWithThreeModels();
         listWorkflowModels.execute.mockResolvedValueOnce(
-            createWorkflowModelPage({ rows: [ARTICLE], cursor: "c1", hasMoreItems: true })
+            Result.ok(
+                createWorkflowModelPage({ rows: [ARTICLE], cursor: "c1", hasMoreItems: true })
+            )
         );
         await presenter.init(params);
         listWorkflowModels.execute.mockResolvedValueOnce(
-            createWorkflowModelPage({ rows: [PRESS] })
+            Result.ok(createWorkflowModelPage({ rows: [PRESS] }))
         );
         await presenter.loadMore();
-        listWorkflowModels.execute.mockResolvedValueOnce(createWorkflowModelPage({ rows: [BLOG] }));
+        listWorkflowModels.execute.mockResolvedValueOnce(
+            Result.ok(createWorkflowModelPage({ rows: [BLOG] }))
+        );
         vi.useFakeTimers();
 
         presenter.setSearch("x");
@@ -185,13 +199,17 @@ describe("WorkflowEditorPresenter: load more (R280)", () => {
     it("drops a load more answer that arrives after a new search", async () => {
         const { presenter, params, listWorkflowModels } = setupWithThreeModels();
         listWorkflowModels.execute.mockResolvedValueOnce(
-            createWorkflowModelPage({ rows: [ARTICLE], cursor: "c1", hasMoreItems: true })
+            Result.ok(
+                createWorkflowModelPage({ rows: [ARTICLE], cursor: "c1", hasMoreItems: true })
+            )
         );
         await presenter.init(params);
-        const nextPage = createDeferred<ReturnType<typeof createWorkflowModelPage>>();
+        const nextPage = createResultDeferred<ReturnType<typeof createWorkflowModelPage>>();
         listWorkflowModels.execute.mockReturnValueOnce(nextPage.promise);
         const loading = presenter.loadMore();
-        listWorkflowModels.execute.mockResolvedValueOnce(createWorkflowModelPage({ rows: [BLOG] }));
+        listWorkflowModels.execute.mockResolvedValueOnce(
+            Result.ok(createWorkflowModelPage({ rows: [BLOG] }))
+        );
         vi.useFakeTimers();
 
         presenter.setSearch("x");
@@ -216,10 +234,14 @@ describe("WorkflowEditorPresenter: load more (R280)", () => {
     it("shows a panel error when a page fails and reloads the first page on retry", async () => {
         const { presenter, params, listWorkflowModels } = setupWithThreeModels();
         listWorkflowModels.execute.mockResolvedValueOnce(
-            createWorkflowModelPage({ rows: [ARTICLE], cursor: "c1", hasMoreItems: true })
+            Result.ok(
+                createWorkflowModelPage({ rows: [ARTICLE], cursor: "c1", hasMoreItems: true })
+            )
         );
         await presenter.init(params);
-        listWorkflowModels.execute.mockRejectedValueOnce(new Error("down"));
+        listWorkflowModels.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await presenter.loadMore();
 
@@ -228,7 +250,7 @@ describe("WorkflowEditorPresenter: load more (R280)", () => {
         expect(presenter.vm.panel.rows.map(row => row.modelId)).toEqual(["article"]);
 
         listWorkflowModels.execute.mockResolvedValueOnce(
-            createWorkflowModelPage({ rows: [ARTICLE, PRESS] })
+            Result.ok(createWorkflowModelPage({ rows: [ARTICLE, PRESS] }))
         );
         await presenter.retryModels();
 
@@ -324,7 +346,9 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
         presenter.setName("Changed");
         await presenter.selectModel("press");
         expect(presenter.vm.dialog).not.toBeNull();
-        listWorkflowModels.execute.mockResolvedValue(createWorkflowModelPage({ rows: [BLOG] }));
+        listWorkflowModels.execute.mockResolvedValue(
+            Result.ok(createWorkflowModelPage({ rows: [BLOG] }))
+        );
         vi.useFakeTimers();
         presenter.setSearch("blog");
         await vi.advanceTimersByTimeAsync(250);
@@ -348,12 +372,14 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
     it("unbinds the row and shows the empty state when the bound workflow was deleted", async () => {
         const { presenter, params, getWorkflow } = setupWithThreeModels();
         await presenter.init(params);
-        getWorkflow.execute.mockRejectedValueOnce(
-            new GraphQLOperationError({
-                message: "Workflow not found.",
-                code: WorkflowErrorCode.NotFound,
-                data: { id: "workflow-2" }
-            })
+        getWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(
+                new DomainError({
+                    message: "Workflow not found.",
+                    code: "Workflows/Workflow/NotFound",
+                    data: { id: "workflow-2" }
+                })
+            )
         );
 
         await presenter.selectModel("press");
@@ -366,7 +392,9 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
     it("fails the page when the workflow does not load, and retry opens that model again", async () => {
         const { presenter, params, getWorkflow } = setupWithThreeModels();
         await presenter.init(params);
-        getWorkflow.execute.mockRejectedValueOnce(new Error("The server did not respond."));
+        getWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "The server did not respond." }))
+        );
 
         await presenter.selectModel("press");
 
@@ -383,7 +411,7 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
     it("ignores the answer of a model that is no longer the open one", async () => {
         const { presenter, params, getWorkflow } = setupWithThreeModels();
         await presenter.init(params);
-        const slow = createDeferred<EditorWorkflow>();
+        const slow = createResultDeferred<EditorWorkflow>();
         getWorkflow.execute.mockReturnValueOnce(slow.promise);
 
         const pendingPress = presenter.selectModel("press");
@@ -404,7 +432,7 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
     it("keeps a model picked while the editor still loads its lists instead of opening the first one", async () => {
         const { presenter, params, getWorkflow, listStepTypes, listWorkflowModels } =
             setupWithThreeModels();
-        const stepTypes = createDeferred<EditorStepType[]>();
+        const stepTypes = createResultDeferred<EditorStepType[]>();
         listStepTypes.execute.mockReturnValueOnce(stepTypes.promise);
 
         const pendingInit = presenter.init(params);
@@ -423,8 +451,8 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
 
     it("keeps a model picked while the first model loads when the first answers last", async () => {
         const { presenter, params, getWorkflow } = setupWithThreeModels();
-        const article = createDeferred<EditorWorkflow>();
-        const press = createDeferred<EditorWorkflow>();
+        const article = createResultDeferred<EditorWorkflow>();
+        const press = createResultDeferred<EditorWorkflow>();
         getWorkflow.execute.mockReturnValueOnce(article.promise);
         getWorkflow.execute.mockReturnValueOnce(press.promise);
 
@@ -449,7 +477,7 @@ describe("WorkflowEditorPresenter: open a model (R279)", () => {
 
     it("ignores a failure of the first model that arrives after another model was picked", async () => {
         const { presenter, params, getWorkflow } = setupWithThreeModels();
-        const article = createDeferred<EditorWorkflow>();
+        const article = createResultDeferred<EditorWorkflow>();
         getWorkflow.execute.mockReturnValueOnce(article.promise);
 
         const pendingInit = presenter.init(params);

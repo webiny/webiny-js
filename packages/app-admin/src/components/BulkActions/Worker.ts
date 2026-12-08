@@ -1,6 +1,7 @@
 import React from "react";
 import chunk from "lodash/chunk.js";
 import { makeAutoObservable } from "mobx";
+import type { BaseError } from "@webiny/feature/admin";
 
 export interface CallbackParams<T> {
     item: T;
@@ -12,6 +13,15 @@ export interface Result {
     title: string;
     status: "success" | "failure";
     message?: string | React.ReactElement;
+    /**
+     * The id of the item this result is for.
+     */
+    id?: string;
+    /**
+     * Why the item failed: the error from the failed use case `Result`, with its `code` and
+     * `data` intact.
+     */
+    error?: BaseError<any>;
 }
 
 export interface IWorkerActions<T = any> {

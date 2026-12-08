@@ -26,7 +26,7 @@ export const ForcePublishPageButton = () => {
     const confirmation = useMemo(() => container.resolve(Confirmation), [container]);
     const { session } = useFeature(WbPageReviewFeature);
     const { goToRoute } = useRouter();
-    const { showSuccessToast } = useToast();
+    const { showSuccessToast, showWarningToast } = useToast();
     const { publishPage } = usePublishPage();
 
     const folderId = useSelectFromDocument<string, EditorPage>(
@@ -42,7 +42,14 @@ export const ForcePublishPageButton = () => {
         const params: ForcePublishConfirmParams = { text };
 
         const published = await confirmation.confirm(FORCE_PUBLISH_DIALOG, params, async () => {
-            await publishPage({ id });
+            const result = await publishPage({ id });
+            if (result.isFail()) {
+                showWarningToast({
+                    title: "Could not publish the page.",
+                    description: result.error.message
+                });
+                return false;
+            }
             return true;
         });
 

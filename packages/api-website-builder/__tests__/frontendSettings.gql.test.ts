@@ -35,7 +35,7 @@ describe("Frontend Settings GraphQL", () => {
         const [response] = await anonymousHandler.wb.getFrontendSettings({});
         expect(response.data.frontend.getSettings.data).toBeNull();
         expect(response.data.frontend.getSettings.error).toMatchObject({
-            code: "NOT_AUTHORIZED"
+            code: "Security/Identity/NotAuthorized"
         });
     });
 
@@ -61,7 +61,7 @@ describe("Frontend Settings GraphQL", () => {
         });
         expect(response.data.frontend.updateSettings.data).toBeNull();
         expect(response.data.frontend.updateSettings.error).toMatchObject({
-            code: "NOT_AUTHORIZED"
+            code: "Security/Identity/NotAuthorized"
         });
     });
 
@@ -113,7 +113,7 @@ describe("Frontend Settings GraphQL", () => {
             });
             expect(response.data.frontend.updateSettings.data).toBeNull();
             expect(response.data.frontend.updateSettings.error).toMatchObject({
-                code: "NOT_AUTHORIZED"
+                code: "Security/Identity/NotAuthorized"
             });
 
             const [getResponse] = await editor.wb.getFrontendSettings({});
@@ -153,7 +153,7 @@ describe("Frontend Settings GraphQL", () => {
                 const [response] = await handler.wb.updateFrontendSettings({ data: { domain } });
                 expect(response.data.frontend.updateSettings.data).toBeNull();
                 expect(response.data.frontend.updateSettings.error).toMatchObject({
-                    code: "FrontendSettings/InvalidDomain"
+                    code: "FrontendSettings/Settings/InvalidDomain"
                 });
 
                 const [getResponse] = await handler.wb.getFrontendSettings({});

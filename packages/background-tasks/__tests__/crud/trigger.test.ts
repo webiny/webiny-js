@@ -141,6 +141,7 @@ describe("tasks - trigger crud", () => {
             }
         });
         expect(invalid.isFail()).toBeTrue();
+        expect(invalid.error.code).toEqual("BackgroundTasks/TaskInput/ValidationError");
         expect(invalid.error.message).toEqual("Validation failed.");
         expect(invalid.error.data).toEqual({
             invalidFields: {

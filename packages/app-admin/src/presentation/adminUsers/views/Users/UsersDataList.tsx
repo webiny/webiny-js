@@ -80,20 +80,15 @@ const UsersDataList = () => {
     const fetchUsers = useCallback(() => {
         const read = ++lastRead.current;
         setUsersLoading(true);
-        listUsers
-            .execute()
-            .then(data => {
-                if (read !== lastRead.current) {
-                    return;
-                }
-                setUsers((data || []) as UserItem[]);
-                setUsersLoading(false);
-            })
-            .catch(() => {
-                if (read === lastRead.current) {
-                    setUsersLoading(false);
-                }
-            });
+        void listUsers.execute().then(result => {
+            if (read !== lastRead.current) {
+                return;
+            }
+            if (result.isOk()) {
+                setUsers(result.value as UserItem[]);
+            }
+            setUsersLoading(false);
+        });
     }, [listUsers]);
 
     useEffect(() => {
@@ -107,22 +102,17 @@ const UsersDataList = () => {
             () => revision.list,
             () => {
                 const read = ++lastRead.current;
-                listUsers
-                    .execute()
-                    .then(data => {
-                        if (read !== lastRead.current) {
-                            return;
-                        }
-                        setUsers((data || []) as UserItem[]);
-                        setUsersLoading(false);
-                    })
+                void listUsers.execute().then(result => {
+                    if (read !== lastRead.current) {
+                        return;
+                    }
+                    if (result.isOk()) {
+                        setUsers(result.value as UserItem[]);
+                    }
                     // A refresh can replace a first read still running; then this is the read
-                    // that has to end the loading state.
-                    .catch(() => {
-                        if (read === lastRead.current) {
-                            setUsersLoading(false);
-                        }
-                    });
+                    // that has to end the loading state, whether it succeeded or not.
+                    setUsersLoading(false);
+                });
             }
         );
     }, [revision, listUsers]);
@@ -157,19 +147,19 @@ const UsersDataList = () => {
         (item: Pick<UserItem, "id" | "email">) => {
             showConfirmation(async () => {
                 setDeleteLoading(true);
-                try {
-                    await deleteUser.execute({ id: item.id });
-                    showSnackbar(t`User "{email}" deleted.`({ email: item.email }));
-                    fetchUsers();
+                const result = await deleteUser.execute({ id: item.id });
+                setDeleteLoading(false);
 
-                    if (id === item.id) {
-                        goToRoute(Routes.Users.List);
-                    }
-                } catch (error) {
-                    const message = error instanceof Error ? error.message : "Unknown error";
-                    showSnackbar(message);
-                } finally {
-                    setDeleteLoading(false);
+                if (result.isFail()) {
+                    showSnackbar(result.error.message);
+                    return;
+                }
+
+                showSnackbar(t`User "{email}" deleted.`({ email: item.email }));
+                fetchUsers();
+
+                if (id === item.id) {
+                    goToRoute(Routes.Users.List);
                 }
             });
         },

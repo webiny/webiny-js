@@ -1,4 +1,5 @@
 import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { IconPickerIconDto } from "../../domains/index.js";
 import type { IconPickerFontAwesome } from "../../domains/index.js";
 import { IconPickerIcon } from "../../domains/index.js";
@@ -30,7 +31,8 @@ class IconPickerPresenter implements IIconPickerPresenter {
     private params?: IconPickerParams = undefined;
 
     constructor() {
-        makeAutoObservable(this);
+        // `params` holds React elements (icons, labels); deep-observing them breaks React 19 dev builds.
+        makeAutoObservable<this, "params">(this, { params: observableRef });
     }
 
     public init = (params: IconPickerParams) => {

@@ -3,14 +3,17 @@ import { GetPageGraphQLFieldSelection } from "./abstractions.js";
 import type { IGetPageGraphQLFieldSelection } from "./abstractions.js";
 import type { PageGatewayDto } from "./PageGatewayDto.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { getPageGraphQLFields } from "~/features/pages/shared/pageGraphQLFields.js";
 import { PAGE_LAYOUT_GRAPHQL_FIELDS } from "~/features/pages/shared/pageGraphQLFields.js";
 
 type GetPageResponse = {
     websiteBuilder: {
-        getPageById:
-            | { data: PageGatewayDto; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        getPageById: {
+            data: PageGatewayDto | null;
+            error: { code: string; message: string; data: any } | null;
+        };
     };
 };
 
@@ -20,9 +23,9 @@ class GetPageGatewayImpl implements GatewayAbstraction.Interface {
         private fieldSelections: IGetPageGraphQLFieldSelection[]
     ) {}
 
-    async execute(id: string): Promise<PageGatewayDto> {
+    async execute(id: string): GatewayAbstraction.Return {
         if (!id) {
-            throw new Error("Page `id` is mandatory");
+            throw new GatewayError({ message: "Page `id` is mandatory" });
         }
 
         const extraFields = [
@@ -59,17 +62,15 @@ class GetPageGatewayImpl implements GatewayAbstraction.Interface {
             }
         `;
 
-        const response = await this.client.execute<GetPageResponse>({
-            query,
-            variables: { id }
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetPageResponse>({
+                query,
+                variables: { id }
+            });
+
+            return response.websiteBuilder.getPageById;
         });
-
-        const envelope = response.websiteBuilder.getPageById;
-        if (envelope.error) {
-            throw new Error(envelope.error.message || `Could not fetch page with id: ${id}.`);
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

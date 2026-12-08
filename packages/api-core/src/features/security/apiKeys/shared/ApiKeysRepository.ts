@@ -121,7 +121,7 @@ class ApiKeysRepositoryImpl implements RepositoryAbstraction.Interface {
             }
 
             // "NotFound" error is ok. Everything else is not ok.
-            if (existingKeyResult.error.code !== "ApiKey/NotFound") {
+            if (existingKeyResult.error.code !== "Security/ApiKey/NotFound") {
                 return Result.fail(existingKeyResult.error);
             }
 

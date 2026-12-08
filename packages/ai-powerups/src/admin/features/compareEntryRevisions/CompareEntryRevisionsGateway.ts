@@ -1,14 +1,13 @@
+import { MainGraphQLClient } from "@webiny/app/exports/admin.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { CompareEntryRevisionsGateway as GatewayAbstraction } from "./abstractions.js";
 import type { ICompareEntryRevisionsParams } from "./abstractions.js";
 import type { ICompareEntryRevisionsResult } from "./abstractions.js";
-import { MainGraphQLClient } from "@webiny/app/exports/admin.js";
 
 interface CompareEntryRevisionsResponse {
     cms: {
-        compareEntryRevisions: {
-            data: ICompareEntryRevisionsResult | null;
-            error: { message: string; code: string; data: unknown } | null;
-        };
+        compareEntryRevisions: GraphQLResponseEnvelope<ICompareEntryRevisionsResult | null>;
     };
 }
 
@@ -37,18 +36,14 @@ const COMPARE_ENTRY_REVISIONS_QUERY = /* GraphQL */ `
 class CompareEntryRevisionsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: ICompareEntryRevisionsParams): Promise<ICompareEntryRevisionsResult> {
-        const response = await this.client.execute<CompareEntryRevisionsResponse>({
-            query: COMPARE_ENTRY_REVISIONS_QUERY,
-            variables: params
+    async execute(params: ICompareEntryRevisionsParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<CompareEntryRevisionsResponse>({
+                query: COMPARE_ENTRY_REVISIONS_QUERY,
+                variables: params
+            });
+            return response.cms.compareEntryRevisions;
         });
-
-        const { data, error } = response.cms.compareEntryRevisions;
-
-        if (!data || error) {
-            throw new Error(error ? error.message : "Failed to compare revisions");
-        }
-
         return data;
     }
 }

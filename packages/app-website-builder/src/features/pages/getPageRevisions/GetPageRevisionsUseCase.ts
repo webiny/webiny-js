@@ -4,8 +4,8 @@ import { GetPageRevisionsRepository } from "./abstractions.js";
 class GetPageRevisionsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetPageRevisionsRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
-        return await this.repository.execute(params.entryId);
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.repository.execute(params.entryId);
     }
 }
 

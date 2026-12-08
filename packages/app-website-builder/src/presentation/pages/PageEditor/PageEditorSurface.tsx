@@ -53,7 +53,10 @@ export const PageEditorSurface = observer(function PageEditorSurface({ page }: P
             ? presenter
                   .getVariant(selectedVariant.id)
                   .then(content => (content ? variantToEditorDocument(content, page) : null))
-            : getPage({ id: page.id }).then(pageToEditorDocument);
+            : getPage({ id: page.id }).then(result =>
+                  // A page that fails to load keeps the editor on the document it shows now.
+                  result.isFail() ? null : pageToEditorDocument(result.value)
+              );
 
         load.then(next => {
             if (!cancelled && next) {

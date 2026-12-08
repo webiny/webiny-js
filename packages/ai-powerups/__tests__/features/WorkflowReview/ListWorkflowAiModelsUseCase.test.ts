@@ -133,7 +133,7 @@ describe("ListWorkflowAiModelsUseCase (R169, R176)", () => {
 
         const result = await listAiModels.execute();
 
-        expect(result.error?.code).toBe("Workflows/NotAuthorized");
+        expect(result.error?.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error?.message).toBe("You are not allowed to list AI models.");
         expect(result.error?.data).toEqual({ action: "list AI models" });
         expect(calls).toEqual([]);
@@ -144,7 +144,7 @@ describe("ListWorkflowAiModelsUseCase (R169, R176)", () => {
 
         const result = await listAiModels.execute();
 
-        expect(result.error?.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error?.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("returns a fixed-text persistence error and logs the raw error once when the permission check throws (R87)", async () => {

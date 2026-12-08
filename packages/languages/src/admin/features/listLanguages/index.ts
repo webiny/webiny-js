@@ -1,2 +1,7 @@
 export { ListLanguagesFeature } from "./feature.js";
-export type { LanguageDto } from "./abstractions.js";
+export { ListLanguagesUseCase } from "./abstractions.js";
+export type {
+    LanguageDto,
+    IListLanguagesErrors,
+    IListLanguagesRepositoryErrors
+} from "./abstractions.js";

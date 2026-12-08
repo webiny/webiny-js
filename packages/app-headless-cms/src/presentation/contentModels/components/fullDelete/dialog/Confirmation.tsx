@@ -1,7 +1,7 @@
 import React, { useCallback } from "react";
 import { useMemo } from "react";
-import type { CmsErrorResponse } from "~/types.js";
 import type { CmsModel } from "~/types.js";
+import type { FullyDeleteModelDialogError } from "../types.js";
 import { Input } from "@webiny/admin-ui";
 import { createValidationValue } from "./validationValue.js";
 import { Alert } from "@webiny/admin-ui";
@@ -10,7 +10,7 @@ export interface IConfirmationProps {
     model: CmsModel;
     confirmation: string;
     setConfirmation: (value: string) => void;
-    error: CmsErrorResponse | null;
+    error: FullyDeleteModelDialogError | null;
 }
 
 export const Confirmation = (props: IConfirmationProps) => {

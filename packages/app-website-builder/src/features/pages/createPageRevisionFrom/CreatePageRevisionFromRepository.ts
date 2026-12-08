@@ -1,7 +1,11 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { CreatePageRevisionFromRepository as RepositoryAbstraction } from "./abstractions.js";
 import { CreatePageRevisionFromGateway } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
+import { PageNotFoundError } from "~/domain/Page/errors.js";
 import { PageRevision } from "~/domain/PageRevision/PageRevision.js";
+import type { PageGatewayDto } from "~/features/pages/getPage/PageGatewayDto.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
 import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 
@@ -12,8 +16,18 @@ class CreatePageRevisionFromRepositoryImpl implements RepositoryAbstraction.Inte
         private gateway: CreatePageRevisionFromGateway.Interface
     ) {}
 
-    async execute(page: Page) {
-        const result = await this.gateway.execute(page.id);
+    async execute(page: Page): RepositoryAbstraction.Return {
+        let result: PageGatewayDto | null;
+        try {
+            result = await this.gateway.execute(page.id);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
+        if (!result) {
+            return Result.fail(new PageNotFoundError(page.id));
+        }
+
         const newPage = Page.create(result);
 
         // The page list only ever shows the latest revision, so the source revision is replaced.
@@ -27,7 +41,7 @@ class CreatePageRevisionFromRepositoryImpl implements RepositoryAbstraction.Inte
         // The revisions list, on the other hand, shows every revision, so this is an insert.
         this.revisionsCache.addItems([PageRevision.createFromPage(newPage)]);
 
-        return newPage;
+        return Result.ok(newPage);
     }
 }
 

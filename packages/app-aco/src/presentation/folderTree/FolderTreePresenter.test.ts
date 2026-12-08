@@ -1,8 +1,11 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { FolderTreePresenter as Abstraction } from "./abstractions.js";
 import { FolderTreePresenterFeature } from "./feature.js";
 import { FoldersCache } from "~/features/folders/abstractions.js";
@@ -139,19 +142,32 @@ function createMockFormModel(): IFormModel {
 // ---------------------------------------------------------------------------
 
 class MockListFoldersUseCase implements ListFoldersUseCase.Interface {
-    execute = vi.fn(async () => {});
+    execute = vi.fn(async (): ListFoldersUseCase.Return => Result.ok());
 }
 
 class MockCreateFolderUseCase implements CreateFolderUseCase.Interface {
-    execute = vi.fn(async () => {});
+    execute = vi.fn(async (params: CreateFolderUseCase.Params): CreateFolderUseCase.Return =>
+        Result.ok(createFolder({ id: "created", ...params }))
+    );
 }
 
 class MockUpdateFolderUseCase implements UpdateFolderUseCase.Interface {
-    execute = vi.fn(async () => {});
+    execute = vi.fn(async (params: UpdateFolderUseCase.Params): UpdateFolderUseCase.Return =>
+        Result.ok(createFolder(params))
+    );
 }
 
 class MockDeleteFolderUseCase implements DeleteFolderUseCase.Interface {
-    execute = vi.fn(async () => {});
+    execute = vi.fn(async (): DeleteFolderUseCase.Return => Result.ok());
+}
+
+class MockNotifications implements Notifications.Interface {
+    notify = vi.fn();
+    success = vi.fn();
+    warning = vi.fn();
+    error = vi.fn();
+    getNotifications = vi.fn(() => []);
+    remove = vi.fn();
 }
 
 class MockFormModelFactory {
@@ -170,6 +186,7 @@ function createTestPresenter(folders: Folder[] = []) {
     const updateFolderUseCase = new MockUpdateFolderUseCase();
     const deleteFolderUseCase = new MockDeleteFolderUseCase();
     const formModelFactory = new MockFormModelFactory();
+    const notifications = new MockNotifications();
 
     // Pre-populate cache.
     if (folders.length > 0) {
@@ -183,7 +200,7 @@ function createTestPresenter(folders: Folder[] = []) {
     container.registerInstance(UpdateFolderUseCase, updateFolderUseCase);
     container.registerInstance(DeleteFolderUseCase, deleteFolderUseCase);
     container.registerInstance(ListFoldersByParentIdsUseCase, {
-        execute: vi.fn().mockResolvedValue(undefined)
+        execute: vi.fn(async (): ListFoldersByParentIdsUseCase.Return => Result.ok())
     });
     container.registerInstance(GetFolderAncestorsUseCase, {
         execute: vi.fn().mockReturnValue([])
@@ -198,6 +215,7 @@ function createTestPresenter(folders: Folder[] = []) {
     container.registerInstance(StringFormatter, {
         slugify: (value: string) => value
     });
+    container.registerInstance(Notifications, notifications);
 
     FolderTreePresenterFeature.register(container);
 
@@ -210,7 +228,8 @@ function createTestPresenter(folders: Folder[] = []) {
         createFolderUseCase,
         updateFolderUseCase,
         deleteFolderUseCase,
-        formModelFactory
+        formModelFactory,
+        notifications
     };
 }
 
@@ -613,8 +632,8 @@ describe("FolderTreePresenter", () => {
             // Make delete hang so we can inspect intermediate state.
             let resolveDelete!: () => void;
             deleteFolderUseCase.execute.mockReturnValueOnce(
-                new Promise<void>(resolve => {
-                    resolveDelete = resolve;
+                new Promise(resolve => {
+                    resolveDelete = () => resolve(Result.ok());
                 })
             );
 
@@ -753,6 +772,7 @@ describe("FolderTreePresenter", () => {
             // (e.g. from another tab), and a reload only bringing back the surviving folders.
             listFolders.execute.mockImplementationOnce(async () => {
                 foldersCache.removeItems(f => f.id === "grandchild-1" || f.id === "child-1");
+                return Result.ok();
             });
 
             // Trigger a reload via an unrelated action (moveFolder), simulating any
@@ -852,6 +872,129 @@ describe("FolderTreePresenter", () => {
 
             expect(presenter.vm.operation.active).toBe(false);
             expect(presenter.vm.operation.mode).toBeNull();
+        });
+    });
+
+    // -------------------------------------------------------------------
+    // Failed use cases
+    // -------------------------------------------------------------------
+
+    describe("failed use cases", () => {
+        const duplicateSlug = () =>
+            new DomainError({
+                code: "Aco/Folder/ValidationError",
+                message: 'Folder with slug "documents" already exists at this level.'
+            });
+
+        it("keeps the create dialog open and shows the API's message when creating fails", async () => {
+            const { presenter, createFolderUseCase, listFolders, notifications } =
+                createTestPresenter(createFlatFolders());
+
+            await vi.waitFor(() => {
+                expect(presenter.vm.loading).toBe(false);
+            });
+
+            createFolderUseCase.execute.mockResolvedValueOnce(Result.fail(duplicateSlug()));
+
+            presenter.createFolder("root-1");
+            const submitted = await presenter.submitOperation();
+
+            expect(submitted).toBe(false);
+            expect(presenter.vm.operation.active).toBe(true);
+            expect(presenter.vm.operation.mode).toBe("create");
+            expect(notifications.error).toHaveBeenCalledWith({
+                title: 'Folder with slug "documents" already exists at this level.'
+            });
+            expect(listFolders.execute).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps the edit dialog open and shows the API's message when updating fails", async () => {
+            const { presenter, updateFolderUseCase, notifications } =
+                createTestPresenter(createFlatFolders());
+
+            await vi.waitFor(() => {
+                expect(presenter.vm.loading).toBe(false);
+            });
+
+            updateFolderUseCase.execute.mockResolvedValueOnce(Result.fail(duplicateSlug()));
+
+            presenter.editFolder("root-2");
+            const submitted = await presenter.submitOperation();
+
+            expect(submitted).toBe(false);
+            expect(presenter.vm.operation.active).toBe(true);
+            expect(notifications.error).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps the folder and shows the API's message when deleting fails", async () => {
+            const { presenter, deleteFolderUseCase, foldersCache, notifications } =
+                createTestPresenter(createFlatFolders());
+
+            await vi.waitFor(() => {
+                expect(presenter.vm.loading).toBe(false);
+            });
+
+            deleteFolderUseCase.execute.mockResolvedValueOnce(
+                Result.fail(
+                    new DomainError({
+                        code: "Aco/Folder/NotEmpty",
+                        message: "Folder is not empty."
+                    })
+                )
+            );
+
+            await presenter.deleteFolder("root-1");
+
+            expect(foldersCache.getItem(f => f.id === "root-1")).toBeDefined();
+            expect(presenter.vm.operation.mode).toBe("delete");
+            expect(notifications.error).toHaveBeenCalledWith({ title: "Folder is not empty." });
+        });
+
+        it("shows the API's message and doesn't reload when moving a folder fails", async () => {
+            const { presenter, updateFolderUseCase, listFolders, notifications } =
+                createTestPresenter(createFlatFolders());
+
+            await vi.waitFor(() => {
+                expect(presenter.vm.loading).toBe(false);
+            });
+
+            updateFolderUseCase.execute.mockResolvedValueOnce(
+                Result.fail(
+                    new DomainError({
+                        code: "Aco/Folder/CannotMoveToNewParent",
+                        message: "Cannot move folder to a new parent."
+                    })
+                )
+            );
+
+            await presenter.moveFolder("root-2", "root-1");
+
+            expect(notifications.error).toHaveBeenCalledWith({
+                title: "Cannot move folder to a new parent."
+            });
+            expect(listFolders.execute).toHaveBeenCalledTimes(1);
+        });
+
+        it("stops loading and shows the API's message when listing folders fails", async () => {
+            const container = createTestPresenter();
+            await vi.waitFor(() => {
+                expect(container.presenter.vm.loading).toBe(false);
+            });
+
+            container.listFolders.execute.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Network error: Failed to fetch" }))
+            );
+            container.updateFolderUseCase.execute.mockResolvedValueOnce(
+                Result.ok(createFolder({ id: "x", title: "X", slug: "x", parentId: null }))
+            );
+            container.foldersCache.addItems(createFlatFolders());
+
+            await container.presenter.moveFolder("root-2", "root-1");
+
+            expect(container.presenter.vm.loading).toBe(false);
+            expect(container.notifications.error).toHaveBeenCalledWith({
+                title: "Network error: Failed to fetch"
+            });
         });
     });
 });

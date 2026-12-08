@@ -216,7 +216,7 @@ describe("WB review transition wrappers", () => {
 
             const result = await refusal.run(context, lockedReview.id);
 
-            expect(result.error.code).toBe("Workflows/NotAuthorized");
+            expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
             expect(result.error.data).toEqual({ action: refusal.action });
             expect(engineCalls).not.toContain(refusal.engineCall);
         }
@@ -228,7 +228,7 @@ describe("WB review transition wrappers", () => {
 
         const result = await t.run(anonymous, review.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 
@@ -279,7 +279,7 @@ describe("WB review transition wrappers", () => {
 
             const result = await t.run(requester, review.id);
 
-            expect(result.error.code).toBe("Workflows/NotAuthorized");
+            expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
             expect(engineCalls).toEqual(["GetReview"]);
         }
     );
@@ -290,7 +290,7 @@ describe("WB review transition wrappers", () => {
 
         const result = await cancel(reviewer, review.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "cancel a review requested by someone else" });
         expect(engineCalls).not.toContain("CancelReview");
     });
@@ -313,7 +313,7 @@ describe("WB review transition wrappers", () => {
         const denied = await cancel(reassigner, lockedReview.id);
 
         expect(cancelled.state).toBe("cancelled");
-        expect(denied.error.code).toBe("Workflows/NotAuthorized");
+        expect(denied.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(denied.error.data).toEqual({ action: "cancel this review" });
     });
 
@@ -539,7 +539,7 @@ describe("API keys in page reviews (D133 point 5, R79)", () => {
 
         const result = await cancel(key, review.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "cancel a review requested by someone else" });
         const stored = expectOk(await view(admin, review.id));
         expect(stored.review.state).toBe("inProgress");

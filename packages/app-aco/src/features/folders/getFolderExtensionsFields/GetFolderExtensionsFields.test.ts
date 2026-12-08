@@ -1,6 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { Container } from "@webiny/di";
 import { GetFolderExtensionsFieldsFeature } from "~/features/folders/getFolderExtensionsFields/feature.js";
@@ -156,7 +158,8 @@ describe("GetFolderExtensionsFields", () => {
     it("CMS: should return fields from `global`, `cms` and the provided model namespace", async () => {
         const { useCase } = setupTest("cms:article");
 
-        const fields = await useCase.execute();
+        const result = await useCase.execute();
+        const fields = result.value;
 
         expect(fields.map(field => field.id)).toEqual([
             "globalField",
@@ -168,21 +171,49 @@ describe("GetFolderExtensionsFields", () => {
     it("CMS: should return fields from `global` and `cms` namespace if not fields found for the provided model namespace", async () => {
         const { useCase } = setupTest("cms:other");
 
-        const fields = await useCase.execute();
+        const result = await useCase.execute();
+        const fields = result.value;
         expect(fields.map(field => field.id)).toEqual(["globalField", "cms_cmsField"]);
     });
 
     it("FILE MANAGER: should return fields from `global` and `fm_file` namespace", async () => {
         const { useCase } = setupTest("FmFile");
 
-        const fields = await useCase.execute();
+        const result = await useCase.execute();
+        const fields = result.value;
         expect(fields.map(field => field.id)).toEqual(["globalField", "fm_file_fileField"]);
     });
 
     it("ANY OTHER APP: should return fields from `global` namespace", async () => {
         const { useCase } = setupTest("Any");
 
-        const fields = await useCase.execute();
+        const result = await useCase.execute();
+        const fields = result.value;
         expect(fields.map(field => field.id)).toEqual(["globalField"]);
+    });
+
+    it("fails with the gateway's error when the folder model can't be loaded", async () => {
+        const container = new Container();
+        container.registerInstance(FoldersContext, { type: "cms:article" });
+        container.registerInstance(FoldersCache, new ListCache<Folder>());
+        GetFolderExtensionsFieldsFeature.register(container);
+
+        const modelError = new GatewayError({
+            code: "Security/NotAuthorized",
+            message: "Not authorized!",
+            data: { reason: "no-access" }
+        });
+        container.registerInstance(FolderModelProvider, {
+            getModel: () => Promise.reject(modelError),
+            getGraphQLSelection: () => Promise.resolve("")
+        });
+
+        const useCase = container.resolve(GetFolderExtensionsFieldsUseCase);
+        const result = await useCase.execute();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(modelError);
+        expect(result.error.is("Security/NotAuthorized")).toBe(true);
     });
 });

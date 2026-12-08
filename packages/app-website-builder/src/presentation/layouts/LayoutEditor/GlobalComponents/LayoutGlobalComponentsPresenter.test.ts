@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -5,6 +6,7 @@ import { beforeEach } from "vitest";
 import { afterEach } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { Editor } from "~/editorSdk/Editor.js";
 import { UpdateLayoutUseCase } from "~/features/layouts/index.js";
@@ -91,11 +93,11 @@ describe("LayoutGlobalComponentsPresenter", () => {
     beforeEach(async () => {
         vi.useFakeTimers();
         vi.clearAllMocks();
-        updateLayout.execute.mockResolvedValue({});
-        saveGlobalComponent.execute.mockImplementation(
-            async (params: any) => params.globalComponent
+        updateLayout.execute.mockResolvedValue(Result.ok({}));
+        saveGlobalComponent.execute.mockImplementation(async (params: any) =>
+            Result.ok(params.globalComponent)
         );
-        listGlobalComponents.execute.mockResolvedValue(records);
+        listGlobalComponents.execute.mockResolvedValue(Result.ok(records));
 
         const container = new Container();
         container.registerInstance(UpdateLayoutUseCase, updateLayout);
@@ -186,5 +188,20 @@ describe("LayoutGlobalComponentsPresenter", () => {
         const { bindings } = updateLayout.execute.mock.lastCall![1];
         expect(bindings[HEADER]).toBeUndefined();
         expect(presenter.vm.target).toMatchObject({ hasChanges: false });
+    });
+
+    it("warns when the globals can't be listed, and shows their defaults", async () => {
+        listGlobalComponents.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Network error" }))
+        );
+
+        presenter.init(createEditor());
+        await settle();
+
+        expect(notifications.warning).toHaveBeenCalledWith({
+            title: "Could not load the global components",
+            description:
+                "Network error. They show their defaults, and can't be saved in the global component until the editor is reloaded."
+        });
     });
 });

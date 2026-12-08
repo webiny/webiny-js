@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListCustomIconsGateway as Abstraction } from "./abstractions.js";
 import { type IListCustomIconsGateway } from "./abstractions.js";
 import { type ICustomIcon } from "./abstractions.js";
@@ -48,15 +50,17 @@ class ListCustomIconsGatewayImpl implements IListCustomIconsGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(): Promise<ICustomIcon[]> {
-        const response = await this.client.execute<ListCustomIconsResponse>({
-            query: LIST_CUSTOM_ICONS,
-            variables: { limit: 10000 }
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListCustomIconsResponse>({
+                query: LIST_CUSTOM_ICONS,
+                variables: { limit: 10000 }
+            });
+
+            return response.fileManager.listFiles;
         });
 
-        const { data, error } = response.fileManager.listFiles;
-
         if (!data) {
-            throw new Error(error?.message || "Could not fetch custom icons.");
+            throw new GatewayError({ message: "Could not fetch custom icons." });
         }
 
         return data.map(icon => ({

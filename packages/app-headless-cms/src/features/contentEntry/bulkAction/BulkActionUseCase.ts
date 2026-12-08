@@ -1,11 +1,10 @@
 import { BulkActionUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { BulkActionRepository } from "./abstractions.js";
-import type { IBulkActionParams } from "./abstractions.js";
 
 class BulkActionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: BulkActionRepository.Interface) {}
 
-    async execute(params: IBulkActionParams) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

@@ -1,6 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { runInAction } from "mobx";
-import { ListCustomIconsGateway } from "~/features/iconPicker/listCustomIcons/abstractions.js";
+import { ListCustomIconsUseCase } from "~/features/iconPicker/listCustomIcons/abstractions.js";
 import type { ICustomIcon } from "~/features/iconPicker/listCustomIcons/abstractions.js";
 import { CustomIconsPresenter as Abstraction } from "./abstractions.js";
 import { type ICustomIconsPresenter } from "./abstractions.js";
@@ -11,9 +11,9 @@ class CustomIconsPresenterImpl implements ICustomIconsPresenter {
     private _icons: ICustomIcon[] = [];
     private _initialized = false;
 
-    constructor(private gateway: ListCustomIconsGateway.Interface) {
-        makeAutoObservable<CustomIconsPresenterImpl, "gateway" | "_initialized">(this, {
-            gateway: false,
+    constructor(private listCustomIcons: ListCustomIconsUseCase.Interface) {
+        makeAutoObservable<CustomIconsPresenterImpl, "listCustomIcons" | "_initialized">(this, {
+            listCustomIcons: false,
             _initialized: false
         });
     }
@@ -31,7 +31,13 @@ class CustomIconsPresenterImpl implements ICustomIconsPresenter {
         }
         this._initialized = true;
 
-        const icons = await this.gateway.execute();
+        const result = await this.listCustomIcons.execute();
+        // The icon pack provider expects the load to reject on failure, as it always has.
+        if (result.isFail()) {
+            throw result.error;
+        }
+
+        const icons = result.value;
         runInAction(() => {
             this._icons = icons;
             this._loading = false;
@@ -42,5 +48,5 @@ class CustomIconsPresenterImpl implements ICustomIconsPresenter {
 
 export const CustomIconsPresenter = Abstraction.createImplementation({
     implementation: CustomIconsPresenterImpl,
-    dependencies: [ListCustomIconsGateway]
+    dependencies: [ListCustomIconsUseCase]
 });

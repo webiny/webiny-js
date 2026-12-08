@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -97,7 +98,7 @@ describe("ListTags Feature", () => {
         const useCase = container.resolve(UseCaseAbstraction);
         const result = await useCase.execute();
 
-        expect(result).toEqual(tags);
+        expect(result.value).toEqual(tags);
     });
 
     // -----------------------------------------------------------------------
@@ -148,12 +149,19 @@ describe("ListTags Feature", () => {
     // Gateway error propagation.
     // -----------------------------------------------------------------------
 
-    it("should propagate gateway errors", async () => {
+    it("should fail with a DomainError when the gateway fails", async () => {
         mockGateway.execute.mockRejectedValue(new Error("Network error"));
 
         const useCase = container.resolve(UseCaseAbstraction);
+        const result = await useCase.execute();
 
-        await expect(useCase.execute()).rejects.toThrow("Network error");
+        expect(result.isFail()).toBe(true);
+        if (result.isFail()) {
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(Error);
+            expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
+            expect(result.error.message).toBe("Network error");
+        }
     });
 
     // -----------------------------------------------------------------------

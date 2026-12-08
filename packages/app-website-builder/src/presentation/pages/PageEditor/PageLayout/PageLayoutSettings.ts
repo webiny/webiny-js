@@ -16,9 +16,8 @@ class PageLayoutSettingsImpl implements PageSettingsGroupModifier.Interface {
     ) {}
 
     modifyForm(form: PageSettingsGroupModifier.FormBuilder): void {
-        void this.listLayouts.execute().catch(() => {
-            // Without the layouts, there's nothing to pick from.
-        });
+        // A failure leaves the layouts as they are: without them, there's nothing to pick from.
+        void this.listLayouts.execute();
 
         form.fields(fields => ({
             layout: fields

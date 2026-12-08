@@ -1,4 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { Role } from "../../types.js";
 import { CreateRoleGateway as GatewayAbstraction } from "./abstractions.js";
 import { type ICreateRoleData } from "./abstractions.js";
@@ -29,30 +32,24 @@ const CREATE_ROLE = /* GraphQL */ `
 
 interface CreateRoleResponse {
     security: {
-        role: {
-            data: Role | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        role: GraphQLResponseEnvelope<Role | null>;
     };
 }
 
 class CreateRoleGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(data: ICreateRoleData): Promise<Role> {
-        const response = await this.client.execute<CreateRoleResponse>({
-            query: CREATE_ROLE,
-            variables: { data }
+    async execute(data: ICreateRoleData): GatewayAbstraction.Return {
+        const { data: role } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<CreateRoleResponse>({
+                query: CREATE_ROLE,
+                variables: { data }
+            });
+            return response.security.role;
         });
 
-        const { data: role, error } = response.security.role;
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
         if (!role) {
-            throw new Error("Failed to create role.");
+            throw new GatewayError({ message: "Failed to create role." });
         }
 
         return role;

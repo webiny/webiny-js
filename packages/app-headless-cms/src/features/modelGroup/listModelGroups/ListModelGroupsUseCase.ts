@@ -4,7 +4,7 @@ import { ListModelGroupsRepository } from "./abstractions.js";
 class ListModelGroupsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListModelGroupsRepository.Interface) {}
 
-    async execute() {
+    async execute(): UseCaseAbstraction.Return {
         return this.repository.execute();
     }
 }

@@ -18,6 +18,10 @@ import { CreateRedirectFeature } from "~/features/redirects/createRedirect/featu
 import { DeleteRedirectFeature } from "~/features/redirects/deleteRedirect/feature.js";
 import { UpdateRedirectFeature } from "~/features/redirects/updateRedirect/feature.js";
 import { MoveRedirectFeature } from "~/features/redirects/moveRedirect/feature.js";
+import { BulkDeleteRedirectsByIdsFeature } from "~/features/redirects/bulkDeleteRedirectsByIds/feature.js";
+import { BulkMoveRedirectsByIdsFeature } from "~/features/redirects/bulkMoveRedirectsByIds/feature.js";
+import { BulkDeleteRedirectsFeature } from "~/presentation/redirects/bulkActions/feature.js";
+import { BulkMoveRedirectsFeature } from "~/presentation/redirects/bulkActions/feature.js";
 import { RedirectListPresenterFeature } from "~/presentation/redirects/RedirectList/feature.js";
 import { RedirectListPresenterProvider } from "./RedirectListPresenterProvider.js";
 import { WB_REDIRECTS_APP } from "~/constants.js";
@@ -86,6 +90,10 @@ export const RedirectsList = () => {
         DeleteRedirectFeature.register(child);
         UpdateRedirectFeature.register(child);
         MoveRedirectFeature.register(child);
+        BulkDeleteRedirectsByIdsFeature.register(child);
+        BulkMoveRedirectsByIdsFeature.register(child);
+        BulkDeleteRedirectsFeature.register(child);
+        BulkMoveRedirectsFeature.register(child);
         RedirectListPresenterFeature.register(child);
 
         return child;

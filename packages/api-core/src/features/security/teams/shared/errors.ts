@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class TeamStorageError extends BaseError {
-    override readonly code = "TEAM_STORAGE_ERROR" as const;
+    override readonly code = "Security/Team/PersistenceError" as const;
 
     constructor(error: Error) {
         super({
@@ -11,7 +11,7 @@ export class TeamStorageError extends BaseError {
 }
 
 export class TeamNotFoundError extends BaseError {
-    override readonly code = "TEAM_NOT_FOUND" as const;
+    override readonly code = "Security/Team/NotFound" as const;
 
     constructor() {
         super({
@@ -25,7 +25,7 @@ type NotAuthorizedErrorData = {
 };
 
 export class NotAuthorizedError extends BaseError<NotAuthorizedErrorData> {
-    override readonly code = "NOT_AUTHORIZED" as const;
+    override readonly code = "Security/Identity/NotAuthorized" as const;
 
     constructor(data: NotAuthorizedErrorData = {}) {
         super({
@@ -40,7 +40,7 @@ type TeamExistsErrorData = {
 };
 
 export class TeamExistsError extends BaseError<TeamExistsErrorData> {
-    override readonly code = "TEAM_EXISTS" as const;
+    override readonly code = "Security/Team/AlreadyExists" as const;
 
     constructor(slug: string) {
         super({
@@ -51,7 +51,7 @@ export class TeamExistsError extends BaseError<TeamExistsErrorData> {
 }
 
 export class CannotUpdatePluginTeamsError extends BaseError {
-    override readonly code = "CANNOT_UPDATE_PLUGIN_TEAMS" as const;
+    override readonly code = "Security/Team/CannotUpdatePluginTeam" as const;
 
     constructor() {
         super({
@@ -61,7 +61,7 @@ export class CannotUpdatePluginTeamsError extends BaseError {
 }
 
 export class CannotDeletePluginTeamsError extends BaseError {
-    override readonly code = "CANNOT_DELETE_PLUGIN_TEAMS" as const;
+    override readonly code = "Security/Team/CannotDeletePluginTeam" as const;
 
     constructor() {
         super({
@@ -71,7 +71,7 @@ export class CannotDeletePluginTeamsError extends BaseError {
 }
 
 export class CannotUpdateSystemTeamsError extends BaseError {
-    override readonly code = "CANNOT_UPDATE_SYSTEM_TEAMS" as const;
+    override readonly code = "Security/Team/CannotUpdateSystemTeam" as const;
 
     constructor() {
         super({
@@ -81,7 +81,7 @@ export class CannotUpdateSystemTeamsError extends BaseError {
 }
 
 export class CannotDeleteSystemTeamsError extends BaseError {
-    override readonly code = "CANNOT_DELETE_SYSTEM_TEAMS" as const;
+    override readonly code = "Security/Team/CannotDeleteSystemTeam" as const;
 
     constructor() {
         super({
@@ -95,7 +95,7 @@ type TeamValidationErrorData = {
 };
 
 export class TeamValidationError extends BaseError<TeamValidationErrorData> {
-    override readonly code = "TEAM_VALIDATION_ERROR" as const;
+    override readonly code = "Security/Team/ValidationError" as const;
 
     constructor(message: string) {
         super({

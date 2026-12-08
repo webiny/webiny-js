@@ -38,33 +38,27 @@ class PageLayoutPresenterImpl implements PresenterAbstraction.Interface {
                 return;
             }
 
-            try {
-                // Pages are rendered in the layout's published version in their language, also in the editor.
-                const language = editor.getDocumentState().read().properties.language || null;
-                const layout = await this.getPageLayout.execute(layoutId, language);
-                if (current !== version) {
-                    return;
-                }
-                if (!layout) {
-                    failedId = layoutId;
-                    setLayout(null);
-                    return;
-                }
-                failedId = null;
-                setLayout({
-                    id: layout.id,
-                    entryId: layout.entryId,
-                    properties: layout.properties,
-                    elements: layout.elements,
-                    bindings: layout.bindings
-                });
-            } catch {
-                if (current !== version) {
-                    return;
-                }
+            // Pages are rendered in the layout's published version in their language, also in the editor.
+            const language = editor.getDocumentState().read().properties.language || null;
+            const result = await this.getPageLayout.execute(layoutId, language);
+            if (current !== version) {
+                return;
+            }
+            // No published layout renders the page, or it failed to load: show none.
+            if (result.isFail()) {
                 failedId = layoutId;
                 setLayout(null);
+                return;
             }
+            const layout = result.value;
+            failedId = null;
+            setLayout({
+                id: layout.id,
+                entryId: layout.entryId,
+                properties: layout.properties,
+                elements: layout.elements,
+                bindings: layout.bindings
+            });
         };
 
         const dispose = reaction(

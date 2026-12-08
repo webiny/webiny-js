@@ -152,7 +152,7 @@ class UsersSchemaFactoryImpl implements CoreGraphQLSchemaFactory.Interface {
 
                     if (userResult.isFail()) {
                         const error = userResult.error;
-                        if (error.code === "AdminUser/NotFound") {
+                        if (error.code === "Security/AdminUser/NotFound") {
                             return new NotFoundResponse(
                                 `User "${JSON.stringify(where)}" was not found!`
                             );
@@ -177,7 +177,7 @@ class UsersSchemaFactoryImpl implements CoreGraphQLSchemaFactory.Interface {
 
                 if (userResult.isFail()) {
                     const error = userResult.error;
-                    if (error.code === "AdminUser/NotFound") {
+                    if (error.code === "Security/AdminUser/NotFound") {
                         return new NotFoundResponse("Current user was not found!");
                     }
 

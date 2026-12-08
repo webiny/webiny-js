@@ -19,10 +19,14 @@ export function useMoveFileToFolder(file: FileItem) {
             acceptLabel: "Move file",
             focusedFolderId: file.location.folderId,
             async onAccept({ folder }) {
-                await updateFileUseCase.execute({
+                const result = await updateFileUseCase.execute({
                     id: file.id,
                     data: { location: { folderId: folder.id } }
                 });
+                if (result.isFail()) {
+                    showSnackbar(result.error.message);
+                    return;
+                }
                 showSnackbar(
                     `File "${file.name}" was successfully moved to folder "${folder.label}"!`
                 );

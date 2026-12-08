@@ -5,8 +5,8 @@ import { Page } from "~/domain/Page/Page.js";
 class UpdatePageUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdatePageRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
-        await this.repository.execute(
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.repository.execute(
             Page.create({
                 id: params.id,
                 properties: params.properties,

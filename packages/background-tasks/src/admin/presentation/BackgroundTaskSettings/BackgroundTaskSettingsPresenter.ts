@@ -58,42 +58,46 @@ class BackgroundTaskSettingsPresenterImpl implements IBackgroundTaskSettingsPres
             this._saving = true;
         });
 
-        try {
-            const settings = await this.updateSettingsUseCase.execute({
-                retentionDays: data.retentionDays != null ? Number(data.retentionDays) : undefined
-            });
+        const result = await this.updateSettingsUseCase.execute({
+            retentionDays: data.retentionDays != null ? Number(data.retentionDays) : undefined
+        });
 
-            runInAction(() => {
-                this._form.setData({
-                    retentionDays: settings.retentionDays || ""
-                });
-            });
-        } finally {
-            runInAction(() => {
-                this._saving = false;
-            });
+        runInAction(() => {
+            this._saving = false;
+        });
+
+        if (result.isFail()) {
+            // `save` has always rejected when saving fails.
+            throw result.error;
         }
+
+        runInAction(() => {
+            this._form.setData({
+                retentionDays: result.value.retentionDays || ""
+            });
+        });
         return true;
     }
 
     public async init(): Promise<void> {
         this._loading = true;
 
-        try {
-            const settings = await this.getSettingsUseCase.execute();
+        const result = await this.getSettingsUseCase.execute();
 
-            runInAction(() => {
-                this._form = this.buildForm();
-                this._form.setData({
-                    retentionDays: settings.retentionDays || ""
-                });
-                this._loading = false;
-            });
-        } catch {
+        if (result.isFail()) {
             runInAction(() => {
                 this._loading = false;
             });
+            return;
         }
+
+        runInAction(() => {
+            this._form = this.buildForm();
+            this._form.setData({
+                retentionDays: result.value.retentionDays || ""
+            });
+            this._loading = false;
+        });
     }
 }
 

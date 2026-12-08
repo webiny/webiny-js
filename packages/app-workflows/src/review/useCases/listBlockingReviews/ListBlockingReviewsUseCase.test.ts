@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewGateway } from "~/review/gateway/abstractions.js";
 import { ReviewRepository } from "~/review/repository/ReviewRepository.js";
 import { createFakeReviewGateway } from "~/review/testing/fakeReviewGateway.js";
@@ -37,13 +39,32 @@ describe("ListBlockingReviewsUseCase", () => {
         const result = await useCase.execute(params);
 
         expect(gateway.listBlockingReviews).toHaveBeenCalledWith(params);
-        expect(result.map(review => review.reviewId)).toEqual(["review-1", "review-2"]);
-        expect(result[1].targetId).toBe("entry-2");
+        expect(result.value.map(review => review.reviewId)).toEqual(["review-1", "review-2"]);
+        expect(result.value[1].targetId).toBe("entry-2");
     });
 
     it("returns an empty list when no review blocks", async () => {
         gateway.listBlockingReviews.mockResolvedValue([]);
 
-        await expect(useCase.execute(params)).resolves.toEqual([]);
+        const result = await useCase.execute(params);
+
+        expect(result.value).toEqual([]);
+    });
+
+    it("returns the gateway's error as the failed Result, with the API's code and data", async () => {
+        const error = new GatewayError({
+            code: "Workflows/Workflow/NotAuthorized",
+            message: "Refused.",
+            data: { action: "read" }
+        });
+        gateway.listBlockingReviews.mockRejectedValue(error);
+
+        const result = await useCase.execute(params);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
+        expect(result.error.is("Workflows/Workflow/NotAuthorized")).toBe(true);
+        expect(result.error.data).toEqual({ action: "read" });
     });
 });

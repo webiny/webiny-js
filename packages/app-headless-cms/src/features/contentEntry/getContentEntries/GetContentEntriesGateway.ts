@@ -1,10 +1,10 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
 import type { CmsReferenceEntry } from "../refTypes.js";
 import { REFERENCE_ENTRY_FIELDS } from "../refTypes.js";
 import { GetContentEntriesGateway as GatewayAbstraction } from "./abstractions.js";
 import { type IGetContentEntriesGatewayParams } from "./abstractions.js";
-import { type IGetContentEntriesGatewayResult } from "./abstractions.js";
 
 interface GetContentEntriesResponse {
     latest: {
@@ -31,24 +31,27 @@ const GET_CONTENT_ENTRIES = /* GraphQL */ `
 class GetContentEntriesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(
-        params: IGetContentEntriesGatewayParams
-    ): Promise<IGetContentEntriesGatewayResult> {
-        const response = await this.client.execute<GetContentEntriesResponse>({
-            query: GET_CONTENT_ENTRIES,
-            variables: {
-                entries: params.entries.map(e => ({ id: e.id, modelId: e.modelId }))
-            }
-        });
-
-        const latestError = response.latest.error;
-        const publishedError = response.published.error;
-
-        if (latestError) {
-            throw new Error(latestError.message || "Could not fetch latest content entries");
+    async execute(params: IGetContentEntriesGatewayParams): GatewayAbstraction.Return {
+        let response: GetContentEntriesResponse;
+        try {
+            response = await this.client.execute<GetContentEntriesResponse>({
+                query: GET_CONTENT_ENTRIES,
+                variables: {
+                    entries: params.entries.map(e => ({ id: e.id, modelId: e.modelId }))
+                }
+            });
+        } catch (error) {
+            throw GatewayError.from(error);
         }
-        if (publishedError) {
-            throw new Error(publishedError.message || "Could not fetch published content entries");
+
+        // Two operations in one request: the first error envelope fails the whole call.
+        const error = response.latest.error || response.published.error;
+        if (error) {
+            throw new GatewayError({
+                code: error.code,
+                message: error.message || "Could not fetch content entries.",
+                data: error.data
+            });
         }
 
         return {

@@ -820,7 +820,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
                 "user-bob"
             ]);
             expect(loggedErrors[0].fields).toMatchObject({
-                errorCode: "Websocket/Service",
+                errorCode: "Websocket/Service/Error",
                 errorName: "Error",
                 reviewId: "review-1",
                 event: "approved"
@@ -856,7 +856,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
             expect(loggedErrors).toHaveLength(1);
             expect(loggedErrors[0].message).toBe(WEBSOCKET_TEXT);
             expect(loggedErrors[0].fields).toMatchObject({
-                errorCode: "Websocket/Service",
+                errorCode: "Websocket/Service/Error",
                 recipientId: "user-anna"
             });
         });

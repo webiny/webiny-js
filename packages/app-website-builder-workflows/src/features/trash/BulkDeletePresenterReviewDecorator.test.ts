@@ -1,15 +1,17 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
-import { DeletePageUseCase } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
+import { DeletePageRepository } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
+import { BulkDeletePagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/BulkDeletePagesByIdsUseCase.js";
 import { BulkDeletePresenter } from "@webiny/app-website-builder/presentation/pages/bulkActions/abstractions.js";
-import { ReviewErrorCode } from "@webiny/app-workflows/review/domain/ReviewErrorCode.js";
+import { BulkDeletePresenter as BaseBulkDeletePresenter } from "@webiny/app-website-builder/presentation/pages/bulkActions/BulkDeletePresenter.js";
 import { REVIEW_TOAST_DURATION } from "@webiny/app-workflows/review/toasts/constants.js";
 import { REVIEW_TOAST_POSITION } from "@webiny/app-workflows/review/toasts/constants.js";
 import { ActiveReviewGuard as GuardAbstraction } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
@@ -17,13 +19,8 @@ import { ActiveReviewBlockCollector } from "@webiny/app-workflows/review/trash/A
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/ActiveReviewGuard.js";
 import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
 import { registerTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/registerTrashUseCaseFakes.js";
-import { DeletePageUseCaseReviewDecorator } from "./DeletePageUseCaseReviewDecorator.js";
+import { BulkDeletePagesByIdsUseCaseReviewDecorator } from "./BulkDeletePagesByIdsUseCaseReviewDecorator.js";
 import { BulkDeletePresenterReviewDecorator } from "./BulkDeletePresenterReviewDecorator.js";
-
-interface DeleteParams {
-    id: string;
-    permanently: boolean;
-}
 
 function page(entryId: string): Page {
     return Page.create({
@@ -34,9 +31,9 @@ function page(entryId: string): Page {
 }
 
 function createRefusal(entryId: string) {
-    return new GraphQLOperationError({
+    return new DomainError({
         message: "This content has a review in progress.",
-        code: ReviewErrorCode.ActiveReviewOnTrash,
+        code: "Workflows/Review/ActiveReviewOnTrash",
         data: {
             model: "wb.page",
             action: "trash",
@@ -119,41 +116,36 @@ describe("BulkDeletePresenterReviewDecorator (forwarding)", () => {
     });
 });
 
-describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-page decorator)", () => {
+describe("BulkDeletePresenterReviewDecorator (with the real guard, presenter and bulk use case)", () => {
     function setupIntegrated(decision: "confirm" | "deferred") {
         let release: () => void = () => undefined;
         const gate = new Promise<void>(resolve => {
             release = resolve;
         });
-        const confirm = vi.fn(
-            async (
-                _name: string,
-                _params: unknown,
-                execute?: (data: unknown) => Promise<unknown>
-            ) => {
-                if (decision === "deferred") {
-                    await gate;
-                }
-                return execute ? execute(undefined) : undefined;
+        const confirm = vi.fn(async (_name: string, params: GuardAbstraction.DialogParams) => {
+            if (decision === "deferred") {
+                await gate;
             }
-        );
+            const result = await params.run();
+            return result.isOk() ? undefined : false;
+        });
         const blocked = new Set(["p1", "p3"]);
         const deleted: string[] = [];
-        const failed: string[] = [];
-        const deletePage = {
-            execute: vi.fn(async (params: DeleteParams) => {
-                const entryId = params.id.split("#")[0];
+        // Only the repository is a fake: the presenter, the bulk use case and both decorators are real.
+        const deletePageRepository = {
+            execute: vi.fn(async (target: Page, _permanently: boolean) => {
+                const entryId = target.id.split("#")[0];
                 if (blocked.has(entryId)) {
-                    throw createRefusal(entryId);
+                    return Result.fail(createRefusal(entryId));
                 }
                 deleted.push(entryId);
-                return true;
+                return Result.ok();
             })
         };
         const useCases = createTrashUseCaseFakes();
         useCases.cancelReviewsForDelete.execute.mockImplementation(async params => {
             blocked.delete(params.targetId);
-            return [];
+            return Result.ok([]);
         });
 
         const container = new Container();
@@ -167,32 +159,17 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-pa
         container.register(ActiveReviewBlockCollector).inSingletonScope();
         container.register(ActiveReviewGuard).inSingletonScope();
         registerTrashUseCaseFakes(container, useCases);
-        container.registerInstance(DeletePageUseCase, deletePage);
-        container.registerDecorator(DeletePageUseCaseReviewDecorator);
-
-        // Stands in for the base presenter: a per-page series that calls the decorated use case.
-        const decoratee = {
-            vm: { processing: false, results: [] },
-            execute: vi.fn(async (items: Page[]) => {
-                const useCase = container.resolve(DeletePageUseCase);
-                for (const item of items) {
-                    // Like the base presenter: a false result is "not deleted", reported as failed.
-                    const result = await useCase.execute({ id: item.id, permanently: false });
-                    if (result === false) {
-                        failed.push(item.entryId);
-                    }
-                }
-            })
-        };
-        container.registerInstance(BulkDeletePresenter, decoratee);
+        container.registerInstance(DeletePageRepository, deletePageRepository);
+        container.register(BulkDeletePagesByIdsUseCase);
+        container.registerDecorator(BulkDeletePagesByIdsUseCaseReviewDecorator);
+        container.register(BaseBulkDeletePresenter).inSingletonScope();
         container.registerDecorator(BulkDeletePresenterReviewDecorator);
 
         return {
             confirm,
             release,
             deleted,
-            failed,
-            decoratee,
+            deletePageRepository,
             useCases,
             notifications,
             presenter: container.resolve(BulkDeletePresenter)
@@ -202,7 +179,7 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-pa
     const items = [page("p1"), page("p2"), page("p3")];
 
     it("collects every refused page, warns once and retries only the blocked pages", async () => {
-        const { confirm, deleted, failed, decoratee, useCases, notifications, presenter } =
+        const { confirm, deleted, deletePageRepository, useCases, notifications, presenter } =
             setupIntegrated("confirm");
 
         await presenter.execute(items);
@@ -231,10 +208,20 @@ describe("BulkDeletePresenterReviewDecorator (with the real guard and the per-pa
             targetRevisionId: null,
             action: "trash"
         });
-        expect(decoratee.execute).toHaveBeenCalledTimes(2);
-        expect(decoratee.execute.mock.calls[1][0].map(item => item.entryId)).toEqual(["p1", "p3"]);
-        expect(failed).toEqual(["p1", "p3"]);
+        // First run: all three pages; the retry: only the two blocked ones, each once.
+        expect(deletePageRepository.execute.mock.calls.map(call => call[0].id)).toEqual([
+            "p1#0001",
+            "p2#0001",
+            "p3#0001",
+            "p1#0001",
+            "p3#0001"
+        ]);
         expect(deleted).toEqual(["p2", "p1", "p3"]);
+        // The results dialog shows the retry, which deleted both blocked pages.
+        expect(presenter.vm.results).toMatchObject([
+            { id: "p1#0001", status: "success", message: "Page successfully deleted." },
+            { id: "p3#0001", status: "success", message: "Page successfully deleted." }
+        ]);
     });
 
     it("resolves execute only after the warning flow has ended (R228)", async () => {

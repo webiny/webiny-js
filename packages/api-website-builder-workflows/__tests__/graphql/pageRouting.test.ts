@@ -169,7 +169,7 @@ describe("WB routing GraphQL", () => {
         expect(refused.reassignWebsiteBuilderPageReviewStep).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to reassign this step.",
                 data: { action: "reassign this step" }
             }
@@ -370,7 +370,7 @@ describe("WB routing GraphQL", () => {
         expect(refused.inspectWebsiteBuilderPageRouting).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to inspect routing.",
                 data: { action: "inspect routing" }
             }
@@ -407,7 +407,7 @@ describe("WB routing GraphQL", () => {
         expect(refused.websiteBuilderPageFolderExists).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to check folders.",
                 data: { action: "check folders" }
             }
@@ -431,10 +431,10 @@ describe("WB routing GraphQL", () => {
         const read = await run(admin, GET_REVIEW, { id: review.id });
 
         expect(candidates.listWebsiteBuilderPageReviewStepCandidates.error.code).toBe(
-            "Workflows/NotAuthenticated"
+            "Security/Identity/NotAuthenticated"
         );
         expect(reassign.reassignWebsiteBuilderPageReviewStep.error.code).toBe(
-            "Workflows/NotAuthenticated"
+            "Security/Identity/NotAuthenticated"
         );
         expect(read.getWebsiteBuilderPageReview.data.review).toMatchObject({
             currentStepState: "awaiting",

@@ -5,11 +5,15 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { LogInUseCase } from "@webiny/app-admin/features/security/LogIn/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
 import { SelfHostedAuthGateway } from "~/admin/gateways/SelfHostedAuthGateway.js";
 import { SelfHostedAuthPresenter } from "~/admin/presentation/abstractions.js";
 import { SelfHostedAuthFeature } from "~/admin/presentation/feature.js";
+import { SelfHostedAuthUseCasesFeature } from "~/admin/features/feature.js";
 
 const EMAIL = "admin@example.com";
 
@@ -18,7 +22,8 @@ const EMAIL = "admin@example.com";
  * worth pinning are the moves between them and what the user is told on arrival.
  *
  * The gateway is stubbed rather than `fetch`: since the requests moved behind it, these cases can
- * say what the API answered without saying how it was asked.
+ * say what the API answered without saying how it was asked. Like the real one, the stub throws the
+ * API's error as a `GatewayError`.
  */
 
 interface CannedResult {
@@ -50,7 +55,7 @@ afterEach(() => {
 const setup = (options: { passwordResetEnabled?: boolean; results?: CannedResults } = {}) => {
     const container = new Container();
 
-    const logIn = vi.fn(async () => undefined);
+    const logIn = vi.fn(async () => Result.ok({ type: "loggedIn" as const }));
 
     const answers = (name: keyof SelfHostedAuthGateway.Interface) => {
         return vi.fn(async () => {
@@ -59,7 +64,11 @@ const setup = (options: { passwordResetEnabled?: boolean; results?: CannedResult
                 throw new Error(`No canned result for gateway.${name}`);
             }
 
-            return { data: canned.data ?? null, error: canned.error ?? null };
+            if (canned.error) {
+                throw new GatewayError(canned.error);
+            }
+
+            return canned.data ?? null;
         });
     };
 
@@ -77,6 +86,7 @@ const setup = (options: { passwordResetEnabled?: boolean; results?: CannedResult
 
     container.registerInstance(LogInUseCase, { execute: logIn } as never);
 
+    SelfHostedAuthUseCasesFeature.register(container);
     SelfHostedAuthFeature.register(container);
 
     const presenter = container.resolve(SelfHostedAuthPresenter);
@@ -158,7 +168,7 @@ describe("SelfHostedAuthPresenter", () => {
             results: {
                 requestResetCode: {
                     error: {
-                        code: "MAILER_NOT_CONFIGURED",
+                        code: "SelfHostedAuth/PasswordReset/MailerNotConfigured",
                         message: "... run `yarn webiny reset-password <email>` ..."
                     }
                 }
@@ -179,7 +189,7 @@ describe("SelfHostedAuthPresenter", () => {
             results: {
                 resetPassword: {
                     error: {
-                        code: "INVALID_RESET_CODE",
+                        code: "SelfHostedAuth/PasswordReset/InvalidCode",
                         message: "The code is invalid or expired."
                     }
                 }
@@ -213,13 +223,41 @@ describe("SelfHostedAuthPresenter", () => {
         await presenter.signIn(EMAIL, "long-enough-password");
 
         expect(logIn).toHaveBeenCalled();
+        expect(presenter.vm.signIn.message).toBeNull();
         expect(store.get("webiny_self_hosted_auth_token")).toBe("a-jwt");
+    });
+
+    it("reports a failed app-admin login with its message", async () => {
+        const { presenter, logIn } = setup({
+            results: { signIn: { data: { token: "a-jwt", expiresIn: 3600 } } }
+        });
+        logIn.mockResolvedValueOnce(
+            Result.fail(
+                new DomainError({
+                    code: "Security/Identity/NotAuthenticated",
+                    message: "Not authenticated!"
+                })
+            ) as never
+        );
+
+        await presenter.signIn(EMAIL, "long-enough-password");
+
+        expect(presenter.vm.screen).toBe("signIn");
+        expect(presenter.vm.signIn.message).toMatchObject({
+            type: "danger",
+            text: "Not authenticated!"
+        });
     });
 
     it("reports a refused sign in without storing anything", async () => {
         const { presenter, logIn } = setup({
             results: {
-                signIn: { error: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." } }
+                signIn: {
+                    error: {
+                        code: "SelfHostedAuth/Credentials/Invalid",
+                        message: "Invalid credentials."
+                    }
+                }
             }
         });
 
@@ -237,7 +275,12 @@ describe("SelfHostedAuthPresenter", () => {
     it("does not carry a message from one screen to another", async () => {
         const { presenter } = setup({
             results: {
-                signIn: { error: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." } }
+                signIn: {
+                    error: {
+                        code: "SelfHostedAuth/Credentials/Invalid",
+                        message: "Invalid credentials."
+                    }
+                }
             }
         });
 

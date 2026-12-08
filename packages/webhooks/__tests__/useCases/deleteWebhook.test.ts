@@ -34,7 +34,7 @@ describe("DeleteWebhookUseCase", () => {
         /* Verify it's gone. */
         const getResult = await getUseCase.execute(webhook.id);
         expect(getResult.isFail()).toBe(true);
-        expect(getResult.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(getResult.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should fail when webhook does not exist", async () => {
@@ -44,7 +44,7 @@ describe("DeleteWebhookUseCase", () => {
         const result = await deleteUseCase.execute("nonexistent-id");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should fail when user has no delete permission", async () => {
@@ -57,6 +57,6 @@ describe("DeleteWebhookUseCase", () => {
         const result = await deleteUseCase.execute("any-id");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 });

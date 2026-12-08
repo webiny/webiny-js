@@ -63,7 +63,7 @@ describe("LoginUseCase", () => {
 
         const result = await useCase.execute({ email: EMAIL, password: "wrong-password" });
 
-        expect(result.isFail() && result.error.code).toBe("INVALID_CREDENTIALS");
+        expect(result.isFail() && result.error.code).toBe("SelfHostedAuth/Credentials/Invalid");
     });
 
     /**
@@ -75,7 +75,7 @@ describe("LoginUseCase", () => {
 
         const result = await useCase.execute({ email: "nobody@example.com", password: PASSWORD });
 
-        expect(result.isFail() && result.error.code).toBe("INVALID_CREDENTIALS");
+        expect(result.isFail() && result.error.code).toBe("SelfHostedAuth/Credentials/Invalid");
         expect(verify).toHaveBeenCalledOnce();
     });
 
@@ -92,6 +92,8 @@ describe("LoginUseCase", () => {
 
         const result = await useCase.execute({ email: EMAIL, password: PASSWORD });
 
-        expect(result.isFail() && result.error.code).toBe("CREDENTIALS_PERSISTENCE_ERROR");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/Credentials/PersistenceError"
+        );
     });
 });

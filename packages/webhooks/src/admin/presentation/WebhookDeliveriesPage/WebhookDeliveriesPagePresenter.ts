@@ -112,16 +112,18 @@ class WebhookDeliveriesPagePresenterImpl implements IWebhookDeliveriesPagePresen
 
     /** Reads the filter options without writing state, so a run that was replaced can drop them. */
     private async loadFilterOptions(): Promise<FilterOptions> {
-        try {
-            const [events, webhooksResult] = await Promise.all([
-                this.listAvailableEventsUseCase.execute(),
-                this.listWebhooksUseCase.execute({ limit: 1000 })
-            ]);
-            const webhooks = webhooksResult.items.map(w => ({ value: w.id, label: w.name }));
-            return { events, webhooks };
-        } catch (err) {
-            return { error: err instanceof Error ? err.message : "Failed to load data." };
+        const [eventsResult, webhooksResult] = await Promise.all([
+            this.listAvailableEventsUseCase.execute(),
+            this.listWebhooksUseCase.execute({ limit: 1000 })
+        ]);
+        if (eventsResult.isFail()) {
+            return { error: eventsResult.error.message || "Failed to load data." };
         }
+        if (webhooksResult.isFail()) {
+            return { error: webhooksResult.error.message || "Failed to load data." };
+        }
+        const webhooks = webhooksResult.value.items.map(w => ({ value: w.id, label: w.name }));
+        return { events: eventsResult.value, webhooks };
     }
 
     private applyFilterOptions(options: FilterOptions): void {
@@ -183,7 +185,10 @@ class WebhookDeliveriesPagePresenterImpl implements IWebhookDeliveriesPagePresen
             this._resendingIds.add(id);
         });
         try {
-            await this.resendDeliveryUseCase.execute(id);
+            const result = await this.resendDeliveryUseCase.execute(id);
+            if (result.isFail()) {
+                throw result.error;
+            }
             await this.listPresenter.actions.refresh();
         } finally {
             runInAction(() => {

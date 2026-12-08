@@ -92,7 +92,7 @@ describe("WB request and get review wrappers", () => {
 
         const result = await request(reader, page);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "request a review" });
         expect(engineCalls).toEqual([]);
     });
@@ -107,7 +107,7 @@ describe("WB request and get review wrappers", () => {
 
         const result = await request(requester, lockedPage);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "request a review" });
         expect(engineCalls).toEqual([]);
     });
@@ -126,8 +126,8 @@ describe("WB request and get review wrappers", () => {
             targetRevisionId: `${page.entryId}#0009`
         });
 
-        expect(existing.error.code).toBe("Workflows/NotAuthorized");
-        expect(missing.error.code).toBe("Workflows/NotAuthorized");
+        expect(existing.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(missing.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(engineCalls).toEqual([]);
     });
 
@@ -193,9 +193,9 @@ describe("WB request and get review wrappers", () => {
         const folderDenied = await getReview(reviewer, review.id);
         const permissionDenied = await getReview(nobody, review.id);
 
-        expect(folderDenied.error.code).toBe("Workflows/NotAuthorized");
+        expect(folderDenied.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(folderDenied.error.data).toEqual({ action: "view this review" });
-        expect(permissionDenied.error.code).toBe("Workflows/NotAuthorized");
+        expect(permissionDenied.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(permissionDenied.error.data).toEqual({ action: "view this review" });
     });
 
@@ -234,8 +234,8 @@ describe("WB request and get review wrappers", () => {
         const requested = await request(anonymous, page);
         const viewed = await getReview(anonymous, review.id);
 
-        expect(requested.error.code).toBe("Workflows/NotAuthenticated");
-        expect(viewed.error.code).toBe("Workflows/NotAuthenticated");
+        expect(requested.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(viewed.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 
@@ -263,7 +263,7 @@ describe("WB request and get review wrappers", () => {
 
         const result = await getReview(reviewer, review.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(engineCalls).toEqual(["GetReview"]);
     });
 

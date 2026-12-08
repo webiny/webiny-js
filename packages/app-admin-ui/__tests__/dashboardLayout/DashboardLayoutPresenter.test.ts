@@ -2,6 +2,9 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { DashboardLayoutNotFoundError } from "~/Dashboard/dashboardLayout/errors.js";
 import { GetCachedDashboardLayoutUseCase } from "~/Dashboard/dashboardLayout/loadLayout/abstractions.js";
 import { FetchDashboardLayoutUseCase } from "~/Dashboard/dashboardLayout/loadLayout/abstractions.js";
 import { SaveDashboardLayoutUseCase } from "~/Dashboard/dashboardLayout/saveLayout/abstractions.js";
@@ -18,18 +21,24 @@ const WIDGETS = [
 // Records every save and lets the test decide when each one finishes.
 function createControlledSaves() {
     const calls: DashboardLayoutData[] = [];
-    const resolvers: (() => void)[] = [];
+    const resolvers: ((
+        result: SaveDashboardLayoutUseCase.Return extends Promise<infer R> ? R : never
+    ) => void)[] = [];
 
-    const execute = (_userId: string, layout: DashboardLayoutData): Promise<void> => {
+    const execute = (
+        _userId: string,
+        layout: DashboardLayoutData
+    ): SaveDashboardLayoutUseCase.Return => {
         calls.push(layout);
         return new Promise(resolve => {
             resolvers.push(resolve);
         });
     };
 
-    const finishNext = async (): Promise<void> => {
+    // Finishes the oldest save in flight, successfully unless `error` is given.
+    const finishNext = async (error?: DomainError): Promise<void> => {
         const resolve = resolvers.shift();
-        resolve?.();
+        resolve?.(error ? Result.fail(error) : Result.ok());
         // Let the presenter's queue pick up the next save.
         await new Promise(resolve => setTimeout(resolve, 0));
     };
@@ -39,17 +48,26 @@ function createControlledSaves() {
 
 // Hands out one pending fetch per init, which the test answers when it wants to.
 function createControlledFetches() {
-    const resolvers: ((layout: DashboardLayoutData | null) => void)[] = [];
+    const resolvers: ((
+        result: FetchDashboardLayoutUseCase.Return extends Promise<infer R> ? R : never
+    ) => void)[] = [];
 
-    const execute = (): Promise<DashboardLayoutData | null> => {
+    const execute = (): FetchDashboardLayoutUseCase.Return => {
         return new Promise(resolve => {
             resolvers.push(resolve);
         });
     };
 
-    const answerNext = async (layout: DashboardLayoutData | null): Promise<void> => {
+    // Answers the oldest fetch: a layout, `null` for "nothing stored", or a gateway error.
+    const answerNext = async (layout: DashboardLayoutData | null | DomainError): Promise<void> => {
         const resolve = resolvers.shift();
-        resolve?.(layout);
+        if (layout instanceof DomainError) {
+            resolve?.(Result.fail(layout));
+        } else if (layout === null) {
+            resolve?.(Result.fail(new DashboardLayoutNotFoundError()));
+        } else {
+            resolve?.(Result.ok(layout));
+        }
         await new Promise(resolve => setTimeout(resolve, 0));
     };
 
@@ -236,5 +254,33 @@ describe("DashboardLayoutPresenter", () => {
         await fetches.answerNext({ columns: [["c"], ["a", "b"]], hidden: [], columnCount: 2 });
 
         expect(presenter.vm.columns).toEqual([["a", "b"], ["c"]]);
+    });
+    it("keeps the cached layout when the fetch fails", async () => {
+        const cached = { columns: [["c"], ["b"]], hidden: ["a"], columnCount: 2 };
+        const { presenter, fetches } = setup({ "user-1": cached });
+        presenter.init("user-1", WIDGETS);
+
+        await fetches.answerNext(
+            new DomainError({
+                code: "Dashboard/Layout/PersistenceError",
+                message: "Storage is down."
+            })
+        );
+
+        expect(presenter.vm.columns).toEqual([["c"], ["b"]]);
+        expect(presenter.vm.hidden).toEqual(["a"]);
+    });
+
+    it("keeps saving queued layouts after a save fails", async () => {
+        const { presenter, saves } = setup();
+        presenter.init("user-1", WIDGETS);
+
+        presenter.setColumnCount(3);
+        presenter.setColumnCount(4);
+        await saves.finishNext(new DomainError({ message: "Network error: offline" }));
+
+        expect(saves.calls).toHaveLength(2);
+        expect(saves.calls[1].columnCount).toBe(4);
+        expect(presenter.vm.columnCount).toBe(4);
     });
 });

@@ -3,7 +3,6 @@ import { runInAction } from "mobx";
 import { CreateUserUseCase } from "~/features/adminUsers/users/createUser/index.js";
 import { LinkUserUseCase } from "~/features/adminUsers/users/linkUser/index.js";
 import { CheckEmailUseCase } from "~/features/adminUsers/users/checkEmail/index.js";
-import { AdminUsersError } from "~/features/adminUsers/users/shared/AdminUsersError.js";
 import { AdminUsersCapabilities } from "~/features/adminUsers/capabilities/index.js";
 import { UserFormPresenter as PresenterAbstraction } from "./abstractions.js";
 import { type NewUserFormData } from "./abstractions.js";
@@ -11,8 +10,6 @@ import { type UserFormMode } from "./abstractions.js";
 import { type UserFormSubmitResult } from "./abstractions.js";
 
 export const EMAIL_EXISTS_HERE = "A user with this email already exists in this tenant.";
-
-const EXISTS_IN_OTHER_TENANT = "Cognito/Account/ExistsInOtherTenant";
 
 const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -69,10 +66,9 @@ class UserFormPresenterImpl implements PresenterAbstraction.Interface {
             return;
         }
 
+        const result = await this.checkEmailUseCase.execute(email);
         let status: CheckEmailUseCase.Status;
-        try {
-            status = await this.checkEmailUseCase.execute(email);
-        } catch {
+        if (result.isFail()) {
             // Creating the user reports any problem with the email. Check it again next time.
             status = "AVAILABLE";
             runInAction(() => {
@@ -80,6 +76,8 @@ class UserFormPresenterImpl implements PresenterAbstraction.Interface {
                     this.checkedEmail = null;
                 }
             });
+        } else {
+            status = result.value;
         }
 
         // A newer email was entered while this one was being checked.
@@ -101,30 +99,29 @@ class UserFormPresenterImpl implements PresenterAbstraction.Interface {
 
         try {
             if (this.mode === "link") {
-                const user = await this.linkUser.execute({
+                const result = await this.linkUser.execute({
                     data: { email: data.email, roles: data.roles, teams: data.teams }
                 });
-                return { type: "linked", user };
+                if (result.isFail()) {
+                    return { type: "failed", message: result.error.message };
+                }
+                return { type: "linked", user: result.value };
             }
 
-            try {
-                const user = await this.createUser.execute({ data });
-                return { type: "created", user };
-            } catch (error) {
-                if (error instanceof AdminUsersError && error.code === EXISTS_IN_OTHER_TENANT) {
+            const result = await this.createUser.execute({ data });
+            if (result.isFail()) {
+                // The email has an account in another tenant: offer to link it instead.
+                if (result.error.is("Cognito/Account/ExistsInOtherTenant")) {
                     runInAction(() => {
                         this.checkedEmail = (data.email ?? "").trim().toLowerCase();
                         this.setStatus("link", null);
                     });
                     return { type: "linkRequired" };
                 }
-                throw error;
+                return { type: "failed", message: result.error.message };
             }
-        } catch (error) {
-            return {
-                type: "failed",
-                message: error instanceof Error ? error.message : "Unknown error"
-            };
+
+            return { type: "created", user: result.value };
         } finally {
             runInAction(() => {
                 this.saving = false;

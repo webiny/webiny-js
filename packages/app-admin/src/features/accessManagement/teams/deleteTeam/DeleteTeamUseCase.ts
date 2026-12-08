@@ -4,7 +4,7 @@ import { DeleteTeamRepository } from "./abstractions.js";
 class DeleteTeamUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteTeamRepository.Interface) {}
 
-    async execute(id: string): Promise<void> {
+    async execute(id: string): UseCaseAbstraction.Return {
         return this.repository.execute(id);
     }
 }

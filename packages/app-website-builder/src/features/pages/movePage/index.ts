@@ -1,2 +1,2 @@
 export { MovePageFeature } from "./feature.js";
-export type { MovePageParams } from "./abstractions.js";
+export type { MovePageParams, IMovePageErrors } from "./abstractions.js";

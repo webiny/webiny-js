@@ -51,23 +51,24 @@ class LayoutEditorPresenterImpl implements PresenterAbstraction.Interface {
         this.document = null;
         this.error = null;
 
-        try {
-            const [, layout] = await Promise.all([
-                this.getSettings.execute(),
-                this.getLayout.execute(id)
-            ]);
-            runInAction(() => {
-                if (this.loadingId === id) {
-                    this.document = layoutToEditorDocument(layout);
-                }
-            });
-        } catch (error) {
-            runInAction(() => {
-                if (this.loadingId === id) {
-                    this.error = getLayoutErrorMessage(error);
-                }
-            });
-        }
+        const [settingsResult, layoutResult] = await Promise.all([
+            this.getSettings.execute(),
+            this.getLayout.execute(id)
+        ]);
+        runInAction(() => {
+            if (this.loadingId !== id) {
+                return;
+            }
+            if (settingsResult.isFail()) {
+                this.error = settingsResult.error.message;
+                return;
+            }
+            if (layoutResult.isFail()) {
+                this.error = getLayoutErrorMessage(layoutResult.error);
+                return;
+            }
+            this.document = layoutToEditorDocument(layoutResult.value);
+        });
     }
 
     nameContentAreas<TDocument extends EditorDocument>(editor: Editor<TDocument>) {

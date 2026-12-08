@@ -62,7 +62,7 @@ describe("Users GraphQL", () => {
         expect(response.data.adminUsers.getUser).toEqual({
             data: null,
             error: {
-                code: "AdminUser/NotAuthorized",
+                code: "Security/AdminUser/NotAuthorized",
                 message: "Not authorized!"
             }
         });
@@ -75,7 +75,7 @@ describe("Users GraphQL", () => {
         expect(response.data.adminUsers.getCurrentUser).toEqual({
             data: null,
             error: {
-                code: "AdminUser/NotAuthorized",
+                code: "Security/AdminUser/NotAuthorized",
                 message: "Not authorized!"
             }
         });

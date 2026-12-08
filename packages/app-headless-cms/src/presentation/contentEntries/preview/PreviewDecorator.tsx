@@ -1,17 +1,28 @@
-import React, { useEffect } from "react";
+import React from "react";
+import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
+import { cn } from "@webiny/admin-ui";
+import { CollapsibleSidePanel } from "@webiny/admin-ui";
+import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
+import { ReactComponent as FormIcon } from "@webiny/icons/edit_note.svg";
+import { ReactComponent as PreviewIcon } from "@webiny/icons/visibility.svg";
 import { SplitView } from "@webiny/app-admin/components/SplitView/SplitView.js";
 import { LeftPanel } from "@webiny/app-admin/components/SplitView/SplitView.js";
 import { RightPanel } from "@webiny/app-admin/components/SplitView/SplitView.js";
+import { usePanelRef } from "@webiny/app-admin/components/ResizablePanels/index.js";
 import { usePreviewDomain } from "@webiny/frontend-settings/exports/admin.js";
 import { ContentEntryFormContent } from "~/presentation/contentEntries/views/layout/ContentEntryFormContent.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
+import { usePreviewPanesPresenter } from "./panes/usePreviewPanesPresenter.js";
 import { getPatternRefFieldIds } from "./resolvePreviewUrl.js";
 import { getRefValues } from "./resolvePreviewUrl.js";
 import { withRefValues } from "./resolvePreviewUrl.js";
+
+/** `SidePanelRail`'s width: what a pane shrinks to while collapsed. */
+const COLLAPSED_SIZE = 45;
 
 export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original => {
     return createReactiveComponent(
@@ -21,6 +32,9 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
             const model = presenter.vm.model;
             const previewPath = model?.settings?.previewPath as string | undefined;
             const domain = usePreviewDomain();
+            const panes = usePreviewPanesPresenter();
+            const formPanel = usePanelRef();
+            const previewPanel = usePanelRef();
 
             const form = presenter.vm.form;
             const entry = presenter.vm.entry;
@@ -38,6 +52,16 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                 }
             }, [refsKey]);
 
+            /*
+             * Each pane opens and closes itself, and `onResize` reports the result. So each pane is
+             * one tree, open or closed: the preview keeps its iframe, the form its state, and the
+             * width change can animate. `PreviewPanesPresenter` holds the rules.
+             */
+            useEffect(() => {
+                panes.attach(formPanel.current, previewPanel.current);
+                return () => panes.detach();
+            }, []);
+
             if (!previewPath) {
                 return <Original {...props} />;
             }
@@ -49,38 +73,118 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
 
             const entryId = entry?.id || "new";
 
+            const formPane = (
+                <CollapsibleSidePanel
+                    open={panes.vm.formOpen}
+                    label={"Form"}
+                    side={"left"}
+                    icon={<FormIcon />}
+                    // The pane sets the width, and its resize handle draws the border.
+                    fill={true}
+                    bordered={false}
+                    onExpand={() => panes.open("form")}
+                    className={"h-full bg-neutral-base"}
+                >
+                    <div className={"flex h-full flex-col bg-neutral-base"}>
+                        <div className={"shrink-0 px-sm pt-sm"}>
+                            <CollapsibleSidePanelHeader
+                                label={"Form"}
+                                side={"left"}
+                                icon={<FormIcon />}
+                                onCollapse={() => panes.collapse("form")}
+                                className={"px-sm"}
+                            />
+                        </div>
+                        <div className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}>
+                            {/*
+                             * The header stays white; the body is gray with the form as a white card
+                             * in it. 16px around the card and 16px inside it at the sides, to leave
+                             * the nested blocks room.
+                             */}
+                            <Original {...props} width={"100%"} className={"p-md [&>div]:px-md"} />
+                        </div>
+                    </div>
+                </CollapsibleSidePanel>
+            );
+
+            const preview = (
+                <CollapsibleSidePanel
+                    open={panes.vm.previewOpen}
+                    label={"Preview"}
+                    side={"right"}
+                    icon={<PreviewIcon />}
+                    // The pane sets the width, and its resize handle draws the border.
+                    fill={true}
+                    bordered={false}
+                    onExpand={() => panes.open("preview")}
+                    className={"h-full bg-neutral-base"}
+                >
+                    <div className={"flex h-full flex-col bg-neutral-base px-sm pb-md"}>
+                        <div className={"shrink-0 pt-sm"}>
+                            <CollapsibleSidePanelHeader
+                                label={"Preview"}
+                                side={"right"}
+                                icon={<PreviewIcon />}
+                                onCollapse={() => panes.collapse("preview")}
+                                className={"px-sm"}
+                            />
+                        </div>
+                        <div className={"flex min-h-0 flex-1 flex-col px-sm"}>
+                            {domain.previewDomain ? (
+                                <PreviewPane
+                                    domain={domain.previewDomain}
+                                    settingsDomain={
+                                        domain.isOverridden ? domain.settingsDomain : null
+                                    }
+                                    onResetDomain={domain.unsetPreviewDomain}
+                                    previewPath={previewPath}
+                                    entryId={entryId}
+                                    entryData={entryData}
+                                    urlEntryData={urlEntryData}
+                                />
+                            ) : (
+                                <PreviewDomainStatus error={domain.error} onRetry={domain.retry} />
+                            )}
+                        </div>
+                    </div>
+                </CollapsibleSidePanel>
+            );
+
             return (
-                <SplitView namespace={"cms-live-preview"} className="h-full">
+                <SplitView
+                    namespace={"cms-live-preview"}
+                    className={cn(
+                        "h-full",
+                        panes.vm.sliding &&
+                            "[&>[data-panel]]:transition-[flex-grow] [&>[data-panel]]:duration-200 [&>[data-panel]]:ease-in-out"
+                    )}
+                >
                     {/*
                      * The form keeps at least 420px, so when the comments panel opens beside the
                      * split, the preview gives up its width first.
                      */}
-                    <LeftPanel span={5} minSize={420} className="bg-white overflow-y-auto">
-                        <Original
-                            {...props}
-                            width={"100%"}
-                            className={"!pt-0 [&>div]:!rounded-none"}
-                        />
+                    <LeftPanel
+                        span={6}
+                        minSize={420}
+                        collapsible={true}
+                        collapsedSize={COLLAPSED_SIZE}
+                        panelRef={formPanel}
+                        onResize={() => panes.syncFromPanes()}
+                        className="overflow-hidden"
+                    >
+                        {formPane}
                     </LeftPanel>
                     <RightPanel
-                        span={7}
+                        span={6}
                         minSize={"20%"}
-                        className="overflow-hidden p-md"
+                        collapsible={true}
+                        collapsedSize={COLLAPSED_SIZE}
+                        panelRef={previewPanel}
+                        onResize={() => panes.syncFromPanes()}
+                        className="overflow-hidden"
                         style={{ overflowY: "hidden" }}
                     >
-                        {domain.previewDomain ? (
-                            <PreviewPane
-                                domain={domain.previewDomain}
-                                settingsDomain={domain.isOverridden ? domain.settingsDomain : null}
-                                onResetDomain={domain.unsetPreviewDomain}
-                                previewPath={previewPath}
-                                entryId={entryId}
-                                entryData={entryData}
-                                urlEntryData={urlEntryData}
-                            />
-                        ) : (
-                            <PreviewDomainStatus error={domain.error} onRetry={domain.retry} />
-                        )}
+                        {preview}
                     </RightPanel>
                 </SplitView>
             );

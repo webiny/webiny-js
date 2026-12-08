@@ -155,7 +155,7 @@ describe("CMS step run GraphQL (R257, R258)", () => {
         expect(result).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to view a step run.",
                 data: { action: "view a step run" }
             }
@@ -220,6 +220,6 @@ describe("CMS step run GraphQL (R257, R258)", () => {
             taskId: TASK_ID
         });
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 });

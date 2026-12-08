@@ -75,14 +75,23 @@ class TaskExecutionsPresenterImpl implements ITaskExecutionsPresenter {
     loadMore = () => this.listPresenter.actions.loadMore();
     refresh = () => this.listPresenter.actions.refresh();
 
+    // `deleteTask` and `abortTask` reject when the use case fails, so the view shows no success toast.
     deleteTask = async (id: string) => {
-        await this.deleteTaskUseCase.execute(id);
-        this._selectedTask = null;
+        const result = await this.deleteTaskUseCase.execute(id);
+        if (result.isFail()) {
+            throw result.error;
+        }
+        runInAction(() => {
+            this._selectedTask = null;
+        });
         await this.listPresenter.actions.refresh();
     };
 
     abortTask = async (id: string) => {
-        await this.abortTaskUseCase.execute({ id });
+        const result = await this.abortTaskUseCase.execute({ id });
+        if (result.isFail()) {
+            throw result.error;
+        }
         await this.listPresenter.actions.refresh();
     };
 
@@ -104,19 +113,18 @@ class TaskExecutionsPresenterImpl implements ITaskExecutionsPresenter {
             }
         });
 
-        void this.listDefinitionsUseCase
-            .execute()
-            .then(definitions => {
-                runInAction(() => {
-                    this._definitionOptions = definitions.map(d => ({
-                        label: d.title,
-                        value: d.id
-                    }));
-                });
-            })
-            .catch(() => {
+        void this.listDefinitionsUseCase.execute().then(result => {
+            if (result.isFail()) {
                 /* Definitions are used for filter labels only; safe to ignore. */
+                return;
+            }
+            runInAction(() => {
+                this._definitionOptions = result.value.map(d => ({
+                    label: d.title,
+                    value: d.id
+                }));
             });
+        });
     }
 
     dispose(): void {

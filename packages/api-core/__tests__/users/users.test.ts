@@ -116,7 +116,7 @@ describe("Users", function () {
         const getUserBResult = await getUser.execute({ email: userB.email });
 
         expect(getUserBResult.isFail()).toBe(true);
-        expect(getUserBResult.error?.code).toBe("AdminUser/NotFound");
+        expect(getUserBResult.error?.code).toBe("Security/AdminUser/NotFound");
 
         // Get userA - should still exist
         const getUserAResult = await getUser.execute({ email: userA.email });
@@ -141,7 +141,7 @@ describe("Users", function () {
         const createDuplicateResult = await createUser.execute(users.userA);
 
         expect(createDuplicateResult.isFail()).toBe(true);
-        expect(createDuplicateResult.error?.code).toBe("AdminUser/EmailTaken");
+        expect(createDuplicateResult.error?.code).toBe("Security/AdminUser/EmailTaken");
         expect(createDuplicateResult.error?.data).toEqual({
             email: users.userA.email
         });
@@ -167,7 +167,7 @@ describe("Users", function () {
         });
 
         expect(updateUserBResult.isFail()).toBe(true);
-        expect(updateUserBResult.error?.code).toBe("AdminUser/EmailTaken");
+        expect(updateUserBResult.error?.code).toBe("Security/AdminUser/EmailTaken");
     });
 
     it("should get user by id", async () => {
@@ -218,7 +218,7 @@ describe("Users", function () {
         const getUserResult = await getUser.execute({ email: "nonexistent@example.com" });
 
         expect(getUserResult.isFail()).toBe(true);
-        expect(getUserResult.error?.code).toBe("AdminUser/NotFound");
+        expect(getUserResult.error?.code).toBe("Security/AdminUser/NotFound");
     });
 
     it("should update user fields", async () => {

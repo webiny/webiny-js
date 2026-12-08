@@ -5,8 +5,8 @@ import { Page } from "~/domain/Page/Page.js";
 class UnpublishPageUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UnpublishPageRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
-        await this.repository.execute(Page.create({ id: params.id }));
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.repository.execute(Page.create({ id: params.id }));
     }
 }
 

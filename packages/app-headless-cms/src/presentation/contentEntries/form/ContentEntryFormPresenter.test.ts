@@ -1,9 +1,11 @@
+import { DomainError } from "@webiny/feature/admin";
 // @vitest-environment jsdom
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
@@ -39,6 +41,16 @@ const deferred = <T>() => {
     return { promise, resolve, reject };
 };
 
+/**
+ * A use case's `Result` for a promise the test settles by hand: a rejection becomes a failed
+ * `Result`, the way a repository returns what its gateway threw.
+ */
+const toResult = <T>(promise: Promise<T>) =>
+    promise.then(
+        value => Result.ok(value),
+        error => Result.fail(DomainError.from(error))
+    );
+
 const createEntry = (entryId: string) => ({
     id: `${entryId}#0001`,
     entryId,
@@ -70,9 +82,9 @@ const setup = (options: SetupOptions = {}) => {
     /** Loads that fail with the given error. */
     const failingLoads = new Map<string, Error>();
 
-    const createExecute = vi.fn(() => create.promise);
-    const updateExecute = vi.fn(() => update.promise);
-    const createRevisionFromExecute = vi.fn(async () => createEntry("A"));
+    const createExecute = vi.fn(() => toResult(create.promise));
+    const updateExecute = vi.fn(() => toResult(update.promise));
+    const createRevisionFromExecute = vi.fn(async () => Result.ok(createEntry("A")));
 
     const container = new Container();
     container.registerInstance(FormModelFactory, {
@@ -99,9 +111,11 @@ const setup = (options: SetupOptions = {}) => {
         execute: async ({ id }: { id: string }) => {
             const error = failingLoads.get(id);
             if (error) {
-                throw error;
+                return Result.fail(DomainError.from(error));
             }
-            return pendingLoads.get(id) ?? loadedEntries.get(id) ?? createEntry(id);
+            return toResult(
+                Promise.resolve(pendingLoads.get(id) ?? loadedEntries.get(id) ?? createEntry(id))
+            );
         }
     } as unknown as GetEntryUseCase.Interface);
     container.registerInstance(CreateRevisionFromUseCase, {
@@ -311,6 +325,36 @@ describe("ContentEntryFormPresenter.saveRevision", () => {
 
         await expect(saving).resolves.toBe(false);
         expect(forms[0].setErrors).toHaveBeenCalledTimes(1);
+        expect(forms[0].setErrors).toHaveBeenCalledWith([
+            { path: "", message: "Value must be unique." }
+        ]);
+    });
+
+    it("puts the API's validation errors on the fields they name", async () => {
+        const { presenter, forms, create } = setup();
+        presenter.newEntry();
+
+        const saving = presenter.saveRevision();
+        create.reject(
+            new DomainError({
+                code: "Cms/Entry/ValidationError",
+                message: "Validation failed.",
+                data: [
+                    {
+                        id: "title",
+                        fieldId: "title",
+                        storageId: "text@title",
+                        error: "Value must be unique.",
+                        parents: []
+                    }
+                ] as any
+            })
+        );
+
+        await expect(saving).resolves.toBe(false);
+        expect(forms[0].setErrors).toHaveBeenCalledWith([
+            { path: "title", message: "Value must be unique." }
+        ]);
     });
 
     it("creates a new entry in the folder it was started in", async () => {

@@ -12483,6 +12483,7 @@ __metadata:
     mobx: "npm:^7.1.8"
     rimraf: "npm:^6.1.4"
     typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
     zod: "npm:4.6.7"
   peerDependencies:
     react: 19.3.1
@@ -13160,6 +13161,7 @@ __metadata:
     "@webiny/app": "npm:0.0.0"
     "@webiny/app-admin": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
     "@webiny/feature": "npm:0.0.0"
     "@webiny/icons": "npm:0.0.0"
     "@webiny/project-extensions": "npm:0.0.0"
@@ -13825,6 +13827,7 @@ __metadata:
     "@webiny/app": "npm:0.0.0"
     "@webiny/app-admin": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
     "@webiny/feature": "npm:0.0.0"
     "@webiny/icons": "npm:0.0.0"
     "@webiny/project-extensions": "npm:0.0.0"
@@ -13834,6 +13837,7 @@ __metadata:
     react-dom: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
     typescript: "npm:7.0.2"
+    vitest: "npm:^5.1.2"
     zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
@@ -26388,6 +26392,7 @@ __metadata:
     "@webiny/app-graphql-playground": "npm:0.0.0"
     "@webiny/app-headless-cms": "npm:0.0.0"
     "@webiny/app-headless-cms-common": "npm:0.0.0"
+    "@webiny/app-scheduler": "npm:0.0.0"
     "@webiny/app-website-builder": "npm:0.0.0"
     "@webiny/app-websockets": "npm:0.0.0"
     "@webiny/background-tasks": "npm:0.0.0"
@@ -26405,7 +26410,6 @@ __metadata:
     "@webiny/project-aws": "npm:0.0.0"
     "@webiny/project-extensions": "npm:0.0.0"
     "@webiny/project-extensions-aws": "npm:0.0.0"
-    "@webiny/sdk": "npm:0.0.0"
     "@webiny/tenant-manager": "npm:0.0.0"
     "@webiny/utils": "npm:0.0.0"
     "@webiny/validation": "npm:0.0.0"

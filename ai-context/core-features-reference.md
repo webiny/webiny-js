@@ -635,7 +635,7 @@ Stored transport settings are core: a transport that needs them registers a `Tra
 
 ### Mailer settings screen (Admin)
 
-`@webiny/app-mailer` owns the Settings > Mailer route, the menu item and the test email. A transport package adds its form by decorating `MailerTransportSettings` (render `Original` too). `TransportSettingsGateway` (from `@webiny/app-mailer`) reads and saves any transport's settings by name, so the form needs no GraphQL of its own. To hold the test back while its form has unsaved changes, it registers a `TestMailGuard`. It reads and clears the test's state through `TestMailState`. All three are exported from `@webiny/app-mailer`. See `packages/mailer-smtp/src/admin/presentation/SmtpSettings/`.
+`@webiny/app-mailer` owns the Settings > Mailer route, the menu item and the test email. A transport package adds its form by decorating `MailerTransportSettings` (render `Original` too). `GetTransportSettingsUseCase` and `SaveTransportSettingsUseCase` (from `@webiny/app-mailer`) read and save any transport's settings by name and return a `Result` whose error carries the API's mailer error code (`Mailer/Settings/*`, classes exported from `@webiny/app-mailer`), so the form needs no GraphQL of its own. To hold the test back while its form has unsaved changes, it registers a `TestMailGuard`. It reads and clears the test's state through `TestMailState`. All of these are exported from `@webiny/app-mailer`. See `packages/mailer-smtp/src/admin/presentation/SmtpSettings/`.
 
 ---
 

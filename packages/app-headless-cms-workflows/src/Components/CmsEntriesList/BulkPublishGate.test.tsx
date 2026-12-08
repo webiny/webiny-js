@@ -19,6 +19,7 @@ import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/
 import { BulkPublishGate } from "./BulkPublishGate.js";
 import { MODEL } from "~/testing/models.js";
 import { NEEDS_REVIEW } from "~/testing/reviewStates.js";
+import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
 
 interface FakeSelection {
     selectedIds: Set<string>;
@@ -81,7 +82,7 @@ function createEntry(id: string, reviewState: string | null): CmsContentEntry {
 function renderGate(workflow: ReviewWorkflow | null) {
     const container = new Container();
     const execute = vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>();
-    execute.mockResolvedValue(workflow);
+    execute.mockResolvedValue(boundWorkflowResult(workflow));
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
 

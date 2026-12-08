@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WbPageStatus } from "~/constants.js";
 import { PageRevision } from "~/domain/PageRevision/index.js";
 import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
@@ -57,8 +58,9 @@ describe("DeletePageRevision", () => {
     it("should remove the deleted revision from the revisions cache", async () => {
         const deletePageRevision = createUseCase();
 
-        await deletePageRevision.execute({ id: "page-1#0001" });
+        const result = await deletePageRevision.execute({ id: "page-1#0001" });
 
+        expect(result.isOk()).toBe(true);
         expect(gateway.execute).toHaveBeenCalledTimes(1);
         expect(gateway.execute).toHaveBeenCalledWith("page-1#0001");
 
@@ -68,13 +70,19 @@ describe("DeletePageRevision", () => {
     });
 
     it("should keep the cache untouched if the deletion fails", async () => {
-        gateway.execute.mockRejectedValueOnce(new Error("Could not delete page revision."));
+        gateway.execute.mockRejectedValueOnce(
+            new GatewayError({
+                code: "WebsiteBuilder/Page/NotAuthorized",
+                message: "Not authorized!"
+            })
+        );
         const deletePageRevision = createUseCase();
 
-        await expect(deletePageRevision.execute({ id: "page-1#0001" })).rejects.toThrow(
-            "Could not delete page revision."
-        );
+        const result = await deletePageRevision.execute({ id: "page-1#0001" });
 
+        expect(result.isFail()).toBe(true);
+        expect(result.error?.is("WebsiteBuilder/Page/NotAuthorized")).toBe(true);
+        expect(result.error?.message).toBe("Not authorized!");
         expect(revisionsCache.count()).toEqual(2);
     });
 });

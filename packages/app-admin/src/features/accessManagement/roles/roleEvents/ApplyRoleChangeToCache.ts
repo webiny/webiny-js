@@ -7,7 +7,8 @@ const ROLE_RECORD_TYPE = "security.role";
 
 /**
  * Keeps the roles list cache, which the Roles view renders from, in step with the server. A created
- * or updated role is read back into it; a deleted role cannot be read back, so it is taken out.
+ * or updated role is read back into it; a deleted role cannot be read back, so it is taken out. A role
+ * that can't be read back leaves the list as it is.
  */
 class ApplyRoleChangeToCacheImpl implements RecordChangedEventHandler.Interface {
     constructor(
@@ -26,6 +27,7 @@ class ApplyRoleChangeToCacheImpl implements RecordChangedEventHandler.Interface 
             return;
         }
 
+        // A failed read-back leaves the list as it is: the next load of the list catches up.
         await this.repository.execute(id);
     }
 }

@@ -368,7 +368,7 @@ describe("Pages CRUD", () => {
         const notAuthorizedResponse = {
             data: null,
             error: {
-                code: "NOT_AUTHORIZED",
+                code: "Security/Identity/NotAuthorized",
                 message: "Not authorized!",
                 data: null
             }
@@ -443,13 +443,15 @@ describe("Pages CRUD", () => {
 
         const [getResponse] = await readOnlyHandler.wb.getIntegrations({});
         expect(getResponse.data.websiteBuilder.getIntegrations.data).toBeNull();
-        expect(getResponse.data.websiteBuilder.getIntegrations.error.code).toBe("NOT_AUTHORIZED");
+        expect(getResponse.data.websiteBuilder.getIntegrations.error.code).toBe(
+            "Security/Identity/NotAuthorized"
+        );
 
         const [updateResponse] = await readOnlyHandler.wb.updateIntegrations({
             data: { shop: { apiKey: "replaced" } }
         });
         expect(updateResponse.data.websiteBuilder.updateIntegrations.error.code).toBe(
-            "NOT_AUTHORIZED"
+            "Security/Identity/NotAuthorized"
         );
 
         // An explicit integrations permission still works.
@@ -472,7 +474,7 @@ describe("Pages CRUD", () => {
         });
         expect(updateResponse.data.websiteBuilder.updateIntegrations.error).not.toBeNull();
         expect(updateResponse.data.websiteBuilder.updateIntegrations.error.code).toBe(
-            "NOT_AUTHORIZED"
+            "Security/Identity/NotAuthorized"
         );
     });
 

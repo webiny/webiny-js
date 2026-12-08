@@ -1,4 +1,5 @@
 import { isSingletonModel } from "@webiny/app-headless-cms-common";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry } from "~/types.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -23,7 +24,7 @@ class GetEntryGatewaySingleton implements GetEntryGateway.Interface {
         private decoratee: GetEntryGateway.Interface
     ) {}
 
-    async execute(params: IGetEntryParams) {
+    async execute(params: IGetEntryParams): GetEntryGateway.Return {
         const { model, id } = params;
 
         if (!isSingletonModel(model)) {
@@ -66,17 +67,14 @@ class GetEntryGatewaySingleton implements GetEntryGateway.Interface {
             variables = { revision: id };
         }
 
-        const response = await this.client.execute<GetSingletonRevisionResponse>({
-            query,
-            variables
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetSingletonRevisionResponse>({
+                query,
+                variables
+            });
+
+            return response.content;
         });
-
-        const { data, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not fetch entry");
-        }
-
         return data;
     }
 }

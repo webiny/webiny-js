@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -5,6 +6,8 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import type { CmsContentEntry } from "~/types.js";
 import type { CmsModel } from "~/types.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
@@ -64,24 +67,26 @@ describe("singleton editor gateways", () => {
         it("should send getLatest without variables and return the entry", async () => {
             const gateway = container.resolve(GatewayAbstraction);
 
-            const result = await gateway.execute(singletonModel);
+            const entry = await gateway.execute(singletonModel);
 
             const call = client.execute.mock.calls[0][0];
             expect(call.query).toContain("getSettingsLatest");
             expect(call.variables).toBeUndefined();
-            expect(result.isOk()).toBe(true);
-            expect(result.value).toEqual(ENTRY);
+            expect(entry).toEqual(ENTRY);
         });
 
-        it("should map an error response to a failed result", async () => {
-            client.execute.mockResolvedValue({ content: { data: null, error: ERROR } });
+        it("should throw a GatewayError with the error response's code, message and data", async () => {
+            client.execute.mockResolvedValue({
+                content: { data: null, error: { ...ERROR, data: { field: "title" } } }
+            });
             const gateway = container.resolve(GatewayAbstraction);
 
-            const result = await gateway.execute(singletonModel);
+            const error = await gateway.execute(singletonModel).catch(e => e);
 
-            expect(result.isFail()).toBe(true);
-            expect(result.error.message).toBe("Boom");
-            expect(result.error.code).toBe("BOOM");
+            expect(error).toBeInstanceOf(GatewayError);
+            expect(error.message).toBe("Boom");
+            expect(error.code).toBe("BOOM");
+            expect(error.data).toEqual({ field: "title" });
         });
     });
 
@@ -143,12 +148,25 @@ describe("singleton editor gateways", () => {
             expect(client.execute.mock.calls[0][0].query).toContain("extraSelectionField");
         });
 
-        it("should throw when the response has an error", async () => {
+        it("should throw a GatewayError with the API's code when the response has an error", async () => {
             client.execute.mockResolvedValue({ content: { data: null, error: ERROR } });
             const gateway = container.resolve(GetEntryGateway);
 
-            await expect(gateway.execute({ model: singletonModel, id: ENTRY.id })).rejects.toThrow(
-                "Boom"
+            const error = await gateway
+                .execute({ model: singletonModel, id: ENTRY.id })
+                .catch(e => e);
+
+            expect(error).toBeInstanceOf(GatewayError);
+            expect(error.message).toBe("Boom");
+            expect(error.code).toBe("BOOM");
+        });
+
+        it("should return null when the API answers with no entry and no error", async () => {
+            client.execute.mockResolvedValue({ content: { data: null, error: null } });
+            const gateway = container.resolve(GetEntryGateway);
+
+            await expect(gateway.execute({ model: singletonModel, id: ENTRY.id })).resolves.toBe(
+                null
             );
         });
 
@@ -181,6 +199,32 @@ describe("singleton editor gateways", () => {
             const result = await useCase.execute(singletonModel);
 
             expect(result.isOk()).toBe(true);
+        });
+
+        it("should fail the latest use case with the API's error", async () => {
+            client.execute.mockResolvedValue({ content: { data: null, error: ERROR } });
+            GetLatestSingletonEntryFeature.register(container);
+
+            const useCase = container.resolve(GetLatestSingletonEntryUseCase);
+            const result = await useCase.execute(singletonModel);
+
+            expect(result.isFail()).toBe(true);
+            expect(result.error).toBeInstanceOf(DomainError);
+            expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+            expect(result.error.code).toBe("BOOM");
+            expect(result.error.is("BOOM")).toBe(true);
+        });
+
+        it("should fail the latest use case with EntryNotFoundError when the API returns no entry", async () => {
+            client.execute.mockResolvedValue({ content: { data: null, error: null } });
+            GetLatestSingletonEntryFeature.register(container);
+
+            const useCase = container.resolve(GetLatestSingletonEntryUseCase);
+            const result = await useCase.execute(singletonModel);
+
+            expect(result.isFail()).toBe(true);
+            expect(result.error).toBeInstanceOf(EntryNotFoundError);
+            expect(result.error.is("Cms/Entry/NotFound")).toBe(true);
         });
     });
 });

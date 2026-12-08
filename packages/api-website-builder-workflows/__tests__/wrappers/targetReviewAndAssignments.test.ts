@@ -171,7 +171,7 @@ describe("WB target review and assignment entries", () => {
         const permissionDenied = await getTargetReview(nobody, page.id);
 
         for (const result of [folderDenied, missing, trashed, permissionDenied]) {
-            expect(result.error.code).toBe("Workflows/NotAuthorized");
+            expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
             expect(result.error.data).toEqual({ action: "view this review" });
         }
         expect(engineCalls).toEqual([]);
@@ -219,7 +219,7 @@ describe("WB target review and assignment entries", () => {
 
         const result = await getTargetReview(anonymous, page.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 

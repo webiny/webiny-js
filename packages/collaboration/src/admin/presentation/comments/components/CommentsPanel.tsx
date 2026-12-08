@@ -3,6 +3,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { EmptyState } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import type { CommentsPresenter } from "../abstractions.js";
@@ -10,7 +11,6 @@ import { ThreadList } from "./ThreadList.js";
 import { CollapsibleSection } from "./CollapsibleSection.js";
 import { Composer } from "./Composer.js";
 import type { CollabThread } from "~/admin/types.js";
-import "../styles.js";
 
 interface Props {
     presenter: CommentsPresenter.Interface;
@@ -30,13 +30,15 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
     const total = openThreads.length + outdatedThreads.length + resolvedThreads.length;
 
     return (
-        <aside className="wby-collab-panel">
-            <div className="wby-collab-panel__header">
-                <div className="wby-collab-panel__title">
-                    <span className="wby-collab-panel__title-text">Comments</span>
-                    <span className="wby-collab-count">{total}</span>
+        <aside className="flex h-full flex-col border-l-sm border-neutral-dimmed bg-neutral-base font-sans text-neutral-primary">
+            <div className="flex shrink-0 items-center justify-between border-b-sm border-neutral-dimmed px-md py-sm-extra">
+                <div className="flex items-center gap-sm">
+                    <span className="text-md font-semibold">Comments</span>
+                    <span className="inline-flex h-md-plus min-w-md-plus items-center justify-center rounded-full bg-neutral-light px-xs-plus text-sm font-semibold text-neutral-strong">
+                        {total}
+                    </span>
                 </div>
-                <div className="wby-collab-actions">
+                <div className="flex items-center gap-xxs">
                     <IconButton
                         variant="ghost"
                         size="sm"
@@ -44,9 +46,7 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
                         aria-label="Refresh comments"
                         disabled={vm.loading}
                         onClick={() => void presenter.reload()}
-                        icon={
-                            <RefreshIcon className={vm.loading ? "wby-collab-spin" : undefined} />
-                        }
+                        icon={<RefreshIcon className={cn(vm.loading && "animate-spin")} />}
                     />
                     <IconButton
                         variant="ghost"
@@ -60,9 +60,10 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
             </div>
 
             {filter ? (
-                <div className="wby-collab-filter">
-                    <span className="wby-collab-filter__label">
-                        Showing comments on <strong>{resolveLabel(filter)}</strong>
+                <div className="flex shrink-0 items-center gap-sm border-b-sm border-accent-dimmed bg-primary-subtle px-md py-sm-plus text-sm">
+                    <span className="min-w-0 flex-1 truncate text-neutral-strong">
+                        Showing comments on{" "}
+                        <strong className="font-semibold">{resolveLabel(filter)}</strong>
                     </span>
                     <Button
                         variant="ghost"
@@ -72,20 +73,22 @@ export const CommentsPanel = createReactiveComponent((props: Props) => {
                     />
                 </div>
             ) : (
-                <div className="wby-collab-overview">
-                    <span className="wby-collab-overview__count">
-                        <span className="wby-collab-dot" />
+                <div className="flex shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-subtle px-md py-sm-plus text-sm">
+                    <span className="inline-flex items-center gap-xs-plus font-semibold text-neutral-strong">
+                        <span className="inline-block size-sm rounded-full bg-primary" />
                         {vm.unresolvedCount} unresolved
                     </span>
-                    <span className="wby-collab-overview__sep">·</span>
-                    <span className="wby-collab-overview__fields">
-                        across {vm.fieldCount} fields
-                    </span>
+                    <span className="text-neutral-dimmed">·</span>
+                    <span className="text-neutral-muted">across {vm.fieldCount} fields</span>
                 </div>
             )}
 
-            <div className="wby-collab-list">
-                {vm.error ? <div className="wby-collab-error">{vm.error}</div> : null}
+            <div className="flex flex-1 flex-col gap-md overflow-y-auto p-md">
+                {vm.error ? (
+                    <div className="rounded-md bg-destructive-subtle px-sm-plus py-sm text-sm text-destructive-primary">
+                        {vm.error}
+                    </div>
+                ) : null}
 
                 <Composer
                     presenter={presenter}

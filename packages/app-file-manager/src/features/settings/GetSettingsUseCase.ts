@@ -1,11 +1,10 @@
-import type { FmSettings } from "../shared/types.js";
 import { GetSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetSettingsRepository } from "./abstractions.js";
 
 class GetSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetSettingsRepository.Interface) {}
 
-    async execute(): Promise<FmSettings> {
+    async execute(): UseCaseAbstraction.Return {
         return this.repository.execute();
     }
 }

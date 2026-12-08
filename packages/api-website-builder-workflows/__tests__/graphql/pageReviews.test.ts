@@ -90,7 +90,7 @@ describe("WB review operations through GraphQL", () => {
         });
     });
 
-    it("returns the title validation error and Workflows/NotAuthorized with their codes", async () => {
+    it("returns the title validation error and Workflows/Workflow/NotAuthorized with their codes", async () => {
         const { quietPage } = await createScenario();
         const requester = asGraphQLUser({ identity: REQUESTER, permissions: WB_WRITER });
         const reader = asGraphQLUser({ identity: READER, permissions: WB_READER });
@@ -106,7 +106,7 @@ describe("WB review operations through GraphQL", () => {
         expect(shortResult.error.code).toBe("Workflows/Review/Validation");
         expect(shortResult.error.message).toBe("The review title must have at least 5 characters.");
         const refusedResult = refused.data.websiteBuilder.requestWebsiteBuilderPageReview;
-        expect(refusedResult.error.code).toBe("Workflows/NotAuthorized");
+        expect(refusedResult.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(refusedResult.error.data).toEqual({ action: "request a review" });
     });
 
@@ -238,7 +238,7 @@ describe("WB review operations through GraphQL", () => {
             error: null
         });
         const lockedResult = locked.data.websiteBuilder.getWebsiteBuilderPageTargetReview;
-        expect(lockedResult.error.code).toBe("Workflows/NotAuthorized");
+        expect(lockedResult.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(lockedResult.error.data).toEqual({ action: "view this review" });
     });
 
@@ -380,7 +380,7 @@ describe("WB review operations through GraphQL", () => {
         const cancelled = await requester.run(CANCEL_REVIEW, { reviewId: review.id });
 
         const refusedResult = refused.data.websiteBuilder.cancelWebsiteBuilderPageReview;
-        expect(refusedResult.error.code).toBe("Workflows/NotAuthorized");
+        expect(refusedResult.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(refusedResult.error.data).toEqual({
             action: "cancel a review requested by someone else"
         });
@@ -404,7 +404,7 @@ describe("WB review operations through GraphQL", () => {
         });
 
         const refusedResult = refused.data.websiteBuilder.cancelWebsiteBuilderPageReviewsForDelete;
-        expect(refusedResult.error.code).toBe("Workflows/NotAuthorized");
+        expect(refusedResult.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(refusedResult.error.data).toEqual({
             action: "cancel the review to delete this content"
         });

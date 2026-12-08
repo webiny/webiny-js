@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { UpdateSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { UpdateSettingsGateway } from "./abstractions.js";
 import { SettingsCache } from "../shared/abstractions.js";
@@ -9,10 +11,16 @@ class UpdateSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: UpdateSettingsGateway.Interface
     ) {}
 
-    async execute(data: IAiPowerUpsSettings): Promise<IAiPowerUpsSettings> {
-        const result = await this.gateway.execute(data);
-        this.cache.set(result);
-        return result;
+    async execute(data: IAiPowerUpsSettings): RepositoryAbstraction.Return {
+        let settings: IAiPowerUpsSettings;
+        try {
+            settings = await this.gateway.execute(data);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
+        this.cache.set(settings);
+        return Result.ok(settings);
     }
 }
 

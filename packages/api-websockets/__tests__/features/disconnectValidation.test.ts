@@ -66,7 +66,7 @@ describe("disconnect validation", () => {
         const result = await disconnect.execute({ where });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Websocket/Validation");
+        expect(result.error.code).toBe("Websocket/Message/ValidationError");
         expect(listConnections.execute).not.toHaveBeenCalled();
     });
 
@@ -89,7 +89,7 @@ describe("disconnect validation", () => {
         const response = await call(path, args);
 
         expect(response.data).toBeNull();
-        expect(response.error.code).toBe("Websocket/Validation");
+        expect(response.error.code).toBe("Websocket/Message/ValidationError");
         expect(listConnections.execute).not.toHaveBeenCalled();
     });
 

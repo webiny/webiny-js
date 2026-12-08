@@ -199,7 +199,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
 
         const result = await listAiTools.execute();
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.message).toBe("You are not allowed to list AI tools.");
         expect(result.error.data).toEqual({ action: "list AI tools" });
     });
@@ -211,7 +211,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
             .resolve(IdentityContext)
             .withIdentity(new AnonymousIdentity(), () => listAiTools.execute());
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("returns the lookup error when the permission check throws (R87)", async () => {

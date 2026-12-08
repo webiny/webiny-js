@@ -4,7 +4,7 @@ import { GetLayoutSettingsUseCase as UseCaseAbstraction } from "./abstractions.j
 class GetLayoutSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: LayoutsRepository.Interface) {}
 
-    execute() {
+    execute(): UseCaseAbstraction.Return {
         return this.repository.getSettings();
     }
 }

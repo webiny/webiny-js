@@ -70,25 +70,20 @@ class CmsCompareEntryRevisionsPresenterImpl implements CmsCompareEntryRevisionsP
         this.error = null;
         this.result = null;
 
-        try {
-            const result = await this.useCase.execute({
-                modelId,
-                revisionId1: this.selectedIds[0],
-                revisionId2: this.selectedIds[1]
-            });
+        const result = await this.useCase.execute({
+            modelId,
+            revisionId1: this.selectedIds[0],
+            revisionId2: this.selectedIds[1]
+        });
 
-            runInAction(() => {
-                this.result = result;
-            });
-        } catch (e: unknown) {
-            runInAction(() => {
-                this.error = e instanceof Error ? e.message : "Failed to compare revisions";
-            });
-        } finally {
-            runInAction(() => {
-                this.comparing = false;
-            });
-        }
+        runInAction(() => {
+            this.comparing = false;
+            if (result.isFail()) {
+                this.error = result.error.message || "Failed to compare revisions";
+                return;
+            }
+            this.result = result.value;
+        });
     }
 
     hideDialog(): void {

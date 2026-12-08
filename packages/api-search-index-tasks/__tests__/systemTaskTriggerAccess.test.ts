@@ -89,12 +89,12 @@ describe("system task trigger access", () => {
     it("should refuse a full access identity in a non-root tenant", async () => {
         await expect(
             ensureCanTriggerSystemTask(createContexts({ tenant: "tenant-a" }))
-        ).rejects.toMatchObject({ code: "NOT_AUTHORIZED" });
+        ).rejects.toMatchObject({ code: "Security/Identity/NotAuthorized" });
 
         const results = await trigger({ tenant: "tenant-a" });
         expect(results).toHaveLength(3);
         for (const result of results) {
-            expect(result.error?.code).toBe("NOT_AUTHORIZED");
+            expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
         }
     });
 
@@ -102,7 +102,7 @@ describe("system task trigger access", () => {
         const results = await trigger({ fullAccess: false });
         expect(results).toHaveLength(3);
         for (const result of results) {
-            expect(result.error?.code).toBe("NOT_AUTHORIZED");
+            expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
         }
     });
 

@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntryRevision } from "~/types.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -32,19 +33,17 @@ class ListRevisionsGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, entryId }: IListRevisionsParams) {
-        const response = await this.client.execute<ListRevisionsResponse>({
-            query: createQuery(model, this.fields),
-            variables: { id: entryId }
+    async execute({ model, entryId }: IListRevisionsParams): GatewayAbstraction.Return {
+        const { data: revisions } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListRevisionsResponse>({
+                query: createQuery(model, this.fields),
+                variables: { id: entryId }
+            });
+
+            return response.revisions;
         });
 
-        const { data, error } = response.revisions;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not list revisions");
-        }
-
-        return data;
+        return revisions || [];
     }
 }
 

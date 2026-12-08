@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { ListUsersGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { type IListUsersGatewayResult } from "./abstractions/index.js";
 
@@ -15,6 +16,11 @@ const LIST_USERS = /* GraphQL */ `
                     createdOn
                     external
                 }
+                error {
+                    code
+                    message
+                    data
+                }
             }
         }
     }
@@ -23,7 +29,8 @@ const LIST_USERS = /* GraphQL */ `
 type ListUsersResponse = {
     adminUsers: {
         users: {
-            data: IListUsersGatewayResult[];
+            data: IListUsersGatewayResult[] | null;
+            error: { code: string; message: string; data: any } | null;
         };
     };
 };
@@ -31,12 +38,15 @@ type ListUsersResponse = {
 class ListUsersGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<IListUsersGatewayResult[]> {
-        const response = await this.client.execute<ListUsersResponse>({
-            query: LIST_USERS
+    async execute(): GatewayAbstraction.Return {
+        const { data: users } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListUsersResponse>({
+                query: LIST_USERS
+            });
+            return response.adminUsers.users;
         });
 
-        return response.adminUsers.users.data;
+        return users ?? [];
     }
 }
 

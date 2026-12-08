@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { TEAMS_OFF_STEP_MESSAGE } from "~/editor/model/teamsOffMessage.js";
 import { createStepTypes } from "~/editor/testing/draftFixtures.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
@@ -13,21 +14,29 @@ describe("WorkflowEditorPresenter: step warnings for the drawer (R312)", () => {
     it("returns the step's warnings and its rule warning lines", async () => {
         const setup = createEditorPresenterSetup();
         setup.getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [
-                    createRoutingStep([
-                        createStoredRule({ id: "r-1", target: { type: "user", id: "user-1" } })
-                    ])
-                ]
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [
+                        createRoutingStep([
+                            createStoredRule({ id: "r-1", target: { type: "user", id: "user-1" } })
+                        ])
+                    ]
+                })
+            )
+        );
+        setup.listWorkflowTeams.execute.mockResolvedValue(
+            Result.ok({
+                teams: [
+                    createWorkflowTeamSummary({ id: "team-1", name: "Editors", memberCount: 0 })
+                ],
+                missingIds: []
             })
         );
-        setup.listWorkflowTeams.execute.mockResolvedValue({
-            teams: [createWorkflowTeamSummary({ id: "team-1", name: "Editors", memberCount: 0 })],
-            missingIds: []
-        });
-        setup.listWorkflowUsers.execute.mockResolvedValue({ users: [], missingIds: ["user-1"] });
+        setup.listWorkflowUsers.execute.mockResolvedValue(
+            Result.ok({ users: [], missingIds: ["user-1"] })
+        );
         setup.app.listFolders.mockResolvedValue([]);
-        setup.folderExists.execute.mockResolvedValue(true);
+        setup.folderExists.execute.mockResolvedValue(Result.ok(true));
 
         await setup.presenter.init(setup.params);
 
@@ -47,11 +56,13 @@ describe("WorkflowEditorPresenter: step warnings for the drawer (R312)", () => {
     it("tells a saved People step that teams are off (R309)", async () => {
         const setup = createEditorPresenterSetup();
         setup.listStepTypes.execute.mockResolvedValue(
-            createStepTypes().map(item => {
-                return item.type === "review"
-                    ? { ...item, available: false, unavailableReason: "Teams are not enabled." }
-                    : item;
-            })
+            Result.ok(
+                createStepTypes().map(item => {
+                    return item.type === "review"
+                        ? { ...item, available: false, unavailableReason: "Teams are not enabled." }
+                        : item;
+                })
+            )
         );
 
         await setup.presenter.init(setup.params);

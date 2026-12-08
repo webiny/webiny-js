@@ -5,9 +5,8 @@ import { Page } from "~/domain/Page/Page.js";
 class DeletePageRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeletePageRevisionRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
-        await this.repository.execute(Page.create({ id: params.id }));
-        return true;
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.repository.execute(Page.create({ id: params.id }));
     }
 }
 

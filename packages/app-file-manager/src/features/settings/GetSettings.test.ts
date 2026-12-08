@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { GetSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { GetSettingsGateway as GatewayAbstraction } from "./abstractions.js";
@@ -14,6 +15,8 @@ import { type ISaveSettingsGateway } from "./abstractions.js";
 import { GetSettingsUseCase } from "./GetSettingsUseCase.js";
 import { GetSettingsRepository } from "./GetSettingsRepository.js";
 import type { FmSettings } from "../shared/types.js";
+import type { FmSettingsInput } from "../shared/types.js";
+import { SettingsNotFoundError } from "~/domain/settings/errors.js";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -32,7 +35,7 @@ function createSettings(overrides?: Partial<FmSettings>): FmSettings {
 type MockGateway = IGetSettingsGateway & { execute: Mock };
 
 function createMockGateway(settings: FmSettings = createSettings()): MockGateway {
-    const execute = vi.fn<() => Promise<FmSettings>>();
+    const execute = vi.fn<() => Promise<FmSettings | null>>();
     execute.mockResolvedValue(settings);
     return { execute };
 }
@@ -40,17 +43,23 @@ function createMockGateway(settings: FmSettings = createSettings()): MockGateway
 type MockSaveGateway = ISaveSettingsGateway & { execute: Mock };
 
 function createMockSaveGateway(): MockSaveGateway {
-    const execute = vi.fn<(data: FmSettings) => Promise<FmSettings>>();
-    execute.mockImplementation(async (data: FmSettings) => data);
+    const execute = vi.fn<(data: FmSettingsInput) => Promise<FmSettings | null>>();
+    execute.mockImplementation(async (data: FmSettingsInput) => ({
+        ...data,
+        defaultSrcPrefix: "https://api.example.com/files/"
+    }));
     return { execute };
 }
 
-function createContainer(mockGateway: MockGateway) {
+function createContainer(
+    mockGateway: MockGateway,
+    saveGateway: MockSaveGateway = createMockSaveGateway()
+) {
     const container = new Container();
 
     // Register the mock gateway instances.
     container.registerInstance(GatewayAbstraction, mockGateway);
-    container.registerInstance(SaveGatewayAbstraction, createMockSaveGateway());
+    container.registerInstance(SaveGatewayAbstraction, saveGateway);
 
     // Register the real repository and use case.
     container.register(GetSettingsRepository).inSingletonScope();
@@ -95,7 +104,7 @@ describe("GetSettings Feature", () => {
         const useCase = container.resolve(UseCaseAbstraction);
         const result = await useCase.execute();
 
-        expect(result).toEqual(settings);
+        expect(result.value).toEqual(settings);
     });
 
     // -----------------------------------------------------------------------
@@ -142,12 +151,65 @@ describe("GetSettings Feature", () => {
     // Gateway error propagation.
     // -----------------------------------------------------------------------
 
-    it("should propagate gateway errors", async () => {
-        mockGateway.execute.mockRejectedValue(new Error("Network error"));
+    it("should fail with the gateway's error, keeping its code", async () => {
+        mockGateway.execute.mockRejectedValue(
+            new GatewayError({
+                code: "FileManager/Settings/NotAuthorizedError",
+                message: "Not authorized."
+            })
+        );
 
         const useCase = container.resolve(UseCaseAbstraction);
+        const result = await useCase.execute();
 
-        await expect(useCase.execute()).rejects.toThrow("Network error");
+        expect(result.isFail()).toBe(true);
+        if (result.isFail()) {
+            expect(result.error.is("FileManager/Settings/NotAuthorizedError")).toBe(true);
+            expect(result.error.message).toBe("Not authorized.");
+        }
+    });
+
+    it("should fail with SettingsNotFoundError when the API returns no settings", async () => {
+        mockGateway.execute.mockResolvedValue(null);
+
+        const useCase = container.resolve(UseCaseAbstraction);
+        const result = await useCase.execute();
+
+        expect(result.isFail()).toBe(true);
+        if (result.isFail()) {
+            expect(result.error).toBeInstanceOf(SettingsNotFoundError);
+            expect(result.error.is("FileManager/Settings/NotFoundError")).toBe(true);
+        }
+    });
+
+    it("should fail a save with the validation error's invalid fields", async () => {
+        const invalidFields = {
+            uploadMaxFileSize: { code: "too_small", message: "Too small.", data: null }
+        };
+        const saveGateway = createMockSaveGateway();
+        saveGateway.execute.mockRejectedValue(
+            new GatewayError({
+                code: "FileManager/Settings/ValidationError",
+                message: "Validation failed.",
+                data: { invalidFields }
+            })
+        );
+        const repository = createContainer(mockGateway, saveGateway).resolve(RepositoryAbstraction);
+        const result = await repository.save({
+            uploadMinFileSize: "0",
+            uploadMaxFileSize: "-1",
+            srcPrefix: ""
+        });
+
+        expect(result.isFail()).toBe(true);
+        if (result.isFail()) {
+            const error = result.error;
+            expect(error.is("FileManager/Settings/ValidationError")).toBe(true);
+            if (error.is("FileManager/Settings/ValidationError")) {
+                expect(error.data.invalidFields).toEqual(invalidFields);
+            }
+        }
+        expect(repository.settings).toBeNull();
     });
 
     // -----------------------------------------------------------------------
@@ -159,7 +221,8 @@ describe("GetSettings Feature", () => {
 
         const repository = container.resolve(RepositoryAbstraction);
 
-        await expect(repository.execute()).rejects.toThrow("Server error");
+        const result = await repository.execute();
+        expect(result.isFail()).toBe(true);
 
         // Settings should remain null.
         expect(repository.settings).toBeNull();

@@ -1,4 +1,5 @@
 import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import { type ITagsInputPresenter } from "./TagsInputPresenter.js";
 import { type ITagsValuesPresenter } from "./TagsValuesPresenter.js";
 
@@ -31,7 +32,8 @@ class TagsPresenter implements ITagsPresenter {
     constructor(inputPresenter: ITagsInputPresenter, valuesPresenter: ITagsValuesPresenter) {
         this.inputPresenter = inputPresenter;
         this.valuesPresenter = valuesPresenter;
-        makeAutoObservable(this);
+        // `params` holds React elements (icons, labels); deep-observing them breaks React 19 dev builds.
+        makeAutoObservable<this, "params">(this, { params: observableRef });
     }
 
     init(params: TagsPresenterParams) {

@@ -1,11 +1,10 @@
 import { ListApiKeysUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { ListApiKeysRepository } from "./abstractions.js";
-import { type IListApiKeysGatewayResult } from "./abstractions.js";
 
 class ListApiKeysUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListApiKeysRepository.Interface) {}
 
-    async execute(): Promise<IListApiKeysGatewayResult> {
+    async execute(): UseCaseAbstraction.Return {
         return this.repository.execute();
     }
 }

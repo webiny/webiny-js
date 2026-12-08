@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import type { Role } from "../../types.js";
 import { RolesListCache } from "../listRoles/abstractions.js";
 import { CreateRoleRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -10,10 +12,16 @@ class CreateRoleRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: RolesListCache.Interface
     ) {}
 
-    async execute(data: ICreateRoleData): Promise<Role> {
-        const role = await this.gateway.execute(data);
+    async execute(data: ICreateRoleData): RepositoryAbstraction.Return {
+        let role: Role;
+        try {
+            role = await this.gateway.execute(data);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.addItems([role]);
-        return role;
+        return Result.ok(role);
     }
 }
 

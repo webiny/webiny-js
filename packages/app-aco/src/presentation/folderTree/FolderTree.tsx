@@ -13,7 +13,6 @@ import { type WithDefaultNodeData } from "@webiny/admin-ui";
 import { type DropOptions } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { observer } from "mobx-react-lite";
-import { useSnackbar } from "@webiny/app-admin";
 import { FormView } from "@webiny/app-admin";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { ROOT_FOLDER } from "~/constants.js";
@@ -152,7 +151,6 @@ export const FolderTree = ({
     rootFolderLabel,
     hiddenFolderIds
 }: PresenterFolderTreeProps) => {
-    const { showSnackbar } = useSnackbar();
     const { showDialog: showConfirmMoveFolderDialog } = useConfirmMoveFolderDialog();
 
     const focusedFolderId = vm.currentFolderId ?? ROOT_FOLDER;
@@ -193,13 +191,10 @@ export const FolderTree = ({
         }
     };
 
+    // The presenter reports a failed move itself.
     const handleDrop: TreeProps["onDrop"] = async (_, { dragSourceId, dropTargetId }) => {
-        try {
-            const targetParentId = dropTargetId !== ROOT_FOLDER ? (dropTargetId as string) : null;
-            await actions.moveFolder(dragSourceId as string, targetParentId);
-        } catch (error) {
-            showSnackbar((error as Error).message);
-        }
+        const targetParentId = dropTargetId !== ROOT_FOLDER ? (dropTargetId as string) : null;
+        await actions.moveFolder(dragSourceId as string, targetParentId);
     };
 
     const onDrop = useCallback<NonNullable<TreeProps["onDrop"]>>(
@@ -231,8 +226,8 @@ export const FolderTree = ({
             } else {
                 /*
                  * Without a confirmation step, don't wait for the API call: the tree updates as soon
-                 * as onDrop returns. handleDrop catches its own errors and reports them, so nothing is
-                 * left unhandled.
+                 * as onDrop returns. The presenter reports a failed move, so nothing is left
+                 * unhandled.
                  */
                 void runDrop();
             }

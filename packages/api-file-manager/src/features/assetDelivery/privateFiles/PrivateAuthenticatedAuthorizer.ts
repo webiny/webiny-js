@@ -30,7 +30,7 @@ export class PrivateAuthenticatedAuthorizer implements IAssetAuthorizer {
 
     private notAuthorized() {
         return new Error({
-            code: "NOT_AUTHORIZED",
+            code: "Security/Identity/NotAuthorized",
             message: "You're not authorized to access this asset!"
         });
     }

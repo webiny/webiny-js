@@ -5,17 +5,18 @@ import { ROOT_FOLDER } from "~/constants.js";
 class ListFoldersByParentIdsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListFoldersByParentIdsRepository.Interface) {}
 
-    async execute(parentIds?: string[]) {
-        await this.repository.execute(this.getParentIds(parentIds));
+    async execute(parentIds?: string[]): UseCaseAbstraction.Return {
+        const ids = getParentIds(parentIds);
+        return this.repository.execute(ids);
+    }
+}
+
+function getParentIds(parentIds?: string[]) {
+    if (!parentIds) {
+        return [ROOT_FOLDER];
     }
 
-    private getParentIds(parentIds?: string[]) {
-        if (!parentIds) {
-            return [ROOT_FOLDER];
-        }
-
-        return parentIds;
-    }
+    return parentIds;
 }
 
 export const ListFoldersByParentIdsUseCase = UseCaseAbstraction.createImplementation({

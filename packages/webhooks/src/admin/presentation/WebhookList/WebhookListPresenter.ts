@@ -69,12 +69,18 @@ class WebhookListPresenterImpl implements IWebhookListPresenter {
     }
 
     public async deleteWebhook(id: string): Promise<void> {
-        await this.deleteWebhookUseCase.execute(id);
+        const result = await this.deleteWebhookUseCase.execute(id);
+        if (result.isFail()) {
+            throw result.error;
+        }
         await this.listPresenter.actions.refresh();
     }
 
     public async triggerWebhook(id: string): Promise<void> {
-        await this.triggerWebhookUseCase.execute(id, { test: true });
+        const result = await this.triggerWebhookUseCase.execute(id, { test: true });
+        if (result.isFail()) {
+            throw result.error;
+        }
         await this.listPresenter.actions.refresh();
     }
 

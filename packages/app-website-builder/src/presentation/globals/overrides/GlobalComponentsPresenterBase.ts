@@ -263,40 +263,42 @@ export abstract class GlobalComponentsPresenterBase implements GlobalComponentsP
             this.saving = true;
         });
 
-        try {
-            const saved = await this.saveGlobalComponent.execute({
-                globalComponent: {
-                    // A selection's `globalId` is always a global's instance id.
-                    name: GlobalElementId.fromId(globalId)!.name,
-                    language: this.language,
-                    ...record
-                }
-            });
+        const result = await this.saveGlobalComponent.execute({
+            globalComponent: {
+                // A selection's `globalId` is always a global's instance id.
+                name: GlobalElementId.fromId(globalId)!.name,
+                language: this.language,
+                ...record
+            }
+        });
 
-            runInAction(() => {
-                // The document's overrides of what was just saved would hide it: they go.
-                const own = withoutPending(this.layers.getOwnFor(document, globalId), pending);
-                this.layers = this.layers
-                    .with({
-                        records: {
-                            ...this.layers.data.records,
-                            [globalId]: { elements: saved.elements, bindings: saved.bindings }
-                        }
-                    })
-                    .withOwnFor(document, globalId, own);
-            });
-            this.recompose(globalId);
-            this.notifyOverridesChange();
-        } catch (error) {
+        runInAction(() => {
+            this.saving = false;
+        });
+
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not save the global component",
-                description: error.message || "unknown error"
+                description: result.error.message || "unknown error"
             });
-        } finally {
-            runInAction(() => {
-                this.saving = false;
-            });
+            return;
         }
+
+        const saved = result.value;
+        runInAction(() => {
+            // The document's overrides of what was just saved would hide it: they go.
+            const own = withoutPending(this.layers.getOwnFor(document, globalId), pending);
+            this.layers = this.layers
+                .with({
+                    records: {
+                        ...this.layers.data.records,
+                        [globalId]: { elements: saved.elements, bindings: saved.bindings }
+                    }
+                })
+                .withOwnFor(document, globalId, own);
+        });
+        this.recompose(globalId);
+        this.notifyOverridesChange();
     }
 
     discard() {

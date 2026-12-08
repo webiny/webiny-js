@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { EnableTenantRepository as RepositoryAbstraction } from "./abstractions.js";
 import { EnableTenantGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
@@ -9,8 +11,12 @@ class EnableTenantRepositoryImpl implements RepositoryAbstraction.Interface {
         private cacheProvider: ContentEntriesCacheProvider.Interface
     ) {}
 
-    async execute(tenantId: string): Promise<void> {
-        await this.gateway.enableTenant(tenantId);
+    async execute(tenantId: string): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.enableTenant(tenantId);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         const cache = this.cacheProvider.get(TENANT_MODEL_ID);
         cache.updateItems(item => {
@@ -19,6 +25,8 @@ class EnableTenantRepositoryImpl implements RepositoryAbstraction.Interface {
             }
             return item;
         });
+
+        return Result.ok();
     }
 }
 

@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { InspectRoutingUseCase } from "~/editor/useCases/inspectRouting/abstractions.js";
 import type { FormModel } from "@webiny/app-admin";
 import type { EditorStep } from "~/editor/domain/types.js";
 import type { EditorStepPatch } from "~/editor/model/EditorStepPatch.js";
@@ -58,7 +59,8 @@ export interface StepDrawerSource {
     getFolderOptions(): FolderOptionsState;
     getFolderType(): string;
     getModelId(): string | null;
-    inspectRouting(params: DrawerInspectParams): Promise<RoutingInspection>;
+    // What routing would do with the drawer's draft step; a failure is the use case's failed `Result`.
+    inspectRouting(params: DrawerInspectParams): InspectRoutingUseCase.Return;
     resolveInspectionNames(inspection: RoutingInspection): Promise<InspectionNames>;
     // The open workflow's model namespace (`cms.article`, `wb.page`); null with no model open.
     getNamespace(): string | null;

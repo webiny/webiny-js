@@ -1,26 +1,26 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
+import { Result } from "@webiny/feature/admin";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
-import { createDeferred } from "~/editor/testing/createDeferred.js";
+import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
 
 const SAVED_ON = "2026-10-19T11:00:00.456Z";
 
-const conflict = (): GraphQLOperationError => {
-    return new GraphQLOperationError({
-        code: WorkflowErrorCode.Conflict,
+const conflict = (): DomainError => {
+    return new DomainError({
+        code: "Workflows/Workflow/Conflict",
         data: null,
         message: "Changed."
     });
 };
 
-const duplicate = (): GraphQLOperationError => {
-    return new GraphQLOperationError({
-        code: WorkflowErrorCode.Validation,
+const duplicate = (): DomainError => {
+    return new DomainError({
+        code: "Workflows/Workflow/Validation",
         data: { stepId: null, field: "models", workflowId: "workflow-9" },
         message: "Taken."
     });
@@ -36,7 +36,7 @@ const dirtySetup = async () => {
 describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () => {
     it("refuses a delete while a save runs, and hides it", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         storeWorkflow.execute.mockReturnValue(pending.promise);
 
         const saving = presenter.save();
@@ -52,9 +52,9 @@ describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () =
 
     it("refuses a save and a delete while a reload runs", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValueOnce(conflict());
+        storeWorkflow.execute.mockResolvedValueOnce(Result.fail(conflict()));
         await presenter.save();
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         getWorkflow.execute.mockReturnValue(pending.promise);
 
         const reloading = presenter.confirmDialog();
@@ -72,8 +72,8 @@ describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () =
 
     it("keeps saving until the duplicate banner is resolved, so a second save cannot overlap", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValueOnce(duplicate());
-        const lookup = createDeferred<EditorWorkflow>();
+        storeWorkflow.execute.mockResolvedValueOnce(Result.fail(duplicate()));
+        const lookup = createResultDeferred<EditorWorkflow>();
         getWorkflow.execute.mockReturnValue(lookup.promise);
 
         const first = presenter.save();
@@ -92,7 +92,7 @@ describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () =
 
     it("ignores edits while a save runs, so the draft is clean after it", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         storeWorkflow.execute.mockReturnValue(pending.promise);
 
         const saving = presenter.save();
@@ -117,7 +117,7 @@ describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () =
     it("does not report a failure after the store succeeded as nothing saved", async () => {
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
         storeWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({ name: "Changed", savedOn: SAVED_ON })
+            Result.ok(createEditorWorkflow({ name: "Changed", savedOn: SAVED_ON }))
         );
         toasts.success.mockImplementation(() => {
             throw new Error("toast failed");
@@ -140,9 +140,9 @@ describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () =
 
     it("does not replace an open dialog with the reload dialog", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(duplicate());
+        storeWorkflow.execute.mockResolvedValue(Result.fail(duplicate()));
         getWorkflow.execute.mockResolvedValueOnce(
-            createEditorWorkflow({ id: "workflow-9", name: "Article approval" })
+            Result.ok(createEditorWorkflow({ id: "workflow-9", name: "Article approval" }))
         );
         await presenter.save();
         presenter.requestDeleteStep("step-1");
@@ -154,12 +154,14 @@ describe("WorkflowEditorPresenter: save, delete and reload do not overlap", () =
 
     it("is not stuck saving when handling a failure throws", async () => {
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                code: WorkflowErrorCode.Validation,
-                data: { stepId: "step-1", field: "title", workflowId: null },
-                message: "Bad."
-            })
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    code: "Workflows/Workflow/Validation",
+                    data: { stepId: "step-1", field: "title", workflowId: null },
+                    message: "Bad."
+                })
+            )
         );
         toasts.error.mockImplementation(() => {
             throw new Error("toast failed");

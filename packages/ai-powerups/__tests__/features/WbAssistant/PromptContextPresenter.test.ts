@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { GetSettingsUseCase } from "~/admin/features/settings/getSettings/index.js";
 import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstractions.js";
 import { PromptContextFeature } from "~/admin/presentation/WbAssistant/promptContextFeature.js";
@@ -31,7 +32,7 @@ const settings = {
 
 const setup = async () => {
     const container = new Container();
-    container.registerInstance(GetSettingsUseCase, { execute: async () => settings });
+    container.registerInstance(GetSettingsUseCase, { execute: async () => Result.ok(settings) });
     PromptContextFeature.register(container);
     const { promptContext } = PromptContextFeature.resolve(container);
     await promptContext.load();

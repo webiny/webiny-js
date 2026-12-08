@@ -3,5 +3,16 @@ export { MailerTransportSettings } from "./presentation/settings/MailerTransport
 export { TestMailGuard, TestMailState } from "./presentation/testMail/abstractions.js";
 export type { ITestMailResult } from "./presentation/testMail/abstractions.js";
 export { TransportSettingsFeature } from "./features/transportSettings/feature.js";
-export { TransportSettingsGateway } from "./features/transportSettings/abstractions.js";
-export type { TransportSettingsSource } from "./features/transportSettings/abstractions.js";
+export {
+    TransportSettingsGateway,
+    GetTransportSettingsUseCase,
+    SaveTransportSettingsUseCase
+} from "./features/transportSettings/abstractions.js";
+export type {
+    TransportSettingsSource,
+    IGetTransportSettingsErrors,
+    ISaveTransportSettingsErrors
+} from "./features/transportSettings/abstractions.js";
+export { SendTestMailUseCase } from "./features/sendTestMail/abstractions.js";
+export type { ISendTestMailErrors } from "./features/sendTestMail/abstractions.js";
+export * from "./domain/errors.js";

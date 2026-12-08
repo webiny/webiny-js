@@ -85,7 +85,7 @@ describe("A model's group is found by its slug, not its id", () => {
     it("answers the target review for a full-access admin", async () => {
         const { admin, ann, bob } = await createScenario();
 
-        // Was `Workflows/NotAuthorized`: the group was looked up by id and not found.
+        // Was `Workflows/Workflow/NotAuthorized`: the group was looked up by id and not found.
         const unreviewed = expectOk(await getTargetReview(admin, bob));
 
         expect(unreviewed).toBeNull();

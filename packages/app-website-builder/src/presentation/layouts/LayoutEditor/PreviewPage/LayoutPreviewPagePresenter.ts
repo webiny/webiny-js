@@ -148,30 +148,15 @@ class LayoutPreviewPagePresenterImpl implements PresenterAbstraction.Interface {
         }
 
         this.loading = true;
-        try {
-            const page = await this.getPage.execute(pageId);
-            if (current !== this.version) {
-                return;
-            }
-            runInAction(() => {
-                // A remembered page that wasn't listed: label it by the loaded page.
-                this.selectedLabel ??= optionLabel({
-                    title: String(page.properties?.title ?? ""),
-                    path: String(page.properties?.path ?? "")
-                });
-            });
-            editor.updateDocument(document => {
-                document.previewPage = {
-                    id: page.id,
-                    properties: page.properties,
-                    elements: page.elements,
-                    bindings: page.bindings
-                };
-            });
-        } catch (error) {
-            if (current !== this.version) {
-                return;
-            }
+        const result = await this.getPage.execute(pageId);
+        if (current !== this.version) {
+            return;
+        }
+        runInAction(() => {
+            this.loading = false;
+        });
+
+        if (result.isFail()) {
             // The page can't be previewed (e.g., it was deleted): forget it.
             runInAction(() => {
                 this.selectedPageId = null;
@@ -183,15 +168,27 @@ class LayoutPreviewPagePresenterImpl implements PresenterAbstraction.Interface {
             });
             this.notifications.warning({
                 title: "Could not load the page to preview the layout with",
-                description: getLayoutErrorMessage(error)
+                description: getLayoutErrorMessage(result.error)
             });
-        } finally {
-            runInAction(() => {
-                if (current === this.version) {
-                    this.loading = false;
-                }
-            });
+            return;
         }
+
+        const page = result.value;
+        runInAction(() => {
+            // A remembered page that wasn't listed: label it by the loaded page.
+            this.selectedLabel ??= optionLabel({
+                title: String(page.properties?.title ?? ""),
+                path: String(page.properties?.path ?? "")
+            });
+        });
+        editor.updateDocument(document => {
+            document.previewPage = {
+                id: page.id,
+                properties: page.properties,
+                elements: page.elements,
+                bindings: page.bindings
+            };
+        });
     }
 
     private findLabel(pageId: string) {
@@ -214,27 +211,21 @@ class LayoutPreviewPagePresenterImpl implements PresenterAbstraction.Interface {
     private async loadPages(search: string) {
         const current = ++this.searchVersion;
         this.searching = true;
-        try {
-            const pages = await this.listPages.execute(search);
-            if (current !== this.searchVersion) {
-                return;
+        const result = await this.listPages.execute(search);
+        if (current !== this.searchVersion) {
+            return;
+        }
+        runInAction(() => {
+            this.searching = false;
+            if (result.isOk()) {
+                this.pages = result.value;
             }
-            runInAction(() => {
-                this.pages = pages;
-            });
-        } catch (error) {
-            if (current !== this.searchVersion) {
-                return;
-            }
+        });
+
+        if (result.isFail()) {
             this.notifications.warning({
                 title: "Could not list pages to preview the layout with",
-                description: getLayoutErrorMessage(error)
-            });
-        } finally {
-            runInAction(() => {
-                if (current === this.searchVersion) {
-                    this.searching = false;
-                }
+                description: getLayoutErrorMessage(result.error)
             });
         }
     }

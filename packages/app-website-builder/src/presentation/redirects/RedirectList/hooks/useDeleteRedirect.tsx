@@ -30,14 +30,14 @@ export const useDeleteRedirect = ({ redirect, onDelete }: UseDeleteRedirectParam
     const openDeleteDialog = useCallback(
         () =>
             showConfirmation(async () => {
-                try {
-                    await deleteRedirectUseCase.execute({ id: redirect.id });
-                    showSnackbar(`${redirect.title} was deleted successfully!`);
-                    if (onDelete) {
-                        onDelete();
-                    }
-                } catch (ex: any) {
-                    showSnackbar(ex.message || `Error while deleting ${redirect.title}`);
+                const result = await deleteRedirectUseCase.execute({ id: redirect.id });
+                if (result.isFail()) {
+                    showSnackbar(result.error.message || `Error while deleting ${redirect.title}`);
+                    return;
+                }
+                showSnackbar(`${redirect.title} was deleted successfully!`);
+                if (onDelete) {
+                    onDelete();
                 }
             }),
         [redirect.id]

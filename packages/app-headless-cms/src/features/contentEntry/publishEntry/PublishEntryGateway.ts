@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry } from "~/types.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -32,18 +33,15 @@ class PublishEntryGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, revisionId }: IPublishEntryParams) {
-        const response = await this.client.execute<PublishEntryResponse>({
-            query: createMutation(model, this.fields),
-            variables: { revision: revisionId }
+    async execute({ model, revisionId }: IPublishEntryParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<PublishEntryResponse>({
+                query: createMutation(model, this.fields),
+                variables: { revision: revisionId }
+            });
+
+            return response.content;
         });
-
-        const { data, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not publish entry");
-        }
-
         return data;
     }
 }

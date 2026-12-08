@@ -49,13 +49,18 @@ class TaskDetailPresenterImpl implements ITaskDetailPresenter {
         this._logsHasMore = false;
         this._logsTotalCount = 0;
 
-        const task = await this.getTaskUseCase.execute(taskId);
+        const result = await this.getTaskUseCase.execute(taskId);
 
         runInAction(() => {
-            this._task = task;
+            this._task = result.isOk() ? result.value : null;
             this._loading = false;
         });
 
+        if (result.isFail() && !result.error.is("BackgroundTasks/Task/NotFoundError")) {
+            throw result.error;
+        }
+
+        // A task the API doesn't return still has its logs: the drawer shows the list's row.
         await this.fetchLogs();
     }
 
@@ -77,15 +82,24 @@ class TaskDetailPresenterImpl implements ITaskDetailPresenter {
             after: after || undefined
         });
 
+        if (result.isFail()) {
+            runInAction(() => {
+                this._logsLoading = false;
+            });
+            throw result.error;
+        }
+
+        const { items, meta } = result.value;
+
         runInAction(() => {
             if (after) {
-                this._logs = [...this._logs, ...result.items];
+                this._logs = [...this._logs, ...items];
             } else {
-                this._logs = result.items;
+                this._logs = items;
             }
-            this._logsCursor = result.meta.cursor;
-            this._logsHasMore = result.meta.hasMoreItems;
-            this._logsTotalCount = result.meta.totalCount;
+            this._logsCursor = meta.cursor;
+            this._logsHasMore = meta.hasMoreItems;
+            this._logsTotalCount = meta.totalCount;
             this._logsLoading = false;
         });
     }

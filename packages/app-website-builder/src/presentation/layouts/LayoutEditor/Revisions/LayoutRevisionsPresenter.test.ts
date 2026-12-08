@@ -8,8 +8,8 @@ import { Notifications } from "@webiny/app-admin/features/notifications/abstract
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { WbPageStatus } from "~/constants.js";
 import { type WbStatus } from "~/constants.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { type Layout } from "~/features/layouts/index.js";
-import { LayoutError } from "~/features/layouts/index.js";
 import { LayoutsGateway } from "~/features/layouts/index.js";
 import { LayoutsRepository } from "~/features/layouts/shared/LayoutsRepository.js";
 import { GetLayoutRevisionsFeature } from "~/features/layouts/getLayoutRevisions/feature.js";
@@ -97,7 +97,7 @@ describe("LayoutRevisionsPresenter", () => {
 
     it("explains why a layout in use can't be unpublished", async () => {
         gateway.unpublish.mockRejectedValue(
-            new LayoutError({
+            new GatewayError({
                 message: "Layout is in use.",
                 code: "WebsiteBuilder/Layout/InUse",
                 data: { id: "site", pages: 1, isDefault: false }
@@ -117,7 +117,7 @@ describe("LayoutRevisionsPresenter", () => {
 
     it("names the CMS model that uses a layout it can't unpublish", async () => {
         gateway.unpublish.mockRejectedValue(
-            new LayoutError({
+            new GatewayError({
                 message: "Layout is in use.",
                 code: "WebsiteBuilder/Layout/InUse",
                 data: {

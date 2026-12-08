@@ -1,12 +1,12 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { type GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { type CreateLayoutData } from "./abstractions.js";
 import { type Layout } from "./abstractions.js";
 import { type LayoutSettings } from "./abstractions.js";
 import { type LayoutUsage } from "./abstractions.js";
 import { LayoutsGateway as GatewayAbstraction } from "./abstractions.js";
 import { type UpdateLayoutData } from "./abstractions.js";
-import { LAYOUT_NOT_FOUND_ERROR } from "./errors.js";
-import { LayoutError } from "./errors.js";
 
 const LAYOUT_FIELDS = /* GraphQL */ `
     id
@@ -206,30 +206,11 @@ const SET_DEFAULT_LAYOUT = /* GraphQL */ `
     }
 `;
 
-interface ErrorDto {
-    code: string;
-    message: string;
-    data: any;
-}
-
-type Envelope<T> = { data: T; error: null } | { data: null; error: ErrorDto };
-
 type Response<TOperation extends string, T> = {
-    websiteBuilder: Record<TOperation, Envelope<T>>;
+    websiteBuilder: Record<TOperation, GraphQLResponseEnvelope<T>>;
 };
 
 type LayoutDto = Partial<Layout> & { id: string; entryId: string };
-
-const unwrap = <T>(envelope: Envelope<T>, message: string): T => {
-    if (envelope.error) {
-        throw new LayoutError({
-            message: envelope.error.message || message,
-            code: envelope.error.code,
-            data: envelope.error.data
-        });
-    }
-    return envelope.data as T;
-};
 
 // The API's shape, with defaults for fields that may be empty.
 const toLayout = (dto: LayoutDto): Layout => {
@@ -260,75 +241,68 @@ const toSettings = (dto: Partial<LayoutSettings> | null): LayoutSettings => {
 class LayoutsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async list() {
-        const response = await this.client.execute<Response<"listLayouts", LayoutDto[]>>({
-            query: LIST_LAYOUTS
+    // Runs one operation and returns its `data`, or throws a `GatewayError`.
+    private async run<TOperation extends string, T>(
+        operation: TOperation,
+        query: string,
+        variables?: Record<string, unknown>
+    ): Promise<T> {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<Response<TOperation, T>>({
+                query,
+                variables
+            });
+            return response.websiteBuilder[operation];
         });
-        const layouts = unwrap(response.websiteBuilder.listLayouts, "Could not list layouts.");
+        return data;
+    }
+
+    async list() {
+        const layouts = await this.run<"listLayouts", LayoutDto[] | null>(
+            "listLayouts",
+            LIST_LAYOUTS
+        );
         return (layouts ?? []).map(toLayout);
     }
 
     async get(id: string) {
-        const response = await this.client.execute<Response<"getLayout", LayoutDto>>({
-            query: GET_LAYOUT,
-            variables: { id }
+        const layout = await this.run<"getLayout", LayoutDto | null>("getLayout", GET_LAYOUT, {
+            id
         });
-        const layout = unwrap(response.websiteBuilder.getLayout, `Could not load layout "${id}".`);
-        if (!layout) {
-            throw new LayoutError({
-                message: `Layout "${id}" was not found.`,
-                code: LAYOUT_NOT_FOUND_ERROR,
-                data: { id }
-            });
-        }
-        return toLayout(layout);
+        return layout ? toLayout(layout) : null;
     }
 
     async getRevisions(entryId: string) {
-        const response = await this.client.execute<Response<"getLayoutRevisions", LayoutDto[]>>({
-            query: GET_LAYOUT_REVISIONS,
-            variables: { entryId }
-        });
-        const revisions = unwrap(
-            response.websiteBuilder.getLayoutRevisions,
-            "Could not load the layout's revisions."
+        const revisions = await this.run<"getLayoutRevisions", LayoutDto[] | null>(
+            "getLayoutRevisions",
+            GET_LAYOUT_REVISIONS,
+            { entryId }
         );
         return (revisions ?? []).map(toLayout);
     }
 
     async getPageLayout(layoutId: string, language: string | null) {
-        const response = await this.client.execute<Response<"getPageLayout", LayoutDto | null>>({
-            query: GET_PAGE_LAYOUT,
-            variables: { id: layoutId, language: language ?? null }
-        });
-        const layout = unwrap(
-            response.websiteBuilder.getPageLayout,
-            `Could not load layout "${layoutId}".`
+        const layout = await this.run<"getPageLayout", LayoutDto | null>(
+            "getPageLayout",
+            GET_PAGE_LAYOUT,
+            { id: layoutId, language: language ?? null }
         );
         return layout ? toLayout(layout) : null;
     }
 
     async getSettings() {
-        const response = await this.client.execute<
-            Response<"getLayoutSettings", Partial<LayoutSettings>>
-        >({
-            query: GET_LAYOUT_SETTINGS
-        });
-        return toSettings(
-            unwrap(response.websiteBuilder.getLayoutSettings, "Could not load layout settings.")
+        const settings = await this.run<"getLayoutSettings", Partial<LayoutSettings> | null>(
+            "getLayoutSettings",
+            GET_LAYOUT_SETTINGS
         );
+        return toSettings(settings);
     }
 
     async getUsage(id: string) {
-        const response = await this.client.execute<
-            Response<"getLayoutUsage", Partial<LayoutUsage> | null>
-        >({
-            query: GET_LAYOUT_USAGE,
-            variables: { id }
-        });
-        const usage = unwrap(
-            response.websiteBuilder.getLayoutUsage,
-            `Could not load the usage of layout "${id}".`
+        const usage = await this.run<"getLayoutUsage", Partial<LayoutUsage> | null>(
+            "getLayoutUsage",
+            GET_LAYOUT_USAGE,
+            { id }
         );
         return {
             pages: usage?.pages ?? 0,
@@ -346,104 +320,82 @@ class LayoutsGatewayImpl implements GatewayAbstraction.Interface {
             properties.language = data.language;
         }
 
-        const response = await this.client.execute<Response<"createLayout", LayoutDto>>({
-            query: CREATE_LAYOUT,
-            variables: { data: { properties } }
+        const layout = await this.run<"createLayout", LayoutDto>("createLayout", CREATE_LAYOUT, {
+            data: { properties }
         });
-        return toLayout(
-            unwrap(response.websiteBuilder.createLayout, "Could not create the layout.")
-        );
+        return toLayout(layout);
     }
 
     async update(id: string, data: UpdateLayoutData) {
-        const response = await this.client.execute<Response<"updateLayout", LayoutDto>>({
-            query: UPDATE_LAYOUT,
-            variables: { id, data }
+        const layout = await this.run<"updateLayout", LayoutDto>("updateLayout", UPDATE_LAYOUT, {
+            id,
+            data
         });
-        return toLayout(unwrap(response.websiteBuilder.updateLayout, "Could not save the layout."));
+        return toLayout(layout);
     }
 
     async publish(id: string) {
-        const response = await this.client.execute<Response<"publishLayout", LayoutDto>>({
-            query: PUBLISH_LAYOUT,
-            variables: { id }
+        const layout = await this.run<"publishLayout", LayoutDto>("publishLayout", PUBLISH_LAYOUT, {
+            id
         });
-        return toLayout(
-            unwrap(response.websiteBuilder.publishLayout, "Could not publish the layout.")
-        );
+        return toLayout(layout);
     }
 
     async unpublish(id: string) {
-        const response = await this.client.execute<Response<"unpublishLayout", LayoutDto>>({
-            query: UNPUBLISH_LAYOUT,
-            variables: { id }
-        });
-        return toLayout(
-            unwrap(response.websiteBuilder.unpublishLayout, "Could not unpublish the layout.")
+        const layout = await this.run<"unpublishLayout", LayoutDto>(
+            "unpublishLayout",
+            UNPUBLISH_LAYOUT,
+            { id }
         );
+        return toLayout(layout);
     }
 
     async createRevisionFrom(id: string) {
-        const response = await this.client.execute<Response<"createLayoutRevisionFrom", LayoutDto>>(
-            {
-                query: CREATE_LAYOUT_REVISION_FROM,
-                variables: { id }
-            }
+        const layout = await this.run<"createLayoutRevisionFrom", LayoutDto>(
+            "createLayoutRevisionFrom",
+            CREATE_LAYOUT_REVISION_FROM,
+            { id }
         );
-        return toLayout(
-            unwrap(
-                response.websiteBuilder.createLayoutRevisionFrom,
-                "Could not create a new revision."
-            )
-        );
+        return toLayout(layout);
     }
 
     async deleteRevision(id: string) {
-        const response = await this.client.execute<Response<"deleteLayoutRevision", boolean>>({
-            query: DELETE_LAYOUT_REVISION,
-            variables: { id }
-        });
-        unwrap(response.websiteBuilder.deleteLayoutRevision, "Could not delete the revision.");
+        await this.run<"deleteLayoutRevision", boolean>(
+            "deleteLayoutRevision",
+            DELETE_LAYOUT_REVISION,
+            { id }
+        );
     }
 
     async delete(entryId: string) {
-        const response = await this.client.execute<Response<"deleteLayout", boolean>>({
-            query: DELETE_LAYOUT,
-            variables: { id: entryId }
-        });
-        unwrap(response.websiteBuilder.deleteLayout, "Could not delete the layout.");
+        await this.run<"deleteLayout", boolean>("deleteLayout", DELETE_LAYOUT, { id: entryId });
     }
 
     async duplicate(id: string) {
-        const response = await this.client.execute<Response<"duplicateLayout", LayoutDto>>({
-            query: DUPLICATE_LAYOUT,
-            variables: { id }
-        });
-        return toLayout(
-            unwrap(response.websiteBuilder.duplicateLayout, "Could not duplicate the layout.")
+        const layout = await this.run<"duplicateLayout", LayoutDto>(
+            "duplicateLayout",
+            DUPLICATE_LAYOUT,
+            { id }
         );
+        return toLayout(layout);
     }
 
     async translate(id: string, language: string) {
-        const response = await this.client.execute<Response<"translateLayout", LayoutDto>>({
-            query: TRANSLATE_LAYOUT,
-            variables: { id, language }
-        });
-        return toLayout(
-            unwrap(response.websiteBuilder.translateLayout, "Could not translate the layout.")
+        const layout = await this.run<"translateLayout", LayoutDto>(
+            "translateLayout",
+            TRANSLATE_LAYOUT,
+            { id, language }
         );
+        return toLayout(layout);
     }
 
     async setDefaultLayout(entryId: string | null) {
-        const response = await this.client.execute<
-            Response<"setDefaultLayout", Partial<LayoutSettings>>
-        >({
-            query: SET_DEFAULT_LAYOUT,
-            variables: { id: entryId }
-        });
-        return toSettings(
-            unwrap(response.websiteBuilder.setDefaultLayout, "Could not set the default layout.")
+        const settings = await this.run<"setDefaultLayout", Partial<LayoutSettings> | null>(
+            "setDefaultLayout",
+            SET_DEFAULT_LAYOUT,
+            { id: entryId }
         );
+        return toSettings(settings);
     }
 }
 

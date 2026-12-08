@@ -63,7 +63,7 @@ describe("Webhook settings GraphQL", () => {
         ]) {
             const result = await getSettingsAs(permissions);
             expect(result.data).toBeNull();
-            expect(result.error).toMatchObject({ code: "WEBHOOK_NOT_AUTHORIZED" });
+            expect(result.error).toMatchObject({ code: "Webhooks/Webhook/NotAuthorized" });
         }
     });
 

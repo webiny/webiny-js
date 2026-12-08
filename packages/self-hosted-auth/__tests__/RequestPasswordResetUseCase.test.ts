@@ -132,7 +132,9 @@ describe("RequestPasswordResetUseCase", () => {
         const refused = await request(EMAIL);
 
         expect(refused.isFail()).toBe(true);
-        expect(refused.isFail() && refused.error.code).toBe("TOO_MANY_RESET_REQUESTS");
+        expect(refused.isFail() && refused.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/TooManyRequests"
+        );
         expect(trigger).toHaveBeenCalledTimes(RESET_REQUESTS_PER_WINDOW);
     });
 
@@ -162,7 +164,9 @@ describe("RequestPasswordResetUseCase", () => {
         const shouted = await request(EMAIL.toUpperCase());
 
         expect(shouted.isFail()).toBe(true);
-        expect(shouted.isFail() && shouted.error.code).toBe("TOO_MANY_RESET_REQUESTS");
+        expect(shouted.isFail() && shouted.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/TooManyRequests"
+        );
     });
 
     it("refuses before looking at the address when the installation cannot send mail", async () => {
@@ -171,7 +175,9 @@ describe("RequestPasswordResetUseCase", () => {
         const result = await request(EMAIL);
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("MAILER_NOT_CONFIGURED");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/MailerNotConfigured"
+        );
         expect(codes.rows).toHaveLength(0);
         expect(trigger).not.toHaveBeenCalled();
     });
@@ -194,7 +200,7 @@ describe("RequestPasswordResetUseCase", () => {
         const result = await request(EMAIL);
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("PASSWORD_RESET_TASK_ERROR");
+        expect(result.isFail() && result.error.code).toBe("SelfHostedAuth/PasswordReset/TaskError");
         expect(logError).toHaveBeenCalled();
     });
 });

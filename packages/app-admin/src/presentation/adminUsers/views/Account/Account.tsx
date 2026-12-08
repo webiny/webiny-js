@@ -48,9 +48,11 @@ export const UserAccountForm = () => {
     const { useCase: updateCurrentUser } = useFeature(UpdateCurrentUserFeature);
 
     useEffect(() => {
-        getCurrentUser.execute().then(data => {
-            setUser(data);
-            setIsLoading(false);
+        void getCurrentUser.execute().then(result => {
+            if (result.isOk()) {
+                setUser(result.value);
+                setIsLoading(false);
+            }
         });
     }, []);
 
@@ -62,30 +64,29 @@ export const UserAccountForm = () => {
     const onSubmit = async (formData: UserAccountFormData) => {
         setSaving(true);
 
-        try {
-            await updateCurrentUser.execute(omit(formData, ["id", "external"]));
+        const result = await updateCurrentUser.execute(omit(formData, ["id", "external"]));
+        setSaving(false);
 
-            identity.update({
-                displayName: `${formData.firstName} ${formData.lastName}`,
-                profile: {
-                    ...(identity.profile || {}),
-                    firstName: formData.firstName,
-                    lastName: formData.lastName,
-                    avatar: formData.avatar
-                }
-            });
-
-            toast.showSuccessToast({ title: "Account updated successfully!" });
-        } catch (error) {
-            const message = error instanceof Error ? error.message : "Unknown error";
+        if (result.isFail()) {
             toast.showWarningToast({
                 title: "Error updating user account",
-                description: message,
+                description: result.error.message,
                 duration: Infinity
             });
-        } finally {
-            setSaving(false);
+            return;
         }
+
+        identity.update({
+            displayName: `${formData.firstName} ${formData.lastName}`,
+            profile: {
+                ...(identity.profile || {}),
+                firstName: formData.firstName,
+                lastName: formData.lastName,
+                avatar: formData.avatar
+            }
+        });
+
+        toast.showSuccessToast({ title: "Account updated successfully!" });
     };
 
     return (

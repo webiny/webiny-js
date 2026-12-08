@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { LOCK_RECORD_FIELDS } from "~/features/graphqlFields.js";
 import { ERROR_FIELDS } from "~/features/graphqlFields.js";
 import { ReleaseLockGateway as GatewayAbstraction } from "./abstractions.js";
@@ -33,17 +35,19 @@ const RELEASE_LOCK_MUTATION = /* GraphQL */ `
 class ReleaseLockGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: IReleaseLockParams) {
-        const response = await this.client.execute<ReleaseLockResponse>({
-            query: RELEASE_LOCK_MUTATION,
-            variables: { id: params.id, type: params.type, force: false },
-            keepalive: params.keepalive
+    async execute(params: IReleaseLockParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ReleaseLockResponse>({
+                query: RELEASE_LOCK_MUTATION,
+                variables: { id: params.id, type: params.type, force: false },
+                keepalive: params.keepalive
+            });
+
+            return response.recordLocking.unlockEntry;
         });
 
-        const { data, error } = response.recordLocking.unlockEntry;
-
         if (!data) {
-            throw new Error(error?.message || "Failed to release lock");
+            throw new GatewayError({ message: "Failed to release lock" });
         }
 
         return data;

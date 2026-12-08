@@ -57,7 +57,9 @@ describe("lock record type access", () => {
             type
         });
         expect(result.data.recordLocking.lockEntry.data).toBeNull();
-        expect(result.data.recordLocking.lockEntry.error.code).toBe("NOT_AUTHORIZED");
+        expect(result.data.recordLocking.lockEntry.error.code).toBe(
+            "Security/Identity/NotAuthorized"
+        );
     });
 
     it("should refuse to update a lock or request an unlock of a model the user can't read", async () => {
@@ -72,7 +74,9 @@ describe("lock record type access", () => {
             type: SECRET_MODEL_ID
         });
         expect(updateResult.data.recordLocking.updateEntryLock.data).toBeNull();
-        expect(updateResult.data.recordLocking.updateEntryLock.error.code).toBe("NOT_AUTHORIZED");
+        expect(updateResult.data.recordLocking.updateEntryLock.error.code).toBe(
+            "Security/Identity/NotAuthorized"
+        );
 
         const [requestResult] = await restricted.unlockEntryRequestMutation({
             id: "secretEntry#0001",
@@ -80,7 +84,7 @@ describe("lock record type access", () => {
         });
         expect(requestResult.data.recordLocking.unlockEntryRequest.data).toBeNull();
         expect(requestResult.data.recordLocking.unlockEntryRequest.error.code).toBe(
-            "NOT_AUTHORIZED"
+            "Security/Identity/NotAuthorized"
         );
     });
 

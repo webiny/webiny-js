@@ -4,9 +4,8 @@ import { GetSettingsRepository } from "./abstractions/index.js";
 class GetSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetSettingsRepository.Interface) {}
 
-    async execute(): Promise<UseCaseAbstraction.Result> {
-        const result = await this.repository.execute();
-        return result;
+    async execute(): UseCaseAbstraction.Return {
+        return this.repository.execute();
     }
 }
 

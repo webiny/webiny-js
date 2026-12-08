@@ -1,3 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry } from "~/types.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -6,7 +8,6 @@ import { EntryGraphQLFields } from "../abstractions.js";
 import { CreateEntryGateway as GatewayAbstraction } from "./abstractions.js";
 import { type ICreateEntryGatewayParams } from "./abstractions.js";
 import { EntryDataPreparer } from "~/features/contentEntry/valueTransformers/EntryDataPreparer.js";
-import { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
 
 interface CreateEntryResponse {
     content: {
@@ -36,18 +37,20 @@ class CreateEntryGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, data, options }: ICreateEntryGatewayParams) {
+    async execute({ model, data, options }: ICreateEntryGatewayParams): GatewayAbstraction.Return {
         const preparedData = this.preparer.prepareEntryData(data, model.fields);
 
-        const response = await this.client.execute<CreateEntryResponse>({
-            query: createMutation(model, this.fields),
-            variables: { data: preparedData, options }
+        const { data: entry } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<CreateEntryResponse>({
+                query: createMutation(model, this.fields),
+                variables: { data: preparedData, options }
+            });
+
+            return response.content;
         });
 
-        const { data: entry, error } = response.content;
-
         if (!entry) {
-            throw new CmsEntryError(error, "Could not create entry");
+            throw new GatewayError({ message: "Could not create entry." });
         }
 
         return entry;

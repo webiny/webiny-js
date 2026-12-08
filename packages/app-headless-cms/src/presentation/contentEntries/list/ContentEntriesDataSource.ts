@@ -44,7 +44,7 @@ export class ContentEntriesDataSource extends FolderAwareDataSource<CmsContentEn
     }
 
     async fetch(params: FetchParams): Promise<FetchResult<CmsContentEntry>> {
-        return this.listEntriesUseCase.execute({
+        const result = await this.listEntriesUseCase.execute({
             model: this.model,
             where: params.where,
             sort: this.mapSort(params.sort),
@@ -52,6 +52,11 @@ export class ContentEntriesDataSource extends FolderAwareDataSource<CmsContentEn
             limit: params.limit,
             after: params.after
         });
+        // The list presenter shows a failed fetch from what the data source throws.
+        if (result.isFail()) {
+            throw result.error;
+        }
+        return result.value;
     }
 
     private mapSort(sort: string[] | undefined): string[] | undefined {

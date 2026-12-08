@@ -34,8 +34,11 @@ class TeamsAutocompletePresenterImpl implements ITeamsAutocompletePresenter {
         this._initialized = true;
 
         const result = await this.listTeamsUseCase.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
         runInAction(() => {
-            this._options = result.data.map(team => ({
+            this._options = result.value.data.map(team => ({
                 label: team.name,
                 value: team.id
             }));

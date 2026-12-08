@@ -86,7 +86,9 @@ describe("CliResetPasswordUseCase", () => {
         const result = await useCase.execute({ token: "forged", password: "long-enough" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("INVALID_RESET_TOKEN");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/PasswordReset/InvalidToken"
+        );
         expect(getCredentialByEmail).not.toHaveBeenCalled();
         expect(setPassword).not.toHaveBeenCalled();
     });
@@ -97,7 +99,9 @@ describe("CliResetPasswordUseCase", () => {
         const result = await useCase.execute({ token: "a-token", password: "long-enough" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("CREDENTIAL_NOT_FOUND_FOR_EMAIL");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/Credentials/NotFoundForEmail"
+        );
         expect(setPassword).not.toHaveBeenCalled();
     });
 });

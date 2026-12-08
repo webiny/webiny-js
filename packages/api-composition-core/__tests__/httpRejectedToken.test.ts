@@ -151,7 +151,7 @@ describe("HttpIdentityLoaderDecorator inside HttpFeature", () => {
         const response = await execute(router, token);
 
         const expected = unauthorized(
-            "Authentication/InvalidToken",
+            "Security/Authentication/InvalidToken",
             "The token's audience is not this API."
         );
         expect(response).toEqual(expected);
@@ -165,7 +165,7 @@ describe("HttpIdentityLoaderDecorator inside HttpFeature", () => {
 
         const response = await execute(router, token, "Origin");
 
-        const expected = unauthorized("Authentication/TokenExpired", "jwt expired");
+        const expected = unauthorized("Security/Authentication/TokenExpired", "jwt expired");
         expect(response).toEqual(expected);
     });
 
@@ -176,7 +176,7 @@ describe("HttpIdentityLoaderDecorator inside HttpFeature", () => {
 
         const response = await execute(router, token);
 
-        const expected = unauthorized("Authentication/TokenExpired", "jwt expired");
+        const expected = unauthorized("Security/Authentication/TokenExpired", "jwt expired");
         expect(response).toEqual(expected);
         expect(route).not.toHaveBeenCalled();
     });

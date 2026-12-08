@@ -125,7 +125,11 @@ class TeamsPresenterImpl implements ITeamsPresenter {
         });
 
         try {
-            const team = await this.getTeamUseCase.execute(id);
+            const teamResult = await this.getTeamUseCase.execute(id);
+            if (teamResult.isFail()) {
+                throw teamResult.error;
+            }
+            const team = teamResult.value;
             if (run !== this._selectRun) {
                 return;
             }
@@ -186,22 +190,30 @@ class TeamsPresenterImpl implements ITeamsPresenter {
             const isUpdate = this._selectedTeam !== null && this._selectedTeam.createdOn;
 
             if (isUpdate) {
-                const team = await this.updateTeamUseCase.execute(this._selectedTeam!.id, {
+                const teamResult = await this.updateTeamUseCase.execute(this._selectedTeam!.id, {
                     name: data.name as string,
                     description: data.description as string,
                     roles
                 });
+                if (teamResult.isFail()) {
+                    throw teamResult.error;
+                }
+                const team = teamResult.value;
                 runInAction(() => {
                     this._selectedTeam = team;
                 });
                 return team;
             } else {
-                const team = await this.createTeamUseCase.execute({
+                const teamResult = await this.createTeamUseCase.execute({
                     name: data.name as string,
                     slug: data.slug as string,
                     description: data.description as string,
                     roles
                 });
+                if (teamResult.isFail()) {
+                    throw teamResult.error;
+                }
+                const team = teamResult.value;
                 runInAction(() => {
                     this._selectedTeam = team;
                     this._isNew = false;
@@ -227,7 +239,10 @@ class TeamsPresenterImpl implements ITeamsPresenter {
     }
 
     async deleteTeam(id: string): Promise<void> {
-        await this.deleteTeamUseCase.execute(id);
+        const result = await this.deleteTeamUseCase.execute(id);
+        if (result.isFail()) {
+            throw result.error;
+        }
 
         runInAction(() => {
             if (this._selectedTeam !== null && this._selectedTeam.id === id) {

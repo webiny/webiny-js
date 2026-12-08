@@ -1,4 +1,6 @@
 import { runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { FilesListCache } from "../shared/abstractions.js";
 import { ListFilesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { ListFilesGateway } from "./abstractions.js";
@@ -11,14 +13,19 @@ class ListFilesRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: FilesListCache.Interface
     ) {}
 
-    async execute(params: ListFilesGatewayParams): Promise<ListFilesGatewayResult> {
-        const result = await this.gateway.execute(params);
+    async execute(params: ListFilesGatewayParams): RepositoryAbstraction.Return {
+        let result: ListFilesGatewayResult;
+        try {
+            result = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         runInAction(() => {
             this.cache.addItems(result.data);
         });
 
-        return result;
+        return Result.ok(result);
     }
 }
 

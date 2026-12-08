@@ -1,3 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsModel } from "~/types.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -55,19 +57,21 @@ const UPDATE_CONTENT_MODEL = /* GraphQL */ `
 class UpdateModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(params: UpdateModelParams) {
-        const response = await this.client.execute<UpdateModelResponse, UpdateModelVariables>({
-            query: UPDATE_CONTENT_MODEL,
-            variables: { modelId: params.modelId, data: params.data }
+    async execute(params: UpdateModelParams): GatewayAbstraction.Return {
+        const { data: model } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateModelResponse, UpdateModelVariables>({
+                query: UPDATE_CONTENT_MODEL,
+                variables: { modelId: params.modelId, data: params.data }
+            });
+
+            return response.updateContentModel;
         });
 
-        const { data: result, error } = response.updateContentModel;
-
-        if (!result) {
-            throw new Error(error?.message || "Could not update content model");
+        if (!model) {
+            throw new GatewayError({ message: "Could not update content model." });
         }
 
-        return result;
+        return model;
     }
 }
 

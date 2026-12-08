@@ -1,12 +1,11 @@
 import { CompareEntryRevisionsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { CompareEntryRevisionsRepository } from "./abstractions.js";
 import type { ICompareEntryRevisionsParams } from "./abstractions.js";
-import type { ICompareEntryRevisionsResult } from "./abstractions.js";
 
 class CompareEntryRevisionsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CompareEntryRevisionsRepository.Interface) {}
 
-    async execute(params: ICompareEntryRevisionsParams): Promise<ICompareEntryRevisionsResult> {
+    async execute(params: ICompareEntryRevisionsParams): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

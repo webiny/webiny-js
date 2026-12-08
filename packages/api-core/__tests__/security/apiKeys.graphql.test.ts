@@ -110,7 +110,7 @@ describe("Security API Key Test", () => {
 
         expect(response.data.security.createApiKey).toMatchObject({
             data: null,
-            error: { code: "ApiKey/Validation" }
+            error: { code: "Security/ApiKey/Validation" }
         });
     });
 
@@ -299,7 +299,7 @@ describe("Security API Key Test", () => {
                         data: null,
                         error: {
                             message: "Not authorized!",
-                            code: "NOT_AUTHORIZED",
+                            code: "Security/Identity/NotAuthorized",
                             data: {}
                         }
                     }

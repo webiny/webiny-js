@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
@@ -5,6 +6,7 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
@@ -15,7 +17,6 @@ import { ListModelGroupsUseCase } from "~/features/modelGroup/listModelGroups/ab
 import { CreateModelUseCase } from "~/features/model/createModel/abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
-import { CmsModelError } from "~/features/model/CmsModelError.js";
 import { NewContentModelPresenter as Abstraction } from "./abstractions.js";
 import { NewContentModelPresenter } from "./NewContentModelPresenter.js";
 
@@ -50,9 +51,9 @@ describe("NewContentModelPresenter", () => {
         container.registerInstance(ModelGroupsCache, groups);
         container.registerInstance(ModelsCache, new ListCache<any>());
         container.registerInstance(ListModelGroupsUseCase, {
-            execute: vi.fn(async () => [])
+            execute: vi.fn(async () => Result.ok([]))
         } as unknown as ListModelGroupsUseCase.Interface);
-        createModel = vi.fn(async (data: unknown) => data);
+        createModel = vi.fn(async (data: unknown) => Result.ok(data));
         container.registerInstance(CreateModelUseCase, {
             execute: createModel
         } as unknown as CreateModelUseCase.Interface);
@@ -169,9 +170,9 @@ describe("NewContentModelPresenter", () => {
         it("shows an invalid field message under the field", async () => {
             fillRequired();
             setValue("pluralApiName", "Settings");
-            createModel.mockRejectedValueOnce(
-                new CmsModelError(
-                    {
+            createModel.mockResolvedValueOnce(
+                Result.fail(
+                    new DomainError({
                         code: "Cms/Model/ValidationError",
                         message: "Validation failed.",
                         data: {
@@ -183,8 +184,7 @@ describe("NewContentModelPresenter", () => {
                                 }
                             }
                         }
-                    },
-                    "fallback"
+                    })
                 )
             );
 
@@ -200,13 +200,12 @@ describe("NewContentModelPresenter", () => {
         it("shows the message when there are no invalid fields and clears it on the next save", async () => {
             fillRequired();
             setValue("pluralApiName", "Settings");
-            createModel.mockRejectedValueOnce(
-                new CmsModelError(
-                    {
+            createModel.mockResolvedValueOnce(
+                Result.fail(
+                    new DomainError({
                         code: "Cms/Model/AlreadyExists",
                         message: 'Content model with singularApiName "setting" already exists.'
-                    },
-                    "fallback"
+                    })
                 )
             );
 
@@ -225,20 +224,19 @@ describe("NewContentModelPresenter", () => {
                 path,
                 { code: "invalid_string", message: field.message, data: { path } }
             ]);
-            return new CmsModelError(
-                {
+            return Result.fail(
+                new DomainError({
                     code: "Cms/Model/ValidationError",
                     message: "Validation failed.",
                     data: { invalidFields: Object.fromEntries(entries) }
-                },
-                "fallback"
+                })
             );
         };
 
         it("drops the derived plural error for a single entry model when the singular one exists", async () => {
             fillRequired();
             setValue("singleEntry", true);
-            createModel.mockRejectedValueOnce(
+            createModel.mockResolvedValueOnce(
                 validationError({
                     singularApiName: { message: "Bad singular." },
                     pluralApiName: { message: "Bad plural." }
@@ -254,7 +252,7 @@ describe("NewContentModelPresenter", () => {
         it("shows the plural error under the singular field for a single entry model", async () => {
             fillRequired();
             setValue("singleEntry", true);
-            createModel.mockRejectedValueOnce(
+            createModel.mockResolvedValueOnce(
                 validationError({ pluralApiName: { message: "Bad plural." } })
             );
 
@@ -267,7 +265,7 @@ describe("NewContentModelPresenter", () => {
         it("keeps the plural error on the plural field for a regular model", async () => {
             fillRequired();
             setValue("pluralApiName", "Settings");
-            createModel.mockRejectedValueOnce(
+            createModel.mockResolvedValueOnce(
                 validationError({ pluralApiName: { message: "Bad plural." } })
             );
 
@@ -285,7 +283,7 @@ describe("NewContentModelPresenter", () => {
         it("clears the error on reset", async () => {
             fillRequired();
             setValue("pluralApiName", "Settings");
-            createModel.mockRejectedValueOnce(new Error("Boom"));
+            createModel.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Boom" })));
 
             await presenter.save();
             expect(presenter.vm.error).toBe("Boom");

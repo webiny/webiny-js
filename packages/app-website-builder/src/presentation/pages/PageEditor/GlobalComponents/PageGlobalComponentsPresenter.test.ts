@@ -1,7 +1,9 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { Editor } from "~/editorSdk/Editor.js";
 import { SaveGlobalComponentUseCase } from "~/features/globals/saveGlobalComponent/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
@@ -68,7 +70,7 @@ const records: any[] = [
 ];
 
 const createPresenter = (
-    saveGlobalComponent: any = { execute: async () => ({}) },
+    saveGlobalComponent: any = { execute: async () => Result.ok({}) },
     notifications: any = { warning: () => {} }
 ) => {
     const container = new Container();
@@ -79,8 +81,8 @@ const createPresenter = (
 };
 
 // A page open in the editor, with the Site Header registered as a global and the banner as the layout's.
-const openPage = (saveGlobalComponent?: any) => {
-    const presenter = createPresenter(saveGlobalComponent);
+const openPage = (saveGlobalComponent?: any, notifications?: any) => {
+    const presenter = createPresenter(saveGlobalComponent, notifications);
     const editor = new Editor(presenter.prepare(createPage(), records) as any);
     editor.updateEditor((state: any) => {
         state.components["Demo/Header"] = {
@@ -150,7 +152,7 @@ describe("PageGlobalComponentsPresenter", () => {
         const { presenter, editor, select, setTitle } = openPage({
             execute: async (params: any) => {
                 saved.push(params);
-                return params.globalComponent;
+                return Result.ok(params.globalComponent);
             }
         });
 
@@ -167,6 +169,35 @@ describe("PageGlobalComponentsPresenter", () => {
         // The page's own override of the title went: the saved global shows.
         const stored = presenter.toStoredDocument(editor.getDocumentState().toJson() as any);
         expect(stored.bindings[HEADER]).toBeUndefined();
+    });
+
+    it("shows the API's error when saving the global component fails, and keeps the changes", async () => {
+        const warnings: any[] = [];
+        const { presenter, select, setTitle } = openPage(
+            {
+                execute: async () =>
+                    Result.fail(
+                        new DomainError({
+                            code: "WebsiteBuilder/GlobalComponent/ValidationError",
+                            message: "The global component is invalid."
+                        })
+                    )
+            },
+            { warning: (params: any) => warnings.push(params) }
+        );
+
+        select(HEADER);
+        setTitle("New title");
+        await flush();
+        await presenter.save("global");
+
+        expect(warnings).toEqual([
+            {
+                title: "Could not save the global component",
+                description: "The global component is invalid."
+            }
+        ]);
+        expect(presenter.vm.target).toMatchObject({ hasChanges: true });
     });
 
     it("keeps a changed global on this page only, and saves nothing in the global component", async () => {

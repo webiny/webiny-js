@@ -1,6 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import zod from "zod";
-import { createZodError } from "@webiny/utils/createZodError.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { validateGatewayResponse } from "~/features/validateGatewayResponse.js";
 import { schedulerEntrySchema } from "~/domain/schedulerEntry.js";
 import { SCHEDULER_ENTRY_FIELDS } from "~/features/graphqlFields.js";
 import { ERROR_FIELDS } from "~/features/graphqlFields.js";
@@ -45,43 +46,32 @@ interface SchedulePublishActionResponse {
     };
 }
 
-const schema = zod.object({
-    data: schedulerEntrySchema
-});
-
 class SchedulePublishActionGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(
         params: ISchedulePublishActionGatewayExecuteParams
     ): Promise<ISchedulePublishActionGatewayExecuteResponse> {
-        const response = await this.client.execute<SchedulePublishActionResponse>({
-            query: SCHEDULE_PUBLISH_ACTION_MUTATION,
-            variables: {
-                namespace: params.namespace,
-                targetId: params.targetId,
-                scheduleFor: params.scheduleOn,
-                actionType: ScheduleActionType.publish
-            }
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<SchedulePublishActionResponse>({
+                query: SCHEDULE_PUBLISH_ACTION_MUTATION,
+                variables: {
+                    namespace: params.namespace,
+                    targetId: params.targetId,
+                    scheduleFor: params.scheduleOn,
+                    actionType: ScheduleActionType.publish
+                }
+            });
+            return response.scheduler.scheduleAction;
         });
 
-        const result = response?.scheduler?.scheduleAction;
-        if (!result) {
-            throw new Error("Network error while scheduling an action.");
+        if (!data) {
+            throw new GatewayError({ message: "The API returned no scheduled action." });
         }
 
-        if (!result.data) {
-            throw new Error(result.error?.message || "Could execute schedule publish action.");
-        }
+        const item = await validateGatewayResponse(schedulerEntrySchema, data);
 
-        const validated = await schema.safeParseAsync(result);
-        if (!validated.success) {
-            throw createZodError(validated.error);
-        }
-
-        return {
-            item: validated.data.data
-        };
+        return { item };
     }
 }
 

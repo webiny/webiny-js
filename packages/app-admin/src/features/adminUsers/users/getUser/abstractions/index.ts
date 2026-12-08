@@ -8,6 +8,7 @@ export {
 } from "./GetUserGateway.js";
 export {
     GetUserUseCase,
+    type IGetUserErrors,
     type IGetUserUseCase,
     type IGetUserUseCaseParams,
     type IGetUserUseCaseResult

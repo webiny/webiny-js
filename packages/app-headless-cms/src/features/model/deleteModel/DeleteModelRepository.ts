@@ -1,6 +1,9 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { ModelsCache } from "~/features/model/abstractions.js";
 import { DeleteModelRepository as RepositoryAbstraction } from "./abstractions.js";
 import { DeleteModelGateway } from "./abstractions.js";
-import { ModelsCache } from "~/features/model/abstractions.js";
+import { type DeleteModelResult } from "./abstractions.js";
 
 class DeleteModelRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -8,12 +11,19 @@ class DeleteModelRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: DeleteModelGateway.Interface
     ) {}
 
-    async execute(modelId: string, confirmation: string) {
-        const result = await this.gateway.execute(modelId, confirmation);
+    async execute(modelId: string, confirmation: string): RepositoryAbstraction.Return {
+        let result: DeleteModelResult;
+        try {
+            result = await this.gateway.execute(modelId, confirmation);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.updateItems(item =>
             item.modelId === modelId ? { ...item, isBeingDeleted: true } : item
         );
-        return result;
+
+        return Result.ok(result);
     }
 }
 

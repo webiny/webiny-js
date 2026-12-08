@@ -79,36 +79,37 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
         this._type = type;
         this._status = "checking";
 
-        try {
-            const lockRecord = await this.checkLockStatusUseCase.execute({
-                id,
-                type
-            });
-
-            if (lockRecord) {
-                runInAction(() => {
-                    this._status = "locked";
-                    this._lockRecord = lockRecord;
-                });
-                return;
-            }
-
-            const acquired = await this.acquireLockUseCase.execute({
-                id,
-                type
-            });
-
-            runInAction(() => {
-                this._status = "acquired";
-                this._lockRecord = acquired;
-            });
-
-            this.startHeartbeat(id, type);
-        } catch {
+        const statusResult = await this.checkLockStatusUseCase.execute({ id, type });
+        if (statusResult.isFail()) {
             runInAction(() => {
                 this._status = "error";
             });
+            return;
         }
+
+        const status = statusResult.value;
+        if (status.locked) {
+            runInAction(() => {
+                this._status = "locked";
+                this._lockRecord = status.lockRecord;
+            });
+            return;
+        }
+
+        const acquireResult = await this.acquireLockUseCase.execute({ id, type });
+        if (acquireResult.isFail()) {
+            runInAction(() => {
+                this._status = "error";
+            });
+            return;
+        }
+
+        runInAction(() => {
+            this._status = "acquired";
+            this._lockRecord = acquireResult.value;
+        });
+
+        this.startHeartbeat(id, type);
     }
 
     async refreshLock(): Promise<void> {
@@ -116,17 +117,16 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
             return;
         }
 
-        try {
-            const record = await this.acquireLockUseCase.execute({
-                id: this._entryId,
-                type: this._type
-            });
+        const result = await this.acquireLockUseCase.execute({
+            id: this._entryId,
+            type: this._type
+        });
 
+        // On failure, the heartbeat will retry.
+        if (result.isOk()) {
             runInAction(() => {
-                this._lockRecord = record;
+                this._lockRecord = result.value;
             });
-        } catch {
-            // Heartbeat will retry
         }
     }
 
@@ -135,28 +135,27 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
             return false;
         }
 
-        try {
-            await this.forceUnlockUseCase.execute({
-                id: this._lockRecord.targetId,
-                type: this._type
-            });
+        const targetId = this._lockRecord.targetId;
+        const type = this._type;
 
-            const acquired = await this.acquireLockUseCase.execute({
-                id: this._lockRecord.targetId,
-                type: this._type
-            });
-
-            runInAction(() => {
-                this._status = "acquired";
-                this._lockRecord = acquired;
-            });
-
-            this.startHeartbeat(this._lockRecord.targetId, this._type);
-
-            return true;
-        } catch {
+        const unlockResult = await this.forceUnlockUseCase.execute({ id: targetId, type });
+        if (unlockResult.isFail()) {
             return false;
         }
+
+        const acquireResult = await this.acquireLockUseCase.execute({ id: targetId, type });
+        if (acquireResult.isFail()) {
+            return false;
+        }
+
+        runInAction(() => {
+            this._status = "acquired";
+            this._lockRecord = acquireResult.value;
+        });
+
+        this.startHeartbeat(targetId, type);
+
+        return true;
     }
 
     handleKickOut(data: IKickOutData): void {
@@ -181,7 +180,11 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
         this.removePageHideListener();
         this.resetState();
 
-        await this.releaseLockUseCase.execute({ id, type });
+        // `release()` rejects on failure, as its interface promises.
+        const result = await this.releaseLockUseCase.execute({ id, type });
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
     dispose(): void {
@@ -189,9 +192,8 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
         this.removePageHideListener();
 
         if (this._status === "acquired" && this._entryId && this._type) {
-            this.releaseLockUseCase
-                .execute({ id: this._entryId, type: this._type })
-                .catch(() => {});
+            // Fire and forget: a failed release only leaves the lock to expire.
+            void this.releaseLockUseCase.execute({ id: this._entryId, type: this._type });
         }
 
         this.resetState();
@@ -213,9 +215,11 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
             return;
         }
 
-        this.releaseLockUseCase
-            .execute({ id: this._entryId, type: this._type, keepalive: true })
-            .catch(() => {});
+        void this.releaseLockUseCase.execute({
+            id: this._entryId,
+            type: this._type,
+            keepalive: true
+        });
     };
 
     private addPageHideListener(): void {
@@ -237,17 +241,17 @@ class RecordLockingPresenterImpl implements IRecordLockingPresenter {
         this.stopHeartbeat();
 
         this._heartbeatTimer = setInterval(async () => {
-            try {
-                const record = await this.acquireLockUseCase.execute({ id: entryId, type });
-                runInAction(() => {
-                    this._lockRecord = record;
-                });
-            } catch {
+            const result = await this.acquireLockUseCase.execute({ id: entryId, type });
+            if (result.isFail()) {
                 this.stopHeartbeat();
                 runInAction(() => {
                     this._status = "error";
                 });
+                return;
             }
+            runInAction(() => {
+                this._lockRecord = result.value;
+            });
         }, HEARTBEAT_INTERVAL_MS);
     }
 

@@ -1,52 +1,58 @@
-import { BulkActionRunner } from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
-import { type Report } from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkActionState.js";
 import type { CmsContentEntry } from "~/types.js";
-import { MoveEntryUseCase } from "~/features/contentEntry/moveEntry/abstractions.js";
-import { BulkActionUseCase } from "~/features/contentEntry/bulkAction/abstractions.js";
+import { BulkMoveEntriesByIdsUseCase } from "~/features/contentEntry/bulkMoveEntriesByIds/abstractions.js";
+import { BulkMoveEntriesByQueryUseCase } from "~/features/contentEntry/bulkMoveEntriesByQuery/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { BulkMovePresenter as Abstraction } from "./abstractions.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkMovePresenterImpl implements Abstraction.Interface {
-    private runner = new BulkActionRunner<CmsContentEntry>();
+    private state = new BulkActionState();
 
     constructor(
-        private moveEntryUseCase: MoveEntryUseCase.Interface,
-        private bulkActionUseCase: BulkActionUseCase.Interface,
+        private bulkMoveByIds: BulkMoveEntriesByIdsUseCase.Interface,
+        private bulkMoveByQuery: BulkMoveEntriesByQueryUseCase.Interface,
         private modelAccessor: CmsModelContext.Interface
     ) {}
 
     get vm() {
-        return this.runner.vm;
+        return this.state.vm;
     }
 
     async execute(items: CmsContentEntry[], allSelected: boolean, folderId: string): Promise<void> {
-        await this.runner.run(items, allSelected, {
-            onItem: (item, report) => this.moveItem(item, report, folderId),
-            onBulk: bulkItems => this.moveBulk(bulkItems, folderId)
-        });
-    }
-
-    private async moveItem(item: CmsContentEntry, report: Report, folderId: string): Promise<void> {
         const model = this.modelAccessor.getModel();
-        await this.moveEntryUseCase.execute({ model, id: item.id, folderId });
-        report.success({ title: item.meta.title, message: "Entry successfully moved." });
-    }
 
-    private async moveBulk(items: CmsContentEntry[], folderId: string): Promise<void> {
-        const model = this.modelAccessor.getModel();
-        await this.bulkActionUseCase.execute({
-            model,
-            action: "MoveToFolder",
-            where: {
-                id_in: items.map(i => i.id),
-                wbyAco_location: { folderId_not: folderId }
-            },
-            data: { folderId }
+        await this.state.run(async () => {
+            if (allSelected) {
+                // A background task moves them: there is nothing to report per entry.
+                const result = await this.bulkMoveByQuery.execute({
+                    model,
+                    where: { id_in: items.map(i => i.id) },
+                    folderId
+                });
+                if (result.isFail()) {
+                    throw result.error;
+                }
+                return [];
+            }
+
+            const outcome = await this.bulkMoveByIds.execute({
+                model,
+                ids: items.map(i => i.id),
+                folderId
+            });
+            return BulkActionResult.fromOutcome(
+                items.map(entry => ({ id: entry.id, title: entry.meta.title })),
+                outcome,
+                {
+                    success: "Entry successfully moved."
+                }
+            );
         });
     }
 }
 
 export const BulkMovePresenter = Abstraction.createImplementation({
     implementation: BulkMovePresenterImpl,
-    dependencies: [MoveEntryUseCase, BulkActionUseCase, CmsModelContext]
+    dependencies: [BulkMoveEntriesByIdsUseCase, BulkMoveEntriesByQueryUseCase, CmsModelContext]
 });

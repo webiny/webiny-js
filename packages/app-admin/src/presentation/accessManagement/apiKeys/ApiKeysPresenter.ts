@@ -116,7 +116,11 @@ class ApiKeysPresenterImpl implements Abstraction.Interface {
         });
 
         try {
-            const apiKey = await this.getApiKeyUseCase.execute(id);
+            const apiKeyResult = await this.getApiKeyUseCase.execute(id);
+            if (apiKeyResult.isFail()) {
+                throw apiKeyResult.error;
+            }
+            const apiKey = apiKeyResult.value;
             if (run !== this._selectRun) {
                 return;
             }
@@ -169,22 +173,33 @@ class ApiKeysPresenterImpl implements Abstraction.Interface {
             const isUpdate = this._selectedApiKey !== null && this._selectedApiKey.createdOn;
 
             if (isUpdate) {
-                const apiKey = await this.updateApiKeyUseCase.execute(this._selectedApiKey!.id, {
-                    name: data.name,
-                    description: data.description ?? "",
-                    permissions: data.permissions
-                });
+                const apiKeyResult = await this.updateApiKeyUseCase.execute(
+                    this._selectedApiKey!.id,
+                    {
+                        name: data.name,
+                        description: data.description ?? "",
+                        permissions: data.permissions
+                    }
+                );
+                if (apiKeyResult.isFail()) {
+                    throw apiKeyResult.error;
+                }
+                const apiKey = apiKeyResult.value;
                 runInAction(() => {
                     this._selectedApiKey = apiKey;
                 });
                 return apiKey;
             } else {
-                const apiKey = await this.createApiKeyUseCase.execute({
+                const apiKeyResult = await this.createApiKeyUseCase.execute({
                     name: data.name,
                     slug: data.slug,
                     description: data.description ?? "",
                     permissions: data.permissions
                 });
+                if (apiKeyResult.isFail()) {
+                    throw apiKeyResult.error;
+                }
+                const apiKey = apiKeyResult.value;
                 runInAction(() => {
                     this._selectedApiKey = apiKey;
                     this._form = this.buildForm(false, apiKey.id);
@@ -209,7 +224,10 @@ class ApiKeysPresenterImpl implements Abstraction.Interface {
     }
 
     async deleteApiKey(id: string): Promise<void> {
-        await this.deleteApiKeyUseCase.execute(id);
+        const result = await this.deleteApiKeyUseCase.execute(id);
+        if (result.isFail()) {
+            throw result.error;
+        }
 
         runInAction(() => {
             if (this._selectedApiKey !== null && this._selectedApiKey.id === id) {

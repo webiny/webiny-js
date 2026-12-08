@@ -66,13 +66,17 @@ class WebhookSettingsPresenterImpl implements IWebhookSettingsPresenter {
         });
 
         try {
-            const settings = await this.updateWebhookSettingsUseCase.execute({
+            const result = await this.updateWebhookSettingsUseCase.execute({
                 signingSecret: data.signingSecret || undefined,
                 deliveryRetentionDays:
                     data.deliveryRetentionDays != null
                         ? Number(data.deliveryRetentionDays)
                         : undefined
             });
+            if (result.isFail()) {
+                throw result.error;
+            }
+            const settings = result.value;
 
             runInAction(() => {
                 this._form.setData({
@@ -91,22 +95,23 @@ class WebhookSettingsPresenterImpl implements IWebhookSettingsPresenter {
     public async init(): Promise<void> {
         this._loading = true;
 
-        try {
-            const settings = await this.getWebhookSettingsUseCase.execute();
-
-            runInAction(() => {
-                this._form = this.buildForm();
-                this._form.setData({
-                    signingSecret: settings.signingSecret ?? "",
-                    deliveryRetentionDays: settings.deliveryRetentionDays ?? ""
-                });
-                this._loading = false;
-            });
-        } catch {
+        const result = await this.getWebhookSettingsUseCase.execute();
+        if (result.isFail()) {
             runInAction(() => {
                 this._loading = false;
             });
+            return;
         }
+        const settings = result.value;
+
+        runInAction(() => {
+            this._form = this.buildForm();
+            this._form.setData({
+                signingSecret: settings.signingSecret ?? "",
+                deliveryRetentionDays: settings.deliveryRetentionDays ?? ""
+            });
+            this._loading = false;
+        });
     }
 }
 

@@ -339,7 +339,7 @@ describe("CMS workflows GraphQL", () => {
         expect(refused.storeCmsEntryWorkflow).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to manage workflows.",
                 data: { action: "manage workflows" }
             }
@@ -395,7 +395,7 @@ describe("CMS workflows GraphQL", () => {
             message: "The review title must have at least 5 characters."
         });
         expect(refused.requestCmsEntryReview.error).toEqual({
-            code: "Workflows/NotAuthorized",
+            code: "Workflows/Workflow/NotAuthorized",
             message: "You are not allowed to request a review.",
             data: { action: "request a review" }
         });
@@ -459,7 +459,7 @@ describe("CMS workflows GraphQL", () => {
         expect(result.getCmsEntryTargetReview).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to view this review.",
                 data: { action: "view this review" }
             }
@@ -478,7 +478,7 @@ describe("CMS workflows GraphQL", () => {
         expect(result.getCmsEntryTargetReview).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to view this review.",
                 data: { action: "view this review" }
             }
@@ -808,7 +808,7 @@ describe("CMS workflows GraphQL", () => {
         expect(rejected.rejectCmsEntryReviewStep.data.state).toBe("rejected");
     });
 
-    it("returns Workflows/NotAuthorized with data through GraphQL", async () => {
+    it("returns Workflows/Workflow/NotAuthorized with data through GraphQL", async () => {
         const { review } = await createScenario();
         const reviewer = createGraphQLClient({ identity: REVIEWER, permissions: CMS_READER });
         const requester = createGraphQLClient({ identity: REQUESTER, permissions: CMS_WRITER });
@@ -819,7 +819,7 @@ describe("CMS workflows GraphQL", () => {
         expect(refused.cancelCmsEntryReview).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to cancel a review requested by someone else.",
                 data: { action: "cancel a review requested by someone else" }
             }
@@ -867,7 +867,7 @@ describe("CMS workflows GraphQL", () => {
             data: null,
             meta: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to manage workflows.",
                 data: { action: "manage workflows" }
             }
@@ -880,7 +880,7 @@ describe("CMS workflows GraphQL", () => {
 
         const result = await run(anonymous, LIST_REVIEWS, { scope: "pool" });
 
-        expect(result.listCmsEntryReviews.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.listCmsEntryReviews.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(result.listCmsEntryReviews.data).toBeNull();
     });
 });

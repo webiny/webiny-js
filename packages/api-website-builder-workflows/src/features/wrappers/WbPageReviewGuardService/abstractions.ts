@@ -9,7 +9,7 @@ import type { ReviewPersistenceError } from "@webiny/api-workflows/domain/review
 
 export interface WbPageReviewGuardServiceParams {
     reviewId: string;
-    /** What the caller tries to do, e.g. "start this step"; named in `Workflows/NotAuthorized`. */
+    /** What the caller tries to do, e.g. "start this step"; named in `Workflows/Workflow/NotAuthorized`. */
     action: string;
 }
 

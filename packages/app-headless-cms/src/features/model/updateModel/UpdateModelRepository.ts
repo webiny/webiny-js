@@ -1,7 +1,9 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { ModelsCache } from "~/features/model/abstractions.js";
+import type { CmsModel } from "~/types.js";
 import { UpdateModelRepository as RepositoryAbstraction } from "./abstractions.js";
 import { UpdateModelGateway } from "./abstractions.js";
-import type { UpdateModelParams } from "./abstractions.js";
-import { ModelsCache } from "~/features/model/abstractions.js";
 
 class UpdateModelRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -9,10 +11,17 @@ class UpdateModelRepositoryImpl implements RepositoryAbstraction.Interface {
         private gateway: UpdateModelGateway.Interface
     ) {}
 
-    async execute(params: UpdateModelParams) {
-        const model = await this.gateway.execute(params);
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        let model: CmsModel;
+        try {
+            model = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.updateItems(item => (item.modelId === model.modelId ? model : item));
-        return model;
+
+        return Result.ok(model);
     }
 }
 

@@ -37,7 +37,11 @@ export const useDeleteFile = ({ onDelete, file }: UseDeleteFileParams) => {
     const openDialogDeleteFile = useCallback(
         () =>
             showConfirmation(async () => {
-                await deleteFileUseCase.execute({ id: file.id });
+                const result = await deleteFileUseCase.execute({ id: file.id });
+                if (result.isFail()) {
+                    showSnackbar(result.error.message);
+                    return;
+                }
 
                 showSnackbar(t`File deleted successfully.`);
 

@@ -1,9 +1,11 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { GetLayoutUsageUseCase } from "~/features/layouts/index.js";
@@ -22,15 +24,19 @@ describe("LayoutPropertiesPresenter", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        updateLayout.execute.mockImplementation(async (id: string, data: any) => ({
-            id,
-            properties: data.properties
-        }));
-        getLayoutUsage.execute.mockResolvedValue({
-            pages: 0,
-            isDefault: false,
-            models: [{ modelId: "article", name: "Article" }]
-        });
+        updateLayout.execute.mockImplementation(async (id: string, data: any) =>
+            Result.ok({
+                id,
+                properties: data.properties
+            })
+        );
+        getLayoutUsage.execute.mockResolvedValue(
+            Result.ok({
+                pages: 0,
+                isDefault: false,
+                models: [{ modelId: "article", name: "Article" }]
+            })
+        );
 
         const container = new Container();
         container.registerInstance(FormModelFactory, { create: () => form } as any);
@@ -73,7 +79,9 @@ describe("LayoutPropertiesPresenter", () => {
         expect(await presenter.submit()).not.toBeNull();
         expect(getLayoutUsage.execute).not.toHaveBeenCalled();
 
-        getLayoutUsage.execute.mockResolvedValue({ pages: 3, isDefault: true, models: [] });
+        getLayoutUsage.execute.mockResolvedValue(
+            Result.ok({ pages: 3, isDefault: true, models: [] })
+        );
         form.submit.mockResolvedValue({ title: "Blog", slug: "news" });
         expect(await presenter.submit()).not.toBeNull();
         expect(presenter.vm.renameWarning).toBeNull();
@@ -86,5 +94,38 @@ describe("LayoutPropertiesPresenter", () => {
         presenter.init(init);
         expect(presenter.vm.renameWarning).toBeNull();
         expect(await presenter.submit()).toBeNull();
+    });
+
+    it("shows the API's error when saving fails, and stops saving", async () => {
+        updateLayout.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    code: "WebsiteBuilder/Layout/SlugTaken",
+                    message: 'This slug is already taken: "news" is the slug of the "News" layout.',
+                    data: { slug: "news", layoutId: "news", title: "News" }
+                })
+            )
+        );
+        getLayoutUsage.execute.mockResolvedValue(
+            Result.ok({ pages: 0, isDefault: false, models: [] })
+        );
+        form.submit.mockResolvedValue({ title: "Blog", slug: "news" });
+
+        expect(await presenter.submit()).toBeNull();
+        expect(notifications.warning).toHaveBeenCalledWith({
+            title: "Could not save the layout settings",
+            description: 'This slug is already taken: "news" is the slug of the "News" layout.'
+        });
+        expect(presenter.vm.saving).toBe(false);
+    });
+
+    it("renames without a warning when the layout's usage can't be loaded", async () => {
+        getLayoutUsage.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Network error." }))
+        );
+        form.submit.mockResolvedValue({ title: "Blog", slug: "news" });
+
+        expect(await presenter.submit()).not.toBeNull();
+        expect(presenter.vm.renameWarning).toBeNull();
     });
 });

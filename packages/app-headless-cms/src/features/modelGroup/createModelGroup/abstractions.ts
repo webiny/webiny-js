@@ -1,7 +1,11 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { ModelGroupDto } from "../listModelGroups/abstractions.js";
-
-// Use Case
+import type { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupSlugTakenError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupValidationError } from "~/domain/contentModelGroup/errors.js";
 
 export interface CreateModelGroupParams {
     name: string;
@@ -10,8 +14,19 @@ export interface CreateModelGroupParams {
     icon: string;
 }
 
+// Use Case
+
+export interface ICreateModelGroupErrors {
+    validation: GroupValidationError;
+    slugTaken: GroupSlugTakenError;
+    notAuthorized: GroupNotAuthorizedError;
+    domain: DomainError;
+}
+
+type UseCaseError = ICreateModelGroupErrors[keyof ICreateModelGroupErrors];
+
 export interface ICreateModelGroupUseCase {
-    execute: (params: CreateModelGroupParams) => Promise<ModelGroupDto>;
+    execute: (params: CreateModelGroupParams) => Promise<Result<ModelGroupDto, UseCaseError>>;
 }
 
 export const CreateModelGroupUseCase =
@@ -20,12 +35,23 @@ export const CreateModelGroupUseCase =
 export namespace CreateModelGroupUseCase {
     export type Interface = ICreateModelGroupUseCase;
     export type Params = CreateModelGroupParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<ModelGroupDto, UseCaseError>>;
 }
 
 // Repository
 
+export interface ICreateModelGroupRepositoryErrors {
+    validation: GroupValidationError;
+    slugTaken: GroupSlugTakenError;
+    notAuthorized: GroupNotAuthorizedError;
+    domain: DomainError;
+}
+
+type RepositoryError = ICreateModelGroupRepositoryErrors[keyof ICreateModelGroupRepositoryErrors];
+
 export interface ICreateModelGroupRepository {
-    execute: (params: CreateModelGroupParams) => Promise<ModelGroupDto>;
+    execute: (params: CreateModelGroupParams) => Promise<Result<ModelGroupDto, RepositoryError>>;
 }
 
 export const CreateModelGroupRepository = createAbstraction<ICreateModelGroupRepository>(
@@ -34,6 +60,9 @@ export const CreateModelGroupRepository = createAbstraction<ICreateModelGroupRep
 
 export namespace CreateModelGroupRepository {
     export type Interface = ICreateModelGroupRepository;
+    export type Params = CreateModelGroupParams;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<ModelGroupDto, RepositoryError>>;
 }
 
 // Gateway
@@ -47,4 +76,7 @@ export const CreateModelGroupGateway =
 
 export namespace CreateModelGroupGateway {
     export type Interface = ICreateModelGroupGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<ModelGroupDto>;
 }

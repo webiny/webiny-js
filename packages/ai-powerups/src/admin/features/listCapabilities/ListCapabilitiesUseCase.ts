@@ -4,7 +4,7 @@ import { ListCapabilitiesRepository } from "./abstractions.js";
 class ListCapabilitiesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListCapabilitiesRepository.Interface) {}
 
-    async execute(): Promise<void> {
+    async execute(): UseCaseAbstraction.Return {
         return this.repository.execute();
     }
 }

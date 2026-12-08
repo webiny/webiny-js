@@ -429,7 +429,7 @@ describe("Tenant manager runs on root", () => {
 
         /* A1 has a sub-tenant: it can't be deleted until A1a is. */
         expect(await call(handler, "acme", "deleteTenant", "acme-one")).toMatchObject({
-            error: { code: "Tenant/HasChildren" }
+            error: { code: "TenantManager/Tenant/HasChildren" }
         });
         expect(await call(handler, "acme", "deleteTenant", "acme-one-a")).toEqual({
             data: true,
@@ -443,7 +443,10 @@ describe("Tenant manager runs on root", () => {
             for (const mutation of ["installTenant", "disableTenant", "enableTenant"]) {
                 const result = await call(handler, "acme", mutation, tenantId);
                 expect(result.data).toBe(null);
-                expect(["Tenant/NotChild", "Tenant/NotFound"]).toContain(result.error.code);
+                expect([
+                    "TenantManager/Tenant/NotChild",
+                    "TenantManager/Tenant/NotFound"
+                ]).toContain(result.error.code);
             }
             const deleted = await call(handler, "acme", "deleteTenant", tenantId);
             expect(deleted.data).toBe(null);
@@ -458,10 +461,10 @@ describe("Tenant manager runs on root", () => {
         /* An entry root created and didn't install is root's, not A's. */
         await createTenant(setup, "root", "cyan");
         expect((await call(handler, "acme", "installTenant", "cyan")).error.code).toBe(
-            "Tenant/NotFound"
+            "TenantManager/Tenant/NotFound"
         );
         expect((await call(handler, "acme", "deleteTenant", "cyan")).error.code).toBe(
-            "Tenant/NotFound"
+            "TenantManager/Tenant/NotFound"
         );
         expect(await getRootEntry(handler, "cyan")).not.toBe(null);
     });

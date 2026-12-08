@@ -104,7 +104,7 @@ describe("SubmitBugReportUseCase", () => {
         const result = await useCase.execute(PAYLOAD);
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("BUG_REPORT_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("BugReporter/BugReport/NotAuthorized");
         expect(drafter.execute).not.toHaveBeenCalled();
         expect(github.createIssue).not.toHaveBeenCalled();
     });

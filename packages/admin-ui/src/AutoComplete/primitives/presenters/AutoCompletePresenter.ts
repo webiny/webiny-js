@@ -1,4 +1,5 @@
 import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import { CommandOption } from "~/Command/domain/CommandOption.js";
 import type { AutoCompleteInputPresenterParams } from "./AutoCompleteInputPresenter.js";
 import type { IAutoCompleteInputPresenter } from "./AutoCompleteInputPresenter.js";
@@ -42,7 +43,8 @@ class AutoCompletePresenter implements IAutoCompletePresenterParams {
     ) {
         this.inputPresenter = inputPresenter;
         this.optionsListPresenter = optionsListPresenter;
-        makeAutoObservable(this);
+        // `params` holds React elements (icons, labels); deep-observing them breaks React 19 dev builds.
+        makeAutoObservable<this, "params">(this, { params: observableRef });
     }
 
     init(params: AutoCompletePresenterParams) {

@@ -3,6 +3,7 @@ import { runInAction } from "mobx";
 import { computed } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { UpdateRedirectUseCase } from "~/features/redirects/updateRedirect/abstractions.js";
 import { GetRedirectUseCase } from "~/features/redirects/getRedirect/abstractions.js";
 import type { RedirectDto } from "~/domain/Redirect/RedirectDto.js";
@@ -18,7 +19,8 @@ class EditRedirectPresenterImpl implements IEditRedirectPresenter {
     constructor(
         private updateRedirectUseCase: UpdateRedirectUseCase.Interface,
         private getRedirectUseCase: GetRedirectUseCase.Interface,
-        private formModelFactory: FormModelFactory.Interface
+        private formModelFactory: FormModelFactory.Interface,
+        private notifications: Notifications.Interface
     ) {
         this._form = this.buildForm();
         makeAutoObservable(this, { vm: computed });
@@ -33,29 +35,24 @@ class EditRedirectPresenterImpl implements IEditRedirectPresenter {
     }
 
     async loadRedirect(redirectId: string): Promise<void> {
-        runInAction(() => {
-            this._loading = "Loading redirect...";
-        });
+        // The redirect is read from the list's cache, so there is nothing to wait for. A redirect
+        // that isn't there leaves the dialog without one, as before.
+        const result = this.getRedirectUseCase.execute({ id: redirectId });
+        const redirect = result.isOk() ? result.value : null;
 
-        try {
-            const redirect = this.getRedirectUseCase.execute({ id: redirectId });
-            runInAction(() => {
-                this._redirect = redirect ?? null;
-                this._form = this.buildForm();
-                if (redirect) {
-                    this._form.setData({
-                        redirectFrom: redirect.redirectFrom,
-                        redirectTo: redirect.redirectTo,
-                        redirectType: redirect.redirectType,
-                        isEnabled: redirect.isEnabled
-                    });
-                }
-            });
-        } finally {
-            runInAction(() => {
-                this._loading = null;
-            });
-        }
+        runInAction(() => {
+            this._redirect = redirect;
+            this._form = this.buildForm();
+            this._loading = null;
+            if (redirect) {
+                this._form.setData({
+                    redirectFrom: redirect.redirectFrom,
+                    redirectTo: redirect.redirectTo,
+                    redirectType: redirect.redirectType,
+                    isEnabled: redirect.isEnabled
+                });
+            }
+        });
     }
 
     async save(): Promise<boolean> {
@@ -78,20 +75,28 @@ class EditRedirectPresenterImpl implements IEditRedirectPresenter {
             this._loading = "Saving changes...";
         });
 
-        try {
-            await this.updateRedirectUseCase.execute({
-                id: this._redirect.id,
-                redirectFrom: data.redirectFrom,
-                redirectTo: data.redirectTo,
-                redirectType: data.redirectType,
-                isEnabled: data.isEnabled ?? false
+        const result = await this.updateRedirectUseCase.execute({
+            id: this._redirect.id,
+            redirectFrom: data.redirectFrom,
+            redirectTo: data.redirectTo,
+            redirectType: data.redirectType,
+            isEnabled: data.isEnabled ?? false
+        });
+
+        runInAction(() => {
+            this._loading = null;
+        });
+
+        if (result.isFail()) {
+            // The dialog stays open, so the user can correct the redirect and try again.
+            this.notifications.error({
+                title: "Could not save the redirect.",
+                description: result.error.message
             });
-            return true;
-        } finally {
-            runInAction(() => {
-                this._loading = null;
-            });
+            return false;
         }
+
+        return true;
     }
 
     private buildForm(): IFormModel {
@@ -125,5 +130,5 @@ class EditRedirectPresenterImpl implements IEditRedirectPresenter {
 
 export const EditRedirectPresenter = Abstraction.createImplementation({
     implementation: EditRedirectPresenterImpl,
-    dependencies: [UpdateRedirectUseCase, GetRedirectUseCase, FormModelFactory]
+    dependencies: [UpdateRedirectUseCase, GetRedirectUseCase, FormModelFactory, Notifications]
 });

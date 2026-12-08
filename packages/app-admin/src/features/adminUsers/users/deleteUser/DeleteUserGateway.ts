@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { DeleteUserGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { type IDeleteUserGatewayParams } from "./abstractions/index.js";
 
@@ -10,6 +11,7 @@ const DELETE_USER = /* GraphQL */ `
                 error {
                     code
                     message
+                    data
                 }
             }
         }
@@ -20,25 +22,23 @@ type DeleteUserResponse = {
     adminUsers: {
         deleteUser:
             | { data: boolean; error: null }
-            | { data: null; error: { code: string; message: string } };
+            | { data: null; error: { code: string; message: string; data: any } | null };
     };
 };
 
 class DeleteUserGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(params: IDeleteUserGatewayParams): Promise<boolean> {
-        const response = await this.client.execute<DeleteUserResponse>({
-            query: DELETE_USER,
-            variables: { id: params.id }
+    async execute(params: IDeleteUserGatewayParams): GatewayAbstraction.Return {
+        const { data: result } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteUserResponse>({
+                query: DELETE_USER,
+                variables: { id: params.id }
+            });
+            return response.adminUsers.deleteUser;
         });
 
-        const envelope = response.adminUsers.deleteUser;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
-        return envelope.data;
+        return result === true;
     }
 }
 

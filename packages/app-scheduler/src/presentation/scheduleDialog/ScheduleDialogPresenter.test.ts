@@ -1,38 +1,60 @@
 // @vitest-environment jsdom
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { DateFormatter } from "@webiny/app-admin";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { GetScheduledActionGateway } from "~/features/getScheduledAction/abstractions.js";
+import { GetScheduledActionUseCase } from "~/features/getScheduledAction/GetScheduledActionUseCase.js";
 import { CancelScheduledActionGateway } from "~/features/cancelScheduledAction/abstractions.js";
+import { CancelScheduledActionUseCase } from "~/features/cancelScheduledAction/CancelScheduledActionUseCase.js";
 import { SchedulePublishActionGateway } from "~/features/schedulePublishAction/abstractions.js";
+import { SchedulePublishActionUseCase } from "~/features/schedulePublishAction/SchedulePublishActionUseCase.js";
 import { ScheduleUnpublishActionGateway } from "~/features/scheduleUnpublishAction/abstractions.js";
+import { ScheduleUnpublishActionUseCase } from "~/features/scheduleUnpublishAction/ScheduleUnpublishActionUseCase.js";
 import { ScheduleActionType } from "~/types.js";
 import { ScheduleDialogPresenter as Abstraction } from "./abstractions.js";
 import { ScheduleDialogPresenter } from "./ScheduleDialogPresenter.js";
 
+const apiError = () =>
+    new GatewayError({
+        code: "Scheduler/ScheduledAction/InvalidDate",
+        message: "Cannot schedule in the past",
+        data: { scheduleFor: "2020-01-01T10:00:00.000Z" }
+    });
+
 /*
  * `useScheduleDialog` shows a success toast and runs `onCompleted` once `schedule()` or
- * `cancel()` resolves, and shows the error when they reject. So a failed action must reject,
- * and the dialog must not be left loading.
+ * `cancel()` resolves, and shows the error when they reject. So a failed action must reject with
+ * the API's error, and the dialog must not be left loading.
+ *
+ * The real use cases run; only the gateways are mocked.
  */
 const setup = (params: { fail: boolean; getExecute?: () => Promise<unknown> }) => {
     const execute = vi.fn(async () => {
         if (params.fail) {
-            throw new Error("Could not schedule the action.");
+            throw apiError();
         }
         return { item: {} };
     });
 
     const container = new Container();
+
+    container.registerInstance(EventPublisher, { publish: async () => {} });
     container.registerInstance(GetScheduledActionGateway, {
-        execute: params.getExecute ?? vi.fn()
+        execute: params.getExecute ?? vi.fn(async () => null)
     } as any);
     container.registerInstance(CancelScheduledActionGateway, { execute } as any);
     container.registerInstance(SchedulePublishActionGateway, { execute } as any);
     container.registerInstance(ScheduleUnpublishActionGateway, { execute } as any);
+    container.register(GetScheduledActionUseCase);
+    container.register(CancelScheduledActionUseCase);
+    container.register(SchedulePublishActionUseCase);
+    container.register(ScheduleUnpublishActionUseCase);
     container.registerInstance(DateFormatter, { format: () => "" } as any);
     container.register(ScheduleDialogPresenter);
 
@@ -52,9 +74,13 @@ describe("ScheduleDialogPresenter", () => {
         async actionType => {
             const presenter = setup({ fail: true });
 
-            await expect(presenter.schedule(scheduleParams(actionType))).rejects.toThrow(
-                "Could not schedule the action."
-            );
+            const error = await presenter.schedule(scheduleParams(actionType)).catch(e => e);
+
+            expect(error).toBeInstanceOf(DomainError);
+            expect(error.reason).toBeInstanceOf(GatewayError);
+            expect(error.code).toBe("Scheduler/ScheduledAction/InvalidDate");
+            expect(error.message).toBe("Cannot schedule in the past");
+            expect(error.data).toEqual({ scheduleFor: "2020-01-01T10:00:00.000Z" });
             expect(presenter.vm.loading).toBe(false);
         }
     );
@@ -64,7 +90,7 @@ describe("ScheduleDialogPresenter", () => {
 
         await expect(
             presenter.cancel({ id: "action-1", namespace: "cms/article" })
-        ).rejects.toThrow("Could not schedule the action.");
+        ).rejects.toThrow("Cannot schedule in the past");
         expect(presenter.vm.loading).toBe(false);
     });
 
@@ -88,7 +114,7 @@ describe("ScheduleDialogPresenter", () => {
         const presenter = setup({
             fail: false,
             getExecute: async () => {
-                throw new Error("Could not fetch scheduled action.");
+                throw new GatewayError({ message: "Could not fetch scheduled action." });
             }
         });
 

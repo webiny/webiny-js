@@ -17,3 +17,9 @@ export type {
     FileUploaderViewModel
 } from "@webiny/app-file-manager/features/fileUploader/abstractions.js";
 export type { FmFile, FmTag } from "@webiny/app-file-manager/features/shared/types.js";
+export { BulkDeleteFilesByIdsUseCase } from "@webiny/app-file-manager/features/bulkDeleteFilesByIds/abstractions.js";
+export type { IBulkDeleteFilesByIdsErrors } from "@webiny/app-file-manager/features/bulkDeleteFilesByIds/abstractions.js";
+export { BulkDeleteFilesByIdsFeature } from "@webiny/app-file-manager/features/bulkDeleteFilesByIds/feature.js";
+export { BulkMoveFilesByIdsUseCase } from "@webiny/app-file-manager/features/bulkMoveFilesByIds/abstractions.js";
+export type { IBulkMoveFilesByIdsErrors } from "@webiny/app-file-manager/features/bulkMoveFilesByIds/abstractions.js";
+export { BulkMoveFilesByIdsFeature } from "@webiny/app-file-manager/features/bulkMoveFilesByIds/feature.js";

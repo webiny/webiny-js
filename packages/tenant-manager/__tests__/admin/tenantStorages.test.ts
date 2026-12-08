@@ -161,7 +161,6 @@ describe("Tenant Manager — installing a tenant", () => {
         container.registerInstance(InstallTenantGateway, {
             installTenant: async (id: string) => {
                 installed.push(id);
-                return true;
             }
         });
         container.registerInstance(ContentEntriesCacheProvider, { get: () => cache });

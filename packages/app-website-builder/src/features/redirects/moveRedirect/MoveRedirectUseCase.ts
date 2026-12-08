@@ -1,11 +1,10 @@
 import { MoveRedirectUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { MoveRedirectRepository } from "./abstractions.js";
-import { type MoveRedirectParams } from "./abstractions.js";
 
 class MoveRedirectUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: MoveRedirectRepository.Interface) {}
 
-    async execute(params: MoveRedirectParams): Promise<void> {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

@@ -8,6 +8,7 @@ import type { Mock } from "vitest";
 import { observable } from "mobx";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { FolderTreePresenter } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
@@ -137,19 +138,22 @@ function createMockPermissions(): FileManagerPermissions.Interface {
 
 function createMockSettingsRepository(): GetSettingsRepository.Interface {
     return {
-        execute: vi.fn().mockResolvedValue({
-            uploadMinFileSize: "0",
-            uploadMaxFileSize: "10485760",
-            srcPrefix: "https://cdn.example.com/"
-        }),
-        save: vi.fn().mockImplementation(async (data: Record<string, unknown>) => data),
+        execute: vi.fn().mockResolvedValue(
+            Result.ok({
+                uploadMinFileSize: "0",
+                uploadMaxFileSize: "10485760",
+                srcPrefix: "https://cdn.example.com/",
+                defaultSrcPrefix: "https://api.example.com/files/"
+            })
+        ),
+        save: vi.fn().mockImplementation(async (data: Record<string, unknown>) => Result.ok(data)),
         settings: null
     };
 }
 
 function createMockTagsRepository(): ListTagsRepository.Interface {
     return {
-        execute: vi.fn().mockResolvedValue([]),
+        execute: vi.fn().mockResolvedValue(Result.ok([])),
         tags: [{ tag: "photo", count: 5 }]
     };
 }
@@ -187,10 +191,12 @@ function createMockLocalStorage(): LocalStorage.Interface {
 
 function createMockListFilesUseCase(): ListFilesUseCase.Interface {
     return {
-        execute: vi.fn().mockResolvedValue({
-            data: [],
-            meta: { cursor: null, hasMoreItems: false, totalCount: 0 }
-        })
+        execute: vi.fn().mockResolvedValue(
+            Result.ok({
+                data: [],
+                meta: { cursor: null, hasMoreItems: false, totalCount: 0 }
+            })
+        )
     };
 }
 

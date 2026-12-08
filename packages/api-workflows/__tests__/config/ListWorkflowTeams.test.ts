@@ -135,7 +135,7 @@ describe("ListWorkflowTeamsUseCase with teams off (Q58, R290)", () => {
 
         const result = await listTeams.execute();
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "list teams" });
         expect(teams.calls).toEqual([]);
     });
@@ -359,7 +359,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
 
         const result = await listTeams.execute({ search: "fin" });
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "list teams" });
         expect(teams.calls).toEqual([]);
         expect(users.calls).toEqual([]);
@@ -373,7 +373,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
             listTeams.execute()
         );
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(teams.calls).toEqual([]);
         expect(users.calls).toEqual([]);
     });

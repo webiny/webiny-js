@@ -65,6 +65,8 @@ describe("DeleteCredentialUseCase", () => {
         const result = await useCase.execute({ userId: "user-123" });
 
         expect(result.isFail()).toBe(true);
-        expect(result.isFail() && result.error.code).toBe("CREDENTIALS_PERSISTENCE_ERROR");
+        expect(result.isFail() && result.error.code).toBe(
+            "SelfHostedAuth/Credentials/PersistenceError"
+        );
     });
 });

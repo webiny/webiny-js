@@ -1,12 +1,10 @@
 import { CreateRedirectUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { CreateRedirectRepository } from "./abstractions.js";
-import { type CreateRedirectUseCaseParams } from "./abstractions.js";
-import type { Redirect } from "~/domain/Redirect/Redirect.js";
 
 class CreateRedirectUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateRedirectRepository.Interface) {}
 
-    async execute(params: CreateRedirectUseCaseParams): Promise<Redirect> {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

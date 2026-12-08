@@ -68,7 +68,7 @@ describe("api-composition-standalone-sql — system installation", () => {
             const again = await server.graphql(INSTALL, { installationInput });
             expect(again.body.data.system.installSystem.data).toBeNull();
             expect(again.body.data.system.installSystem.error.code).toBe(
-                "SYSTEM_ALREADY_INSTALLED"
+                "Core/System/AlreadyInstalled"
             );
 
             const login = await server.graphql(LOGIN, {

@@ -4,8 +4,8 @@ import { UpdateSettingsRepository } from "./abstractions/index.js";
 class UpdateSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateSettingsRepository.Interface) {}
 
-    async execute(settings: UseCaseAbstraction.Params): Promise<void> {
-        await this.repository.execute(settings);
+    async execute(settings: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.repository.execute(settings);
     }
 }
 

@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { IAuditLogRaw } from "~/types.js";
 import type { IAuditLogsMeta } from "~/types.js";
 
@@ -9,13 +10,13 @@ export interface IListAuditLogsGatewayParams {
     limit?: number;
 }
 
-export interface IListAuditLogsGatewayResult {
+export interface IListAuditLogsGatewayOutput {
     data: IAuditLogRaw[];
     meta: IAuditLogsMeta;
 }
 
 export interface IListAuditLogsGateway {
-    execute(params: IListAuditLogsGatewayParams): Promise<IListAuditLogsGatewayResult>;
+    execute(params: IListAuditLogsGatewayParams): Promise<IListAuditLogsGatewayOutput>;
 }
 
 export const ListAuditLogsGateway =
@@ -24,5 +25,8 @@ export const ListAuditLogsGateway =
 export namespace ListAuditLogsGateway {
     export type Interface = IListAuditLogsGateway;
     export type Params = IListAuditLogsGatewayParams;
-    export type Result = IListAuditLogsGatewayResult;
+    export type Output = IListAuditLogsGatewayOutput;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<IListAuditLogsGatewayOutput>;
 }

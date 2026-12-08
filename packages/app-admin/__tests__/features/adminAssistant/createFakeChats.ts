@@ -1,4 +1,6 @@
+import { Result } from "@webiny/feature/admin";
 import type { AiChatsRepository } from "~/features/aiChats/abstractions";
+import { AiChatNotFoundError } from "~/domain/aiChat/errors.js";
 
 /**
  * An in-memory chats repository. It records every chat the presenter tells it was saved, and opens
@@ -13,20 +15,25 @@ export const createFakeChats = (chats: AiChatsRepository.Summary[] = []) => {
         hasMore: false,
         loading: false,
         error: null,
-        async load() {},
-        async loadMore() {},
+        async load() {
+            return Result.ok();
+        },
+        async loadMore() {
+            return Result.ok();
+        },
         async get(id) {
             const chat = stored.get(id);
             if (!chat) {
-                throw new Error(`Chat "${id}" was not found.`);
+                return Result.fail(new AiChatNotFoundError(id));
             }
-            return chat;
+            return Result.ok(chat);
         },
         remember(chat) {
             remembered.push(chat);
         },
         async delete(id) {
             stored.delete(id);
+            return Result.ok();
         }
     };
 

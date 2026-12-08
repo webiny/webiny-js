@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry } from "~/types.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -33,18 +34,15 @@ class RestoreFromTrashGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, id }: IRestoreFromTrashParams): Promise<CmsContentEntry> {
-        const response = await this.client.execute<RestoreEntryResponse>({
-            query: createMutation(model, this.fields),
-            variables: { revision: id }
+    async execute({ model, id }: IRestoreFromTrashParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<RestoreEntryResponse>({
+                query: createMutation(model, this.fields),
+                variables: { revision: id }
+            });
+
+            return response.content;
         });
-
-        const { data, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not restore the entry from trash bin.");
-        }
-
         return data;
     }
 }

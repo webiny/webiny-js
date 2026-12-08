@@ -60,7 +60,7 @@ describe("Webhook Trigger GraphQL", () => {
         const result = response.data.webhooks.triggerWebhook;
         expect(result.data).toBeNull();
         expect(result.error).toBeTruthy();
-        expect(result.error.code).toBe("WEBHOOK_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotFound");
     });
 
     it("should fail without write permission", async () => {
@@ -89,6 +89,6 @@ describe("Webhook Trigger GraphQL", () => {
 
         const result = response.data.webhooks.triggerWebhook;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 });

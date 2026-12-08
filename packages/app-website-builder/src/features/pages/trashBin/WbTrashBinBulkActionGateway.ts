@@ -1,9 +1,10 @@
-import type { ITrashBinBulkActionGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import type { ITrashBinBulkActionParams } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import type { ITrashBinBulkActionResult } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import { TrashBinBulkActionGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import type { ITrashBinBulkActionGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import type { ITrashBinBulkActionParams } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import type { ITrashBinBulkActionResult } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { TrashBinBulkActionGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
 interface BulkActionsErrorResponse {
     code: string;
@@ -24,8 +25,9 @@ class WbTrashBinBulkActionGatewayImpl implements ITrashBinBulkActionGateway {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(params: ITrashBinBulkActionParams): Promise<ITrashBinBulkActionResult> {
-        const response = await this.client.execute<BulkActionsResponse>({
-            query: `
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<BulkActionsResponse>({
+                query: `
                 mutation WbBulkActions($action: WbBulkActionsInput!) {
                     websiteBuilder {
                         bulkActions(action: $action) {
@@ -41,17 +43,14 @@ class WbTrashBinBulkActionGatewayImpl implements ITrashBinBulkActionGateway {
                     }
                 }
             `,
-            variables: { action: params }
+                variables: { action: params }
+            });
+
+            return response.websiteBuilder.bulkActions;
         });
 
-        const { data, error } = response.websiteBuilder.bulkActions;
-
-        if (error || !data) {
-            throw new GraphQLOperationError({
-                message: error?.message || "Could not perform the bulk action.",
-                code: error?.code,
-                data: error?.data
-            });
+        if (!data) {
+            throw new GatewayError({ message: "Could not perform the bulk action." });
         }
 
         return data;

@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import type { ApiKey } from "../../types.js";
 import { ApiKeysListCache } from "../listApiKeys/abstractions.js";
 import { UpdateApiKeyRepository as RepositoryAbstraction } from "./abstractions.js";
@@ -10,10 +12,16 @@ class UpdateApiKeyRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: ApiKeysListCache.Interface
     ) {}
 
-    async execute(id: string, data: IUpdateApiKeyData): Promise<ApiKey> {
-        const apiKey = await this.gateway.execute(id, data);
+    async execute(id: string, data: IUpdateApiKeyData): RepositoryAbstraction.Return {
+        let apiKey: ApiKey;
+        try {
+            apiKey = await this.gateway.execute(id, data);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.updateItems(item => (item.id === apiKey.id ? apiKey : item));
-        return apiKey;
+        return Result.ok(apiKey);
     }
 }
 

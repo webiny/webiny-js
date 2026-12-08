@@ -1,11 +1,10 @@
 import { ListRolesUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { ListRolesRepository } from "./abstractions.js";
-import { type IListRolesGatewayResult } from "./abstractions.js";
 
 class ListRolesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListRolesRepository.Interface) {}
 
-    async execute(): Promise<IListRolesGatewayResult> {
+    async execute(): UseCaseAbstraction.Return {
         return this.repository.execute();
     }
 }

@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { TenantStoragesGateway as GatewayAbstraction } from "./abstractions.js";
 import { type TenantStoragesData } from "./abstractions.js";
 
@@ -27,29 +29,21 @@ const LIST_STORAGES = /* GraphQL */ `
 
 interface ListStoragesResponse {
     tenantManager: {
-        listStorages: {
-            data: TenantStoragesData | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        listStorages: GraphQLResponseEnvelope<TenantStoragesData | null>;
     };
 }
 
 class TenantStoragesGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async listStorages(): Promise<TenantStoragesData> {
-        const response = await this.client.execute<ListStoragesResponse>({
-            query: LIST_STORAGES
+    async listStorages(): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListStoragesResponse>({
+                query: LIST_STORAGES
+            });
+            return response.tenantManager.listStorages;
         });
-
-        const envelope = response.tenantManager.listStorages;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-        if (!envelope.data) {
-            throw new Error("Unable to load the tenant storages.");
-        }
-        return envelope.data;
+        return data;
     }
 }
 

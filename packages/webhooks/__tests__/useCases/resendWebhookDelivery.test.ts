@@ -75,7 +75,7 @@ describe("ResendWebhookDeliveryUseCase", () => {
         const result = await resendUseCase.execute("nonexistent-id");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_DELIVERY_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Delivery/NotFound");
     });
 
     it("should fail when user has no edit permission", async () => {
@@ -88,7 +88,7 @@ describe("ResendWebhookDeliveryUseCase", () => {
         const result = await resendUseCase.execute("any-id");
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 
     it("uses deliveryRetentionDays from settings when resending", async () => {

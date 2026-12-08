@@ -38,9 +38,15 @@ export const useRevision = (props: UseRevisionProps) => {
     const { unpublishPage } = useUnpublishPage();
 
     const createRevision = useCallback(async () => {
-        await createPageRevisionFrom({
+        const result = await createPageRevisionFrom({
             id: revision.id
         });
+        if (result.isFail()) {
+            showWarningToast({
+                title: "Could not create a new revision.",
+                description: result.error.message
+            });
+        }
     }, [revision.id]);
 
     const deleteRevision = useCallback(() => {
@@ -55,26 +61,26 @@ export const useRevision = (props: UseRevisionProps) => {
             acceptLabel: "Yes, delete this revision!",
             cancelLabel: "Cancel",
             onAccept: async () => {
-                try {
-                    // False when a decorator's warning was dismissed: nothing was deleted.
-                    const deleted = await deletePageRevision({
-                        id: revision.id
-                    });
-                    if (!deleted) {
+                const result = await deletePageRevision({
+                    id: revision.id
+                });
+                if (result.isFail()) {
+                    // A decorator's warning was dismissed: nothing was deleted.
+                    if (result.error.is("WebsiteBuilder/Page/ActionCancelled")) {
                         return;
                     }
-
-                    showSuccessToast({
-                        title: `Revision #${revision.version} was deleted successfully!`
-                    });
-
-                    onDeleted?.(revision);
-                } catch (ex) {
                     showWarningToast({
                         title: "Could not delete the revision.",
-                        description: ex.message
+                        description: result.error.message
                     });
+                    return;
                 }
+
+                showSuccessToast({
+                    title: `Revision #${revision.version} was deleted successfully!`
+                });
+
+                onDeleted?.(revision);
             }
         });
     }, [revision.id, revision.version, onDeleted]);
@@ -91,20 +97,21 @@ export const useRevision = (props: UseRevisionProps) => {
             acceptLabel: "Yes, publish this revision!",
             cancelLabel: "Cancel",
             onAccept: async () => {
-                try {
-                    await publishPage({
-                        id: revision.id
-                    });
+                const result = await publishPage({
+                    id: revision.id
+                });
 
-                    showSuccessToast({
-                        title: `Revision #${revision.version} was published successfully!`
-                    });
-                } catch (ex) {
+                if (result.isFail()) {
                     showWarningToast({
                         title: "Could not publish the revision.",
-                        description: ex.message
+                        description: result.error.message
                     });
+                    return;
                 }
+
+                showSuccessToast({
+                    title: `Revision #${revision.version} was published successfully!`
+                });
             }
         });
     }, [revision.id, revision.version]);
@@ -121,20 +128,20 @@ export const useRevision = (props: UseRevisionProps) => {
             acceptLabel: "Yes, unpublish this revision!",
             cancelLabel: "Cancel",
             onAccept: async () => {
-                try {
-                    await unpublishPage({
-                        id: revision.id
-                    });
-
-                    showSuccessToast({
-                        title: `Revision #${revision.version} was unpublished successfully!`
-                    });
-                } catch (ex) {
+                const result = await unpublishPage({
+                    id: revision.id
+                });
+                if (result.isFail()) {
                     showWarningToast({
                         title: "Could not unpublish the revision.",
-                        description: ex.message
+                        description: result.error.message
                     });
+                    return;
                 }
+
+                showSuccessToast({
+                    title: `Revision #${revision.version} was unpublished successfully!`
+                });
             }
         });
     }, [revision.id, revision.version]);

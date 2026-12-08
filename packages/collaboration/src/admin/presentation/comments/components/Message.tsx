@@ -4,12 +4,14 @@ import { Button } from "@webiny/admin-ui";
 import { DropdownMenu } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import { ReactComponent as MoreHorizIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import type { CommentsPresenter } from "../abstractions.js";
-import { avatarColor } from "../styles.js";
-import { initials } from "../styles.js";
+import { avatarColor } from "./avatar.js";
+import { initials } from "./avatar.js";
+import { replyInputClassName } from "./replyInputClassName.js";
 import { AutoTextarea } from "./AutoTextarea.js";
 import type { CollabMessage } from "~/admin/types.js";
 
@@ -35,7 +37,7 @@ const renderBody = (body: string, names: string[]) => {
             if (token) {
                 flush();
                 parts.push(
-                    <span key={key++} className="wby-collab-mention">
+                    <span key={key++} className="font-semibold text-accent-primary">
                         @{token}
                     </span>
                 );
@@ -73,14 +75,21 @@ export const Message = ({
     const [busy, setBusy] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
 
-    const rootClassName = [
-        "wby-collab-msg",
-        nested ? "wby-collab-reply" : "",
-        canManage ? "wby-collab-msg--manageable" : "",
-        menuOpen ? "is-menu-open" : ""
-    ]
-        .filter(Boolean)
-        .join(" ");
+    const rootClassName = cn(
+        "group/msg flex gap-sm-plus",
+        nested && "ml-sm-extra border-l-md border-neutral-dimmed pl-sm-plus"
+    );
+
+    // Owners see the actions menu in place of the timestamp while hovering or while it is open.
+    const timeClassName = cn(
+        "text-sm whitespace-nowrap text-neutral-muted",
+        canManage && !editing && "group-hover/msg:hidden",
+        menuOpen && "hidden"
+    );
+    const menuAnchorClassName = cn(
+        "relative hidden items-center group-hover/msg:flex",
+        menuOpen && "flex"
+    );
 
     const startEdit = () => {
         setDraft(message.body);
@@ -106,26 +115,24 @@ export const Message = ({
                 size="sm"
                 fallback={
                     <Avatar.Fallback
-                        style={{
-                            backgroundColor: avatarColor(message.createdBy.displayName),
-                            color: "#fff"
-                        }}
+                        className="text-neutral-light"
+                        style={{ backgroundColor: avatarColor(message.createdBy.displayName) }}
                     >
                         {initials(message.createdBy.displayName)}
                     </Avatar.Fallback>
                 }
             />
-            <div className="wby-collab-msg__main">
-                <div className="wby-collab-msg__meta">
-                    <span className="wby-collab-msg__name">{message.createdBy.displayName}</span>
-                    <span className="wby-collab-msg__right">
+            <div className="min-w-0 flex-1">
+                <div className="flex min-h-lg items-center gap-xs-plus">
+                    <span className="text-sm font-semibold">{message.createdBy.displayName}</span>
+                    <span className="ml-auto flex items-center gap-xs pl-sm">
                         <TimeAgo
-                            className="wby-collab-msg__time"
+                            className={timeClassName}
                             datetime={message.createdOn}
                             title={new Date(message.createdOn).toLocaleString()}
                         />
                         {canManage && !editing ? (
-                            <span className="wby-collab-msg__menu-anchor">
+                            <span className={menuAnchorClassName}>
                                 <DropdownMenu
                                     open={menuOpen}
                                     onOpenChange={setMenuOpen}
@@ -158,9 +165,9 @@ export const Message = ({
                     </span>
                 </div>
                 {editing ? (
-                    <div className="wby-collab-msg__edit">
+                    <div className="mt-xs flex flex-col gap-xs-plus">
                         <AutoTextarea
-                            className="wby-collab-reply-input"
+                            className={replyInputClassName}
                             value={draft}
                             autoFocus
                             maxHeight={200}
@@ -176,7 +183,7 @@ export const Message = ({
                                 }
                             }}
                         />
-                        <div className="wby-collab-msg__edit-actions">
+                        <div className="flex justify-end gap-xs-plus">
                             <Button
                                 variant="ghost"
                                 size="sm"
@@ -194,7 +201,7 @@ export const Message = ({
                         </div>
                     </div>
                 ) : (
-                    <div className="wby-collab-msg__body">
+                    <div className="mt-xxs text-md wrap-anywhere text-neutral-strong">
                         {renderBody(message.body, mentionNames)}
                     </div>
                 )}

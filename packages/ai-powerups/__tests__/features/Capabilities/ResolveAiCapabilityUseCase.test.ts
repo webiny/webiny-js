@@ -319,7 +319,7 @@ describe("ResolveAiCapabilityUseCase", () => {
         expect(result.error).toBeInstanceOf(AiCapabilityDisabledError);
 
         const error = result.error as AiCapabilityDisabledError;
-        expect(error.code).toBe("AI_CAPABILITY_DISABLED");
+        expect(error.code).toBe("AiPowerUps/Capability/Disabled");
         expect(error.capabilityId).toBe("testCapability");
     });
 

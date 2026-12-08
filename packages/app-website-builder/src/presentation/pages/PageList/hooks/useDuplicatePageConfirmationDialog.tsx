@@ -27,12 +27,14 @@ export const useDuplicatePageConfirmationDialog = ({
     const openDuplicatePageConfirmationDialog = useCallback(
         () =>
             showConfirmation(async () => {
-                try {
-                    await duplicatePage({ id: page.id });
-                    showSnackbar(`${page.properties.title} was duplicated successfully!`);
-                } catch (ex) {
-                    showSnackbar(ex.message || `Error while duplicating ${page.properties.title}`);
+                const result = await duplicatePage({ id: page.id });
+                if (result.isFail()) {
+                    showSnackbar(
+                        result.error.message || `Error while duplicating ${page.properties.title}`
+                    );
+                    return;
                 }
+                showSnackbar(`${page.properties.title} was duplicated successfully!`);
             }),
         [page]
     );

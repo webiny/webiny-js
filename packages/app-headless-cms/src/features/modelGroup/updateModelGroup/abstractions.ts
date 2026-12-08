@@ -1,7 +1,13 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { ModelGroupDto } from "../listModelGroups/abstractions.js";
-
-// Use Case
+import type { GroupCannotUpdateCodeDefinedError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupSlugTakenError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupValidationError } from "~/domain/contentModelGroup/errors.js";
 
 export interface UpdateModelGroupParams {
     id: string;
@@ -11,8 +17,21 @@ export interface UpdateModelGroupParams {
     icon: string;
 }
 
+// Use Case
+
+export interface IUpdateModelGroupErrors {
+    notFound: GroupNotFoundError;
+    validation: GroupValidationError;
+    slugTaken: GroupSlugTakenError;
+    cannotUpdateCodeDefined: GroupCannotUpdateCodeDefinedError;
+    notAuthorized: GroupNotAuthorizedError;
+    domain: DomainError;
+}
+
+type UseCaseError = IUpdateModelGroupErrors[keyof IUpdateModelGroupErrors];
+
 export interface IUpdateModelGroupUseCase {
-    execute: (params: UpdateModelGroupParams) => Promise<ModelGroupDto>;
+    execute: (params: UpdateModelGroupParams) => Promise<Result<ModelGroupDto, UseCaseError>>;
 }
 
 export const UpdateModelGroupUseCase =
@@ -21,12 +40,25 @@ export const UpdateModelGroupUseCase =
 export namespace UpdateModelGroupUseCase {
     export type Interface = IUpdateModelGroupUseCase;
     export type Params = UpdateModelGroupParams;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<ModelGroupDto, UseCaseError>>;
 }
 
 // Repository
 
+export interface IUpdateModelGroupRepositoryErrors {
+    notFound: GroupNotFoundError;
+    validation: GroupValidationError;
+    slugTaken: GroupSlugTakenError;
+    cannotUpdateCodeDefined: GroupCannotUpdateCodeDefinedError;
+    notAuthorized: GroupNotAuthorizedError;
+    domain: DomainError;
+}
+
+type RepositoryError = IUpdateModelGroupRepositoryErrors[keyof IUpdateModelGroupRepositoryErrors];
+
 export interface IUpdateModelGroupRepository {
-    execute: (params: UpdateModelGroupParams) => Promise<ModelGroupDto>;
+    execute: (params: UpdateModelGroupParams) => Promise<Result<ModelGroupDto, RepositoryError>>;
 }
 
 export const UpdateModelGroupRepository = createAbstraction<IUpdateModelGroupRepository>(
@@ -35,6 +67,9 @@ export const UpdateModelGroupRepository = createAbstraction<IUpdateModelGroupRep
 
 export namespace UpdateModelGroupRepository {
     export type Interface = IUpdateModelGroupRepository;
+    export type Params = UpdateModelGroupParams;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<ModelGroupDto, RepositoryError>>;
 }
 
 // Gateway
@@ -48,4 +83,7 @@ export const UpdateModelGroupGateway =
 
 export namespace UpdateModelGroupGateway {
     export type Interface = IUpdateModelGroupGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<ModelGroupDto>;
 }

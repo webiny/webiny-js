@@ -88,7 +88,7 @@ describe("CreateWebhookUseCase", () => {
             signingSecret: "whsec_dGVzdHNlY3JldA=="
         });
         expect(second.isFail()).toBe(true);
-        expect(second.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(second.error.code).toBe("Webhooks/Webhook/ValidationError");
         expect(second.error.message).toContain("already taken");
     });
 
@@ -104,7 +104,7 @@ describe("CreateWebhookUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should allow HTTP for localhost during local development", async () => {
@@ -157,7 +157,7 @@ describe("CreateWebhookUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should reject when no events are provided", async () => {
@@ -172,7 +172,7 @@ describe("CreateWebhookUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should fail when user has no create permission", async () => {
@@ -190,6 +190,6 @@ describe("CreateWebhookUseCase", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_NOT_AUTHORIZED");
+        expect(result.error.code).toBe("Webhooks/Webhook/NotAuthorized");
     });
 });

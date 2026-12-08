@@ -4,8 +4,8 @@ import { DeleteFolderRepository } from "./abstractions.js";
 class DeleteFolderUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteFolderRepository.Interface) {}
 
-    async execute(id: string) {
-        await this.repository.execute(id);
+    async execute(id: string): UseCaseAbstraction.Return {
+        return this.repository.execute(id);
     }
 }
 

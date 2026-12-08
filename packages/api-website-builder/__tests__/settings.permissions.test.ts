@@ -14,7 +14,7 @@ describe("Website Builder integrations permissions", () => {
         const [response] = await handler.wb.updateIntegrations(INTEGRATIONS);
         expect(response.data.websiteBuilder.updateIntegrations).toMatchObject({
             data: null,
-            error: { code: "NOT_AUTHORIZED" }
+            error: { code: "Security/Identity/NotAuthorized" }
         });
     });
 

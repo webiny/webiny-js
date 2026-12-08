@@ -39,7 +39,7 @@ describe("WorkflowEditorAccess", () => {
             .resolve(IdentityContext)
             .withIdentity(new AnonymousIdentity(), () => editorAccess.check("list users"));
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("refuses a user without editor, naming the action", async () => {
@@ -49,7 +49,7 @@ describe("WorkflowEditorAccess", () => {
 
         const result = await editorAccess.check("list users");
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.message).toBe("You are not allowed to list users.");
         expect(result.error.data).toEqual({ action: "list users" });
     });

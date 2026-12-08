@@ -13,11 +13,14 @@ export default function GroupSelect({ value, ...props }: FormComponentProps) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        useCase
-            .execute()
-            .then(setGroups)
-            .catch(console.error)
-            .finally(() => setLoading(false));
+        useCase.execute().then(result => {
+            if (result.isFail()) {
+                console.error(result.error);
+            } else {
+                setGroups(result.value);
+            }
+            setLoading(false);
+        });
     }, []);
 
     const options = useMemo(() => {

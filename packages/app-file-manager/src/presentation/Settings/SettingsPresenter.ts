@@ -36,7 +36,9 @@ export interface ISettingsViewModel {
 
 export interface ISettingsPresenter {
     vm: ISettingsViewModel;
+    /** Rejects with the repository's error when the settings can't be loaded. */
     load(): Promise<void>;
+    /** Resolves `false` when the form is invalid; rejects with the repository's error on failure. */
     save(): Promise<boolean>;
 }
 
@@ -67,7 +69,12 @@ class SettingsPresenterImpl implements ISettingsPresenter {
         });
 
         try {
-            const settings = await this.settingsRepository.execute();
+            const result = await this.settingsRepository.execute();
+            // `load()` rejects on failure, as it did before the repository returned a `Result`.
+            if (result.isFail()) {
+                throw result.error;
+            }
+            const settings = result.value;
             runInAction(() => {
                 const formData = toFormData(settings);
                 this.form = this.buildForm(settings.defaultSrcPrefix);
@@ -92,12 +99,16 @@ class SettingsPresenterImpl implements ISettingsPresenter {
 
         try {
             const srcPrefix = data.srcPrefix ?? "";
-            const settings = await this.settingsRepository.save({
+            const result = await this.settingsRepository.save({
                 uploadMinFileSize: data.uploadMinFileSize,
                 uploadMaxFileSize: data.uploadMaxFileSize,
                 srcPrefix
             });
-            const formData = toFormData(settings);
+            // `save()` rejects on failure, as it did before the repository returned a `Result`.
+            if (result.isFail()) {
+                throw result.error;
+            }
+            const formData = toFormData(result.value);
             runInAction(() => {
                 this.form.setData(formData);
             });

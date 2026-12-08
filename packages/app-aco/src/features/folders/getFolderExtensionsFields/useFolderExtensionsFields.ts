@@ -9,8 +9,12 @@ export const useFolderExtensionsFields = () => {
     const [fields, setFields] = useState<CmsModelField[]>([]);
 
     useEffect(() => {
-        useCase.execute().then(fields => {
-            setFields(fields);
+        useCase.execute().then(result => {
+            // Without the folder model there are no extension fields to show.
+            if (result.isFail()) {
+                return;
+            }
+            setFields(result.value);
         });
     }, []);
 

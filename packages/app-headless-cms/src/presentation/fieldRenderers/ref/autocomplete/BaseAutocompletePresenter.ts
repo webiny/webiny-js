@@ -43,61 +43,54 @@ export class BaseAutocompletePresenter {
         }
 
         this.loading = true;
-        try {
-            const result = await this.searchUseCase.execute({
-                modelIds: this.modelIds,
-                query,
-                limit: 10
-            });
-            if (searchId !== this.lastSearchId) {
-                return;
+        const result = await this.searchUseCase.execute({
+            modelIds: this.modelIds,
+            query,
+            limit: 10
+        });
+        if (searchId !== this.lastSearchId) {
+            return;
+        }
+        runInAction(() => {
+            this.loading = false;
+            if (result.isOk()) {
+                this.searchOptions = result.value.data.map(toOption);
             }
-            runInAction(() => {
-                this.searchOptions = result.data.map(toOption);
-            });
-        } finally {
-            if (searchId === this.lastSearchId) {
-                runInAction(() => {
-                    this.loading = false;
-                });
-            }
+        });
+        if (result.isFail()) {
+            throw result.error;
         }
     }
 
     async loadDefaults(): Promise<void> {
         this.loading = true;
-        try {
-            const result = await this.searchUseCase.execute({
-                modelIds: this.modelIds,
-                limit: 10
-            });
-            runInAction(() => {
-                this.defaultOptions = result.data.map(toOption);
-            });
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
+        const result = await this.searchUseCase.execute({
+            modelIds: this.modelIds,
+            limit: 10
+        });
+        runInAction(() => {
+            this.loading = false;
+            if (result.isOk()) {
+                this.defaultOptions = result.value.data.map(toOption);
+            }
+        });
+        if (result.isFail()) {
+            throw result.error;
         }
     }
 
     async resolveEntries(values: { id: string; modelId: string }[]): Promise<IRefEntryOption[]> {
         this.loading = true;
-        try {
-            const result = await this.getEntriesUseCase.execute({
-                entries: values.map(v => ({ id: v.id, modelId: v.modelId }))
-            });
-            const options = result.latest.map(toOption);
-            runInAction(() => {
-                this.loading = false;
-            });
-            return options;
-        } catch (e) {
-            runInAction(() => {
-                this.loading = false;
-            });
-            throw e;
+        const result = await this.getEntriesUseCase.execute({
+            entries: values.map(v => ({ id: v.id, modelId: v.modelId }))
+        });
+        runInAction(() => {
+            this.loading = false;
+        });
+        if (result.isFail()) {
+            throw result.error;
         }
+        return result.value.latest.map(toOption);
     }
 
     clearSearch(): void {

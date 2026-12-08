@@ -1,4 +1,6 @@
 import { makeAutoObservable } from "mobx";
+import type { BaseError } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
 import { ActiveReviewWarningPresenter as Abstraction } from "./abstractions.js";
 import type { ActiveReviewWarningInitParams } from "./abstractions.js";
 import type { ActiveReviewWarningViewModel } from "./abstractions.js";
@@ -36,21 +38,21 @@ class ActiveReviewWarningPresenterImpl implements Abstraction.Interface {
         this.error = null;
     }
 
-    async confirm(onConfirm: () => Promise<void>): Promise<boolean> {
+    async confirm(run: () => Promise<Result<unknown, BaseError<any>>>): Promise<boolean> {
         if (this.busy) {
             return false;
         }
 
         this.startConfirm();
 
-        try {
-            await onConfirm();
-            this.finishConfirm();
-            return true;
-        } catch (error) {
-            this.failConfirm(error);
+        const result = await run();
+        if (result.isFail()) {
+            this.failConfirm(result.error);
             return false;
         }
+
+        this.finishConfirm();
+        return true;
     }
 
     dismiss(): boolean {
@@ -74,7 +76,7 @@ class ActiveReviewWarningPresenterImpl implements Abstraction.Interface {
         this.busy = false;
     }
 
-    private failConfirm(error: unknown): void {
+    private failConfirm(error: BaseError<any>): void {
         const errorKind = classifyReviewActionError(error);
         this.busy = false;
         this.error = getActionErrorMessage(errorKind, error);

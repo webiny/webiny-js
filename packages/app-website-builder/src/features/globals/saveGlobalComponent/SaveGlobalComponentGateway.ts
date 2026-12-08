@@ -1,12 +1,12 @@
 import type { GlobalComponentRecord } from "@webiny/website-builder-sdk";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { type GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { SaveGlobalComponentGateway as GatewayAbstraction } from "./abstractions.js";
 
 type SaveGlobalComponentResponse = {
     websiteBuilder: {
-        saveGlobalComponent:
-            | { data: GlobalComponentRecord; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        saveGlobalComponent: GraphQLResponseEnvelope<GlobalComponentRecord>;
     };
 };
 
@@ -38,21 +38,18 @@ class SaveGlobalComponentGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
     async execute(globalComponent: GlobalComponentRecord): Promise<GlobalComponentRecord> {
-        const response = await this.client.execute<SaveGlobalComponentResponse>({
-            query: SAVE_GLOBAL_COMPONENT,
-            variables: {
-                name: globalComponent.name,
-                language: globalComponent.language,
-                data: { elements: globalComponent.elements, bindings: globalComponent.bindings }
-            }
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<SaveGlobalComponentResponse>({
+                query: SAVE_GLOBAL_COMPONENT,
+                variables: {
+                    name: globalComponent.name,
+                    language: globalComponent.language,
+                    data: { elements: globalComponent.elements, bindings: globalComponent.bindings }
+                }
+            });
+            return response.websiteBuilder.saveGlobalComponent;
         });
-
-        const envelope = response.websiteBuilder.saveGlobalComponent;
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not save the global component.");
-        }
-
-        return envelope.data;
+        return data;
     }
 }
 

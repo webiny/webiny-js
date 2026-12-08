@@ -52,15 +52,17 @@ class LayoutGlobalComponentsPresenterImpl
     private async loadRecords(editor: Editor<EditorDocument>, isActive: () => boolean) {
         let records: Record<string, GlobalDocument> = {};
         let listed = false;
-        try {
-            records = toRecords(
-                await this.listGlobalComponents.execute({ language: this.language, fallback: true })
-            );
+        const result = await this.listGlobalComponents.execute({
+            language: this.language,
+            fallback: true
+        });
+        if (result.isOk()) {
+            records = toRecords(result.value);
             listed = true;
-        } catch (error) {
+        } else {
             this.notifications.warning({
                 title: "Could not load the global components",
-                description: `${error.message || "unknown error"}. They show their defaults, and can't be saved in the global component until the editor is reloaded.`
+                description: `${result.error.message || "unknown error"}. They show their defaults, and can't be saved in the global component until the editor is reloaded.`
             });
         }
 

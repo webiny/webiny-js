@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 /**
  * @vitest-environment jsdom
  */
@@ -16,6 +17,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import type { CmsModel } from "~/types.js";
@@ -262,6 +264,7 @@ vi.mock("~/presentation/contentEntries/views/layout/index.js", () => {
 
 vi.mock("./RevisionDrawer.js", () => ({ RevisionDrawer: () => null }));
 vi.mock("./OlderRevisionAlert.js", () => ({ OlderRevisionAlert: () => null }));
+vi.mock("./LayoutPanel.js", () => ({ LayoutPanel: () => null }));
 
 const UNTAGGED = ["singleEntry"];
 const TAGGED = ["singleEntry", "$publishing:true"];
@@ -329,15 +332,15 @@ const setup = (options: SetupOptions) => {
     const getEntryExecute: Mock = vi.fn(async ({ id }: { id: string }) => {
         const revision = revisions[id];
         if (!revision) {
-            throw new Error(NOT_FOUND);
+            return Result.fail(new DomainError({ code: "Cms/Entry/NotFound", message: NOT_FOUND }));
         }
-        return revision;
+        return Result.ok(revision);
     });
     const updateExecute: Mock = vi.fn(async ({ revisionId }: { revisionId: string }) => {
-        return revisions[revisionId];
+        return Result.ok(revisions[revisionId]);
     });
     const createRevisionFromExecute: Mock = vi.fn(async () => {
-        return createRevision("settings#0002", false, "draft");
+        return Result.ok(createRevision("settings#0002", false, "draft"));
     });
     const revisionsInit: Mock = vi.fn(async () => undefined);
     const revisionsDispose: Mock = vi.fn();

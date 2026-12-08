@@ -77,15 +77,17 @@ export const useEditDialog = (): UseEditDialogResponse => {
     const { showSnackbar } = useSnackbar();
 
     const onAccept = useCallback(async (folder: FolderDto, data: GenericFormData) => {
-        try {
-            await updateFolder({
-                ...folder,
-                ...data
-            });
-            showSnackbar(`The folder "${data.title}" was updated successfully!`);
-        } catch (error) {
-            showSnackbar(error.message);
+        const result = await updateFolder({
+            ...folder,
+            ...data
+        });
+
+        if (result.isFail()) {
+            showSnackbar(result.error.message);
+            return;
         }
+
+        showSnackbar(`The folder "${data.title}" was updated successfully!`);
     }, []);
 
     const showDialog = ({ folder }: ShowDialogParams) => {

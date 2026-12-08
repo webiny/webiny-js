@@ -3,11 +3,16 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { LogOutUseCase } from "@webiny/app-admin/features/security/LogOut/abstractions.js";
 import { RecordLockingPresenter } from "./abstractions.js";
 import { LogOutUseCaseLockingDecorator } from "./LogOutUseCaseLockingDecorator.js";
 
-const createUseCase = (release: () => Promise<void>) => {
+const createUseCase = (
+    release: () => Promise<void>,
+    logOutResult: Awaited<LogOutUseCase.Return> = Result.ok()
+) => {
     const calls: string[] = [];
     const container = new Container();
 
@@ -20,6 +25,7 @@ const createUseCase = (release: () => Promise<void>) => {
     container.registerInstance(LogOutUseCase, {
         execute: vi.fn(async () => {
             calls.push("logOut");
+            return logOutResult;
         })
     } as unknown as LogOutUseCase.Interface);
     container.registerDecorator(LogOutUseCaseLockingDecorator);
@@ -34,8 +40,9 @@ describe("LogOutUseCaseLockingDecorator", () => {
             calls.push("released");
         });
 
-        await useCase.execute();
+        const result = await useCase.execute();
 
+        expect(result.isOk()).toBe(true);
         expect(calls).toEqual(["release", "released", "logOut"]);
     });
 
@@ -44,8 +51,20 @@ describe("LogOutUseCaseLockingDecorator", () => {
             throw new Error("Unauthorized");
         });
 
-        await expect(useCase.execute()).resolves.toBeUndefined();
+        const result = await useCase.execute();
 
+        expect(result.isOk()).toBe(true);
+        expect(calls).toEqual(["release", "logOut"]);
+    });
+
+    it("should return the log out's failed Result unchanged", async () => {
+        const error = new DomainError({ message: "Sign out failed." });
+        const { calls, useCase } = createUseCase(async () => {}, Result.fail(error));
+
+        const result = await useCase.execute();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBe(error);
         expect(calls).toEqual(["release", "logOut"]);
     });
 });

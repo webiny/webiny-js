@@ -2,7 +2,12 @@ import { makeAutoObservable } from "mobx";
 import { toJS } from "mobx";
 import { NotificationsPresenter as PresenterAbstraction } from "./abstractions.js";
 import type { NotificationsTab } from "./abstractions.js";
-import { NotificationsApi } from "~/admin/features/api/abstractions.js";
+import { ListNotificationsUseCase } from "~/admin/features/listNotifications/abstractions.js";
+import { GetNotificationCountsUseCase } from "~/admin/features/getNotificationCounts/abstractions.js";
+import { MarkNotificationReadUseCase } from "~/admin/features/markNotificationRead/abstractions.js";
+import { MarkAllNotificationsReadUseCase } from "~/admin/features/markAllNotificationsRead/abstractions.js";
+import { ArchiveNotificationUseCase } from "~/admin/features/archiveNotification/abstractions.js";
+import { UnarchiveNotificationUseCase } from "~/admin/features/unarchiveNotification/abstractions.js";
 import type { Notification } from "~/admin/types.js";
 import type { NotificationCounts } from "~/admin/types.js";
 
@@ -21,9 +26,31 @@ class NotificationsPresenterImpl implements PresenterAbstraction.Interface {
     /** Last list loaded per tab and filter, so switching back doesn't start from empty. */
     private cache = new Map<string, Notification[]>();
 
-    constructor(private api: NotificationsApi.Interface) {
-        makeAutoObservable<NotificationsPresenterImpl, "api" | "latestRequestId" | "cache">(this, {
-            api: false,
+    constructor(
+        private listNotifications: ListNotificationsUseCase.Interface,
+        private getNotificationCounts: GetNotificationCountsUseCase.Interface,
+        private markNotificationRead: MarkNotificationReadUseCase.Interface,
+        private markAllNotificationsRead: MarkAllNotificationsReadUseCase.Interface,
+        private archiveNotification: ArchiveNotificationUseCase.Interface,
+        private unarchiveNotification: UnarchiveNotificationUseCase.Interface
+    ) {
+        makeAutoObservable<
+            NotificationsPresenterImpl,
+            | "listNotifications"
+            | "getNotificationCounts"
+            | "markNotificationRead"
+            | "markAllNotificationsRead"
+            | "archiveNotification"
+            | "unarchiveNotification"
+            | "latestRequestId"
+            | "cache"
+        >(this, {
+            listNotifications: false,
+            getNotificationCounts: false,
+            markNotificationRead: false,
+            markAllNotificationsRead: false,
+            archiveNotification: false,
+            unarchiveNotification: false,
             latestRequestId: false,
             cache: false
         });
@@ -127,19 +154,19 @@ class NotificationsPresenterImpl implements PresenterAbstraction.Interface {
         // fill its own view's cache, but only the latest request writes the visible list.
         const requestId = ++this.latestRequestId;
         this.startLoading(showLoading);
-        try {
-            const result = await this.api.list({
-                archived,
-                read: unreadOnly ? false : undefined,
-                limit: 50
-            });
-            this.storeItems(key, result.items, requestId);
-        } catch (err) {
+        const result = await this.listNotifications.execute({
+            archived,
+            read: unreadOnly ? false : undefined,
+            limit: 50
+        });
+        if (result.isFail()) {
             if (requestId !== this.latestRequestId) {
                 return;
             }
-            this.failLoading((err as Error).message);
+            this.failLoading(result.error.message);
+            return;
         }
+        this.storeItems(key, result.value.items, requestId);
     }
 
     async refresh() {
@@ -147,34 +174,40 @@ class NotificationsPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     async markRead(id: string) {
-        await this.api.markRead(id);
+        const result = await this.markNotificationRead.execute({ id });
+        if (result.isFail()) {
+            throw result.error;
+        }
         this.forgetOtherViews();
         await Promise.all([this.loadItems({ showLoading: false }), this.refreshCounts()]);
     }
 
     async markAllRead() {
-        await this.api.markAllRead();
+        const result = await this.markAllNotificationsRead.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
         this.forgetOtherViews();
         await Promise.all([this.loadItems({ showLoading: false }), this.refreshCounts()]);
     }
 
     async archive(id: string) {
         const notification = this.items.find(item => item.id === id);
-        if (notification?.archived) {
-            await this.api.unarchive(id);
-        } else {
-            await this.api.archive(id);
+        const result = notification?.archived
+            ? await this.unarchiveNotification.execute({ id })
+            : await this.archiveNotification.execute({ id });
+        if (result.isFail()) {
+            throw result.error;
         }
         this.forgetOtherViews();
         await Promise.all([this.loadItems({ showLoading: false }), this.refreshCounts()]);
     }
 
     private async refreshCounts() {
-        try {
-            const counts = await this.api.counts();
-            this.setCounts(counts);
-        } catch {
-            // best-effort
+        const result = await this.getNotificationCounts.execute();
+        // Best-effort: on failure, the last counts stay.
+        if (result.isOk()) {
+            this.setCounts(result.value);
         }
     }
 
@@ -210,5 +243,12 @@ class NotificationsPresenterImpl implements PresenterAbstraction.Interface {
 
 export const NotificationsPresenter = PresenterAbstraction.createImplementation({
     implementation: NotificationsPresenterImpl,
-    dependencies: [NotificationsApi]
+    dependencies: [
+        ListNotificationsUseCase,
+        GetNotificationCountsUseCase,
+        MarkNotificationReadUseCase,
+        MarkAllNotificationsReadUseCase,
+        ArchiveNotificationUseCase,
+        UnarchiveNotificationUseCase
+    ]
 });

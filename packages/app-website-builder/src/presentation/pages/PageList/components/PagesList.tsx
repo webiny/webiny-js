@@ -19,6 +19,11 @@ import { UnpublishPageFeature } from "~/features/pages/unpublishPage/feature.js"
 import { MovePageFeature } from "~/features/pages/movePage/feature.js";
 import { DuplicatePageFeature } from "~/features/pages/duplicatePage/feature.js";
 import { WbTrashBinFeature } from "~/features/pages/trashBin/feature.js";
+import { BulkPublishPagesByIdsFeature } from "~/features/pages/bulkPublishPagesByIds/feature.js";
+import { BulkUnpublishPagesByIdsFeature } from "~/features/pages/bulkUnpublishPagesByIds/feature.js";
+import { BulkDeletePagesByIdsFeature } from "~/features/pages/bulkDeletePagesByIds/feature.js";
+import { BulkDuplicatePagesByIdsFeature } from "~/features/pages/bulkDuplicatePagesByIds/feature.js";
+import { BulkMovePagesByIdsFeature } from "~/features/pages/bulkMovePagesByIds/feature.js";
 import { PageListPresenterFeature } from "~/presentation/pages/PageList/feature.js";
 import { BulkPublishFeature } from "~/presentation/pages/bulkActions/feature.js";
 import { BulkUnpublishFeature } from "~/presentation/pages/bulkActions/feature.js";
@@ -93,6 +98,11 @@ export const PagesList = () => {
         MovePageFeature.register(child);
         DuplicatePageFeature.register(child);
         WbTrashBinFeature.register(child);
+        BulkPublishPagesByIdsFeature.register(child);
+        BulkUnpublishPagesByIdsFeature.register(child);
+        BulkDeletePagesByIdsFeature.register(child);
+        BulkDuplicatePagesByIdsFeature.register(child);
+        BulkMovePagesByIdsFeature.register(child);
         BulkPublishFeature.register(child);
         BulkUnpublishFeature.register(child);
         BulkDeleteFeature.register(child);

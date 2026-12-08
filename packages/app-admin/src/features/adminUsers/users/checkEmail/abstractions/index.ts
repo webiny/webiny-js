@@ -3,4 +3,8 @@ export {
     type ICheckEmailGateway,
     type EmailStatus
 } from "./CheckEmailGateway.js";
-export { CheckEmailUseCase, type ICheckEmailUseCase } from "./CheckEmailUseCase.js";
+export {
+    CheckEmailUseCase,
+    type ICheckEmailErrors,
+    type ICheckEmailUseCase
+} from "./CheckEmailUseCase.js";

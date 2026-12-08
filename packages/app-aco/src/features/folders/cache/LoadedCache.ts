@@ -41,4 +41,10 @@ export class LoadedCache {
             this.state = Array.from(new Set([...this.state, ...items]));
         });
     }
+
+    removeItems(items: string[]) {
+        runInAction(() => {
+            this.state = this.state.filter(item => !items.includes(item));
+        });
+    }
 }

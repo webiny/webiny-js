@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class DashboardNotAuthenticatedError extends BaseError {
-    override readonly code = "Dashboard/NotAuthenticated" as const;
+    override readonly code = "Security/Identity/NotAuthenticated" as const;
 
     constructor() {
         super({
@@ -11,7 +11,7 @@ export class DashboardNotAuthenticatedError extends BaseError {
 }
 
 export class DashboardPersistenceError extends BaseError {
-    override readonly code = "Dashboard/PersistenceError" as const;
+    override readonly code = "Dashboard/Layout/PersistenceError" as const;
 
     constructor(error: Error) {
         super({
@@ -21,7 +21,7 @@ export class DashboardPersistenceError extends BaseError {
 }
 
 export class DashboardValidationError extends BaseError<{ message: string }> {
-    override readonly code = "Dashboard/Validation" as const;
+    override readonly code = "Dashboard/Layout/Validation" as const;
 
     constructor(message: string) {
         super({

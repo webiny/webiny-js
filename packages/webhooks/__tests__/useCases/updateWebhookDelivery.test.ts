@@ -93,6 +93,6 @@ describe("UpdateWebhookDeliveryRepository", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_DELIVERY_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Delivery/NotFound");
     });
 });

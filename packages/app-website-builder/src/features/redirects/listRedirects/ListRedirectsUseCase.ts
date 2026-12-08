@@ -1,12 +1,10 @@
 import { ListRedirectsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { ListRedirectsRepository } from "./abstractions.js";
-import { type ListRedirectsGatewayParams } from "./abstractions.js";
-import { type ListRedirectsGatewayResult } from "./abstractions.js";
 
 class ListRedirectsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListRedirectsRepository.Interface) {}
 
-    async execute(params: ListRedirectsGatewayParams): Promise<ListRedirectsGatewayResult> {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

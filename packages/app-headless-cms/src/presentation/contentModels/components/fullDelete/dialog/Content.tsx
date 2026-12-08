@@ -1,7 +1,7 @@
 import React from "react";
-import type { CmsErrorResponse } from "~/types.js";
 import type { CmsModel } from "~/types.js";
 import { FullyDeleteModelStateStatus } from "../types.js";
+import type { FullyDeleteModelDialogError } from "../types.js";
 import { Information } from "./Information.js";
 import { Confirmation } from "./Confirmation.js";
 import { OverlayLoader } from "@webiny/admin-ui";
@@ -12,7 +12,7 @@ export interface IContentProps {
     model: CmsModel | null;
     confirmation: string;
     setConfirmation: (value: string) => void;
-    error: CmsErrorResponse | null;
+    error: FullyDeleteModelDialogError | null;
     status: FullyDeleteModelStateStatus;
 }
 

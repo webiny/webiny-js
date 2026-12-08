@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { LOCK_RECORD_FIELDS } from "~/features/graphqlFields.js";
 import { ERROR_FIELDS } from "~/features/graphqlFields.js";
 import { CheckLockStatusGateway as GatewayAbstraction } from "./abstractions.js";
@@ -33,18 +34,15 @@ const CHECK_LOCK_STATUS_QUERY = /* GraphQL */ `
 class CheckLockStatusGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: ICheckLockStatusParams) {
-        const response = await this.client.execute<CheckLockStatusResponse>({
-            query: CHECK_LOCK_STATUS_QUERY,
-            variables: { id: params.id, type: params.type }
+    async execute(params: ICheckLockStatusParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<CheckLockStatusResponse>({
+                query: CHECK_LOCK_STATUS_QUERY,
+                variables: { id: params.id, type: params.type }
+            });
+
+            return response.recordLocking.getLockedEntryLockRecord;
         });
-
-        const { data, error } = response.recordLocking.getLockedEntryLockRecord;
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
         return data;
     }
 }

@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { vi } from "vitest";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { ListFoldersGateway } from "./abstractions.js";
 import { Container } from "@webiny/di";
@@ -103,7 +105,11 @@ describe("ListFolders", () => {
     it("should handle gateway errors gracefully", async () => {
         class ListFoldersErrorMockGateway implements ListFoldersGateway.Interface {
             async execute(): Promise<FolderDto[]> {
-                throw new Error("Gateway error");
+                throw new GatewayError({
+                    code: "Aco/Folder/NotAuthorizedError",
+                    message: "Gateway error",
+                    data: { reason: "test" }
+                });
             }
         }
 
@@ -113,7 +119,15 @@ describe("ListFolders", () => {
 
         expect(foldersCache.hasItems()).toBe(false);
 
-        await expect(useCase.execute()).rejects.toThrow("Gateway error");
+        const result = await useCase.execute();
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBeInstanceOf(GatewayError);
+        expect(result.error.code).toBe("Aco/Folder/NotAuthorizedError");
+        expect(result.error.message).toBe("Gateway error");
+        expect(result.error.data).toEqual({ reason: "test" });
+        expect(result.error.is("Aco/Folder/NotAuthorizedError")).toBe(true);
 
         expect(spy).toHaveBeenCalledTimes(1);
         expect(foldersCache.hasItems()).toBe(false);

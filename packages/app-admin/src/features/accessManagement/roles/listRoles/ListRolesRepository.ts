@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { ListRolesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { ListRolesGateway } from "./abstractions.js";
 import { RolesListCache } from "./abstractions.js";
@@ -9,10 +11,16 @@ class ListRolesRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: RolesListCache.Interface
     ) {}
 
-    async execute(): Promise<IListRolesGatewayResult> {
-        const result = await this.gateway.execute();
+    async execute(): RepositoryAbstraction.Return {
+        let result: IListRolesGatewayResult;
+        try {
+            result = await this.gateway.execute();
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.setItems(result.data);
-        return result;
+        return Result.ok(result);
     }
 }
 

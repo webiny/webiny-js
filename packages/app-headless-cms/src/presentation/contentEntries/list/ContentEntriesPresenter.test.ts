@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 /**
  * @vitest-environment jsdom
  */
@@ -9,6 +10,7 @@ import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { makeAutoObservable } from "mobx";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListPresenterFeature } from "@webiny/app-admin/presentation/listPresenter/index.js";
 import { FolderTreePresenter } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
 import { GetDescendantFoldersUseCase } from "@webiny/app-aco/features/folders/getDescendantFolders/abstractions.js";
@@ -600,12 +602,21 @@ describe("ContentEntriesPresenter", () => {
             const entries = [createEntry("entry-1", "root")];
             await initPresenter(t, { data: entries });
 
-            const error = new Error("Not allowed.");
+            const error = new GatewayError({
+                code: "Cms/Entry/NotAuthorized",
+                message: "Not allowed."
+            });
             t.duplicateEntryGateway.execute.mockRejectedValueOnce(error);
 
             const result = await t.presenter.duplicateEntry(entries[0]);
 
-            expect(result).toEqual({ error });
+            expect(result).toEqual({ error: expect.any(DomainError) });
+            const returned = (result as { error: DomainError }).error;
+            expect(returned).toMatchObject({
+                code: "Cms/Entry/NotAuthorized",
+                message: "Not allowed."
+            });
+            expect(returned.reason).toBe(error);
             expect(t.presenter.list.vm.rows).toHaveLength(1);
         });
     });

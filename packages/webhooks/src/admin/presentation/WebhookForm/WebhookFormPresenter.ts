@@ -245,7 +245,11 @@ class WebhookFormPresenterImpl implements IWebhookFormPresenter {
             };
 
             if (this._isNew) {
-                const created = await this.createWebhookUseCase.execute(merged);
+                const result = await this.createWebhookUseCase.execute(merged);
+                if (result.isFail()) {
+                    throw result.error;
+                }
+                const created = result.value;
 
                 runInAction(() => {
                     this._webhook = created;
@@ -254,7 +258,11 @@ class WebhookFormPresenterImpl implements IWebhookFormPresenter {
                     this._form.field("slug").setDisabled(true);
                 });
             } else {
-                const updated = await this.updateWebhookUseCase.execute(this._webhookId!, merged);
+                const result = await this.updateWebhookUseCase.execute(this._webhookId!, merged);
+                if (result.isFail()) {
+                    throw result.error;
+                }
+                const updated = result.value;
 
                 runInAction(() => {
                     this._webhook = updated;
@@ -273,7 +281,10 @@ class WebhookFormPresenterImpl implements IWebhookFormPresenter {
         if (!this._webhookId || this._isNew) {
             return;
         }
-        await this.deleteWebhookUseCase.execute(this._webhookId);
+        const result = await this.deleteWebhookUseCase.execute(this._webhookId);
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
     public async init(id: string): Promise<void> {
@@ -284,10 +295,18 @@ class WebhookFormPresenterImpl implements IWebhookFormPresenter {
         const eventsPromise = this.listAvailableEventsUseCase.execute();
 
         if (!this._isNew) {
-            const [webhook, events] = await Promise.all([
+            const [webhookResult, eventsResult] = await Promise.all([
                 this.getWebhookUseCase.execute(id),
                 eventsPromise
             ]);
+            if (webhookResult.isFail()) {
+                throw webhookResult.error;
+            }
+            if (eventsResult.isFail()) {
+                throw eventsResult.error;
+            }
+            const webhook = webhookResult.value;
+            const events = eventsResult.value;
 
             runInAction(() => {
                 this._webhook = webhook;
@@ -305,7 +324,11 @@ class WebhookFormPresenterImpl implements IWebhookFormPresenter {
                 this._loading = false;
             });
         } else {
-            const events = await eventsPromise;
+            const eventsResult = await eventsPromise;
+            if (eventsResult.isFail()) {
+                throw eventsResult.error;
+            }
+            const events = eventsResult.value;
 
             runInAction(() => {
                 this._form = this.buildForm();

@@ -79,22 +79,27 @@ class LayoutPropertiesPresenterImpl implements PresenterAbstraction.Interface {
             this.saving = true;
         });
 
-        try {
-            if (await this.warnBeforeRename(params, properties.slug)) {
-                return null;
-            }
-            return await this.updateLayout.execute(params.id, { properties });
-        } catch (error) {
-            this.notifications.warning({
-                title: "Could not save the layout settings",
-                description: getLayoutErrorMessage(error)
-            });
-            return null;
-        } finally {
+        const warned = await this.warnBeforeRename(params, properties.slug);
+        if (warned) {
             runInAction(() => {
                 this.saving = false;
             });
+            return null;
         }
+
+        const result = await this.updateLayout.execute(params.id, { properties });
+        runInAction(() => {
+            this.saving = false;
+        });
+
+        if (result.isFail()) {
+            this.notifications.warning({
+                title: "Could not save the layout settings",
+                description: getLayoutErrorMessage(result.error)
+            });
+            return null;
+        }
+        return result.value;
     }
 
     /**
@@ -106,10 +111,12 @@ class LayoutPropertiesPresenterImpl implements PresenterAbstraction.Interface {
             return false;
         }
 
-        const usage = await this.getLayoutUsage.execute(params.id).catch(() => null);
-        if (!usage || usage.models.length === 0) {
+        // Without the usage, the rename goes ahead as if nothing named the slug.
+        const result = await this.getLayoutUsage.execute(params.id);
+        if (result.isFail() || result.value.models.length === 0) {
             return false;
         }
+        const usage = result.value;
 
         const label = getLayoutModelsLabel(usage.models);
         const its = usage.models.length === 1 ? "its" : "their";

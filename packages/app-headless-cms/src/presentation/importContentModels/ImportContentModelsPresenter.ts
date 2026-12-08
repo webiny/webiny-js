@@ -159,34 +159,37 @@ class ImportContentModelsPresenterImpl implements IImportContentModelsPresenter 
 
         this.loading = true;
 
-        try {
-            const data = await this.validateUseCase.execute(this.data as any);
+        const result = await this.validateUseCase.execute(this.data as any);
 
+        if (result.isFail()) {
             runInAction(() => {
                 this.loading = false;
-                this.groups = data.groups.map(group => ({
-                    id: group.group.id,
-                    name: group.group.name,
-                    slug: group.group.slug,
-                    error: group.error,
-                    action: group.action
-                }));
-                this.models = data.models.map(model => ({
-                    id: model.model.modelId,
-                    name: model.model.name,
-                    group: model.model.group,
-                    related: model.related || [],
-                    error: model.error,
-                    action: model.action
-                }));
-                this.validated = true;
+                this.errors = [result.error.message];
             });
-        } catch (ex: any) {
-            runInAction(() => {
-                this.loading = false;
-                this.errors = [ex.message];
-            });
+            return;
         }
+
+        const data = result.value;
+
+        runInAction(() => {
+            this.loading = false;
+            this.groups = data.groups.map(group => ({
+                id: group.group.id,
+                name: group.group.name,
+                slug: group.group.slug,
+                error: group.error,
+                action: group.action
+            }));
+            this.models = data.models.map(model => ({
+                id: model.model.modelId,
+                name: model.model.name,
+                group: model.model.group,
+                related: model.related || [],
+                error: model.error,
+                action: model.action
+            }));
+            this.validated = true;
+        });
     }
 
     async handleModelsImport(): Promise<void> {
@@ -198,42 +201,45 @@ class ImportContentModelsPresenterImpl implements IImportContentModelsPresenter 
 
         const dataToImport = this.getDataToImport();
 
-        try {
-            const data = await this.importUseCase.execute(dataToImport);
+        const result = await this.importUseCase.execute(dataToImport);
 
+        if (result.isFail()) {
             runInAction(() => {
                 this.loading = false;
-                this.selected = new Map();
-                this.groups = this.groups.map(group => {
-                    const result = data.groups.find(item => item.group.id === group.id);
-                    return {
-                        id: result?.group.id || group.id,
-                        name: result?.group.name || group.name,
-                        slug: result?.group.slug || group.slug,
-                        error: result?.error || group.error,
-                        imported: result ? result.imported : group.imported
-                    };
-                });
-                this.models = this.models.map(model => {
-                    const result = data.models.find(item => item.model.modelId === model.id);
-                    return {
-                        id: result?.model.modelId || model.id,
-                        name: result?.model.name || model.name,
-                        group: result?.model.group || model.group,
-                        related: result?.related || model.related || [],
-                        action: result?.action || model.action,
-                        error: result?.error || model.error,
-                        imported: result ? result.imported : model.imported
-                    };
-                });
-                this.validated = true;
+                this.errors = [result.error.message];
             });
-        } catch (ex: any) {
-            runInAction(() => {
-                this.loading = false;
-                this.errors = [ex.message];
-            });
+            return;
         }
+
+        const data = result.value;
+
+        runInAction(() => {
+            this.loading = false;
+            this.selected = new Map();
+            this.groups = this.groups.map(group => {
+                const match = data.groups.find(item => item.group.id === group.id);
+                return {
+                    id: match?.group.id || group.id,
+                    name: match?.group.name || group.name,
+                    slug: match?.group.slug || group.slug,
+                    error: match?.error || group.error,
+                    imported: match ? match.imported : group.imported
+                };
+            });
+            this.models = this.models.map(model => {
+                const match = data.models.find(item => item.model.modelId === model.id);
+                return {
+                    id: match?.model.modelId || model.id,
+                    name: match?.model.name || model.name,
+                    group: match?.model.group || model.group,
+                    related: match?.related || model.related || [],
+                    action: match?.action || model.action,
+                    error: match?.error || model.error,
+                    imported: match ? match.imported : model.imported
+                };
+            });
+            this.validated = true;
+        });
     }
 
     reset(): void {

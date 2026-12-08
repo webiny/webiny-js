@@ -4,8 +4,8 @@ import { MovePageRepository } from "./abstractions.js";
 class MovePageUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: MovePageRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
-        await this.repository.execute(params.id, params.folderId);
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.repository.execute(params.id, params.folderId);
     }
 }
 

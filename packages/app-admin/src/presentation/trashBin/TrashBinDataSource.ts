@@ -3,17 +3,17 @@ import { runInAction } from "mobx";
 import type { IDataSource } from "~/presentation/listPresenter/abstractions.js";
 import type { IDataSourceMeta } from "~/presentation/listPresenter/abstractions.js";
 import type { IDataSourceQuery } from "~/presentation/listPresenter/abstractions.js";
-import type { TrashBinItem } from "./abstractions.js";
-import type { ITrashBinListGateway } from "./abstractions.js";
+import type { TrashBinItem } from "~/features/trashBin/abstractions.js";
+import type { ListTrashBinItemsUseCase } from "~/features/trashBin/abstractions.js";
 
 export class TrashBinDataSource implements IDataSource<TrashBinItem> {
     private _rows: TrashBinItem[] = [];
     private _meta: IDataSourceMeta = { cursor: null, hasMoreItems: false, totalCount: 0 };
     private _loading = false;
 
-    constructor(private listGateway: ITrashBinListGateway) {
-        makeAutoObservable<TrashBinDataSource, "listGateway">(this, {
-            listGateway: false
+    constructor(private listItems: ListTrashBinItemsUseCase.Interface) {
+        makeAutoObservable<TrashBinDataSource, "listItems">(this, {
+            listItems: false
         });
     }
 
@@ -34,7 +34,7 @@ export class TrashBinDataSource implements IDataSource<TrashBinItem> {
         this._rows = [];
 
         try {
-            const result = await this.listGateway.execute({
+            const result = await this.listItems.execute({
                 where: params.filters,
                 sort: this.buildSort(params),
                 limit: params.limit,
@@ -42,9 +42,15 @@ export class TrashBinDataSource implements IDataSource<TrashBinItem> {
                 search: params.search
             });
 
+            // The list presenter shows a failed query, as it did when the gateway threw.
+            if (result.isFail()) {
+                throw result.error;
+            }
+
+            const { data, meta } = result.value;
             runInAction(() => {
-                this._rows = result.data;
-                this._meta = result.meta;
+                this._rows = data;
+                this._meta = meta;
             });
         } finally {
             runInAction(() => {
@@ -61,7 +67,7 @@ export class TrashBinDataSource implements IDataSource<TrashBinItem> {
         this._loading = true;
 
         try {
-            const result = await this.listGateway.execute({
+            const result = await this.listItems.execute({
                 where: params.filters,
                 sort: this.buildSort(params),
                 limit: params.limit,
@@ -69,9 +75,14 @@ export class TrashBinDataSource implements IDataSource<TrashBinItem> {
                 search: params.search
             });
 
+            if (result.isFail()) {
+                throw result.error;
+            }
+
+            const { data, meta } = result.value;
             runInAction(() => {
-                this._rows = [...this._rows, ...result.data];
-                this._meta = result.meta;
+                this._rows = [...this._rows, ...data];
+                this._meta = meta;
             });
         } finally {
             runInAction(() => {

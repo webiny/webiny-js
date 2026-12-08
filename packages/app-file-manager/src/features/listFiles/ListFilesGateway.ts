@@ -1,10 +1,10 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
 import type { FmFileListWhereInput } from "@webiny/sdk";
 import { FmFileListSorter } from "@webiny/sdk";
 import { FileFieldsProvider } from "../shared/abstractions.js";
 import { ListFilesGateway as GatewayAbstraction } from "./abstractions.js";
 import { type ListFilesGatewayParams } from "./abstractions.js";
-import { type ListFilesGatewayResult } from "./abstractions.js";
 
 class ListFilesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(
@@ -12,7 +12,7 @@ class ListFilesGatewayImpl implements GatewayAbstraction.Interface {
         private fileFieldsProvider: FileFieldsProvider.Interface
     ) {}
 
-    async execute(params: ListFilesGatewayParams): Promise<ListFilesGatewayResult> {
+    async execute(params: ListFilesGatewayParams): GatewayAbstraction.Return {
         const fields = await this.fileFieldsProvider.execute();
         const result = await this.sdk.fileManager.listFiles({
             search: params.search,
@@ -24,7 +24,7 @@ class ListFilesGatewayImpl implements GatewayAbstraction.Interface {
         });
 
         if (result.isFail()) {
-            throw new Error(result.error.message);
+            throw GatewayError.fromSdkError(result.error);
         }
 
         return {

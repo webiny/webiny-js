@@ -92,13 +92,21 @@ export const useAuditLogsList = (): UseAuditLogs => {
                 return;
             }
 
-            if (variables.after) {
-                setAccumulatedRecords(prev => [...prev, ...result.records]);
-            } else {
-                setAccumulatedRecords(result.records);
+            if (result.isFail()) {
+                console.error(result.error);
+                setLoading(false);
+                return;
             }
 
-            setMeta(result.meta);
+            const { records, meta } = result.value;
+
+            if (variables.after) {
+                setAccumulatedRecords(prev => [...prev, ...records]);
+            } else {
+                setAccumulatedRecords(records);
+            }
+
+            setMeta(meta);
             setLoading(false);
         });
     }, [variables]);
