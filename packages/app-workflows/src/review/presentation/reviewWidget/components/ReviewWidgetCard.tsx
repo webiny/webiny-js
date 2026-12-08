@@ -2,16 +2,12 @@ import React from "react";
 import { useEffect } from "react";
 import { Button } from "@webiny/admin-ui";
 import { EmptyState } from "@webiny/admin-ui";
-import { Link } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Widget } from "@webiny/admin-ui";
-import { ReactComponent as ArrowForwardIcon } from "@webiny/icons/arrow_forward.svg";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { Skeleton } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
-import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
-import type { IReviewRowProvider } from "~/review/presentation/reviewList/abstractions.js";
 import type { ReviewListScope } from "~/review/domain/ReviewListScope.js";
 import type { ReviewListState } from "~/review/domain/ReviewListState.js";
 import { getReviewListEmpty } from "~/review/presentation/reviewList/getReviewListEmpty.js";
@@ -19,16 +15,11 @@ import type { ReviewWidgetKind } from "../abstractions.js";
 import type { ReviewWidgetTab } from "../abstractions.js";
 import { ReviewWidgetPresenterFeature } from "../feature.js";
 import { ReviewWidgetRow } from "./ReviewWidgetRow.js";
-import { WIDGET_APP_LABELS } from "../../widgetAppLabels.js";
 
 export interface ReviewWidgetCardProps {
     kind: ReviewWidgetKind;
     title: string;
     icon: React.ReactElement;
-    app: WorkflowAppKind;
-    namespaces: string[];
-    rowProvider: IReviewRowProvider;
-    viewAllUrl: (scope: ReviewListScope, state: ReviewListState) => string;
 }
 
 const SEGMENTS = [
@@ -38,19 +29,19 @@ const SEGMENTS = [
 
 const SKELETON_ROWS = [0, 1, 2];
 
-// The shared card of both widgets: a flat, outlined admin-ui Widget with the segment in its header,
-// the rows or a state in its padded body and "View all" in its footer.
+// The shared card of both widgets: a flat, outlined admin-ui Widget with the segment in its header
+// and the rows or a state in its padded body. The widgets list every app (D1), so there is no
+// "View all": the Content Reviews lists stay per app.
 export const ReviewWidgetCard = createReactiveComponent((props: ReviewWidgetCardProps) => {
-    const { kind, title, icon, app, namespaces, rowProvider, viewAllUrl } = props;
+    const { kind, title, icon } = props;
     const { presenter } = useFeature(ReviewWidgetPresenterFeature);
-    const namespacesKey = namespaces.join("|");
 
     useEffect(() => {
-        void presenter.init({ app, namespaces, kind, rowProvider });
+        void presenter.init({ kind });
         return () => {
             presenter.dispose();
         };
-    }, [presenter, app, rowProvider, namespacesKey, kind]);
+    }, [presenter, kind]);
 
     const vm = presenter.vm;
 
@@ -65,12 +56,12 @@ export const ReviewWidgetCard = createReactiveComponent((props: ReviewWidgetCard
         segment = <SegmentedControl items={SEGMENTS} value={vm.tab} onChange={onChange} />;
     }
 
-    // "View all" opens the list the widget shows: the segment's queue in review, or every request.
-    let viewAllScope: ReviewListScope = "myRequests";
-    let viewAllState: ReviewListState = "all";
+    // The list the widget shows: the segment's queue in review, or every request.
+    let scope: ReviewListScope = "myRequests";
+    let state: ReviewListState = "all";
     if (vm.tab) {
-        viewAllScope = vm.tab;
-        viewAllState = "inReview";
+        scope = vm.tab;
+        state = "inReview";
     }
 
     let body: React.ReactNode = null;
@@ -100,12 +91,12 @@ export const ReviewWidgetCard = createReactiveComponent((props: ReviewWidgetCard
         );
     } else if (vm.empty) {
         const empty = getReviewListEmpty({
-            scope: viewAllScope,
-            state: viewAllState,
+            scope,
+            state,
             hasFilters: false,
             hasTeams: vm.hasTeams,
             showContentType: false,
-            appLabel: WIDGET_APP_LABELS[app]
+            appLabel: null
         });
         body = (
             <EmptyState
@@ -131,21 +122,9 @@ export const ReviewWidgetCard = createReactiveComponent((props: ReviewWidgetCard
                 variant="base"
                 outline
                 title={title}
-                description={WIDGET_APP_LABELS[app]}
                 icon={<Widget.Icon icon={icon} label={`${title} icon`} />}
                 padding="sm"
                 headerActions={segment}
-                footerEndActions={
-                    <Widget.Action
-                        asChild
-                        variant="ghost"
-                        size="sm"
-                        icon={<ArrowForwardIcon />}
-                        iconPosition="end"
-                    >
-                        <Link to={viewAllUrl(viewAllScope, viewAllState)}>View all</Link>
-                    </Widget.Action>
-                }
             >
                 <div className="flex flex-col">{body}</div>
             </Widget>

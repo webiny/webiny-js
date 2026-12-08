@@ -1,4 +1,7 @@
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
+import type { ReviewListSort } from "~/review/domain/ReviewListSort.js";
+import type { ReviewListState } from "~/review/domain/ReviewListState.js";
+import type { ReviewsAcrossAppsScope } from "~/review/domain/ReviewsAcrossAppsScope.js";
 import type { ApproveReviewParams } from "~/review/appGateway/IReviewAppGateway.js";
 import type { CancelReviewParams } from "~/review/appGateway/IReviewAppGateway.js";
 import type { GetStepRunParams } from "~/review/appGateway/IReviewAppGateway.js";
@@ -28,6 +31,20 @@ export interface GetStepRunGatewayParams extends GetStepRunParams {
 
 export interface ListReviewsGatewayParams extends ListReviewsParams {
     app: WorkflowAppKind;
+}
+
+export interface ReviewsAcrossAppsWhere {
+    titleContains?: string;
+    state?: ReviewListState;
+}
+
+// The list across every app (D1): no app routes it, the shared workflows query answers it.
+export interface ListReviewsAcrossAppsGatewayParams {
+    scope: ReviewsAcrossAppsScope;
+    where: ReviewsAcrossAppsWhere;
+    sort: ReviewListSort;
+    limit: number;
+    after: string | null;
 }
 
 // Start and restart name only the step.

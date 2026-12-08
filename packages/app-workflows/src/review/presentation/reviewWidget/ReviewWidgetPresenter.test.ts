@@ -12,9 +12,11 @@ import { ReviewActivity } from "~/review/activity/ReviewActivity.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { REVIEW_WIDGET_PAGE_SIZE } from "~/review/domain/constants.js";
 import type { ReviewWithFlags } from "~/review/domain/types.js";
-import { ListReviewsUseCase } from "~/review/useCases/listReviews/abstractions.js";
+import { ListReviewsAcrossAppsUseCase } from "~/review/useCases/listReviewsAcrossApps/abstractions.js";
 import type { IReviewRowProvider } from "~/review/presentation/reviewList/abstractions.js";
 import { createReviewListItem } from "~/review/testing/createReviewListItem.js";
+import { createReviewWidgetSource } from "~/review/testing/createReviewWidgetSource.js";
+import { ReviewWidgetSource } from "~/review/widgetSource/abstractions.js";
 import { ReviewWidgetPresenter } from "./abstractions.js";
 import type { ReviewWidgetKind } from "./abstractions.js";
 import type { ReviewWidgetInitParams } from "./abstractions.js";
@@ -33,21 +35,34 @@ const createDeferred = <T>(): Deferred<T> => {
     return { promise, resolve };
 };
 
-type ListResult = Awaited<ListReviewsUseCase.Return>;
+// Lets every pending promise callback run (the sources resolve their namespaces in one).
+const flushMicrotasks = (): Promise<void> => {
+    return new Promise(resolve => {
+        setTimeout(resolve, 0);
+    });
+};
+
+type ListResult = Awaited<ListReviewsAcrossAppsUseCase.Return>;
 
 const page = (items: ReviewWithFlags[]): ListResult => {
     return Result.ok({ items, meta: { cursor: null, hasMoreItems: false } });
 };
 
-const rowProvider: IReviewRowProvider = {
+const wbRowProvider: IReviewRowProvider = {
     getBinding: namespace => {
-        if (namespace === "wb.page") {
-            return {
-                getContentUrl: ref => `/wb/pages/${ref.targetRevisionId}`,
-                getContentTypeLabel: () => "Pages",
-                renderContentTypeIcon: () => null
-            };
+        if (namespace !== "wb.page") {
+            return null;
         }
+        return {
+            getContentUrl: ref => `/wb/pages/${ref.targetRevisionId}`,
+            getContentTypeLabel: () => "Pages",
+            renderContentTypeIcon: () => null
+        };
+    }
+};
+
+const cmsRowProvider: IReviewRowProvider = {
+    getBinding: namespace => {
         if (!namespace.startsWith("cms.")) {
             return null;
         }
@@ -68,21 +83,33 @@ const createIdentityContext = (teamCount: number): IdentityContext.Interface => 
     return { getIdentity: () => identity, setIdentity: vi.fn(), clear: vi.fn() };
 };
 
-const setup = (kind: ReviewWidgetKind, teamCount = 1) => {
+const signal = (namespace: string) => {
+    return { namespace, source: "remote" as const, reviewId: null, targetRevisionId: null };
+};
+
+// Two apps register a source each: CMS (namespaces now, or once `cmsNamespaces` resolves) and WB.
+const setup = (
+    kind: ReviewWidgetKind,
+    teamCount = 1,
+    cmsNamespaces: string[] | Promise<string[]> = ["cms.article"]
+) => {
     const container = new Container();
-    const listReviews = { execute: vi.fn<ListReviewsUseCase.Interface["execute"]>() };
-    container.registerInstance(ListReviewsUseCase, listReviews);
+    const listReviews = { execute: vi.fn<ListReviewsAcrossAppsUseCase.Interface["execute"]>() };
+    container.registerInstance(ListReviewsAcrossAppsUseCase, listReviews);
     container.register(ReviewActivity).inSingletonScope();
     container.registerInstance(IdentityContext, createIdentityContext(teamCount));
+    container.registerInstance(
+        ReviewWidgetSource,
+        createReviewWidgetSource(cmsRowProvider, cmsNamespaces)
+    );
+    container.registerInstance(
+        ReviewWidgetSource,
+        createReviewWidgetSource(wbRowProvider, ["wb.page"])
+    );
     ReviewWidgetPresenterFeature.register(container);
     const activity = container.resolve(ReviewActivityAbstraction);
     const presenter = container.resolve(ReviewWidgetPresenter);
-    const params: ReviewWidgetInitParams = {
-        app: "cms",
-        namespaces: ["cms.article"],
-        kind,
-        rowProvider
-    };
+    const params: ReviewWidgetInitParams = { kind };
     return { container, presenter, activity, listReviews, params };
 };
 
@@ -96,7 +123,6 @@ describe("ReviewWidgetPresenter", () => {
         await presenter.init(params);
 
         expect(listReviews.execute).toHaveBeenCalledWith({
-            app: "cms",
             scope: "assignedToMe",
             where: { state: "inReview" },
             sort: "lastChangedOn_ASC",
@@ -142,6 +168,120 @@ describe("ReviewWidgetPresenter", () => {
         );
 
         await presenter.setTab("pool");
+        expect(listReviews.execute).toHaveBeenCalledTimes(1);
+    });
+
+    it("lists across apps: one call without an app, rows of both apps with their app labels (D1)", async () => {
+        const { presenter, listReviews, params } = setup("forMe");
+        listReviews.execute.mockResolvedValue(
+            page([
+                createReviewListItem({ id: "r1", namespace: "cms.article", modelId: "article" }),
+                createReviewListItem({
+                    id: "r2",
+                    namespace: "wb.page",
+                    modelId: "",
+                    targetRevisionId: "p1#0001"
+                })
+            ])
+        );
+
+        await presenter.init(params);
+
+        expect(listReviews.execute).toHaveBeenCalledTimes(1);
+        expect(listReviews.execute.mock.calls[0][0]).not.toHaveProperty("app");
+        const [cms, wb] = presenter.vm.rows;
+        expect(cms.app).toBe("CMS");
+        expect(cms.contentType).toBe("Type article");
+        expect(cms.contentUrl).toBe("/cms/content-entries/article?id=entry-r1#0001");
+        expect(wb.app).toBe("Website Builder");
+        expect(wb.contentType).toBe("Pages");
+        expect(wb.contentUrl).toBe("/wb/pages/p1#0001");
+    });
+
+    it("prefers the review's content type name over the binding label", async () => {
+        const { presenter, listReviews, params } = setup("forMe");
+        listReviews.execute.mockResolvedValue(
+            page([
+                createReviewListItem({ id: "r1", modelId: "article", contentTypeName: "Article" }),
+                createReviewListItem({ id: "r2", modelId: "article", contentTypeName: null })
+            ])
+        );
+
+        await presenter.init(params);
+
+        const [named, older] = presenter.vm.rows;
+        expect(named.contentType).toBe("Article");
+        expect(older.contentType).toBe("Type article");
+    });
+
+    it("follows the namespaces of every app", async () => {
+        const { presenter, activity, listReviews, params } = setup("myRequests");
+        listReviews.execute.mockResolvedValue(page([]));
+        await presenter.init(params);
+
+        activity.notify(signal("wb.page"));
+        await vi.waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(2));
+
+        activity.notify(signal("cms.article"));
+        await vi.waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(3));
+    });
+
+    it("loads the rows without waiting for late CMS namespaces and follows them once they arrive", async () => {
+        const cmsNamespaces = createDeferred<string[]>();
+        const { presenter, activity, listReviews, params } = setup(
+            "forMe",
+            1,
+            cmsNamespaces.promise
+        );
+        listReviews.execute.mockResolvedValue(page([createReviewListItem({ id: "r1" })]));
+        const subscribe = vi.spyOn(activity, "subscribe");
+
+        await presenter.init(params);
+        expect(presenter.vm.status).toBe("ready");
+        expect(presenter.vm.rows).toHaveLength(1);
+
+        // Before the CMS models load only the Website Builder namespace is followed.
+        activity.notify(signal("cms.article"));
+        await Promise.resolve();
+        expect(listReviews.execute).toHaveBeenCalledTimes(1);
+        activity.notify(signal("wb.page"));
+        await vi.waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(2));
+
+        cmsNamespaces.resolve(["cms.article", "cms.product"]);
+        await flushMicrotasks();
+        // One subscription over the merged namespaces replaces the first one.
+        expect(subscribe).toHaveBeenCalledTimes(2);
+        expect(subscribe.mock.calls[1][0]).toEqual(["wb.page", "cms.article", "cms.product"]);
+        activity.notify(signal("cms.product"));
+        await vi.waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(3));
+
+        // The Website Builder namespace is still followed after the resubscribe.
+        await flushMicrotasks();
+        activity.notify(signal("wb.page"));
+        await vi.waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(4));
+    });
+
+    it("ignores CMS namespaces that arrive after dispose", async () => {
+        const cmsNamespaces = createDeferred<string[]>();
+        const { presenter, activity, listReviews, params } = setup(
+            "forMe",
+            1,
+            cmsNamespaces.promise
+        );
+        listReviews.execute.mockResolvedValue(page([]));
+        const subscribe = vi.spyOn(activity, "subscribe");
+        await presenter.init(params);
+
+        presenter.dispose();
+        cmsNamespaces.resolve(["cms.article"]);
+        await flushMicrotasks();
+
+        expect(subscribe).toHaveBeenCalledTimes(1);
+        expect(subscribe.mock.calls[0][0]).toEqual(["wb.page"]);
+
+        activity.notify(signal("cms.article"));
+        activity.notify(signal("wb.page"));
+        await Promise.resolve();
         expect(listReviews.execute).toHaveBeenCalledTimes(1);
     });
 
@@ -248,17 +388,12 @@ describe("ReviewWidgetPresenter", () => {
         expect(presenter.vm.rows).toHaveLength(1);
     });
 
-    it("refreshes on own and remote signals of its namespaces and ignores others", async () => {
+    it("refreshes on own and remote signals of the followed namespaces and ignores others", async () => {
         const { presenter, activity, listReviews, params } = setup("forMe");
         listReviews.execute.mockResolvedValue(page([createReviewListItem({ id: "r1" })]));
         await presenter.init(params);
 
-        activity.notify({
-            namespace: "wb.page",
-            source: "remote",
-            reviewId: null,
-            targetRevisionId: null
-        });
+        activity.notify(signal("cms.page"));
         await Promise.resolve();
         expect(listReviews.execute).toHaveBeenCalledTimes(1);
 
@@ -286,6 +421,8 @@ describe("ReviewWidgetPresenter", () => {
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
 
         const loading = presenter.init(params);
+        // The sources list their namespaces asynchronously; the subscription follows.
+        await flushMicrotasks();
         activity.notify({
             namespace: "cms.article",
             source: "remote",

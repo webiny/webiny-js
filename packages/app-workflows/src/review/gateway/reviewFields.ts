@@ -31,6 +31,7 @@ export const REVIEW_FIELDS = /* GraphQL */ `
             type
         }
         modelId
+        contentTypeName
         title
         author {
             id

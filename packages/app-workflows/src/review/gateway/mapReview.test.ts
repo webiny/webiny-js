@@ -104,6 +104,7 @@ describe("mapReview", () => {
             targetContext: {
                 folder: { id: "folder-1", type: "FmCmsEntry" },
                 modelId: "article",
+                contentTypeName: "Article",
                 title: "Launch article",
                 author: { id: "user-2", displayName: "Grace Hopper" }
             },
@@ -247,6 +248,7 @@ describe("mapReview", () => {
                 targetContext: {
                     folder: null,
                     modelId: "article",
+                    contentTypeName: null,
                     title: "Launch article",
                     author: { id: "user-2", displayName: "Grace Hopper" }
                 },
@@ -269,6 +271,7 @@ describe("mapReview", () => {
         expect(review.currentStepType).toBeNull();
         expect(review.currentOwnerId).toBeNull();
         expect(review.targetContext.folder).toBeNull();
+        expect(review.targetContext.contentTypeName).toBeNull();
         const step = review.steps[0];
         expect(step.description).toBeNull();
         expect(step.owner).toBeNull();

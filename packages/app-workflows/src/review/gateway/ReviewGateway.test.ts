@@ -2,8 +2,10 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { ReviewAppGateway } from "~/review/appGateway/abstractions.js";
 import type { ListReviewsParams } from "~/review/appGateway/IReviewAppGateway.js";
 import type { ReviewErrorDto } from "~/review/gateway/dto.js";
@@ -18,6 +20,7 @@ import { createReviewWithFlagsDto } from "~/review/testing/reviewFixtures.js";
 import { createStepRunInfoDto } from "~/review/testing/reviewFixtures.js";
 import { ReviewGateway as GatewayAbstraction } from "./abstractions.js";
 import { ReviewGateway } from "./ReviewGateway.js";
+import type { ListReviewsAcrossAppsGatewayParams } from "./params.js";
 
 const CMS_NAMESPACE = "cms.article";
 const WB_NAMESPACE = "wb.page";
@@ -52,8 +55,19 @@ const LIST_QUERY: ListReviewsParams = {
     after: "cursor-1"
 };
 
+const ACROSS_APPS_QUERY: ListReviewsAcrossAppsGatewayParams = {
+    scope: "pool",
+    where: { state: "inReview" },
+    sort: "lastChangedOn_ASC",
+    limit: 5,
+    after: null
+};
+
+const client = { execute: vi.fn() };
+
 const createGateway = (appGateways: FakeReviewAppGateway[]): GatewayAbstraction.Interface => {
     const container = new Container();
+    container.registerInstance(MainGraphQLClient, client);
     for (const appGateway of appGateways) {
         container.registerInstance(ReviewAppGateway, appGateway);
     }
@@ -270,6 +284,7 @@ describe("ReviewGateway", () => {
     let gateway: GatewayAbstraction.Interface;
 
     beforeEach(() => {
+        client.execute.mockReset();
         cms = createFakeReviewAppGateway("cms", [CMS_NAMESPACE]);
         wb = createFakeReviewAppGateway("wb", [WB_NAMESPACE]);
         gateway = createGateway([cms, wb]);
@@ -344,6 +359,49 @@ describe("ReviewGateway", () => {
             const result = await gateway.listReviews({ app: "wb", ...LIST_QUERY });
 
             expect(result).toEqual({ data: [], meta: null });
+        });
+    });
+
+    describe("list across apps (D1)", () => {
+        it("runs the shared workflows query on the main client and calls no app gateway", async () => {
+            const items = [
+                createReviewWithFlagsDto(),
+                createReviewWithFlagsDto({ review: createReviewDto({ model: WB_NAMESPACE }) })
+            ];
+            client.execute.mockResolvedValue({
+                workflows: {
+                    listReviewsAcrossApps: {
+                        data: items,
+                        meta: { cursor: null, hasMoreItems: false },
+                        error: null
+                    }
+                }
+            });
+
+            const result = await gateway.listReviewsAcrossApps(ACROSS_APPS_QUERY);
+
+            expect(result).toEqual({ data: items, meta: { cursor: null, hasMoreItems: false } });
+            expect(client.execute).toHaveBeenCalledTimes(1);
+            const request = client.execute.mock.calls[0][0];
+            expect(request.query).toContain("listReviewsAcrossApps(");
+            expect(request.query).toContain("contentTypeName");
+            expect(request.variables).toEqual(ACROSS_APPS_QUERY);
+            expect(cms.listReviews).not.toHaveBeenCalled();
+            expect(wb.listReviews).not.toHaveBeenCalled();
+        });
+
+        it("throws the API's error as a GatewayError with its code and data", async () => {
+            client.execute.mockResolvedValue({
+                workflows: { listReviewsAcrossApps: { data: null, meta: null, error: ERROR } }
+            });
+
+            const failure = await gateway
+                .listReviewsAcrossApps(ACROSS_APPS_QUERY)
+                .catch(error => error);
+
+            expect(failure).toBeInstanceOf(GatewayError);
+            expect(failure.code).toBe(ERROR.code);
+            expect(failure.data).toEqual(ERROR.data);
         });
     });
 

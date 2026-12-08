@@ -42,6 +42,7 @@ describe("toReviewListRow", () => {
             },
             lastChangedOn: T3,
             contentTypeId: "article",
+            contentTypeName: "Article",
             flags: {
                 canStart: true,
                 canTakeOver: false,

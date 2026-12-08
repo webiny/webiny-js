@@ -1,11 +1,5 @@
 import React from "react";
 import { AdminConfig } from "@webiny/app-admin";
-import { useRouter } from "@webiny/app-admin";
-import type { Route } from "@webiny/app/features/router/Route.js";
-import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
-import type { IReviewRowProvider } from "~/review/presentation/reviewList/abstractions.js";
-import type { ReviewListScope } from "~/review/domain/ReviewListScope.js";
-import type { ReviewListState } from "~/review/domain/ReviewListState.js";
 import { ReviewForMeWidget } from "~/review/presentation/reviewWidget/components/ReviewForMeWidget.js";
 import { ReviewMyRequestsWidget } from "~/review/presentation/reviewWidget/components/ReviewMyRequestsWidget.js";
 import { ReactComponent as RateReviewIcon } from "@webiny/icons/rate_review.svg";
@@ -13,24 +7,8 @@ import { ReactComponent as SendIcon } from "@webiny/icons/send.svg";
 import { ReviewWidgetPreview } from "~/review/presentation/reviewWidget/components/ReviewWidgetPreview.js";
 import type { ReviewWidgetRowVm } from "~/review/presentation/reviewWidget/abstractions.js";
 
-export interface ReviewDashboardWidgetsProps {
-    // The app of the widgets: their names, their group and the app their lists route by (R353).
-    prefix: WorkflowAppKind;
-    namespaces: string[];
-    rowProvider: IReviewRowProvider;
-    viewAllRoute: Route<any>;
-    /*
-     * `false` while the app still loads its namespaces: no widget is registered yet, so none starts
-     * twice.
-     */
-    ready?: boolean;
-}
-
 // The heading the widgets are listed under in the dashboard "Add widget" drawer.
-const GROUPS = {
-    cms: "CMS",
-    wb: "Website Builder"
-};
+const GROUP = "Workflows";
 
 // Sample rows for the "Add widget" drawer previews; the previews load nothing.
 const FOR_ME_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
@@ -51,8 +29,8 @@ const FOR_ME_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
         title: "Pricing page update",
         stepTitle: "Editorial review",
         stepColor: "#2f80ed",
-        contentType: "Article",
-        app: "CMS",
+        contentType: "Page",
+        app: "Website Builder",
         stateLabel: "In review",
         stateVariant: "accent-light",
         lastChange: "Yesterday",
@@ -87,29 +65,22 @@ const MY_REQUESTS_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
     }
 ];
 
-// The two dashboard widgets of one app (R231): For me to review, and My requests. Both sit in the
-// right column, For me above My requests: the dashboard has only two free-height columns, and a
-// left / right split of the pair looked unbalanced.
-export const ReviewDashboardWidgets = (props: ReviewDashboardWidgetsProps) => {
-    const { prefix, namespaces, rowProvider, viewAllRoute } = props;
-    const router = useRouter();
+/*
+ * The two dashboard widgets (R231, D1): For me to review, and My requests. Registered once by
+ * `WorkflowsAdminApp`; each lists the reviews of every app, and each app binds its rows through
+ * its `ReviewWidgetSource`. Both sit in the right column, For me above My requests: the dashboard
+ * has only two free-height columns, and a left / right split of the pair looked unbalanced.
+ */
+export const ReviewDashboardWidgets = () => {
     const { Widget } = AdminConfig.Dashboard;
-
-    if (props.ready === false) {
-        return null;
-    }
-
-    const viewAllUrl = (scope: ReviewListScope, state: ReviewListState): string => {
-        return router.getLink(viewAllRoute, { scope, state });
-    };
 
     return (
         <AdminConfig>
             <Widget
-                name={`workflows.${prefix}.review`}
+                name="workflows.review"
                 title="For me to review"
                 description="Reviews waiting on you or your teams."
-                group={GROUPS[prefix]}
+                group={GROUP}
                 column="right"
                 preview={
                     <ReviewWidgetPreview
@@ -119,20 +90,13 @@ export const ReviewDashboardWidgets = (props: ReviewDashboardWidgetsProps) => {
                         rows={FOR_ME_PREVIEW_ROWS}
                     />
                 }
-                element={
-                    <ReviewForMeWidget
-                        app={prefix}
-                        namespaces={namespaces}
-                        rowProvider={rowProvider}
-                        viewAllUrl={viewAllUrl}
-                    />
-                }
+                element={<ReviewForMeWidget />}
             />
             <Widget
-                name={`workflows.${prefix}.requested`}
+                name="workflows.requested"
                 title="My requests"
                 description="Reviews you requested."
-                group={GROUPS[prefix]}
+                group={GROUP}
                 column="right"
                 preview={
                     <ReviewWidgetPreview
@@ -142,14 +106,7 @@ export const ReviewDashboardWidgets = (props: ReviewDashboardWidgetsProps) => {
                         rows={MY_REQUESTS_PREVIEW_ROWS}
                     />
                 }
-                element={
-                    <ReviewMyRequestsWidget
-                        app={prefix}
-                        namespaces={namespaces}
-                        rowProvider={rowProvider}
-                        viewAllUrl={viewAllUrl}
-                    />
-                }
+                element={<ReviewMyRequestsWidget />}
             />
         </AdminConfig>
     );

@@ -39,6 +39,7 @@ export const createFakeReviewGateway = (): FakeReviewGateway => {
         listReviewStepCandidates: vi.fn(),
         getStepRun: vi.fn(),
         listReviews: vi.fn(),
+        listReviewsAcrossApps: vi.fn(),
         requestReview: vi.fn(),
         startStep: vi.fn(),
         takeOverStep: vi.fn(),

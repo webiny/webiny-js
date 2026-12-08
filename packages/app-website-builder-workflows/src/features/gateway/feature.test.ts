@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { ReviewAppGateway } from "@webiny/app-workflows/review/appGateway/abstractions.js";
+import { ReviewWidgetSource } from "@webiny/app-workflows/review/widgetSource/abstractions.js";
 import { CmsReviewGateway } from "@webiny/app-headless-cms-workflows/features/gateway/CmsReviewGateway/CmsReviewGateway.js";
 import { WbReviewContentAdapter } from "./WbReviewContentAdapter/abstractions.js";
 import { WbReviewRowProvider } from "./WbReviewRowProvider/abstractions.js";
@@ -82,5 +83,13 @@ describe("WbReviewFeature", () => {
         expect(envelope).toEqual({ data: null, error: null });
         expect(client.execute).toHaveBeenCalledTimes(1);
         expect(client.execute.mock.calls[0][0].variables).toEqual({ revisionId: "page-1#0001" });
+    });
+
+    it("registers the Website Builder widget source: its row provider and the page namespace (D1)", async () => {
+        const sources = container.resolveAll(ReviewWidgetSource);
+
+        expect(sources).toHaveLength(1);
+        expect(sources[0].rowProvider).toBe(container.resolve(WbReviewRowProvider));
+        expect(await sources[0].listNamespaces()).toEqual(["wb.page"]);
     });
 });

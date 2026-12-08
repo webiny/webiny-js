@@ -45,7 +45,14 @@ const FILTERED_EMPTY_WITH_CONTENT_TYPE: ReviewListEmptyVm = {
 
 const NO_TEAM_EMPTY_TITLE = "You’re not in a reviewing team";
 
-const getNoTeamEmpty = (appLabel: string): ReviewListEmptyVm => {
+// Without an app label (the dashboard widgets list every app, D1) the text names no app.
+const getNoTeamEmpty = (appLabel: string | null): ReviewListEmptyVm => {
+    if (!appLabel) {
+        return {
+            title: NO_TEAM_EMPTY_TITLE,
+            description: "Ask a workflow manager to add you to a team that reviews content."
+        };
+    }
     return {
         title: NO_TEAM_EMPTY_TITLE,
         description: `Ask a workflow manager to add you to a team that reviews ${appLabel} content.`
@@ -59,8 +66,8 @@ export interface ReviewListEmptyParams {
     hasFilters: boolean;
     hasTeams: boolean;
     showContentType: boolean;
-    // The app the list or widget shows, e.g. "Headless CMS"; the no-team text names it (B17).
-    appLabel: string;
+    // The app the list shows, e.g. "CMS"; the no-team text names it (B17). `null` for every app.
+    appLabel: string | null;
 }
 
 /*

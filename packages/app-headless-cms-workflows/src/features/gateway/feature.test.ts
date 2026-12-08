@@ -4,6 +4,10 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
+import { ReviewWidgetSource } from "@webiny/app-workflows/review/widgetSource/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
@@ -79,5 +83,35 @@ describe("CmsReviewFeature", () => {
             modelId: "article",
             revisionId: "entry-1#0001"
         });
+    });
+
+    it("registers the CMS widget source: its row provider and one namespace per bindable model (D1)", async () => {
+        const listModels = vi.fn(async () => {
+            return Result.ok([
+                { modelId: "press", name: "Press release", tags: [] },
+                { modelId: "article", name: "Article", tags: [] },
+                { modelId: "hidden", name: "Hidden", tags: ["$publishing:false"] }
+            ] as unknown as CmsModel[]);
+        });
+        container.registerInstance(ListModelsUseCase, { execute: listModels });
+
+        const sources = container.resolveAll(ReviewWidgetSource);
+
+        expect(sources).toHaveLength(1);
+        expect(sources[0].rowProvider).toBe(container.resolve(CmsReviewRowProvider));
+        expect(await sources[0].listNamespaces()).toEqual(["cms.article", "cms.press"]);
+    });
+
+    it("gives the widgets no CMS namespaces when the models fail to load", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        container.registerInstance(ListModelsUseCase, {
+            execute: async () => Result.fail(new DomainError({ message: "network" }))
+        });
+
+        const [source] = container.resolveAll(ReviewWidgetSource);
+
+        expect(await source.listNamespaces()).toEqual([]);
+        expect(error).toHaveBeenCalled();
+        error.mockRestore();
     });
 });
