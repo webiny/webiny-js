@@ -135,9 +135,12 @@ export class ClientMetadata {
     }
 
     /*
-     * Supported grants only. A client that can get a code or a device login also gets refresh
-     * tokens, whether or not it asked: without them, it would send its user through consent again
-     * every time an access token expires. RFC 7591 §3.2.1 lets the server say so in its response.
+     * Supported grants only. Grants Webiny doesn't offer are left out rather than refused (RFC 7591
+     * §2 lets the server replace requested values): claude.ai's metadata document lists
+     * `jwt-bearer` next to the authorization code grant, and one extra grant must not lock the
+     * client out. A client that can get a code or a device login also gets refresh tokens, whether
+     * or not it asked: without them, it would send its user through consent again every time an
+     * access token expires. RFC 7591 §3.2.1 lets the server say so in its response.
      */
     private static parseGrantTypes(raw: unknown): Result<string[], OAuthProtocolError> {
         if (raw === undefined) {
@@ -149,21 +152,12 @@ export class ClientMetadata {
             );
         }
 
-        const unsupported = raw.filter(type => !ClientMetadata.GRANT_TYPES.includes(type));
-        if (unsupported.length > 0) {
-            return Result.fail(
-                OAuthProtocolError.invalidClientMetadata(
-                    `Unsupported grant type "${String(unsupported[0])}". Use any of: ${ClientMetadata.GRANT_TYPES.join(", ")}.`
-                )
-            );
-        }
-
         const getsTokens =
             raw.includes(AUTHORIZATION_CODE_GRANT) || raw.includes(DEVICE_CODE_GRANT);
         if (!getsTokens) {
             return Result.fail(
                 OAuthProtocolError.invalidClientMetadata(
-                    "A client needs the authorization code or device code grant to get a refresh token."
+                    `A client needs the authorization code or device code grant. Webiny supports: ${ClientMetadata.GRANT_TYPES.join(", ")}.`
                 )
             );
         }

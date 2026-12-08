@@ -80,6 +80,9 @@ export const Extensions = () => {
             <Api.Extension src={"/extensions/models/ArticleModel.ts"} />
             <Api.Extension src={"/extensions/models/ProductCategoryModel.ts"} />
             <Api.Extension src={"/extensions/models/ProductModel.ts"} />
+            {/* MCP demo (phase 5 checks): a project tool, and a tool hidden from MCP only. */}
+            <Api.Extension src={"/extensions/mcpDemo/StoreHoursTool.ts"} />
+            <Api.BuildParam paramName="Mcp" value={{ hiddenTools: ["deleteRole"] }} />
             {/*<Api.Extension src={"/extensions/models/contactSubmission/ContactSubmissionModel.ts"} />*/}
             {/*<Api.Extension src={"/extensions/models/contactSubmission/ContactSubmissionHook.ts"} />*/}
             {/*<Admin.Extension*/}

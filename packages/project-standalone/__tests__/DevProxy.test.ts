@@ -150,6 +150,19 @@ describe("DevProxy", () => {
         expect(api.requests[0].headers["x-forwarded-prefix"]).toBe("/api");
     });
 
+    it("sends the MCP endpoint and its protected resource metadata to the api", async () => {
+        const { proxy, api, admin } = await setup();
+
+        // RFC 9728: the resource `<origin>/api/mcp` publishes its metadata here.
+        expect(
+            await (await get(proxy, "/.well-known/oauth-protected-resource/api/mcp")).text()
+        ).toBe("served /.well-known/oauth-protected-resource/api/mcp");
+        expect(await (await get(proxy, "/api/mcp")).text()).toBe("served /mcp");
+
+        expect(admin.requests).toHaveLength(0);
+        expect(api.requests[0].headers["x-forwarded-prefix"]).toBe("/api");
+    });
+
     it("tells the api what origin and prefix the client actually used", async () => {
         const { proxy, api, admin } = await setup();
 

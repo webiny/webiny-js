@@ -30,10 +30,6 @@ export class ConsentAccess {
         return [this.tenant, ...others];
     }
 
-    canSwitchTenant(): boolean {
-        return this.tenantChoices().length > 1;
-    }
-
     offersTenant(tenantId: string): boolean {
         return this.tenantChoices().some(tenant => tenant.id === tenantId);
     }

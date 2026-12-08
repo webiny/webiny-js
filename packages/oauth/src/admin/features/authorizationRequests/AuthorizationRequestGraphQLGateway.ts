@@ -3,6 +3,7 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { AuthorizationDecisionDto } from "~/admin/domain/types.js";
 import type { AuthorizationRequestDto } from "~/admin/domain/types.js";
+import type { ConsentClientDto } from "~/admin/domain/types.js";
 import { AuthorizationRequestGateway as GatewayAbstraction } from "./abstractions.js";
 
 const ERROR_FIELDS = /* GraphQL */ `
@@ -34,6 +35,24 @@ const GET_AUTHORIZATION_REQUEST = /* GraphQL */ `
                         name
                     }
                     expiresAt
+                }
+                ${ERROR_FIELDS}
+            }
+        }
+    }
+`;
+
+// Answers without a sign-in, for the sign-in screen.
+const GET_AUTHORIZATION_REQUEST_CLIENT = /* GraphQL */ `
+    query OAuthGetAuthorizationRequestClient($id: ID!) {
+        oauth {
+            getAuthorizationRequestClient(id: $id) {
+                data {
+                    clientId
+                    clientName
+                    clientRegistration
+                    clientLogoUri
+                    clientUri
                 }
                 ${ERROR_FIELDS}
             }
@@ -73,6 +92,12 @@ interface GetResponse {
     };
 }
 
+interface GetClientResponse {
+    oauth: {
+        getAuthorizationRequestClient: GraphQLResponseEnvelope<ConsentClientDto | null>;
+    };
+}
+
 interface ApproveResponse {
     oauth: {
         approveAuthorizationRequest: GraphQLResponseEnvelope<AuthorizationDecisionDto>;
@@ -95,6 +120,17 @@ class AuthorizationRequestGraphQLGatewayImpl implements GatewayAbstraction.Inter
                 variables: { id }
             });
             return response.oauth.getAuthorizationRequest;
+        });
+        return data;
+    }
+
+    async getClient(id: string): Promise<ConsentClientDto | null> {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetClientResponse>({
+                query: GET_AUTHORIZATION_REQUEST_CLIENT,
+                variables: { id }
+            });
+            return response.oauth.getAuthorizationRequestClient;
         });
         return data;
     }

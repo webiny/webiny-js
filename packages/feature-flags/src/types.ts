@@ -29,6 +29,11 @@ export interface IAiPowerupsFeatureFlags {
     fileManager?: IAiPowerupsFileManagerFeatureFlags;
     lexicalGeneration?: boolean;
     adminAssistant?: boolean;
+    /**
+     * The project's MCP endpoint (`<api>/mcp`), where outside agents call the same tools the Admin
+     * assistant has. On unless explicitly `false`.
+     */
+    mcp?: boolean;
     cms?: IAiPowerupsCmsFeatureFlags;
 }
 

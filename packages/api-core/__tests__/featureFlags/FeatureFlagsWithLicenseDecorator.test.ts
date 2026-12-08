@@ -230,6 +230,29 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
             expect(flags.isEnabled("aiPowerups.adminAssistant")).toBe(false);
         });
 
+        /*
+         * The MCP endpoint is license-governed, but no license can grant it yet (the revenue
+         * control panel can't sell it), so every project has it until the project turns it off.
+         */
+        it("turns MCP on when the config doesn't mention it, with or without a license", () => {
+            for (const present of [true, false]) {
+                const flags = flagsFor({}, { present });
+
+                expect(flags.isEnabled("aiPowerups.mcp")).toBe(true);
+            }
+        });
+
+        it("lets config turn MCP off, on its own or with all of AI Power-Ups", () => {
+            for (const config of [{ aiPowerups: { mcp: false } }, { aiPowerups: false }]) {
+                const flags = flagsFor(config, {
+                    present: true,
+                    allows: ["canUseAiPowerups", "canUseAiAdminAssistant"]
+                });
+
+                expect(flags.isEnabled("aiPowerups.mcp")).toBe(false);
+            }
+        });
+
         it("governs collaboration", () => {
             const licensed = flagsFor(
                 {},

@@ -19,7 +19,6 @@ export interface IConsentViewModel {
     signedInAs: string;
     tenantId: string;
     tenantOptions: IConsentTenantOption[];
-    canSwitchTenant: boolean;
     // Allow or Deny was clicked and the answer is on its way.
     answering: boolean;
 }

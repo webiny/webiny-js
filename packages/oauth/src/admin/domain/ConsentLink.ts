@@ -45,6 +45,16 @@ export class ConsentLink {
         });
     }
 
+    // The pending request an authorize link is for; `null` for the Device page.
+    authorizationRequestId(): string | null {
+        const queryStart = this.url.indexOf("?");
+        const pathname = queryStart === -1 ? this.url : this.url.slice(0, queryStart);
+        if (pathname !== ConsentLink.AUTHORIZE_PATH || queryStart === -1) {
+            return null;
+        }
+        return new URLSearchParams(this.url.slice(queryStart)).get("request") || null;
+    }
+
     isAt(location: BrowserLocationDto): boolean {
         const here = ConsentLink.fromLocation(location);
         if (!here) {

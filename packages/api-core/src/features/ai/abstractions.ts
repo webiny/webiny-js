@@ -169,6 +169,12 @@ export interface IAiSdkToolAnnotations {
 }
 
 /**
+ * Where a tool is offered: `"assistant"` is every AI run Webiny drives itself (the Admin assistant,
+ * content generation), `"mcp"` is the project's MCP endpoint, where an outside agent calls it.
+ */
+export type AiSdkToolSurface = "assistant" | "mcp";
+
+/**
  * What a tool DOES. This is the half that injects use cases, so it is built only for a tool the
  * model actually calls, and only at the moment it calls it.
  */
@@ -190,9 +196,22 @@ export interface IAiSdkToolDefinition<TInput = any> {
     /** Human-friendly display name. Falls back to `name` when omitted. */
     readonly title?: string;
     readonly annotations?: IAiSdkToolAnnotations;
+    /**
+     * Where the tool is offered. Leave it out and it is offered everywhere, which is what almost
+     * every tool wants: register it once and both the assistant and MCP clients get it. Name one
+     * surface only for a tool that makes no sense on the other, e.g. one that hands the person an
+     * Admin link (useless to someone already in Admin).
+     */
+    readonly availableIn?: readonly AiSdkToolSurface[];
     readonly handler: Constructor<IAiSdkToolHandler<TInput>>;
 }
 
+/**
+ * A tool AI agents can call: register one and the Admin assistant offers it, and so does the
+ * project's MCP endpoint (`<api>/mcp`), where outside agents such as Claude or ChatGPT call it as
+ * the signed-in user. `availableIn` limits it to one of the two; a project hides any tool from MCP
+ * alone with `<Api.BuildParam paramName="Mcp" value={{ hiddenTools: ["toolName"] }} />`.
+ */
 export const AiSdkToolDefinition = createAbstraction<IAiSdkToolDefinition>("AiSdkToolDefinition");
 
 /**
@@ -207,6 +226,7 @@ export const AiSdkToolHandler = createAbstraction<IAiSdkToolHandler>("AiSdkToolH
 export namespace AiSdkToolDefinition {
     export type Interface<TInput = any> = IAiSdkToolDefinition<TInput>;
     export type Annotations = IAiSdkToolAnnotations;
+    export type Surface = AiSdkToolSurface;
 }
 
 export namespace AiSdkToolHandler {
@@ -248,7 +268,10 @@ export interface IAiSdkTools {
     getToolSet(options?: IAiSdkToolSetOptions): ToolSet;
 }
 
-/** Collection of AI SDK tools. Returns a ready-to-use ToolSet for generateText/streamText. */
+/**
+ * Collection of AI SDK tools. Returns a ready-to-use ToolSet for generateText/streamText: the
+ * tools offered to the assistant, i.e. every one not limited to MCP (`availableIn`).
+ */
 export const AiSdkTools = createAbstraction<IAiSdkTools>("AiSdkTools");
 
 export namespace AiSdkTools {

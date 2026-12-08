@@ -133,7 +133,6 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
             signedInAs: this.identityContext.getIdentity().displayName,
             tenantId: access.tenant.id,
             tenantOptions,
-            canSwitchTenant: access.canSwitchTenant(),
             answering: this.answering
         };
     }

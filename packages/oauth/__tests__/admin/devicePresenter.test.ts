@@ -98,8 +98,7 @@ describe("DevicePresenter", () => {
             clientName: "Codex",
             clientLogoUri: null,
             statement: "Codex will be able to do everything you can do in Root.",
-            details: "Make sure the device shows BDFG-HJKL.",
-            canSwitchTenant: true
+            details: "Make sure the device shows BDFG-HJKL."
         });
     });
 

@@ -100,6 +100,29 @@ export namespace GetAuthorizationRequestUseCase {
     export type Details = AuthorizationRequestDetails;
 }
 
+type AuthorizationRequestClientError = AuthorizationRequestNotFoundError | OAuthPersistenceError;
+
+/**
+ * Who is behind a pending `/oauth/authorize` request, for Admin's sign-in screen, before anyone
+ * has signed in. Needs no sign-in, so it answers with the client and nothing else: never the
+ * redirect, the state, the challenge or a tenant. Only the app's own link carries the request id,
+ * a long random value. Expired, used or unknown requests read as not found.
+ */
+export interface IGetAuthorizationRequestClientUseCase {
+    execute(id: string): Promise<Result<ConsentClientDetails, AuthorizationRequestClientError>>;
+}
+
+export const GetAuthorizationRequestClientUseCase =
+    createAbstraction<IGetAuthorizationRequestClientUseCase>(
+        "OAuth/GetAuthorizationRequestClientUseCase"
+    );
+
+export namespace GetAuthorizationRequestClientUseCase {
+    export type Interface = IGetAuthorizationRequestClientUseCase;
+    export type Error = AuthorizationRequestClientError;
+    export type Details = ConsentClientDetails;
+}
+
 /**
  * The user allows the client in the current tenant: a grant is created with a snapshot of the
  * identity (never its permissions), and the client gets a single-use code at its redirect URI.

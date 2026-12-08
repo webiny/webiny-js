@@ -3,6 +3,7 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { PendingConsentLinkNotFoundError } from "~/admin/domain/errors.js";
+import type { ConsentLink } from "~/admin/domain/ConsentLink.js";
 import type { PendingConsentLink } from "~/admin/domain/PendingConsentLink.js";
 
 // Gateway
@@ -78,6 +79,34 @@ export namespace KeepPendingConsentLinkUseCase {
     export type Interface = IKeepPendingConsentLinkUseCase;
     export type Error = KeepError;
     export type Return = Promise<Result<void, KeepError>>;
+}
+
+// Get
+
+export interface IGetPendingConsentLinkErrors {
+    notFound: PendingConsentLinkNotFoundError;
+    domain: DomainError;
+}
+
+type GetError = IGetPendingConsentLinkErrors[keyof IGetPendingConsentLinkErrors];
+
+/**
+ * The consent link waiting for the person to sign in: the one Admin is open on, or else the one
+ * kept before an IdP's redirect. Fails with NotFound for a plain sign-in. Reads only; it neither
+ * keeps nor forgets anything.
+ */
+export interface IGetPendingConsentLinkUseCase {
+    execute(): Promise<Result<ConsentLink, GetError>>;
+}
+
+export const GetPendingConsentLinkUseCase = createAbstraction<IGetPendingConsentLinkUseCase>(
+    "OAuth/GetPendingConsentLinkUseCase"
+);
+
+export namespace GetPendingConsentLinkUseCase {
+    export type Interface = IGetPendingConsentLinkUseCase;
+    export type Error = GetError;
+    export type Return = Promise<Result<ConsentLink, GetError>>;
 }
 
 // Restore

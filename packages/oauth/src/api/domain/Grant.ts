@@ -1,4 +1,7 @@
 import { Result } from "@webiny/feature/api";
+import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { AccessTokenClaims } from "./AccessToken.js";
+import { OAuthActor } from "./OAuthActor.js";
 import type { OAuthClient } from "./OAuthClient.js";
 import { OAuthProtocolError } from "./OAuthProtocolError.js";
 import type { GrantDto, GrantStatus, OAuthIdentitySnapshot, StoredGrantDto } from "./types.js";
@@ -137,6 +140,43 @@ export class Grant {
     /** Whether the grant still lets its client in: not revoked, and not past its absolute expiry. */
     isUsable(now: number): boolean {
         return this.dto.status === "active" && this.dto.expiresAt > now;
+    }
+
+    /**
+     * Whether the grant still backs a token with these (verified) claims: it is usable, and the
+     * token names its tenant, client and user. Revoking the grant, or its absolute expiry, ends every
+     * token issued for it.
+     */
+    backs(claims: AccessTokenClaims, now: number): boolean {
+        return (
+            this.isUsable(now) &&
+            this.dto.tenant === claims.tenant &&
+            this.dto.clientId === claims.client_id &&
+            this.dto.identity.id === claims.sub
+        );
+    }
+
+    /**
+     * Who a token for this grant acts as: the user's snapshot as an `admin` identity, so their
+     * permissions load by identity id from their current roles, like an Admin request's.
+     * `context.oauth` names the client acting for them.
+     */
+    toIdentityData(): IdentityData {
+        return {
+            id: this.dto.identity.id,
+            displayName: this.dto.identity.displayName,
+            type: "admin",
+            profile: {
+                email: this.dto.identity.email ?? undefined,
+                // The user's Webiny record is the source of truth, not an IdP's claims.
+                external: false
+            },
+            context: {
+                canAccessTenant: true,
+                defaultTenantId: this.dto.tenant,
+                oauth: OAuthActor.forGrant(this).toData()
+            }
+        };
     }
 
     /** Whether the grant is past its absolute expiry. */

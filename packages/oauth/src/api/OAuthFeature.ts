@@ -47,6 +47,7 @@ import { LoadAuthorizationRequestRepository } from "~/api/features/consent/LoadA
 import { LoadPendingDeviceAuthorizationRepository } from "~/api/features/consent/LoadPendingDeviceAuthorizationRepository.js";
 import { SaveGrantRepository } from "~/api/features/consent/SaveGrantRepository.js";
 import { GetAuthorizationRequestUseCase } from "~/api/features/consent/GetAuthorizationRequestUseCase.js";
+import { GetAuthorizationRequestClientUseCase } from "~/api/features/consent/GetAuthorizationRequestClientUseCase.js";
 import { ApproveAuthorizationRequestUseCase } from "~/api/features/consent/ApproveAuthorizationRequestUseCase.js";
 import { DenyAuthorizationRequestUseCase } from "~/api/features/consent/DenyAuthorizationRequestUseCase.js";
 import { GetDeviceAuthorizationUseCase } from "~/api/features/consent/GetDeviceAuthorizationUseCase.js";
@@ -54,6 +55,7 @@ import { ApproveDeviceAuthorizationUseCase } from "~/api/features/consent/Approv
 import { DenyDeviceAuthorizationUseCase } from "~/api/features/consent/DenyDeviceAuthorizationUseCase.js";
 import { GetCurrentSessionUseCase } from "~/api/features/session/GetCurrentSessionUseCase.js";
 import { WebinyOAuthIdentityProvider } from "~/api/features/identity/WebinyOAuthIdentityProvider.js";
+import { AuthenticateAccessTokenUseCase } from "~/api/features/authenticateAccessToken/AuthenticateAccessTokenUseCase.js";
 import { RequestVerifiedGrant } from "~/api/features/identity/RequestVerifiedGrant.js";
 import { MemoryPublicKeyCache } from "~/api/features/accessTokens/MemoryPublicKeyCache.js";
 import { PublicKeyCache } from "~/api/features/accessTokens/abstractions.js";
@@ -156,6 +158,8 @@ export const OAuthFeature = createFeature({
         // Admin's consent screens and `whoami`, in the tenant the user is signed in to.
         container.register(ConsentingUser);
         container.register(GetAuthorizationRequestUseCase);
+        // Admin's sign-in screen, before anyone has signed in: only who is asking.
+        container.register(GetAuthorizationRequestClientUseCase);
         container.register(ApproveAuthorizationRequestUseCase);
         container.register(DenyAuthorizationRequestUseCase);
         container.register(GetDeviceAuthorizationUseCase);
@@ -164,7 +168,9 @@ export const OAuthFeature = createFeature({
         container.register(GetCurrentSessionUseCase);
         container.register(OAuthSchema);
 
-        // Requests that carry a Webiny access token.
+        // Requests that carry a Webiny access token: checked here for the API, and by any other
+        // resource's endpoint (such as `/mcp`) for that resource.
+        container.register(AuthenticateAccessTokenUseCase);
         container.register(WebinyOAuthIdentityProvider);
         // The grant its token was checked against, for the rest of the request.
         container.register(RequestVerifiedGrant).inContainerScope();

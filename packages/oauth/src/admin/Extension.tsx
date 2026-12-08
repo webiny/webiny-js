@@ -11,6 +11,8 @@ import { DeviceScreen } from "~/admin/presentation/device/DeviceScreen.js";
 import { DevicePresenterFeature } from "~/admin/presentation/device/feature.js";
 import { PendingConsentLinkKeeper } from "~/admin/presentation/pendingConsentLink/PendingConsentLinkKeeper.js";
 import { PendingConsentLinkRestorer } from "~/admin/presentation/pendingConsentLink/PendingConsentLinkRestorer.js";
+import { SignInNoticePresenterFeature } from "~/admin/presentation/signInNotice/feature.js";
+import { SignInNoticeUnderLogo } from "~/admin/presentation/signInNotice/SignInNotice.js";
 import { Routes } from "~/admin/routes.js";
 
 const { Route } = AdminConfig;
@@ -29,9 +31,11 @@ export const Extension = () => {
             <RegisterFeature feature={DeviceAuthorizationsFeature} />
             <RegisterFeature feature={AuthorizePresenterFeature} />
             <RegisterFeature feature={DevicePresenterFeature} />
+            <RegisterFeature feature={SignInNoticePresenterFeature} />
 
             {/* Before the sign-in. */}
             <PendingConsentLinkKeeper />
+            <SignInNoticeUnderLogo />
 
             {/* After the sign-in. */}
             <AdminConfig>

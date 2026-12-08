@@ -482,6 +482,17 @@ function createApiGateway(app: PulumiApp, graphql: ApiGraphql, fileManager: ApiF
             method: "GET",
             function: graphql.functions.graphql.output.arn
         },
+        // The MCP endpoint (`@webiny/mcp-server`) and its protected resource metadata (RFC 9728).
+        "mcp-any": {
+            path: "/mcp",
+            method: "ANY",
+            function: graphql.functions.graphql.output.arn
+        },
+        "mcp-protected-resource-get": {
+            path: "/.well-known/oauth-protected-resource/{path+}",
+            method: "GET",
+            function: graphql.functions.graphql.output.arn
+        },
         "files-catch-all": {
             path: "/{path+}",
             method: "ANY",

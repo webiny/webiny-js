@@ -1,3 +1,6 @@
+import jwt from "jsonwebtoken";
+import { ResourceIndicator } from "./ResourceIndicator.js";
+
 /*
  * Webiny's access tokens: an ES256 JWT (RFC 9068's profile) that refers to its grant and carries
  * nothing the request could trust on its own. Every request loads the grant by `grant_id` and the
@@ -38,15 +41,40 @@ export class AccessToken {
     }
 
     /**
-     * Whether a token is for the API itself: its audience is its issuer. A token for another
-     * resource, such as `<api>/mcp`, is only accepted there (RFC 8707).
+     * Whether a token is for the resource at `path` under its issuer (RFC 8707): `""` is the API
+     * itself, whose tokens' audience is their issuer; `"/mcp"` is `<api>/mcp`. A token is accepted
+     * only by the resource it is for. Works on claims not yet verified too, to tell whose token it
+     * is; only a verified token's answer can be trusted.
      */
-    static isForApi(claims: AccessTokenClaims): boolean {
-        return claims.aud === claims.iss;
+    static isFor(claims: object, path: string): boolean {
+        const aud = "aud" in claims ? claims.aud : undefined;
+        const iss = "iss" in claims ? claims.iss : undefined;
+        if (typeof aud !== "string" || typeof iss !== "string") {
+            return false;
+        }
+        const audience = ResourceIndicator.parse(aud);
+        if (audience.isFail()) {
+            return false;
+        }
+        return ResourceIndicator.under(iss, path).is(audience.value);
+    }
+
+    /**
+     * The tenant a token says it was granted in, read without verifying it: only to pick the tenant
+     * to verify it in. `null` when it isn't one of Webiny's tokens.
+     */
+    static unverifiedTenant(token: string): string | null {
+        const payload = jwt.decode(token);
+        if (!payload || typeof payload === "string" || !AccessToken.isWebinyPayload(payload)) {
+            return null;
+        }
+        return payload.tenant;
     }
 
     /** Whether a decoded (not yet verified) JWT payload looks like one of Webiny's access tokens. */
-    static isWebinyPayload(payload: Record<string, unknown>): boolean {
+    static isWebinyPayload(
+        payload: Record<string, unknown>
+    ): payload is Record<string, unknown> & Pick<AccessTokenClaims, "tenant" | "sub"> {
         return (
             typeof payload.grant_id === "string" &&
             typeof payload.client_id === "string" &&

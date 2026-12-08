@@ -6,6 +6,7 @@ import { ApproveDeviceAuthorizationUseCase } from "~/api/features/consent/abstra
 import { DenyAuthorizationRequestUseCase } from "~/api/features/consent/abstractions.js";
 import { DenyDeviceAuthorizationUseCase } from "~/api/features/consent/abstractions.js";
 import { GetAuthorizationRequestUseCase } from "~/api/features/consent/abstractions.js";
+import { GetAuthorizationRequestClientUseCase } from "~/api/features/consent/abstractions.js";
 import { GetDeviceAuthorizationUseCase } from "~/api/features/consent/abstractions.js";
 import { GetCurrentSessionUseCase } from "~/api/features/session/abstractions.js";
 
@@ -19,7 +20,8 @@ interface UserCodeArgs {
 
 /**
  * What Admin's consent screens and a client's "who am I" use, on `/graphql`. Approving and denying
- * need a person signed in to Admin with the project's IdP, in the tenant the grant is for.
+ * need a person signed in to Admin with the project's IdP, in the tenant the grant is for. Only
+ * `getAuthorizationRequestClient` answers without a sign-in, and only with who is asking.
  */
 class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
     public getSchemaKey = staticSchemaKey("oauth/OAuthSchema");
@@ -54,6 +56,19 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
 
             type OAuthAuthorizationRequestResponse {
                 data: OAuthAuthorizationRequest
+                error: OAuthError
+            }
+
+            type OAuthAuthorizationRequestClient {
+                clientId: String!
+                clientName: String!
+                clientRegistration: String!
+                clientLogoUri: String
+                clientUri: String
+            }
+
+            type OAuthAuthorizationRequestClientResponse {
+                data: OAuthAuthorizationRequestClient
                 error: OAuthError
             }
 
@@ -124,6 +139,8 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
 
             type OAuthQuery {
                 getAuthorizationRequest(id: ID!): OAuthAuthorizationRequestResponse!
+                # Needs no sign-in: only who is asking, for Admin's sign-in screen.
+                getAuthorizationRequestClient(id: ID!): OAuthAuthorizationRequestClientResponse!
                 getDeviceAuthorization(userCode: String!): OAuthDeviceAuthorizationResponse!
                 getCurrentSession: OAuthSessionResponse!
             }
@@ -164,6 +181,20 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
             path: "OAuthQuery.getAuthorizationRequest",
             dependencies: [GetAuthorizationRequestUseCase],
             resolver: (useCase: GetAuthorizationRequestUseCase.Interface) => {
+                return async ({ args }) => {
+                    const result = await useCase.execute(args.id);
+                    if (result.isFail()) {
+                        return new ErrorResponse(result.error);
+                    }
+                    return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<IdArgs>({
+            path: "OAuthQuery.getAuthorizationRequestClient",
+            dependencies: [GetAuthorizationRequestClientUseCase],
+            resolver: (useCase: GetAuthorizationRequestClientUseCase.Interface) => {
                 return async ({ args }) => {
                     const result = await useCase.execute(args.id);
                     if (result.isFail()) {

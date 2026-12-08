@@ -96,16 +96,18 @@ describe("Resource indicators (RFC 8707)", () => {
         expect(audienceOf(explicit.body.access_token)).toBe(TEST_API_URL);
     });
 
-    it("refuses a token for another resource on the API", async () => {
+    it("gives a token for another resource no access to the API", async () => {
         const { handler, client, login } = setup();
 
         const tokens = await login(RESOURCE);
         // Only the token now, as the client has it: nobody signed in to Admin.
         handler.signIn(null);
-        const { statusCode, rejection } = await client.whoami(tokens.body.access_token);
+        const { statusCode, body } = await client.whoami(tokens.body.access_token);
 
-        expect(statusCode).toBe(401);
-        expect(rejection).toContain(`This token is for "${RESOURCE}", not for this API`);
+        // It authenticates nobody here, so the request runs as anonymous: its own endpoint checks it.
+        expect(statusCode).toBe(200);
+        expect(body.data.oauth.getCurrentSession.data).toBe(null);
+        expect(body.data.oauth.getCurrentSession.error.code).toBe("OAuth/Session/NotAuthenticated");
     });
 
     it("refuses a resource that isn't this deployment's, at authorize", async () => {

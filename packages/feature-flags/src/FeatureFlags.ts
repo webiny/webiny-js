@@ -18,6 +18,7 @@ export type KnownFeatureFlag =
     | "aiPowerups.fileManager.imageEnrichment"
     | "aiPowerups.lexicalGeneration"
     | "aiPowerups.adminAssistant"
+    | "aiPowerups.mcp"
     | "aiPowerups.cms.entryGeneration"
     | "aiPowerups.cms.entryComparison"
     | "aiPowerups.cms.entryTranslation"
@@ -122,6 +123,7 @@ export class FeatureFlags {
                       },
                       lexicalGeneration: this.isEnabled("aiPowerups.lexicalGeneration"),
                       adminAssistant: this.isEnabled("aiPowerups.adminAssistant"),
+                      mcp: this.isEnabled("aiPowerups.mcp"),
                       cms: {
                           entryGeneration: this.isEnabled("aiPowerups.cms.entryGeneration"),
                           entryComparison: this.isEnabled("aiPowerups.cms.entryComparison"),

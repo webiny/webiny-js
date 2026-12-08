@@ -60,6 +60,9 @@ const setup = (api: Partial<ApiState> = {}) => {
             }
             return request;
         },
+        getClient: async () => {
+            throw new Error("The consent screen asks for the whole request.");
+        },
         approve: async id => {
             state.calls.push(`approve ${id}`);
             if (state.approve) {
@@ -100,7 +103,6 @@ describe("AuthorizePresenter", () => {
                 { label: "Root", value: "root" },
                 { label: "Acme", value: "acme" }
             ],
-            canSwitchTenant: true,
             answering: false
         });
     });
@@ -131,13 +133,14 @@ describe("AuthorizePresenter", () => {
         expect(presenter.vm.consent?.clientLogoUri).toBe(null);
     });
 
-    it("offers no tenant switch to a user with access in one tenant only", async () => {
+    it("still offers the tenant as a choice to a user with access in one tenant only", async () => {
         const { presenter } = setup({
             request: { ...REQUEST, tenants: [{ id: "root", name: "Root" }] }
         });
         await presenter.init("req-1");
 
-        expect(presenter.vm.consent?.canSwitchTenant).toBe(false);
+        expect(presenter.vm.consent?.tenantId).toBe("root");
+        expect(presenter.vm.consent?.tenantOptions).toEqual([{ label: "Root", value: "root" }]);
     });
 
     it("explains an expired or used request", async () => {

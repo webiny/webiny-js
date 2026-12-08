@@ -35,6 +35,23 @@ const GET_REQUEST = /* GraphQL */ `
     }
 `;
 
+const GET_REQUEST_CLIENT = /* GraphQL */ `
+    query GetRequestClient($id: ID!) {
+        oauth {
+            getAuthorizationRequestClient(id: $id) {
+                data {
+                    clientId
+                    clientName
+                    clientRegistration
+                }
+                error {
+                    code
+                }
+            }
+        }
+    }
+`;
+
 const DENY = /* GraphQL */ `
     mutation Deny($id: ID!) {
         oauth {
@@ -184,6 +201,40 @@ describe("OAuth consent in Admin", () => {
             "OAuth/Session/NotAuthenticated"
         );
         expect(approved.error.code).toBe("OAuth/Session/NotAuthenticated");
+    });
+
+    it("names the app behind a pending request to someone who isn't signed in, and nothing else", async () => {
+        const handler = createOAuthTestHandler({ identity: null });
+        const client = createOAuthClient(handler);
+        const { requestId } = await client.startLogin();
+
+        const { body } = await client.graphql(GET_REQUEST_CLIENT, { id: requestId });
+
+        expect(body.data.oauth.getAuthorizationRequestClient).toEqual({
+            data: {
+                clientId: "test-cli",
+                clientName: "Test CLI",
+                clientRegistration: expect.any(String)
+            },
+            error: null
+        });
+    });
+
+    it("refuses to name the app behind an unknown or already decided request", async () => {
+        const handler = createOAuthTestHandler({ identity: USER });
+        const client = createOAuthClient(handler);
+        const { requestId } = await client.startLogin();
+        await client.approve(requestId);
+
+        const used = await client.graphql(GET_REQUEST_CLIENT, { id: requestId });
+        const unknown = await client.graphql(GET_REQUEST_CLIENT, { id: "no-such-request" });
+
+        for (const { body } of [used, unknown]) {
+            expect(body.data.oauth.getAuthorizationRequestClient).toMatchObject({
+                data: null,
+                error: { code: "OAuth/AuthorizationRequest/NotFound" }
+            });
+        }
     });
 
     it("approves once: the code goes to the client with its state and the issuer", async () => {

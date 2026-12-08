@@ -25,9 +25,14 @@ export class ConsentClient {
         return logoUri;
     }
 
+    // A self-registered app's name is its own claim; an app named by its metadata document is vouched for by its site.
+    get isNameVerified(): boolean {
+        return this.dto.clientRegistration === "metadataDocument";
+    }
+
     // What the person should know about who is asking, under the consent statement.
     describe(): string {
-        if (this.dto.clientRegistration === "metadataDocument") {
+        if (this.isNameVerified) {
             const site = URL.parse(this.dto.clientId)?.hostname ?? this.dto.clientId;
             return `${this.dto.clientName} is identified by its website, ${site}.`;
         }

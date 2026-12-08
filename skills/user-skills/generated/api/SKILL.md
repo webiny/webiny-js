@@ -55,6 +55,10 @@ description: >
 **Name:** `AiSdkToolDefinition`
 **Import:** `import { AiSdkToolDefinition } from "webiny/api"`
 **Source:** `@webiny/api-core/features/ai/index.ts`
+**Description:** A tool AI agents can call: register one and the Admin assistant offers it, and so does the
+project's MCP endpoint (`<api>/mcp`), where outside agents such as Claude or ChatGPT call it as
+the signed-in user. `availableIn` limits it to one of the two; a project hides any tool from MCP
+alone with `<Api.BuildParam paramName="Mcp" value={{ hiddenTools: ["toolName"] }} />`.
 
 ---
 

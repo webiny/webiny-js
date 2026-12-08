@@ -127,6 +127,29 @@ describe("Client metadata", () => {
         }
     });
 
+    it("leaves out grants Webiny doesn't offer instead of refusing the client", () => {
+        // claude.ai's real metadata document (https://claude.ai/oauth/mcp-oauth-client-metadata).
+        const metadata = ClientMetadata.parse(
+            {
+                client_id: "https://claude.ai/oauth/mcp-oauth-client-metadata",
+                client_name: "Claude",
+                client_uri: "https://claude.ai",
+                redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
+                grant_types: [
+                    "authorization_code",
+                    "refresh_token",
+                    "urn:ietf:params:oauth:grant-type:jwt-bearer"
+                ],
+                response_types: ["code"],
+                token_endpoint_auth_method: "none"
+            },
+            { tokenEndpointAuthMethod: "none" }
+        );
+
+        expect(metadata.isOk()).toBe(true);
+        expect(metadata.value.grantTypes).toEqual(["authorization_code", "refresh_token"]);
+    });
+
     it("lets a device-only client register without redirects", () => {
         const metadata = ClientMetadata.parse(
             {
