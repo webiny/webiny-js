@@ -8,8 +8,7 @@ import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { RequestStorage } from "@webiny/api-core";
 import { TenancyStorageOperationsFactory } from "@webiny/api-core";
 import type { ApiCoreStorageOperations } from "@webiny/api-core/types/core.js";
-import type { TenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
-import type { Tenant } from "@webiny/api-core/types/tenancy.js";
+import type { Tenant, TenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { TenantScopeRegistration } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
@@ -17,6 +16,7 @@ import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenan
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
 import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
+import { AiSdkToolHandler, AiSdkToolHandlerResolver } from "@webiny/api-core/features/ai/index.js";
 import { createRegisterBuildParamPlugin } from "@webiny/handler";
 import { registerApiRequestStack } from "~/registerApiRequestStack.js";
 import { registerApiRequestStackInOneContainer } from "~/registerApiRequestStack.js";
@@ -160,6 +160,31 @@ describe("registerApiRequestStack", () => {
         // Registered once, in the root: neither the request nor its scope adds its own.
         expect(scope.resolveAll(BuildParam)).toHaveLength(1);
         expect(scope.resolve(BuildParams).get("Probe")).toBe("deployed");
+    });
+
+    it("builds an AI tool's handler from the tenant scope's container", async () => {
+        const root = createRoot();
+        registerApiCoreStorageOperations(root, storageOperations);
+
+        class TenantIdHandlerImpl implements AiSdkToolHandler.Interface {
+            public constructor(private readonly tenantContext: TenantContext.Interface) {}
+
+            public async execute() {
+                return this.tenantContext.getTenant().id;
+            }
+        }
+        const TenantIdHandler = AiSdkToolHandler.createImplementation({
+            implementation: TenantIdHandlerImpl,
+            dependencies: [TenantContext]
+        });
+
+        const request = createRequest(root);
+        await registerApiRequestStack(request, { extensions: () => [] });
+        const tenantId = await request.resolve(TenantScopes).withTenant(acme, scope => {
+            return scope.resolve(AiSdkToolHandlerResolver).resolve(TenantIdHandler).execute({});
+        });
+
+        expect(tenantId).toBe("acme");
     });
 
     // The SQL schema setup: everything a request has, without a tenant.
