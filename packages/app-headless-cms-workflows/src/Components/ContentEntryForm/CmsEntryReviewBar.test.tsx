@@ -16,6 +16,7 @@ import { SINGLETON_MODEL } from "~/testing/models.js";
 import { renderEditorTree } from "~/testing/renderEditorTree.js";
 import { BOUND_NO_REVIEW } from "~/testing/reviewStates.js";
 import { REJECTED } from "~/testing/reviewStates.js";
+import { APPROVED } from "~/testing/reviewStates.js";
 import { IN_REVIEW } from "~/testing/reviewStates.js";
 import { LOADING } from "~/testing/reviewStates.js";
 import { NO_WORKFLOW } from "~/testing/reviewStates.js";
@@ -153,6 +154,16 @@ describe("CmsEntryReviewBar", () => {
     it("passes a New revision primary action to the bar", async () => {
         mocks.canEdit = true;
         renderContent({ reviewVm: REJECTED });
+
+        const action = await screen.findByTestId("primary-action");
+
+        expect(action.textContent).toBe("New revision");
+        expect(action.hasAttribute("disabled")).toBe(false);
+    });
+
+    it("passes a New revision primary action for an approved review", async () => {
+        mocks.canEdit = true;
+        renderContent({ reviewVm: APPROVED });
 
         const action = await screen.findByTestId("primary-action");
 

@@ -424,7 +424,10 @@ describe("ReviewBar", () => {
     });
 
     describe("primary action", () => {
-        const renderWithPrimary = (reviewKind: "rejected" | "inProgress", onClick = vi.fn()) => {
+        const renderWithPrimary = (
+            reviewKind: "rejected" | "approved" | "overridden" | "inProgress" | "none",
+            onClick = vi.fn()
+        ) => {
             const presenter = createFakePresenter(createTargetReviewViewModel({ reviewKind }));
             renderWithAdminUi(
                 <ReviewBar
@@ -437,19 +440,25 @@ describe("ReviewBar", () => {
             return onClick;
         };
 
-        it("shows the primary action while the review is rejected", () => {
-            const onClick = renderWithPrimary("rejected");
+        it.each(["rejected", "approved", "overridden"] as const)(
+            "shows the primary action for a finished %s review",
+            reviewKind => {
+                const onClick = renderWithPrimary(reviewKind);
 
-            fireEvent.click(screen.getByRole("button", { name: "New revision" }));
+                fireEvent.click(screen.getByRole("button", { name: "New revision" }));
 
-            expect(onClick).toHaveBeenCalledTimes(1);
-        });
+                expect(onClick).toHaveBeenCalledTimes(1);
+            }
+        );
 
-        it("does not show the primary action for any other review kind", () => {
-            renderWithPrimary("inProgress");
+        it.each(["inProgress", "none"] as const)(
+            "does not show the primary action for a %s review",
+            reviewKind => {
+                renderWithPrimary(reviewKind);
 
-            expect(screen.queryByRole("button", { name: "New revision" })).toBeNull();
-        });
+                expect(screen.queryByRole("button", { name: "New revision" })).toBeNull();
+            }
+        );
 
         it("shows no primary action when none is provided", () => {
             renderBar(createTargetReviewViewModel({ reviewKind: "rejected" }));
