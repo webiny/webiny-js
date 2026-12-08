@@ -6,3 +6,4 @@ export { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentat
 export { ContentEntryFormModelModifier } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryEditorConfig } from "@webiny/app-headless-cms/admin/config/contentEntries/index.js";
+export { usePanelOpen } from "@webiny/app-headless-cms/presentation/contentEntries/views/usePanelOpen.js";
