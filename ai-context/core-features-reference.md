@@ -755,7 +755,7 @@ Stored transport settings are core: a transport that needs them registers a `Tra
 
 - **Import:** `import { ReviewListReadFilterProvider } from "@webiny/api-workflows/features/review/ReviewListReadFilterProvider/index.js"`
 - **Interface Type:** See `packages/api-workflows/src/features/review/ReviewListReadFilterProvider/abstractions.ts`
-- **Usage:** Multiple implementations (`{ multiple: true }`), one per app. `.build()` returns `Result<ReviewListReadFilter, ReviewPersistenceError>`: the part of the cross-app list read filter that covers the app's namespaces (permissions and folder rules only, no content is read). Implemented by `CmsEntryReviewListReadFilterProvider` (`@webiny/api-headless-cms-workflows`) and `WbPageReviewListReadFilterProvider` (`@webiny/api-website-builder-workflows`).
+- **Usage:** One implementation per app; consumers inject it with `{ multiple: true }`. `.build()` returns `Result<ReviewListReadFilter, ReviewPersistenceError>`: the part of the cross-app list read filter that covers the app's namespaces (permissions and folder rules only, no content is read). Implemented by `CmsEntryReviewListReadFilterProvider` (`@webiny/api-headless-cms-workflows`) and `WbPageReviewListReadFilterProvider` (`@webiny/api-website-builder-workflows`).
 
 ### SyncTargetFolderUseCase
 

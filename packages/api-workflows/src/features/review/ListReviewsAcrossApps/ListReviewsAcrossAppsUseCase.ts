@@ -21,7 +21,8 @@ class ListReviewsAcrossAppsUseCaseImpl implements UseCase.Interface {
         try {
             viewer = await this.viewer.get();
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
+            const message = String(error);
+            const cause = error instanceof Error ? error : new Error(message);
             const persistenceError = new ReviewPersistenceError(cause);
             return Result.fail(persistenceError);
         }
