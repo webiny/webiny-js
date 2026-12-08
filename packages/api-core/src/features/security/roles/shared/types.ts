@@ -1,4 +1,5 @@
-import type { Role, SecurityPermission } from "~/types/security.js";
+import type { Role } from "~/types/security.js";
+import type { SecurityPermission } from "~/types/security.js";
 
 export type { Role };
 

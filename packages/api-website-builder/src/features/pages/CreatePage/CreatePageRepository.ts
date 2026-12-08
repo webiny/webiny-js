@@ -1,12 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry";
-import {
-    CreatePageRepository as RepositoryAbstraction,
-    type ICreatePageRepository
-} from "./abstractions.js";
+import { CreatePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type ICreatePageRepository } from "./abstractions.js";
 import { PageModelProvider } from "~/domain/page/abstractions.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
-import { PagePersistenceError, PageValidationError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
+import { PageValidationError } from "~/domain/page/errors.js";
 
 class CreatePageRepositoryImpl implements ICreatePageRepository {
     constructor(

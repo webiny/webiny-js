@@ -1,4 +1,6 @@
-import type { IIngestor, IIngestorIngestParams, IIngestorResult } from "./types.js";
+import type { IIngestor } from "./types.js";
+import type { IIngestorIngestParams } from "./types.js";
+import type { IIngestorResult } from "./types.js";
 import type { IDeployment } from "~/resolver/deployment/types.js";
 
 export interface IIngestorParams {

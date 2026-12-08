@@ -1,6 +1,8 @@
-import { observable, runInAction } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { GetContentEntriesGateway } from "../getContentEntries/abstractions.js";
-import type { CmsReferenceEntry, CmsReferenceValue } from "../refTypes.js";
+import type { CmsReferenceEntry } from "../refTypes.js";
+import type { CmsReferenceValue } from "../refTypes.js";
 import { ReferenceTitles as Abstraction } from "./abstractions.js";
 
 // A reference points at a revision (`entryId#0001`), but the title shown is the latest one, so

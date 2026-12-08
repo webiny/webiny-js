@@ -1,4 +1,5 @@
-import { compareStructural, reaction } from "mobx";
+import { compareStructural } from "mobx";
+import { reaction } from "mobx";
 import type { EditorPage } from "@webiny/website-builder-sdk";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { GetPageLayoutUseCase } from "~/features/layouts/getPageLayout/abstractions.js";

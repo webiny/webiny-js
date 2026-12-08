@@ -4,14 +4,15 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { beforeEach } from "vitest";
-import { Abstraction, Container } from "@webiny/di";
-import {
-    HttpFeature,
-    HttpRouteDispatcher,
-    HttpRouter,
-    HttpStreamBody
-} from "@webiny/api-kernel-core";
-import type { IHttpRequest, InputChainRunner, InputHandler } from "@webiny/api-kernel-core";
+import { Abstraction } from "@webiny/di";
+import { Container } from "@webiny/di";
+import { HttpFeature } from "@webiny/api-kernel-core";
+import { HttpRouteDispatcher } from "@webiny/api-kernel-core";
+import { HttpRouter } from "@webiny/api-kernel-core";
+import { HttpStreamBody } from "@webiny/api-kernel-core";
+import type { IHttpRequest } from "@webiny/api-kernel-core";
+import type { InputChainRunner } from "@webiny/api-kernel-core";
+import type { InputHandler } from "@webiny/api-kernel-core";
 import { RawAuthToken as RawAuthTokenImpl } from "@webiny/api-core/features/requestContext/RawAuthToken.js";
 import { RawTenantId as RawTenantIdImpl } from "@webiny/api-core/features/requestContext/RawTenantId.js";
 import { RawAssumePermissions as RawAssumePermissionsImpl } from "@webiny/api-core/features/requestContext/RawAssumePermissions.js";
@@ -21,10 +22,8 @@ import { RawAssumePermissions } from "@webiny/api-core/features/requestContext/i
 import { RequestIdentityLoader } from "@webiny/api-core/features/requestContext/index.js";
 import { RequestTenantLoader } from "@webiny/api-core/features/requestContext/index.js";
 import { TenantNotFoundError } from "@webiny/api-core/features/requestContext/index.js";
-import {
-    InputTenantSource,
-    TenantScopes
-} from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { InputTenantSource } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import type { TenantScope } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { registerHttpTransport } from "~/http/registerHttpTransport.js";

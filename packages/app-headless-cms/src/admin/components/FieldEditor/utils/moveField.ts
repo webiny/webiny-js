@@ -1,10 +1,8 @@
 import dot from "dot-prop-immutable";
-import type {
-    CmsModelField,
-    CmsEditorFieldId,
-    CmsModel as BaseCmsModel,
-    FieldLayoutPosition
-} from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import type { CmsEditorFieldId } from "~/types.js";
+import type { CmsModel as BaseCmsModel } from "~/types.js";
+import type { FieldLayoutPosition } from "~/types.js";
 import getFieldPosition from "./getFieldPosition.js";
 
 type CmsModel = Required<Pick<BaseCmsModel, "fields" | "layout">>;

@@ -1,5 +1,6 @@
 import React from "react";
-import { Separator, Text } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { makeDecoratable } from "@webiny/app-admin";
 
 export const Divider = makeDecoratable("CognitoDivider", () => {

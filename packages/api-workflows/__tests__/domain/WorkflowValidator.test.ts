@@ -1,12 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { WorkflowValidationError } from "~/domain/workflow/errors.js";
-import {
-    WorkflowValidator,
-    type WorkflowStepValidator
-} from "~/domain/workflow/WorkflowValidator.js";
-import type { WorkflowStep, WorkflowValues } from "~/domain/workflow/types.js";
-import { createReviewStep, createWorkflowValues } from "~tests/__helpers/fixtures.js";
+import { WorkflowValidator } from "~/domain/workflow/WorkflowValidator.js";
+import { type WorkflowStepValidator } from "~/domain/workflow/WorkflowValidator.js";
+import type { WorkflowStep } from "~/domain/workflow/types.js";
+import type { WorkflowValues } from "~/domain/workflow/types.js";
+import { createReviewStep } from "~tests/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/__helpers/fixtures.js";
 
 /** Accepts every step as it is; the step type checks are tested with the step types. */
 const acceptStep: WorkflowStepValidator = step => {

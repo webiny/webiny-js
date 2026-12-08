@@ -5,10 +5,8 @@ import type { CmsContentEntry } from "~/types.js";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import { EntryAfterUpdateEvent } from "~/features/contentEntry/events/EntryAfterUpdateEvent.js";
-import {
-    UpdateEntryRepository as RepositoryAbstraction,
-    UpdateEntryGateway
-} from "./abstractions.js";
+import { UpdateEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateEntryGateway } from "./abstractions.js";
 
 class UpdateEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

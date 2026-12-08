@@ -4,10 +4,8 @@ import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import type { CmsContentEntry } from "~/types.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import { EntryAfterCreateEvent } from "~/features/contentEntry/events/EntryAfterCreateEvent.js";
-import {
-    CreateEntryRepository as RepositoryAbstraction,
-    CreateEntryGateway
-} from "./abstractions.js";
+import { CreateEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreateEntryGateway } from "./abstractions.js";
 
 class CreateEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

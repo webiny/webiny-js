@@ -1,11 +1,9 @@
 import { createImplementation } from "@webiny/di";
 import { findUpSync } from "find-up";
 import { dirname } from "path";
-import {
-    GetCwdService,
-    GetProjectService,
-    GetProjectVersionService
-} from "~/abstractions/index.js";
+import { GetCwdService } from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
+import { GetProjectVersionService } from "~/abstractions/index.js";
 import { ProjectModel } from "~/models/ProjectModel.js";
 import { PathModel } from "~/models/PathModel.js";
 import path from "path";

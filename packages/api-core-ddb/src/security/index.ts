@@ -1,13 +1,15 @@
 import type { SecurityStorageParams } from "./types.js";
-import type {
-    StorageApiKey,
-    StorageRole,
-    SecurityStorageOperations,
-    StorageTeam
-} from "@webiny/api-core/types/security.js";
+import type { StorageApiKey } from "@webiny/api-core/types/security.js";
+import type { StorageRole } from "@webiny/api-core/types/security.js";
+import type { SecurityStorageOperations } from "@webiny/api-core/types/security.js";
+import type { StorageTeam } from "@webiny/api-core/types/security.js";
 import WebinyError from "@webiny/error";
-import { createApiKeyEntity, createRoleEntity, createTeamEntity } from "./definitions/entities.js";
-import { createTable, type IEntityQueryOneParams, sortItems } from "@webiny/db-dynamodb";
+import { createApiKeyEntity } from "./definitions/entities.js";
+import { createRoleEntity } from "./definitions/entities.js";
+import { createTeamEntity } from "./definitions/entities.js";
+import { createTable } from "@webiny/db-dynamodb";
+import { type IEntityQueryOneParams } from "@webiny/db-dynamodb";
+import { sortItems } from "@webiny/db-dynamodb";
 
 export const createStorageOperations = (
     params: SecurityStorageParams

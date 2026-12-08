@@ -1,15 +1,14 @@
 "use client";
 
-import type {
-    CmsEntryValues,
-    CmsEntry,
-    CmsListResult,
-    CmsModelDefinition,
-    GetEntryParams,
-    ListEntriesParams,
-    IContentSdk
-} from "./types.js";
-import { Messenger, MessageOrigin } from "./messenger/index.js";
+import type { CmsEntryValues } from "./types.js";
+import type { CmsEntry } from "./types.js";
+import type { CmsListResult } from "./types.js";
+import type { CmsModelDefinition } from "./types.js";
+import type { GetEntryParams } from "./types.js";
+import type { ListEntriesParams } from "./types.js";
+import type { IContentSdk } from "./types.js";
+import { Messenger } from "./messenger/index.js";
+import { MessageOrigin } from "./messenger/index.js";
 import { componentRegistry } from "./component/ComponentRegistry.js";
 import { entryStoreManager } from "./EntryStoreManager.js";
 import type { EntryStore } from "./EntryStore.js";

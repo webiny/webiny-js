@@ -1,15 +1,17 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import {
-    ListTagsUseCase as UseCaseAbstraction,
-    ListTagsRepository as RepositoryAbstraction,
-    ListTagsGateway as GatewayAbstraction,
-    type IListTagsGateway,
-    type ListTagsGatewayParams,
-    type ListTagsGatewayResult
-} from "./abstractions.js";
+import { ListTagsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListTagsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListTagsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListTagsGateway } from "./abstractions.js";
+import { type ListTagsGatewayParams } from "./abstractions.js";
+import { type ListTagsGatewayResult } from "./abstractions.js";
 import { ListTagsUseCase } from "./ListTagsUseCase.js";
 import { ListTagsRepository } from "./ListTagsRepository.js";
 import type { FmTag } from "../shared/types.js";

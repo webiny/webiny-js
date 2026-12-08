@@ -1,8 +1,6 @@
-import {
-    CreateTeamUseCase as UseCaseAbstraction,
-    CreateTeamRepository,
-    type ICreateTeamData
-} from "./abstractions.js";
+import { CreateTeamUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateTeamRepository } from "./abstractions.js";
+import { type ICreateTeamData } from "./abstractions.js";
 
 class CreateTeamUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateTeamRepository.Interface) {}

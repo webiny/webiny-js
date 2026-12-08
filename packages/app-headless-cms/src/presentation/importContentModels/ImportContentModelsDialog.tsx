@@ -1,11 +1,13 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { FileUpload } from "./components/FileUpload.js";
 import { Errors } from "./components/Errors.js";
 import { DataList } from "./components/DataList.js";
 import { DataListInstructions } from "./components/Model/DataListInstructions.js";
-import { Dialog, Loader } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
 import { useImportContentModelsPresenter } from "./useImportContentModelsPresenter.js";
 
 const t = i18n.ns("app-headless-cms/admin/views/content-models/import-content-models-dialog");

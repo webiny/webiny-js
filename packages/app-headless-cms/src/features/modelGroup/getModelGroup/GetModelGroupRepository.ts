@@ -3,10 +3,8 @@ import { DomainError } from "@webiny/feature/admin";
 import { GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import type { ModelGroupDto } from "../listModelGroups/abstractions.js";
-import {
-    GetModelGroupRepository as RepositoryAbstraction,
-    GetModelGroupGateway
-} from "./abstractions.js";
+import { GetModelGroupRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetModelGroupGateway } from "./abstractions.js";
 
 class GetModelGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

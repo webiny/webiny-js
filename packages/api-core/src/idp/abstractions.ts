@@ -1,4 +1,5 @@
-import type { JwtPayload as IJwtPayload, JwtHeader as IJwtHeader } from "jsonwebtoken";
+import type { JwtPayload as IJwtPayload } from "jsonwebtoken";
+import type { JwtHeader as IJwtHeader } from "jsonwebtoken";
 import { createAbstraction } from "@webiny/feature/api";
 import type { IdentityData as IIdentityData } from "~/features/security/IdentityContext/Identity.js";
 import type { Jwk as IJwk } from "~/features/security/utils/verifyJwtUsingJwk.js";

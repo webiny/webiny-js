@@ -1,10 +1,8 @@
-import {
-    AdminBeforeWatch,
-    ApiBeforeWatch,
-    BeforeWatch,
-    CoreBeforeWatch,
-    Watch
-} from "~/abstractions/index.js";
+import { AdminBeforeWatch } from "~/abstractions/index.js";
+import { ApiBeforeWatch } from "~/abstractions/index.js";
+import { BeforeWatch } from "~/abstractions/index.js";
+import { CoreBeforeWatch } from "~/abstractions/index.js";
+import { Watch } from "~/abstractions/index.js";
 
 export class WatchWithHooks implements Watch.Interface {
     constructor(

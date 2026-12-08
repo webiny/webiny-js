@@ -4,7 +4,8 @@ import { ErrorOverlay } from "@webiny/app/errors/overlay/ErrorOverlay.js";
 import { LocalAwsLambdaTimeoutMessage } from "@webiny/app/errors/overlay/LocalAwsLambdaTimeoutMessage.js";
 import { GqlErrorOverlay } from "@webiny/app/errors/overlay/GqlErrorOverlay.js";
 import { EnvConfig } from "@webiny/app/features/envConfig/index.js";
-import { NetworkErrorEvent, NetworkErrorEventHandler } from "@webiny/app/errors/index.js";
+import { NetworkErrorEvent } from "@webiny/app/errors/index.js";
+import { NetworkErrorEventHandler } from "@webiny/app/errors/index.js";
 import { TenantIsDisabled } from "~/errors/TenantIsDisabled.js";
 
 class ErrorOverlayNetworkErrorHandlerImpl implements NetworkErrorEventHandler.Interface {

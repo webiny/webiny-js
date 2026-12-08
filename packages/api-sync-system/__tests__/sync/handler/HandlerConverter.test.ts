@@ -1,7 +1,12 @@
 import { PutCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { createHandlerConverter, HandlerConverter } from "~/sync/handler/HandlerConverter.js";
+import { createHandlerConverter } from "~/sync/handler/HandlerConverter.js";
+import { HandlerConverter } from "~/sync/handler/HandlerConverter.js";
 import { NullCommandValue } from "~/sync/handler/converter/commands/NullCommandValue.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("HandlerConverter", () => {
     beforeEach(() => {

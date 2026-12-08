@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsModel, CmsEntryStorageOperationsDeleteEntriesParams } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsEntryStorageOperationsDeleteEntriesParams } from "~/types/index.js";
 
 export interface IDeleteMultipleEntriesStorageOperation {
     execute(model: CmsModel, params: CmsEntryStorageOperationsDeleteEntriesParams): Promise<void>;

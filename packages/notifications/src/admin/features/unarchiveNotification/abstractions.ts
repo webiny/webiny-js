@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    NotificationNotAuthorizedError,
-    NotificationNotFoundError
-} from "~/admin/domain/errors.js";
+import type { NotificationNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NotificationNotFoundError } from "~/admin/domain/errors.js";
 import type { Notification } from "~/admin/types.js";
 
 export interface IUnarchiveNotificationParams {

@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ModelsCache } from "~/features/model/abstractions.js";
 import type { CmsModel } from "~/types.js";
-import {
-    ListModelsRepository as RepositoryAbstraction,
-    ListModelsGateway
-} from "./abstractions.js";
+import { ListModelsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListModelsGateway } from "./abstractions.js";
 
 class ListModelsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

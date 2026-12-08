@@ -1,7 +1,8 @@
 import { matchesReviewListScope } from "./matchesReviewListScope.js";
 import { matchesReviewListState } from "./matchesReviewListState.js";
 import type { ReviewListScope } from "./ReviewListScope.js";
-import type { ReviewData, ReviewListWhere } from "./types.js";
+import type { ReviewData } from "./types.js";
+import type { ReviewListWhere } from "./types.js";
 
 export interface ReviewListMatchParams {
     scope: ReviewListScope;

@@ -1,4 +1,5 @@
-import { type Result, createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
 import type { Tenant } from "~/types/tenancy.js";
 
 export type GetTenantByIdError = { type: "NOT_FOUND" } | { type: "UNKNOWN"; cause: Error };

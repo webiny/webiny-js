@@ -1,13 +1,12 @@
 import * as aws from "@pulumi/aws";
 import type { PulumiApp } from "@webiny/pulumi";
 import type { ApiGraphqlWeb } from "../ApiGraphqlWeb.js";
-import type { DistributionOrigin, OrderedCacheBehavior } from "./constants.js";
-import {
-    ALL_METHODS,
-    API_VIEWER_HEADERS,
-    CORS_PREFLIGHT_HEADERS,
-    WEB_ORIGIN_ID
-} from "./constants.js";
+import type { DistributionOrigin } from "./constants.js";
+import type { OrderedCacheBehavior } from "./constants.js";
+import { ALL_METHODS } from "./constants.js";
+import { API_VIEWER_HEADERS } from "./constants.js";
+import { CORS_PREFLIGHT_HEADERS } from "./constants.js";
+import { WEB_ORIGIN_ID } from "./constants.js";
 
 /**
  * The web function's origin and behaviors: `/graphql` and `/cms*` without caching, and `/wb/*` with

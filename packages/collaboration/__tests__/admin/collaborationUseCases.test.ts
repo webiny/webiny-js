@@ -1,5 +1,8 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
@@ -15,7 +18,8 @@ import { DeleteMessageUseCase } from "~/admin/features/deleteMessage/abstraction
 import { ListMentionableUsersUseCase } from "~/admin/features/listMentionableUsers/abstractions.js";
 import { CommentsPresenterFeature } from "~/admin/presentation/comments/feature.js";
 import { CommentsPresenter } from "~/admin/presentation/comments/abstractions.js";
-import { CollabMessageNotFoundError, CollabThreadNotFoundError } from "~/admin/domain/errors.js";
+import { CollabMessageNotFoundError } from "~/admin/domain/errors.js";
+import { CollabThreadNotFoundError } from "~/admin/domain/errors.js";
 
 type Answer = Record<string, { data?: unknown; meta?: unknown; error?: unknown }>;
 

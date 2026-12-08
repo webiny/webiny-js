@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { DashboardLayoutData } from "../types.js";
-import type {
-    DashboardLayoutNotFoundError,
-    DashboardNotAuthenticatedError,
-    DashboardPersistenceError
-} from "../errors.js";
+import type { DashboardLayoutNotFoundError } from "../errors.js";
+import type { DashboardNotAuthenticatedError } from "../errors.js";
+import type { DashboardPersistenceError } from "../errors.js";
 
 /*
  * Returns the cached layout without a request, so the dashboard can render it straight away. It

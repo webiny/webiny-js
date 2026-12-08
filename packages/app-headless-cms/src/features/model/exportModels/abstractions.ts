@@ -2,11 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { CmsModel, CmsGroup } from "~/types.js";
-import type {
-    ModelExportInvalidError,
-    ModelNotAuthorizedError
-} from "~/domain/contentModel/errors.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsGroup } from "~/types.js";
+import type { ModelExportInvalidError } from "~/domain/contentModel/errors.js";
+import type { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
 
 // Gateway
 

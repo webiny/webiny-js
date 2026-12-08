@@ -1,6 +1,7 @@
 import type { SlotInput } from "@webiny/website-builder-sdk";
 import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
-import { findMatchingAstNode, LayoutContentArea } from "@webiny/website-builder-sdk";
+import { findMatchingAstNode } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
 import { Commands } from "~/BaseEditor/index.js";
 import type { Editor } from "~/editorSdk/Editor.js";
 import type { DropEvent } from "../useProximityDropzone.js";

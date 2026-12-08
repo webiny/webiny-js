@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { TaskNotFoundError } from "~/admin/domain/errors.js";
 import type { Task } from "~/admin/shared/types.js";
-import { GetTaskGateway, GetTaskUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetTaskGateway } from "./abstractions.js";
+import { GetTaskUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 /*
  * Has no repository: it does the repository's job itself. What the gateway throws becomes a failed

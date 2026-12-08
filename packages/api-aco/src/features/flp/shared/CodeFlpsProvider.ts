@@ -1,9 +1,7 @@
-import {
-    type CodeFlp,
-    CodeFlpsProvider as CodeFlpsProviderAbstraction,
-    FlpFactory,
-    type GetCodePermissionsParams
-} from "./abstractions.js";
+import { type CodeFlp } from "./abstractions.js";
+import { CodeFlpsProvider as CodeFlpsProviderAbstraction } from "./abstractions.js";
+import { FlpFactory } from "./abstractions.js";
+import { type GetCodePermissionsParams } from "./abstractions.js";
 import { CodeFlpPath } from "./CodeFlpPath.js";
 import { CodeFlpTarget } from "./CodeFlpTarget.js";
 import type { FolderPermission } from "~/flp/flp.types.js";

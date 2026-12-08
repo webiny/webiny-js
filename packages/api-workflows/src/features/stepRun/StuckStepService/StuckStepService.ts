@@ -6,10 +6,8 @@ import { Review } from "~/domain/review/Review.js";
 import { ReviewTargetSyncError } from "~/domain/review/errors.js";
 import { getStaleStepRunReason } from "~/domain/review/getStaleStepRunReason.js";
 import type { ReviewData } from "~/domain/review/types.js";
-import {
-    STEP_RUN_NEUTRAL_FAILED_REASON,
-    STEP_RUN_STUCK_GRACE_MS
-} from "~/features/stepRun/constants.js";
+import { STEP_RUN_NEUTRAL_FAILED_REASON } from "~/features/stepRun/constants.js";
+import { STEP_RUN_STUCK_GRACE_MS } from "~/features/stepRun/constants.js";
 import { ReviewSaver } from "~/features/review/ReviewSaver/abstractions.js";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
 import { StepRunnerRegistryService } from "~/features/stepRun/StepRunnerRegistryService/index.js";

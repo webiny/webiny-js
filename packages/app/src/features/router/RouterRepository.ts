@@ -1,13 +1,14 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import type {
-    MatchedRoute,
-    RouteDefinition,
-    RouteTransitionGuardConfig,
-    GuardDisposer,
-    TransitionController
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import type { MatchedRoute } from "./abstractions.js";
+import type { RouteDefinition } from "./abstractions.js";
+import type { RouteTransitionGuardConfig } from "./abstractions.js";
+import type { GuardDisposer } from "./abstractions.js";
+import type { TransitionController } from "./abstractions.js";
 import * as Abstractions from "./abstractions.js";
-import { Route, RouteParamsDefinition, RouteParamsInfer } from "./Route.js";
+import { Route } from "./Route.js";
+import { RouteParamsDefinition } from "./Route.js";
+import { RouteParamsInfer } from "./Route.js";
 import { RouteUrl } from "./RouteUrl.js";
 
 const INIT_ROUTE = { name: "__init__", path: "", pathname: "", params: {} };

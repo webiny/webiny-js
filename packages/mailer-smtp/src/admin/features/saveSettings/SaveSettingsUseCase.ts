@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { SaveSettingsUseCase as UseCaseAbstraction, SaveSettingsGateway } from "./abstractions.js";
+import { SaveSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { SaveSettingsGateway } from "./abstractions.js";
 import { GetSettingsRepository } from "~/admin/features/getSettings/abstractions.js";
 
 /*

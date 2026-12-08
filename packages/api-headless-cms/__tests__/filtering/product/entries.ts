@@ -1,4 +1,6 @@
-import type { ProductCategory, Product, ProductManager } from "../../types";
+import type { ProductCategory } from "../../types";
+import type { Product } from "../../types";
+import type { ProductManager } from "../../types";
 import type { IManageQueryBaseResponse } from "~tests/testHelpers/types.js";
 import type { ICategoryResponseValues } from "~tests/testHelpers/category/manage/types.js";
 

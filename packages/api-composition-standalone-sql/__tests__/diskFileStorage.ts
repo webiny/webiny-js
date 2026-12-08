@@ -1,4 +1,5 @@
-import { createRegisterBuildParamPlugin, createRegisterExtensionPlugin } from "@webiny/handler";
+import { createRegisterBuildParamPlugin } from "@webiny/handler";
+import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { BuildParam } from "@webiny/api-core/features/buildParams/abstractions.js";
 import { OBJECT_STORAGE_BUILD_PARAM } from "@webiny/api-object-storage";
 import { DiskStorageExtension } from "@webiny/api-object-storage-disk";

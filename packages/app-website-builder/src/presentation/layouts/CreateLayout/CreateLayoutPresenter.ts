@@ -1,16 +1,15 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
-import type { IFormModel, IFormModelFactory } from "@webiny/app-admin";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import type { IFormModel } from "@webiny/app-admin";
+import type { IFormModelFactory } from "@webiny/app-admin";
 import { FormModelFactory } from "@webiny/app-admin";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
-import {
-    type CreateLayoutData,
-    CreateLayoutUseCase,
-    getLayoutErrorMessage
-} from "~/features/layouts/index.js";
-import {
-    CreateLayoutFormModifier,
-    CreateLayoutPresenter as PresenterAbstraction
-} from "./abstractions.js";
+import { type CreateLayoutData } from "~/features/layouts/index.js";
+import { CreateLayoutUseCase } from "~/features/layouts/index.js";
+import { getLayoutErrorMessage } from "~/features/layouts/index.js";
+import { CreateLayoutFormModifier } from "./abstractions.js";
+import { CreateLayoutPresenter as PresenterAbstraction } from "./abstractions.js";
 import { LayoutSlug } from "~/shared/LayoutSlug.js";
 
 class CreateLayoutPresenterImpl implements PresenterAbstraction.Interface {

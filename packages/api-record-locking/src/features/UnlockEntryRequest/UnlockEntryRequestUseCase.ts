@@ -1,18 +1,14 @@
 import { Result } from "@webiny/feature/api";
-import {
-    UnlockEntryRequestUseCase as UseCaseAbstraction,
-    UnlockEntryRequestRepository,
-    UnlockEntryRequestInput
-} from "./abstractions.js";
+import { UnlockEntryRequestUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UnlockEntryRequestRepository } from "./abstractions.js";
+import { UnlockEntryRequestInput } from "./abstractions.js";
 import { GetLockRecordUseCase } from "../GetLockRecord/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { ILockRecord } from "~/domain/LockRecord.js";
-import {
-    EntryNotLockedError,
-    UnlockRequestAlreadySentError,
-    LockRecordNotFoundError,
-    LockRecordPersistenceError
-} from "~/domain/errors.js";
+import { EntryNotLockedError } from "~/domain/errors.js";
+import { UnlockRequestAlreadySentError } from "~/domain/errors.js";
+import { LockRecordNotFoundError } from "~/domain/errors.js";
+import { LockRecordPersistenceError } from "~/domain/errors.js";
 import { RecordLockingLockRecordActionType } from "~/domain/types.js";
 
 class UnlockEntryRequestUseCaseImpl implements UseCaseAbstraction.Interface {

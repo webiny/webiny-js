@@ -1,4 +1,5 @@
-import type { CmsGroup, CmsModel } from "~/types/index.js";
+import type { CmsGroup } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 export interface CmsImportError {
     message: string;

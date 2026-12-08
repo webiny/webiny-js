@@ -1,10 +1,9 @@
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
-import { Tenant, rootTenantDto } from "~/shared/Tenant.js";
-import {
-    GetTenantByIdUseCase as UseCaseAbstraction,
-    GetTenantByIdRepository
-} from "./abstractions.js";
+import { Tenant } from "~/shared/Tenant.js";
+import { rootTenantDto } from "~/shared/Tenant.js";
+import { GetTenantByIdUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetTenantByIdRepository } from "./abstractions.js";
 import { Result } from "@webiny/feature/api";
 import { TenantPersistenceError } from "~/api/domain/errors.js";
 

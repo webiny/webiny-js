@@ -1,10 +1,10 @@
-import { Tenant, TenantDto, TenantValues } from "~/shared/Tenant.js";
+import { Tenant } from "~/shared/Tenant.js";
+import { TenantDto } from "~/shared/Tenant.js";
+import { TenantValues } from "~/shared/Tenant.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { TenantPersistenceError } from "../../domain/errors.js";
-import {
-    UpdateTenantRepository as RepositoryAbstraction,
-    UpdateTenantInput
-} from "./abstractions.js";
+import { UpdateTenantRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateTenantInput } from "./abstractions.js";
 import { Result } from "@webiny/feature/api";
 import { EntryId } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/exports/api/cms/entry.js";

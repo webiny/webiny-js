@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { useGqlHandler } from "../useGqlHandler";
 import { CreateTenantUseCase } from "~/features/tenancy/CreateTenant/index.js";
@@ -6,7 +9,8 @@ import { UpdateTenantUseCase } from "~/features/tenancy/UpdateTenant/index.js";
 import { ListTenantsUseCase } from "~/features/tenancy/ListTenants/index.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
 import { TenancyStorageOperations } from "~/features/tenancy/shared/storageOperations.js";
-import type { ListTenantsParams, Tenant } from "~/types/tenancy.js";
+import type { ListTenantsParams } from "~/types/tenancy.js";
+import type { Tenant } from "~/types/tenancy.js";
 
 /*
  * The tenant hierarchy lives in the catalog: every tenant's `parent` (the tenant that created it)

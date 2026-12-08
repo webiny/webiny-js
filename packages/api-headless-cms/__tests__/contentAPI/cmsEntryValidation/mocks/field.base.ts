@@ -1,6 +1,7 @@
 import type { CmsModelField } from "~/types";
 import ucFirst from "lodash/upperFirst";
-import { createMinLengthValidation, createRequiredValidation } from "./validations";
+import { createMinLengthValidation } from "./validations";
+import { createRequiredValidation } from "./validations";
 
 export interface CreateFieldInput extends Pick<
     CmsModelField,

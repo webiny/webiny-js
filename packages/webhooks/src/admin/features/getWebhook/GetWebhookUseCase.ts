@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { WebhookNotFoundError } from "~/admin/domain/errors.js";
 import type { Webhook } from "~/admin/shared/types.js";
-import { GetWebhookUseCase as UseCaseAbstraction, GetWebhookGateway } from "./abstractions.js";
+import { GetWebhookUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetWebhookGateway } from "./abstractions.js";
 
 class GetWebhookUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: GetWebhookGateway.Interface) {}

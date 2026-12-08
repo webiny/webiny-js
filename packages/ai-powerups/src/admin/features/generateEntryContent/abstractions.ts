@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    AiCapabilityDisabledError,
-    AiCapabilityNotConfiguredError,
-    AiModelNotAvailableError
-} from "~/admin/domain/errors.js";
+import type { AiCapabilityDisabledError } from "~/admin/domain/errors.js";
+import type { AiCapabilityNotConfiguredError } from "~/admin/domain/errors.js";
+import type { AiModelNotAvailableError } from "~/admin/domain/errors.js";
 
 export interface GenerateEntryContentParams {
     prompt: string;

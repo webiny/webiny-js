@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 
 export interface IGetLatestSingletonEntryGateway {
     // `null` when the API answers with no entry and no error.

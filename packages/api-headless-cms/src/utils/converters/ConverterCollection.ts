@@ -1,6 +1,7 @@
 import WebinyError from "@webiny/error";
 import { Converter } from "./Converter.js";
-import type { CmsEntryValues, CmsModelField } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import type { CmsModelFieldConverterPlugin } from "~/plugins/index.js";
 import { getBaseFieldType } from "~/utils/getBaseFieldType.js";
 import type { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";

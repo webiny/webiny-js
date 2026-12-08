@@ -1,8 +1,6 @@
 // A deep import: the package root pulls in all of api-core.
-import {
-    TenantStorageNotReadyError,
-    TenantStorageReadiness
-} from "@webiny/api-core/features/tenancy/TenantStorageReadiness/index.js";
+import { TenantStorageNotReadyError } from "@webiny/api-core/features/tenancy/TenantStorageReadiness/index.js";
+import { TenantStorageReadiness } from "@webiny/api-core/features/tenancy/TenantStorageReadiness/index.js";
 import { Result } from "@webiny/feature/api";
 import { KnexClient } from "~/feature/KnexClient/index.js";
 import { SqlSchemaConfig } from "~/schemaConfig/index.js";

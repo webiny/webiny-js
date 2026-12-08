@@ -1,4 +1,6 @@
-import type { ApiEndpoint, CmsContext, CmsModel } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { createManageSDL } from "./createManageSDL.js";
 import { createReadSDL } from "./createReadSDL.js";
 import { createManageResolvers } from "./createManageResolvers.js";
@@ -10,10 +12,8 @@ import { createCmsGraphQLSchemaPlugin } from "~/plugins/index.js";
 import { CMS_MODEL_SINGLETON_TAG } from "~/constants.js";
 import { createSingularSDL } from "./createSingularSDL.js";
 import { createSingularResolvers } from "./createSingularResolvers.js";
-import {
-    CmsGraphQLSchemaSorter,
-    CmsModelFieldToGraphQLRegistry
-} from "~/features/graphql/index.js";
+import { CmsGraphQLSchemaSorter } from "~/features/graphql/index.js";
+import { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 interface GenerateSchemaPluginsParams {
     context: CmsContext;

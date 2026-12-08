@@ -1,4 +1,5 @@
-import { CliCommandFactory, GetProjectSdkService } from "@webiny/cli-core/abstractions/index.js";
+import { CliCommandFactory } from "@webiny/cli-core/abstractions/index.js";
+import { GetProjectSdkService } from "@webiny/cli-core/abstractions/index.js";
 
 export interface ISetPrimaryVariantCommandParams {
     env: string;

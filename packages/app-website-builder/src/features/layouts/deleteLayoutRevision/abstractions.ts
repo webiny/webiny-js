@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    LayoutInUseError,
-    LayoutNotAuthorizedError,
-    LayoutNotFoundError
-} from "~/domain/Layout/errors.js";
+import type { LayoutInUseError } from "~/domain/Layout/errors.js";
+import type { LayoutNotAuthorizedError } from "~/domain/Layout/errors.js";
+import type { LayoutNotFoundError } from "~/domain/Layout/errors.js";
 
 /**
  * The errors deleting a layout revision can fail with. An error the API returns arrives as a `DomainError` with

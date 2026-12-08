@@ -3,7 +3,8 @@ import { createImplementation } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { UpdateTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { UpdateTenantRepository } from "./abstractions.js";
-import { TenantBeforeUpdateEvent, TenantAfterUpdateEvent } from "./events.js";
+import { TenantBeforeUpdateEvent } from "./events.js";
+import { TenantAfterUpdateEvent } from "./events.js";
 import type { Tenant } from "~/types/tenancy.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
 

@@ -1,6 +1,7 @@
 import type { CmsModelConverterCallable } from "./ConverterCollection.js";
 import { ConverterCollection } from "./ConverterCollection.js";
-import type { CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import type { ConverterCollectionConvertParams } from "./types.js";
 import type { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 import type { CmsModelFieldConverterPlugin } from "~/plugins/index.js";

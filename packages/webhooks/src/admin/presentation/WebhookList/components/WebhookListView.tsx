@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
-import { Heading, Separator } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
+import { Heading } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 import { WebhookListPresenterFeature } from "../feature.js";
 import { ListWebhooksFeature } from "~/admin/features/ListWebhooks/feature.js";
 import { DeleteWebhookFeature } from "~/admin/features/deleteWebhook/feature.js";

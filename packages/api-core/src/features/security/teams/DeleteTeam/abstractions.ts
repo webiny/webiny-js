@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { Team } from "../shared/types.js";
 import { TeamsRepository } from "../shared/abstractions.js";
-import {
-    NotAuthorizedError,
-    CannotDeletePluginTeamsError,
-    CannotDeleteSystemTeamsError
-} from "../shared/errors.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { CannotDeletePluginTeamsError } from "../shared/errors.js";
+import { CannotDeleteSystemTeamsError } from "../shared/errors.js";
 
 export interface IDeleteTeamErrors {
     notAuthorized: NotAuthorizedError;

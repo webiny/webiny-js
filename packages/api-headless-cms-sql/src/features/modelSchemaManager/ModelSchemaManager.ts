@@ -1,14 +1,12 @@
 import type { Knex } from "knex";
-import {
-    createTableIfMissing,
-    ensureTable,
-    getConnectionKey,
-    getSchemaMemory,
-    KnexClient,
-    recordTable,
-    SqlSchemaConfig,
-    type ISchemaMemory
-} from "@webiny/api-core-sql";
+import { createTableIfMissing } from "@webiny/api-core-sql";
+import { ensureTable } from "@webiny/api-core-sql";
+import { getConnectionKey } from "@webiny/api-core-sql";
+import { getSchemaMemory } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { recordTable } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
+import { type ISchemaMemory } from "@webiny/api-core-sql";
 import { ModelSchemaManager as ModelSchemaManagerAbstraction } from "./abstractions.js";
 
 const createTable = (table: Knex.CreateTableBuilder): void => {

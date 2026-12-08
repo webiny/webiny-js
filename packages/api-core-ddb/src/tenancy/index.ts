@@ -1,9 +1,11 @@
-import { createTable, type IEntityQueryAllParams } from "@webiny/db-dynamodb";
+import { createTable } from "@webiny/db-dynamodb";
+import { type IEntityQueryAllParams } from "@webiny/db-dynamodb";
 import WebinyError from "@webiny/error";
 import { createTenantEntity } from "./definitions/tenantEntity.js";
 import type { CreateTenancyStorageOperations } from "./types.js";
 import { ENTITIES } from "./types.js";
-import type { ListTenantsStorageParams, Tenant } from "@webiny/api-core/types/tenancy.js";
+import type { ListTenantsStorageParams } from "@webiny/api-core/types/tenancy.js";
+import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { TenantPath } from "@webiny/api-core/features/tenancy/shared/TenantPath.js";
 
 /* DynamoDB's limit for a sort key, in bytes. */

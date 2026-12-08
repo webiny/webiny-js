@@ -1,5 +1,7 @@
 import type { FormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
-import type { CmsDynamicZoneTemplate, CmsModel, CmsModelField } from "~/types.js";
+import type { CmsDynamicZoneTemplate } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 import type { EntryInvalidField } from "~/domain/contentEntry/errors.js";
 import type { CreateEntryUseCase } from "~/features/contentEntry/createEntry/abstractions.js";
 import type { UpdateEntryUseCase } from "~/features/contentEntry/updateEntry/abstractions.js";

@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { executeChain } from "~/features/kernel/chain.js";
-import type { InputContext, InputHandler } from "~/features/kernel/InputHandler.js";
+import type { InputContext } from "~/features/kernel/InputHandler.js";
+import type { InputHandler } from "~/features/kernel/InputHandler.js";
 import type { NextFunction } from "~/features/kernel/types.js";
 
 const makeHandler = (

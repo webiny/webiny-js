@@ -1,5 +1,6 @@
 import type { DecryptedWcpProjectLicense } from "~/types.js";
-import { MT_OPTIONS_MAX_COUNT_TYPE, PROJECT_PACKAGE_FEATURE_NAME } from "~/types.js";
+import { MT_OPTIONS_MAX_COUNT_TYPE } from "~/types.js";
+import { PROJECT_PACKAGE_FEATURE_NAME } from "~/types.js";
 
 interface LicenseOptions {
     recordLocking?: boolean;

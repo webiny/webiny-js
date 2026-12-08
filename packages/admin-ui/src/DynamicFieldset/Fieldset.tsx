@@ -1,5 +1,6 @@
 import React from "react";
-import { FormComponentErrorMessage, FormComponentNote } from "~/FormComponent/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
 
 interface ChildrenRenderPropRowCallableParams {
     index: number;

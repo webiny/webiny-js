@@ -1,7 +1,5 @@
-import {
-    CreateRevisionFromUseCase as UseCaseAbstraction,
-    CreateRevisionFromRepository
-} from "./abstractions.js";
+import { CreateRevisionFromUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateRevisionFromRepository } from "./abstractions.js";
 
 class CreateRevisionFromUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateRevisionFromRepository.Interface) {}

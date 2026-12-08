@@ -1,5 +1,8 @@
-import { autorun, toJS } from "mobx";
-import { useCallback, useEffect, useState } from "react";
+import { autorun } from "mobx";
+import { toJS } from "mobx";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import type { DocumentElement } from "@webiny/website-builder-sdk";
 import { Commands } from "../commands.js";

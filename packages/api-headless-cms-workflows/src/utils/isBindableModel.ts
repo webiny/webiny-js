@@ -1,8 +1,6 @@
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import {
-    CMS_MODEL_PUBLISHING_DISABLED_TAG,
-    isSingletonModel
-} from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { CMS_MODEL_PUBLISHING_DISABLED_TAG } from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { isSingletonModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 
 /**
  * A model a workflow can be bound to: public, not a singleton, and publishable (the rule

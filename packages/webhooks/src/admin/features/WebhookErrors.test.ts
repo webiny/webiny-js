@@ -1,7 +1,11 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { Result as SdkResult, ApiError, NetworkError } from "@webiny/sdk";
+import { Result as SdkResult } from "@webiny/sdk";
+import { ApiError } from "@webiny/sdk";
+import { NetworkError } from "@webiny/sdk";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";

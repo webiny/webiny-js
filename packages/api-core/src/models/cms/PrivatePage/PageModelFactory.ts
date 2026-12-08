@@ -1,9 +1,7 @@
 import { createImplementation } from "@webiny/di";
-import {
-    PageModelFactory as FactoryAbstraction,
-    PageCmsModelBuilder,
-    type IPage
-} from "./abstractions.js";
+import { PageModelFactory as FactoryAbstraction } from "./abstractions.js";
+import { PageCmsModelBuilder } from "./abstractions.js";
+import { type IPage } from "./abstractions.js";
 import type { ModelClass } from "~/models/base/ModelBuilder.js";
 import type { PrivateCmsModel } from "~/models/cms/types.js";
 

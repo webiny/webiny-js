@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsGroup, CmsIcon } from "~/types/index.js";
+import type { CmsGroup } from "~/types/index.js";
+import type { CmsIcon } from "~/types/index.js";
 import type { ICache } from "~/utils/caching/types.js";
 import type { CmsGroupPlugin } from "~/plugins/CmsGroupPlugin.js";
 

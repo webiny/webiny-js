@@ -1,10 +1,8 @@
 import type { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import type { RolesRepository } from "~/features/security/roles/shared/abstractions.js";
 import type { TeamsRepository } from "~/features/security/teams/shared/abstractions.js";
-import {
-    canGrantPermissions,
-    type RequestedPermissions
-} from "~/features/security/utils/canGrantPermissions.js";
+import { canGrantPermissions } from "~/features/security/utils/canGrantPermissions.js";
+import { type RequestedPermissions } from "~/features/security/utils/canGrantPermissions.js";
 
 export interface CanAssignRolesAndTeamsParams {
     identityContext: IdentityContext.Interface;

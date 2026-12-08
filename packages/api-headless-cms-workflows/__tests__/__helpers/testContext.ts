@@ -8,7 +8,9 @@ import { storeWorkflow } from "~tests/__workflows/workflow.js";
 import { expectOk } from "./entries.js";
 import { FakeFolderLevelPermissions } from "./FakeFolderLevelPermissions.js";
 import { FakeListUserTeams } from "./FakeListUserTeams.js";
-import { OTHER_REVIEWER, REVIEW_TEAM, REVIEWER } from "./identities.js";
+import { OTHER_REVIEWER } from "./identities.js";
+import { REVIEW_TEAM } from "./identities.js";
+import { REVIEWER } from "./identities.js";
 import { FakeGetFlp } from "./FakeGetFlp.js";
 
 /** Both reviewers are in the test step's team; nobody else is in any team. */

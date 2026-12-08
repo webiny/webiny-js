@@ -1,8 +1,15 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import React, { useCallback } from "react";
 import { render } from "@testing-library/react";
-import { Properties, Property, useParentProperty, toObject } from "~/index";
-import { getLastCall, flush } from "./utils";
+import { Properties } from "~/index";
+import { Property } from "~/index";
+import { useParentProperty } from "~/index";
+import { toObject } from "~/index";
+import { getLastCall } from "./utils";
+import { flush } from "./utils";
 import { Filter } from "./Filter";
 
 interface GroupProps {

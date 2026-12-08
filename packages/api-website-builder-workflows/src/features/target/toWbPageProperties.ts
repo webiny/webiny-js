@@ -1,4 +1,5 @@
-import { WB_PAGE_SEO_FIELDS, WB_PAGE_TITLE_FIELD } from "./toWbPageEditorFields.js";
+import { WB_PAGE_SEO_FIELDS } from "./toWbPageEditorFields.js";
+import { WB_PAGE_TITLE_FIELD } from "./toWbPageEditorFields.js";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
     return typeof value === "object" && value !== null && !Array.isArray(value);

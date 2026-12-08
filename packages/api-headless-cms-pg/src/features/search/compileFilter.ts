@@ -3,11 +3,14 @@ import type { Filter } from "@webiny/api-headless-cms-storage/filtering/expressi
 import type { ScopeRegistry } from "~/features/scopes/abstractions.js";
 import type { SlotFamily } from "~/features/schema/slots.js";
 import { coerce } from "./buildSearchRow.js";
-import { createToken, overflowTokenKey, tokenValue } from "./tokens.js";
+import { createToken } from "./tokens.js";
+import { overflowTokenKey } from "./tokens.js";
+import { tokenValue } from "./tokens.js";
 import type { IIndexPath } from "~/features/indexPlan/createIndexPlan.js";
 import { jsonToken } from "./jsonLeaves.js";
 import { SqlFragment } from "./SqlFragment.js";
-import { compileTextPrefilter, textModeOf } from "./lexemes.js";
+import { compileTextPrefilter } from "./lexemes.js";
+import { textModeOf } from "./lexemes.js";
 import { readsIx } from "~/features/indexMode/indexMode.js";
 
 const escapeLike = (value: string): string => value.replace(/[\\%_]/g, m => `\\${m}`);

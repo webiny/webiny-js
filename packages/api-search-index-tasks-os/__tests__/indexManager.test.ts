@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { OsIndexManager } from "~/indexManager/IndexManager.js";
-import { createOpenSearchClientMock, indexSettings } from "~tests/mocks/opensearch";
+import { createOpenSearchClientMock } from "~tests/mocks/opensearch";
+import { indexSettings } from "~tests/mocks/opensearch";
 import type { DisableIndexing } from "@webiny/api-search-index-tasks/settings/abstractions/DisableIndexing.js";
 import type { EnableIndexing } from "@webiny/api-search-index-tasks/settings/abstractions/EnableIndexing.js";
 import type { ExtendedClient } from "~tests/mocks/opensearch";

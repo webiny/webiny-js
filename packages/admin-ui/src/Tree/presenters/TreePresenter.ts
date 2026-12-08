@@ -1,5 +1,8 @@
 import { makeAutoObservable } from "mobx";
-import { Node, type NodeFormatted, type NodeParams, NodeFormatter } from "../domains/index.js";
+import { Node } from "../domains/index.js";
+import { type NodeFormatted } from "../domains/index.js";
+import { type NodeParams } from "../domains/index.js";
+import { NodeFormatter } from "../domains/index.js";
 
 interface TreePresenterInitParams {
     rootId?: string;

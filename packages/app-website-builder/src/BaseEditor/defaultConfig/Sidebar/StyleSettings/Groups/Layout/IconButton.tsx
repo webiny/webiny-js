@@ -1,9 +1,7 @@
 import React from "react";
-import {
-    IconButton as BaseIconButton,
-    Tooltip,
-    type IconButtonProps as BaseIconButtonProps
-} from "@webiny/admin-ui";
+import { IconButton as BaseIconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { type IconButtonProps as BaseIconButtonProps } from "@webiny/admin-ui";
 
 export type IconButtonProps = BaseIconButtonProps & {
     tooltip: React.ReactNode;

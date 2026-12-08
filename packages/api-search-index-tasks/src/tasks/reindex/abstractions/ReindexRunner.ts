@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { IIndexManager, IIndexSettingsMap } from "~/abstractions/IndexManager.js";
+import type { IIndexManager } from "~/abstractions/IndexManager.js";
+import type { IIndexSettingsMap } from "~/abstractions/IndexManager.js";
 import type { ITenantIndexConfig } from "~/abstractions/TenantIndexFactory.js";
 import type { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 

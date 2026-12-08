@@ -1,4 +1,5 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { RangeSliderPrimitiveVm } from "../RangeSliderPrimitive.js";
 
 interface RangeSliderPresenterParams {

@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { compress, decompress } from "~/features/compression/legacy/gzip";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { compress } from "~/features/compression/legacy/gzip";
+import { decompress } from "~/features/compression/legacy/gzip";
 
 const testingData = Object.freeze({
     name: "John Doe",

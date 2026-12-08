@@ -1,4 +1,6 @@
-import { License, NullLicense, getWcpProjectLicense } from "@webiny/wcp";
+import { License } from "@webiny/wcp";
+import { NullLicense } from "@webiny/wcp";
+import { getWcpProjectLicense } from "@webiny/wcp";
 import type { ILicense } from "@webiny/wcp/types";
 import { LoggerService } from "~/abstractions/index.js";
 import { IGetProjectLicenseParams } from "~/abstractions/services/WcpService.js";

@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { IIndexManager, IIndexSettings, IIndexSettingsMap } from "./IndexManager.js";
+import type { IIndexManager } from "./IndexManager.js";
+import type { IIndexSettings } from "./IndexManager.js";
+import type { IIndexSettingsMap } from "./IndexManager.js";
 
 export interface IIndexManagerFactoryParams {
     settings: IIndexSettingsMap;

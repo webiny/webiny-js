@@ -1,14 +1,17 @@
-import { describe, expect, it } from "vitest";
-import { createDecorator, Result } from "@webiny/feature/api";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createDecorator } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { useSingletonCategoryHandler } from "~tests/testHelpers/useSingletonCategoryHandler";
-import { createPluginFromCmsModel, getCmsModel } from "~tests/contentAPI/mocks/contentModels";
-import { CMS_MODEL_PUBLISHING_ENABLED_TAG, CMS_MODEL_SINGLETON_TAG } from "~/constants";
+import { createPluginFromCmsModel } from "~tests/contentAPI/mocks/contentModels";
+import { getCmsModel } from "~tests/contentAPI/mocks/contentModels";
+import { CMS_MODEL_PUBLISHING_ENABLED_TAG } from "~/constants";
+import { CMS_MODEL_SINGLETON_TAG } from "~/constants";
 import { createSingletonEntryId } from "~/domain/contentModel/createSingletonEntryId";
-import {
-    EntryAlreadyExistsError,
-    EntryNotFoundError,
-    EntryLockedError
-} from "~/domain/contentEntry/errors";
+import { EntryAlreadyExistsError } from "~/domain/contentEntry/errors";
+import { EntryNotFoundError } from "~/domain/contentEntry/errors";
+import { EntryLockedError } from "~/domain/contentEntry/errors";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";
 import type { CmsEntryValues } from "~/types";

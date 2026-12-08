@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import type { OutputErrors } from "@webiny/utils/createZodError.js";
-import {
-    AiPowerUpsSettingsGroupHandler,
-    AiPowerUpsSettingsCache
-} from "~/api/features/shared/index.js";
+import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";
+import { AiPowerUpsSettingsCache } from "~/api/features/shared/index.js";
 import { UpdateSettingsRepository } from "./abstractions.js";
 import { SettingsValidationError } from "./errors.js";
 import type { IAiPowerUpsSettings } from "~/api/types.js";

@@ -1,16 +1,16 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import dot from "dot-prop-immutable";
 import useDeepCompareEffect from "use-deep-compare-effect";
 import { useContainer } from "@webiny/app";
-import type {
-    CmsEditorFieldId,
-    CmsEditorFieldsLayout,
-    CmsModelField,
-    CmsLayoutField,
-    CmsEditorLayoutCell,
-    DragSource,
-    FieldLayoutPosition
-} from "~/types.js";
+import type { CmsEditorFieldId } from "~/types.js";
+import type { CmsEditorFieldsLayout } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import type { CmsLayoutField } from "~/types.js";
+import type { CmsEditorLayoutCell } from "~/types.js";
+import type { DragSource } from "~/types.js";
+import type { FieldLayoutPosition } from "~/types.js";
 import { isLayoutField } from "~/types.js";
 import * as utils from "./utils/index.js";
 import type { FieldEditorProps } from "./FieldEditor.js";
@@ -18,15 +18,12 @@ import type { DragSourceMonitor } from "react-dnd";
 import { useModelFieldEditor } from "~/admin/components/FieldEditor/useModelFieldEditor.js";
 import { generateAlphaNumericLowerCaseId } from "@webiny/utils";
 import type { DragObject } from "../Droppable.js";
-import { CmsFieldType, type ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
-import {
-    CmsFieldRenderer,
-    type ICmsFieldRenderer
-} from "~/presentation/fieldRenderers/abstractions.js";
-import {
-    CmsLayoutFieldType,
-    type ICmsLayoutFieldType
-} from "~/presentation/fieldTypes/abstractions.js";
+import { CmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
+import { type ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
+import { CmsFieldRenderer } from "~/presentation/fieldRenderers/abstractions.js";
+import { type ICmsFieldRenderer } from "~/presentation/fieldRenderers/abstractions.js";
+import { CmsLayoutFieldType } from "~/presentation/fieldTypes/abstractions.js";
+import { type ICmsLayoutFieldType } from "~/presentation/fieldTypes/abstractions.js";
 
 interface DropTarget {
     row: number;

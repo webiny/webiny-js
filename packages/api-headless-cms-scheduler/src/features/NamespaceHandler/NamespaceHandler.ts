@@ -1,8 +1,6 @@
-import {
-    NamespaceHandler as NamespaceHandlerAbstraction,
-    SchedulerNotAuthorizedError,
-    ScheduledActionTypePublish
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { NamespaceHandler as NamespaceHandlerAbstraction } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { SchedulerNotAuthorizedError } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionTypePublish } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { extractModelIdFromNamespace } from "~/utils/namespace.js";
 import { Result } from "@webiny/feature/exports/api.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
@@ -10,10 +8,8 @@ import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEn
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { ScheduleEntryGuard } from "~/features/ScheduleEntryGuard/index.js";
 import { EntryValidationError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
-import {
-    isPublishingEnabled,
-    isSingletonModel
-} from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { isPublishingEnabled } from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { isSingletonModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 
 class NamespaceHandlerImpl implements NamespaceHandlerAbstraction.Interface<GenericRecord> {

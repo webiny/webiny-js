@@ -1,10 +1,17 @@
-import { PageAction, type PageActionConfig } from "./PageAction.js";
-import { Table, type TableConfig } from "./Table/index.js";
-import { FiltersToWhere, type FiltersToWhereConverter } from "./FiltersToWhere.js";
-import { Filter, type FilterConfig } from "./Filter.js";
-import { FolderAction, type FolderActionConfig } from "./FolderAction.js";
-import { BulkAction, type BulkActionConfig } from "./BulkAction.js";
-import { SidebarFooter, type SidebarFooterConfig } from "./SidebarFooter.js";
+import { PageAction } from "./PageAction.js";
+import { type PageActionConfig } from "./PageAction.js";
+import { Table } from "./Table/index.js";
+import { type TableConfig } from "./Table/index.js";
+import { FiltersToWhere } from "./FiltersToWhere.js";
+import { type FiltersToWhereConverter } from "./FiltersToWhere.js";
+import { Filter } from "./Filter.js";
+import { type FilterConfig } from "./Filter.js";
+import { FolderAction } from "./FolderAction.js";
+import { type FolderActionConfig } from "./FolderAction.js";
+import { BulkAction } from "./BulkAction.js";
+import { type BulkActionConfig } from "./BulkAction.js";
+import { SidebarFooter } from "./SidebarFooter.js";
+import { type SidebarFooterConfig } from "./SidebarFooter.js";
 
 export interface BrowserConfig {
     bulkActions: BulkActionConfig[];

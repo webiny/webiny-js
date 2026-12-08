@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsEntry, CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsGroup } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 
 export interface CmsEntryTargetReadParams {
     /** Namespace id, e.g. "cms.article". */

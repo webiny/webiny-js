@@ -1,7 +1,10 @@
 import React, { useMemo } from "react";
-import { LeftPanel, RightPanel, SplitView } from "~/components/SplitView/SplitView.js";
+import { LeftPanel } from "~/components/SplitView/SplitView.js";
+import { RightPanel } from "~/components/SplitView/SplitView.js";
+import { SplitView } from "~/components/SplitView/SplitView.js";
 import { ListViewProvider } from "./context.js";
-import type { IListViewModel, IListActions } from "~/presentation/listPresenter/abstractions.js";
+import type { IListViewModel } from "~/presentation/listPresenter/abstractions.js";
+import type { IListActions } from "~/presentation/listPresenter/abstractions.js";
 
 interface ListViewProps {
     list: IListViewModel<any>;

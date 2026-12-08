@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useGraphQlHandler } from "./utils/useGraphQlHandler.js";
 import { pageMocks } from "./mocks/page.mock.js";
 import { useHandler } from "./utils/useHandler.js";

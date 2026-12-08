@@ -1,14 +1,15 @@
-import type { AdminUsersStorageOperations, CreateAdminUsersStorageOperations } from "./types.js";
+import type { AdminUsersStorageOperations } from "./types.js";
+import type { CreateAdminUsersStorageOperations } from "./types.js";
 import WebinyError from "@webiny/error";
-import { createTable, type IStandardEntityAttributes, sortItems } from "@webiny/db-dynamodb";
+import { createTable } from "@webiny/db-dynamodb";
+import { type IStandardEntityAttributes } from "@webiny/db-dynamodb";
+import { sortItems } from "@webiny/db-dynamodb";
 import { createUserEntity } from "./definitions/entities.js";
-import type {
-    AdminUser,
-    StorageOperationsGetUserAcrossTenantsParams,
-    StorageOperationsGetUserParams,
-    StorageOperationsListUserRecordsParams,
-    StorageOperationsListUsersParams
-} from "@webiny/api-core/types/users.js";
+import type { AdminUser } from "@webiny/api-core/types/users.js";
+import type { StorageOperationsGetUserAcrossTenantsParams } from "@webiny/api-core/types/users.js";
+import type { StorageOperationsGetUserParams } from "@webiny/api-core/types/users.js";
+import type { StorageOperationsListUserRecordsParams } from "@webiny/api-core/types/users.js";
+import type { StorageOperationsListUsersParams } from "@webiny/api-core/types/users.js";
 
 export const createStorageOperations: CreateAdminUsersStorageOperations = params => {
     const { table: tableName, documentClient, scopeTenant } = params;

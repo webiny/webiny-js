@@ -1,25 +1,25 @@
-import { makeAutoObservable, computed, runInAction } from "mobx";
-import type {
-    IFieldConfig,
-    IFieldVM,
-    IFieldValidation,
-    IValueOption,
-    IFormModel,
-    IField,
-    IRule,
-    FieldTypeMap,
-    BeforeChangeCallback,
-    AfterChangeCallback,
-    AfterSetValueCallback,
-    OnBlurCallback,
-    RequiredWhenCallback,
-    HiddenWhenCallback,
-    DisabledWhenCallback,
-    ComputedFieldCallback,
-    IFieldCallbackParams,
-    IFieldNavigator,
-    IFieldScope
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { runInAction } from "mobx";
+import type { IFieldConfig } from "./abstractions.js";
+import type { IFieldVM } from "./abstractions.js";
+import type { IFieldValidation } from "./abstractions.js";
+import type { IValueOption } from "./abstractions.js";
+import type { IFormModel } from "./abstractions.js";
+import type { IField } from "./abstractions.js";
+import type { IRule } from "./abstractions.js";
+import type { FieldTypeMap } from "./abstractions.js";
+import type { BeforeChangeCallback } from "./abstractions.js";
+import type { AfterChangeCallback } from "./abstractions.js";
+import type { AfterSetValueCallback } from "./abstractions.js";
+import type { OnBlurCallback } from "./abstractions.js";
+import type { RequiredWhenCallback } from "./abstractions.js";
+import type { HiddenWhenCallback } from "./abstractions.js";
+import type { DisabledWhenCallback } from "./abstractions.js";
+import type { ComputedFieldCallback } from "./abstractions.js";
+import type { IFieldCallbackParams } from "./abstractions.js";
+import type { IFieldNavigator } from "./abstractions.js";
+import type { IFieldScope } from "./abstractions.js";
 
 /**
  * Runtime observable field. Holds value, validation state, and exposes a VM for renderers.

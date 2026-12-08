@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { GetPageRepository as RepositoryAbstraction, GetPageGateway } from "./abstractions.js";
+import { GetPageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetPageGateway } from "./abstractions.js";
 import type { PageGatewayDto } from "./PageGatewayDto.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageNotFoundError } from "~/domain/Page/errors.js";

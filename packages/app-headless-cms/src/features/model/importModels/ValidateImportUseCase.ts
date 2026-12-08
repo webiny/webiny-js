@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ValidateImportUseCase as UseCaseAbstraction,
-    ValidateImportGateway,
-    type ImportModelsData
-} from "./abstractions.js";
+import { ValidateImportUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ValidateImportGateway } from "./abstractions.js";
+import { type ImportModelsData } from "./abstractions.js";
 
 class ValidateImportUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ValidateImportGateway.Interface) {}

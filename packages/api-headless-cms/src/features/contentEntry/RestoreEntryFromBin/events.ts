@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    EntryAfterRestoreFromBinEventPayload,
-    EntryBeforeRestoreFromBinEventPayload,
-    EntryRestoreFromBinErrorEventPayload
-} from "./abstractions.js";
+import type { EntryAfterRestoreFromBinEventPayload } from "./abstractions.js";
+import type { EntryBeforeRestoreFromBinEventPayload } from "./abstractions.js";
+import type { EntryRestoreFromBinErrorEventPayload } from "./abstractions.js";
 
 /**
  * Before restore entry from bin event

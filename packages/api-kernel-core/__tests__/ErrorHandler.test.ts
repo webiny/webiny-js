@@ -4,8 +4,10 @@ import { expect } from "vitest";
 import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import { createTestHttpHandler } from "~/features/testing/index.js";
-import { HttpRouteDefinition, HttpRouteHandler } from "~/features/http/abstractions.js";
-import type { IHttpRequest, IHttpResponse } from "~/features/http/abstractions.js";
+import { HttpRouteDefinition } from "~/features/http/abstractions.js";
+import { HttpRouteHandler } from "~/features/http/abstractions.js";
+import type { IHttpRequest } from "~/features/http/abstractions.js";
+import type { IHttpResponse } from "~/features/http/abstractions.js";
 
 class ThrowingRoute implements HttpRouteHandler.Interface {
     async handle(_request: IHttpRequest): Promise<IHttpResponse> {

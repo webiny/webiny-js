@@ -1,10 +1,8 @@
-import {
-    getConnectionKey,
-    getSchemaMemory,
-    KnexClient,
-    SqlSchemaConfig,
-    type ISchemaMemory
-} from "@webiny/api-core-sql";
+import { getConnectionKey } from "@webiny/api-core-sql";
+import { getSchemaMemory } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
+import { type ISchemaMemory } from "@webiny/api-core-sql";
 import { TableNameResolver } from "@webiny/api-headless-cms-sql/features/tableNameResolver/abstractions.js";
 import { PgSchema as Abstraction } from "./abstractions.js";
 import { createSchemaSql } from "./createSchemaSql.js";

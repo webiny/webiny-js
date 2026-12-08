@@ -1,4 +1,5 @@
-import { DeleteRoleUseCase as UseCaseAbstraction, DeleteRoleRepository } from "./abstractions.js";
+import { DeleteRoleUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteRoleRepository } from "./abstractions.js";
 
 class DeleteRoleUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteRoleRepository.Interface) {}

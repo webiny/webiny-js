@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { Text } from "@webiny/admin-ui";
-import { useConfirmationDialog, useSnackbar } from "@webiny/app-admin";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
 import { useContainer } from "@webiny/app";
 import { DeleteRedirectUseCase } from "~/features/redirects/deleteRedirect/abstractions.js";
 import type { RedirectDto } from "~/domain/Redirect/RedirectDto.js";

@@ -1,18 +1,14 @@
 import { ExperimentsGateway as GatewayAbstraction } from "./abstractions.js";
-import type {
-    CreateExperimentInput,
-    CreateVariantInput,
-    ExperimentDto,
-    UpdateExperimentInput,
-    UpdateVariantInput,
-    VariantContentDto,
-    VariantDto
-} from "./types.js";
+import type { CreateExperimentInput } from "./types.js";
+import type { CreateVariantInput } from "./types.js";
+import type { ExperimentDto } from "./types.js";
+import type { UpdateExperimentInput } from "./types.js";
+import type { UpdateVariantInput } from "./types.js";
+import type { VariantContentDto } from "./types.js";
+import type { VariantDto } from "./types.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import {
-    type GraphQLResponseEnvelope,
-    unwrapGraphQLResponse
-} from "@webiny/app/features/graphqlClient/index.js";
+import { type GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
 const EXPERIMENT_FIELDS = /* GraphQL */ `
     id

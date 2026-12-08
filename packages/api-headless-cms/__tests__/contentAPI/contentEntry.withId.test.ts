@@ -2,7 +2,10 @@
  * This test determines that a user can send a custom ID when creating a content entry.
  * The rest of the functionality and limitations remain the same.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useCategoryManageHandler } from "~tests/testHelpers/useCategoryManageHandler";
 import { useProductManageHandler } from "~tests/testHelpers/useProductManageHandler";
 import type { ICategoryInput } from "~tests/testHelpers/category/manage/types.js";

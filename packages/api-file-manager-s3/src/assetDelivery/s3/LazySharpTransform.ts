@@ -4,7 +4,9 @@ import { GetFileUseCase } from "@webiny/api-file-manager/features/file/GetFile/i
 import { ImageAssetTypeHandler } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/index.js";
 import type { Asset } from "@webiny/api-file-manager/delivery/AssetDelivery/Asset.js";
 import type { AssetRequest } from "@webiny/api-file-manager/delivery/AssetDelivery/AssetRequest.js";
-import { S3AssetDeliveryConfig, S3Bucket, S3Client } from "~/assetDelivery/abstractions.js";
+import { S3AssetDeliveryConfig } from "~/assetDelivery/abstractions.js";
+import { S3Bucket } from "~/assetDelivery/abstractions.js";
+import { S3Client } from "~/assetDelivery/abstractions.js";
 import type { IS3AssetDeliveryConfig } from "~/assetDelivery/abstractions.js";
 
 /**

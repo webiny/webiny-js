@@ -1,7 +1,9 @@
 import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/AuthenticatedIdentity.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
-import type { Role, Team } from "@webiny/api-core/types/security.js";
-import type { FolderAccessLevel, FolderPermission } from "~/flp/flp.types.js";
+import type { Role } from "@webiny/api-core/types/security.js";
+import type { Team } from "@webiny/api-core/types/security.js";
+import type { FolderAccessLevel } from "~/flp/flp.types.js";
+import type { FolderPermission } from "~/flp/flp.types.js";
 import { DefaultPermissionsMerger } from "~/features/flp/FolderLevelPermissions/useCases/GetDefaultPermissions/DefaultPermissionsMerger.js";
 import { expandTeamPermissions } from "~/features/flp/FolderLevelPermissions/useCases/GetDefaultPermissions/GetDefaultPermissionsWithTeams.js";
 

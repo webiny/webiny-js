@@ -1,4 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { getBaseConfiguration } from "~/indexConfiguration/index.js";
 import { OpenSearchIndexRequestBody } from "~/types.js";
 import { getTestOpenSearchClient } from "~/testing/index.js";

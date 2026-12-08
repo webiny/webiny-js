@@ -1,5 +1,6 @@
 import React from "react";
-import { Tooltip, Tree } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { Tree } from "@webiny/admin-ui";
 import { ReactComponent as VisibilityNone } from "@webiny/icons/visibility_off.svg";
 import { useStyles } from "~/BaseEditor/hooks/useStyles.js";
 

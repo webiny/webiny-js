@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { useHandler } from "~tests/testHelpers/useHandler";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";

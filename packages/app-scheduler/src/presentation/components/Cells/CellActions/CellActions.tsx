@@ -1,6 +1,7 @@
 import React from "react";
 import { OptionsMenu } from "@webiny/app-admin";
-import { SchedulerListConfig, useSchedulerListConfig } from "~/presentation/configs/index.js";
+import { SchedulerListConfig } from "~/presentation/configs/index.js";
+import { useSchedulerListConfig } from "~/presentation/configs/index.js";
 import { SchedulerItemProvider } from "~/presentation/hooks/index.js";
 
 export const CellActions = () => {

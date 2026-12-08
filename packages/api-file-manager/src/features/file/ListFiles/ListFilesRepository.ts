@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
-import {
-    ListFilesInput,
-    ListFilesOutput,
-    ListFilesRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { ListFilesInput } from "./abstractions.js";
+import { ListFilesOutput } from "./abstractions.js";
+import { ListFilesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { FileModelProvider } from "~/domain/file/abstractions.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
 import { EntryToFileMapper } from "../shared/EntryToFileMapper.js";

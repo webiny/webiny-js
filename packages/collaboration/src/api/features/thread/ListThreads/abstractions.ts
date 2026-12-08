@@ -1,10 +1,9 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
-import type { CollabThreadType, ICollabThread } from "~/api/domain/thread/abstractions.js";
-import type {
-    CollabThreadNotAuthorizedError,
-    CollabThreadPersistenceError
-} from "~/api/domain/thread/errors.js";
+import type { CollabThreadType } from "~/api/domain/thread/abstractions.js";
+import type { ICollabThread } from "~/api/domain/thread/abstractions.js";
+import type { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadPersistenceError } from "~/api/domain/thread/errors.js";
 import type { ICollabThreadView } from "~/api/features/thread/shared/abstractions.js";
 import type { IMeta } from "~/api/types.js";
 

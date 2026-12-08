@@ -1,27 +1,23 @@
 import sizeOfObject from "object-sizeof";
 
 import type { ITaskEvent } from "~/api/handler/types.js";
-import type {
-    IResponse,
-    IResponseAbortedResult,
-    IResponseContinueParams,
-    IResponseContinueResult,
-    IResponseDoneParams,
-    IResponseDoneResult,
-    IResponseErrorParams,
-    IResponseErrorResult,
-    IResponseFromParams,
-    IResponseResult
-} from "./abstractions/index.js";
+import type { IResponse } from "./abstractions/index.js";
+import type { IResponseAbortedResult } from "./abstractions/index.js";
+import type { IResponseContinueParams } from "./abstractions/index.js";
+import type { IResponseContinueResult } from "./abstractions/index.js";
+import type { IResponseDoneParams } from "./abstractions/index.js";
+import type { IResponseDoneResult } from "./abstractions/index.js";
+import type { IResponseErrorParams } from "./abstractions/index.js";
+import type { IResponseErrorResult } from "./abstractions/index.js";
+import type { IResponseFromParams } from "./abstractions/index.js";
+import type { IResponseResult } from "./abstractions/index.js";
 import { ResponseContinueResult } from "~/api/response/ResponseContinueResult.js";
 import { ResponseDoneResult } from "~/api/response/ResponseDoneResult.js";
 import { ResponseErrorResult } from "~/api/response/ResponseErrorResult.js";
 import { ResponseAbortedResult } from "./ResponseAbortedResult.js";
 import { getErrorProperties } from "~/api/utils/getErrorProperties.js";
-import {
-    TaskDefinition,
-    TaskResultStatus
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 
 /**
  * Step Functions has a limit of 256KB for the output size.

@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
+import { useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { useContainer, useRoute } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useRoute } from "@webiny/app";
 import { ContentEntryFormContent } from "@webiny/app-headless-cms/presentation/contentEntries/views/layout/index.js";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { useCommentsPresenter } from "~/admin/presentation/comments/useComments.js";
@@ -9,7 +11,9 @@ import { CommentMarkersProvider } from "~/admin/cms/CommentMarkersContext.js";
 import { collectItemLocators } from "~/admin/cms/listItemLocators.js";
 import { buildLocatorLabel } from "~/admin/cms/fieldLabels.js";
 import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
-import { cmsContentId, COLLAB_THREAD_PARAM, COLLAB_FIELD_PARAM } from "~/admin/constants.js";
+import { cmsContentId } from "~/admin/constants.js";
+import { COLLAB_THREAD_PARAM } from "~/admin/constants.js";
+import { COLLAB_FIELD_PARAM } from "~/admin/constants.js";
 
 export const CommentsSidePanelDecorator = ContentEntryFormContent.createDecorator(Original => {
     return createReactiveComponent(function CommentsSidePanelDecoratorInner(props) {

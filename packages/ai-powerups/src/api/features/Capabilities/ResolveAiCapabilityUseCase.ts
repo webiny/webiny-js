@@ -4,7 +4,8 @@ import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/er
 import { GetDecryptedSettingsUseCase } from "~/api/features/GetDecryptedSettings/index.js";
 import { ConfiguredAiModelsService } from "~/api/features/ConfiguredAiModels/index.js";
 import { sdkNameFromModel } from "~/api/features/shared/modelId.js";
-import { AiCapability, ResolveAiCapabilityUseCase } from "./abstractions.js";
+import { AiCapability } from "./abstractions.js";
+import { ResolveAiCapabilityUseCase } from "./abstractions.js";
 import type { IResolvedAiCapability } from "./abstractions.js";
 import { isCapabilityEnabled } from "./types.js";
 import { AiCapabilityDisabledError } from "./AiCapabilityDisabledError.js";

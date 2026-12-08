@@ -1,7 +1,5 @@
-import type {
-    Cat_Health_ResponseBody,
-    Cat_Nodes_ResponseBody
-} from "@opensearch-project/opensearch/api/index.js";
+import type { Cat_Health_ResponseBody } from "@opensearch-project/opensearch/api/index.js";
+import type { Cat_Nodes_ResponseBody } from "@opensearch-project/opensearch/api/index.js";
 
 export enum OpenSearchCatClusterHealthStatus {
     Green = "green",

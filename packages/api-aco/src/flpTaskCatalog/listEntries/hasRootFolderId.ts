@@ -1,6 +1,7 @@
 import isPlainObject from "lodash/isPlainObject.js";
 import { isPageModel } from "./isPageModel.js";
-import type { CmsEntryListWhere, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { ROOT_FOLDER } from "~/constants.js";
 
 interface Params {

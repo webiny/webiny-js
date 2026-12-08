@@ -1,6 +1,7 @@
 import React, { Fragment } from "react";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
-import { IconButton, DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
 import { OptionsMenuItemProvider } from "./useOptionsMenuItem.js";
 
 type IconButtonProps = React.ComponentProps<typeof IconButton>;

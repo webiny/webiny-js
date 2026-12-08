@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { IMAGE_RESIZE_WIDTHS, getImageDimensions, getImageSrcSet } from "./imageSrcSet.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { IMAGE_RESIZE_WIDTHS } from "./imageSrcSet.js";
+import { getImageDimensions } from "./imageSrcSet.js";
+import { getImageSrcSet } from "./imageSrcSet.js";
 
 const asset = (image?: any) => ({
     id: "f",

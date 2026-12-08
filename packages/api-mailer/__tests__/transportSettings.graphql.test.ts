@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { createGraphQLHandler } from "./graphQLHandler";
-import { registerSettingsTransport, SETTINGS_TRANSPORT } from "./helpers/registerSettingsTransport";
+import { registerSettingsTransport } from "./helpers/registerSettingsTransport";
+import { SETTINGS_TRANSPORT } from "./helpers/registerSettingsTransport";
 import { MailerSettingsAfterSaveEventHandler } from "~/features/SaveSettings/abstractions.js";
 
 const GET = /* GraphQL */ `

@@ -1,5 +1,6 @@
 import * as React from "react";
-import { cn, cva } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
 import { WidgetTitle } from "./WidgetTitle.js";
 import { WidgetDescription } from "./WidgetDescription.js";
 import { useWidgetProps } from "./WidgetPropsProvider.js";

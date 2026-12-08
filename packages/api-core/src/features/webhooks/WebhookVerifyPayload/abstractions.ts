@@ -1,4 +1,6 @@
-import { type Result, type BaseError, createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import { type BaseError } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
 import type { IWebhookSignPayloadHeaders } from "../WebhookSignPayload/abstractions.js";
 
 export interface IWebhookVerifyPayload {

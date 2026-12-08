@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import type { IconPickerIconDto, IconPickerProps } from "@webiny/admin-ui";
+import type { IconPickerIconDto } from "@webiny/admin-ui";
+import type { IconPickerProps } from "@webiny/admin-ui";
 import { IconPicker as AdminIconPicker } from "@webiny/admin-ui";
 import { plugins } from "@webiny/plugins";
 import type { CmsIconsPlugin } from "~/types.js";

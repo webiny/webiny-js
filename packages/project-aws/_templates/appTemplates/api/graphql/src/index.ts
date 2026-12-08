@@ -11,10 +11,8 @@
  *   stream (e.g. `/stream/*`). A separate function is required because a Lambda's handler entry is
  *   fixed per function, and API Gateway buffers the whole response so it cannot stream at all.
  */
-import {
-    createAwsDdbApiHandler,
-    createAwsDdbStreamApiHandler
-} from "@webiny/api-composition-aws-ddb";
+import { createAwsDdbApiHandler } from "@webiny/api-composition-aws-ddb";
+import { createAwsDdbStreamApiHandler } from "@webiny/api-composition-aws-ddb";
 import { extensions } from "./extensions";
 
 export const handler = createAwsDdbApiHandler({ extensions });

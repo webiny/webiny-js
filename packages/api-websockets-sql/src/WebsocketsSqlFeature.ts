@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { SchemaConfigTableName } from "~/TableName/SchemaConfigTableName.js";
 import { WebsocketsConnectionRegistry } from "./WebsocketsConnectionRegistry.js";
 import { WebsocketsSchemaSetup } from "./WebsocketsSchemaSetup.js";

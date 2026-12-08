@@ -3,7 +3,10 @@ import type { CreateTenantParams } from "./methods/tenantManager/createTenant.js
 import type { InstallTenantParams } from "./methods/tenantManager/installTenant.js";
 import type { DisableTenantParams } from "./methods/tenantManager/disableTenant.js";
 import type { EnableTenantParams } from "./methods/tenantManager/enableTenant.js";
-import type { HttpError, ApiError, NetworkError, ValidationError } from "./errors.js";
+import type { HttpError } from "./errors.js";
+import type { ApiError } from "./errors.js";
+import type { NetworkError } from "./errors.js";
+import type { ValidationError } from "./errors.js";
 import type { Result } from "./Result.js";
 import { createTenant as createTenantFn } from "./methods/tenantManager/createTenant.js";
 import { installTenant as installTenantFn } from "./methods/tenantManager/installTenant.js";

@@ -1,22 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import {
-    mismatchedTargetRevisions,
-    nullTargetRevisions,
-    scriptTargetReads,
-    throwingTargetRevisions
-} from "~tests/__helpers/ScriptedWbPageTargetReads.js";
-import {
-    throwingAccessChecks,
-    throwOnAccessChecks
-} from "~tests/__helpers/ThrowingWbPageAccess.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { mismatchedTargetRevisions } from "~tests/__helpers/ScriptedWbPageTargetReads.js";
+import { nullTargetRevisions } from "~tests/__helpers/ScriptedWbPageTargetReads.js";
+import { scriptTargetReads } from "~tests/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingTargetRevisions } from "~tests/__helpers/ScriptedWbPageTargetReads.js";
+import { throwingAccessChecks } from "~tests/__helpers/ThrowingWbPageAccess.js";
+import { throwOnAccessChecks } from "~tests/__helpers/ThrowingWbPageAccess.js";
 import { malformedWbPageTargetReader } from "~tests/__helpers/MalformedWbPageTargetReader.js";
-import { createRichPage, RICH_PROPERTIES } from "~tests/__helpers/richPages.js";
+import { createRichPage } from "~tests/__helpers/richPages.js";
+import { RICH_PROPERTIES } from "~tests/__helpers/richPages.js";
 import { createPage } from "~tests/__helpers/pages.js";
-import { NOBODY, READER, WB_READER } from "~tests/__helpers/identities.js";
+import { NOBODY } from "~tests/__helpers/identities.js";
+import { READER } from "~tests/__helpers/identities.js";
+import { WB_READER } from "~tests/__helpers/identities.js";
 
 const createEditorContext = (legacyPlugins: unknown[] = []) => {
     return createUserContext({ legacyPlugins: [captureLoggedErrors, ...legacyPlugins] });

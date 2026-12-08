@@ -1,16 +1,17 @@
-import { Result, createImplementation } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { mdbid } from "@webiny/utils";
 import { CreateTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { CreateTenantRepository } from "./abstractions.js";
-import { TenantBeforeCreateEvent, TenantAfterCreateEvent } from "./events.js";
-import type { Tenant, CreateTenantInput } from "~/types/tenancy.js";
-import {
-    CreateTenantError,
-    InvalidTenantIdError,
-    ParentTenantNotFoundError,
-    TenantAlreadyExistsError
-} from "~/features/tenancy/CreateTenant/errors.js";
+import { TenantBeforeCreateEvent } from "./events.js";
+import { TenantAfterCreateEvent } from "./events.js";
+import type { Tenant } from "~/types/tenancy.js";
+import type { CreateTenantInput } from "~/types/tenancy.js";
+import { CreateTenantError } from "~/features/tenancy/CreateTenant/errors.js";
+import { InvalidTenantIdError } from "~/features/tenancy/CreateTenant/errors.js";
+import { ParentTenantNotFoundError } from "~/features/tenancy/CreateTenant/errors.js";
+import { TenantAlreadyExistsError } from "~/features/tenancy/CreateTenant/errors.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/abstractions.js";
 import { RootTenantId } from "~/features/tenancy/TenantStorages/RootTenantId.js";
 import { TenantPath } from "~/features/tenancy/shared/TenantPath.js";

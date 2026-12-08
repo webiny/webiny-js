@@ -1,18 +1,19 @@
 import React from "react";
-import {
-    getBackendOptions,
-    MultiBackend,
-    Tree as DndTree,
-    useDragOver,
-    type PlaceholderRender,
-    type NodeModel,
-    type RenderParams
-} from "@minoru/react-dnd-treeview";
+import { getBackendOptions } from "@minoru/react-dnd-treeview";
+import { MultiBackend } from "@minoru/react-dnd-treeview";
+import { Tree as DndTree } from "@minoru/react-dnd-treeview";
+import { useDragOver } from "@minoru/react-dnd-treeview";
+import { type PlaceholderRender } from "@minoru/react-dnd-treeview";
+import { type NodeModel } from "@minoru/react-dnd-treeview";
+import { type RenderParams } from "@minoru/react-dnd-treeview";
 
-import { DndProvider, type DragSourceMonitor } from "react-dnd";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { DndProvider } from "react-dnd";
+import { type DragSourceMonitor } from "react-dnd";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { Item } from "./components/index.js";
-import type { NodeDto, WithDefaultNodeData } from "./domains/index.js";
+import type { NodeDto } from "./domains/index.js";
+import type { WithDefaultNodeData } from "./domains/index.js";
 import { useTree } from "./useTree.js";
 
 export interface DropOptions<TData = Record<string, any>> {

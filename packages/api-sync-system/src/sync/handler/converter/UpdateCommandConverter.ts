@@ -1,5 +1,6 @@
 import { UpdateCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import type { ICommandConverter, IDynamoDbCommand } from "../../types.js";
+import type { ICommandConverter } from "../../types.js";
+import type { IDynamoDbCommand } from "../../types.js";
 import { UpdateCommandValue } from "./commands/UpdateCommandValue.js";
 
 export class UpdateCommandConverter implements ICommandConverter {

@@ -1,7 +1,5 @@
-import {
-    UpdateSettingsUseCase as UseCaseAbstraction,
-    UpdateSettingsRepository
-} from "./abstractions.js";
+import { UpdateSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateSettingsRepository } from "./abstractions.js";
 import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstractions.js";
 
 class UpdateSettingsUseCaseImpl implements UseCaseAbstraction.Interface {

@@ -1,4 +1,7 @@
-import { describe, test, it, expect } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { getWebinyVersionHeaders } from "~/index";
 import { WEBINY_VERSION_HEADER } from "~/headers";
 

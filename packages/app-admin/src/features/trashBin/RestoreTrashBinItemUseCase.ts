@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    RestoreTrashBinItemUseCase as UseCaseAbstraction,
-    TrashBinRestoreGateway
-} from "./abstractions.js";
+import { RestoreTrashBinItemUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { TrashBinRestoreGateway } from "./abstractions.js";
 
 class RestoreTrashBinItemUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: TrashBinRestoreGateway.Interface) {}

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
 import { useFeature } from "@webiny/app";
 import { GetSettingsFeature } from "~/admin/features/settings/getSettings/feature.js";

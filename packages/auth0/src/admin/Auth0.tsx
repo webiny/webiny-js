@@ -1,6 +1,7 @@
 import React, { Fragment } from "react";
 import { LoginScreenRenderer } from "@webiny/app-admin";
-import { Auth0LoginScreen, type CreateAuthenticationConfig } from "./Auth0LoginScreen.js";
+import { Auth0LoginScreen } from "./Auth0LoginScreen.js";
+import { type CreateAuthenticationConfig } from "./Auth0LoginScreen.js";
 
 const createLoginScreenPlugin = (params: Auth0Props) => {
     return LoginScreenRenderer.createDecorator(() => {

@@ -1,4 +1,7 @@
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 
 import i18n from "~/index";
 

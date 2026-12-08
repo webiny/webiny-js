@@ -1,5 +1,6 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { ReactComponent as TagIcon } from "@webiny/icons/tag.svg";
 import { TagsPrimitive } from "./TagsPrimitive.js";
 import { Button } from "~/Button/index.js";

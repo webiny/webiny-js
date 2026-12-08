@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    CmsModel,
-    CmsEntryValues,
-    CmsEntryStorageOperationsDeleteRevisionParams
-} from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsEntryStorageOperationsDeleteRevisionParams } from "~/types/index.js";
 
 export interface IDeleteEntryRevisionStorageOperation {
     execute<T extends CmsEntryValues = CmsEntryValues>(

@@ -1,9 +1,13 @@
-import { makeAutoObservable, runInAction, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { toJS } from "mobx";
 import lodashGet from "lodash/get.js";
 import lodashSet from "lodash/set.js";
 import lodashNoop from "lodash/noop.js";
 import lodashIsEqual from "lodash/isEqual.js";
-import type { BindComponentProps, FormValidationOptions, GenericFormData } from "~/types.js";
+import type { BindComponentProps } from "~/types.js";
+import type { FormValidationOptions } from "~/types.js";
+import type { GenericFormData } from "~/types.js";
 import { FormField } from "./FormField.js";
 import { FormValidator } from "./FormValidator.js";
 import type { FieldValidationResult } from "./FormFieldValidator.js";

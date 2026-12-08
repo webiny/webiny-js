@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { GetLatestSingletonEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetLatestSingletonEntryGateway } from "./gatewayAbstractions.js";

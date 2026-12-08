@@ -1,4 +1,5 @@
-import type { APIGatewayEvent, APIGatewayProxyResult } from "@webiny/aws-sdk/types/index.js";
+import type { APIGatewayEvent } from "@webiny/aws-sdk/types/index.js";
+import type { APIGatewayProxyResult } from "@webiny/aws-sdk/types/index.js";
 import { Abstraction } from "@webiny/di";
 import type { InputHandler } from "@webiny/api-kernel-core";
 

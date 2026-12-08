@@ -1,12 +1,16 @@
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { ModelToAstConverter } from "~/features/contentModel/ModelToAstConverter/index.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useHandler } from "~tests/testHelpers/useHandler";
 import models, { createModelPlugins } from "~tests/contentAPI/mocks/contentModels";
 import { ModelFieldTraverser } from "~/utils";
 import { CmsContext } from "~/types";
 import { pageModel } from "~tests/contentAPI/mocks/pageWithDynamicZonesModel";
-import { CmsModelInput, createModelPlugin } from "~/plugins";
+import { CmsModelInput } from "~/plugins";
+import { createModelPlugin } from "~/plugins";
 
 describe("model field traverser", () => {
     const { handler } = useHandler({

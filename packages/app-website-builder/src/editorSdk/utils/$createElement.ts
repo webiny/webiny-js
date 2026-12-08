@@ -1,12 +1,11 @@
 import type { Editor } from "../Editor.js";
 import type { CommandPayload } from "~/editorSdk/createCommand.js";
 import type { Commands } from "~/BaseEditor/index.js";
-import {
-    type ConstraintResult,
-    ElementFactory,
-    evaluateConstraints
-} from "@webiny/website-builder-sdk";
-import { executeOnChange, applyAncestorUpdates } from "./executeOnChange.js";
+import { type ConstraintResult } from "@webiny/website-builder-sdk";
+import { ElementFactory } from "@webiny/website-builder-sdk";
+import { evaluateConstraints } from "@webiny/website-builder-sdk";
+import { executeOnChange } from "./executeOnChange.js";
+import { applyAncestorUpdates } from "./executeOnChange.js";
 
 export function $createElement(
     editor: Editor,

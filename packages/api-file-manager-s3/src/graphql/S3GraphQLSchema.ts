@@ -5,7 +5,8 @@ import { GraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchema
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { S3 } from "@webiny/aws-sdk/client-s3/index.js";
-import { ErrorResponse, Response } from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
 import { GetSettingsUseCase } from "@webiny/api-file-manager/features/settings/GetSettings/abstractions.js";
 import { getPresignedPostPayload } from "~/utils/getPresignedPostPayload.js";
 import { createFileNormalizerFromContext } from "~/utils/createFileNormalizerFromContext.js";

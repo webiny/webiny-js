@@ -1,4 +1,6 @@
-import { makeAutoObservable, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import { StringFormatter } from "@webiny/app-admin/features/stringFormatter/abstractions.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
@@ -10,11 +12,9 @@ import { CreateModelGroupUseCase } from "~/features/modelGroup/createModelGroup/
 import { UpdateModelGroupUseCase } from "~/features/modelGroup/updateModelGroup/abstractions.js";
 import { DeleteModelGroupUseCase } from "~/features/modelGroup/deleteModelGroup/abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
-import {
-    ModelGroupPresenter as Abstraction,
-    type IModelGroupPresenter,
-    type IModelGroupPresenterViewModel
-} from "./abstractions.js";
+import { ModelGroupPresenter as Abstraction } from "./abstractions.js";
+import { type IModelGroupPresenter } from "./abstractions.js";
+import { type IModelGroupPresenterViewModel } from "./abstractions.js";
 import { ModelGroupDataSource } from "./ModelGroupDataSource.js";
 
 function extractIconName(icon: unknown): string {

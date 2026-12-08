@@ -1,9 +1,7 @@
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
-import {
-    MetadataReader as MetadataReaderAbstraction,
-    type IMetadataReader,
-    type AssetMetadata
-} from "./abstractions.js";
+import { MetadataReader as MetadataReaderAbstraction } from "./abstractions.js";
+import { type IMetadataReader } from "./abstractions.js";
+import { type AssetMetadata } from "./abstractions.js";
 
 class MetadataReaderImpl implements IMetadataReader {
     private readonly keyValueStore: GlobalKeyValueStore.Interface;

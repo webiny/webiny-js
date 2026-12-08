@@ -1,6 +1,11 @@
 import type { PageLayout } from "@webiny/website-builder-sdk";
-import type { WbIdentity, WbLive, WbLocation, WbPageSystem } from "~/types.js";
-import { ROOT_FOLDER, WbPageStatus, type WbStatus } from "~/constants.js";
+import type { WbIdentity } from "~/types.js";
+import type { WbLive } from "~/types.js";
+import type { WbLocation } from "~/types.js";
+import type { WbPageSystem } from "~/types.js";
+import { ROOT_FOLDER } from "~/constants.js";
+import { WbPageStatus } from "~/constants.js";
+import { type WbStatus } from "~/constants.js";
 
 export interface PageData {
     id?: string;

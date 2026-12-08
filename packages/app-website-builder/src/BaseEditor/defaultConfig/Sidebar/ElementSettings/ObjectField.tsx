@@ -1,16 +1,12 @@
 import React, { useState } from "react";
-import type {
-    DocumentElement,
-    DocumentElementBindings,
-    InputAstNode
-} from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
+import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
+import type { InputAstNode } from "@webiny/website-builder-sdk";
 import { InputField } from "./InputField.js";
-import {
-    ObjectFieldHeader,
-    ObjectFieldPanel,
-    ObjectRow,
-    useDrawerDepth
-} from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectFieldHeader } from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectFieldPanel } from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectRow } from "~/inputRenderers/ObjectInput/index.js";
+import { useDrawerDepth } from "~/inputRenderers/ObjectInput/index.js";
 
 interface ObjectFieldProps {
     node: InputAstNode;

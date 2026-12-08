@@ -1,4 +1,7 @@
-import { getOperationAST, parse, print, type DocumentNode } from "graphql";
+import { getOperationAST } from "graphql";
+import { parse } from "graphql";
+import { print } from "graphql";
+import { type DocumentNode } from "graphql";
 import { GraphQLClient } from "./abstractions.js";
 
 export class RequestValue {

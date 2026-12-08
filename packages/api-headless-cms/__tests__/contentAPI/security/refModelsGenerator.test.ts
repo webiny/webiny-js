@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useCmsUseCases } from "~tests/testHelpers/cmsUseCases";
 import { createModelPlugin } from "~/plugins";
 import type { CmsModelInput } from "~/plugins";
 import type { CmsModel } from "~/types";
-import { createModelPlugins, getCmsModel } from "~tests/contentAPI/mocks/contentModels";
+import { createModelPlugins } from "~tests/contentAPI/mocks/contentModels";
+import { getCmsModel } from "~tests/contentAPI/mocks/contentModels";
 import { useGraphQLHandler } from "~tests/testHelpers/useGraphQLHandler";
 import type { PermissionsArg } from "~tests/testHelpers/helpers";
 import { RefModelsGenerator } from "~/features/contentModel/RefModelsGenerator/abstractions.js";

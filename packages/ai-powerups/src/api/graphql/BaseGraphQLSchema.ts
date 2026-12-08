@@ -1,6 +1,7 @@
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.core.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { Response, ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
 import { GetSettingsUseCase } from "~/api/features/GetSettings/index.js";
 import { UpdateSettingsUseCase } from "~/api/features/UpdateSettings/index.js";
 import { ListModelsUseCase } from "~/api/features/ListModels/index.js";

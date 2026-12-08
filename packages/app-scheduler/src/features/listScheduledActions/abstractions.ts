@@ -3,7 +3,9 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { SchedulerNotAuthorizedError } from "~/domain/errors.js";
-import type { SchedulerEntry, SchedulerMetaResponse, ScheduleActionType } from "~/types.js";
+import type { SchedulerEntry } from "~/types.js";
+import type { SchedulerMetaResponse } from "~/types.js";
+import type { ScheduleActionType } from "~/types.js";
 
 export interface IListScheduledActionsExecuteParamsWhere {
     targetId?: string;

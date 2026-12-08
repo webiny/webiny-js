@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { createInitialQuery } from "./initialQuery.js";
 

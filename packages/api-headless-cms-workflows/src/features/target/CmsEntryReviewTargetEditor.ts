@@ -3,23 +3,20 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { getEntryTitle } from "@webiny/api-headless-cms/utils/getEntryTitle.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
-import type {
-    ReviewTargetContent,
-    ReviewTargetEditorField,
-    ReviewTargetEditorReadParams,
-    ReviewTargetEditorUpdateParams,
-    ReviewTargetEditorUpdateResult
-} from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetContent } from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorField } from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorReadParams } from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorUpdateParams } from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorUpdateResult } from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
 import { ReviewTargetEditorError } from "@webiny/api-workflows/domain/review/errors.js";
 import { isCmsNamespace } from "~/utils/appName.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { toEditorFields } from "./toEditorFields.js";
-import { describeEditorFieldValue, isEditorFieldValue } from "./isEditorFieldValue.js";
+import { describeEditorFieldValue } from "./isEditorFieldValue.js";
+import { isEditorFieldValue } from "./isEditorFieldValue.js";
 import { toEntryValuesPatch } from "./toEntryValuesPatch.js";
-import {
-    GENERIC_VALIDATION_MESSAGE,
-    getModelSafeValidationMessage
-} from "./getModelSafeValidationMessage.js";
+import { GENERIC_VALIDATION_MESSAGE } from "./getModelSafeValidationMessage.js";
+import { getModelSafeValidationMessage } from "./getModelSafeValidationMessage.js";
 import { hasErrorSource } from "@webiny/api-workflows/domain/hasErrorSource.js";
 
 /**

@@ -1,9 +1,7 @@
 import { generateAlphaNumericId } from "@webiny/utils";
 import { AiPowerUpsSettingsGroup } from "./AiPowerUpsSettings/settingsGroup.js";
-import {
-    ListModelsUseCase,
-    ListModelsRepository
-} from "~/admin/features/listModels/abstractions.js";
+import { ListModelsUseCase } from "~/admin/features/listModels/abstractions.js";
+import { ListModelsRepository } from "~/admin/features/listModels/abstractions.js";
 
 class ProviderSettingsImpl implements AiPowerUpsSettingsGroup.Interface {
     name = "providers";

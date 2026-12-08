@@ -1,6 +1,8 @@
 import React from "react";
 import { makeDecoratable } from "@webiny/app";
-import { Button, Heading, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 export interface LoginNoTenantAccessProps {
     onSignOut: () => void;

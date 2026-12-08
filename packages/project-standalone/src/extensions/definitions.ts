@@ -1,7 +1,5 @@
-import {
-    definitions as projectDefinitions,
-    type ExtensionDefinitionModel
-} from "@webiny/project/extensions/index.js";
+import { definitions as projectDefinitions } from "@webiny/project/extensions/index.js";
+import { type ExtensionDefinitionModel } from "@webiny/project/extensions/index.js";
 import { definitions as cliDefinitions } from "@webiny/cli-core/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";

@@ -6,11 +6,14 @@ import { ApiKeysRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
 import { hasFullAccessOrNoAuthorization } from "../../utils/canGrantPermissions.js";
 import { createApiKeyInputSchema } from "../shared/schemas.js";
-import { ApiKeyBeforeCreateEvent, ApiKeyAfterCreateEvent } from "./events.js";
-import type { ApiKey, CreateApiKeyInput } from "../shared/types.js";
+import { ApiKeyBeforeCreateEvent } from "./events.js";
+import { ApiKeyAfterCreateEvent } from "./events.js";
+import type { ApiKey } from "../shared/types.js";
+import type { CreateApiKeyInput } from "../shared/types.js";
 import type { ApiKeyPermission } from "~/types/security.js";
 import { generateToken } from "../shared/generateToken.js";
-import { ApiKeyValidationError, ApiKeyNotAuthorizedError } from "../shared/errors.js";
+import { ApiKeyValidationError } from "../shared/errors.js";
+import { ApiKeyNotAuthorizedError } from "../shared/errors.js";
 import { descriptionOnCreate } from "../../shared/description.js";
 
 class CreateApiKeyUseCaseImpl implements CreateApiKeyUseCaseAbstraction.Interface {

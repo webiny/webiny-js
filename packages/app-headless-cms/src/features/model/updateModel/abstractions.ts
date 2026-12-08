@@ -3,12 +3,10 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "~/types.js";
-import type {
-    ModelCannotUpdateCodeModelError,
-    ModelNotAuthorizedError,
-    ModelNotFoundError,
-    ModelValidationError
-} from "~/domain/contentModel/errors.js";
+import type { ModelCannotUpdateCodeModelError } from "~/domain/contentModel/errors.js";
+import type { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import type { ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import type { ModelValidationError } from "~/domain/contentModel/errors.js";
 
 export interface UpdateModelParams {
     modelId: string;

@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import React from "react";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import type { LexicalEditor } from "lexical";
-import { $createParagraphNode, $createTextNode, $getRoot, BLUR_COMMAND } from "lexical";
+import { $createParagraphNode } from "lexical";
+import { $createTextNode } from "lexical";
+import { $getRoot } from "lexical";
+import { BLUR_COMMAND } from "lexical";
 import { EditorRefPlugin } from "@lexical/react/LexicalEditorRefPlugin";
 import { CompositionProvider } from "@webiny/react-composition";
 import { createTheme } from "@webiny/lexical-theme";

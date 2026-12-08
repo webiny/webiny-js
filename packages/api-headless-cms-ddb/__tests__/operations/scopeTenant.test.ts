@@ -1,15 +1,16 @@
 import { resolve } from "path";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/feature/api";
 import { DynamoDBCoreFeature } from "@webiny/db-dynamodb";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
 import { setupDynalite } from "@webiny/db-dynamodb/testing/setupDynalite.js";
-import {
-    createFixedScopeTenant,
-    ScopeTenant
-} from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import { createFixedScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import type { CmsModel, StorageOperationsCmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { StorageOperationsCmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { CreateModelStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/model/CreateModelStorageOperation.js";
 import { ListModelsStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/model/ListModelsStorageOperation.js";
 import { GetRevisionByIdStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetRevisionByIdStorageOperation.js";

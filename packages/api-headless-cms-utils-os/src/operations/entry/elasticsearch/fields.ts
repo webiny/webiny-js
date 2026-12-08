@@ -1,11 +1,11 @@
 import WebinyError from "@webiny/error";
-import type { CmsModel, CmsModelField } from "@webiny/api-headless-cms/types/index.js";
-import type { ModelFieldParent, ModelFields } from "./types.js";
-import {
-    ENTRY_META_FIELDS,
-    isDateTimeEntryMetaField,
-    isIdentityEntryMetaField
-} from "@webiny/api-headless-cms/constants.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
+import type { ModelFieldParent } from "./types.js";
+import type { ModelFields } from "./types.js";
+import { ENTRY_META_FIELDS } from "@webiny/api-headless-cms/constants.js";
+import { isDateTimeEntryMetaField } from "@webiny/api-headless-cms/constants.js";
+import { isIdentityEntryMetaField } from "@webiny/api-headless-cms/constants.js";
 import { getBaseFieldType } from "@webiny/api-headless-cms/utils/getBaseFieldType.js";
 import { liveFields } from "./fields/live.js";
 import { createSystemField } from "./fields/createSystemField.js";

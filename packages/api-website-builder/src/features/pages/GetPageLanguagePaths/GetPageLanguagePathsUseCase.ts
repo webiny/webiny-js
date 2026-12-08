@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetPageLanguagePathsUseCase as UseCaseAbstraction,
-    GetPageLanguagePathsRepository
-} from "./abstractions.js";
+import { GetPageLanguagePathsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetPageLanguagePathsRepository } from "./abstractions.js";
 
 class GetPageLanguagePathsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetPageLanguagePathsRepository.Interface) {}

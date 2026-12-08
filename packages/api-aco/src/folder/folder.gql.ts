@@ -1,4 +1,5 @@
-import { ErrorResponse, ListResponse } from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { ListResponse } from "@webiny/api-graphql/responses.js";
 import { GraphQLSchemaPlugin } from "@webiny/api-graphql/plugins/GraphQLSchemaPlugin.js";
 
 import type { CreateFolderTypeDefsParams } from "./createFolderTypeDefs.js";
@@ -7,7 +8,8 @@ import { ensureAuthentication } from "~/utils/ensureAuthentication.js";
 import { resolve } from "~/utils/resolve.js";
 import { createZodError } from "@webiny/utils";
 import { createFolderValidation } from "./validation.js";
-import type { AcoContext, Folder } from "~/types.js";
+import type { AcoContext } from "~/types.js";
+import type { Folder } from "~/types.js";
 import { FolderLevelPermissions } from "~/features/flp/FolderLevelPermissions/index.js";
 import { GetFolderUseCase } from "~/features/folder/GetFolder/abstractions.js";
 import { ListFoldersUseCase } from "~/features/folder/ListFolders/abstractions.js";

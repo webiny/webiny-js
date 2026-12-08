@@ -3,7 +3,9 @@ import { zodSrcPath } from "~/defineExtension/index.js";
 import { ExtensionSrcResolver } from "~/index.js";
 import { z } from "zod";
 import path from "path";
-import { type JsxFragment, Node, Project } from "ts-morph";
+import { type JsxFragment } from "ts-morph";
+import { Node } from "ts-morph";
+import { Project } from "ts-morph";
 import crypto from "crypto";
 import { hasDefaultExport } from "./hasDefaultExport.js";
 

@@ -1,8 +1,6 @@
-import type {
-    ITrashBinBulkActionGateway,
-    ITrashBinBulkActionParams,
-    ITrashBinBulkActionResult
-} from "@webiny/app-admin/features/trashBin/abstractions.js";
+import type { ITrashBinBulkActionGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import type { ITrashBinBulkActionParams } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import type { ITrashBinBulkActionResult } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { TrashBinBulkActionGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";

@@ -1,4 +1,5 @@
-import type { CreatedBy, SecurityPermission } from "~/types/security.js";
+import type { CreatedBy } from "~/types/security.js";
+import type { SecurityPermission } from "~/types/security.js";
 
 export interface ApiKey {
     id: string;

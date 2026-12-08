@@ -1,8 +1,11 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { Role, GetRoleInput, ListRolesInput } from "./types.js";
+import type { Role } from "./types.js";
+import type { GetRoleInput } from "./types.js";
+import type { ListRolesInput } from "./types.js";
 import type { SecurityPermission } from "~/types/security.js";
-import { RoleNotFoundError, RoleStorageError } from "./errors.js";
+import { RoleNotFoundError } from "./errors.js";
+import { RoleStorageError } from "./errors.js";
 
 export interface IRolesRepositoryErrors {
     base: RoleNotFoundError | RoleStorageError;

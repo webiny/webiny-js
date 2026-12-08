@@ -1,13 +1,13 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    LayoutNotAuthorizedError,
-    LayoutPersistenceError,
-    LayoutSlugTakenError,
-    LayoutValidationError
-} from "~/domain/layout/errors.js";
-import type { CmsEntryWbLayout, Layout as WbLayout } from "~/domain/layout/abstractions.js";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
+import type { LayoutPersistenceError } from "~/domain/layout/errors.js";
+import type { LayoutSlugTakenError } from "~/domain/layout/errors.js";
+import type { LayoutValidationError } from "~/domain/layout/errors.js";
+import type { CmsEntryWbLayout } from "~/domain/layout/abstractions.js";
+import type { Layout as WbLayout } from "~/domain/layout/abstractions.js";
 
 export interface CreateLayoutData {
     // `title` is required; `language` is optional. `sourceLayout` is ignored: only translating sets it.

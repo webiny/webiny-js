@@ -1,10 +1,8 @@
 import React from "react";
-import {
-    useEnv,
-    useVariant,
-    useRegion,
-    useEnvContext
-} from "~/services/GetProjectConfigService/EnvContext.js";
+import { useEnv } from "~/services/GetProjectConfigService/EnvContext.js";
+import { useVariant } from "~/services/GetProjectConfigService/EnvContext.js";
+import { useRegion } from "~/services/GetProjectConfigService/EnvContext.js";
+import { useEnvContext } from "~/services/GetProjectConfigService/EnvContext.js";
 import { useProductionEnvironments } from "~/services/GetProjectConfigService/ProductionEnvironmentsContext.js";
 import { assertHostingType } from "~/extensions/hosting/assertHostingType.js";
 

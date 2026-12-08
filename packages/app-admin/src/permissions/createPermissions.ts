@@ -4,7 +4,9 @@ import { IdentityContext } from "~/features/security/IdentityContext/abstraction
 import type { IIdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import type { Identity } from "~/domain/Identity.js";
 import type { Abstraction } from "@webiny/di";
-import type { PermissionSchemaConfig, OwnableItem, UsePermissionsResult } from "./types.js";
+import type { PermissionSchemaConfig } from "./types.js";
+import type { OwnableItem } from "./types.js";
+import type { UsePermissionsResult } from "./types.js";
 
 interface EntityLookup {
     permission: string;

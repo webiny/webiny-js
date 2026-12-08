@@ -1,8 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { Folder, ListFoldersParams } from "~/folder/folder.types.js";
+import type { Folder } from "~/folder/folder.types.js";
+import type { ListFoldersParams } from "~/folder/folder.types.js";
 import type { ListMeta } from "~/types.js";
-import type { FolderNotAuthorizedError, FolderPersistenceError } from "~/domain/folder/errors.js";
+import type { FolderNotAuthorizedError } from "~/domain/folder/errors.js";
+import type { FolderPersistenceError } from "~/domain/folder/errors.js";
 
 interface IListFoldersResult {
     folders: Folder[];

@@ -1,10 +1,8 @@
 import { createFeature } from "@webiny/feature/admin";
 import { Notifications } from "./Notifications.js";
 import { NotificationsPresenter } from "./NotificationsPresenter.js";
-import {
-    Notifications as NotificationsAbstraction,
-    NotificationsPresenter as NotificationsPresenterAbstraction
-} from "./abstractions.js";
+import { Notifications as NotificationsAbstraction } from "./abstractions.js";
+import { NotificationsPresenter as NotificationsPresenterAbstraction } from "./abstractions.js";
 
 export const NotificationsFeature = createFeature({
     name: "Notifications",

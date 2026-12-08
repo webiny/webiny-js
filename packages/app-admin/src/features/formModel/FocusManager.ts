@@ -1,6 +1,9 @@
 import { isObjectField } from "./ObjectField.js";
 import { LayoutBuilderFactory } from "./LayoutBuilderFactory.js";
-import type { IField, IObjectField, LayoutNode, IObjectNode } from "./abstractions.js";
+import type { IField } from "./abstractions.js";
+import type { IObjectField } from "./abstractions.js";
+import type { LayoutNode } from "./abstractions.js";
+import type { IObjectNode } from "./abstractions.js";
 
 export interface TabActivation {
     tabKey: string;

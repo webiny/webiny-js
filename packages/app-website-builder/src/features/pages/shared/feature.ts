@@ -1,15 +1,15 @@
 import { createFeature } from "@webiny/feature/admin";
-import { loadingRepositoryFactory, metaRepositoryFactory } from "@webiny/app-utils";
-import { pageListCache, fullPageCache } from "~/domain/Page/index.js";
+import { loadingRepositoryFactory } from "@webiny/app-utils";
+import { metaRepositoryFactory } from "@webiny/app-utils";
+import { pageListCache } from "~/domain/Page/index.js";
+import { fullPageCache } from "~/domain/Page/index.js";
 import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
-import {
-    PageListCache,
-    FullPageCache,
-    PageRevisionsCache,
-    WbPageLoadingRepository,
-    WbPageRevisionsLoadingRepository,
-    WbPageMetaRepository
-} from "./abstractions.js";
+import { PageListCache } from "./abstractions.js";
+import { FullPageCache } from "./abstractions.js";
+import { PageRevisionsCache } from "./abstractions.js";
+import { WbPageLoadingRepository } from "./abstractions.js";
+import { WbPageRevisionsLoadingRepository } from "./abstractions.js";
+import { WbPageMetaRepository } from "./abstractions.js";
 
 const WB_PAGE_NAMESPACE = "WbPage";
 const WB_PAGE_REVISIONS_NAMESPACE = "WbPageRevisions";

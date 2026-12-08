@@ -1,21 +1,15 @@
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsStorageEntry,
-    StorageOperationsCmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { StorageOperationsCmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { transformEntryKeys } from "./transformEntryKeys.js";
 import type { CmsIndexEntry } from "@webiny/api-headless-cms-utils-os/types.js";
 import { transformEntryToIndex } from "@webiny/api-headless-cms-utils-os/operations/entry/transformations/transformEntryToIndex.js";
-import {
-    CmsEntryOpenSearchFieldIndexRegistry,
-    type CmsEntryOpenSearchValuesModifier
-} from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsEntryOpenSearchFieldIndexRegistry } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { type CmsEntryOpenSearchValuesModifier } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
 import { modifyEntryValues as modifyEntryValuesCallable } from "~/operations/entry/transformations/modifyEntryValues.js";
-import {
-    createLatestRecordType,
-    createPublishedRecordType
-} from "~/operations/entry/recordType.js";
+import { createLatestRecordType } from "~/operations/entry/recordType.js";
+import { createPublishedRecordType } from "~/operations/entry/recordType.js";
 import WebinyError from "@webiny/error";
 import { CompressionHandler } from "@webiny/utils/features/compression/abstractions/CompressionHandler.js";
 

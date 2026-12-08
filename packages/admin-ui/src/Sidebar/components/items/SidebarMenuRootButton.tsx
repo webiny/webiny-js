@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, cva } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
 import type { SidebarMenuItemProps } from "./SidebarMenuRootItem.js";
 import { DivButton } from "./DivButton.js";
 import { SidebarMenuItemBadge } from "./SidebarMenuItemBadge.js";

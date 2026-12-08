@@ -1,15 +1,16 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { replaceInPath } from "replace-in-path";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
 import { getStandaloneDatabase } from "~/deploy/getStandaloneDbDriver.js";
-import {
-    formatStandaloneStoragesLine,
-    TENANT_STORAGES_ENV,
-    toTenantStoragesEnv
-} from "~/deploy/tenantStoragesEnv.js";
+import { formatStandaloneStoragesLine } from "~/deploy/tenantStoragesEnv.js";
+import { TENANT_STORAGES_ENV } from "~/deploy/tenantStoragesEnv.js";
+import { toTenantStoragesEnv } from "~/deploy/tenantStoragesEnv.js";
 import { getApiEntrySubstitutions } from "~/deploy/GenerateApiDbConnection.js";
 import { getUnusedDbDriver } from "~/deploy/PruneUnusedDbDriver.js";
 import { createDatabaseProcesses } from "~/serve/databaseProcesses.js";

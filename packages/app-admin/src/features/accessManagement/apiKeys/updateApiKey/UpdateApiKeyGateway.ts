@@ -3,10 +3,8 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { ApiKey } from "../../types.js";
-import {
-    UpdateApiKeyGateway as GatewayAbstraction,
-    type IUpdateApiKeyData
-} from "./abstractions.js";
+import { UpdateApiKeyGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IUpdateApiKeyData } from "./abstractions.js";
 
 const UPDATE_API_KEY = /* GraphQL */ `
     mutation UpdateApiKey($id: ID!, $data: SecurityApiKeyInput!) {

@@ -1,12 +1,10 @@
 import { createFeature } from "@webiny/feature/admin/index.js";
-import {
-    ListQueryParamsRepository as QueryParamsAbstraction,
-    LoadingRepository as LoadingAbstraction,
-    SearchFeature as SearchAbstraction,
-    FilterFeature as FilterAbstraction,
-    SortFeature as SortAbstraction,
-    LoadMoreFeature as LoadMoreAbstraction
-} from "./abstractions.js";
+import { ListQueryParamsRepository as QueryParamsAbstraction } from "./abstractions.js";
+import { LoadingRepository as LoadingAbstraction } from "./abstractions.js";
+import { SearchFeature as SearchAbstraction } from "./abstractions.js";
+import { FilterFeature as FilterAbstraction } from "./abstractions.js";
+import { SortFeature as SortAbstraction } from "./abstractions.js";
+import { LoadMoreFeature as LoadMoreAbstraction } from "./abstractions.js";
 import { ListQueryParamsRepository } from "./ListQueryParamsRepository.js";
 import { LoadingRepository } from "./LoadingRepository.js";
 import { SearchFeature } from "./SearchFeature.js";

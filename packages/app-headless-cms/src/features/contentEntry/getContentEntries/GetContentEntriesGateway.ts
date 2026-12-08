@@ -3,10 +3,8 @@ import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
 import type { CmsReferenceEntry } from "../refTypes.js";
 import { REFERENCE_ENTRY_FIELDS } from "../refTypes.js";
-import {
-    GetContentEntriesGateway as GatewayAbstraction,
-    type IGetContentEntriesGatewayParams
-} from "./abstractions.js";
+import { GetContentEntriesGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IGetContentEntriesGatewayParams } from "./abstractions.js";
 
 interface GetContentEntriesResponse {
     latest: {

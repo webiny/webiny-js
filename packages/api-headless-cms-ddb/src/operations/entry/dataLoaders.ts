@@ -1,16 +1,15 @@
 import type DataLoader from "dataloader";
 import WebinyError from "@webiny/error";
-import type {
-    CmsEntryValues,
-    CmsModel,
-    CmsStorageEntry
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { CacheKeyParams } from "~/operations/entry/dataLoader/DataLoaderCache.js";
 import { DataLoaderCache } from "~/operations/entry/dataLoader/DataLoaderCache.js";
 import type { DataLoaders } from "~/operations/entry/dataLoader/index.js";
 import { getDataLoaderFactory } from "~/operations/entry/dataLoader/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import type { DataLoadersHandlerInterfaceClearAllParams, IDataLoadersHandler } from "~/types.js";
+import type { DataLoadersHandlerInterfaceClearAllParams } from "~/types.js";
+import type { IDataLoadersHandler } from "~/types.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
 

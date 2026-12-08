@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { GetLatestRevisionByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import {
-    GetUserEntryAccessUseCase as UseCaseAbstraction,
-    GetUserFolderAccessUseCase
-} from "./abstractions.js";
+import { GetUserEntryAccessUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetUserFolderAccessUseCase } from "./abstractions.js";
 import { mayAskAboutUser } from "./mayAskAboutUser.js";
 
 class GetUserEntryAccessUseCaseImpl implements UseCaseAbstraction.Interface {

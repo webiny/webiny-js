@@ -1,12 +1,12 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { LOCK_RECORD_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
-import {
-    ReleaseLockGateway as GatewayAbstraction,
-    type IReleaseLockParams
-} from "./abstractions.js";
-import type { IRecordLockingError, IRecordLockingLockRecord } from "~/types.js";
+import { LOCK_RECORD_FIELDS } from "~/features/graphqlFields.js";
+import { ERROR_FIELDS } from "~/features/graphqlFields.js";
+import { ReleaseLockGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IReleaseLockParams } from "./abstractions.js";
+import type { IRecordLockingError } from "~/types.js";
+import type { IRecordLockingLockRecord } from "~/types.js";
 
 interface ReleaseLockResponse {
     recordLocking: {

@@ -1,22 +1,20 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { CopyUser } from "~/resolver/recordTypes/users/CopyUser.js";
 import { createUserOnPutPlugin } from "~/resolver/recordTypes/users/usersOnPut.js";
-import { createElasticsearchMockTable, createRegularMockTable } from "~tests/mocks/table.js";
-import {
-    createMockSourceDeployment,
-    createMockTargetDeployment
-} from "~tests/mocks/deployments.js";
-import {
-    AdminGetUserCommand,
-    CognitoIdentityProviderClient,
-    createCognitoIdentityProviderClient
-} from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { createElasticsearchMockTable } from "~tests/mocks/table.js";
+import { createRegularMockTable } from "~tests/mocks/table.js";
+import { createMockSourceDeployment } from "~tests/mocks/deployments.js";
+import { createMockTargetDeployment } from "~tests/mocks/deployments.js";
+import { AdminGetUserCommand } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { CognitoIdentityProviderClient } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { createCognitoIdentityProviderClient } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
 import type { InvokeCommandInput } from "@webiny/aws-sdk/client-lambda/index.js";
-import {
-    createLambdaClient,
-    InvokeCommand,
-    LambdaClient
-} from "@webiny/aws-sdk/client-lambda/index.js";
+import { createLambdaClient } from "@webiny/aws-sdk/client-lambda/index.js";
+import { InvokeCommand } from "@webiny/aws-sdk/client-lambda/index.js";
+import { LambdaClient } from "@webiny/aws-sdk/client-lambda/index.js";
 import { LambdaTrigger } from "~/resolver/lambda/LambdaTrigger.js";
 import { mockClient } from "aws-sdk-client-mock";
 

@@ -1,5 +1,6 @@
 import React from "react";
-import { Heading, Text } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { Center } from "~/presentation/installation/components/SystemInstaller/steps/Center.js";
 
 export interface ContainerProps {

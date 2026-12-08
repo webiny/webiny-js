@@ -1,8 +1,10 @@
 import React, { useMemo } from "react";
-import { Button, useToast } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app-admin";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
-import { useContainer, useFeature } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { ReactComponent as PublishIcon } from "@webiny/icons/publish.svg";
 import type { EditorPage } from "@webiny/website-builder-sdk";
 import { usePublishPage } from "@webiny/app-website-builder/features/pages/index.js";

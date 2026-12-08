@@ -1,5 +1,8 @@
 "use client";
-import React, { useContext, useLayoutEffect, useMemo, useRef } from "react";
+import React, { useContext } from "react";
+import { useLayoutEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
 import type { DocumentStore } from "@webiny/website-builder-sdk";
 import { type Document } from "@webiny/website-builder-sdk";
 import { useContentClient } from "./useContentClient.js";

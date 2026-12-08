@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import type { CmsModel, CmsModelField } from "@webiny/api-headless-cms/types/index.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
 import { toEditorFields } from "~/features/target/toEditorFields.js";
 
 const field = (overrides: Partial<CmsModelField> & Pick<CmsModelField, "fieldId" | "type">) => {

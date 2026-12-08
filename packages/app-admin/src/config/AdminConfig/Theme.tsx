@@ -1,6 +1,7 @@
 import React from "react";
 import { assignColor } from "./Theme/assignColor.js";
-import type { ColorPalette, ColorShade } from "./Theme/types.js";
+import type { ColorPalette } from "./Theme/types.js";
+import type { ColorShade } from "./Theme/types.js";
 
 export interface ThemeColorProps {
     palette: ColorPalette;

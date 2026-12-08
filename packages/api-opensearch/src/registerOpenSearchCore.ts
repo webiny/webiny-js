@@ -5,7 +5,8 @@ import { OpenSearchQueryBuilderOperatorFeature } from "~/features/OpenSearchQuer
 import { OpenSearchFieldFeature } from "~/features/OpenSearchField/feature.js";
 import { OpenSearchIndexFeature } from "~/features/OpenSearchIndex/feature.js";
 import type { OpenSearchClientOptions } from "~/client.js";
-import { Client, createOpenSearchClient } from "~/client.js";
+import { Client } from "~/client.js";
+import { createOpenSearchClient } from "~/client.js";
 
 export const registerOpenSearchCore = (params: OpenSearchClientOptions | Client) => {
     return createRegisterExtensionPlugin(async context => {

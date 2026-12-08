@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { HttpStreamBody } from "@webiny/api-kernel-core";
 import { httpResponseToApiGatewayResult } from "~/translators/httpResponseToApiGatewayResult.js";
 

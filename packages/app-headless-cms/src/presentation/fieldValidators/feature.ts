@@ -1,16 +1,14 @@
 import { createFeature } from "@webiny/feature/admin";
-import {
-    RequiredValidator,
-    UniqueValidator,
-    MinLengthValidator,
-    MaxLengthValidator,
-    GteValidator,
-    LteValidator,
-    InValidator,
-    PatternValidator,
-    DateGteValidator,
-    DateLteValidator
-} from "./validators/index.js";
+import { RequiredValidator } from "./validators/index.js";
+import { UniqueValidator } from "./validators/index.js";
+import { MinLengthValidator } from "./validators/index.js";
+import { MaxLengthValidator } from "./validators/index.js";
+import { GteValidator } from "./validators/index.js";
+import { LteValidator } from "./validators/index.js";
+import { InValidator } from "./validators/index.js";
+import { PatternValidator } from "./validators/index.js";
+import { DateGteValidator } from "./validators/index.js";
+import { DateLteValidator } from "./validators/index.js";
 import { DefaultPatternFactory } from "./DefaultPatternFactory.js";
 
 export const CmsFieldValidatorFeature = createFeature({

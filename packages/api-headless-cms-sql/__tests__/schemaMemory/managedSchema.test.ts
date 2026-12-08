@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Knex } from "knex";
 import { Container } from "@webiny/feature/api";
-import { KnexClient, SqlSchemaConfig } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
 import { TableNameResolverConfig } from "~/features/tableNameResolver/abstractions.js";
 import { TableNameResolverFeature } from "~/features/tableNameResolver/feature.js";
 import { EntryTableManager } from "~/features/entryTableManager/abstractions.js";

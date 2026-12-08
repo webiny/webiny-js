@@ -1,17 +1,14 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    CreateCmsEntryInput,
-    CreateCmsEntryOptionsInput
-} from "~/types/index.js";
-import type {
-    EntryAlreadyExistsError,
-    EntryNotAuthorizedError,
-    EntryPersistenceError,
-    EntryValidationError
-} from "~/domain/contentEntry/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CreateCmsEntryInput } from "~/types/index.js";
+import type { CreateCmsEntryOptionsInput } from "~/types/index.js";
+import type { EntryAlreadyExistsError } from "~/domain/contentEntry/errors.js";
+import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import type { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
+import type { EntryValidationError } from "~/domain/contentEntry/errors.js";
 
 /**
  * CreateEntry Use Case

@@ -1,4 +1,5 @@
-import { CliCommandFactory, UiService } from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 import { UpgradeCommandHandler } from "./abstraction.js";
 import semver from "semver";
 

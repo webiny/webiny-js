@@ -7,7 +7,11 @@ import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/a
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { CmsModelFieldToGraphQLRegistry } from "@webiny/api-headless-cms/exports/api/cms/graphql.js";
-import type { Context, IListTaskLogParams, IListTaskParams, ITask, ITaskLog } from "~/api/types.js";
+import type { Context } from "~/api/types.js";
+import type { IListTaskLogParams } from "~/api/types.js";
+import type { IListTaskParams } from "~/api/types.js";
+import type { ITask } from "~/api/types.js";
+import type { ITaskLog } from "~/api/types.js";
 import { TaskLogModelProvider } from "~/api/domain/task/abstractions.js";
 import { TaskModelProvider } from "~/api/domain/task/abstractions.js";
 import { ListTaskLogsUseCase } from "~/api/features/ListTaskLogs/index.js";
@@ -21,7 +25,9 @@ import { AbortTaskUseCase } from "~/api/features/AbortTask/abstractions.js";
 import { GetBackgroundTaskSettingsRepository } from "~/api/features/GetBackgroundTaskSettings/abstractions.js";
 import { UpdateBackgroundTaskSettingsUseCase } from "~/api/features/UpdateBackgroundTaskSettings/abstractions.js";
 import type { IUpdateBackgroundTaskSettingsInput } from "~/api/features/UpdateBackgroundTaskSettings/abstractions.js";
-import { emptyResolver, resolve, resolveList } from "./utils.js";
+import { emptyResolver } from "./utils.js";
+import { resolve } from "./utils.js";
+import { resolveList } from "./utils.js";
 import { checkPermissions } from "./checkPermissions.js";
 
 // The API answers `null` for a task that doesn't exist; any other failure is an error.

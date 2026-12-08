@@ -1,9 +1,13 @@
 import * as React from "react";
 import { useMemo } from "react";
 import { Toggle as TogglePrimitives } from "radix-ui";
-import { cn, cva, makeDecoratable, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import { useToggle } from "./useToggle.js";
-import type { ToggleItemDto, ToggleItemFormatted } from "../domains/index.js";
+import type { ToggleItemDto } from "../domains/index.js";
+import type { ToggleItemFormatted } from "../domains/index.js";
 
 /**
  * Toggle Renderer

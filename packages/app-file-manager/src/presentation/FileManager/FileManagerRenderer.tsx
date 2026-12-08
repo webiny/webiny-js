@@ -1,5 +1,6 @@
 import React from "react";
-import type { FileManagerFileItem, FileManagerOnChange } from "@webiny/app-admin";
+import type { FileManagerFileItem } from "@webiny/app-admin";
+import type { FileManagerOnChange } from "@webiny/app-admin";
 import { FileManager } from "@webiny/app-admin";
 import type { FmFile } from "~/features/shared/types.js";
 import { FileManagerView } from "./FileManagerView.js";

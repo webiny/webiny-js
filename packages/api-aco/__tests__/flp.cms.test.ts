@@ -1,6 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { test } from "vitest";
 import { useGraphQlHandler } from "./utils/useGraphQlHandler";
-import { expectCmsNotAuthorized, expectNotAuthorized } from "./utils/expectNotAuthorized.js";
+import { expectCmsNotAuthorized } from "./utils/expectNotAuthorized.js";
+import { expectNotAuthorized } from "./utils/expectNotAuthorized.js";
 import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 
 const identityA = new AuthenticatedIdentity({ id: "1", type: "admin", displayName: "A" });

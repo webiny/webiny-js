@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { createReactiveComponent, useRoute } from "@webiny/app-admin";
+import React, { useEffect } from "react";
+import { useState } from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useRoute } from "@webiny/app-admin";
 import { DocumentEditor } from "~/DocumentEditor/DocumentEditor.js";
 import { OverlayLoader } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";

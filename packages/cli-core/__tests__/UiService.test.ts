@@ -1,8 +1,12 @@
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import chalk from "chalk";
 import stripAnsi from "strip-ansi";
 import { DefaultUiService } from "~/services/UiService/UiService.js";
-import type { StdioService, IsCi } from "~/abstractions/index.js";
+import type { StdioService } from "~/abstractions/index.js";
+import type { IsCi } from "~/abstractions/index.js";
 
 // `chalk` disables colours when it does not detect a colour-capable terminal, and vitest is not
 // one. Forcing level 1 on keeps the ANSI codes in the output so the tests actually exercise the

@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { AwsWebsocketsEventValidator } from "~/validator/AwsWebsocketsEventValidator.js";
-import { WebsocketsEventRequestContextEventType, WebsocketsEventRoute } from "~/handler/types.js";
+import { WebsocketsEventRequestContextEventType } from "~/handler/types.js";
+import { WebsocketsEventRoute } from "~/handler/types.js";
 
 const connectedAt = new Date().getTime() / 1000;
 

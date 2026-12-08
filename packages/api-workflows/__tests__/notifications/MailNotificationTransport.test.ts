@@ -1,14 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { MockInstance } from "vitest";
 import { MailerService } from "@webiny/api-mailer";
-import {
-    MailAfterSendEventHandler,
-    MailBeforeSendEventHandler
-} from "@webiny/api-mailer/features/SendMail/index.js";
+import { MailAfterSendEventHandler } from "@webiny/api-mailer/features/SendMail/index.js";
+import { MailBeforeSendEventHandler } from "@webiny/api-mailer/features/SendMail/index.js";
 import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import { RecordingMailer, type SentMail } from "~tests/__helpers/RecordingMailer.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { RecordingMailer } from "~tests/__helpers/RecordingMailer.js";
+import { type SentMail } from "~tests/__helpers/RecordingMailer.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/index.js";
 import { MAIL_BCC_CHUNK_SIZE } from "~/features/notifications/shared/constants.js";
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { Button } from "@webiny/admin-ui";
-import { useDialogs, useRouter } from "@webiny/app-admin";
+import { useDialogs } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { ReactComponent as UnpublishIcon } from "@webiny/icons/visibility_off.svg";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { useSelectFromDocument } from "~/BaseEditor/hooks/useSelectFromDocument.js";

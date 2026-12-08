@@ -5,9 +5,12 @@
  * extensions, at register time), NOT a direct Extension.register(container). If the wbyLanguage
  * model resolves, the indirection works.
  */
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
-import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
 import { createRegisterExtensionPlugin } from "@webiny/handler/plugins/RegisterExtensionPlugin.js";
 import { registerExtensions } from "@webiny/handler";
@@ -20,8 +23,10 @@ import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader
 import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
 import { Extension } from "~/api/Extension.js";
 import { LANGUAGE_MODEL_ID } from "~/shared/constants.js";
-import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
-import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestAuthenticator } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
 import { AuthTriggerHandler } from "@webiny/api-core-testing";
 import { RootTenantInitializer } from "@webiny/api-core-testing";
 import { processLegacyPlugins } from "./utils/bridgeLegacyPlugins";

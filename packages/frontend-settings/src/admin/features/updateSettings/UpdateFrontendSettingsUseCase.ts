@@ -1,7 +1,5 @@
-import {
-    UpdateFrontendSettingsUseCase as UseCaseAbstraction,
-    UpdateFrontendSettingsRepository
-} from "./abstractions.js";
+import { UpdateFrontendSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateFrontendSettingsRepository } from "./abstractions.js";
 
 class UpdateFrontendSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateFrontendSettingsRepository.Interface) {}

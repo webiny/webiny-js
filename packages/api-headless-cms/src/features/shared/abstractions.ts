@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    CmsContext as CmsCtx,
-    CmsEntryValues,
-    StorageOperationsCmsModel
-} from "~/types/types.js";
+import type { CmsContext as CmsCtx } from "~/types/types.js";
+import type { CmsEntryValues } from "~/types/types.js";
+import type { StorageOperationsCmsModel } from "~/types/types.js";
 import type { CmsModel } from "~/types/model.js";
 import type { AccessControl as AccessControlClass } from "~/crud/AccessControl/AccessControl.js";
 

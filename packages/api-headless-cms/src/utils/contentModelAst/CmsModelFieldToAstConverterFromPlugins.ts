@@ -1,4 +1,5 @@
-import type { CmsModelField, ICmsModelFieldToAst } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { ICmsModelFieldToAst } from "~/types/index.js";
 import type { CmsModelFieldToGraphQL } from "~/features/graphql/index.js";
 import { CmsModelFieldToAstFromPlugin } from "./CmsModelFieldToAstFromPlugin.js";
 import { getBaseFieldType } from "~/utils/getBaseFieldType.js";

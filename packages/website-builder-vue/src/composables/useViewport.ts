@@ -1,4 +1,7 @@
-import { shallowRef, triggerRef, onMounted, onUnmounted } from "vue";
+import { shallowRef } from "vue";
+import { triggerRef } from "vue";
+import { onMounted } from "vue";
+import { onUnmounted } from "vue";
 import { viewportManager } from "@webiny/website-builder-sdk";
 
 /**

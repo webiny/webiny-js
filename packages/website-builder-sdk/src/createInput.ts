@@ -1,20 +1,18 @@
-import type {
-    TextInput,
-    LongTextInput,
-    NumberInput,
-    BooleanInput,
-    ColorInput,
-    FileInput,
-    LexicalInput,
-    SelectInput,
-    RadioInput,
-    ObjectInput,
-    DateTimeInput,
-    ComponentInput,
-    TagsInput,
-    SlotInput,
-    ContentEntryInput
-} from "./types.js";
+import type { TextInput } from "./types.js";
+import type { LongTextInput } from "./types.js";
+import type { NumberInput } from "./types.js";
+import type { BooleanInput } from "./types.js";
+import type { ColorInput } from "./types.js";
+import type { FileInput } from "./types.js";
+import type { LexicalInput } from "./types.js";
+import type { SelectInput } from "./types.js";
+import type { RadioInput } from "./types.js";
+import type { ObjectInput } from "./types.js";
+import type { DateTimeInput } from "./types.js";
+import type { ComponentInput } from "./types.js";
+import type { TagsInput } from "./types.js";
+import type { SlotInput } from "./types.js";
+import type { ContentEntryInput } from "./types.js";
 import { functionConverter } from "~/FunctionConverter.js";
 
 export type InputFactory<Name extends string> =

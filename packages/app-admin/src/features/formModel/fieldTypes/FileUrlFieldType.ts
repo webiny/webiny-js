@@ -1,4 +1,6 @@
-import { FieldType, type IFieldTypeFactory, type IFieldBuilder } from "../abstractions.js";
+import { FieldType } from "../abstractions.js";
+import { type IFieldTypeFactory } from "../abstractions.js";
+import { type IFieldBuilder } from "../abstractions.js";
 import { FieldBuilder } from "../FieldBuilder.js";
 
 export class FileUrlFieldBuilder extends FieldBuilder<"fileUrl"> {

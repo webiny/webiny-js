@@ -1,11 +1,9 @@
 import { parseIdentifier } from "@webiny/utils/parseIdentifier.js";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import {
-    NotificationMapper as MapperAbstraction,
-    NotificationType,
-    type INotification,
-    type INotificationValues
-} from "./abstractions.js";
+import { NotificationMapper as MapperAbstraction } from "./abstractions.js";
+import { NotificationType } from "./abstractions.js";
+import { type INotification } from "./abstractions.js";
+import { type INotificationValues } from "./abstractions.js";
 
 class NotificationMapperImpl implements MapperAbstraction.Interface {
     fromCmsEntry(entry: CmsEntry<INotificationValues>): INotification {

@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
-import { Button, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 
 interface FilterStatusProps {

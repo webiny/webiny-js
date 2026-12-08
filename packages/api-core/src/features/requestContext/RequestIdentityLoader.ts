@@ -1,4 +1,5 @@
-import { RequestIdentityLoader as Abstraction, RawAuthToken } from "./abstractions.js";
+import { RequestIdentityLoader as Abstraction } from "./abstractions.js";
+import { RawAuthToken } from "./abstractions.js";
 import type { IRawAuthToken } from "./abstractions.js";
 import { AuthenticationContext } from "~/features/security/authentication/AuthenticationContext/index.js";
 import type { IAuthenticationContext } from "~/features/security/authentication/AuthenticationContext/index.js";

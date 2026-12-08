@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 
 /*
  * A remount (see `usePickerRemountKey`) clears the admin-ui picker's input, also while the user

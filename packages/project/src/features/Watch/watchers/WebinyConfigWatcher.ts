@@ -1,9 +1,7 @@
 import chokidar from "chokidar";
-import {
-    type GetApp,
-    type GetProjectConfigService,
-    type ValidateProjectConfigService
-} from "~/abstractions/index.js";
+import { type GetApp } from "~/abstractions/index.js";
+import { type GetProjectConfigService } from "~/abstractions/index.js";
+import { type ValidateProjectConfigService } from "~/abstractions/index.js";
 
 export interface IWebinyConfigWatcherParams {
     webinyConfigPath: string;

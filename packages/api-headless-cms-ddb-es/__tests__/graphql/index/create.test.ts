@@ -1,8 +1,13 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useHandler } from "~tests/graphql/handler";
 import type { CmsContext } from "~/types";
-import type { CmsGroup, CmsModelCreateInput } from "@webiny/api-headless-cms/types";
-import { getOpenSearchIndexPrefix, isSharedOpenSearchIndex } from "@webiny/api-opensearch";
+import type { CmsGroup } from "@webiny/api-headless-cms/types";
+import type { CmsModelCreateInput } from "@webiny/api-headless-cms/types";
+import { getOpenSearchIndexPrefix } from "@webiny/api-opensearch";
+import { isSharedOpenSearchIndex } from "@webiny/api-opensearch";
 import { createMappingsSnapshot } from "./mocks/mappingsSnapshot";
 import { CreateGroupUseCase } from "@webiny/api-headless-cms/features/contentModelGroup/CreateGroup/index.js";
 import { CreateModelUseCase } from "@webiny/api-headless-cms/features/contentModel/CreateModel/index.js";

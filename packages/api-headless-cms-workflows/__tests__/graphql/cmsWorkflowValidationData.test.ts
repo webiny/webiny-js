@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
-import {
-    createWorkflowValues,
-    createWorkflowValuesWithAssignment
-} from "~tests/__workflows/workflow.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createWorkflowValues } from "~tests/__workflows/workflow.js";
+import { createWorkflowValuesWithAssignment } from "~tests/__workflows/workflow.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
 import { EDITOR } from "~tests/__helpers/identities.js";
-import { CMS_READER, WORKFLOWS_EDITOR } from "~tests/__helpers/permissions.js";
+import { CMS_READER } from "~tests/__helpers/permissions.js";
+import { WORKFLOWS_EDITOR } from "~tests/__helpers/permissions.js";
 import { createGraphQLClient } from "~tests/__helpers/graphql.js";
 
 const STORE_WORKFLOW = /* GraphQL */ `

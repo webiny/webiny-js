@@ -1,15 +1,15 @@
 import type { IAuditLog } from "@webiny/api-audit-logs/storage/types.js";
-import type { IIndexStorageItem, IStorageItem } from "~/types.js";
+import type { IIndexStorageItem } from "~/types.js";
+import type { IStorageItem } from "~/types.js";
 import { createStartKey } from "~/startKey.js";
 import type { IStorageListParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
-import type {
-    IAccessPattern,
-    IAccessPatternCreateKeysResult,
-    IAccessPatternHandles,
-    IAccessPatternListResult
-} from "~/abstractions/AccessPattern.js";
+import type { IAccessPattern } from "~/abstractions/AccessPattern.js";
+import type { IAccessPatternCreateKeysResult } from "~/abstractions/AccessPattern.js";
+import type { IAccessPatternHandles } from "~/abstractions/AccessPattern.js";
+import type { IAccessPatternListResult } from "~/abstractions/AccessPattern.js";
 import type { AuditLogsEntity } from "~/entity.js";
-import type { IEntityQueryAllParams, IEntityQueryPerPageResult } from "@webiny/db-dynamodb";
+import type { IEntityQueryAllParams } from "@webiny/db-dynamodb";
+import type { IEntityQueryPerPageResult } from "@webiny/db-dynamodb";
 
 const toGteTime = (date?: Date): number => {
     if (!date) {

@@ -1,4 +1,7 @@
-import type { ApiEndpoint, CmsContext, CmsEntry, CmsModel } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { ListSingletonEntryRevisionsUseCase } from "~/features/contentEntry/ListSingletonEntryRevisions/index.js";
 import { resolveGetLatest } from "./resolvers/singular/resolveGetLatest.js";
 import { resolveGetPublished } from "./resolvers/singular/resolveGetPublished.js";

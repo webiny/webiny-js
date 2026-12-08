@@ -1,12 +1,11 @@
 import { makeAutoObservable } from "mobx";
 import orderBy from "lodash/orderBy.js";
-import { loadingActions, WbPageStatus } from "~/constants.js";
+import { loadingActions } from "~/constants.js";
+import { WbPageStatus } from "~/constants.js";
 import { GetPageRevisionsUseCase } from "~/features/pages/getPageRevisions/abstractions.js";
-import {
-    PageRevisionsCache,
-    WbPageLoadingRepository,
-    WbPageRevisionsLoadingRepository
-} from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
+import { WbPageLoadingRepository } from "~/features/pages/shared/abstractions.js";
+import { WbPageRevisionsLoadingRepository } from "~/features/pages/shared/abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import type { PageRevision } from "~/domain/PageRevision/PageRevision.js";
 import { RevisionListPresenter as PresenterAbstraction } from "./abstractions.js";

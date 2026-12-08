@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    EntryAfterDeleteMultipleEventPayload,
-    EntryBeforeDeleteMultipleEventPayload,
-    EntryDeleteMultipleErrorEventPayload
-} from "./abstractions.js";
+import type { EntryAfterDeleteMultipleEventPayload } from "./abstractions.js";
+import type { EntryBeforeDeleteMultipleEventPayload } from "./abstractions.js";
+import type { EntryDeleteMultipleErrorEventPayload } from "./abstractions.js";
 
 /**
  * Before delete multiple entries event

@@ -1,14 +1,13 @@
-import {
-    CreateTenantUseCase as UseCaseAbstraction,
-    ICreateTenantInput,
-    CreateTenantRepository
-} from "./abstractions.js";
+import { CreateTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ICreateTenantInput } from "./abstractions.js";
+import { CreateTenantRepository } from "./abstractions.js";
 import { Result } from "@webiny/feature/api";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { Tenant } from "~/shared/Tenant.js";
 import { TenantId } from "~/api/domain/TenantId.js";
 import { TenantPersistenceError } from "~/api/domain/errors.js";
-import { TenantContext, TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 
 class CreateTenantUseCase implements UseCaseAbstraction.Interface {

@@ -1,4 +1,6 @@
-import type { CmsDynamicZoneTemplate, CmsEntryValues, CmsModelField } from "~/types/index.js";
+import type { CmsDynamicZoneTemplate } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import dotPropImmutable from "dot-prop-immutable";
 import { getBaseFieldType } from "~/utils/getBaseFieldType.js";
 

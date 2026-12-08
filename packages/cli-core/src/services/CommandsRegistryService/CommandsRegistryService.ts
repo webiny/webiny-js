@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { CliCommandFactory, CommandsRegistryService } from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { CommandsRegistryService } from "~/abstractions/index.js";
 
 export class DefaultCommandsRegistryService implements CommandsRegistryService.Interface {
     constructor(private commands: CliCommandFactory.Interface<any>[]) {}

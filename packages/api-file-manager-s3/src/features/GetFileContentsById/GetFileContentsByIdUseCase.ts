@@ -1,13 +1,12 @@
 import { Result } from "@webiny/feature/api";
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
-import { S3Client, S3Bucket } from "~/assetDelivery/abstractions.js";
+import { S3Client } from "~/assetDelivery/abstractions.js";
+import { S3Bucket } from "~/assetDelivery/abstractions.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { GetFileContentsByIdUseCase } from "@webiny/api-file-manager/features/file/GetFileContentsById/index.js";
 import type { FileContents } from "@webiny/api-file-manager/features/file/GetFileContentsById/index.js";
-import {
-    FileNotFoundError,
-    FilePersistenceError
-} from "@webiny/api-file-manager/domain/file/errors.js";
+import { FileNotFoundError } from "@webiny/api-file-manager/domain/file/errors.js";
+import { FilePersistenceError } from "@webiny/api-file-manager/domain/file/errors.js";
 import { MetadataReader } from "~/features/WriteFileMetadata/MetadataReader.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 

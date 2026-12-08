@@ -1,4 +1,5 @@
-import { UpdatePageUseCase as UseCaseAbstraction, UpdatePageRepository } from "./abstractions.js";
+import { UpdatePageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdatePageRepository } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class UpdatePageUseCaseImpl implements UseCaseAbstraction.Interface {

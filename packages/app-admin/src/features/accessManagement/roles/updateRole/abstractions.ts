@@ -3,14 +3,12 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Identity } from "~/domain/Identity.js";
-import type {
-    CannotUpdatePluginRolesError,
-    CannotUpdateSystemRolesError,
-    RoleNotAuthorizedError,
-    RoleNotFoundError,
-    RoleStorageError,
-    RoleValidationError
-} from "~/domain/role/errors.js";
+import type { CannotUpdatePluginRolesError } from "~/domain/role/errors.js";
+import type { CannotUpdateSystemRolesError } from "~/domain/role/errors.js";
+import type { RoleNotAuthorizedError } from "~/domain/role/errors.js";
+import type { RoleNotFoundError } from "~/domain/role/errors.js";
+import type { RoleStorageError } from "~/domain/role/errors.js";
+import type { RoleValidationError } from "~/domain/role/errors.js";
 import type { Role } from "../../types.js";
 
 export interface IUpdateRoleData {

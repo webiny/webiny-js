@@ -1,13 +1,16 @@
 import deepEqual from "deep-equal";
 import set from "lodash/set.js";
-import type { DocumentElementBindings, DocumentElementInputBindings } from "~/types.js";
+import type { DocumentElementBindings } from "~/types.js";
+import type { DocumentElementInputBindings } from "~/types.js";
 import { InheritedValueResolver } from "~/InheritedValueResolver.js";
 import type { InputAstNode } from "~/ComponentManifestToAstConverter.js";
-import { DocumentOperations, type IDocumentOperation } from "~/documentOperations/index.js";
+import { DocumentOperations } from "~/documentOperations/index.js";
+import { type IDocumentOperation } from "~/documentOperations/index.js";
 import type { ElementFactory } from "~/ElementFactory.js";
 import { InputsUpdater } from "~/InputsUpdater.js";
 import { generateElementId } from "./generateElementId.js";
-import { generateListItemId, isListItemId } from "./listItemId.js";
+import { generateListItemId } from "./listItemId.js";
+import { isListItemId } from "./listItemId.js";
 type DeepBindings = Record<string, any>;
 
 export type ElementInputsBindings = {

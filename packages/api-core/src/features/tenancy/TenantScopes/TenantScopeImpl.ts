@@ -1,6 +1,8 @@
-import type { Abstraction, Container } from "@webiny/di";
+import type { Abstraction } from "@webiny/di";
+import type { Container } from "@webiny/di";
 import type { KernelExecution } from "@webiny/api-kernel-core";
-import { TenantScope, TenantScopeIdentity } from "./abstractions.js";
+import { TenantScope } from "./abstractions.js";
+import { TenantScopeIdentity } from "./abstractions.js";
 import type { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import type { Tenant } from "~/types/tenancy.js";
 

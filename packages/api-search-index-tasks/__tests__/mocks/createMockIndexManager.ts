@@ -1,8 +1,6 @@
-import type {
-    IIndexManager,
-    IIndexSettings,
-    IIndexSettingsMap
-} from "~/abstractions/IndexManager.js";
+import type { IIndexManager } from "~/abstractions/IndexManager.js";
+import type { IIndexSettings } from "~/abstractions/IndexManager.js";
+import type { IIndexSettingsMap } from "~/abstractions/IndexManager.js";
 
 export interface IMockIndexManagerOptions {
     existingIndexes?: string[];

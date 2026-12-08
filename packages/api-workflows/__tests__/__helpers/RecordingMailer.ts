@@ -1,4 +1,5 @@
-import { BaseError, Result } from "@webiny/feature/api";
+import { BaseError } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { MailerService } from "@webiny/api-mailer";
 import { NoTransportAvailableError } from "@webiny/api-mailer/domain/MailerService/errors.js";
 

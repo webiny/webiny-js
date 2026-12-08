@@ -1,7 +1,8 @@
 import type { ReactElement } from "react";
 import React from "react";
 import type { ConnectDragSource } from "react-dnd";
-import { useDrag, DragPreviewImage } from "react-dnd";
+import { useDrag } from "react-dnd";
+import { DragPreviewImage } from "react-dnd";
 
 const emptyImage = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 

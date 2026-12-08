@@ -14,7 +14,8 @@
  */
 import { createServerHandler } from "@webiny/api-kernel-core/nodeHttp/index.js";
 import { LambdaWebKernelPlatform } from "@webiny/api-kernel-aws";
-import { NodeHttpFeature, NodeHttpInputHandler } from "@webiny/api-kernel-core/nodeHttp/index.js";
+import { NodeHttpFeature } from "@webiny/api-kernel-core/nodeHttp/index.js";
+import { NodeHttpInputHandler } from "@webiny/api-kernel-core/nodeHttp/index.js";
 import { BackgroundTasksAwsFeature } from "@webiny/background-tasks-aws";
 import { registerHttpTransport } from "@webiny/api-composition-core";
 import { registerWebinyApiChild } from "~/composition/index.js";

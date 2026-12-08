@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    CreatePageRepository as RepositoryAbstraction,
-    CreatePageGateway
-} from "./abstractions.js";
+import { CreatePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreatePageGateway } from "./abstractions.js";
 import type { PageDto } from "./PageDto.js";
 import type { PageGqlDto } from "./PageGqlDto.js";
 import { Page } from "~/domain/Page/Page.js";

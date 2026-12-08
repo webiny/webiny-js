@@ -1,16 +1,14 @@
 import { createImplementation } from "@webiny/di";
-import {
-    BuildAppWorkspaceService,
-    GetApp,
-    GetProductionEnvironments,
-    GetProject,
-    GetProjectConfigService,
-    ListPackagesService,
-    LoggerService,
-    ProjectSdkParamsService,
-    ValidateProjectConfigService,
-    Watch
-} from "~/abstractions/index.js";
+import { BuildAppWorkspaceService } from "~/abstractions/index.js";
+import { GetApp } from "~/abstractions/index.js";
+import { GetProductionEnvironments } from "~/abstractions/index.js";
+import { GetProject } from "~/abstractions/index.js";
+import { GetProjectConfigService } from "~/abstractions/index.js";
+import { ListPackagesService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { ProjectSdkParamsService } from "~/abstractions/index.js";
+import { ValidateProjectConfigService } from "~/abstractions/index.js";
+import { Watch } from "~/abstractions/index.js";
 import chalk from "chalk";
 import { PackagesWatcher } from "./watchers/PackagesWatcher.js";
 import { WebinyConfigWatcher } from "~/features/Watch/watchers/WebinyConfigWatcher.js";

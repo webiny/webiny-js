@@ -1,7 +1,5 @@
-import {
-    UpdateRedirectUseCase as UseCaseAbstraction,
-    UpdateRedirectRepository
-} from "./abstractions.js";
+import { UpdateRedirectUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateRedirectRepository } from "./abstractions.js";
 
 class UpdateRedirectUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateRedirectRepository.Interface) {}

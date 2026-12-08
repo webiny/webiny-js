@@ -1,8 +1,6 @@
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
-import {
-    SchedulerPermissions,
-    SchedulerPermissionsResolver as Abstraction
-} from "./abstractions.js";
+import { SchedulerPermissions } from "./abstractions.js";
+import { SchedulerPermissionsResolver as Abstraction } from "./abstractions.js";
 
 /**
  * Used when no app claims a namespace. Scheduled actions in such a namespace have no app permissions

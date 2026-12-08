@@ -1,10 +1,8 @@
 import React from "react";
-import {
-    AcoConfig,
-    type FolderTableRow,
-    type RecordTableRow,
-    type TableColumnConfig as ColumnConfig
-} from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type FolderTableRow } from "@webiny/app-aco";
+import { type RecordTableRow } from "@webiny/app-aco";
+import { type TableColumnConfig as ColumnConfig } from "@webiny/app-aco";
 import { makeDecoratable } from "@webiny/react-composition";
 import type { RedirectDto } from "~/domain/Redirect/index.js";
 import type { TableRow } from "~/presentation/redirects/RedirectList/components/Table/TableRowMapper.js";

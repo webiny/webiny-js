@@ -1,9 +1,11 @@
 import React from "react";
-import { FolderIcon, FolderSharedIcon } from "@webiny/app-aco";
+import { FolderIcon } from "@webiny/app-aco";
+import { FolderSharedIcon } from "@webiny/app-aco";
 import { FileManagerViewConfig } from "~/presentation/config/FileManagerViewConfig.js";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 import type { FolderDto } from "@webiny/app-aco";
-import { cn, Text } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { CellThumbnail } from "./CellThumbnail.js";
 import { FileProvider } from "~/presentation/contexts/FileProvider.js";
 import type { FileItem } from "~/domain/types.js";

@@ -1,17 +1,14 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { Webhook } from "~/api/domain/Webhook.js";
-import type {
-    WebhookModelNotFoundError,
-    WebhookPersistenceError,
-    WebhookNotAuthorizedError,
-    WebhookValidationError
-} from "~/api/domain/errors.js";
-import type {
-    DateStringInterfaceGenerator,
-    IdInterfaceGenerator,
-    TextInterfaceGenerator,
-    TruthfulInterfaceGenerator
-} from "@webiny/api";
+import type { WebhookModelNotFoundError } from "~/api/domain/errors.js";
+import type { WebhookPersistenceError } from "~/api/domain/errors.js";
+import type { WebhookNotAuthorizedError } from "~/api/domain/errors.js";
+import type { WebhookValidationError } from "~/api/domain/errors.js";
+import type { DateStringInterfaceGenerator } from "@webiny/api";
+import type { IdInterfaceGenerator } from "@webiny/api";
+import type { TextInterfaceGenerator } from "@webiny/api";
+import type { TruthfulInterfaceGenerator } from "@webiny/api";
 
 export interface IListWebhooksInputWhere
     extends

@@ -1,12 +1,11 @@
 import { createImplementation } from "@webiny/di";
-import {
-    CliCommandFactory,
-    GetProjectSdkService,
-    StdioService,
-    UiService
-} from "@webiny/cli-core/abstractions/index.js";
+import { CliCommandFactory } from "@webiny/cli-core/abstractions/index.js";
+import { GetProjectSdkService } from "@webiny/cli-core/abstractions/index.js";
+import { StdioService } from "@webiny/cli-core/abstractions/index.js";
+import { UiService } from "@webiny/cli-core/abstractions/index.js";
 import chalk from "chalk";
-import { colorForString, createPrefixer } from "./terminalPrefix.js";
+import { colorForString } from "./terminalPrefix.js";
+import { createPrefixer } from "./terminalPrefix.js";
 import { reserveDevProxyPorts } from "@webiny/project-standalone/serve/devProxy/index.js";
 import { warnIfAdminApiUrlNeedsProxy } from "./warnIfAdminApiUrlNeedsProxy.js";
 

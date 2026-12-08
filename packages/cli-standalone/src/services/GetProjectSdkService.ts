@@ -1,10 +1,8 @@
 import { createImplementation } from "@webiny/di";
 import { ProjectSdk } from "@webiny/project";
-import {
-    CliParamsService,
-    GetArgvService,
-    GetProjectSdkService
-} from "@webiny/cli-core/abstractions/index.js";
+import { CliParamsService } from "@webiny/cli-core/abstractions/index.js";
+import { GetArgvService } from "@webiny/cli-core/abstractions/index.js";
+import { GetProjectSdkService } from "@webiny/cli-core/abstractions/index.js";
 import { registerStandaloneProjectFeatures } from "@webiny/project-standalone";
 
 export class ServerGetProjectSdkService implements GetProjectSdkService.Interface {

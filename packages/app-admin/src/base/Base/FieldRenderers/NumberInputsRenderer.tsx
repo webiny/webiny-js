@@ -2,15 +2,13 @@ import React from "react";
 import { createFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
-import {
-    Button,
-    DelayedOnChange,
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    IconButton,
-    Input,
-    Separator
-} from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DelayedOnChange } from "@webiny/admin-ui";
+import { FormComponentDescription } from "@webiny/admin-ui";
+import { FormComponentErrorMessage } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 
 declare module "../../../features/formModel/abstractions.js" {
     interface IFieldRendererRegistry {

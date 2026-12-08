@@ -1,29 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Encryption } from "@webiny/api-core/features/encryption/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import {
-    AiCapability,
-    AiCapabilityDisabledError,
-    ListAiCapabilitiesUseCase,
-    ResolveAiCapabilityUseCase
-} from "~/api/features/Capabilities/index.js";
+import { AiCapability } from "~/api/features/Capabilities/index.js";
+import { AiCapabilityDisabledError } from "~/api/features/Capabilities/index.js";
+import { ListAiCapabilitiesUseCase } from "~/api/features/Capabilities/index.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
 import { ResolveAiCapabilityUseCaseImplementation } from "~/api/features/Capabilities/ResolveAiCapabilityUseCase.js";
 import { ListAiCapabilitiesUseCaseImplementation } from "~/api/features/Capabilities/ListAiCapabilitiesUseCase.js";
 import { ConfiguredAiModelsFeature } from "~/api/features/ConfiguredAiModels/feature.js";
 import { WorkflowsReviewCapability } from "~/api/features/WorkflowReview/WorkflowsReviewCapability.js";
-import {
-    AI_STEP_MAX_ISSUES,
-    AI_STEP_MAX_TOOL_STEPS,
-    WORKFLOWS_REVIEW_CAPABILITY_ID
-} from "~/api/features/WorkflowReview/constants.js";
-import { createAiModel, registerFakeAi } from "~tests/__helpers/FakeAi.js";
+import { AI_STEP_MAX_ISSUES } from "~/api/features/WorkflowReview/constants.js";
+import { AI_STEP_MAX_TOOL_STEPS } from "~/api/features/WorkflowReview/constants.js";
+import { WORKFLOWS_REVIEW_CAPABILITY_ID } from "~/api/features/WorkflowReview/constants.js";
+import { createAiModel } from "~tests/__helpers/FakeAi.js";
+import { registerFakeAi } from "~tests/__helpers/FakeAi.js";
 import { registerRecordingLogger } from "~tests/__helpers/RecordingLogger.js";
-import {
-    createAiPowerUpsSettings,
-    createConnectionPreset,
-    registerFakeAiPowerUpsSettings
-} from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { createAiPowerUpsSettings } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { createConnectionPreset } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { registerFakeAiPowerUpsSettings } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
 
 class StubEncryption implements Encryption.Interface {
     async encrypt(plain: string) {

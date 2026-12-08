@@ -1,6 +1,7 @@
 import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
 import type { OpenSearchBoolQueryConfig } from "@webiny/api-opensearch/types.js";
-import { createFields, createModel } from "./fields";
+import { createFields } from "./fields";
+import { createModel } from "./fields";
 import { createTestContainer } from "~tests/helpers/createTestContainer";
 import { CmsEntryOpenSearchExecFiltering } from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchExecFiltering";
 

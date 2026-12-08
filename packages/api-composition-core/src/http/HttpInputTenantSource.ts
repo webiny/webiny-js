@@ -1,5 +1,6 @@
 import type { Abstraction } from "@webiny/di";
-import type { InputChainRunner, InputHandler } from "@webiny/api-kernel-core";
+import type { InputChainRunner } from "@webiny/api-kernel-core";
+import type { InputHandler } from "@webiny/api-kernel-core";
 import { InputTenantSource } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 
 /**

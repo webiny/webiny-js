@@ -1,5 +1,8 @@
 import { middleware } from "~/resolver/app/transform/middleware.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("middleware", () => {
     it("should not have any middlewares to call - return default value", async () => {

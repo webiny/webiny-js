@@ -1,9 +1,7 @@
-import {
-    type CmsModelField,
-    type CmsModelModifierCallable,
-    FolderCmsModelModifierPlugin,
-    type IFolderModelFieldsModifier
-} from "@webiny/api-aco";
+import { type CmsModelField } from "@webiny/api-aco";
+import { type CmsModelModifierCallable } from "@webiny/api-aco";
+import { FolderCmsModelModifierPlugin } from "@webiny/api-aco";
+import { type IFolderModelFieldsModifier } from "@webiny/api-aco";
 import type { CmsModelField as BaseModelField } from "@webiny/api-headless-cms/types/index.js";
 
 export class FolderModelFieldsModifier implements IFolderModelFieldsModifier {

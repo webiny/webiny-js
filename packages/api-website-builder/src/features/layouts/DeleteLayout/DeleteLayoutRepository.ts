@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry";
 import { DeleteLayoutRepository as RepositoryAbstraction } from "./abstractions.js";
 import { LayoutModelProvider } from "~/domain/layout/abstractions.js";
-import { LayoutNotFoundError, LayoutPersistenceError } from "~/domain/layout/errors.js";
+import { LayoutNotFoundError } from "~/domain/layout/errors.js";
+import { LayoutPersistenceError } from "~/domain/layout/errors.js";
 
 class DeleteLayoutRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

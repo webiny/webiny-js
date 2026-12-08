@@ -1,6 +1,7 @@
 import knex, { type Knex } from "knex";
 import { withPgConnectionRetry } from "@webiny/api-core-sql";
-import { DEFAULT_PG_RETRY_MS, readPgConnectionEnv } from "./readPgConnectionEnv.js";
+import { DEFAULT_PG_RETRY_MS } from "./readPgConnectionEnv.js";
+import { readPgConnectionEnv } from "./readPgConnectionEnv.js";
 import { applyToPgConnectionString } from "./applyToPgConnectionString.js";
 
 const definedOnly = <T extends Record<string, unknown>>(values: T): Partial<T> => {

@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { createAbstraction } from "@webiny/feature/api";
 import { GraphQLSchemaBuilder } from "~/features/GraphQLSchemaBuilder/GraphQLSchemaBuilder.js";

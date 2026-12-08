@@ -1,6 +1,8 @@
-import { createTable, DynamoDBClient } from "@webiny/db-dynamodb";
+import { createTable } from "@webiny/db-dynamodb";
+import { DynamoDBClient } from "@webiny/db-dynamodb";
 import { createFeature } from "@webiny/feature/api/index.js";
-import { createOpenSearchEntity, createOpenSearchTable } from "@webiny/api-opensearch-aws";
+import { createOpenSearchEntity } from "@webiny/api-opensearch-aws";
+import { createOpenSearchTable } from "@webiny/api-opensearch-aws";
 import { ENTITIES } from "~/types.js";
 import { createGroupEntity } from "~/definitions/group.js";
 import { createModelEntity } from "~/definitions/model.js";

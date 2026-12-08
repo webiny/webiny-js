@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createMocks } from "./mocks/htmlMocks";
 import { createHtmlToLexicalParser } from "~/index";
-import { toBrowserDom, toJsDom } from "./utils/toDom";
+import { toBrowserDom } from "./utils/toDom";
+import { toJsDom } from "./utils/toDom";
 
 const defaultParser = createHtmlToLexicalParser();
 

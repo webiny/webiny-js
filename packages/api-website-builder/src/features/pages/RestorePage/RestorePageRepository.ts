@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { RestoreEntryFromBinUseCase } from "@webiny/api-headless-cms/features/contentEntry/RestoreEntryFromBin";
 import { RestorePageRepository as RepositoryAbstraction } from "./abstractions.js";
 import { PageModelProvider } from "~/domain/page/abstractions.js";
-import { PageNotFoundError, PagePersistenceError } from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
 
 class RestorePageRepositoryImpl implements RepositoryAbstraction.Interface {

@@ -1,9 +1,8 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WbExperiment } from "~/domain/experiment/abstractions.js";
-import type {
-    ExperimentPersistenceError,
-    NoActiveExperimentError
-} from "~/domain/experiment/errors.js";
+import type { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import type { NoActiveExperimentError } from "~/domain/experiment/errors.js";
 
 export interface IGetActiveExperimentForRevisionRepository {
     execute(revisionId: string): Promise<Result<WbExperiment, RepositoryError>>;

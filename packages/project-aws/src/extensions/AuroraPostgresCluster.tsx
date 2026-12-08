@@ -3,11 +3,9 @@ import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { auroraPostgresClusterParamsSchema } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
 import { createPathResolver } from "@webiny/project";
-import {
-    ApiAfterBuild,
-    DatabaseSetup,
-    ProjectDecorator
-} from "@webiny/project/extensions/index.js";
+import { ApiAfterBuild } from "@webiny/project/extensions/index.js";
+import { DatabaseSetup } from "@webiny/project/extensions/index.js";
+import { ProjectDecorator } from "@webiny/project/extensions/index.js";
 import { CorePulumi } from "~/pulumi/extensions/CorePulumi.js";
 
 const p = createPathResolver(import.meta.dirname, "Postgres");

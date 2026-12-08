@@ -1,6 +1,7 @@
 import React from "react";
 import dayjs from "dayjs";
-import { Icon, Text } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as CalendarIcon } from "@webiny/icons/today.svg";
 import { useFile } from "~/presentation/hooks/useFile.js";
 

@@ -1,15 +1,13 @@
 import { reaction } from "mobx";
 import type { Messenger } from "@webiny/website-builder-sdk";
-import {
-    type BoxesData,
-    type ComponentManifest,
-    type EditorViewportInfo,
-    functionConverter,
-    GlobalElementId,
-    mouseTracker,
-    type PreviewViewportData,
-    type SerializedComponentGroup
-} from "@webiny/website-builder-sdk";
+import { type BoxesData } from "@webiny/website-builder-sdk";
+import { type ComponentManifest } from "@webiny/website-builder-sdk";
+import { type EditorViewportInfo } from "@webiny/website-builder-sdk";
+import { functionConverter } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
+import { mouseTracker } from "@webiny/website-builder-sdk";
+import { type PreviewViewportData } from "@webiny/website-builder-sdk";
+import { type SerializedComponentGroup } from "@webiny/website-builder-sdk";
 import defaultImage from "@webiny/icons/extension.svg";
 import { Commands } from "~/BaseEditor/index.js";
 import type { Editor } from "~/editorSdk/Editor.js";

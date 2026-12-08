@@ -1,11 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { Review } from "~/domain/review/Review.js";
 import type { ReviewData } from "~/domain/review/types.js";
-import type {
-    ReviewNotFoundError,
-    ReviewPersistenceError,
-    ReviewTargetSyncError
-} from "~/domain/review/errors.js";
+import type { ReviewNotFoundError } from "~/domain/review/errors.js";
+import type { ReviewPersistenceError } from "~/domain/review/errors.js";
+import type { ReviewTargetSyncError } from "~/domain/review/errors.js";
 
 export type ReviewSaverError = ReviewNotFoundError | ReviewPersistenceError | ReviewTargetSyncError;
 

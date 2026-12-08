@@ -1,32 +1,28 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";
-import {
-    abortedTasks,
-    fakeTaskFaults,
-    resetFakeTasks,
-    triggeredTasks
-} from "~tests/__helpers/FakeTaskService.js";
-import { FailingReviewSave, reviewSaveFaults } from "~tests/__helpers/FailingReviewSave.js";
+import { abortedTasks } from "~tests/__helpers/FakeTaskService.js";
+import { fakeTaskFaults } from "~tests/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/__helpers/FakeTaskService.js";
+import { triggeredTasks } from "~tests/__helpers/FakeTaskService.js";
+import { FailingReviewSave } from "~tests/__helpers/FailingReviewSave.js";
+import { reviewSaveFaults } from "~tests/__helpers/FailingReviewSave.js";
 import { FailingReviewTargetSync } from "~tests/__helpers/FailingReviewTargetSync.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/__helpers/RecordingEventPublisher.js";
-import {
-    AUTOMATION_STEP_ID,
-    automationActor,
-    createRunningAutomationReview
-} from "~tests/__helpers/stepRunReviews.js";
-import {
-    createRequestedReview,
-    editor,
-    expectOk,
-    NOW,
-    requester,
-    toSaveData
-} from "~tests/__helpers/fixtures.js";
+import { RecordingEventPublisher } from "~tests/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/__helpers/RecordingEventPublisher.js";
+import { AUTOMATION_STEP_ID } from "~tests/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/__helpers/stepRunReviews.js";
+import { createRequestedReview } from "~tests/__helpers/fixtures.js";
+import { editor } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { NOW } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { toSaveData } from "~tests/__helpers/fixtures.js";
 import type { Review } from "~/domain/review/Review.js";
 import type { ReviewData } from "~/domain/review/types.js";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";

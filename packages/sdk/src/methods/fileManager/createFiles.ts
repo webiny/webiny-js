@@ -1,7 +1,11 @@
 import type { WebinyConfig } from "../../types.js";
 import { Result } from "../../Result.js";
-import type { HttpError, ApiError, NetworkError } from "../../errors.js";
-import type { FmFile, UploadProgress, BatchUploadStrategy } from "./fileManagerTypes.js";
+import type { HttpError } from "../../errors.js";
+import type { ApiError } from "../../errors.js";
+import type { NetworkError } from "../../errors.js";
+import type { FmFile } from "./fileManagerTypes.js";
+import type { UploadProgress } from "./fileManagerTypes.js";
+import type { BatchUploadStrategy } from "./fileManagerTypes.js";
 import type { CreateFileData } from "./createFile.js";
 import { createFile } from "./createFile.js";
 import pMap from "p-map";

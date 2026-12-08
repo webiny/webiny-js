@@ -1,6 +1,12 @@
 import { DomainError } from "@webiny/feature/admin";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { Result } from "@webiny/feature/admin";
 import type { PageRevision } from "~/domain/PageRevision/index.js";
 import { PageActionCancelledError } from "~/domain/Page/errors.js";

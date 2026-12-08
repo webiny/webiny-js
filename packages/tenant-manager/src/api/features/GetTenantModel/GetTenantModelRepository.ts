@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
-import { TenantModelNotFoundError, TenantPersistenceError } from "../../domain/errors.js";
+import { TenantModelNotFoundError } from "../../domain/errors.js";
+import { TenantPersistenceError } from "../../domain/errors.js";
 import { GetTenantModelRepository as RepositoryAbstraction } from "./abstractions.js";
 
 /** Reads the Tenant model, with the other models, from the CMS of the scope it's resolved in. */

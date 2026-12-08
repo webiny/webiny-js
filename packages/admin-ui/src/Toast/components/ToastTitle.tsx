@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 import { Heading } from "~/Heading/index.js";
 
 type ToastTitleProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children"> & {

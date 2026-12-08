@@ -1,6 +1,9 @@
-import { describe, test, expect } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
 
-import i18n, { defaultProcessor, defaultModifiers } from "~/index.js";
+import i18n, { defaultProcessor } from "~/index.js";
+import { defaultModifiers } from "~/index.js";
 
 i18n.registerProcessor(defaultProcessor);
 i18n.registerModifiers(defaultModifiers);

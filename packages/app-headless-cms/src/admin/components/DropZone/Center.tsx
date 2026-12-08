@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
 import React from "react";
-import type { DroppableProps, OnDropCallable } from "./../Droppable.js";
+import type { DroppableProps } from "./../Droppable.js";
+import type { OnDropCallable } from "./../Droppable.js";
 import { Droppable } from "./../Droppable.js";
-import { cn, cva } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { cva } from "@webiny/admin-ui";
 
 const droppableContainerVariants = cva(
     "mt-10 box-border h-full min-h-[120px] relative user-select-none w-full border-md border-dashed rounded-xl",

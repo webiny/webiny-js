@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { TransportSendData, TransportSendResponse } from "~/types.js";
+import type { TransportSendData } from "~/types.js";
+import type { TransportSendResponse } from "~/types.js";
 
 export interface IMailTransport {
     name: string;

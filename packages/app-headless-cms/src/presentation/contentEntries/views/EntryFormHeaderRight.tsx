@@ -1,5 +1,6 @@
 import React from "react";
-import { Buttons, createReactiveComponent } from "@webiny/app-admin";
+import { Buttons } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { useContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 

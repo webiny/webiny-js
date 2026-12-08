@@ -3,11 +3,9 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { ModelGroupDto } from "../listModelGroups/abstractions.js";
-import type {
-    GroupNotAuthorizedError,
-    GroupSlugTakenError,
-    GroupValidationError
-} from "~/domain/contentModelGroup/errors.js";
+import type { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupSlugTakenError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupValidationError } from "~/domain/contentModelGroup/errors.js";
 
 export interface CreateModelGroupParams {
     name: string;

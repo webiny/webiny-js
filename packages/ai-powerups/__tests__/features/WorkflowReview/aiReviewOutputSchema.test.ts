@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { z } from "zod";
 import type { AiIssue } from "@webiny/api-workflows/domain/review/types.js";
-import {
-    aiReviewOutputSchema,
-    normalizeAiIssues
-} from "~/api/features/WorkflowReview/aiReviewOutputSchema.js";
+import { aiReviewOutputSchema } from "~/api/features/WorkflowReview/aiReviewOutputSchema.js";
+import { normalizeAiIssues } from "~/api/features/WorkflowReview/aiReviewOutputSchema.js";
 import { AI_STEP_MAX_ISSUES } from "~/api/features/WorkflowReview/constants.js";
 
 const createIssue = (overrides: Partial<AiIssue> = {}): AiIssue => {

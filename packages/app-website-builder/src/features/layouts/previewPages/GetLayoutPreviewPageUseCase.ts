@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { PageNotFoundError } from "~/domain/Page/errors.js";
-import {
-    GetLayoutPreviewPageUseCase as UseCaseAbstraction,
-    LayoutPreviewPagesGateway
-} from "./abstractions.js";
+import { GetLayoutPreviewPageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { LayoutPreviewPagesGateway } from "./abstractions.js";
 
 class GetLayoutPreviewPageUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: LayoutPreviewPagesGateway.Interface) {}

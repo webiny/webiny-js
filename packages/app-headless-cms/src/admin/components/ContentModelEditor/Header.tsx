@@ -1,5 +1,6 @@
 import React from "react";
-import { HeaderBar, SegmentedControlPrimitive } from "@webiny/admin-ui";
+import { HeaderBar } from "@webiny/admin-ui";
+import { SegmentedControlPrimitive } from "@webiny/admin-ui";
 import { renderPlugins } from "@webiny/app/plugins/index.js";
 import { ReactComponent as EditIcon } from "@webiny/icons/dashboard.svg";
 import { ReactComponent as PreviewIcon } from "@webiny/icons/table_chart.svg";

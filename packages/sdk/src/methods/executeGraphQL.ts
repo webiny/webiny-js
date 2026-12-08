@@ -1,6 +1,8 @@
 import type { WebinyConfig } from "../types.js";
 import { Result } from "../Result.js";
-import { HttpError, ApiError, NetworkError } from "../errors.js";
+import { HttpError } from "../errors.js";
+import { ApiError } from "../errors.js";
+import { NetworkError } from "../errors.js";
 import { resolveHeaders } from "../utils/resolveHeaders.js";
 
 export async function executeGraphQL(

@@ -1,8 +1,7 @@
-import type { IEmptyTrashBinsInput, IEmptyTrashBinsOutput } from "~/types.js";
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import type { IEmptyTrashBinsInput } from "~/types.js";
+import type { IEmptyTrashBinsOutput } from "~/types.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { ListTenantsUseCase } from "@webiny/api-core/features/tenancy/ListTenants/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";

@@ -1,8 +1,19 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
+import { useState } from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
-import { cn, makeDecoratable, type VariantProps, withStaticProps } from "~/utils.js";
-import type { ITabsContext, TabItem, TabProps } from "./components/index.js";
-import { Content, List, Tab, TabsContext, Trigger, tabListVariants } from "./components/index.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import type { ITabsContext } from "./components/index.js";
+import type { TabItem } from "./components/index.js";
+import type { TabProps } from "./components/index.js";
+import { Content } from "./components/index.js";
+import { List } from "./components/index.js";
+import { Tab } from "./components/index.js";
+import { TabsContext } from "./components/index.js";
+import { Trigger } from "./components/index.js";
+import { tabListVariants } from "./components/index.js";
 
 const Root = TabsPrimitive.Root;
 

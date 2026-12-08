@@ -1,16 +1,14 @@
 import type { IAiPowerUpsConnectionPreset } from "~/admin/features/settings/shared/abstractions.js";
 import { AiPowerUpsSettingsGroup } from "./AiPowerUpsSettings/settingsGroup.js";
-import {
-    ListCapabilitiesUseCase,
-    ListCapabilitiesRepository
-} from "~/admin/features/listCapabilities/abstractions.js";
-import {
-    ListModelsUseCase,
-    ListModelsRepository
-} from "~/admin/features/listModels/abstractions.js";
-import { AI_MODEL_ROLE_DISPLAY, roleLabel } from "./modelRoles.js";
+import { ListCapabilitiesUseCase } from "~/admin/features/listCapabilities/abstractions.js";
+import { ListCapabilitiesRepository } from "~/admin/features/listCapabilities/abstractions.js";
+import { ListModelsUseCase } from "~/admin/features/listModels/abstractions.js";
+import { ListModelsRepository } from "~/admin/features/listModels/abstractions.js";
+import { AI_MODEL_ROLE_DISPLAY } from "./modelRoles.js";
+import { roleLabel } from "./modelRoles.js";
 import type { AiCapability } from "~/admin/features/listCapabilities/abstractions.js";
-import type { FormModel, FormModelFactory } from "@webiny/app-admin";
+import type { FormModel } from "@webiny/app-admin";
+import type { FormModelFactory } from "@webiny/app-admin";
 
 /**
  * Absent means enabled, exactly as it does in storage and in the resolver.

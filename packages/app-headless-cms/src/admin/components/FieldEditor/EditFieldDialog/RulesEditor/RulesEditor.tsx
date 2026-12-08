@@ -1,14 +1,18 @@
-import React, { useCallback, useMemo } from "react";
-import { Grid, Select, Input, Button, Separator } from "@webiny/admin-ui";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import { Grid } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 import { useBind } from "@webiny/form";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
-import type { FieldRule, FieldRuleAction } from "~/types.js";
+import type { FieldRule } from "~/types.js";
+import type { FieldRuleAction } from "~/types.js";
 import type { FieldOption } from "~/admin/components/ContentModelEditor/fieldOptions.js";
-import {
-    getOperatorOptions,
-    VALUE_HIDDEN_OPERATORS
-} from "~/admin/components/ContentModelEditor/operatorOptions.js";
+import { getOperatorOptions } from "~/admin/components/ContentModelEditor/operatorOptions.js";
+import { VALUE_HIDDEN_OPERATORS } from "~/admin/components/ContentModelEditor/operatorOptions.js";
 import type { Operator } from "~/admin/components/ContentModelEditor/evaluateExpression.js";
 
 const DEFAULT_ACTION_OPTIONS = [

@@ -1,9 +1,7 @@
 import * as React from "react";
-import {
-    PopoverPrimitive,
-    type PopoverPrimitiveProps,
-    type PopoverPrimitiveContentProps
-} from "./primitives/index.js";
+import { PopoverPrimitive } from "./primitives/index.js";
+import { type PopoverPrimitiveProps } from "./primitives/index.js";
+import { type PopoverPrimitiveContentProps } from "./primitives/index.js";
 import { makeDecoratable } from "~/utils.js";
 
 interface PopoverProps extends PopoverPrimitiveProps, Omit<PopoverPrimitiveProps, "children"> {

@@ -1,6 +1,9 @@
 import net from "node:net";
-import { describe, expect, it } from "vitest";
-import { pickPglitePort, PglitePorts } from "~/serve/spawnPglite.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { pickPglitePort } from "~/serve/spawnPglite.js";
+import { PglitePorts } from "~/serve/spawnPglite.js";
 
 const listen = (port: number, host: string): Promise<net.Server> =>
     new Promise((resolve, reject) => {

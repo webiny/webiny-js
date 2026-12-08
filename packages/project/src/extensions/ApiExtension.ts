@@ -3,7 +3,9 @@ import { zodSrcPath } from "~/defineExtension/index.js";
 import { ExtensionSrcResolver } from "~/index.js";
 import { z } from "zod";
 import path from "path";
-import { Node, Project, ArrayLiteralExpression } from "ts-morph";
+import { Node } from "ts-morph";
+import { Project } from "ts-morph";
+import { ArrayLiteralExpression } from "ts-morph";
 import crypto from "crypto";
 import { hasDefaultExport } from "./hasDefaultExport.js";
 

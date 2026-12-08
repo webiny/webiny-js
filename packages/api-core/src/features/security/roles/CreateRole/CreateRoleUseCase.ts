@@ -5,14 +5,16 @@ import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { CreateRoleUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { RolesRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
-import {
-    canGrantPermissions,
-    CANNOT_GRANT_PERMISSIONS_MESSAGE
-} from "../../utils/canGrantPermissions.js";
+import { canGrantPermissions } from "../../utils/canGrantPermissions.js";
+import { CANNOT_GRANT_PERMISSIONS_MESSAGE } from "../../utils/canGrantPermissions.js";
 import { createRoleValidation } from "./schema.js";
-import { RoleBeforeCreateEvent, RoleAfterCreateEvent } from "./events.js";
-import type { Role, CreateRoleInput } from "../shared/types.js";
-import { NotAuthorizedError, RoleExistsError, RoleValidationError } from "../shared/errors.js";
+import { RoleBeforeCreateEvent } from "./events.js";
+import { RoleAfterCreateEvent } from "./events.js";
+import type { Role } from "../shared/types.js";
+import type { CreateRoleInput } from "../shared/types.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { RoleExistsError } from "../shared/errors.js";
+import { RoleValidationError } from "../shared/errors.js";
 import { descriptionOnCreate } from "../../shared/description.js";
 
 class CreateRoleUseCaseImpl implements UseCaseAbstraction.Interface {

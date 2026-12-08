@@ -2,11 +2,9 @@ import { runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { RedirectsListCache } from "~/features/redirects/shared/abstractions.js";
-import {
-    MoveRedirectRepository as RepositoryAbstraction,
-    MoveRedirectGateway,
-    type MoveRedirectParams
-} from "./abstractions.js";
+import { MoveRedirectRepository as RepositoryAbstraction } from "./abstractions.js";
+import { MoveRedirectGateway } from "./abstractions.js";
+import { type MoveRedirectParams } from "./abstractions.js";
 
 class MoveRedirectRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

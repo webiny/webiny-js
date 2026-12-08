@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetProject, GetProjectService } from "~/abstractions/index.js";
+import { GetProject } from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
 
 export class DefaultGetProject implements GetProject.Interface {
     constructor(private getProjectService: GetProjectService.Interface) {}

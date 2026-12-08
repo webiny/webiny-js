@@ -3,10 +3,8 @@ import type { PageDto } from "./PageDto.js";
 import type { PageGqlDto } from "./PageGqlDto.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import {
-    getPageGraphQLFields,
-    PAGE_LAYOUT_GRAPHQL_FIELDS
-} from "~/features/pages/shared/pageGraphQLFields.js";
+import { getPageGraphQLFields } from "~/features/pages/shared/pageGraphQLFields.js";
+import { PAGE_LAYOUT_GRAPHQL_FIELDS } from "~/features/pages/shared/pageGraphQLFields.js";
 
 const UPDATE_PAGE = /* GraphQL */ `
     mutation UpdatePage($id: ID!, $data: WbPageUpdateInput!) {

@@ -1,5 +1,6 @@
 import React from "react";
-import { Icon, Input } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 
 interface SearchProps {

@@ -1,13 +1,13 @@
-import { makeAutoObservable, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { CreateRedirectUseCase } from "~/features/redirects/createRedirect/abstractions.js";
-import {
-    CreateRedirectPresenter as Abstraction,
-    type ICreateRedirectPresenter,
-    type ICreateRedirectViewModel
-} from "./abstractions.js";
+import { CreateRedirectPresenter as Abstraction } from "./abstractions.js";
+import { type ICreateRedirectPresenter } from "./abstractions.js";
+import { type ICreateRedirectViewModel } from "./abstractions.js";
 
 class CreateRedirectPresenterImpl implements ICreateRedirectPresenter {
     private _loading: string | null = null;

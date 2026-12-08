@@ -5,7 +5,8 @@ import { FolderAccessListFilter } from "~/features/flp/FolderAccessListFilter/ab
 import { FolderLevelPermissions } from "~/features/flp/FolderLevelPermissions/abstractions.js";
 import { ListEntriesFactory } from "./listEntries/ListEntriesFactory.js";
 import type { ListFoldersUseCase } from "~/features/folder/ListFolders/abstractions.js";
-import type { Folder, ListFoldersParams } from "~/folder/folder.types.js";
+import type { Folder } from "~/folder/folder.types.js";
+import type { ListFoldersParams } from "~/folder/folder.types.js";
 import type { FolderPermission } from "~/flp/flp.types.js";
 import { ROOT_FOLDER } from "~/constants.js";
 

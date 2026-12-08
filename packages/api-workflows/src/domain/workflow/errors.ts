@@ -1,7 +1,8 @@
 import { BaseError } from "@webiny/feature/api";
 import type { PersistenceErrorSource } from "../PersistenceErrorSource.js";
 import { PersistenceError } from "~/domain/PersistenceError.js";
-import type { WorkflowBlockingReview, WorkflowIdentity } from "./types.js";
+import type { WorkflowBlockingReview } from "./types.js";
+import type { WorkflowIdentity } from "./types.js";
 
 export interface WorkflowNotFoundErrorData {
     id: string;

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { escapeHtml } from "~/features/notifications/shared/escapeHtml.js";
 
 describe("escapeHtml (R193)", () => {

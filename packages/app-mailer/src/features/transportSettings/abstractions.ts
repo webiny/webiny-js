@@ -2,12 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    MailerSettingsLockedByCodeError,
-    MailerSettingsNotAuthorizedError,
-    MailerSettingsValidationError,
-    UnknownTransportSettingsError
-} from "~/domain/errors.js";
+import type { MailerSettingsLockedByCodeError } from "~/domain/errors.js";
+import type { MailerSettingsNotAuthorizedError } from "~/domain/errors.js";
+import type { MailerSettingsValidationError } from "~/domain/errors.js";
+import type { UnknownTransportSettingsError } from "~/domain/errors.js";
 
 export type TransportSettingsSource = "code" | "storage" | null;
 

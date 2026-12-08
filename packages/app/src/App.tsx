@@ -1,21 +1,18 @@
-import React, {
-    createContext,
-    Fragment,
-    useCallback,
-    useContext,
-    useEffect,
-    useMemo,
-    useState
-} from "react";
-import {
-    compose,
-    CompositionProvider,
-    Decorator,
-    DecoratorsCollection,
-    GenericComponent
-} from "@webiny/react-composition";
+import React, { createContext } from "react";
+import { Fragment } from "react";
+import { useCallback } from "react";
+import { useContext } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
+import { compose } from "@webiny/react-composition";
+import { CompositionProvider } from "@webiny/react-composition";
+import { Decorator } from "@webiny/react-composition";
+import { DecoratorsCollection } from "@webiny/react-composition";
+import { GenericComponent } from "@webiny/react-composition";
 import { PluginsProvider } from "./core/Plugins.js";
-import { RouterWithConfig, useRouterConfig } from "./config/RouterConfig.js";
+import { RouterWithConfig } from "./config/RouterConfig.js";
+import { useRouterConfig } from "./config/RouterConfig.js";
 import { AppContainer } from "./AppContainer.js";
 import { RouteContent } from "~/presentation/router/components/RouteContent.js";
 import { useRouter } from "~/router.js";

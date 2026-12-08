@@ -5,9 +5,17 @@
  * that takes focus, not a wrapper and not the value it currently shows.
  */
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { AdminUiContext, type AdminUiContextValue } from "~/AdminUiProvider/AdminUiProvider.js";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { AdminUiContext } from "~/AdminUiProvider/AdminUiProvider.js";
+import { type AdminUiContextValue } from "~/AdminUiProvider/AdminUiProvider.js";
 import { Select } from "~/Select/index.js";
 import { MultiSelect } from "~/MultiSelect/index.js";
 import { RadioGroup } from "~/RadioGroup/index.js";

@@ -1,11 +1,10 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    DeletePageRepository as RepositoryAbstraction,
-    DeletePageGateway
-} from "./abstractions.js";
+import { DeletePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeletePageGateway } from "./abstractions.js";
 import type { Page } from "~/domain/Page/Page.js";
-import { PageListCache, WbPageMetaRepository } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { WbPageMetaRepository } from "~/features/pages/shared/abstractions.js";
 
 class DeletePageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

@@ -1,7 +1,9 @@
 import { createImplementation } from "@webiny/di";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GetCwdService, GetProjectInstallationIdService } from "~/abstractions/index.js";
+import { GetCwdService } from "~/abstractions/index.js";
+import { GetProjectInstallationIdService } from "~/abstractions/index.js";
 
 class DefaultGetProjectInstallationIdService implements GetProjectInstallationIdService.Interface {
     private loaded = false;

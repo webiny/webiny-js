@@ -1,13 +1,16 @@
 import React from "react";
-import {
-    DeleteFolder,
-    EditFolder,
-    SetFolderPermissions,
-    CellAuthor,
-    CellCreated,
-    CellModified
-} from "@webiny/app-aco";
-import { CellActions, CellName, CellEnabled, Delete, Edit, Move } from "./Table/index.js";
+import { DeleteFolder } from "@webiny/app-aco";
+import { EditFolder } from "@webiny/app-aco";
+import { SetFolderPermissions } from "@webiny/app-aco";
+import { CellAuthor } from "@webiny/app-aco";
+import { CellCreated } from "@webiny/app-aco";
+import { CellModified } from "@webiny/app-aco";
+import { CellActions } from "./Table/index.js";
+import { CellName } from "./Table/index.js";
+import { CellEnabled } from "./Table/index.js";
+import { Delete } from "./Table/index.js";
+import { Edit } from "./Table/index.js";
+import { Move } from "./Table/index.js";
 import { HasPermission } from "~/presentation/security/HasPermission.js";
 import { RedirectListConfig } from "~/presentation/redirects/RedirectList/index.js";
 import { CellRedirectType } from "./Table/Cells/CellRedirectType.js";

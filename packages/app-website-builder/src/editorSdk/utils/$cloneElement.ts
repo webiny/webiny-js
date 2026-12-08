@@ -1,14 +1,14 @@
-import { LayoutContentArea, generateElementId } from "@webiny/website-builder-sdk";
-import type {
-    Document,
-    DocumentElement,
-    DocumentElementBindings
-} from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
+import { generateElementId } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
+import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
 import { ElementFactory } from "@webiny/website-builder-sdk";
 import type { Editor } from "../Editor.js";
 import { $getElementById } from "./$getElementById.js";
 import { $addElementReferenceToParent } from "./$addElementReferenceToParent.js";
-import { executeOnChange, applyAncestorUpdates } from "./executeOnChange.js";
+import { executeOnChange } from "./executeOnChange.js";
+import { applyAncestorUpdates } from "./executeOnChange.js";
 
 function collectDescendants(document: Document, elementId: string): string[] {
     const ids: string[] = [];

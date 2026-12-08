@@ -1,15 +1,15 @@
-import { makeAutoObservable, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { UpdateRedirectUseCase } from "~/features/redirects/updateRedirect/abstractions.js";
 import { GetRedirectUseCase } from "~/features/redirects/getRedirect/abstractions.js";
 import type { RedirectDto } from "~/domain/Redirect/RedirectDto.js";
-import {
-    EditRedirectPresenter as Abstraction,
-    type IEditRedirectPresenter,
-    type IEditRedirectViewModel
-} from "./abstractions.js";
+import { EditRedirectPresenter as Abstraction } from "./abstractions.js";
+import { type IEditRedirectPresenter } from "./abstractions.js";
+import { type IEditRedirectViewModel } from "./abstractions.js";
 
 class EditRedirectPresenterImpl implements IEditRedirectPresenter {
     private _redirect: RedirectDto | null = null;

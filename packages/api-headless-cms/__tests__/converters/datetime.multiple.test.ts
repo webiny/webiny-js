@@ -1,7 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createModel } from "./mocks/model.js";
 import { createModelField } from "./mocks/field.js";
-import { getConverters, type IConvertersResponse } from "./__helpers/converters.js";
+import { getConverters } from "./__helpers/converters.js";
+import { type IConvertersResponse } from "./__helpers/converters.js";
 
 const plainValue = {
     timestamps: ["2026-02-06T10:30:00Z", "2026-02-07T14:45:00Z", "2026-02-08T09:15:00Z"]

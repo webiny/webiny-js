@@ -1,10 +1,12 @@
 import { Result } from "@webiny/feature/api";
 import { DeleteEntryRevisionRepository as RepositoryAbstraction } from "./abstractions.js";
 import { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
-import type { CmsEntry, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { DeleteEntryRevisionStorageOperation } from "~/features/shared/storageOperations/entry/DeleteEntryRevisionStorageOperation.js";
 import { EntryToStorageTransform } from "~/legacy/abstractions.js";
-import { isEntryLevelEntryMetaField, pickEntryMetaFields } from "~/constants.js";
+import { isEntryLevelEntryMetaField } from "~/constants.js";
+import { pickEntryMetaFields } from "~/constants.js";
 import { RuntimeTenant } from "~/features/runtimeTenant/abstractions.js";
 
 /**

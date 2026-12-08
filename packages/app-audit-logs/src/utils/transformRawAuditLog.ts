@@ -1,5 +1,6 @@
 import { apps } from "@webiny/common-audit-logs";
-import type { IAuditLog, IAuditLogRaw } from "~/types.js";
+import type { IAuditLog } from "~/types.js";
+import type { IAuditLogRaw } from "~/types.js";
 
 export interface ITransformRawAuditLogParams {
     auditLog: IAuditLogRaw;

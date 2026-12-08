@@ -1,5 +1,7 @@
 import type { PartialDeep } from "type-fest";
-import type { IWebsocketsEvent, IWebsocketsEventContext, IWebsocketsEventData } from "~/types";
+import type { IWebsocketsEvent } from "~/types";
+import type { IWebsocketsEventContext } from "~/types";
+import type { IWebsocketsEventData } from "~/types";
 
 export interface CreateMockEventInput extends PartialDeep<IWebsocketsEvent> {
     tenant?: string;

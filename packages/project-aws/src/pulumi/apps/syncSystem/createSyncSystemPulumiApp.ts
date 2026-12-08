@@ -1,9 +1,11 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as aws from "@pulumi/aws";
-import { createPulumiApp, isResourceOfType } from "@webiny/pulumi";
+import { createPulumiApp } from "@webiny/pulumi";
+import { isResourceOfType } from "@webiny/pulumi";
 import { SyncSystemSQS } from "./SyncSystemSQS.js";
 import { SyncSystemResolverLambda } from "./SyncSystemResolverLambda.js";
-import type { IGetSyncSystemOutputResult, PulumiOutput } from "./types.js";
+import type { IGetSyncSystemOutputResult } from "./types.js";
+import type { PulumiOutput } from "./types.js";
 import { APPS_SYNC_SYSTEM_PATH } from "./constants.js";
 import { SyncSystemEventBus } from "./SyncSystemEventBus.js";
 import { customApp } from "./customApp.js";

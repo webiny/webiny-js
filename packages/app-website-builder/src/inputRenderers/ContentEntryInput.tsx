@@ -1,13 +1,19 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
-import { AutoComplete, Select, Input, SegmentedControl, Text } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
+import { AutoComplete } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { SegmentedControl } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { ElementInputRendererProps } from "~/BaseEditor/index.js";
-import type {
-    ContentEntryInput,
-    ContentEntryReference,
-    ContentEntryQueryValue
-} from "@webiny/website-builder-sdk";
+import type { ContentEntryInput } from "@webiny/website-builder-sdk";
+import type { ContentEntryReference } from "@webiny/website-builder-sdk";
+import type { ContentEntryQueryValue } from "@webiny/website-builder-sdk";
 import { RefSingleAutocompletePresenterFeature } from "@webiny/app-headless-cms/presentation/fieldRenderers/ref/autocomplete/single/feature.js";
 import { RefMultiAutocompletePresenterFeature } from "@webiny/app-headless-cms/presentation/fieldRenderers/ref/autocomplete/multi/feature.js";
 import { ObjectRowActions } from "~/inputRenderers/ObjectInput/ObjectRowActions.js";

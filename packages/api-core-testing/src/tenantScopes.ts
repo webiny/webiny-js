@@ -1,13 +1,12 @@
 import type { Container } from "@webiny/di";
 import { createFeature } from "@webiny/feature/api";
-import type { InputChainRunner, KernelSetup } from "@webiny/api-kernel-core";
+import type { InputChainRunner } from "@webiny/api-kernel-core";
+import type { KernelSetup } from "@webiny/api-kernel-core";
 import { TestHttpInputHandler } from "@webiny/api-kernel-core/features/testing";
-import {
-    InputTenantSource,
-    TenantNeutralRequestFeature,
-    TenantScopeRegistration,
-    TenantScopesRootFeature
-} from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { InputTenantSource } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantNeutralRequestFeature } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantScopeRegistration } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
+import { TenantScopesRootFeature } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { BuildParamsFeature } from "@webiny/api-core/features/buildParams/feature.js";
 
 class TestHttpTenantSourceImpl implements InputTenantSource.Interface {

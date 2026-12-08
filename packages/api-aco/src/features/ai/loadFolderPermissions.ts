@@ -1,5 +1,6 @@
 import type { GetFolderUseCase } from "~/features/folder/GetFolder/index.js";
-import type { Folder, FolderPermission } from "~/types.js";
+import type { Folder } from "~/types.js";
+import type { FolderPermission } from "~/types.js";
 
 export interface LoadedFolderPermissions {
     folder: Folder;

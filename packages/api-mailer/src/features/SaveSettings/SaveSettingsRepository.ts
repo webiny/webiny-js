@@ -4,12 +4,11 @@ import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js"
 import { KeyNotFoundError } from "@webiny/api-core/features/keyValueStore/index.js";
 import { SaveSettingsRepository } from "./abstractions.js";
 import type { TransportSettingsDefinition } from "~/domain/TransportSettings/abstractions.js";
-import {
-    getStorageKey,
-    withDefaults,
-    withoutSecrets
-} from "~/domain/TransportSettings/findDefinition.js";
-import { SettingsPersistenceError, SettingsValidationError } from "~/domain/errors.js";
+import { getStorageKey } from "~/domain/TransportSettings/findDefinition.js";
+import { withDefaults } from "~/domain/TransportSettings/findDefinition.js";
+import { withoutSecrets } from "~/domain/TransportSettings/findDefinition.js";
+import { SettingsPersistenceError } from "~/domain/errors.js";
+import { SettingsValidationError } from "~/domain/errors.js";
 
 const isSet = (value: unknown) => value !== undefined && value !== null;
 

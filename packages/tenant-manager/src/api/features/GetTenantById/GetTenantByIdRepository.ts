@@ -1,11 +1,11 @@
 import { Result } from "@webiny/feature/api";
-import { Tenant, TenantDto, TenantValues } from "~/shared/Tenant.js";
+import { Tenant } from "~/shared/Tenant.js";
+import { TenantDto } from "~/shared/Tenant.js";
+import { TenantValues } from "~/shared/Tenant.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
-import {
-    TenantModelNotFoundError,
-    TenantNotFoundError,
-    TenantPersistenceError
-} from "../../domain/errors.js";
+import { TenantModelNotFoundError } from "../../domain/errors.js";
+import { TenantNotFoundError } from "../../domain/errors.js";
+import { TenantPersistenceError } from "../../domain/errors.js";
 import { GetTenantByIdRepository as RepositoryAbstraction } from "./abstractions.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/abstractions.js";

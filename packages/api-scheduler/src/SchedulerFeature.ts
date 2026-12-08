@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { SchedulePrivateModel } from "./domain/SchedulePrivateModel.js";
 import { SchedulerPermissionsResolver } from "~/features/permissions/SchedulerPermissionsResolver.js";
 import { SchedulerGraphQLFactoryFeature } from "~/graphql/feature.js";

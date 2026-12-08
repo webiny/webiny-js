@@ -1,13 +1,13 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { schedulerEntrySchema } from "~/domain/schedulerEntry.js";
-import { SCHEDULER_ENTRY_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
+import { SCHEDULER_ENTRY_FIELDS } from "~/features/graphqlFields.js";
+import { ERROR_FIELDS } from "~/features/graphqlFields.js";
 import { validateGatewayResponse } from "~/features/validateGatewayResponse.js";
-import {
-    GetScheduledActionGateway as GatewayAbstraction,
-    type IGetScheduledActionGatewayExecuteParams
-} from "./abstractions.js";
-import type { SchedulerEntry, SchedulerErrorResponse } from "~/types.js";
+import { GetScheduledActionGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IGetScheduledActionGatewayExecuteParams } from "./abstractions.js";
+import type { SchedulerEntry } from "~/types.js";
+import type { SchedulerErrorResponse } from "~/types.js";
 
 const GET_SCHEDULED_ACTION_QUERY = /* GraphQL */ `
     query GetTargetScheduledActionQuery($namespace: String!, $id: ID!) {

@@ -3,7 +3,8 @@ import camelCase from "lodash/camelCase.js";
 import pluralize from "pluralize";
 import { createModelPlugin } from "~/plugins/CmsModelPlugin.js";
 import { BaseModelBuilder } from "./BaseModelBuilder.js";
-import type { CmsIcon, CmsModelField } from "~/types/index.js";
+import type { CmsIcon } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import { LayoutBuilder } from "../LayoutBuilder.js";
 
 const createApiName = (name: string) => {

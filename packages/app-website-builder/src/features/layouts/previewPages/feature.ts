@@ -1,10 +1,8 @@
 import { createFeature } from "@webiny/feature/admin";
 import { SharedPageInfrastructureFeature } from "~/features/pages/shared/feature.js";
 import { ListPagesFeature } from "~/features/pages/listPages/feature.js";
-import {
-    GetLayoutPreviewPageUseCase as GetPageAbstraction,
-    ListLayoutPreviewPagesUseCase as ListPagesAbstraction
-} from "./abstractions.js";
+import { GetLayoutPreviewPageUseCase as GetPageAbstraction } from "./abstractions.js";
+import { ListLayoutPreviewPagesUseCase as ListPagesAbstraction } from "./abstractions.js";
 import { LayoutPreviewPagesGateway } from "./LayoutPreviewPagesGateway.js";
 import { ListLayoutPreviewPagesUseCase } from "./ListLayoutPreviewPagesUseCase.js";
 import { GetLayoutPreviewPageUseCase } from "./GetLayoutPreviewPageUseCase.js";

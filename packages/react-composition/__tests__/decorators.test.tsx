@@ -1,6 +1,8 @@
-import { describe, it } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
 import React from "react";
-import { makeDecoratable, withDecoratorFactory } from "~/index";
+import { makeDecoratable } from "~/index";
+import { withDecoratorFactory } from "~/index";
 
 interface BaseComponentProps {
     name?: string;

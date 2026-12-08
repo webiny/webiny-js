@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { ComponentFilter } from "~/api/features/WbGeneratePageContent/ComponentFilter.js";
 
 const catalog = [

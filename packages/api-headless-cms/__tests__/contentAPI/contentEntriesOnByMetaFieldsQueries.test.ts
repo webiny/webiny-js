@@ -1,5 +1,8 @@
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useTestModelHandler } from "~tests/testHelpers/useTestModelHandler";
 import type { IManageListTestEntryVariables } from "~tests/testHelpers/useTestModelHandler/manageGql.js";
 

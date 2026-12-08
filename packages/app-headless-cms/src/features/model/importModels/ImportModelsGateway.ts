@@ -1,15 +1,11 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import {
-    IMPORT_STRUCTURE,
-    type ImportStructureResponse,
-    type ImportStructureVariables
-} from "~/presentation/importContentModels/graphql.js";
-import {
-    ImportModelsGateway as GatewayAbstraction,
-    type ImportModelsData
-} from "./abstractions.js";
+import { IMPORT_STRUCTURE } from "~/presentation/importContentModels/graphql.js";
+import { type ImportStructureResponse } from "~/presentation/importContentModels/graphql.js";
+import { type ImportStructureVariables } from "~/presentation/importContentModels/graphql.js";
+import { ImportModelsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ImportModelsData } from "./abstractions.js";
 
 class ImportModelsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}

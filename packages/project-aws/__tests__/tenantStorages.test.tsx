@@ -1,39 +1,35 @@
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
-import type {
-    GetProductionEnvironments,
-    GetProjectConfigService,
-    ProjectSdkParamsService,
-    UiService
-} from "@webiny/project/abstractions/index.js";
+import type { GetProductionEnvironments } from "@webiny/project/abstractions/index.js";
+import type { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
+import type { UiService } from "@webiny/project/abstractions/index.js";
 import type { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
-import {
-    AuroraPostgres,
-    TenantStorageAuroraPostgres,
-    Vpc
-} from "@webiny/project-extensions-aws/extensions/index.js";
+import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
 import { OpenSearch } from "~/extensions/OpenSearch.js";
 import { CoreVpc } from "~/pulumi/apps/core/CoreVpc.js";
-import {
-    getDefaultStorageFamily,
-    getTenantStoragesFromExtension
-} from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
-import {
-    estimateTenantStoragesEnvSize,
-    TENANT_STORAGES_ENV_BUDGET,
-    ValidateTenantStoragesBeforeCoreDeployImpl
-} from "~/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
-import {
-    getTenantStoragesLambdaEnv,
-    TENANT_STORAGES_ENV
-} from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { getDefaultStorageFamily } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { estimateTenantStoragesEnvSize } from "~/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
+import { TENANT_STORAGES_ENV_BUDGET } from "~/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
+import { ValidateTenantStoragesBeforeCoreDeployImpl } from "~/extensions/ProjectAws/TenantStorages/ValidateTenantStoragesBeforeCoreDeploy.js";
+import { getTenantStoragesLambdaEnv } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { TENANT_STORAGES_ENV } from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { EnsureStoragesNotRemovedImpl } from "~/extensions/ProjectAws/TenantStorages/EnsureStoragesNotRemoved.js";
 import { addTenantStorageClusters } from "~/extensions/ProjectAws/TenantStorages/AddTenantStorages.js";
 import type { CorePulumiApp } from "~/pulumi/apps/core/createCorePulumiApp.js";
-import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsConfig.js";
+import { renderAwsConfig } from "./renderAwsConfig.js";
+import { toProjectConfig } from "./renderAwsConfig.js";
+import { useHostingType } from "./renderAwsConfig.js";
 
 /* Resolves a Pulumi output (or a plain value) outside of a deployment. */
 const resolve = <T,>(value: pulumi.Input<T>): Promise<T> => {

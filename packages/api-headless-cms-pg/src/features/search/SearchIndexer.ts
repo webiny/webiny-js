@@ -5,7 +5,8 @@ import { StorageTransformRegistry } from "@webiny/api-headless-cms/exports/api/c
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { createStorageTransformCallable } from "@webiny/api-headless-cms-storage";
 import { SearchIndexer as Abstraction } from "./abstractions.js";
-import type { IReindexEntriesParams, IReindexEntriesResult } from "./abstractions.js";
+import type { IReindexEntriesParams } from "./abstractions.js";
+import type { IReindexEntriesResult } from "./abstractions.js";
 import { KnexClient } from "@webiny/api-core-sql";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
@@ -15,7 +16,8 @@ import { SqlFragment } from "./SqlFragment.js";
 import { rowToEntry } from "~/features/entries/entryRow.js";
 import { buildTsvector } from "./lexemes.js";
 import { getView } from "./views.js";
-import { MODE_LOCK_SHARED_SQL, writesIx } from "~/features/indexMode/indexMode.js";
+import { MODE_LOCK_SHARED_SQL } from "~/features/indexMode/indexMode.js";
+import { writesIx } from "~/features/indexMode/indexMode.js";
 
 const INSERT_BATCH = 200;
 

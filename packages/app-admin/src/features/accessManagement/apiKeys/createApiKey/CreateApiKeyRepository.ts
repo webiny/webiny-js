@@ -2,11 +2,9 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { ApiKey } from "../../types.js";
 import { ApiKeysListCache } from "../listApiKeys/abstractions.js";
-import {
-    CreateApiKeyRepository as RepositoryAbstraction,
-    CreateApiKeyGateway,
-    type ICreateApiKeyData
-} from "./abstractions.js";
+import { CreateApiKeyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreateApiKeyGateway } from "./abstractions.js";
+import { type ICreateApiKeyData } from "./abstractions.js";
 
 class CreateApiKeyRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

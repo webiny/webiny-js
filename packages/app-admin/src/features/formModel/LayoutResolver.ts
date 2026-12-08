@@ -2,24 +2,22 @@ import { runInAction } from "mobx";
 import type { ObservableMap } from "mobx";
 import { isObjectField } from "./ObjectField.js";
 import { LayoutBuilderFactory } from "./LayoutBuilderFactory.js";
-import type {
-    IField,
-    IRule,
-    LayoutNode,
-    LayoutNodeVM,
-    IRowNode,
-    IRowNodeVM,
-    ISeparatorNode,
-    ISeparatorNodeVM,
-    IAlertNode,
-    IAlertNodeVM,
-    ITabsNode,
-    ITabsNodeVM,
-    ITabDefinitionVM,
-    IElementNode,
-    IElementNodeVM,
-    IObjectNode
-} from "./abstractions.js";
+import type { IField } from "./abstractions.js";
+import type { IRule } from "./abstractions.js";
+import type { LayoutNode } from "./abstractions.js";
+import type { LayoutNodeVM } from "./abstractions.js";
+import type { IRowNode } from "./abstractions.js";
+import type { IRowNodeVM } from "./abstractions.js";
+import type { ISeparatorNode } from "./abstractions.js";
+import type { ISeparatorNodeVM } from "./abstractions.js";
+import type { IAlertNode } from "./abstractions.js";
+import type { IAlertNodeVM } from "./abstractions.js";
+import type { ITabsNode } from "./abstractions.js";
+import type { ITabsNodeVM } from "./abstractions.js";
+import type { ITabDefinitionVM } from "./abstractions.js";
+import type { IElementNode } from "./abstractions.js";
+import type { IElementNodeVM } from "./abstractions.js";
+import type { IObjectNode } from "./abstractions.js";
 
 type RuleEvaluatorFn = (rules: IRule[] | undefined) => { visible: boolean; disabled: boolean };
 

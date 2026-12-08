@@ -1,12 +1,10 @@
 import type { Knex } from "knex";
-import type {
-    AdminUser,
-    AdminUsersStorageOperations,
-    StorageOperationsGetUserAcrossTenantsParams,
-    StorageOperationsGetUserParams,
-    StorageOperationsListUserRecordsParams,
-    StorageOperationsListUsersParams
-} from "@webiny/api-core/types/users.js";
+import type { AdminUser } from "@webiny/api-core/types/users.js";
+import type { AdminUsersStorageOperations } from "@webiny/api-core/types/users.js";
+import type { StorageOperationsGetUserAcrossTenantsParams } from "@webiny/api-core/types/users.js";
+import type { StorageOperationsGetUserParams } from "@webiny/api-core/types/users.js";
+import type { StorageOperationsListUserRecordsParams } from "@webiny/api-core/types/users.js";
+import type { StorageOperationsListUsersParams } from "@webiny/api-core/types/users.js";
 import WebinyError from "@webiny/error";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import type { TableManager } from "~/TableManager.js";

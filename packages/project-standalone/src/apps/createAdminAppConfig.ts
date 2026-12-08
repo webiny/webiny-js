@@ -1,4 +1,5 @@
-import { createBuildAdmin, createWatchAdmin } from "@webiny/build-tools";
+import { createBuildAdmin } from "@webiny/build-tools";
+import { createWatchAdmin } from "@webiny/build-tools";
 
 export interface IAdminAppConfigOptions {
     env: string;

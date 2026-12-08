@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    ExperimentNotFoundError,
-    VariantNotAuthorizedError
-} from "~/domain/Experiment/errors.js";
+import type { ExperimentNotFoundError } from "~/domain/Experiment/errors.js";
+import type { VariantNotAuthorizedError } from "~/domain/Experiment/errors.js";
 import type { VariantDto } from "../types.js";
 
 export interface IListVariantsErrors {

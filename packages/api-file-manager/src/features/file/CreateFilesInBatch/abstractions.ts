@@ -1,12 +1,11 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { File, FileInput } from "~/domain/file/types.js";
-import {
-    type FilePersistenceError,
-    type InvalidFileSizeError,
-    type InvalidFileKeyError,
-    FileNotAuthorizedError
-} from "~/domain/file/errors.js";
+import type { File } from "~/domain/file/types.js";
+import type { FileInput } from "~/domain/file/types.js";
+import { type FilePersistenceError } from "~/domain/file/errors.js";
+import { type InvalidFileSizeError } from "~/domain/file/errors.js";
+import { type InvalidFileKeyError } from "~/domain/file/errors.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
 
 export interface CreateFilesInBatchInput {
     files: FileInput[];

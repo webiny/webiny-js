@@ -1,23 +1,19 @@
-import type {
-    AbortMultipartUploadCommandInput,
-    CompletedPart,
-    CompleteMultipartUploadCommandInput,
-    CopyObjectCommandInput,
-    CopyObjectCommandOutput,
-    CreateMultipartUploadCommandInput,
-    HeadObjectCommandInput,
-    S3Client,
-    S3ClientConfig,
-    UploadPartCopyCommandInput
-} from "@webiny/aws-sdk/client-s3/index.js";
-import {
-    AbortMultipartUploadCommand,
-    CompleteMultipartUploadCommand,
-    CopyObjectCommand,
-    CreateMultipartUploadCommand,
-    HeadObjectCommand,
-    UploadPartCopyCommand
-} from "@webiny/aws-sdk/client-s3/index.js";
+import type { AbortMultipartUploadCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
+import type { CompletedPart } from "@webiny/aws-sdk/client-s3/index.js";
+import type { CompleteMultipartUploadCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
+import type { CopyObjectCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
+import type { CopyObjectCommandOutput } from "@webiny/aws-sdk/client-s3/index.js";
+import type { CreateMultipartUploadCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
+import type { HeadObjectCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
+import type { UploadPartCopyCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
+import { AbortMultipartUploadCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { CompleteMultipartUploadCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { CopyObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { CreateMultipartUploadCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { UploadPartCopyCommand } from "@webiny/aws-sdk/client-s3/index.js";
 import bytes from "bytes";
 import { convertException } from "@webiny/utils";
 

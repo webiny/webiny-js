@@ -1,5 +1,6 @@
 import type { ApiSession } from "./apiSession.ts";
-import { callGraphql, requireData } from "./callGraphql.ts";
+import { callGraphql } from "./callGraphql.ts";
+import { requireData } from "./callGraphql.ts";
 import type { TestModel } from "./contentModel.ts";
 
 /** A draft entry of a test model: its revision id (`<entryId>#0001`) and entry id. */

@@ -1,9 +1,7 @@
-import type {
-    IResponse,
-    IResponseError,
-    ITaskResponse,
-    ITaskResponseContinueOptions
-} from "./abstractions/index.js";
+import type { IResponse } from "./abstractions/index.js";
+import type { IResponseError } from "./abstractions/index.js";
+import type { ITaskResponse } from "./abstractions/index.js";
+import type { ITaskResponseContinueOptions } from "./abstractions/index.js";
 import type { ITaskDataInput } from "~/api/types.js";
 import { getErrorProperties } from "~/api/utils/getErrorProperties.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";

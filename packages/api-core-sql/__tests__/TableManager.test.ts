@@ -9,7 +9,8 @@ import { ApiCoreStorageOperationsFactory } from "@webiny/api-core";
 import { TableManager } from "~/TableManager.js";
 import { ApiCoreSqlFeature } from "~/coreStorage/index.js";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
-import { SqlConnectionFeature, setSqlServiceManifestLoader } from "~/connection/index.js";
+import { SqlConnectionFeature } from "~/connection/index.js";
+import { setSqlServiceManifestLoader } from "~/connection/index.js";
 import { SqlSchemaSetup } from "~/schemaSetup/index.js";
 
 const createKnex = (): Knex => {

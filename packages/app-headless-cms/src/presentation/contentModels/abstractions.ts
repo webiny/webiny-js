@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
-import type { CmsGroup, CmsModel } from "~/types.js";
+import type { CmsGroup } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import type { DeleteModelUseCase } from "~/features/model/deleteModel/abstractions.js";
 
 export interface IContentModelsPresenterExportModelsResponse {

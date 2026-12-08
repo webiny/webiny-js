@@ -1,13 +1,11 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    CollabMessage,
-    CollabThread,
-    CollabThreadsMeta,
-    CollabUser,
-    CreateThreadInput,
-    ListThreadsWhere
-} from "~/admin/types.js";
+import type { CollabMessage } from "~/admin/types.js";
+import type { CollabThread } from "~/admin/types.js";
+import type { CollabThreadsMeta } from "~/admin/types.js";
+import type { CollabUser } from "~/admin/types.js";
+import type { CreateThreadInput } from "~/admin/types.js";
+import type { ListThreadsWhere } from "~/admin/types.js";
 
 export interface IListThreadsResult {
     items: CollabThread[];

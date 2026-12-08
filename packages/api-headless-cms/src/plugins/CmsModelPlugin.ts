@@ -4,11 +4,9 @@ import camelCase from "lodash/camelCase.js";
 import upperFirst from "lodash/upperFirst.js";
 import pluralize from "pluralize";
 import { Plugin } from "@webiny/plugins";
-import type {
-    CmsModel as CmsModelBase,
-    CmsModelField as CmsModelFieldBase,
-    CmsModelFieldSettings as BaseCmsModelFieldSettings
-} from "~/types/index.js";
+import type { CmsModel as CmsModelBase } from "~/types/index.js";
+import type { CmsModelField as CmsModelFieldBase } from "~/types/index.js";
+import type { CmsModelFieldSettings as BaseCmsModelFieldSettings } from "~/types/index.js";
 import { createFieldStorageId } from "~/crud/contentModel/createFieldStorageId.js";
 import { validateStorageId } from "~/crud/contentModel/validateStorageId.js";
 

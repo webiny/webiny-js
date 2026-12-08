@@ -1,6 +1,8 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { ReactComponent as FilterIcon } from "@webiny/icons/filter_list.svg";
-import { Drawer, IconButton } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { Form } from "@webiny/form";
 import { useAuditLogsListConfig } from "~/config/list/index.js";
 import type { IListAuditLogsVariablesWhere } from "~/hooks/graphql.js";

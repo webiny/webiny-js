@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetDeletedPageByIdUseCase as UseCaseAbstraction,
-    GetDeletedPageByIdRepository
-} from "./abstractions.js";
+import { GetDeletedPageByIdUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetDeletedPageByIdRepository } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 

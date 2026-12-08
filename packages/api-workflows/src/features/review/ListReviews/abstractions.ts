@@ -1,13 +1,13 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { ReviewListScope } from "~/domain/review/ReviewListScope.js";
-import type {
-    ReviewData,
-    ReviewListReadFilter,
-    ReviewListMeta,
-    ReviewListSort,
-    ReviewListWhere
-} from "~/domain/review/types.js";
-import type { ReviewPersistenceError, ReviewValidationError } from "~/domain/review/errors.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewListReadFilter } from "~/domain/review/types.js";
+import type { ReviewListMeta } from "~/domain/review/types.js";
+import type { ReviewListSort } from "~/domain/review/types.js";
+import type { ReviewListWhere } from "~/domain/review/types.js";
+import type { ReviewPersistenceError } from "~/domain/review/errors.js";
+import type { ReviewValidationError } from "~/domain/review/errors.js";
 
 export interface ListReviewsInput {
     scope: ReviewListScope;

@@ -1,4 +1,5 @@
-import type { DecryptedWcpProjectLicense, EncryptedWcpProjectLicense } from "./types.js";
+import type { DecryptedWcpProjectLicense } from "./types.js";
+import type { EncryptedWcpProjectLicense } from "./types.js";
 import { decrypt } from "./encryption.js";
 import { getWcpApiUrl } from "./urls.js";
 

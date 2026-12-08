@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import {
-    ReviewEntryMapper,
-    type ReviewEntryStep,
-    type ReviewEntryValues
-} from "~/features/review/shared/ReviewEntryMapper.js";
+import { ReviewEntryMapper } from "~/features/review/shared/ReviewEntryMapper.js";
+import { type ReviewEntryStep } from "~/features/review/shared/ReviewEntryMapper.js";
+import { type ReviewEntryValues } from "~/features/review/shared/ReviewEntryMapper.js";
 import type { ReviewStepRun } from "~/domain/review/types.js";
 import { createReviewTitleSortKey } from "~/features/review/shared/createReviewTitleSortKey.js";
 import { createAiIssue } from "~tests/__helpers/fixtures.js";

@@ -2,13 +2,17 @@ import path from "path";
 import fs from "fs";
 import os from "os";
 import { X509Certificate } from "crypto";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { GetApp, UiService } from "@webiny/project/abstractions/index.js";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import type { GetApp } from "@webiny/project/abstractions/index.js";
+import type { UiService } from "@webiny/project/abstractions/index.js";
 import { CopyPgModulesAfterApiBuildImpl } from "~/extensions/Postgres/CopyPgModulesAfterApiBuild.js";
-import {
-    RDS_CA_BUNDLE_SOURCE,
-    WEB_FUNCTION_RDS_CA_CERTS
-} from "~/extensions/Postgres/rdsCaBundle.js";
+import { RDS_CA_BUNDLE_SOURCE } from "~/extensions/Postgres/rdsCaBundle.js";
+import { WEB_FUNCTION_RDS_CA_CERTS } from "~/extensions/Postgres/rdsCaBundle.js";
 
 // knex and pg are copied by `copyPgRuntimeModules`, which has its own tests.
 vi.mock("~/extensions/Postgres/copyPgRuntimeModules.js", () => ({

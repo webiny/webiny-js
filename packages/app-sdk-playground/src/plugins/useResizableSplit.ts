@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { MIN_PANE_PCT } from "./types.js";
 
 export function useResizableSplit() {

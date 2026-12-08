@@ -1,4 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
@@ -7,12 +11,10 @@ import { GetDefaultLanguageUseCase } from "@webiny/languages/exports/api/languag
 import { TranslatePageUseCase } from "@webiny/api-website-builder/features/pages/TranslatePage/index.js";
 import { UpdatePageRepository } from "@webiny/api-website-builder/features/pages/UpdatePage/abstractions.js";
 import { GetPageByIdUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
-import {
-    ListGlobalComponentsUseCase,
-    ListPageGlobalComponentsUseCase,
-    SaveGlobalComponentRepository,
-    type GlobalComponent
-} from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { ListGlobalComponentsUseCase } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { ListPageGlobalComponentsUseCase } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { SaveGlobalComponentRepository } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { type GlobalComponent } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
 import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
 import { LexicalParser } from "~/api/features/WbTranslatePage/abstractions/LexicalParser.js";
 import { WbTranslatePageDecorator } from "~/api/features/WbTranslatePage/WbTranslatePageDecorator.js";

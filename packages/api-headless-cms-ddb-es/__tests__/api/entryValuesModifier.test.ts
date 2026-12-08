@@ -4,18 +4,19 @@
  *
  * For example, if you want to send just a title of an article into an Elasticsearch index, you can use this plugin to do so.
  */
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useHandler } from "~tests/graphql/handler";
 import { createMockPlugins } from "~tests/converters/mocks";
 import { createEntryRawData } from "~tests/converters/mocks/data";
-import { getOpenSearchIndexPrefix, isSharedOpenSearchIndex } from "@webiny/api-opensearch";
-import {
-    createGlobalModifierPlugin,
-    createGlobalModifierValues,
-    createNotApplicableModifierPlugin,
-    createTargetedModifierPlugin,
-    createTargetedModifierValues
-} from "./mocks/plugins";
+import { getOpenSearchIndexPrefix } from "@webiny/api-opensearch";
+import { isSharedOpenSearchIndex } from "@webiny/api-opensearch";
+import { createGlobalModifierPlugin } from "./mocks/plugins";
+import { createGlobalModifierValues } from "./mocks/plugins";
+import { createNotApplicableModifierPlugin } from "./mocks/plugins";
+import { createTargetedModifierPlugin } from "./mocks/plugins";
+import { createTargetedModifierValues } from "./mocks/plugins";
 import { createExpectedGetResult } from "./mocks/result";
 import { fetchFromElasticsearch } from "~tests/api/helpers/fetchFromElasticsearch";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";

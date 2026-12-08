@@ -1,6 +1,7 @@
 import { createWorkerActionPlugin } from "~/worker/plugins/WorkerActionPlugin.js";
 import { CopyFile } from "./CopyFile.js";
-import type { S3Client, S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
 import type { ICopyFileActionEvent } from "./types.js";
 import { createCopyFileSchema } from "./copyFileSchema.js";
 import { logValidationError } from "~/worker/actions/logValidationError.js";

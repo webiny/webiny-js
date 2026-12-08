@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { FormModelFactory } from "@webiny/app-admin";
@@ -14,10 +18,8 @@ import { UpdateRedirectRepository } from "~/features/redirects/updateRedirect/Up
 import { UpdateRedirectGateway } from "~/features/redirects/updateRedirect/UpdateRedirectGateway.js";
 import { GetRedirectUseCase } from "~/features/redirects/getRedirect/GetRedirectUseCase.js";
 import { GetRedirectRepository } from "~/features/redirects/getRedirect/GetRedirectRepository.js";
-import {
-    CreateRedirectPresenter as CreateAbstraction,
-    EditRedirectPresenter as EditAbstraction
-} from "./abstractions.js";
+import { CreateRedirectPresenter as CreateAbstraction } from "./abstractions.js";
+import { EditRedirectPresenter as EditAbstraction } from "./abstractions.js";
 import { CreateRedirectPresenter } from "./CreateRedirectPresenter.js";
 import { EditRedirectPresenter } from "./EditRedirectPresenter.js";
 

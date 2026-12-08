@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import type { ModelGroupDto } from "../listModelGroups/abstractions.js";
-import {
-    UpdateModelGroupRepository as RepositoryAbstraction,
-    UpdateModelGroupGateway
-} from "./abstractions.js";
+import { UpdateModelGroupRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateModelGroupGateway } from "./abstractions.js";
 
 class UpdateModelGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

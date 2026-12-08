@@ -1,7 +1,9 @@
-import { createImplementation, Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { ListTenantsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { ListTenantsRepository } from "./abstractions.js";
-import type { ListTenantsParams, ListTenantsStorageParams } from "~/types/tenancy.js";
+import type { ListTenantsParams } from "~/types/tenancy.js";
+import type { ListTenantsStorageParams } from "~/types/tenancy.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/abstractions.js";
 import { TenantPath } from "~/features/tenancy/shared/TenantPath.js";
 

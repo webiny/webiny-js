@@ -1,15 +1,11 @@
 import type { StorageCmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { Context } from "~/types.js";
-import type {
-    IMockDataManagerInput,
-    IMockDataManagerOutput
-} from "~/tasks/MockDataManager/types.js";
+import type { IMockDataManagerInput } from "~/tasks/MockDataManager/types.js";
+import type { IMockDataManagerOutput } from "~/tasks/MockDataManager/types.js";
 import { CARS_MODEL_ID } from "~/tasks/MockDataManager/constants.js";
 import { enableIndexing } from "~/utils/index.js";
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { CmsContext } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { OpenSearchClient } from "@webiny/api-opensearch/exports/api/opensearch.js";
 import { CmsModelOpenSearchIndexProvider } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";

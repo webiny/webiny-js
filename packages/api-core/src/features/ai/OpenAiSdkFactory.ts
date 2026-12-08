@@ -1,6 +1,7 @@
 import { createImplementation } from "@webiny/feature/api";
 import { AiSdkFactory as AiSdkFactoryAbstraction } from "./abstractions.js";
-import type { IAiSdk, IAiSdkModel } from "./abstractions.js";
+import type { IAiSdk } from "./abstractions.js";
+import type { IAiSdkModel } from "./abstractions.js";
 
 const OPENAI_MODELS: IAiSdkModel[] = [
     { id: "gpt-6-astra", name: "GPT-6 Astra" },

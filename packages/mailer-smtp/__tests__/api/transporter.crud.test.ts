@@ -1,4 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { createContextHandler } from "./contextHandler";
 import { SendMailUseCase } from "@webiny/api-mailer/features/SendMail/abstractions.js";
 import { SaveSettingsUseCase } from "@webiny/api-mailer";

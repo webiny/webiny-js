@@ -1,7 +1,11 @@
 import type { WebinyConfig } from "../../types.js";
 import { Result } from "../../Result.js";
-import type { HttpError, NetworkError } from "../../errors.js";
-import type { FmFile, FmIdentity, FmLocationInput, UploadProgress } from "./fileManagerTypes.js";
+import type { HttpError } from "../../errors.js";
+import type { NetworkError } from "../../errors.js";
+import type { FmFile } from "./fileManagerTypes.js";
+import type { FmIdentity } from "./fileManagerTypes.js";
+import type { FmLocationInput } from "./fileManagerTypes.js";
+import type { UploadProgress } from "./fileManagerTypes.js";
 import { getFileSize } from "./utils/fileTypeDetection.js";
 import { buildFieldsSelection } from "./buildFieldsSelection.js";
 import { executeGraphQL } from "../executeGraphQL.js";

@@ -1,12 +1,8 @@
-import {
-    type GraphQLHandlerParams,
-    useGraphQLHandler
-} from "~tests/testHelpers/useGraphQLHandler.js";
+import { type GraphQLHandlerParams } from "~tests/testHelpers/useGraphQLHandler.js";
+import { useGraphQLHandler } from "~tests/testHelpers/useGraphQLHandler.js";
 import type { CmsEntryListParams } from "~/types/index.js";
-import {
-    createGetQuery,
-    createListQuery
-} from "~tests/__helpers/handler/authorWithSearchableJson/graphql/queries.read.js";
+import { createGetQuery } from "~tests/__helpers/handler/authorWithSearchableJson/graphql/queries.read.js";
+import { createListQuery } from "~tests/__helpers/handler/authorWithSearchableJson/graphql/queries.read.js";
 import { createDefaultGroup } from "~tests/__helpers/groups/defaultGroup.js";
 import { createAuthorWithSearchableJson } from "~tests/__helpers/models/authorWithSearchableJson.js";
 

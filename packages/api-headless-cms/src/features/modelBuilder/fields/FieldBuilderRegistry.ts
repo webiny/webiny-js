@@ -4,11 +4,10 @@
  * The @ts-expect-error comments are used to suppress type errors in places where we know the code is correct but TypeScript cannot verify it.
  */
 import camelCase from "lodash/camelCase.js";
-import {
-    FieldBuilderRegistry as RegistryAbstraction,
-    type IFieldBuilderRegistry
-} from "../abstractions.js";
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldBuilderRegistry as RegistryAbstraction } from "../abstractions.js";
+import { type IFieldBuilderRegistry } from "../abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 
 // @ts-expect-error
 class FieldBuilderRegistryImpl implements IFieldBuilderRegistry {

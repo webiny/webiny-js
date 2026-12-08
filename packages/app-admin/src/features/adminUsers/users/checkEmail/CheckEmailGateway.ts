@@ -1,7 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { CheckEmailGateway as GatewayAbstraction, type EmailStatus } from "./abstractions/index.js";
+import { CheckEmailGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { type EmailStatus } from "./abstractions/index.js";
 
 const CHECK_EMAIL = /* GraphQL */ `
     query CheckEmail($email: String!) {

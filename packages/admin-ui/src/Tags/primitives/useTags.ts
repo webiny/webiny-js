@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
-import {
-    TagsInputPresenter,
-    TagsPresenter,
-    type TagsPresenterParams,
-    TagsValuesPresenter
-} from "./presenters/index.js";
+import { TagsInputPresenter } from "./presenters/index.js";
+import { TagsPresenter } from "./presenters/index.js";
+import { type TagsPresenterParams } from "./presenters/index.js";
+import { TagsValuesPresenter } from "./presenters/index.js";
 import type { TagsPrimitiveProps } from "./TagsPrimitive.js";
 
 export const useTags = (props: TagsPrimitiveProps) => {

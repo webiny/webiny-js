@@ -1,12 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    GlobalComponentAfterSaveEventHandler,
-    GlobalComponentBeforeSaveEventHandler
-} from "./abstractions.js";
-import type {
-    GlobalComponentAfterSavePayload,
-    GlobalComponentBeforeSavePayload
-} from "./abstractions.js";
+import { GlobalComponentAfterSaveEventHandler } from "./abstractions.js";
+import { GlobalComponentBeforeSaveEventHandler } from "./abstractions.js";
+import type { GlobalComponentAfterSavePayload } from "./abstractions.js";
+import type { GlobalComponentBeforeSavePayload } from "./abstractions.js";
 
 // GlobalComponentBeforeSave Event
 export class GlobalComponentBeforeSaveEvent extends DomainEvent<GlobalComponentBeforeSavePayload> {

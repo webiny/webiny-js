@@ -1,19 +1,17 @@
 import { Result } from "@webiny/feature/api";
-import {
-    CreateFilesInBatchUseCase as UseCaseAbstraction,
-    CreateFilesInBatchInput,
-    CreateFilesInBatchRepository
-} from "./abstractions.js";
+import { CreateFilesInBatchUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateFilesInBatchInput } from "./abstractions.js";
+import { CreateFilesInBatchRepository } from "./abstractions.js";
 import { GetSettingsUseCase } from "../../settings/GetSettings/abstractions.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { File, FileInput } from "~/domain/file/types.js";
-import {
-    FileNotAuthorizedError,
-    InvalidFileKeyError,
-    InvalidFileSizeError
-} from "~/domain/file/errors.js";
+import type { File } from "~/domain/file/types.js";
+import type { FileInput } from "~/domain/file/types.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
+import { InvalidFileKeyError } from "~/domain/file/errors.js";
+import { InvalidFileSizeError } from "~/domain/file/errors.js";
 import { validateFileKey } from "~/domain/file/validateFileKey.js";
-import { FileBeforeBatchCreateEvent, FileAfterBatchCreateEvent } from "./events.js";
+import { FileBeforeBatchCreateEvent } from "./events.js";
+import { FileAfterBatchCreateEvent } from "./events.js";
 import { FmPermissions } from "~/features/shared/abstractions.js";
 import { CreateFileInput } from "~/features/file/CreateFile/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";

@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    BackgroundTaskNotAuthorizedError,
-    TaskAbortError,
-    TaskNotFoundError
-} from "~/admin/domain/errors.js";
+import type { BackgroundTaskNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { TaskAbortError } from "~/admin/domain/errors.js";
+import type { TaskNotFoundError } from "~/admin/domain/errors.js";
 import type { Task } from "~/admin/shared/types.js";
 
 export interface IAbortTaskInput {

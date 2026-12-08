@@ -1,4 +1,5 @@
-import { createModelGroupPlugin, createModelPlugin } from "@webiny/api-headless-cms";
+import { createModelGroupPlugin } from "@webiny/api-headless-cms";
+import { createModelPlugin } from "@webiny/api-headless-cms";
 
 /**
  * A public CMS model next to the pages, so WB tests can store a Headless CMS workflow and prove the

@@ -2,13 +2,13 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    IdentityNotAuthenticatedError,
-    NoPermissionsError,
-    TenantSelectionFailedError
-} from "~/domain/security/errors.js";
+import type { IdentityNotAuthenticatedError } from "~/domain/security/errors.js";
+import type { NoPermissionsError } from "~/domain/security/errors.js";
+import type { TenantSelectionFailedError } from "~/domain/security/errors.js";
 import { AuthenticationContext } from "~/features/security/AuthenticationContext/index.js";
-import type { Identity, IRole, ITeam } from "~/domain/Identity.js";
+import type { Identity } from "~/domain/Identity.js";
+import type { IRole } from "~/domain/Identity.js";
+import type { ITeam } from "~/domain/Identity.js";
 import type { Tenant } from "~/features/tenancy/abstractions.js";
 
 // Use Case

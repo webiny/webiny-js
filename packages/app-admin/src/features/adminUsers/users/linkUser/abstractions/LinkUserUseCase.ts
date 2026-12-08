@@ -1,14 +1,13 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type { ILinkUserGatewayParams, ILinkUserGatewayResult } from "./LinkUserGateway.js";
-import type {
-    UserEmailTakenError,
-    UserNotAuthorizedError,
-    UserNotFoundError,
-    UserPersistenceError,
-    UserValidationError
-} from "~/domain/adminUser/errors.js";
+import type { ILinkUserGatewayParams } from "./LinkUserGateway.js";
+import type { ILinkUserGatewayResult } from "./LinkUserGateway.js";
+import type { UserEmailTakenError } from "~/domain/adminUser/errors.js";
+import type { UserNotAuthorizedError } from "~/domain/adminUser/errors.js";
+import type { UserNotFoundError } from "~/domain/adminUser/errors.js";
+import type { UserPersistenceError } from "~/domain/adminUser/errors.js";
+import type { UserValidationError } from "~/domain/adminUser/errors.js";
 
 export type ILinkUserUseCaseParams = ILinkUserGatewayParams;
 export type ILinkUserUseCaseResult = ILinkUserGatewayResult;

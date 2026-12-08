@@ -8,7 +8,8 @@ import { DEFAULT_USER_LIST_LIMIT } from "~/constants.js";
 import { MAX_USER_LIST_LIMIT } from "~/constants.js";
 import { TEAMS_FEATURE_FLAG } from "~/constants.js";
 import type { WorkflowListedUser } from "~/domain/config/types.js";
-import { WorkflowLookupError, WorkflowValidationError } from "~/domain/workflow/errors.js";
+import { WorkflowLookupError } from "~/domain/workflow/errors.js";
+import { WorkflowValidationError } from "~/domain/workflow/errors.js";
 import { WorkflowEditorAccess } from "~/features/permissions/WorkflowEditorAccess/index.js";
 import { ListWorkflowUsersUseCase as UseCase } from "./abstractions.js";
 

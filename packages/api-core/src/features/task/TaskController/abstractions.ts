@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { ITaskInput, ITaskOutput } from "../TaskDefinition/index.js";
+import type { ITaskInput } from "../TaskDefinition/index.js";
+import type { ITaskOutput } from "../TaskDefinition/index.js";
 
 /**
  * TaskController provides runtime capabilities to task definitions.

@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
-import { IconButton, Tooltip } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 
 export interface ActionButtonProps {
     icon: React.JSX.Element;

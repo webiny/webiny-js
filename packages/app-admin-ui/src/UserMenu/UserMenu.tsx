@@ -1,9 +1,7 @@
 import React from "react";
-import {
-    UserMenuRenderer as UserMenuRendererSpec,
-    UserMenuHandle,
-    useAdminConfig
-} from "@webiny/app-admin";
+import { UserMenuRenderer as UserMenuRendererSpec } from "@webiny/app-admin";
+import { UserMenuHandle } from "@webiny/app-admin";
+import { useAdminConfig } from "@webiny/app-admin";
 import { DropdownMenu } from "@webiny/admin-ui";
 import { useSecurity } from "@webiny/app-admin";
 

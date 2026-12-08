@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { isVpcEnabled } from "~/pulumi/apps/extensions/isVpcEnabled.js";
 import { getVpcConfigFromExtension } from "~/pulumi/apps/extensions/getVpcConfigFromExtension.js";
 import { Vpc } from "@webiny/project-extensions-aws/extensions/Vpc.js";

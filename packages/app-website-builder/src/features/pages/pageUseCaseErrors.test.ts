@@ -1,5 +1,7 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -7,11 +9,9 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { Page } from "~/domain/Page/Page.js";
 import { PageNotFoundError } from "~/domain/Page/errors.js";
 import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
-import {
-    FullPageCache,
-    PageListCache,
-    PageRevisionsCache
-} from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 import { GetPageUseCase as GetPageAbstraction } from "./getPage/abstractions.js";
 import { GetPageUseCase } from "./getPage/GetPageUseCase.js";
 import { GetPageRepository } from "./getPage/GetPageRepository.js";

@@ -1,6 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { createCmsClient } from "@webiny/cms-sdk";
-import { contentEntryCache, createContentClient } from "@webiny/website-builder-sdk";
+import { contentEntryCache } from "@webiny/website-builder-sdk";
+import { createContentClient } from "@webiny/website-builder-sdk";
 import type { Document } from "@webiny/website-builder-sdk";
 import { resolveContentEntries } from "./resolveContentEntries.js";
 import { createCmsContentEntryLoader } from "./createCmsContentEntryLoader.js";

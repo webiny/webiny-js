@@ -1,6 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { ITask, ITaskCreateData, ITaskUpdateData } from "~/api/types.js";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { ITask } from "~/api/types.js";
+import type { ITaskCreateData } from "~/api/types.js";
+import type { ITaskUpdateData } from "~/api/types.js";
 
 // ============================================================================
 // TaskBeforeCreate Event

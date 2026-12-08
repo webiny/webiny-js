@@ -1,12 +1,12 @@
-import type {
-    ITrashBinRestoreGateway,
-    TrashBinItem
-} from "@webiny/app-admin/features/trashBin/abstractions.js";
+import type { ITrashBinRestoreGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
+import type { TrashBinItem } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { TrashBinRestoreGateway } from "@webiny/app-admin/features/trashBin/abstractions.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import { TRASH_PAGE_FIELDS, toTrashBinItem, type TrashPageDto } from "./shared.js";
+import { TRASH_PAGE_FIELDS } from "./shared.js";
+import { toTrashBinItem } from "./shared.js";
+import { type TrashPageDto } from "./shared.js";
 
 interface RestorePageResponse {
     websiteBuilder: {

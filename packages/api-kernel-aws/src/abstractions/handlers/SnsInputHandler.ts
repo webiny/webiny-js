@@ -1,4 +1,5 @@
-import type { SNSEvent, SNSEventRecord } from "@webiny/aws-sdk/types/index.js";
+import type { SNSEvent } from "@webiny/aws-sdk/types/index.js";
+import type { SNSEventRecord } from "@webiny/aws-sdk/types/index.js";
 import { Abstraction } from "@webiny/di";
 import type { InputHandler } from "@webiny/api-kernel-core";
 

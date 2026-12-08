@@ -1,6 +1,8 @@
 import dotPropImmutable from "dot-prop-immutable";
 import { parseIdentifier } from "@webiny/utils";
-import type { CmsContext, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { buildReferenceFieldPaths } from "./references/buildPaths.js";
 import { validateReferencedEntries } from "~/crud/contentEntry/references/validateEntries.js";
 import { createIdentifier } from "@webiny/utils/createIdentifier.js";

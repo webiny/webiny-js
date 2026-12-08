@@ -1,15 +1,14 @@
 import { Result } from "@webiny/sdk";
-import { contentSdk as wbContentSdk, registerComponentGroup } from "@webiny/website-builder-sdk";
-import type {
-    GetLayoutParams,
-    PublicLayout,
-    PublicPage,
-    PublicRedirect,
-    ListPagesOptions,
-    ListPagesResult,
-    Component as WbComponent,
-    ComponentGroup
-} from "@webiny/website-builder-sdk";
+import { contentSdk as wbContentSdk } from "@webiny/website-builder-sdk";
+import { registerComponentGroup } from "@webiny/website-builder-sdk";
+import type { GetLayoutParams } from "@webiny/website-builder-sdk";
+import type { PublicLayout } from "@webiny/website-builder-sdk";
+import type { PublicPage } from "@webiny/website-builder-sdk";
+import type { PublicRedirect } from "@webiny/website-builder-sdk";
+import type { ListPagesOptions } from "@webiny/website-builder-sdk";
+import type { ListPagesResult } from "@webiny/website-builder-sdk";
+import type { Component as WbComponent } from "@webiny/website-builder-sdk";
+import type { ComponentGroup } from "@webiny/website-builder-sdk";
 import { resolveContentEntries } from "./resolveContentEntries.js";
 
 export class WbSdk {

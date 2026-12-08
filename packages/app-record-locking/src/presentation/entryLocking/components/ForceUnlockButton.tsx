@@ -1,6 +1,9 @@
 import React, { useCallback } from "react";
-import { Alert, Button, Text } from "@webiny/admin-ui";
-import { useConfirmationDialog, useSnackbar } from "@webiny/app-admin";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
 import type { IRecordLockingIdentity } from "~/types.js";
 
 interface ForceUnlockButtonProps {

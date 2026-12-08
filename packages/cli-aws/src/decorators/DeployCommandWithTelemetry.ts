@@ -1,8 +1,7 @@
-import {
-    isEnabled as globalIsTelemetryEnabled,
-    sendEvent as telemetrySendEvent
-} from "@webiny/telemetry/cli.js";
-import { CliCommandFactory, GetProjectSdkService } from "@webiny/cli-core/abstractions/index.js";
+import { isEnabled as globalIsTelemetryEnabled } from "@webiny/telemetry/cli.js";
+import { sendEvent as telemetrySendEvent } from "@webiny/telemetry/cli.js";
+import { CliCommandFactory } from "@webiny/cli-core/abstractions/index.js";
+import { GetProjectSdkService } from "@webiny/cli-core/abstractions/index.js";
 import { IDeployCommandParams } from "@webiny/cli-core/features/DeployCommand/index.js";
 import { GracefulError } from "@webiny/project";
 

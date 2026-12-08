@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    GetCurrentUserUseCase as UseCaseAbstraction,
-    GetCurrentUserGateway
-} from "./abstractions/index.js";
+import { GetCurrentUserUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import { GetCurrentUserGateway } from "./abstractions/index.js";
 
 class GetCurrentUserUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: GetCurrentUserGateway.Interface) {}

@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { ListPagesUseCase as UseCaseAbstraction, ListPagesRepository } from "./abstractions.js";
+import { ListPagesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListPagesRepository } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";

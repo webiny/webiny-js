@@ -1,5 +1,8 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type { Tenant, ListTenantsParams, ListTenantsStorageParams } from "~/types/tenancy.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { Tenant } from "~/types/tenancy.js";
+import type { ListTenantsParams } from "~/types/tenancy.js";
+import type { ListTenantsStorageParams } from "~/types/tenancy.js";
 
 // Use Case Abstraction
 /**

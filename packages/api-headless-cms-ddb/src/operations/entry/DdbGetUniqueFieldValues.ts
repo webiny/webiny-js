@@ -1,8 +1,6 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryStorageOperationsGetUniqueFieldValuesParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsGetUniqueFieldValuesParams } from "@webiny/api-headless-cms/types/index.js";
 import { GetUniqueFieldValuesStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetUniqueFieldValuesStorageOperation.js";
 import { ListEntriesStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/ListEntriesStorageOperation.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";

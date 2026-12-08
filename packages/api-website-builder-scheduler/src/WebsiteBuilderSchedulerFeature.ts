@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { CancelScheduledActionOnChangeFeature } from "~/features/CancelScheduledActionOnChange/feature.js";
 import { PageNamespaceHandler } from "~/features/NamespaceHandler/PageNamespaceHandler.js";
 import { RedirectNamespaceHandler } from "~/features/NamespaceHandler/RedirectNamespaceHandler.js";
@@ -10,10 +11,8 @@ import { SchedulePublishPageUseCase } from "~/features/SchedulePublishPageUseCas
 import { ScheduleUnpublishPageUseCase } from "~/features/ScheduleUnpublishPageUseCase/ScheduleUnpublishPageUseCase.js";
 import { SchedulePublishRedirectUseCase } from "~/features/SchedulePublishRedirectUseCase/SchedulePublishRedirectUseCase.js";
 import { ScheduleUnpublishRedirectUseCase } from "~/features/ScheduleUnpublishRedirectUseCase/ScheduleUnpublishRedirectUseCase.js";
-import {
-    WbPageSchedulerPermissions,
-    WbRedirectSchedulerPermissions
-} from "~/features/permissions/WbSchedulerPermissions.js";
+import { WbPageSchedulerPermissions } from "~/features/permissions/WbSchedulerPermissions.js";
+import { WbRedirectSchedulerPermissions } from "~/features/permissions/WbSchedulerPermissions.js";
 
 export const WebsiteBuilderSchedulerFeature = createFeature({
     name: "WebsiteBuilderScheduler",

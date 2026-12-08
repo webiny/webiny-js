@@ -1,7 +1,10 @@
 import type { ITaskEvent } from "~/api/handler/types.js";
-import type { IResponseContinueParams, IResponseContinueResult } from "./ResponseContinueResult.js";
-import type { IResponseDoneParams, IResponseDoneResult } from "./ResponseDoneResult.js";
-import type { IResponseErrorParams, IResponseErrorResult } from "./ResponseErrorResult.js";
+import type { IResponseContinueParams } from "./ResponseContinueResult.js";
+import type { IResponseContinueResult } from "./ResponseContinueResult.js";
+import type { IResponseDoneParams } from "./ResponseDoneResult.js";
+import type { IResponseDoneResult } from "./ResponseDoneResult.js";
+import type { IResponseErrorParams } from "./ResponseErrorResult.js";
+import type { IResponseErrorResult } from "./ResponseErrorResult.js";
 import type { IResponseAbortedResult } from "./ResponseAbortedResult.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 

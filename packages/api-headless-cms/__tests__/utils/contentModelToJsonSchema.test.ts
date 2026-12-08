@@ -3,12 +3,16 @@ import models, { createModelPlugins } from "~tests/contentAPI/mocks/contentModel
 import { CmsModelToJsonSchemaConverter } from "~/utils";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { ModelToAstConverter } from "~/features/contentModel/ModelToAstConverter/index.js";
-import type { CmsContext, CmsModelField } from "~/types";
+import type { CmsContext } from "~/types";
+import type { CmsModelField } from "~/types";
 import { pageModel } from "~tests/contentAPI/mocks/pageWithDynamicZonesModel";
 import type { CmsModelInput } from "~/plugins";
 import { createModelPlugin } from "~/plugins";
 import type { JsonSchema } from "~/utils/contentModelToJsonSchema";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 
 describe("CmsModelToJsonSchemaConverter", () => {
     const { handler } = useHandler({

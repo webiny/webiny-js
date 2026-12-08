@@ -1,5 +1,7 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
@@ -9,11 +11,9 @@ import { WbPageStatus } from "~/constants.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageNotFoundError } from "~/domain/Page/errors.js";
 import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
-import {
-    FullPageCache,
-    PageListCache,
-    PageRevisionsCache
-} from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 import { PublishPageUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { PublishPageUseCase } from "./PublishPageUseCase.js";
 import { PublishPageRepository } from "./PublishPageRepository.js";

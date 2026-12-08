@@ -1,11 +1,9 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import {
-    CreateUserGateway as GatewayAbstraction,
-    type ICreateUserGatewayParams,
-    type ICreateUserGatewayResult
-} from "./abstractions/index.js";
+import { CreateUserGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { type ICreateUserGatewayParams } from "./abstractions/index.js";
+import { type ICreateUserGatewayResult } from "./abstractions/index.js";
 
 const CREATE_USER = /* GraphQL */ `
     mutation CreateUser($data: AdminUsersCreateInput!) {

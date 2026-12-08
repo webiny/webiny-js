@@ -1,15 +1,16 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetUniqueFieldValuesParams,
-    GetUniqueFieldValuesRepository,
-    GetUniqueFieldValuesUseCase as UseCaseAbstraction
-} from "./abstractions.js";
-import { AccessControl, CmsContext } from "~/features/shared/abstractions.js";
+import { GetUniqueFieldValuesParams } from "./abstractions.js";
+import { GetUniqueFieldValuesRepository } from "./abstractions.js";
+import { GetUniqueFieldValuesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { AccessControl } from "~/features/shared/abstractions.js";
+import { CmsContext } from "~/features/shared/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
 import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
-import { FieldNotSearchableError, InvalidWhereConditionError } from "./errors.js";
+import { FieldNotSearchableError } from "./errors.js";
+import { InvalidWhereConditionError } from "./errors.js";
 import { getSearchableFields } from "~/crud/contentEntry/searchableFields.js";
-import type { CmsEntryUniqueValue, CmsModel } from "~/types/index.js";
+import type { CmsEntryUniqueValue } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 class GetUniqueFieldValuesUseCaseImpl implements UseCaseAbstraction.Interface {
     public constructor(

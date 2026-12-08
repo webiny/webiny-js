@@ -1,7 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
-import { Accordion, Button, Tooltip, useToast } from "@webiny/admin-ui";
-import { useFeature, useContainer } from "@webiny/app";
+import { Accordion } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
+import { useFeature } from "@webiny/app";
+import { useContainer } from "@webiny/app";
 import { hasSubtreeFocusRequest } from "~/features/formModel/index.js";
 import { ReactComponent as CopyIcon } from "@webiny/icons/content_copy.svg";
 import { ReactComponent as PasteIcon } from "@webiny/icons/content_paste.svg";
@@ -10,16 +16,15 @@ import { ReactComponent as CloneIcon } from "@webiny/icons/library_add.svg";
 import { ReactComponent as ArrowUpIcon } from "@webiny/icons/expand_less.svg";
 import { ReactComponent as ArrowDownIcon } from "@webiny/icons/expand_more.svg";
 import { ReactComponent as HorizontalRuleIcon } from "@webiny/icons/horizontal_rule.svg";
-import type { IObjectFieldItemVM, IObjectFieldVM } from "~/features/formModel/index.js";
+import type { IObjectFieldItemVM } from "~/features/formModel/index.js";
+import type { IObjectFieldVM } from "~/features/formModel/index.js";
 import { TEMPLATE_DISCRIMINATOR } from "~/features/formModel/ObjectField.js";
 import { ClipboardFeature } from "~/features/clipboard/feature.js";
 import { useConfirmationDialog } from "~/hooks/useConfirmationDialog.js";
 import { NestedLayout } from "../ObjectFieldComponents.js";
 import { AddTemplateButton } from "../TemplatePicker/index.js";
-import {
-    MultiValueDynamicZonePresenter,
-    type IMultiValueDynamicZonePresenter
-} from "./abstractions.js";
+import { MultiValueDynamicZonePresenter } from "./abstractions.js";
+import { type IMultiValueDynamicZonePresenter } from "./abstractions.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
 import { Separator } from "@webiny/admin-ui";
 

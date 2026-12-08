@@ -1,14 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    CreateExperimentInput,
-    CreateVariantInput,
-    ExperimentDto,
-    UpdateExperimentInput,
-    UpdateVariantInput,
-    VariantContentDto,
-    VariantDto
-} from "./types.js";
+import type { CreateExperimentInput } from "./types.js";
+import type { CreateVariantInput } from "./types.js";
+import type { ExperimentDto } from "./types.js";
+import type { UpdateExperimentInput } from "./types.js";
+import type { UpdateVariantInput } from "./types.js";
+import type { VariantContentDto } from "./types.js";
+import type { VariantDto } from "./types.js";
 
 /**
  * Throws `GatewayError` on any failure, with the API's own code, message and data. `getExperiment` and

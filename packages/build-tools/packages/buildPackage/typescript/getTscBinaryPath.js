@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
+import { join } from "node:path";
 import fs from "node:fs";
 
 let cachedPath = null;

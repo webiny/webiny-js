@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    ExperimentNotAuthorizedError,
-    ExperimentNotFoundError
-} from "~/domain/Experiment/errors.js";
+import type { ExperimentNotAuthorizedError } from "~/domain/Experiment/errors.js";
+import type { ExperimentNotFoundError } from "~/domain/Experiment/errors.js";
 
 export interface IGetExperimentPausedErrors {
     notFound: ExperimentNotFoundError;

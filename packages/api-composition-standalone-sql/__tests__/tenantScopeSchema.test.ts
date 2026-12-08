@@ -1,16 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createDecorator } from "@webiny/di";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { GraphQLSchemaComposer } from "@webiny/api-graphql/features/GraphQLSchemaBuilder/abstractions.js";
-import {
-    CreateTenantUseCase,
-    GetTenantByIdUseCase,
-    InstallTenantUseCase,
-    TenantScope,
-    TenantScopes
-} from "@webiny/api-core/exports/api/tenancy.js";
+import { CreateTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { GetTenantByIdUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { InstallTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { ListRolesUseCase } from "@webiny/api-core/features/security/roles/ListRoles/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/abstractions.js";
 import { createServer } from "./createServer.js";

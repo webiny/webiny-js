@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { getOpenSearchIndexPrefix, isSharedOpenSearchIndex } from "@webiny/api-opensearch";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { getOpenSearchIndexPrefix } from "@webiny/api-opensearch";
+import { isSharedOpenSearchIndex } from "@webiny/api-opensearch";
 
 const getEsIndex = (model: { tenant: string; modelId: string }) => {
     if (!model.tenant) {

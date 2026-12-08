@@ -2,15 +2,14 @@ import { nanoid } from "nanoid";
 import type { PublicPage } from "~/types.js";
 import type { HeadersProvider } from "~/headersProvider.js";
 import { getHeadersProvider } from "~/headersProvider.js";
-import { assignVariant, forcedAssignment } from "./bucketing.js";
+import { assignVariant } from "./bucketing.js";
+import { forcedAssignment } from "./bucketing.js";
 import { getAnalyticsProvider } from "./analyticsProvider.js";
-import type {
-    ActiveExperiment,
-    DeviceType,
-    VariantAssignment,
-    VariantContent,
-    VisitorContext
-} from "./types.js";
+import type { ActiveExperiment } from "./types.js";
+import type { DeviceType } from "./types.js";
+import type { VariantAssignment } from "./types.js";
+import type { VariantContent } from "./types.js";
+import type { VisitorContext } from "./types.js";
 
 /** The cookie that persists the stable visitor id used for deterministic bucketing. */
 export const DEFAULT_VISITOR_COOKIE = "wb_ab_vid";

@@ -1,4 +1,5 @@
-import { ErrorResponse, ListResponse } from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { ListResponse } from "@webiny/api-graphql/responses.js";
 import type { CmsEntryResolverFactory as ResolverFactory } from "~/types/index.js";
 import { DeleteMultipleEntriesUseCase } from "~/features/contentEntry/DeleteMultipleEntries/index.js";
 

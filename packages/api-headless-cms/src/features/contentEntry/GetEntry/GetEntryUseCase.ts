@@ -1,7 +1,10 @@
 import { Result } from "@webiny/feature/api";
 import { GetEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { ListEntriesUseCase } from "../ListEntries/abstractions.js";
-import type { CmsEntry, CmsEntryGetParams, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryGetParams } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 
 /**

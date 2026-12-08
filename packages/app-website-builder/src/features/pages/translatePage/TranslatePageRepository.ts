@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    TranslatePageRepository as RepositoryAbstraction,
-    TranslatePageGateway
-} from "./abstractions.js";
+import { TranslatePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { TranslatePageGateway } from "./abstractions.js";
 
 class TranslatePageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: TranslatePageGateway.Interface) {}

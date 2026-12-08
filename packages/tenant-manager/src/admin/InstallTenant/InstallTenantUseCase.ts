@@ -1,7 +1,5 @@
-import {
-    InstallTenantUseCase as UseCaseAbstraction,
-    InstallTenantRepository
-} from "./abstractions.js";
+import { InstallTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { InstallTenantRepository } from "./abstractions.js";
 
 class InstallTenantUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: InstallTenantRepository.Interface) {}

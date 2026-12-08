@@ -1,11 +1,9 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
-import {
-    ListWebhooksGateway as GatewayAbstraction,
-    type IListWebhooksInput,
-    type IListWebhooksMeta
-} from "./abstractions.js";
+import { ListWebhooksGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListWebhooksInput } from "./abstractions.js";
+import { type IListWebhooksMeta } from "./abstractions.js";
 import type { Webhook } from "~/admin/shared/types.js";
 
 const LIST_WEBHOOKS = /* GraphQL */ `

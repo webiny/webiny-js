@@ -2,7 +2,10 @@ import { BaseError } from "@webiny/feature/api";
 import type { PersistenceErrorSource } from "../PersistenceErrorSource.js";
 import { PersistenceError } from "~/domain/PersistenceError.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
-import type { ActorType, ReviewData, ReviewState, StepState } from "./types.js";
+import type { ActorType } from "./types.js";
+import type { ReviewData } from "./types.js";
+import type { ReviewState } from "./types.js";
+import type { StepState } from "./types.js";
 import type { WorkflowBlockingReview } from "~/domain/workflow/types.js";
 
 export type ReviewTransitionName =

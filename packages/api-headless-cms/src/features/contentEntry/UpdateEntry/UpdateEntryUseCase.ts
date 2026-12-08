@@ -1,17 +1,18 @@
 import { Result } from "@webiny/feature/api";
-import { UpdateEntryRepository, UpdateEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateEntryRepository } from "./abstractions.js";
+import { UpdateEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { EntryEventPublisher } from "~/features/contentEntry/EntryEventPublisher/index.js";
-import { EntryAfterUpdateEvent, EntryBeforeUpdateEvent } from "./events.js";
+import { EntryAfterUpdateEvent } from "./events.js";
+import { EntryBeforeUpdateEvent } from "./events.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { GetRevisionByIdUseCase } from "~/features/contentEntry/GetRevisionById/abstractions.js";
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    UpdateCmsEntryInput,
-    UpdateCmsEntryOptionsInput
-} from "~/types/index.js";
-import { EntryLockedError, EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { UpdateCmsEntryInput } from "~/types/index.js";
+import type { UpdateCmsEntryOptionsInput } from "~/types/index.js";
+import { EntryLockedError } from "~/domain/contentEntry/errors.js";
+import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
 import { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
 import { isPublishingEnabled } from "~/domain/contentModel/isPublishingEnabled.js";
 import { parseIdentifier } from "@webiny/utils";

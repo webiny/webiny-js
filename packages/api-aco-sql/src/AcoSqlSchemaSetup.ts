@@ -1,4 +1,6 @@
-import { KnexClient, SqlSchemaConfig, SqlSchemaSetup } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
+import { SqlSchemaSetup } from "@webiny/api-core-sql";
 import { tenantNeutralScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { FolderLevelPermissionsStorageOperations } from "./FolderLevelPermissionsStorageOperations.js";
 

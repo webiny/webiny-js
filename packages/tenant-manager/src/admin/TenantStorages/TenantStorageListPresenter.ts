@@ -1,9 +1,9 @@
-import { makeAutoObservable, when, type IReactionDisposer } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { when } from "mobx";
+import { type IReactionDisposer } from "mobx";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
-import {
-    TenantStorageListPresenter as PresenterAbstraction,
-    TenantStoragesRepository
-} from "./abstractions.js";
+import { TenantStorageListPresenter as PresenterAbstraction } from "./abstractions.js";
+import { TenantStoragesRepository } from "./abstractions.js";
 import { RootTenantId } from "@webiny/api-core/features/tenancy/TenantStorages/RootTenantId.js";
 import { TenantStorageLabel } from "~/shared/TenantStorageLabel.js";
 import { PER_TENANT_STORAGE_FLAG } from "~/shared/constants.js";

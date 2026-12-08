@@ -1,8 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { CmsEntryListWhere } from "@webiny/api-headless-cms/types";
 import { OpenSearchBoolQueryConfig } from "@webiny/api-opensearch/types";
-import { createQuery, Query } from "./mocks";
-import { createExecFiltering, CreateExecFilteringResponse } from "./mocks/filtering";
+import { createQuery } from "./mocks";
+import { Query } from "./mocks";
+import { createExecFiltering } from "./mocks/filtering";
+import { CreateExecFilteringResponse } from "./mocks/filtering";
 
 describe("not_between filter", () => {
     let query: Query;

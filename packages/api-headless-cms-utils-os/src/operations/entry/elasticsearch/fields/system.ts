@@ -1,4 +1,5 @@
-import type { ModelFieldParent, ModelFields } from "~/operations/entry/elasticsearch/types.js";
+import type { ModelFieldParent } from "~/operations/entry/elasticsearch/types.js";
+import type { ModelFields } from "~/operations/entry/elasticsearch/types.js";
 import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
 import { createSystemField } from "./createSystemField.js";
 

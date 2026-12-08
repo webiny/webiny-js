@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type {
-    NotAuthorizedError,
-    UserValidationError
-} from "@webiny/api-core/features/users/shared/errors.js";
+import type { NotAuthorizedError } from "@webiny/api-core/features/users/shared/errors.js";
+import type { UserValidationError } from "@webiny/api-core/features/users/shared/errors.js";
 import type { CognitoGetUserError } from "~/api/domain/errors.js";
 
 /**

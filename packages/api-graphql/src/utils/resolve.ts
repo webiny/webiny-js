@@ -1,4 +1,7 @@
-import { ErrorResponse, ListErrorResponse, ListResponse, Response } from "~/responses.js";
+import { ErrorResponse } from "~/responses.js";
+import { ListErrorResponse } from "~/responses.js";
+import { ListResponse } from "~/responses.js";
+import { Response } from "~/responses.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 
 export interface Meta {

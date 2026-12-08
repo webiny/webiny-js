@@ -2,8 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { LayoutNotAuthorizedError, LayoutNotFoundError } from "~/domain/Layout/errors.js";
-import type { DocumentBindings, ElementMap } from "@webiny/website-builder-sdk";
+import type { LayoutNotAuthorizedError } from "~/domain/Layout/errors.js";
+import type { LayoutNotFoundError } from "~/domain/Layout/errors.js";
+import type { DocumentBindings } from "@webiny/website-builder-sdk";
+import type { ElementMap } from "@webiny/website-builder-sdk";
 import type { WbStatus } from "~/constants.js";
 import type { WbIdentity } from "~/types.js";
 

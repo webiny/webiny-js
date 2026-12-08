@@ -1,24 +1,22 @@
-import React, { Fragment, useEffect } from "react";
+import React, { Fragment } from "react";
+import { useEffect } from "react";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete_outline.svg";
 
 import { Accordion } from "@webiny/admin-ui";
-import type { FormAPI, FormOnSubmit } from "@webiny/form";
+import type { FormAPI } from "@webiny/form";
+import type { FormOnSubmit } from "@webiny/form";
 import { Form } from "@webiny/form";
 
-import type {
-    QueryBuilderFormData,
-    QueryBuilderViewModel
-} from "../QueryBuilderDrawerPresenter.js";
+import type { QueryBuilderFormData } from "../QueryBuilderDrawerPresenter.js";
+import type { QueryBuilderViewModel } from "../QueryBuilderDrawerPresenter.js";
 
-import {
-    AddFilter,
-    AddGroup,
-    Details,
-    Filter,
-    FilterOperationLabel,
-    GroupOperationLabel,
-    OperationSelector
-} from "./components/index.js";
+import { AddFilter } from "./components/index.js";
+import { AddGroup } from "./components/index.js";
+import { Details } from "./components/index.js";
+import { Filter } from "./components/index.js";
+import { FilterOperationLabel } from "./components/index.js";
+import { GroupOperationLabel } from "./components/index.js";
+import { OperationSelector } from "./components/index.js";
 
 import type { FieldDTOWithElement } from "~/components/AdvancedSearch/domain/index.js";
 

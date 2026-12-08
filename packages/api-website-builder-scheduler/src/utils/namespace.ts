@@ -1,5 +1,6 @@
 import type { IScheduledActionPayloadType } from "~/types.js";
-import { SCHEDULED_ACTION_TYPES, WEBSITE_BUILDER_NAMESPACE } from "~/constants.js";
+import { SCHEDULED_ACTION_TYPES } from "~/constants.js";
+import { WEBSITE_BUILDER_NAMESPACE } from "~/constants.js";
 
 export const createNamespace = (type: IScheduledActionPayloadType) => {
     return `${WEBSITE_BUILDER_NAMESPACE}${type}`;

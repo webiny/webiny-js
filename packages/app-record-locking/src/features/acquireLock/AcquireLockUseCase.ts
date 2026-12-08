@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { AcquireLockUseCase as UseCaseAbstraction, AcquireLockGateway } from "./abstractions.js";
+import { AcquireLockUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { AcquireLockGateway } from "./abstractions.js";
 
 class AcquireLockUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: AcquireLockGateway.Interface) {}

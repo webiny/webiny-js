@@ -2,10 +2,8 @@ import { GatewayError } from "@webiny/app/errors/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
-import {
-    DeleteModelGateway as GatewayAbstraction,
-    type DeleteModelResult
-} from "./abstractions.js";
+import { DeleteModelGateway as GatewayAbstraction } from "./abstractions.js";
+import { type DeleteModelResult } from "./abstractions.js";
 
 interface DeleteModelResponse {
     fullyDeleteModel: {

@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    PermanentlyDeleteEntryRepository as RepositoryAbstraction,
-    PermanentlyDeleteEntryGateway
-} from "./abstractions.js";
+import { PermanentlyDeleteEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { PermanentlyDeleteEntryGateway } from "./abstractions.js";
 
 class PermanentlyDeleteEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: PermanentlyDeleteEntryGateway.Interface) {}

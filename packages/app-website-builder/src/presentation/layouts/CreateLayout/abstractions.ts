@@ -1,6 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IFormModel, IFormVM } from "@webiny/app-admin";
-import type { CreateLayoutData, Layout } from "~/features/layouts/index.js";
+import type { IFormModel } from "@webiny/app-admin";
+import type { IFormVM } from "@webiny/app-admin";
+import type { CreateLayoutData } from "~/features/layouts/index.js";
+import type { Layout } from "~/features/layouts/index.js";
 
 // ---------------------------------------------------------------------------
 // Cross-cutting form modifier (e.g., Language field)

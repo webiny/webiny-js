@@ -1,7 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useSecurity } from "@webiny/app-admin";
-import type { CmsModel, CmsSecurityPermission } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsSecurityPermission } from "~/types.js";
 import { Grid } from "@webiny/admin-ui";
 import { useContentModelsPresenter } from "../useContentModelsPresenter.js";
 import ContentModelsDataList from "./ContentModelsDataList.js";

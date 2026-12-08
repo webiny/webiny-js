@@ -1,14 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
-import { Container, Result } from "@webiny/feature/api";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { Container } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { CliResetTokenVerifier } from "~/api/domain/crypto/CliResetTokenVerifier.js";
 import { CredentialsRepositoryFeature } from "~/api/repositories/CredentialsRepository.js";
 import { createInMemoryCredentials } from "./helpers/inMemoryCredentials.js";
 import type { StorageCredential } from "~/api/storage/credentials/index.js";
 import { SetPasswordUseCase } from "~/api/features/SetPassword/index.js";
-import {
-    CliResetPasswordFeature,
-    CliResetPasswordUseCase
-} from "~/api/features/CliResetPassword/index.js";
+import { CliResetPasswordFeature } from "~/api/features/CliResetPassword/index.js";
+import { CliResetPasswordUseCase } from "~/api/features/CliResetPassword/index.js";
 
 const EMAIL = "admin@example.com";
 

@@ -1,8 +1,6 @@
-import {
-    UpdateTeamUseCase as UseCaseAbstraction,
-    UpdateTeamRepository,
-    type IUpdateTeamData
-} from "./abstractions.js";
+import { UpdateTeamUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateTeamRepository } from "./abstractions.js";
+import { type IUpdateTeamData } from "./abstractions.js";
 
 class UpdateTeamUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateTeamRepository.Interface) {}

@@ -1,9 +1,11 @@
 import React from "react";
 import { FolderProvider } from "@webiny/app-aco";
-import { makeDecoratable, OptionsMenu } from "@webiny/app-admin";
+import { makeDecoratable } from "@webiny/app-admin";
+import { OptionsMenu } from "@webiny/app-admin";
 import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
-import { PageListConfig, usePageListConfig } from "~/presentation/pages/PageList/configs/index.js";
+import { PageListConfig } from "~/presentation/pages/PageList/configs/index.js";
+import { usePageListConfig } from "~/presentation/pages/PageList/configs/index.js";
 import { PageProvider } from "~/presentation/pages/PageList/hooks/usePage.js";
 
 const DefaultCellActions = () => {

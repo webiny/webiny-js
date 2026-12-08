@@ -1,20 +1,16 @@
 import { toJS } from "mobx";
 import type { Editor } from "../Editor.js";
-import type {
-    OnChangeAction,
-    ComponentManifest,
-    Document,
-    OnChangeElementContext,
-    Stop,
-    Continue
-} from "@webiny/website-builder-sdk";
-import {
-    buildAncestors,
-    ComponentManifestToAstConverter,
-    createElement,
-    ElementFactory,
-    InputsBindingsProcessor
-} from "@webiny/website-builder-sdk";
+import type { OnChangeAction } from "@webiny/website-builder-sdk";
+import type { ComponentManifest } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
+import type { OnChangeElementContext } from "@webiny/website-builder-sdk";
+import type { Stop } from "@webiny/website-builder-sdk";
+import type { Continue } from "@webiny/website-builder-sdk";
+import { buildAncestors } from "@webiny/website-builder-sdk";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { createElement } from "@webiny/website-builder-sdk";
+import { ElementFactory } from "@webiny/website-builder-sdk";
+import { InputsBindingsProcessor } from "@webiny/website-builder-sdk";
 import { $getEditableElement } from "./$getEditableElement.js";
 
 const STOP_SYMBOL: Stop = Symbol.for("wb.handler.stop") as unknown as Stop;

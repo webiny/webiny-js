@@ -1,5 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { VariantNotFoundError, VariantPersistenceError } from "~/domain/variant/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { VariantNotFoundError } from "~/domain/variant/errors.js";
+import type { VariantPersistenceError } from "~/domain/variant/errors.js";
 
 export interface IDeleteVariantParams {
     id: string;

@@ -1,14 +1,13 @@
 import { Result } from "@webiny/feature/api";
-import {
-    UpdateFileUseCase as UseCaseAbstraction,
-    UpdateFileInput,
-    UpdateFileRepository
-} from "./abstractions.js";
+import { UpdateFileUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateFileInput } from "./abstractions.js";
+import { UpdateFileRepository } from "./abstractions.js";
 import { GetFileUseCase } from "../GetFile/abstractions.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { File } from "~/domain/file/types.js";
 import { FileNotAuthorizedError } from "~/domain/file/errors.js";
-import { FileBeforeUpdateEvent, FileAfterUpdateEvent } from "./events.js";
+import { FileBeforeUpdateEvent } from "./events.js";
+import { FileAfterUpdateEvent } from "./events.js";
 import { FmPermissions } from "~/features/shared/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Identity } from "~/domain/identity/Identity.js";

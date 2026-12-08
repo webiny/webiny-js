@@ -1,6 +1,8 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { DelayedOnChange, Icon, Input } from "@webiny/admin-ui";
+import { DelayedOnChange } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { useFileManagerPresenter } from "../../FileManagerPresenterProvider.js";

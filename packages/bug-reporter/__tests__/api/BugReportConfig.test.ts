@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { BugReportConfigImpl, TOOL_LABEL } from "~/api/config/BugReportConfig.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { BugReportConfigImpl } from "~/api/config/BugReportConfig.js";
+import { TOOL_LABEL } from "~/api/config/BugReportConfig.js";
 import type { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 
 function buildConfig(params: Record<string, string>) {

@@ -1,13 +1,11 @@
 import { createImplementation } from "@webiny/di";
-import {
-    CliCommandFactory,
-    CommandsRegistryService,
-    GetArgvService,
-    GetCliRunnerService,
-    GlobalOptionsRegistryService,
-    GetProjectSdkService,
-    UiService
-} from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { CommandsRegistryService } from "~/abstractions/index.js";
+import { GetArgvService } from "~/abstractions/index.js";
+import { GetCliRunnerService } from "~/abstractions/index.js";
+import { GlobalOptionsRegistryService } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 import yargs from "yargs/yargs";
 import chalk from "chalk";
 import { Argv } from "yargs";

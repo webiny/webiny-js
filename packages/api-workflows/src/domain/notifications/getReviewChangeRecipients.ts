@@ -1,5 +1,6 @@
 import { dropActor } from "~/domain/notifications/dropActor.js";
-import type { Actor, ReviewData } from "~/domain/review/types.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
 
 /**
  * Who gets the silent `workflows.reviewChanged` message (R254): the requester and the current

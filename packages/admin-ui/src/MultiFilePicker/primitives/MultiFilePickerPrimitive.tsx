@@ -1,18 +1,18 @@
 import React from "react";
-import {
-    type FileItemDto,
-    type FileItemFormatted,
-    FilePickerDescription,
-    FilePickerLabel,
-    type FilePickerPrimitiveProps,
-    filePickerVariants,
-    FilePreview,
-    ImagePreview,
-    RichItemPreview,
-    TextOnlyPreview,
-    Trigger
-} from "~/FilePicker/index.js";
-import { cn, makeDecoratable, withStaticProps } from "~/utils.js";
+import { type FileItemDto } from "~/FilePicker/index.js";
+import { type FileItemFormatted } from "~/FilePicker/index.js";
+import { FilePickerDescription } from "~/FilePicker/index.js";
+import { FilePickerLabel } from "~/FilePicker/index.js";
+import { type FilePickerPrimitiveProps } from "~/FilePicker/index.js";
+import { filePickerVariants } from "~/FilePicker/index.js";
+import { FilePreview } from "~/FilePicker/index.js";
+import { ImagePreview } from "~/FilePicker/index.js";
+import { RichItemPreview } from "~/FilePicker/index.js";
+import { TextOnlyPreview } from "~/FilePicker/index.js";
+import { Trigger } from "~/FilePicker/index.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { Button } from "~/Button/index.js";
 import { inputVariants } from "~/Input/index.js";
 import { useMultiFilePicker } from "~/MultiFilePicker/primitives/useMultiFilePicker.js";

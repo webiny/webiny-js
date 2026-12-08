@@ -1,4 +1,5 @@
-import { computed, type Ref } from "vue";
+import { computed } from "vue";
+import { type Ref } from "vue";
 import { toJS } from "mobx";
 import { BindingsProcessor } from "@webiny/website-builder-sdk";
 import { useViewport } from "./useViewport.js";

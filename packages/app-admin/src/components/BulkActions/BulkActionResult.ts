@@ -1,4 +1,5 @@
-import type { BaseError, Result } from "@webiny/feature/admin";
+import type { BaseError } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
 import type { Result as IBulkActionResult } from "./Worker.js";
 
 /**

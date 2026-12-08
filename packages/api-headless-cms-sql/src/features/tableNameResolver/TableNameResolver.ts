@@ -1,7 +1,5 @@
-import {
-    TableNameResolver as TableNameResolverAbstraction,
-    TableNameResolverConfig
-} from "./abstractions.js";
+import { TableNameResolver as TableNameResolverAbstraction } from "./abstractions.js";
+import { TableNameResolverConfig } from "./abstractions.js";
 
 class TableNameResolverImpl implements TableNameResolverAbstraction.Interface {
     private readonly prefix;

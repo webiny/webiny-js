@@ -1,9 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import {
-    LocalStorageRepository as LocalStorageRepositoryAbstraction,
-    LocalStorageConfig,
-    LocalStorageGateway
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { LocalStorageRepository as LocalStorageRepositoryAbstraction } from "./abstractions.js";
+import { LocalStorageConfig } from "./abstractions.js";
+import { LocalStorageGateway } from "./abstractions.js";
 import { createImplementation } from "@webiny/di";
 
 export class LocalStorageRepositoryImpl implements LocalStorageRepositoryAbstraction.Interface {

@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import { ReactComponent as RestoreIcon } from "@webiny/icons/restore.svg";
 import { observer } from "mobx-react-lite";
 import { useSnackbar } from "~/index.js";

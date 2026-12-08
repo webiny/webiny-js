@@ -1,7 +1,5 @@
-import {
-    CompareEntryRevisionsUseCase as UseCaseAbstraction,
-    CompareEntryRevisionsRepository
-} from "./abstractions.js";
+import { CompareEntryRevisionsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CompareEntryRevisionsRepository } from "./abstractions.js";
 import type { ICompareEntryRevisionsParams } from "./abstractions.js";
 
 class CompareEntryRevisionsUseCaseImpl implements UseCaseAbstraction.Interface {

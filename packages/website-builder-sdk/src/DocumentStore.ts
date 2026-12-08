@@ -1,6 +1,10 @@
-import { jsonPatch, type JsonPatchOperation } from "~/jsonPatch.js";
+import { jsonPatch } from "~/jsonPatch.js";
+import { type JsonPatchOperation } from "~/jsonPatch.js";
 import type { Document } from "~/types.js";
-import { makeAutoObservable, runInAction, observable, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { observable } from "mobx";
+import { toJS } from "mobx";
 
 export class DocumentStore<TDocument extends Document = Document> {
     private document: TDocument | null = null;

@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Knex } from "knex";
 import { createRequire } from "node:module";
 import { createPgConnection } from "~/createPgConnection.js";
-import {
-    applyToPgConnectionString,
-    pgConnectionStringPassword
-} from "~/applyToPgConnectionString.js";
+import { applyToPgConnectionString } from "~/applyToPgConnectionString.js";
+import { pgConnectionStringPassword } from "~/applyToPgConnectionString.js";
 
 /* The parser node-postgres itself uses (pg's own copy, not whichever one is hoisted). */
 const requireFromPg = createRequire(createRequire(import.meta.url).resolve("pg"));

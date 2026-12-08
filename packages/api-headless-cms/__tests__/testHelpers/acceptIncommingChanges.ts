@@ -1,4 +1,5 @@
-import { Response, GraphQLSchemaPlugin } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
+import { GraphQLSchemaPlugin } from "@webiny/api-graphql";
 import type { CmsContext } from "~/types";
 
 export const acceptIncomingChanges = () => {

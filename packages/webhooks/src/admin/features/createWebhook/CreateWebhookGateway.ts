@@ -1,9 +1,7 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
-import {
-    CreateWebhookGateway as GatewayAbstraction,
-    type CreateWebhookInput
-} from "./abstractions.js";
+import { CreateWebhookGateway as GatewayAbstraction } from "./abstractions.js";
+import { type CreateWebhookInput } from "./abstractions.js";
 
 class CreateWebhookGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly sdk: WebinySdk.Interface) {}

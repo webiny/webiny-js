@@ -1,12 +1,14 @@
-import { describe, it, vi, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { AdvancedSearchPresenter } from "./AdvancedSearchPresenter.js";
-import {
-    type FilterDTO,
-    type FilterGroupDTO,
-    type FilterGroupFilterDTO,
-    FilterRepository,
-    Operation
-} from "./domain/index.js";
+import { type FilterDTO } from "./domain/index.js";
+import { type FilterGroupDTO } from "./domain/index.js";
+import { type FilterGroupFilterDTO } from "./domain/index.js";
+import { FilterRepository } from "./domain/index.js";
+import { Operation } from "./domain/index.js";
 import { type FiltersGatewayInterface } from "./gateways/index.js";
 
 const mockGateway: FiltersGatewayInterface = {

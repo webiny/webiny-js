@@ -4,10 +4,8 @@ import { it } from "vitest";
 import { expectTypeOf } from "vitest";
 import { GatewayError } from "~/errors/GatewayError.js";
 import { unwrapGraphQLResponse } from "../unwrapGraphQLResponse.js";
-import type {
-    GraphQLResponseEnvelope,
-    UnwrappedGraphQLResponse
-} from "../unwrapGraphQLResponse.js";
+import type { GraphQLResponseEnvelope } from "../unwrapGraphQLResponse.js";
+import type { UnwrappedGraphQLResponse } from "../unwrapGraphQLResponse.js";
 
 async function captureError(promise: Promise<unknown>): Promise<GatewayError> {
     try {

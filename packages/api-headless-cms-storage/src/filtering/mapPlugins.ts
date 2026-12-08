@@ -1,4 +1,5 @@
-import type { Plugin, PluginsContainer } from "@webiny/plugins/types.js";
+import type { Plugin } from "@webiny/plugins/types.js";
+import type { PluginsContainer } from "@webiny/plugins/types.js";
 import WebinyError from "@webiny/error";
 
 interface Params {

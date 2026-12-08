@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { formatTimeline } from "~/api/formatTimeline.js";
 import type { IReportedEvent } from "~/shared/types.js";
 

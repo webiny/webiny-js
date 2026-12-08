@@ -3,10 +3,8 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { DeleteMessageUseCase as UseCase } from "./abstractions.js";
 import { GetThreadUseCase } from "~/api/features/thread/GetThread/index.js";
 import { UpdateThreadRepository } from "~/api/features/thread/UpdateThread/index.js";
-import {
-    CollabMessageNotFoundError,
-    CollabThreadNotAuthorizedError
-} from "~/api/domain/thread/errors.js";
+import { CollabMessageNotFoundError } from "~/api/domain/thread/errors.js";
+import { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";
 
 class DeleteMessageUseCaseImpl implements UseCase.Interface {
     constructor(

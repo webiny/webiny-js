@@ -1,4 +1,6 @@
-import { computed, makeAutoObservable, reaction } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { FolderTreePresenter } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
@@ -16,7 +18,8 @@ import { UnpublishPageUseCase } from "~/features/pages/unpublishPage/abstraction
 import { MovePageUseCase } from "~/features/pages/movePage/abstractions.js";
 import { DuplicatePageUseCase } from "~/features/pages/duplicatePage/abstractions.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
-import { PageListPresenter as Abstraction, type IPageListViewModel } from "./abstractions.js";
+import { PageListPresenter as Abstraction } from "./abstractions.js";
+import { type IPageListViewModel } from "./abstractions.js";
 import { PageListDataSource } from "./PageListDataSource.js";
 
 export const TRASH_PAGE_DIALOG = "trash-page";

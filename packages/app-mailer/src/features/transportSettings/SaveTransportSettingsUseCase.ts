@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    SaveTransportSettingsUseCase as UseCaseAbstraction,
-    TransportSettingsGateway
-} from "./abstractions.js";
+import { SaveTransportSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { TransportSettingsGateway } from "./abstractions.js";
 
 /*
  * Has no repository: it does the repository's job itself and turns what the gateway throws into a

@@ -1,5 +1,10 @@
 import * as React from "react";
-import { cn, cva, Grid, Heading, Icon, type VariantProps } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { cva } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { type VariantProps } from "@webiny/admin-ui";
 
 const simpleFormInnerVariants = cva("mx-auto", {
     variants: {

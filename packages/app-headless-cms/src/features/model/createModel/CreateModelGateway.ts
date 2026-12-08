@@ -1,7 +1,8 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsModel, CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
 import type { CreateModelParams } from "./abstractions.js";
 import { CreateModelGateway as GatewayAbstraction } from "./abstractions.js";
 

@@ -1,6 +1,7 @@
 import { FolderLevelPermissions } from "~/features/flp/FolderLevelPermissions/index.js";
 import { DeleteFolderUseCase } from "../abstractions.js";
-import { createDecorator, Result } from "@webiny/feature/api";
+import { createDecorator } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 
 class DeleteFolderWithFolderLevelPermissionsImpl implements DeleteFolderUseCase.Interface {
     private folderLevelPermissions: FolderLevelPermissions.Interface;

@@ -1,8 +1,10 @@
 import { convertException } from "@webiny/utils";
 import { PluginsContainer } from "@webiny/plugins";
-import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 import { SyncWorkerInputHandler } from "./SyncWorkerInputHandler.js";
-import type { ISyncWorkerEvent, ISyncWorkerResult } from "./SyncWorkerInputHandler.js";
+import type { ISyncWorkerEvent } from "./SyncWorkerInputHandler.js";
+import type { ISyncWorkerResult } from "./SyncWorkerInputHandler.js";
 import { SyncWorkerConfig } from "./SyncWorkerConfig.js";
 import type { ISyncWorkerConfig } from "./SyncWorkerConfig.js";
 import { WorkerActionHandler } from "~/worker/handler/WorkerActionHandler.js";

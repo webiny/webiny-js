@@ -1,12 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/feature/api";
 import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { SelfHostedAuthConfig } from "~/api/domain/SelfHostedAuthConfig.js";
 import { JwtIdentityProvider } from "@webiny/api-core/idp/index.js";
 import { SelfHostedIdpFeature } from "~/api/features/SelfHostedIdp/index.js";
-import { TokenIssuerFeature, TokenIssuer } from "~/api/domain/crypto/TokenIssuer.js";
+import { TokenIssuerFeature } from "~/api/domain/crypto/TokenIssuer.js";
+import { TokenIssuer } from "~/api/domain/crypto/TokenIssuer.js";
 import { SELF_HOSTED_ISSUER } from "~/api/domain/crypto/TokenIssuer.js";
-import { CLI_RESET_ISSUER, signCliResetToken } from "~/shared/cliResetToken.js";
+import { CLI_RESET_ISSUER } from "~/shared/cliResetToken.js";
+import { signCliResetToken } from "~/shared/cliResetToken.js";
 
 /**
  * The CLI reset token and login tokens are signed with the same secret, so the only thing

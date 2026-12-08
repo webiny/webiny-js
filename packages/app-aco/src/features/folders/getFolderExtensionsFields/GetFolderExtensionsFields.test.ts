@@ -1,5 +1,7 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { Container } from "@webiny/di";

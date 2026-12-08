@@ -1,5 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { Actor, ReviewData } from "~/domain/review/types.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { Actor } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
 import type { CancelReviewUseCase } from "../CancelReview/abstractions.js";
 
 export interface CancelTargetReviewsInput {

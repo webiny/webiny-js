@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { Button } from "~/Button/index.js";
-import { ImageEditor, type ImageEditorValue } from "./index.js";
+import { ImageEditor } from "./index.js";
+import { type ImageEditorValue } from "./index.js";
 
 const meta: Meta<typeof ImageEditor> = {
     title: "Components/ImageEditor",

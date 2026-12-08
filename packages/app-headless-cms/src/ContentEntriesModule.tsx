@@ -1,41 +1,33 @@
 import React from "react";
 import { AdminConfig } from "@webiny/app-admin";
 import { AdvancedSearchConfigs } from "@webiny/app-aco/components/AdvancedSearch/AdvancedSearchConfigs";
-import {
-    InternalContentEntryEditorConfig,
-    InternalContentEntryListConfig
-} from "~/admin/config/contentEntries/index.js";
+import { InternalContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
+import { InternalContentEntryListConfig } from "~/admin/config/contentEntries/index.js";
 
-import {
-    ActionDelete,
-    ActionMove,
-    ActionPublish,
-    ActionUnpublish
-} from "~/admin/components/ContentEntries/BulkActions/index.js";
+import { ActionDelete } from "~/admin/components/ContentEntries/BulkActions/index.js";
+import { ActionMove } from "~/admin/components/ContentEntries/BulkActions/index.js";
+import { ActionPublish } from "~/admin/components/ContentEntries/BulkActions/index.js";
+import { ActionUnpublish } from "~/admin/components/ContentEntries/BulkActions/index.js";
 
-import {
-    TRASH_ENTRY_DIALOG,
-    PUBLISH_ENTRY_DIALOG,
-    UNPUBLISH_ENTRY_DIALOG,
-    DUPLICATE_ENTRY_DIALOG
-} from "~/presentation/contentEntries/list/ContentEntriesPresenter.js";
-import { DeleteFolder, EditFolder, SetFolderPermissions } from "@webiny/app-aco";
-import {
-    ChangeEntryStatus,
-    DeleteEntry,
-    DuplicateEntry,
-    EditEntry,
-    MoveEntry
-} from "~/admin/components/ContentEntries/Table/Actions/index.js";
-import {
-    CellActions,
-    CellAuthor,
-    CellCreated,
-    CellLive,
-    CellModified,
-    CellName,
-    CellStatus
-} from "~/admin/components/ContentEntries/Table/Cells/index.js";
+import { TRASH_ENTRY_DIALOG } from "~/presentation/contentEntries/list/ContentEntriesPresenter.js";
+import { PUBLISH_ENTRY_DIALOG } from "~/presentation/contentEntries/list/ContentEntriesPresenter.js";
+import { UNPUBLISH_ENTRY_DIALOG } from "~/presentation/contentEntries/list/ContentEntriesPresenter.js";
+import { DUPLICATE_ENTRY_DIALOG } from "~/presentation/contentEntries/list/ContentEntriesPresenter.js";
+import { DeleteFolder } from "@webiny/app-aco";
+import { EditFolder } from "@webiny/app-aco";
+import { SetFolderPermissions } from "@webiny/app-aco";
+import { ChangeEntryStatus } from "~/admin/components/ContentEntries/Table/Actions/index.js";
+import { DeleteEntry } from "~/admin/components/ContentEntries/Table/Actions/index.js";
+import { DuplicateEntry } from "~/admin/components/ContentEntries/Table/Actions/index.js";
+import { EditEntry } from "~/admin/components/ContentEntries/Table/Actions/index.js";
+import { MoveEntry } from "~/admin/components/ContentEntries/Table/Actions/index.js";
+import { CellActions } from "~/admin/components/ContentEntries/Table/Cells/index.js";
+import { CellAuthor } from "~/admin/components/ContentEntries/Table/Cells/index.js";
+import { CellCreated } from "~/admin/components/ContentEntries/Table/Cells/index.js";
+import { CellLive } from "~/admin/components/ContentEntries/Table/Cells/index.js";
+import { CellModified } from "~/admin/components/ContentEntries/Table/Cells/index.js";
+import { CellName } from "~/admin/components/ContentEntries/Table/Cells/index.js";
+import { CellStatus } from "~/admin/components/ContentEntries/Table/Cells/index.js";
 import { IsModelPublishable } from "~/admin/components/IsModelPublishable.js";
 import { FilterByStatus } from "~/admin/components/ContentEntries/FilterByStatus.js";
 import { Ref } from "~/admin/components/ContentEntries/Filters/RefFieldRenderer.js";
@@ -46,10 +38,8 @@ import { UnpublishEntryConfirmDialog } from "~/admin/components/Dialogs/Unpublis
 import { DuplicateEntryConfirmDialog } from "~/admin/components/Dialogs/DuplicateEntryConfirmDialog.js";
 import { DeleteRevisionConfirmDialog } from "~/admin/components/Dialogs/DeleteRevisionConfirmDialog.js";
 import { EditRevisionNoteDialog } from "~/admin/components/Dialogs/EditRevisionNoteDialog.js";
-import {
-    DELETE_REVISION_DIALOG,
-    EDIT_REVISION_NOTE_DIALOG
-} from "~/presentation/contentEntries/revisionsList/RevisionsListPresenter.js";
+import { DELETE_REVISION_DIALOG } from "~/presentation/contentEntries/revisionsList/RevisionsListPresenter.js";
+import { EDIT_REVISION_NOTE_DIALOG } from "~/presentation/contentEntries/revisionsList/RevisionsListPresenter.js";
 import { RevisionSelector } from "~/presentation/contentEntries/views/actions/RevisionSelector.js";
 import { ContentFormOptionsMenu } from "~/presentation/contentEntries/views/actions/ContentFormOptionsMenu.js";
 import { SaveContentButton } from "~/presentation/contentEntries/views/actions/SaveContentButton.js";

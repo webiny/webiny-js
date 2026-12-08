@@ -3,8 +3,10 @@ import { GetLatestRevisionByEntryIdUseCase } from "@webiny/api-headless-cms/feat
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
 import { GetPublishedRevisionByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedRevisionByEntryId/index.js";
 import { GetLayoutRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type CmsEntryWbLayout, LayoutModelProvider } from "~/domain/layout/abstractions.js";
-import { LayoutNotFoundError, LayoutPersistenceError } from "~/domain/layout/errors.js";
+import { type CmsEntryWbLayout } from "~/domain/layout/abstractions.js";
+import { LayoutModelProvider } from "~/domain/layout/abstractions.js";
+import { LayoutNotFoundError } from "~/domain/layout/errors.js";
+import { LayoutPersistenceError } from "~/domain/layout/errors.js";
 import { EntryToLayoutMapper } from "~/domain/layout/EntryToLayoutMapper.js";
 import { LayoutEntryId } from "~/domain/layout/LayoutEntryId.js";
 

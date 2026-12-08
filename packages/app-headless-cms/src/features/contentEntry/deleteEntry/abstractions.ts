@@ -3,12 +3,10 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "~/types.js";
-import type {
-    EntryActionCancelledError,
-    EntryLockedError,
-    EntryNotAuthorizedError,
-    EntryNotFoundError
-} from "~/domain/contentEntry/errors.js";
+import type { EntryActionCancelledError } from "~/domain/contentEntry/errors.js";
+import type { EntryLockedError } from "~/domain/contentEntry/errors.js";
+import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import type { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 
 export interface IDeleteEntryParams {
     model: CmsModel;

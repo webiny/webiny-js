@@ -1,5 +1,7 @@
 import React from "react";
-import { ConnectToProperties, Property, useIdGenerator } from "@webiny/react-properties";
+import { ConnectToProperties } from "@webiny/react-properties";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 import type { Route } from "@webiny/app/features/router/Route.js";
 
 /**

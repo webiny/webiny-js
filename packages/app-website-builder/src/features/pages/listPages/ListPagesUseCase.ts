@@ -1,4 +1,5 @@
-import { ListPagesUseCase as UseCaseAbstraction, ListPagesRepository } from "./abstractions.js";
+import { ListPagesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListPagesRepository } from "./abstractions.js";
 
 class ListPagesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListPagesRepository.Interface) {}

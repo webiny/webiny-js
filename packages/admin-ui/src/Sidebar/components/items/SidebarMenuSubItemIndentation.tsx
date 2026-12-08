@@ -1,7 +1,8 @@
 import React from "react";
 import { Separator } from "~/Separator/index.js";
 
-import { cva, type VariantProps } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 
 const separatorVariants = cva(["h-xl ml-px"], {
     variants: {

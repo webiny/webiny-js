@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { ILicense, WcpProject, WcpProjectEnvironment } from "@webiny/wcp/types.js";
+import type { ILicense } from "@webiny/wcp/types.js";
+import type { WcpProject } from "@webiny/wcp/types.js";
+import type { WcpProjectEnvironment } from "@webiny/wcp/types.js";
 import type { WCP_FEATURE_LABEL } from "@webiny/wcp";
 
 /**

@@ -7,27 +7,23 @@
  *
  */
 
-import type {
-    DOMConversionMap,
-    DOMConversionOutput,
-    EditorConfig,
-    RangeSelection,
-    LexicalCommand,
-    LexicalNode,
-    NodeKey,
-    SerializedElementNode,
-    Spread
-} from "lexical";
+import type { DOMConversionMap } from "lexical";
+import type { DOMConversionOutput } from "lexical";
+import type { EditorConfig } from "lexical";
+import type { RangeSelection } from "lexical";
+import type { LexicalCommand } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { NodeKey } from "lexical";
+import type { SerializedElementNode } from "lexical";
+import type { Spread } from "lexical";
 
-import {
-    $applyNodeReplacement,
-    $isElementNode,
-    $isRangeSelection,
-    createCommand,
-    ElementNode,
-    addClassNamesToElement,
-    isHTMLAnchorElement
-} from "lexical";
+import { $applyNodeReplacement } from "lexical";
+import { $isElementNode } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { createCommand } from "lexical";
+import { ElementNode } from "lexical";
+import { addClassNamesToElement } from "lexical";
+import { isHTMLAnchorElement } from "lexical";
 
 export type LinkAttributes = {
     rel?: null | string;

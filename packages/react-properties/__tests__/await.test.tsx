@@ -1,8 +1,15 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import React from "react";
 import { render } from "@testing-library/react";
-import { AsyncProperties, Await, Property, toObject } from "~/index";
-import { getLastCall, flush } from "./utils";
+import { AsyncProperties } from "~/index";
+import { Await } from "~/index";
+import { Property } from "~/index";
+import { toObject } from "~/index";
+import { getLastCall } from "./utils";
+import { flush } from "./utils";
 
 async function flushAsync() {
     await flush();

@@ -1,5 +1,7 @@
 import { createGenericContext } from "~/index.js";
-import type { ITrashBinViewModel, ITrashBinActions, TrashBinItem } from "../abstractions.js";
+import type { ITrashBinViewModel } from "../abstractions.js";
+import type { ITrashBinActions } from "../abstractions.js";
+import type { TrashBinItem } from "../abstractions.js";
 
 export interface TrashBinContext {
     vm: ITrashBinViewModel;

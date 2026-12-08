@@ -1,11 +1,15 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { FolderTreePresenter as Abstraction } from "./abstractions.js";
 import { FolderTreePresenterFeature } from "./feature.js";
-import { FoldersCache, FoldersContext } from "~/features/folders/abstractions.js";
+import { FoldersCache } from "~/features/folders/abstractions.js";
+import { FoldersContext } from "~/features/folders/abstractions.js";
 import { ListFoldersUseCase } from "~/features/folders/listFolders/abstractions.js";
 import { CreateFolderUseCase } from "~/features/folders/createFolder/abstractions.js";
 import { UpdateFolderUseCase } from "~/features/folders/updateFolder/abstractions.js";
@@ -17,11 +21,9 @@ import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstracti
 import { StringFormatter } from "@webiny/app-admin/features/stringFormatter/abstractions.js";
 import { ListCache } from "~/features/folders/cache/index.js";
 import { Folder } from "~/domain/folder/Folder.js";
-import type {
-    IFormModel,
-    IFormModelConfig,
-    IField
-} from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFormModelConfig } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IField } from "@webiny/app-admin/features/formModel/abstractions.js";
 
 // ---------------------------------------------------------------------------
 // Helpers

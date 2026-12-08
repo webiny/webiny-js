@@ -9,11 +9,17 @@
  * Docs: https://code.visualstudio.com/docs/copilot/chat/mcp-servers
  */
 
-import { join, dirname } from "path";
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
+import { join } from "path";
+import { dirname } from "path";
+import { readFileSync } from "fs";
+import { writeFileSync } from "fs";
+import { existsSync } from "fs";
+import { mkdirSync } from "fs";
 import type { IUi } from "../ui.js";
 import type { AgentPreset } from "./types.js";
-import { writeHintFile, webinyHintBlock, printDone } from "./shared.js";
+import { writeHintFile } from "./shared.js";
+import { webinyHintBlock } from "./shared.js";
+import { printDone } from "./shared.js";
 
 export const preset: AgentPreset = {
     slug: "copilot",

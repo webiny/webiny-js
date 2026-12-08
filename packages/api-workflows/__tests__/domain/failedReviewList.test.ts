@@ -1,13 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { matchesReviewList } from "~/domain/review/matchesReviewList.js";
 import type { ReviewData } from "~/domain/review/types.js";
 import type { ReviewListScope } from "~/domain/review/ReviewListScope.js";
 import type { ReviewListState } from "~/domain/review/ReviewListState.js";
-import { ARTICLE_MODEL, requester, REVIEW_TEAM_ID, toSaveData } from "~tests/__helpers/fixtures.js";
-import {
-    createFailedAutomationReview,
-    createRunningAutomationReview
-} from "~tests/__helpers/stepRunReviews.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { toSaveData } from "~tests/__helpers/fixtures.js";
+import { createFailedAutomationReview } from "~tests/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/__helpers/stepRunReviews.js";
 
 const matches = (
     review: ReviewData,

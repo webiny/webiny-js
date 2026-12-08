@@ -1,24 +1,25 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
-import { RequestContainer, invokeHttpRoute } from "@webiny/api-kernel-core";
-import type { HttpRouteHandler, IHttpRequest } from "@webiny/api-kernel-core";
+import { RequestContainer } from "@webiny/api-kernel-core";
+import { invokeHttpRoute } from "@webiny/api-kernel-core";
+import type { HttpRouteHandler } from "@webiny/api-kernel-core";
+import type { IHttpRequest } from "@webiny/api-kernel-core";
 import { TenancyFeature } from "@webiny/api-core/features/tenancy/TenancyFeature.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
-import type {
-    Tenant,
-    TenancyStorageOperations as ITenancyStorageOperations
-} from "@webiny/api-core/types/tenancy.js";
+import type { Tenant } from "@webiny/api-core/types/tenancy.js";
+import type { TenancyStorageOperations as ITenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
 import { AssetDeliveryRoute } from "~/delivery/AssetDeliveryRoute.js";
 import { Asset } from "~/delivery/AssetDelivery/Asset.js";
 import { AssetRequest } from "~/delivery/AssetDelivery/AssetRequest.js";
 import { AssetReply } from "~/delivery/AssetDelivery/abstractions/AssetReply.js";
-import {
-    AssetOutputStrategy,
-    AssetProcessor,
-    AssetRequestResolver,
-    AssetResolver
-} from "~/features/assetDelivery/abstractions.js";
+import { AssetOutputStrategy } from "~/features/assetDelivery/abstractions.js";
+import { AssetProcessor } from "~/features/assetDelivery/abstractions.js";
+import { AssetRequestResolver } from "~/features/assetDelivery/abstractions.js";
+import { AssetResolver } from "~/features/assetDelivery/abstractions.js";
 
 const FILE_ID = "6abf7a4ba0bdfd0002220a72";
 

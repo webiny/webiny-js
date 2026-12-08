@@ -1,11 +1,11 @@
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsContentEntry, CmsErrorResponse, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
-import {
-    DuplicateEntryGateway as GatewayAbstraction,
-    type IDuplicateEntryParams
-} from "./abstractions.js";
+import { DuplicateEntryGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IDuplicateEntryParams } from "./abstractions.js";
 
 interface DuplicateEntryResponse {
     content: {

@@ -1,9 +1,13 @@
 import WebinyError from "@webiny/error";
-import { isDateExpression, type DateBound } from "@webiny/utils";
+import { isDateExpression } from "@webiny/utils";
+import { type DateBound } from "@webiny/utils";
 import { validateDateExpressions } from "~/domain/contentModel/validation/dateExpressions.js";
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 import { DataFieldBuilder } from "./FieldBuilder.js";
-import { RequiredValidator, DateGteValidator, DateLteValidator } from "./fieldTypeValidator.js";
+import { RequiredValidator } from "./fieldTypeValidator.js";
+import { DateGteValidator } from "./fieldTypeValidator.js";
+import { DateLteValidator } from "./fieldTypeValidator.js";
 
 export type DateTimeType = "date" | "time" | "dateTimeWithTimezone" | "dateTimeWithoutTimezone";
 

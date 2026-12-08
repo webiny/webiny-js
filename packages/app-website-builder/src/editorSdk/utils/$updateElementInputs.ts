@@ -1,12 +1,11 @@
 import { toJS } from "mobx";
 import type { Editor } from "../Editor.js";
-import {
-    BindingsProcessor,
-    ComponentManifestToAstConverter,
-    ElementFactory,
-    InputsBindingsProcessor
-} from "@webiny/website-builder-sdk";
-import { executeOnChange, applyAncestorUpdates } from "./executeOnChange.js";
+import { BindingsProcessor } from "@webiny/website-builder-sdk";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { ElementFactory } from "@webiny/website-builder-sdk";
+import { InputsBindingsProcessor } from "@webiny/website-builder-sdk";
+import { executeOnChange } from "./executeOnChange.js";
+import { applyAncestorUpdates } from "./executeOnChange.js";
 import { $getEditableElement } from "./$getEditableElement.js";
 
 /**

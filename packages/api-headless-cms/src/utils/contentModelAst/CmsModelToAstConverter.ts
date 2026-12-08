@@ -1,9 +1,7 @@
-import type {
-    CmsModel,
-    CmsModelAst,
-    CmsModelFieldAstNode,
-    ICmsModelFieldToAst
-} from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelAst } from "~/types/index.js";
+import type { CmsModelFieldAstNode } from "~/types/index.js";
+import type { ICmsModelFieldToAst } from "~/types/index.js";
 
 /**
  * The purpose of this class is to convert the given CmsModel to an AST, which is easier to traverse programmatically.

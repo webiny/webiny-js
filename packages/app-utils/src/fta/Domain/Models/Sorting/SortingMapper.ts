@@ -1,4 +1,5 @@
-import type { Sorting, SortingDTO } from "./Sorting.js";
+import type { Sorting } from "./Sorting.js";
+import type { SortingDTO } from "./Sorting.js";
 
 export type DbSorting = `${string}_ASC` | `${string}_DESC`;
 

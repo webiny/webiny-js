@@ -1,10 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import { mockClient } from "aws-sdk-client-mock";
-import {
-    ApiGatewayManagementApiClient,
-    PostToConnectionCommand,
-    DeleteConnectionCommand
-} from "@webiny/aws-sdk/client-apigatewaymanagementapi/index.js";
+import { ApiGatewayManagementApiClient } from "@webiny/aws-sdk/client-apigatewaymanagementapi/index.js";
+import { PostToConnectionCommand } from "@webiny/aws-sdk/client-apigatewaymanagementapi/index.js";
+import { DeleteConnectionCommand } from "@webiny/aws-sdk/client-apigatewaymanagementapi/index.js";
 import type { GenericRecord } from "@webiny/api/types";
 import { AwsWebsocketsTransport } from "~/transport/AwsWebsocketsTransport.js";
 

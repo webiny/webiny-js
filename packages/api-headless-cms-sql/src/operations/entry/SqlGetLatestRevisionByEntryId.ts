@@ -1,9 +1,7 @@
 import type { Knex } from "knex";
-import type {
-    CmsEntryStorageOperationsGetLatestRevisionParams,
-    CmsEntryValues,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsGetLatestRevisionParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { GetLatestRevisionByEntryIdStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetLatestRevisionByEntryIdStorageOperation.js";
 import { KnexClient } from "@webiny/api-core-sql";
 import { EntryTableManager } from "~/features/entryTableManager/abstractions.js";

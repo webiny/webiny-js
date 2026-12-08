@@ -1,6 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { useFeature, useRouter } from "@webiny/app";
+import { useFeature } from "@webiny/app";
+import { useRouter } from "@webiny/app";
 import { useRoute } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { i18n } from "@webiny/app/i18n/index.js";

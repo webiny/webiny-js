@@ -3,11 +3,15 @@ import { observer } from "mobx-react-lite";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as RemoveIcon } from "@webiny/icons/remove.svg";
 import { createObjectFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
-import type {
-    IObjectFieldVM,
-    IObjectFieldItemVM
-} from "@webiny/app-admin/features/formModel/abstractions.js";
-import { Button, Grid, Icon, IconButton, Input, Switch, Text } from "@webiny/admin-ui";
+import type { IObjectFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IObjectFieldItemVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { Button } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Switch } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 declare module "@webiny/app-admin/features/formModel/abstractions.js" {
     interface IFieldRendererRegistry {

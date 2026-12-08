@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { WorkflowStep } from "~/domain/workflow/types.js";
 import type { WorkflowValidationError } from "~/domain/workflow/errors.js";
 import { Review } from "~/domain/review/Review.js";
@@ -6,20 +8,19 @@ import { StepAssignmentResolver } from "~/features/review/StepAssignmentResolver
 import { StepTypeRegistryService } from "~/features/stepTypes/StepTypeRegistryService/index.js";
 import { reviewStepConfigSchema } from "~/domain/workflow/reviewStepConfigSchema.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { setTeamsFlag, type TeamsFlagValue } from "~tests/__helpers/teamsFlag.js";
-import {
-    ARTICLE_MODEL,
-    createReviewStep,
-    createWorkflow,
-    createWorkflowValues,
-    expectOk,
-    NOW,
-    OTHER_TEAM_ID,
-    poolResolution,
-    REVIEW_TEAM_ID,
-    requester,
-    targetContext
-} from "~tests/__helpers/fixtures.js";
+import { setTeamsFlag } from "~tests/__helpers/teamsFlag.js";
+import { type TeamsFlagValue } from "~tests/__helpers/teamsFlag.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/__helpers/fixtures.js";
+import { createWorkflow } from "~tests/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { NOW } from "~tests/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { poolResolution } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { targetContext } from "~tests/__helpers/fixtures.js";
 
 /** Records resolver calls and puts every step in the pool. */
 class RecordingStepAssignmentResolver implements StepAssignmentResolver.Interface {

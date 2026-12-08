@@ -3,7 +3,8 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js";
 import { GetLanguageByCodeRepository as RepositoryAbstraction } from "./abstractions.js";
 import { LANGUAGE_MODEL_ID } from "~/shared/constants.js";
-import { LanguageNotFoundError, LanguagePersistenceError } from "~/api/domain/errors.js";
+import { LanguageNotFoundError } from "~/api/domain/errors.js";
+import { LanguagePersistenceError } from "~/api/domain/errors.js";
 import type { Language } from "~/api/domain/Language.js";
 
 class GetLanguageByCodeRepositoryImpl implements RepositoryAbstraction.Interface {

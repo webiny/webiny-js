@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    GenerateEntryContentUseCase as UseCaseAbstraction,
-    GenerateEntryContentGateway
-} from "./abstractions.js";
+import { GenerateEntryContentUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GenerateEntryContentGateway } from "./abstractions.js";
 import type { GenerateEntryContentParams } from "./abstractions.js";
 
 /*

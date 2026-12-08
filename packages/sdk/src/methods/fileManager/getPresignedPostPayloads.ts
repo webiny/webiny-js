@@ -1,6 +1,7 @@
 import type { WebinyConfig } from "../../types.js";
 import { Result } from "../../Result.js";
-import type { HttpError, NetworkError } from "../../errors.js";
+import type { HttpError } from "../../errors.js";
+import type { NetworkError } from "../../errors.js";
 import type { PresignedPostPayloadResponse } from "./fileManagerTypes.js";
 import type { GetPresignedPostPayloadParams } from "./getPresignedPostPayload.js";
 import { executeGraphQL } from "../executeGraphQL.js";

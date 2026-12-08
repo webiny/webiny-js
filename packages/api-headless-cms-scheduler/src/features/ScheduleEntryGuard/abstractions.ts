@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsEntry, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { ScheduledActionType } from "@webiny/api-scheduler/exports/api/scheduler.js";
 
 /**

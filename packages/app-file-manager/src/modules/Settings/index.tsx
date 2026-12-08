@@ -1,5 +1,7 @@
 import React from "react";
-import { AdminConfig, useRouter, AdminLayout } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
+import { AdminLayout } from "@webiny/app-admin";
 import { HasPermission } from "@webiny/app-admin";
 import { SettingsView } from "~/presentation/Settings/components/SettingsView.js";
 import { Routes } from "~/routes.js";

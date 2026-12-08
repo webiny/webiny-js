@@ -1,12 +1,13 @@
 import { WebinyError } from "@webiny/error";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { CmsIndexEntry } from "~/types.js";
-import { getFieldIdentifier, getFieldIdentifiers } from "~/helpers/fieldIdentifier.js";
+import { getFieldIdentifier } from "~/helpers/fieldIdentifier.js";
+import { getFieldIdentifiers } from "~/helpers/fieldIdentifier.js";
 import type { CmsModelFieldToGraphQLRegistry } from "@webiny/api-headless-cms/exports/api/cms/graphql.js";
-import type {
-    CmsEntryOpenSearchFieldIndex,
-    CmsEntryOpenSearchFieldIndexRegistry
-} from "~/features/CmsEntryOpenSearchFieldIndex/index.js";
+import type { CmsEntryOpenSearchFieldIndex } from "~/features/CmsEntryOpenSearchFieldIndex/index.js";
+import type { CmsEntryOpenSearchFieldIndexRegistry } from "~/features/CmsEntryOpenSearchFieldIndex/index.js";
 
 interface SetupEntriesIndexHelpersParams {
     fieldRegistry: CmsModelFieldToGraphQLRegistry.Interface;

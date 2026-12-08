@@ -2,7 +2,8 @@ import { Kernel } from "@webiny/api-kernel-core";
 import type { KernelSetup } from "@webiny/api-kernel-core";
 import { AwsLambdaStreamKernelPlatform } from "./AwsLambdaStreamKernelPlatform.js";
 import type { AwsLambdaStreamInvocation } from "./AwsLambdaStreamKernelPlatform.js";
-import { getAwsLambdaGlobal, isAwsLambdaStreamingRuntime } from "./streaming/awslambda.js";
+import { getAwsLambdaGlobal } from "./streaming/awslambda.js";
+import { isAwsLambdaStreamingRuntime } from "./streaming/awslambda.js";
 
 export interface CreateStreamLambdaHandlerOptions {
     root: KernelSetup;

@@ -1,10 +1,12 @@
 import { Result } from "@webiny/feature/admin";
-import { LogInRepository, LogInUseCase as UseCase } from "./abstractions.js";
+import { LogInRepository } from "./abstractions.js";
+import { LogInUseCase as UseCase } from "./abstractions.js";
 import { AuthenticationContext } from "~/features/security/AuthenticationContext/index.js";
 import { IdentityContext } from "~/features/security/IdentityContext/index.js";
 import { LoginTenantResolver } from "~/features/security/LoginTenantResolver/index.js";
 import { TenantContext } from "~/features/tenancy/abstractions.js";
-import { NoPermissionsError, TenantSelectionFailedError } from "~/domain/security/errors.js";
+import { NoPermissionsError } from "~/domain/security/errors.js";
+import { TenantSelectionFailedError } from "~/domain/security/errors.js";
 import { hasAppPermissions } from "./hasAppPermissions.js";
 
 class LoginUseCaseImpl implements UseCase.Interface {

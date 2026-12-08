@@ -11,24 +11,20 @@ import type { IUi } from "@webiny/mcp";
 import { SetupBaseWebinyProject } from "./CreateWebinyProject/projects/base/SetupBaseWebinyProject.js";
 import { SetupAwsWebinyProject } from "./CreateWebinyProject/projects/aws/SetupAwsWebinyProject.js";
 import { SetupStandaloneWebinyProject } from "./CreateWebinyProject/projects/standalone/SetupStandaloneWebinyProject.js";
-import {
-    runHostingTypePrompt,
-    type HostingType
-} from "./CreateWebinyProject/projects/runHostingTypePrompt.js";
-import {
-    Analytics,
-    EnsureNoGlobalWebinyCli,
-    EnsureNoTargetFolder,
-    EnsureNoYarnLockPackageJson,
-    EnsureValidProjectName,
-    GetProjectRootPath,
-    InitGit,
-    IsGitAvailable,
-    PrintErrorInfo,
-    PrintSystemInfo,
-    SetupYarn,
-    SetWebinyPackageVersions
-} from "../services/index.js";
+import { runHostingTypePrompt } from "./CreateWebinyProject/projects/runHostingTypePrompt.js";
+import { type HostingType } from "./CreateWebinyProject/projects/runHostingTypePrompt.js";
+import { Analytics } from "../services/index.js";
+import { EnsureNoGlobalWebinyCli } from "../services/index.js";
+import { EnsureNoTargetFolder } from "../services/index.js";
+import { EnsureNoYarnLockPackageJson } from "../services/index.js";
+import { EnsureValidProjectName } from "../services/index.js";
+import { GetProjectRootPath } from "../services/index.js";
+import { InitGit } from "../services/index.js";
+import { IsGitAvailable } from "../services/index.js";
+import { PrintErrorInfo } from "../services/index.js";
+import { PrintSystemInfo } from "../services/index.js";
+import { SetupYarn } from "../services/index.js";
+import { SetWebinyPackageVersions } from "../services/index.js";
 import { CliParams } from "../types.js";
 import ora from "ora";
 

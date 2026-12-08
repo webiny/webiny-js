@@ -1,11 +1,10 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    GetFrontendSettingsRepository as RepositoryAbstraction,
-    GetFrontendSettingsGateway
-} from "./abstractions.js";
+import { GetFrontendSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetFrontendSettingsGateway } from "./abstractions.js";
 import type { IFrontendSettings } from "~/shared/types.js";
-import { CACHE_KEY, settingsCache } from "~/admin/features/settingsCache.js";
+import { CACHE_KEY } from "~/admin/features/settingsCache.js";
+import { settingsCache } from "~/admin/features/settingsCache.js";
 
 /*
  * What the settings are before anything is saved: no settings is not a missing record, so it

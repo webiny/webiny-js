@@ -1,14 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
-import { S3Client, S3Bucket } from "~/assetDelivery/abstractions.js";
+import { S3Client } from "~/assetDelivery/abstractions.js";
+import { S3Bucket } from "~/assetDelivery/abstractions.js";
 import { getFileStorageKey } from "~/utils/getFileStorageKey.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { GetFileContentsByKeyUseCase } from "@webiny/api-file-manager/features/file/GetFileContentsByKey/index.js";
 import type { FileContents } from "@webiny/api-file-manager/features/file/GetFileContentsById/index.js";
-import {
-    FileNotFoundError,
-    FilePersistenceError
-} from "@webiny/api-file-manager/domain/file/errors.js";
+import { FileNotFoundError } from "@webiny/api-file-manager/domain/file/errors.js";
+import { FilePersistenceError } from "@webiny/api-file-manager/domain/file/errors.js";
 
 class GetFileContentsByKeyUseCaseImpl implements GetFileContentsByKeyUseCase.Interface {
     constructor(

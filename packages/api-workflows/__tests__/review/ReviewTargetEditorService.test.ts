@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { ARTICLE_MODEL, expectOk } from "~tests/__helpers/fixtures.js";
-import {
-    FakeReviewTargetEditor,
-    fakeEditor,
-    resetFakeEditor
-} from "~tests/__helpers/FakeReviewTargetEditor.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { FakeReviewTargetEditor } from "~tests/__helpers/FakeReviewTargetEditor.js";
+import { fakeEditor } from "~tests/__helpers/FakeReviewTargetEditor.js";
+import { resetFakeEditor } from "~tests/__helpers/FakeReviewTargetEditor.js";
 import { ReviewTargetEditorError } from "~/domain/review/errors.js";
 import { ReviewTargetEditor } from "~/features/review/ReviewTargetEditor/index.js";
 import { ReviewTargetEditorService } from "~/features/review/ReviewTargetEditorService/index.js";

@@ -1,10 +1,9 @@
 import React from "react";
 import { FolderProvider } from "@webiny/app-aco";
-import { makeDecoratable, OptionsMenu } from "@webiny/app-admin";
-import {
-    ContentEntryListConfig,
-    useContentEntryListConfig
-} from "~/admin/config/contentEntries/index.js";
+import { makeDecoratable } from "@webiny/app-admin";
+import { OptionsMenu } from "@webiny/app-admin";
+import { ContentEntryListConfig } from "~/admin/config/contentEntries/index.js";
+import { useContentEntryListConfig } from "~/admin/config/contentEntries/index.js";
 import { EntryProvider } from "~/admin/hooks/useEntry.js";
 
 const DefaultCellActions = () => {

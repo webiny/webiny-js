@@ -1,9 +1,7 @@
 import type { GlobalComponentRecord } from "@webiny/website-builder-sdk";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import {
-    type GraphQLResponseEnvelope,
-    unwrapGraphQLResponse
-} from "@webiny/app/features/graphqlClient/index.js";
+import { type GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { ListGlobalComponentsGateway as GatewayAbstraction } from "./abstractions.js";
 
 type ListGlobalComponentsResponse = {

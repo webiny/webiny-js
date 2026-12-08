@@ -1,5 +1,6 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { TextareaPrimitive } from "./TextareaPrimitive.js";
 
 const meta: Meta<typeof TextareaPrimitive> = {

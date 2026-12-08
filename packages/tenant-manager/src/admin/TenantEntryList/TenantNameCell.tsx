@@ -1,5 +1,7 @@
 import React from "react";
-import { Icon, Link, Text } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as File } from "@webiny/icons/description.svg";
 import { ContentEntryListConfig } from "@webiny/app-headless-cms";
 import { FolderNameCell } from "./FolderNameCell.js";

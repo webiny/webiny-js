@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useGraphQLHandler } from "~tests/testHelpers/useGraphQLHandler";
-import { CmsGroupPlugin, CmsModelPlugin, createCmsGroup } from "~/plugins";
-import { createModels, exportedGroupsAndModels } from "./mocks/exportedGroupsAndModels";
+import { CmsGroupPlugin } from "~/plugins";
+import { CmsModelPlugin } from "~/plugins";
+import { createCmsGroup } from "~/plugins";
+import { createModels } from "./mocks/exportedGroupsAndModels";
+import { exportedGroupsAndModels } from "./mocks/exportedGroupsAndModels";
 import { CmsImportAction } from "~/export/types";
-import type { CmsGroup, CmsModel } from "~/types";
+import type { CmsGroup } from "~/types";
+import type { CmsModel } from "~/types";
 
 describe("import cms structure", () => {
     const {

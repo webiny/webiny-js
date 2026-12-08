@@ -1,7 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { useGqlHandler } from "../useGqlHandler";
 
-import { roleLifecycleEventHandlers, tracker } from "../mocks/lifecycleEvents";
+import { roleLifecycleEventHandlers } from "../mocks/lifecycleEvents";
+import { tracker } from "../mocks/lifecycleEvents";
 import mocks from "~tests/mocks/securityRole.js";
 
 describe("Role Lifecycle Events", () => {

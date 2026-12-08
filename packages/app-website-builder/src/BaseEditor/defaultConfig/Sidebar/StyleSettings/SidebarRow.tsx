@@ -1,5 +1,6 @@
 import React from "react";
-import { Icon, Tooltip } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
 
 interface SidebarRowProps {

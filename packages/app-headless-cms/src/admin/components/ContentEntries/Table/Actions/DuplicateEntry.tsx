@@ -2,7 +2,8 @@ import React from "react";
 import { ReactComponent as DuplicateIcon } from "@webiny/icons/library_add.svg";
 import { useToast } from "@webiny/admin-ui";
 import { ContentEntryListConfig } from "~/admin/config/contentEntries/index.js";
-import { useEntry, usePermission } from "~/admin/hooks/index.js";
+import { useEntry } from "~/admin/hooks/index.js";
+import { usePermission } from "~/admin/hooks/index.js";
 import { useContentEntriesPresenter } from "~/presentation/contentEntries/list/useContentEntriesPresenter.js";
 
 export const DuplicateEntry = () => {

@@ -1,17 +1,19 @@
 import type { HeadObjectCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
-import {
-    AbortMultipartUploadCommand,
-    CompleteMultipartUploadCommand,
-    CreateMultipartUploadCommand,
-    createS3Client,
-    HeadObjectCommand,
-    ListPartsCommand,
-    S3Client,
-    UploadPartCopyCommand
-} from "@webiny/aws-sdk/client-s3/index.js";
+import { AbortMultipartUploadCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { CompleteMultipartUploadCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { CreateMultipartUploadCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { createS3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { ListPartsCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import { UploadPartCopyCommand } from "@webiny/aws-sdk/client-s3/index.js";
 import { mockClient } from "aws-sdk-client-mock";
 import { createCopyFileAction } from "~/worker/actions/copyFile/copyFileAction.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("copyFileAction", () => {
     beforeEach(() => {

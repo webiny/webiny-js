@@ -1,7 +1,9 @@
 import { readdirSync } from "fs";
 import { fileURLToPath } from "url";
-import { dirname, join } from "path";
-import type { AgentPreset, AgentModule } from "./types.js";
+import { dirname } from "path";
+import { join } from "path";
+import type { AgentPreset } from "./types.js";
+import type { AgentModule } from "./types.js";
 
 let cache: Map<string, AgentModule> | null = null;
 

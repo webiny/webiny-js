@@ -1,14 +1,12 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type { CmsGroup, CmsGroupUpdateInput } from "~/types/index.js";
-import type {
-    GroupCannotUpdateCodeDefinedError,
-    GroupPersistenceError,
-    GroupValidationError
-} from "~/domain/contentModelGroup/errors.js";
-import {
-    GroupNotAuthorizedError,
-    type GroupNotFoundError
-} from "~/domain/contentModelGroup/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { CmsGroup } from "~/types/index.js";
+import type { CmsGroupUpdateInput } from "~/types/index.js";
+import type { GroupCannotUpdateCodeDefinedError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupPersistenceError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupValidationError } from "~/domain/contentModelGroup/errors.js";
+import { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import { type GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
 
 /**
  * UpdateGroup Use Case

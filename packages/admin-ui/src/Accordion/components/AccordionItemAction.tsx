@@ -1,5 +1,6 @@
 import * as React from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import type { IconButtonProps } from "~/Button/index.js";
 import { IconButton } from "~/Button/index.js";
 import { AccordionItemSeparator } from "./AccordionItemSeparator.js";

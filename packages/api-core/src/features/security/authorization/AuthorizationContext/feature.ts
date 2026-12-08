@@ -1,6 +1,7 @@
 import { createFeature } from "@webiny/feature/api";
 import { AuthorizationContext } from "./AuthorizationContext.js";
-import { AuthorizationContext as Abstraction, PermissionTransformer } from "./abstractions.js";
+import { AuthorizationContext as Abstraction } from "./abstractions.js";
+import { PermissionTransformer } from "./abstractions.js";
 import { Authorizer } from "~/features/security/authorization/Authorizer/index.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
 

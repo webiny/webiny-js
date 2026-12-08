@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type { RoleNotAuthorizedError, RoleNotFoundError } from "~/domain/role/errors.js";
+import type { RoleNotAuthorizedError } from "~/domain/role/errors.js";
+import type { RoleNotFoundError } from "~/domain/role/errors.js";
 
 export interface IRefreshRoleInCacheRepositoryErrors {
     notFound: RoleNotFoundError;

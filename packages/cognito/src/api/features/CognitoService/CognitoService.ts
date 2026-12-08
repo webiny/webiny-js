@@ -1,6 +1,7 @@
 import type { AdminCreateUserRequest } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
 import { CognitoIdentityProvider } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
-import { CognitoConfig, CognitoService as ServiceAbstraction } from "./abstractions.js";
+import { CognitoConfig } from "./abstractions.js";
+import { CognitoService as ServiceAbstraction } from "./abstractions.js";
 import { adminDeleteSoftwareToken } from "./adminDeleteSoftwareToken.js";
 
 class CognitoServiceImpl implements ServiceAbstraction.Interface {

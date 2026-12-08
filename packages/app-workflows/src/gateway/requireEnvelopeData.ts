@@ -1,9 +1,7 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import type {
-    GraphQLResponseEnvelope,
-    UnwrappedGraphQLResponse
-} from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
+import type { UnwrappedGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
 export const MISSING_ANSWER_MESSAGE = "The request failed.";
 

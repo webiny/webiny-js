@@ -1,4 +1,5 @@
-import type { ReviewTargetAccess, ReviewViewerFlags } from "./types.js";
+import type { ReviewTargetAccess } from "./types.js";
+import type { ReviewViewerFlags } from "./types.js";
 
 /**
  * ANDs the app wrapper's target read access into every viewer flag (R33, D133 point 7). Without

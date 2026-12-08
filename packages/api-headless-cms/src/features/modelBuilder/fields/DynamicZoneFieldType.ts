@@ -1,13 +1,13 @@
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 import { type FieldBuildResult } from "./BaseFieldBuilder.js";
-import { DataFieldBuilder, type BaseFieldBuilder } from "./FieldBuilder.js";
+import { DataFieldBuilder } from "./FieldBuilder.js";
+import { type BaseFieldBuilder } from "./FieldBuilder.js";
 import { type IFieldBuilderRegistry } from "../abstractions.js";
-import type {
-    CmsIcon,
-    CmsModelField,
-    CmsModelFieldValidation,
-    CmsModelLayoutCell
-} from "~/types/index.js";
+import type { CmsIcon } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldValidation } from "~/types/index.js";
+import type { CmsModelLayoutCell } from "~/types/index.js";
 
 interface IDynamicZoneTemplate {
     id: string;

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CmsModel, CmsModelField } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 
 export interface ICmsValidatorPattern {
     readonly name: string;

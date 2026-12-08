@@ -2,12 +2,10 @@ import { Result } from "@webiny/feature/api";
 import { EntryId } from "@webiny/api-headless-cms/domain/contentEntry/EntryId.js";
 import { Tenant } from "~/shared/Tenant.js";
 import { TenantInstallStorage } from "~/shared/TenantInstallStorage.js";
-import {
-    TenantCreationError,
-    TenantInstallationError,
-    TenantStorageNotAvailableError,
-    TenantUpdateError
-} from "../../domain/errors.js";
+import { TenantCreationError } from "../../domain/errors.js";
+import { TenantInstallationError } from "../../domain/errors.js";
+import { TenantStorageNotAvailableError } from "../../domain/errors.js";
+import { TenantUpdateError } from "../../domain/errors.js";
 import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
 import { UpdateTenantUseCase } from "../UpdateTenant/abstractions.js";
 import { CreateAndInstallTenantUseCase as UseCaseAbstraction } from "./abstractions.js";

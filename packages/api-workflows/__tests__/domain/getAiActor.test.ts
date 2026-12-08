@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { getAiActor } from "~/domain/ai/getAiActor.js";
 import { getAutomationActor } from "~/domain/automation/getAutomationActor.js";
-import {
-    AI_STEP_TYPE,
-    AUTOMATION_STEP_TYPE,
-    REVIEW_STEP_TYPE
-} from "~/domain/workflow/stepTypes.js";
+import { AI_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { requester } from "~tests/__helpers/fixtures.js";
 
 describe("AI_STEP_TYPE (R164)", () => {

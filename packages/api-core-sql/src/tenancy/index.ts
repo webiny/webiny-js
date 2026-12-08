@@ -1,9 +1,7 @@
 import type { Knex } from "knex";
-import type {
-    ListTenantsStorageParams,
-    TenancyStorageOperations,
-    Tenant
-} from "@webiny/api-core/types/tenancy.js";
+import type { ListTenantsStorageParams } from "@webiny/api-core/types/tenancy.js";
+import type { TenancyStorageOperations } from "@webiny/api-core/types/tenancy.js";
+import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { TenantPath } from "@webiny/api-core/features/tenancy/shared/TenantPath.js";
 import WebinyError from "@webiny/error";
 import type { TableManager } from "~/TableManager.js";

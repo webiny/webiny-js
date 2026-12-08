@@ -1,6 +1,7 @@
 import * as React from "react";
 import { makeDecoratable } from "~/utils.js";
-import { Button, ButtonProps } from "~/Button/index.js";
+import { Button } from "~/Button/index.js";
+import { ButtonProps } from "~/Button/index.js";
 import { useWidgetActionsLocation } from "./WidgetActionsContext.js";
 
 const WidgetActionBase = (props: ButtonProps) => {

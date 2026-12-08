@@ -1,13 +1,13 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetFolderRepository as RepositoryAbstraction,
-    type IGetFolderRepository
-} from "./abstractions.js";
+import { GetFolderRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type IGetFolderRepository } from "./abstractions.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
 import { FolderModelProvider } from "~/domain/folder/abstractions.js";
-import type { CmsEntryFolder, Folder } from "~/folder/folder.types.js";
+import type { CmsEntryFolder } from "~/folder/folder.types.js";
+import type { Folder } from "~/folder/folder.types.js";
 import { EntryToFolderMapper } from "../shared/EntryToFolderMapper.js";
-import { FolderNotFoundError, FolderPersistenceError } from "~/domain/folder/errors.js";
+import { FolderNotFoundError } from "~/domain/folder/errors.js";
+import { FolderPersistenceError } from "~/domain/folder/errors.js";
 import { EntryId } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 
 class GetFolderRepositoryImpl implements IGetFolderRepository {

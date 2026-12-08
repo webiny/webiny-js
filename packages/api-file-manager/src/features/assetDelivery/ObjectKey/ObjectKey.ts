@@ -1,8 +1,6 @@
-import {
-    ObjectKey as ObjectKeyAbstraction,
-    type IObjectKey,
-    type IObjectKeyInstance
-} from "./abstractions.js";
+import { ObjectKey as ObjectKeyAbstraction } from "./abstractions.js";
+import { type IObjectKey } from "./abstractions.js";
+import { type IObjectKeyInstance } from "./abstractions.js";
 
 class ObjectKeyInstance implements IObjectKeyInstance {
     public static create(bucketKey: string) {

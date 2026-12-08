@@ -7,7 +7,10 @@
  * for a body that isn't a JSON object.
  */
 
-import { describe, it, expect, afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { afterEach } from "vitest";
 import { apiGatewayEventToHttpRequest } from "~/translators/apiGatewayEventToHttpRequest.js";
 
 const baseV1Event = {

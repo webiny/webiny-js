@@ -1,12 +1,12 @@
-import { describe, it, expect } from "vitest";
-import {
-    buildDisplayUrl,
-    buildEditorUrl,
-    getPatternRefFieldIds,
-    getRefValues,
-    resolveSlugPattern,
-    withRefValues
-} from "./resolvePreviewUrl.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { buildDisplayUrl } from "./resolvePreviewUrl.js";
+import { buildEditorUrl } from "./resolvePreviewUrl.js";
+import { getPatternRefFieldIds } from "./resolvePreviewUrl.js";
+import { getRefValues } from "./resolvePreviewUrl.js";
+import { resolveSlugPattern } from "./resolvePreviewUrl.js";
+import { withRefValues } from "./resolvePreviewUrl.js";
 
 const fields = [
     { fieldId: "slug", type: "text" },

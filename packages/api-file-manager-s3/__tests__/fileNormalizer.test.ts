@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import type { Context } from "@webiny/api/types.js";
-import { createFileUploadModifier, FileUploadModifier } from "~/index.js";
+import { createFileUploadModifier } from "~/index.js";
+import { FileUploadModifier } from "~/index.js";
 import { createFileNormalizerFromContext } from "~/utils/createFileNormalizerFromContext.js";
 
 const createContext = (container: Container) => {

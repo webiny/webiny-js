@@ -1,13 +1,10 @@
 import { Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    SaveGlobalComponentRepository,
-    SaveGlobalComponentUseCase as UseCaseAbstraction
-} from "./abstractions.js";
-import { GlobalComponentAfterSaveEvent, GlobalComponentBeforeSaveEvent } from "./events.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { SaveGlobalComponentRepository } from "./abstractions.js";
+import { SaveGlobalComponentUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GlobalComponentAfterSaveEvent } from "./events.js";
+import { GlobalComponentBeforeSaveEvent } from "./events.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 import { GlobalComponentValidationError } from "~/domain/globals/errors.js";

@@ -1,7 +1,12 @@
 import * as React from "react";
 import { ReactComponent as Close } from "@webiny/icons/close.svg";
-import { cn, cva, makeDecoratable, omit, type VariantProps } from "~/utils.js";
-import { Icon, type IconProps } from "~/Icon/index.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { omit } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { Icon } from "~/Icon/index.js";
+import { type IconProps } from "~/Icon/index.js";
 import type { iconButtonVariants } from "~/Button/index.js";
 import { IconButton } from "~/Button/index.js";
 import { TagPropsProvider } from "~/Tag/TagPropsProvider.js";

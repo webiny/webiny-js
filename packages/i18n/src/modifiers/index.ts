@@ -8,7 +8,8 @@ import dateTimeModifier from "./dateTimeModifier.js";
 import timeModifier from "./timeModifier.js";
 import numberModifier from "./numberModifier.js";
 import priceModifier from "./priceModifier.js";
-import type { Modifier, ModifierOptions } from "~/types.js";
+import type { Modifier } from "~/types.js";
+import type { ModifierOptions } from "~/types.js";
 
 export default (options: ModifierOptions): Modifier[] => [
     countModifiers(),

@@ -1,6 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { PluginsContainer as PluginsContainerType } from "@webiny/plugins";
-import type { CmsEntry, CmsEntryValues, CmsModel, CmsModelField } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 
 export const PluginsContainer = createAbstraction<PluginsContainerType>("PluginsContainer");
 export namespace PluginsContainer {

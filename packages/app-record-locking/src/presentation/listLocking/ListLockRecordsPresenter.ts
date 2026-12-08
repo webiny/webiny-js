@@ -1,10 +1,11 @@
-import { computed, makeAutoObservable, observable, runInAction } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { ListLockRecordsUseCase } from "~/features/listLockRecords/abstractions.js";
-import {
-    ListLockRecordsPresenter as Abstraction,
-    type IListLockRecordsPresenter,
-    type IListLockRecordsViewModel
-} from "./abstractions.js";
+import { ListLockRecordsPresenter as Abstraction } from "./abstractions.js";
+import { type IListLockRecordsPresenter } from "./abstractions.js";
+import { type IListLockRecordsViewModel } from "./abstractions.js";
 import type { IRecordLockingLockRecord } from "~/types.js";
 
 class ListLockRecordsPresenterImpl implements IListLockRecordsPresenter {

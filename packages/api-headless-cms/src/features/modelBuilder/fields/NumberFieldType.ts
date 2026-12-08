@@ -1,6 +1,9 @@
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 import { DataFieldBuilder } from "./FieldBuilder.js";
-import { RequiredValidator, GteValidator, LteValidator } from "./fieldTypeValidator.js";
+import { RequiredValidator } from "./fieldTypeValidator.js";
+import { GteValidator } from "./fieldTypeValidator.js";
+import { LteValidator } from "./fieldTypeValidator.js";
 
 export interface INumberFieldBuilder
     extends DataFieldBuilder<"number">, RequiredValidator, GteValidator, LteValidator {}

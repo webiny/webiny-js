@@ -1,9 +1,7 @@
-import type {
-    IGenericData,
-    IWebsocketsAction,
-    IWebsocketsActions,
-    IWebsocketsActionsTriggerParams
-} from "./types.js";
+import type { IGenericData } from "./types.js";
+import type { IWebsocketsAction } from "./types.js";
+import type { IWebsocketsActions } from "./types.js";
+import type { IWebsocketsActionsTriggerParams } from "./types.js";
 
 export class WebsocketsAction<
     T extends IGenericData = IGenericData,

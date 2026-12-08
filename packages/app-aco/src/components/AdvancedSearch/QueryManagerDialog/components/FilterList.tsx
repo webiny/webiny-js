@@ -1,5 +1,8 @@
 import React from "react";
-import { List, IconButton, Tooltip, DropdownMenu } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
 import { ReactComponent as SavedSearchIcon } from "@webiny/icons/saved_search.svg";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_vert.svg";
 import type { QueryManagerFilter } from "../QueryManagerDialog.js";

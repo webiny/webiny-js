@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import * as pulumi from "@pulumi/pulumi";
 import type { PulumiApp } from "@webiny/pulumi";
-import {
-    withServiceManifest,
-    type WithServiceManifest
-} from "~/pulumi/utils/withServiceManifest.js";
+import { withServiceManifest } from "~/pulumi/utils/withServiceManifest.js";
+import { type WithServiceManifest } from "~/pulumi/utils/withServiceManifest.js";
 import type { ServiceManifest } from "~/pulumi/utils/addServiceManifestTableItem.js";
 
 type ProgramApp = PulumiApp & WithServiceManifest;

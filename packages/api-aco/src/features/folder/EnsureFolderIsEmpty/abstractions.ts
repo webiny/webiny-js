@@ -1,5 +1,7 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import { FolderNotAuthorizedError, FolderNotEmptyError } from "~/domain/folder/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { FolderNotAuthorizedError } from "~/domain/folder/errors.js";
+import { FolderNotEmptyError } from "~/domain/folder/errors.js";
 
 export interface IHasContentCallback {
     (): boolean | Promise<boolean>;

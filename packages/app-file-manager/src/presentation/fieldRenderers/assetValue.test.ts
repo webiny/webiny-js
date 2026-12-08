@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { applyImageEditToAsset, fileItemToAsset, isImageAsset } from "./assetValue.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { applyImageEditToAsset } from "./assetValue.js";
+import { fileItemToAsset } from "./assetValue.js";
+import { isImageAsset } from "./assetValue.js";
 
 describe("assetValue", () => {
     it("fileItemToAsset writes mimeType and image dimensions at the root and in image", () => {

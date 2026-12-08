@@ -1,10 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { SelfCleaningTaskHandlerDecoratorImpl } from "~/api/decorators/SelfCleaningTaskHandlerDecorator.js";
 import { TaskDataStatus } from "~/api/types.js";
-import type {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import type { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import type { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import type { CleanupTaskSubtreeUseCase } from "~/api/features/CleanupTaskSubtree/index.js";
 import type { Logger } from "@webiny/api-core/features/logger/index.js";
 import type { ITask } from "~/api/types.js";

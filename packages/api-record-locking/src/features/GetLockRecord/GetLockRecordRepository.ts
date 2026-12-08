@@ -7,7 +7,8 @@ import { RecordLockingModelProvider } from "~/domain/abstractions.js";
 import type { ILockRecord } from "~/domain/LockRecord.js";
 import { LockRecord } from "~/domain/LockRecord.js";
 import type { LockRecordValues } from "~/domain/types.js";
-import { LockRecordNotFoundError, LockRecordPersistenceError } from "~/domain/errors.js";
+import { LockRecordNotFoundError } from "~/domain/errors.js";
+import { LockRecordPersistenceError } from "~/domain/errors.js";
 import { createLockRecordDatabaseId } from "~/utils/lockRecordDatabaseId.js";
 
 class GetLockRecordRepositoryImpl implements RepositoryAbstraction.Interface {

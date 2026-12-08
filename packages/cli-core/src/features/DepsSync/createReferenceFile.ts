@@ -1,8 +1,10 @@
 import { writeJsonFileSync } from "write-json-file";
 import { IProjectModel } from "@webiny/project";
 import { UiService } from "~/abstractions/services/index.js";
-import { getDuplicatesFilePath, getReferencesFilePath } from "./paths.js";
-import type { IDependencyCollection, IDependencyTree } from "./types.js";
+import { getDuplicatesFilePath } from "./paths.js";
+import { getReferencesFilePath } from "./paths.js";
+import type { IDependencyCollection } from "./types.js";
+import type { IDependencyTree } from "./types.js";
 
 export interface ICreateReferenceFileDi {
     uiService: UiService.Interface;

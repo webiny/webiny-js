@@ -1,5 +1,6 @@
 import React from "react";
-import { createProvider, Provider } from "@webiny/app";
+import { createProvider } from "@webiny/app";
+import { Provider } from "@webiny/app";
 import { SystemInstaller } from "./SystemInstaller.js";
 
 const SystemInstallerHoc = createProvider(Original => {

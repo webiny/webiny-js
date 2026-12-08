@@ -1,4 +1,5 @@
-import { beforeEach, afterAll } from "vitest";
+import { beforeEach } from "vitest";
+import { afterAll } from "vitest";
 
 async function dropAllTablesSqlite(knex) {
     const tables = await knex.raw(

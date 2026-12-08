@@ -1,7 +1,8 @@
 import invariant from "invariant";
 import { plugins } from "@webiny/plugins";
 import get from "lodash/get.js";
-import type { ImageComponentPlugin, ImageProps } from "~/types.js";
+import type { ImageComponentPlugin } from "~/types.js";
+import type { ImageProps } from "~/types.js";
 
 export const Image = ({ preset: presetName, ...props }: ImageProps) => {
     const plugin = plugins.byName<ImageComponentPlugin>("image-component");

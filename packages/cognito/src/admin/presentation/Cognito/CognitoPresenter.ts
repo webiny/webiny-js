@@ -1,20 +1,17 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { Amplify } from "aws-amplify";
-import {
-    signIn,
-    signOut,
-    confirmSignIn,
-    resetPassword,
-    confirmResetPassword,
-    fetchAuthSession
-} from "aws-amplify/auth";
-import {
-    CognitoPresenter as CognitoPresenterAbstraction,
-    AuthState,
-    AuthData,
-    AuthMessage,
-    ICognitoInitParams
-} from "./abstractions.js";
+import { signIn } from "aws-amplify/auth";
+import { signOut } from "aws-amplify/auth";
+import { confirmSignIn } from "aws-amplify/auth";
+import { resetPassword } from "aws-amplify/auth";
+import { confirmResetPassword } from "aws-amplify/auth";
+import { fetchAuthSession } from "aws-amplify/auth";
+import { CognitoPresenter as CognitoPresenterAbstraction } from "./abstractions.js";
+import { AuthState } from "./abstractions.js";
+import { AuthData } from "./abstractions.js";
+import { AuthMessage } from "./abstractions.js";
+import { ICognitoInitParams } from "./abstractions.js";
 import { LogInUseCase } from "@webiny/app-admin/features/security/LogIn/index.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/app-admin/features/tenancy/abstractions.js";

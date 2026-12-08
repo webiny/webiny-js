@@ -1,21 +1,22 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { ReactComponent as ArrowDropDownIcon } from "@webiny/icons/arrow_drop_down.svg";
 import { Dialog } from "~/Dialog/index.js";
 import { Button } from "~/Button/index.js";
 import { DropdownMenu } from "~/DropdownMenu/index.js";
-import { CropHotspotEditor, FREE, inferAspectId } from "./CropHotspotEditor.js";
+import { CropHotspotEditor } from "./CropHotspotEditor.js";
+import { FREE } from "./CropHotspotEditor.js";
+import { inferAspectId } from "./CropHotspotEditor.js";
 import { AspectRatioPreview } from "./AspectRatioPreview.js";
 import { MetaFields } from "./MetaFields.js";
 import { SectionLabel } from "./SectionLabel.js";
-import {
-    DEFAULT_ASPECT_RATIOS,
-    DEFAULT_PREVIEW_RATIO_IDS,
-    type ImageEditorAspectRatio,
-    type ImageEditorCrop,
-    type ImageEditorHotspot,
-    type ImageEditorImage,
-    type ImageEditorValue
-} from "./types.js";
+import { DEFAULT_ASPECT_RATIOS } from "./types.js";
+import { DEFAULT_PREVIEW_RATIO_IDS } from "./types.js";
+import { type ImageEditorAspectRatio } from "./types.js";
+import { type ImageEditorCrop } from "./types.js";
+import { type ImageEditorHotspot } from "./types.js";
+import { type ImageEditorImage } from "./types.js";
+import { type ImageEditorValue } from "./types.js";
 
 export interface ImageEditorProps {
     open: boolean;

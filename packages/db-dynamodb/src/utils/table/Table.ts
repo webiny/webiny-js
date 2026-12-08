@@ -1,12 +1,10 @@
 import type { TableConstructor } from "~/toolbox.js";
 import { Table as BaseTable } from "~/toolbox.js";
-import type {
-    ITable,
-    ITableReadBatch,
-    ITableScanParams,
-    ITableScanResponse,
-    ITableWriteBatch
-} from "./types.js";
+import type { ITable } from "./types.js";
+import type { ITableReadBatch } from "./types.js";
+import type { ITableScanParams } from "./types.js";
+import type { ITableScanResponse } from "./types.js";
+import type { ITableWriteBatch } from "./types.js";
 import { createTableWriteBatch } from "./TableWriteBatch.js";
 import { createTableReadBatch } from "./TableReadBatch.js";
 import { scan } from "../scan.js";

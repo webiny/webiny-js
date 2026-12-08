@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { ModelNotAuthorizedError, ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import type { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import type { ModelNotFoundError } from "~/domain/contentModel/errors.js";
 
 // Gateway
 

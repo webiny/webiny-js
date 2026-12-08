@@ -1,5 +1,6 @@
 import WebinyError from "@webiny/error";
-import type { CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 export const mapAndCleanUpdatedInputData = <TValues extends CmsEntryValues = CmsEntryValues>(
     model: CmsModel,

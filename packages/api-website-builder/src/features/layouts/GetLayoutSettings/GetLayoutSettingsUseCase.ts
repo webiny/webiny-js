@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetLayoutSettingsRepository,
-    GetLayoutSettingsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { GetLayoutSettingsRepository } from "./abstractions.js";
+import { GetLayoutSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
 

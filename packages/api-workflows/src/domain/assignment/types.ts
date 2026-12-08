@@ -1,4 +1,7 @@
-import type { Actor, ReviewData, ReviewStep, ReviewViewerFlags } from "~/domain/review/types.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewStep } from "~/domain/review/types.js";
+import type { ReviewViewerFlags } from "~/domain/review/types.js";
 
 /**
  * `outcome`: who got the step (pick, rule, strategy, pool, start, take over, reassign). `skip`: a

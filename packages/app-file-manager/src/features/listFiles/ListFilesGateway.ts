@@ -3,10 +3,8 @@ import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js"
 import type { FmFileListWhereInput } from "@webiny/sdk";
 import { FmFileListSorter } from "@webiny/sdk";
 import { FileFieldsProvider } from "../shared/abstractions.js";
-import {
-    ListFilesGateway as GatewayAbstraction,
-    type ListFilesGatewayParams
-} from "./abstractions.js";
+import { ListFilesGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ListFilesGatewayParams } from "./abstractions.js";
 
 class ListFilesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(

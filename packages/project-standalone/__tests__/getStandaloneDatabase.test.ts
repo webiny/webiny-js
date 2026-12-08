@@ -1,5 +1,7 @@
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ProjectConfigModel } from "@webiny/project/models/ProjectConfigModel.js";
 import { getStandaloneDatabase } from "~/deploy/getStandaloneDbDriver.js";
 

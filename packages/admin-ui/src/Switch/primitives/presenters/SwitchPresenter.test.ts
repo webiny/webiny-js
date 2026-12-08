@@ -1,5 +1,8 @@
 import { SwitchPresenter } from "./SwitchPresenter.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("SwitchPresenter", () => {
     const onChange = vi.fn();

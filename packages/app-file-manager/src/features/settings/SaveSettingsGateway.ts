@@ -1,7 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
-import type { FmSettings, FmSettingsInput } from "../shared/types.js";
+import type { FmSettings } from "../shared/types.js";
+import type { FmSettingsInput } from "../shared/types.js";
 import { SaveSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 
 const UPDATE_SETTINGS = /* GraphQL */ `

@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { ListGlobalComponentsRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    type CmsEntryWbGlobalComponent,
-    GlobalComponentModelProvider
-} from "~/domain/globals/abstractions.js";
+import { type CmsEntryWbGlobalComponent } from "~/domain/globals/abstractions.js";
+import { GlobalComponentModelProvider } from "~/domain/globals/abstractions.js";
 import { GlobalComponentPersistenceError } from "~/domain/globals/errors.js";
 import { EntryToGlobalComponentMapper } from "~/domain/globals/EntryToGlobalComponentMapper.js";
 import { GlobalComponentEntryId } from "~/domain/globals/GlobalComponentEntryId.js";

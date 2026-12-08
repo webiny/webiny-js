@@ -1,11 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { IBackgroundTaskSettings } from "~/api/domain/BackgroundTaskSettings.js";
-import type {
-    BackgroundTaskModelNotFoundError,
-    BackgroundTaskNotAuthorizedError,
-    BackgroundTaskPersistenceError,
-    BackgroundTaskValidationError
-} from "~/api/domain/errors.js";
+import type { BackgroundTaskModelNotFoundError } from "~/api/domain/errors.js";
+import type { BackgroundTaskNotAuthorizedError } from "~/api/domain/errors.js";
+import type { BackgroundTaskPersistenceError } from "~/api/domain/errors.js";
+import type { BackgroundTaskValidationError } from "~/api/domain/errors.js";
 
 export interface IUpdateBackgroundTaskSettingsInput {
     retentionDays?: number;

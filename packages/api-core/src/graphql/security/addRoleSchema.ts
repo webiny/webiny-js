@@ -1,9 +1,7 @@
-import {
-    ErrorResponse,
-    ListErrorResponse,
-    ListResponse,
-    Response
-} from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { ListErrorResponse } from "@webiny/api-graphql/responses.js";
+import { ListResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
 import type { IGraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchemaBuilder/abstractions.js";
 import { GetRoleUseCase } from "~/features/security/roles/GetRole/index.js";
 import { ListRolesUseCase } from "~/features/security/roles/ListRoles/index.js";

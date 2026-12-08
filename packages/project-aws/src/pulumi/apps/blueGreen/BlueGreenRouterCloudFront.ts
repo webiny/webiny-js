@@ -6,11 +6,9 @@ import type { GetOriginRequestPolicyResult } from "@pulumi/aws/cloudfront/getOri
 import { BlueGreenRouterApiGateway } from "./BlueGreenRouterApiGateway.js";
 import { BlueGreenRouterCloudFrontStore } from "./BlueGreenRouterCloudFrontStore.js";
 import { buildHandlerFunction } from "./functions/buildHandlerFunction.js";
-import {
-    BLUE_GREEN_ALLOWED_METHODS,
-    BLUE_GREEN_CACHED_METHODS,
-    BLUE_GREEN_ROUTER_STORE_KEY
-} from "./constants.js";
+import { BLUE_GREEN_ALLOWED_METHODS } from "./constants.js";
+import { BLUE_GREEN_CACHED_METHODS } from "./constants.js";
+import { BLUE_GREEN_ROUTER_STORE_KEY } from "./constants.js";
 import { createCloudFrontFunctionDomainMap } from "./cloudfront/createCloudFrontFunctionDomainMap.js";
 import type { IResolvedDomains } from "./types.js";
 

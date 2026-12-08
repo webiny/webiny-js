@@ -1,6 +1,7 @@
 import React from "react";
 import { FORMAT_TEXT_COMMAND } from "lexical";
-import { useCurrentSelection, useRichTextEditor } from "~/hooks/index.js";
+import { useCurrentSelection } from "~/hooks/index.js";
+import { useRichTextEditor } from "~/hooks/index.js";
 import { ReactComponent as UnderlineIcon } from "@webiny/icons/format_underlined.svg";
 import cn from "clsx";
 

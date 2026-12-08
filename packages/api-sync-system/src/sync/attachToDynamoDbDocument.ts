@@ -1,12 +1,10 @@
 import { decorateDocumentClient } from "@webiny/aws-sdk/client-dynamodb/getDocumentClient.js";
 import type { IHandler } from "~/sync/types.js";
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import {
-    BatchWriteCommand,
-    DeleteCommand,
-    PutCommand,
-    UpdateCommand
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { BatchWriteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { DeleteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { PutCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { UpdateCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
 
 export interface IAttachToDynamoDbDocumentParams {
     handler: IHandler;

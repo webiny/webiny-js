@@ -1,6 +1,8 @@
 import React from "react";
 import { makeDecoratable } from "@webiny/react-composition";
-import type { Route, RouteParamsDefinition, RouteParamsInfer } from "~/features/router/Route.js";
+import type { Route } from "~/features/router/Route.js";
+import type { RouteParamsDefinition } from "~/features/router/Route.js";
+import type { RouteParamsInfer } from "~/features/router/Route.js";
 import { SimpleLink } from "./SimpleLink.js";
 import { useRouter } from "~/router.js";
 

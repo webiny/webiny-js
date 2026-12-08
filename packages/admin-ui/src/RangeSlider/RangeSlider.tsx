@@ -1,18 +1,15 @@
 import * as React from "react";
-import { makeDecoratable, generateId } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { generateId } from "~/utils.js";
 import type { RangeSliderPrimitiveProps } from "./primitives/index.js";
-import {
-    RangeSliderPrimitiveRenderer,
-    RangeSliderValue,
-    useRangeSlider
-} from "./primitives/index.js";
+import { RangeSliderPrimitiveRenderer } from "./primitives/index.js";
+import { RangeSliderValue } from "./primitives/index.js";
+import { useRangeSlider } from "./primitives/index.js";
 import type { FormComponentProps } from "~/FormComponent/index.js";
-import {
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    FormComponentLabel,
-    FormComponentNote
-} from "~/FormComponent/index.js";
+import { FormComponentDescription } from "~/FormComponent/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentLabel } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
 
 type RangeSliderProps = RangeSliderPrimitiveProps &
     FormComponentProps & {

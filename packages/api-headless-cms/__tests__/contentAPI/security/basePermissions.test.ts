@@ -1,5 +1,7 @@
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useTestModelHandler } from "~tests/testHelpers/useTestModelHandler";
 
 const identityA: IdentityData = { id: "a", type: "admin", displayName: "A" };

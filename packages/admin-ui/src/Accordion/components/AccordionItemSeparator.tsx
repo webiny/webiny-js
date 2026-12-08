@@ -1,6 +1,7 @@
 import * as React from "react";
 import { makeDecoratable } from "~/utils.js";
-import { Separator, type SeparatorProps } from "~/Separator/index.js";
+import { Separator } from "~/Separator/index.js";
+import { type SeparatorProps } from "~/Separator/index.js";
 
 type AccordionItemSeparatorProps = SeparatorProps;
 

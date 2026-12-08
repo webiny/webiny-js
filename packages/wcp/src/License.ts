@@ -1,5 +1,7 @@
 import { getWcpProjectEnvironment } from "./getWcpProjectEnvironment.js";
-import type { DecryptedWcpProjectLicense, ILicense, WcpProject } from "./types.js";
+import type { DecryptedWcpProjectLicense } from "./types.js";
+import type { ILicense } from "./types.js";
+import type { WcpProject } from "./types.js";
 import { getWcpProjectLicense } from "./licenses.js";
 import { NullLicense } from "./NullLicense.js";
 import type { WCP_FEATURE_LABEL } from "./index.js";

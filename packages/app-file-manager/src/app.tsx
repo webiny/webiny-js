@@ -1,5 +1,6 @@
 import React from "react";
-import { AdminConfig, RegisterFeature } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
 import { FolderTreeFieldRenderer } from "@webiny/app-aco/presentation/folderTree/FolderTreeFieldRenderer.js";
 import { SettingsModule } from "~/modules/Settings/index.js";
 import { FileModelModule } from "~/modules/FileModelModule.js";

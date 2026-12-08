@@ -1,5 +1,9 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/index.js";
@@ -8,7 +12,8 @@ import { AuthenticationContextFeature } from "~/features/security/Authentication
 import { IdentityContextFeature } from "~/features/security/IdentityContext/feature.js";
 import { TenancyFeature } from "~/features/tenancy/feature.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { NoPermissionsError, TenantSelectionFailedError } from "~/domain/security/errors.js";
+import { NoPermissionsError } from "~/domain/security/errors.js";
+import { TenantSelectionFailedError } from "~/domain/security/errors.js";
 
 const createLocalStorage = (initial: Record<string, any> = {}): LocalStorage.Interface => {
     const values = new Map<string, any>(Object.entries(initial));

@@ -5,7 +5,8 @@ import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { UpdateTenantUseCase as ApiCoreUpdateTenant } from "@webiny/api-core/features/tenancy/UpdateTenant";
 import { UpdateTenantUseCase as TenantManagerUpdateTenant } from "../UpdateTenant/abstractions.js";
 import { GetTenantByIdUseCase } from "../GetTenantById/abstractions.js";
-import { TenantBeforeDisableEvent, TenantAfterDisableEvent } from "./events.js";
+import { TenantBeforeDisableEvent } from "./events.js";
+import { TenantAfterDisableEvent } from "./events.js";
 import { TenantPersistenceError } from "../../domain/errors.js";
 
 class DisableTenantUseCase implements UseCaseAbstraction.Interface {

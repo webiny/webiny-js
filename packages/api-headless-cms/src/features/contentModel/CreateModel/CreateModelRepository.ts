@@ -1,20 +1,17 @@
 import camelCase from "lodash/camelCase.js";
 import { Result } from "@webiny/feature/api";
 import { CreateModelRepository as RepositoryAbstraction } from "./abstractions.js";
-import { ModelCache, PluginModelsProvider } from "~/features/contentModel/shared/abstractions.js";
+import { ModelCache } from "~/features/contentModel/shared/abstractions.js";
+import { PluginModelsProvider } from "~/features/contentModel/shared/abstractions.js";
 import { ListModelsUseCase } from "~/features/contentModel/ListModels/index.js";
-import {
-    ModelAlreadyExistsError,
-    ModelPersistenceError,
-    ModelValidationError
-} from "~/domain/contentModel/errors.js";
+import { ModelAlreadyExistsError } from "~/domain/contentModel/errors.js";
+import { ModelPersistenceError } from "~/domain/contentModel/errors.js";
+import { ModelValidationError } from "~/domain/contentModel/errors.js";
 import { CmsContext } from "~/features/shared/abstractions.js";
 import { CreateModelStorageOperation } from "~/features/shared/storageOperations/model/CreateModelStorageOperation.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import {
-    validateExistingModelId,
-    validateModelIdAllowed
-} from "~/crud/contentModel/validate/modelId.js";
+import { validateExistingModelId } from "~/crud/contentModel/validate/modelId.js";
+import { validateModelIdAllowed } from "~/crud/contentModel/validate/modelId.js";
 import { validateEndingAllowed } from "~/crud/contentModel/validate/endingAllowed.js";
 import type { CmsModel } from "~/types/index.js";
 import { ensureTypeTag } from "~/domain/contentModel/ensureTypeTag.js";

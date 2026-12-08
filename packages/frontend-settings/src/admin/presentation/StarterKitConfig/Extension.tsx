@@ -1,5 +1,7 @@
 import React from "react";
-import { AdminConfig, HasPermission, useToggler } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { HasPermission } from "@webiny/app-admin";
+import { useToggler } from "@webiny/app-admin";
 import { ReactComponent as IntegrationIcon } from "@webiny/icons/integration_instructions.svg";
 import { StarterKitConfigDialog } from "./StarterKitConfigDialog.js";
 

@@ -2,7 +2,11 @@ import React from "react";
 import { ReactComponent as TrashIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 
-import { Icon, IconButton, Tooltip, cn, type FileItemFormatted } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { type FileItemFormatted } from "@webiny/admin-ui";
 
 interface AvatarImagePreviewProps {
     value: FileItemFormatted;

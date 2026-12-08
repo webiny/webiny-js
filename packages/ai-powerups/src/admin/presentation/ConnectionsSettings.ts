@@ -1,9 +1,7 @@
 import { generateAlphaNumericId } from "@webiny/utils";
 import { AiPowerUpsSettingsGroup } from "./AiPowerUpsSettings/settingsGroup.js";
-import {
-    ListModelsUseCase,
-    ListModelsRepository
-} from "~/admin/features/listModels/abstractions.js";
+import { ListModelsUseCase } from "~/admin/features/listModels/abstractions.js";
+import { ListModelsRepository } from "~/admin/features/listModels/abstractions.js";
 
 /**
  * One row per API key. The model select moved to Model roles, so adding a second Anthropic model no

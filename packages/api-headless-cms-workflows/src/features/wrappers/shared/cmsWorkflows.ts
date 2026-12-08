@@ -1,8 +1,6 @@
 import type { WorkflowValues } from "@webiny/api-workflows/domain/workflow/types.js";
-import {
-    belongsToApp,
-    isAppWorkflow
-} from "@webiny/api-workflows/domain/workflow/isAppWorkflow.js";
+import { belongsToApp } from "@webiny/api-workflows/domain/workflow/isAppWorkflow.js";
+import { isAppWorkflow } from "@webiny/api-workflows/domain/workflow/isAppWorkflow.js";
 import { isCmsNamespace } from "~/utils/appName.js";
 
 export const CMS_MODELS_ONLY =

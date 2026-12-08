@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { GetDefaultLanguageUseCase } from "@webiny/languages/exports/api/languages.js";
-import {
-    ListGlobalComponentsRepository,
-    ListGlobalComponentsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListGlobalComponentsRepository } from "./abstractions.js";
+import { ListGlobalComponentsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 import { GlobalComponentLanguage } from "~/domain/globals/GlobalComponentLanguage.js";

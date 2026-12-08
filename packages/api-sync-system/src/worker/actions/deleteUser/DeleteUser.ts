@@ -1,12 +1,10 @@
 import type { CognitoIdentityProviderClientConfig } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
-import {
-    AdminDeleteUserCommand,
-    type AdminDeleteUserCommandInput,
-    AdminGetUserCommand,
-    type AdminGetUserCommandInput,
-    type AdminGetUserCommandOutput,
-    type CognitoIdentityProvider
-} from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { AdminDeleteUserCommand } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { type AdminDeleteUserCommandInput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { AdminGetUserCommand } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { type AdminGetUserCommandInput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { type AdminGetUserCommandOutput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { type CognitoIdentityProvider } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
 import { convertException } from "@webiny/utils/exception.js";
 
 export interface IDeleteUserParams {

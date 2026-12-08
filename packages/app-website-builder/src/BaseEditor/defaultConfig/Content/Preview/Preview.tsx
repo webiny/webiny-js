@@ -1,4 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import type { Messenger } from "@webiny/website-builder-sdk";
 import { ViewportManager } from "@webiny/website-builder-sdk";
 import { mouseTracker } from "@webiny/website-builder-sdk";

@@ -1,7 +1,9 @@
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsErrorResponse, CmsModel } from "~/types.js";
-import { MoveEntryGateway as GatewayAbstraction, type IMoveEntryParams } from "./abstractions.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import { MoveEntryGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IMoveEntryParams } from "./abstractions.js";
 
 function createMoveMutation(model: CmsModel) {
     return /* GraphQL */ `

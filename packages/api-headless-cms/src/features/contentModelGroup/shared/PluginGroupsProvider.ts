@@ -1,11 +1,9 @@
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import {
-    CmsGroupPluginInstance,
-    ModelGroupFactory,
-    PluginGroupsProvider as ProviderAbstraction
-} from "./abstractions.js";
+import { CmsGroupPluginInstance } from "./abstractions.js";
+import { ModelGroupFactory } from "./abstractions.js";
+import { PluginGroupsProvider as ProviderAbstraction } from "./abstractions.js";
 import type { CmsGroupPlugin } from "~/plugins/CmsGroupPlugin.js";
 import { filterAsync } from "~/utils/filterAsync.js";
 import { createCacheKey } from "~/utils/index.js";

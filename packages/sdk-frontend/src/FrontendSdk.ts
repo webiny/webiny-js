@@ -1,16 +1,13 @@
 import { Webiny } from "@webiny/sdk";
-import type {
-    LanguagesSdk,
-    FileManagerSdk,
-    TenantManagerSdk,
-    TasksSdk,
-    WebhooksSdk
-} from "@webiny/sdk";
-import { contentSdk as cmsContentSdk, environment as cmsEnvironment } from "@webiny/cms-sdk";
-import {
-    contentSdk as wbContentSdk,
-    environment as wbEnvironment
-} from "@webiny/website-builder-sdk";
+import type { LanguagesSdk } from "@webiny/sdk";
+import type { FileManagerSdk } from "@webiny/sdk";
+import type { TenantManagerSdk } from "@webiny/sdk";
+import type { TasksSdk } from "@webiny/sdk";
+import type { WebhooksSdk } from "@webiny/sdk";
+import { contentSdk as cmsContentSdk } from "@webiny/cms-sdk";
+import { environment as cmsEnvironment } from "@webiny/cms-sdk";
+import { contentSdk as wbContentSdk } from "@webiny/website-builder-sdk";
+import { environment as wbEnvironment } from "@webiny/website-builder-sdk";
 import { ensureContentEntryLoader } from "./resolveContentEntries.js";
 import { CmsSdk } from "./CmsSdk.js";
 import { WbSdk } from "./WbSdk.js";

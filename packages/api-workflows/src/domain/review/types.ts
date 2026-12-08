@@ -1,6 +1,7 @@
 import type { WorkflowsPermissionSet } from "~/domain/permissions/types.js";
 import type { WorkflowStep } from "~/domain/workflow/types.js";
-import type { AssignmentDecision, AssignmentSource } from "~/domain/assignment/types.js";
+import type { AssignmentDecision } from "~/domain/assignment/types.js";
+import type { AssignmentSource } from "~/domain/assignment/types.js";
 import type { ReviewListState } from "./ReviewListState.js";
 
 export type ReviewState = "inProgress" | "approved" | "rejected" | "cancelled" | "overridden";

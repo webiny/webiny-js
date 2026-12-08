@@ -1,5 +1,6 @@
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { processing, getCommandName } from "./processing.js";
+import { processing } from "./processing.js";
+import { getCommandName } from "./processing.js";
 export { createDynamoStreamEvent, createDynamoStreamRecord } from "./processing.js";
 
 type StreamHandler = (event: Record<string, unknown>) => Promise<void>;

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IFormModel, IFormVM } from "@webiny/app-admin";
+import type { IFormModel } from "@webiny/app-admin";
+import type { IFormVM } from "@webiny/app-admin";
 import type { CreatePageParams } from "~/features/pages/createPage/abstractions.js";
 import type { Page } from "~/domain/Page/Page.js";
 

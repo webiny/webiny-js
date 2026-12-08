@@ -1,8 +1,6 @@
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    StorageOperationsCmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { StorageOperationsCmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { CmsEntryOpenSearchValuesModifier } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
 
 interface Params<T extends CmsEntryValues = CmsEntryValues> {

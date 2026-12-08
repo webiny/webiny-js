@@ -3,10 +3,8 @@ import { useFeature } from "@webiny/app";
 import type { CmsModel } from "~/types.js";
 import { ContentEntriesPresenterFeature } from "../list/feature.js";
 import { ContentEntriesPresenter } from "../list/abstractions.js";
-import {
-    ContentEntryListWithConfig,
-    useContentEntryListConfig
-} from "~/admin/config/contentEntries/list/ContentEntryListConfig.js";
+import { ContentEntryListWithConfig } from "~/admin/config/contentEntries/list/ContentEntryListConfig.js";
+import { useContentEntryListConfig } from "~/admin/config/contentEntries/list/ContentEntryListConfig.js";
 import { ContentEntryEditorWithConfig } from "~/admin/config/contentEntries/editor/ContentEntryEditorConfig.js";
 import { ModelProvider } from "~/admin/components/ModelProvider/index.js";
 import { ContentEntriesListLayout } from "./ContentEntriesListLayout.js";

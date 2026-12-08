@@ -1,5 +1,9 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
@@ -7,10 +11,8 @@ import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
 import type { IRowNodeVM } from "@webiny/app-admin/features/formModel/abstractions.js";
-import {
-    CMS_MODEL_PUBLISHING_ENABLED_TAG,
-    CMS_MODEL_SINGLETON_TAG
-} from "@webiny/app-headless-cms-common";
+import { CMS_MODEL_PUBLISHING_ENABLED_TAG } from "@webiny/app-headless-cms-common";
+import { CMS_MODEL_SINGLETON_TAG } from "@webiny/app-headless-cms-common";
 import { ListModelGroupsUseCase } from "~/features/modelGroup/listModelGroups/abstractions.js";
 import { CreateModelUseCase } from "~/features/model/createModel/abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";

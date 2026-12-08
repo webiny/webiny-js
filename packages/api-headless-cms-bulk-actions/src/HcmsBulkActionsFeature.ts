@@ -1,9 +1,7 @@
 import { createFeature } from "@webiny/feature/api";
 import { EntriesBulkActionConfig } from "~/features/EntriesBulkAction/abstractions.js";
-import {
-    BulkActionListTaskDefinition,
-    BulkActionProcessTaskDefinition
-} from "~/features/EntriesBulkAction/createBulkActionTasks.js";
+import { BulkActionListTaskDefinition } from "~/features/EntriesBulkAction/createBulkActionTasks.js";
+import { BulkActionProcessTaskDefinition } from "~/features/EntriesBulkAction/createBulkActionTasks.js";
 import { DeleteEntriesBulkActionFeature } from "~/features/DeleteEntriesBulkAction/feature.js";
 import { MoveToFolderBulkActionFeature } from "~/features/MoveToFolderBulkAction/feature.js";
 import { MoveToTrashBulkActionFeature } from "~/features/MoveToTrashBulkAction/feature.js";

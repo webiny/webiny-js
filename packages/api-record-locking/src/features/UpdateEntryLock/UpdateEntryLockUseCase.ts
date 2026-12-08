@@ -1,18 +1,14 @@
 import { Result } from "@webiny/feature/api";
-import {
-    UpdateEntryLockUseCase as UseCaseAbstraction,
-    UpdateEntryLockRepository,
-    UpdateEntryLockInput
-} from "./abstractions.js";
+import { UpdateEntryLockUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateEntryLockRepository } from "./abstractions.js";
+import { UpdateEntryLockInput } from "./abstractions.js";
 import { GetLockRecordUseCase } from "../GetLockRecord/abstractions.js";
 import { LockEntryUseCase } from "../LockEntry/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { ILockRecord } from "~/domain/LockRecord.js";
-import {
-    LockRecordNotFoundError,
-    IdentityMismatchError,
-    UpdateEntryLockError
-} from "~/domain/errors.js";
+import { LockRecordNotFoundError } from "~/domain/errors.js";
+import { IdentityMismatchError } from "~/domain/errors.js";
+import { UpdateEntryLockError } from "~/domain/errors.js";
 
 class UpdateEntryLockUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

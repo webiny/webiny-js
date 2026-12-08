@@ -1,7 +1,5 @@
-import {
-    DeleteEntryRevisionUseCase as UseCaseAbstraction,
-    DeleteEntryRevisionRepository
-} from "./abstractions.js";
+import { DeleteEntryRevisionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteEntryRevisionRepository } from "./abstractions.js";
 
 class DeleteEntryRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteEntryRevisionRepository.Interface) {}

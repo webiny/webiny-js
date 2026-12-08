@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { createRecordsData, Table as AcoTable } from "@webiny/app-aco";
+import { createRecordsData } from "@webiny/app-aco";
+import { Table as AcoTable } from "@webiny/app-aco";
 import { useSchedulerListConfig } from "~/presentation/configs/index.js";
 import type { SchedulerEntryTableRow } from "~/types.js";
 import type { ISchedulerListPresenter } from "../abstractions.js";

@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { RecordLockingModel } from "~/domain/RecordLockingModel.js";
 import { RecordLockingFeature } from "~/features/RecordLockingFeature.js";

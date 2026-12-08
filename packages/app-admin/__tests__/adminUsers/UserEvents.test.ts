@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import {
-    EventPublisher,
-    EventPublisherFeature
-} from "@webiny/app/features/eventPublisher/index.js";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
+import { EventPublisherFeature } from "@webiny/app/features/eventPublisher/index.js";
 import { EnvConfig } from "@webiny/app/features/envConfig/index.js";
 import { WebsocketEvent } from "@webiny/app/features/websocketEvents/index.js";
 import { RecordChangesFeature } from "@webiny/app/features/recordChanges/index.js";

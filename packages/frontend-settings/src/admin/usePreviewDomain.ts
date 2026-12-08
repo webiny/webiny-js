@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
-import { useFeature, useLocalStorage, useLocalStorageValue } from "@webiny/app";
+import { useFeature } from "@webiny/app";
+import { useLocalStorage } from "@webiny/app";
+import { useLocalStorageValue } from "@webiny/app";
 import { GetFrontendSettingsFeature } from "./features/getSettings/feature.js";
-import { CACHE_KEY, settingsCache } from "./features/settingsCache.js";
+import { CACHE_KEY } from "./features/settingsCache.js";
+import { settingsCache } from "./features/settingsCache.js";
 
 const CUSTOM_PREVIEW_DOMAIN = "custom_preview_domain";
 const DEFAULT_DOMAIN = "http://localhost:3000";

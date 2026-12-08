@@ -1,16 +1,13 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    ExperimentAnalyticsConfig,
-    ExperimentGoals,
-    ExperimentTargeting,
-    ExperimentTrafficSplit,
-    WbExperiment
-} from "~/domain/experiment/abstractions.js";
-import {
-    ExperimentNotFoundError,
-    ExperimentPersistenceError,
-    ExperimentValidationError
-} from "~/domain/experiment/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { ExperimentAnalyticsConfig } from "~/domain/experiment/abstractions.js";
+import type { ExperimentGoals } from "~/domain/experiment/abstractions.js";
+import type { ExperimentTargeting } from "~/domain/experiment/abstractions.js";
+import type { ExperimentTrafficSplit } from "~/domain/experiment/abstractions.js";
+import type { WbExperiment } from "~/domain/experiment/abstractions.js";
+import { ExperimentNotFoundError } from "~/domain/experiment/errors.js";
+import { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import { ExperimentValidationError } from "~/domain/experiment/errors.js";
 
 export interface IUpdateExperimentData {
     name?: string;

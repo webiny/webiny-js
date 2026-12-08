@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/feature/api";
-import {
-    CliCommandFactory,
-    GetProjectSdkService,
-    UiService
-} from "@webiny/cli-core/abstractions/index.js";
+import { CliCommandFactory } from "@webiny/cli-core/abstractions/index.js";
+import { GetProjectSdkService } from "@webiny/cli-core/abstractions/index.js";
+import { UiService } from "@webiny/cli-core/abstractions/index.js";
 import resetPasswordCommand from "~/cli/ResetPasswordCommand.js";
 import { verifyCliResetToken } from "~/shared/cliResetToken.js";
 

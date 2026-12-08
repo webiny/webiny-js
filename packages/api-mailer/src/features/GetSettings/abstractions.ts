@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { SettingsNotAuthorized, UnknownTransportSettings } from "~/domain/errors.js";
+import type { SettingsNotAuthorized } from "~/domain/errors.js";
+import type { UnknownTransportSettings } from "~/domain/errors.js";
 import type { TransportSettingsDefinition } from "~/domain/TransportSettings/abstractions.js";
 
 export type MailerSettingsSource = "code" | "storage" | null;

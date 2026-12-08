@@ -1,5 +1,6 @@
 import { execa } from "execa";
-import { createWatchPackage, createBuildPackage } from "@webiny/build-tools";
+import { createWatchPackage } from "@webiny/build-tools";
+import { createBuildPackage } from "@webiny/build-tools";
 
 const dirname = import.meta.dirname;
 

@@ -1,5 +1,6 @@
 import React from "react";
-import { Property, useIdGenerator } from "../src";
+import { Property } from "../src";
+import { useIdGenerator } from "../src";
 
 export interface FilterProps {
     name: string;

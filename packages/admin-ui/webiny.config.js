@@ -1,4 +1,5 @@
-import { createBuildPackage, createWatchPackage } from "@webiny/build-tools";
+import { createBuildPackage } from "@webiny/build-tools";
+import { createWatchPackage } from "@webiny/build-tools";
 
 const __dirname = import.meta.dirname;
 

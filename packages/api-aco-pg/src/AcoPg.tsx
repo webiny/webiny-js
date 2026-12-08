@@ -1,6 +1,7 @@
 import React from "react";
 import { z } from "zod";
-import { ApiExtension, defineExtension } from "@webiny/project/extensions/index.js";
+import { ApiExtension } from "@webiny/project/extensions/index.js";
+import { defineExtension } from "@webiny/project/extensions/index.js";
 
 /**
  * Folder-level permissions on the Postgres CMS storage: a folder catalog kept in the same

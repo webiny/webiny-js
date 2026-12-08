@@ -2,7 +2,8 @@ import type { CmsModel } from "@webiny/api-headless-cms/types/model.js";
 import { createAbstraction } from "@webiny/feature/api";
 import type { GenericRecord } from "@webiny/api/types.js";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type { SCHEDULED_ACTION_PUBLISH, SCHEDULED_ACTION_UNPUBLISH } from "~/constants.js";
+import type { SCHEDULED_ACTION_PUBLISH } from "~/constants.js";
+import type { SCHEDULED_ACTION_UNPUBLISH } from "~/constants.js";
 
 /**
  * Identity type - represents who scheduled an action

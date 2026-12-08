@@ -1,5 +1,7 @@
 import React from "react";
-import { Loader, Separator, Text } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { observer } from "mobx-react-lite";
 import { useListView } from "./context.js";
 

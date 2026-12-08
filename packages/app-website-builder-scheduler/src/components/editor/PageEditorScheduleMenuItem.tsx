@@ -1,9 +1,7 @@
 import React, { useCallback } from "react";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/cell_tower.svg";
-import {
-    PageEditorConfig,
-    useDocumentEditor
-} from "@webiny/app-website-builder/exports/admin/website-builder/page/editor.js";
+import { PageEditorConfig } from "@webiny/app-website-builder/exports/admin/website-builder/page/editor.js";
+import { useDocumentEditor } from "@webiny/app-website-builder/exports/admin/website-builder/page/editor.js";
 import { Icon } from "@webiny/admin-ui";
 import { useScheduleDialog } from "@webiny/app-scheduler";
 import { usePermissions } from "~/hooks/usePermissions.js";

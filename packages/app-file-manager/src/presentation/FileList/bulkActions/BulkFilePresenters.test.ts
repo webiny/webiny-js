@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
@@ -7,10 +10,8 @@ import { DeleteFileRepository } from "~/features/deleteFile/abstractions.js";
 import { UpdateFileRepository } from "~/features/updateFile/abstractions.js";
 import { BulkDeleteFilesByIdsUseCase } from "~/features/bulkDeleteFilesByIds/BulkDeleteFilesByIdsUseCase.js";
 import { BulkMoveFilesByIdsUseCase } from "~/features/bulkMoveFilesByIds/BulkMoveFilesByIdsUseCase.js";
-import {
-    BulkDeleteFilesPresenter as DeleteAbstraction,
-    BulkMoveFilesPresenter as MoveAbstraction
-} from "./abstractions.js";
+import { BulkDeleteFilesPresenter as DeleteAbstraction } from "./abstractions.js";
+import { BulkMoveFilesPresenter as MoveAbstraction } from "./abstractions.js";
 import { BulkDeleteFilesPresenter } from "./BulkDeleteFilesPresenter.js";
 import { BulkMoveFilesPresenter } from "./BulkMoveFilesPresenter.js";
 

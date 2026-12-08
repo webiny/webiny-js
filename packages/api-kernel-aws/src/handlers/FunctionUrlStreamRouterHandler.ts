@@ -1,6 +1,8 @@
 import { HttpRouter } from "@webiny/api-kernel-core";
 import { internalServerErrorResponse } from "@webiny/api-kernel-core";
-import type { InputContext, IHttpResponse, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { IHttpResponse } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 import { FunctionUrlStreamInputHandler } from "~/abstractions/handlers/FunctionUrlStreamInputHandler.js";
 import { LambdaResponseStream } from "~/abstractions/LambdaResponseStream.js";
 import { functionUrlEventToHttpRequest } from "~/translators/functionUrlEventToHttpRequest.js";

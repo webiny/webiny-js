@@ -2,7 +2,8 @@
  * Used to map sorting for custom CMS Models.
  */
 import { type CmsEntryListSort } from "~/types/types.js";
-import { CmsSortMapper, ICmsSortMapperParams } from "./abstractions.js";
+import { CmsSortMapper } from "./abstractions.js";
+import { ICmsSortMapperParams } from "./abstractions.js";
 
 interface IMapSortParams {
     input: CmsEntryListSort;

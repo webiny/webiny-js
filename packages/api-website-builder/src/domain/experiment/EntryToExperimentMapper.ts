@@ -1,9 +1,7 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types";
-import type {
-    CmsEntryWbExperimentValues,
-    ExperimentStatus,
-    WbExperiment
-} from "~/domain/experiment/abstractions.js";
+import type { CmsEntryWbExperimentValues } from "~/domain/experiment/abstractions.js";
+import type { ExperimentStatus } from "~/domain/experiment/abstractions.js";
+import type { WbExperiment } from "~/domain/experiment/abstractions.js";
 
 export class EntryToExperimentMapper {
     static toExperiment(entry: CmsEntry<CmsEntryWbExperimentValues>): WbExperiment {

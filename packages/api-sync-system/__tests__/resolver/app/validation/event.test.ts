@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createEventValidation } from "~/resolver/app/validation/event.js";
 import { createZodError } from "@webiny/utils/createZodError.js";
 

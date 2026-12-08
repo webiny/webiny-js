@@ -1,9 +1,7 @@
 import React, { Fragment } from "react";
 import { LoginScreenRenderer } from "@webiny/app-admin";
-import {
-    CognitoLoginScreen,
-    type CognitoLoginScreenProps
-} from "./presentation/Cognito/CognitoLoginScreen.js";
+import { CognitoLoginScreen } from "./presentation/Cognito/CognitoLoginScreen.js";
+import { type CognitoLoginScreenProps } from "./presentation/Cognito/CognitoLoginScreen.js";
 
 const createLoginScreenPlugin = (params: Omit<CognitoLoginScreenProps, "children">) => {
     return LoginScreenRenderer.createDecorator(() => {

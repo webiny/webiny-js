@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, Heading } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
 
 interface PermissionsGroupProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
     title?: React.ReactNode;

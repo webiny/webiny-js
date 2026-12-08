@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { MovePageRepository as RepositoryAbstraction, MovePageGateway } from "./abstractions.js";
+import { MovePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { MovePageGateway } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
 

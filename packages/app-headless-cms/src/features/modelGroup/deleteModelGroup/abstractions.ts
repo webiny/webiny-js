@@ -2,12 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    GroupCannotDeleteCodeDefinedError,
-    GroupHasModelsError,
-    GroupNotAuthorizedError,
-    GroupNotFoundError
-} from "~/domain/contentModelGroup/errors.js";
+import type { GroupCannotDeleteCodeDefinedError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupHasModelsError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
 
 // Use Case
 

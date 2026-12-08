@@ -1,13 +1,13 @@
 import { CmsFieldEditorGroup } from "../abstractions.js";
-import type { ICmsFieldEditorFormBuilder, ICmsFieldEditorContext } from "../abstractions.js";
+import type { ICmsFieldEditorFormBuilder } from "../abstractions.js";
+import type { ICmsFieldEditorContext } from "../abstractions.js";
 import type { CmsModelField } from "~/types.js";
 import type { CmsModelFieldValidatorsGroup } from "~/presentation/fieldTypes/abstractions.js";
 import { CmsFieldValidator } from "~/presentation/fieldValidators/abstractions.js";
-import type {
-    ICmsFieldValidator,
-    ICmsFieldValidatorFormBuilder
-} from "~/presentation/fieldValidators/abstractions.js";
-import type { FormModelFactory, FormModel } from "@webiny/app-admin";
+import type { ICmsFieldValidator } from "~/presentation/fieldValidators/abstractions.js";
+import type { ICmsFieldValidatorFormBuilder } from "~/presentation/fieldValidators/abstractions.js";
+import type { FormModelFactory } from "@webiny/app-admin";
+import type { FormModel } from "@webiny/app-admin";
 
 function resolveValidatorNames(
     config:

@@ -1,16 +1,13 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WbExperiment } from "~/domain/experiment/abstractions.js";
-import type {
-    ExperimentNotAuthorizedError,
-    ExperimentPausedError,
-    ExperimentPersistenceError,
-    NoActiveExperimentError
-} from "~/domain/experiment/errors.js";
-import type {
-    PageNotAuthorizedError,
-    PageNotFoundError,
-    PagePersistenceError
-} from "~/domain/page/errors.js";
+import type { ExperimentNotAuthorizedError } from "~/domain/experiment/errors.js";
+import type { ExperimentPausedError } from "~/domain/experiment/errors.js";
+import type { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import type { NoActiveExperimentError } from "~/domain/experiment/errors.js";
+import type { PageNotAuthorizedError } from "~/domain/page/errors.js";
+import type { PageNotFoundError } from "~/domain/page/errors.js";
+import type { PagePersistenceError } from "~/domain/page/errors.js";
 
 /**
  * The active experiment for a requested path. Resolved against the live (published) page and

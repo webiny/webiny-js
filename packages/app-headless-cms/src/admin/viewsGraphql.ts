@@ -1,5 +1,7 @@
 import gql from "graphql-tag";
-import type { CmsErrorResponse, CmsGroup, CmsModel } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsGroup } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 
 const ERROR_FIELDS = `
     code

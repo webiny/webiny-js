@@ -1,13 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { WebsocketsSendToIdentityUseCase } from "@webiny/api-core/features/websockets/index.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
-import {
-    GetLatestDeletedRevisionByEntryIdUseCase,
-    GetLatestRevisionByEntryIdUseCase
-} from "~/features/contentEntry/GetLatestRevisionByEntryId/index.js";
+import { GetLatestDeletedRevisionByEntryIdUseCase } from "~/features/contentEntry/GetLatestRevisionByEntryId/index.js";
+import { GetLatestRevisionByEntryIdUseCase } from "~/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { GetPublishedRevisionByEntryIdUseCase } from "~/features/contentEntry/GetPublishedRevisionByEntryId/index.js";
 import { useHandler } from "~tests/testHelpers/useHandler";
 import { articleModel } from "../lifecycleHooks/mocks/article.model";

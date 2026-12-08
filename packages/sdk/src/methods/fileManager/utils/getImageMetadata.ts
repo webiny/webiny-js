@@ -1,5 +1,6 @@
 import { isBrowser } from "../../../utils/platform.js";
-import { isFile, isBlob } from "./fileTypeDetection.js";
+import { isFile } from "./fileTypeDetection.js";
+import { isBlob } from "./fileTypeDetection.js";
 
 interface ImageMetadata {
     image: {

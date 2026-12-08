@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
 import { GraphQLExtensionsEvent } from "@webiny/app/features/graphqlClient/index.js";

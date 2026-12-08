@@ -3,11 +3,9 @@ import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEn
 import { UpdatePageRevisionDescriptionRepository as RepositoryAbstraction } from "./abstractions.js";
 import { PageModelProvider } from "~/domain/page/abstractions.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
-import {
-    PageNotFoundError,
-    PagePersistenceError,
-    PageValidationError
-} from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
+import { PageValidationError } from "~/domain/page/errors.js";
 import { UpdateRevisionDescriptionUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateRevisionDescription/index.js";
 
 class UpdatePageRevisionDescriptionRepositoryImpl implements RepositoryAbstraction.Interface {

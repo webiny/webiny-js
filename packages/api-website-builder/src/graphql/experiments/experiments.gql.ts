@@ -16,11 +16,9 @@ import { StopExperimentUseCase } from "~/features/experiments/StopExperiment/ind
 import { DeleteExperimentUseCase } from "~/features/experiments/DeleteExperiment/index.js";
 import { GraduateVariantUseCase } from "~/features/experiments/GraduateVariant/index.js";
 import { GetActiveExperimentForPathUseCase } from "~/features/experiments/GetActiveExperimentForPath/index.js";
-import {
-    PauseExperimentUseCase,
-    ResumeExperimentUseCase,
-    IsExperimentPausedUseCase
-} from "~/features/experiments/ExperimentPause/index.js";
+import { PauseExperimentUseCase } from "~/features/experiments/ExperimentPause/index.js";
+import { ResumeExperimentUseCase } from "~/features/experiments/ExperimentPause/index.js";
+import { IsExperimentPausedUseCase } from "~/features/experiments/ExperimentPause/index.js";
 import { GetPublishedRevisionByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedRevisionByEntryId/index.js";
 import { VariantModelProvider } from "~/domain/variant/abstractions.js";
 import { CreateVariantUseCase } from "~/features/variants/CreateVariant/index.js";

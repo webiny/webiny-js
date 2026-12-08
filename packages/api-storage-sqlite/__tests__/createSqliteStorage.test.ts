@@ -1,21 +1,22 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import knexLib, { type Knex } from "knex";
-import { Container, type Abstraction } from "@webiny/di";
+import { Container } from "@webiny/di";
+import { type Abstraction } from "@webiny/di";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
-import { ApiCoreStorageOperationsFactory, RequestStorage } from "@webiny/api-core";
-import {
-    ScopeTenant,
-    createFixedScopeTenant
-} from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
-import {
-    isPostgresScope,
-    KnexClient,
-    runSqlSchemaSetups,
-    SqlSchemaConfig,
-    SqlSchemaSetup,
-    SqlSchemaSetupRunner,
-    type ISqlSchemaSetupRequest
-} from "@webiny/api-core-sql";
+import { ApiCoreStorageOperationsFactory } from "@webiny/api-core";
+import { RequestStorage } from "@webiny/api-core";
+import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import { createFixedScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import { isPostgresScope } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { runSqlSchemaSetups } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
+import { SqlSchemaSetup } from "@webiny/api-core-sql";
+import { SqlSchemaSetupRunner } from "@webiny/api-core-sql";
+import { type ISqlSchemaSetupRequest } from "@webiny/api-core-sql";
 import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";

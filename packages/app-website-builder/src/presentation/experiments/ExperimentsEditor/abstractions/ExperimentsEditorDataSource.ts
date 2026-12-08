@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { ExperimentDto, VariantDto } from "~/features/experiments/index.js";
+import type { ExperimentDto } from "~/features/experiments/index.js";
+import type { VariantDto } from "~/features/experiments/index.js";
 
 export interface IExperimentsEditorDataSource {
     // Load all experiments for a page (by its entry id).

@@ -1,4 +1,5 @@
-import type { IMockDataCreatorInput, IMockDataCreatorOutput } from "./types.js";
+import type { IMockDataCreatorInput } from "./types.js";
+import type { IMockDataCreatorOutput } from "./types.js";
 import { mockData } from "./mockData.js";
 import { createWaitUntilHealthy } from "@webiny/api-opensearch/utils/waitUntilHealthy/index.js";
 import { OpenSearchCatClusterHealthStatus } from "@webiny/api-opensearch/operations/types.js";

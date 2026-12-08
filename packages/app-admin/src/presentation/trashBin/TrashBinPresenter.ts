@@ -1,19 +1,16 @@
-import { computed, makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
 import { ListPresenter } from "~/presentation/listPresenter/abstractions.js";
-import {
-    ListTrashBinItemsUseCase,
-    DeleteTrashBinItemUseCase,
-    RestoreTrashBinItemUseCase,
-    TrashBinBulkActionUseCase
-} from "~/features/trashBin/abstractions.js";
-import {
-    TrashBinPresenter as Abstraction,
-    type ITrashBinPresenter,
-    type ITrashBinPresenterConfig,
-    type ITrashBinViewModel,
-    type ITrashBinActions,
-    type TrashBinItem
-} from "./abstractions.js";
+import { ListTrashBinItemsUseCase } from "~/features/trashBin/abstractions.js";
+import { DeleteTrashBinItemUseCase } from "~/features/trashBin/abstractions.js";
+import { RestoreTrashBinItemUseCase } from "~/features/trashBin/abstractions.js";
+import { TrashBinBulkActionUseCase } from "~/features/trashBin/abstractions.js";
+import { TrashBinPresenter as Abstraction } from "./abstractions.js";
+import { type ITrashBinPresenter } from "./abstractions.js";
+import { type ITrashBinPresenterConfig } from "./abstractions.js";
+import { type ITrashBinViewModel } from "./abstractions.js";
+import { type ITrashBinActions } from "./abstractions.js";
+import { type TrashBinItem } from "./abstractions.js";
 import { TrashBinDataSource } from "./TrashBinDataSource.js";
 
 class TrashBinPresenterImpl implements ITrashBinPresenter {

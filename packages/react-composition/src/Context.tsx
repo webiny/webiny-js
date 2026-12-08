@@ -1,18 +1,19 @@
 import type { ComponentType } from "react";
-import React, { createContext, useContext, useRef, useSyncExternalStore } from "react";
+import React, { createContext } from "react";
+import { useContext } from "react";
+import { useRef } from "react";
+import { useSyncExternalStore } from "react";
 import { useCompositionScope } from "~/CompositionScope.js";
 import { CompositionStore } from "~/domain/CompositionStore.js";
 
-import type {
-    ComposeWith,
-    Decoratable,
-    DecoratableComponent,
-    DecoratableHook,
-    Decorator,
-    Enumerable,
-    GenericComponent,
-    GenericHook
-} from "~/types.js";
+import type { ComposeWith } from "~/types.js";
+import type { Decoratable } from "~/types.js";
+import type { DecoratableComponent } from "~/types.js";
+import type { DecoratableHook } from "~/types.js";
+import type { Decorator } from "~/types.js";
+import type { Enumerable } from "~/types.js";
+import type { GenericComponent } from "~/types.js";
+import type { GenericHook } from "~/types.js";
 
 export function compose<T>(...fns: Decorator<T>[]) {
     return (decoratee: T): T => {

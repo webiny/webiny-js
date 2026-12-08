@@ -1,6 +1,7 @@
 import React from "react";
 
-import { Card, Text } from "@webiny/admin-ui";
+import { Card } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 export const TenantIsDisabled = () => {
     return (

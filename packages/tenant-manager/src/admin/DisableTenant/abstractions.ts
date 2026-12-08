@@ -2,13 +2,11 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    TenantModelNotFoundError,
-    TenantNotAuthorizedError,
-    TenantNotChildError,
-    TenantNotFoundError,
-    TenantPersistenceError
-} from "~/admin/domain/errors.js";
+import type { TenantModelNotFoundError } from "~/admin/domain/errors.js";
+import type { TenantNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { TenantNotChildError } from "~/admin/domain/errors.js";
+import type { TenantNotFoundError } from "~/admin/domain/errors.js";
+import type { TenantPersistenceError } from "~/admin/domain/errors.js";
 
 // Use Case
 

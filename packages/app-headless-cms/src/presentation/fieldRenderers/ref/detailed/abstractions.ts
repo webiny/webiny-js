@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { CmsModel } from "~/types.js";
-import type {
-    CmsReferenceEntry,
-    CmsReferenceEntryPatch,
-    CmsReferenceValue
-} from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceEntry } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceEntryPatch } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
 
 export interface IRefDetailedPresenterInitConfig {
     modelIds: string[];

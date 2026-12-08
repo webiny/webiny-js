@@ -1,4 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
@@ -7,16 +11,18 @@ import { TeamFactory } from "@webiny/api-core/features/security/teams/shared/abs
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { RoutingEvaluatorService } from "@webiny/api-workflows/features/routing/RoutingEvaluatorService/index.js";
 import { createContextHandler } from "~tests/__handler/context.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry } from "~tests/__helpers/entries.js";
+import { AUTHOR_NAMESPACE } from "~tests/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/__helpers/entries.js";
 import { ADMIN } from "~tests/__helpers/identities.js";
 import { CMS_READER } from "~tests/__helpers/permissions.js";
-import {
-    FakeFolderLevelPermissions,
-    folderLevels,
-    folderTeams
-} from "~tests/__helpers/FakeFolderLevelPermissions.js";
-import { FakeGetFlp, folderRecordReads, folderTeamLevels } from "~tests/__helpers/FakeGetFlp.js";
-import { FakeListUsers, type TestUser } from "~tests/__helpers/FakeListUsers.js";
+import { FakeFolderLevelPermissions } from "~tests/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
+import { folderTeams } from "~tests/__helpers/FakeFolderLevelPermissions.js";
+import { FakeGetFlp } from "~tests/__helpers/FakeGetFlp.js";
+import { folderRecordReads } from "~tests/__helpers/FakeGetFlp.js";
+import { folderTeamLevels } from "~tests/__helpers/FakeGetFlp.js";
+import { FakeListUsers } from "~tests/__helpers/FakeListUsers.js";
+import { type TestUser } from "~tests/__helpers/FakeListUsers.js";
 
 const STEP_TEAM = "team-step";
 const LEGAL_TEAM = "team-legal";

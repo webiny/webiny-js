@@ -1,6 +1,8 @@
 import React from "react";
-import { createVoidComponent, makeDecoratable } from "@webiny/app";
-import { Tags, useTags } from "./Tags.js";
+import { createVoidComponent } from "@webiny/app";
+import { makeDecoratable } from "@webiny/app";
+import { Tags } from "./Tags.js";
+import { useTags } from "./Tags.js";
 
 export interface LoginScreenProps {
     children: React.ReactNode;

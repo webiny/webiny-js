@@ -1,12 +1,16 @@
 import React from "react";
-import { makeDecoratable, withStaticProps, cva, type VariantProps, cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
 import type { AccordionRoot } from "./components/AccordionRoot.js";
-import { AccordionItem, type AccordionItemProps } from "./components/AccordionItem.js";
-import {
-    AccordionBackgroundProvider,
-    useAccordionBackground
-} from "./components/AccordionBackgroundProvider.js";
-import { AccordionPropsProvider, useAccordionProps } from "./components/AccordionPropsProvider.js";
+import { AccordionItem } from "./components/AccordionItem.js";
+import { type AccordionItemProps } from "./components/AccordionItem.js";
+import { AccordionBackgroundProvider } from "./components/AccordionBackgroundProvider.js";
+import { useAccordionBackground } from "./components/AccordionBackgroundProvider.js";
+import { AccordionPropsProvider } from "./components/AccordionPropsProvider.js";
+import { useAccordionProps } from "./components/AccordionPropsProvider.js";
 
 const accordionVariants = cva("group w-full", {
     variants: {

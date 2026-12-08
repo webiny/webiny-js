@@ -1,7 +1,11 @@
-import React, { useCallback, useRef } from "react";
+import React, { useCallback } from "react";
+import { useRef } from "react";
 import type { CallbackParams } from "~/components/BulkActions/index.js";
-import { useButtons, useDialogWithReport, Worker } from "~/index.js";
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { useButtons } from "~/index.js";
+import { useDialogWithReport } from "~/index.js";
+import { Worker } from "~/index.js";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 import { useTrashBinPresenter } from "../../hooks/useTrashBinPresenter.js";
 import type { TrashBinItem } from "../../abstractions.js";
 

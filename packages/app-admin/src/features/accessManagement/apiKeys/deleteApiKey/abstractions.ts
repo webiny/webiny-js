@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    ApiKeyNotAuthorizedError,
-    ApiKeyNotFoundError,
-    ApiKeyPersistenceError
-} from "~/domain/apiKey/errors.js";
+import type { ApiKeyNotAuthorizedError } from "~/domain/apiKey/errors.js";
+import type { ApiKeyNotFoundError } from "~/domain/apiKey/errors.js";
+import type { ApiKeyPersistenceError } from "~/domain/apiKey/errors.js";
 
 // Use Case
 

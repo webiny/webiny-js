@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    CheckLockStatusUseCase as UseCaseAbstraction,
-    CheckLockStatusGateway
-} from "./abstractions.js";
+import { CheckLockStatusUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CheckLockStatusGateway } from "./abstractions.js";
 
 class CheckLockStatusUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: CheckLockStatusGateway.Interface) {}

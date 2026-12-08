@@ -1,4 +1,5 @@
-import type { ExecutionResult, GraphQLSchema } from "graphql";
+import type { ExecutionResult } from "graphql";
+import type { GraphQLSchema } from "graphql";
 import { graphql } from "graphql";
 import type { GraphQLRequestBody } from "~/types.js";
 import type { Context } from "@webiny/api/types.js";

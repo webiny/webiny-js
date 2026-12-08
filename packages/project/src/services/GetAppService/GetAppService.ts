@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetAppService, GetProjectService } from "~/abstractions/index.js";
+import { GetAppService } from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
 import { AppModel } from "~/models/index.js";
 import { APP_NAME } from "~/utils/index.js";
 

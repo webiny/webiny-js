@@ -7,8 +7,10 @@ import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/share
 import { PgSchema } from "@webiny/api-headless-cms-pg/features/schema/abstractions.js";
 import { EntryValuesPatcher } from "@webiny/api-headless-cms-pg/features/entryValuesPatcher/abstractions.js";
 import { rowToEntry } from "@webiny/api-headless-cms-pg/features/entries/entryRow.js";
-import { Permissions, ROOT_FOLDER } from "@webiny/shared-aco";
-import type { FolderLevelPermission, FolderPermission } from "@webiny/api-aco/flp/flp.types.js";
+import { Permissions } from "@webiny/shared-aco";
+import { ROOT_FOLDER } from "@webiny/shared-aco";
+import type { FolderLevelPermission } from "@webiny/api-aco/flp/flp.types.js";
+import type { FolderPermission } from "@webiny/api-aco/flp/flp.types.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { FolderCatalogSchema } from "./FolderCatalogSchema.js";
 

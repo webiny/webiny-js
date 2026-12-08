@@ -1,9 +1,15 @@
-import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { useCallback } from "react";
+import { useContext } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import type { Decorator } from "@webiny/react-composition";
-import { Compose, makeDecoratable } from "@webiny/react-composition";
+import { Compose } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
 import type { GenericComponent } from "@webiny/react-composition/types.js";
 import type { Property } from "~/index.js";
-import { Properties, toObject } from "~/index.js";
+import { Properties } from "~/index.js";
+import { toObject } from "~/index.js";
 import { useDebugConfig } from "./useDebugConfig.js";
 import { PropertyPriorityProvider } from "./PropertyPriority.js";
 

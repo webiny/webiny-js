@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as DownloadIcon } from "@webiny/icons/file_download.svg";
-import { FileManagerViewConfig, useFile } from "~/index.js";
+import { FileManagerViewConfig } from "~/index.js";
+import { useFile } from "~/index.js";
 
 const { FileDetails } = FileManagerViewConfig;
 

@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListDefinitionsGateway,
-    ListDefinitionsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListDefinitionsGateway } from "./abstractions.js";
+import { ListDefinitionsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 /*
  * Has no repository: it does the repository's job itself and turns what the gateway throws into a

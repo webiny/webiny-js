@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import React from "react";
-import { Icon, Text } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as FileIcon } from "@webiny/icons/description.svg";
 
 export interface EmptyViewProps {

@@ -1,6 +1,7 @@
 import { StorageTransform } from "../abstractions/StorageTransform.js";
 import type { GenericRecord } from "@webiny/api/types.js";
-import type { CmsModel, CmsModelDynamicZoneField } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelDynamicZoneField } from "~/types/index.js";
 import pReduce from "p-reduce";
 
 interface IProcessParams {

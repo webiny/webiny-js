@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useCategoryManageHandler } from "../../testHelpers/useCategoryManageHandler";
 import { useArticleManageHandler } from "../../testHelpers/useArticleManageHandler";
 import { useArticleReadHandler } from "../../testHelpers/useArticleReadHandler";
@@ -6,10 +9,8 @@ import { useGraphQLHandler } from "../../testHelpers/useGraphQLHandler";
 import { setupGroupAndModels } from "../../testHelpers/setup";
 import { GenericRecord } from "@webiny/api/types";
 import slugify from "slugify";
-import type {
-    ICategoryInputValues,
-    ICategoryResponseValues
-} from "~tests/testHelpers/category/manage/types.js";
+import type { ICategoryInputValues } from "~tests/testHelpers/category/manage/types.js";
+import type { ICategoryResponseValues } from "~tests/testHelpers/category/manage/types.js";
 import type { IManageQueryBaseResponse } from "~tests/testHelpers/types.js";
 
 interface ICreateCategoryItemPrams {

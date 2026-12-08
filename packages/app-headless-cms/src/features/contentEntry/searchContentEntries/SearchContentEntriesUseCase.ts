@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    SearchContentEntriesUseCase as UseCaseAbstraction,
-    SearchContentEntriesGateway
-} from "./abstractions.js";
+import { SearchContentEntriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { SearchContentEntriesGateway } from "./abstractions.js";
 
 /**
  * Calls the gateway directly (there is no repository), so it turns what the gateway throws into a

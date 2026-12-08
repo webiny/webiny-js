@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { BulkActionResult } from "./BulkActionResult.js";
 
 const targets = [

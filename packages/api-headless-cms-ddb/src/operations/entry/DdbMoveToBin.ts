@@ -1,18 +1,14 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryStorageOperationsMoveToBinParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsMoveToBinParams } from "@webiny/api-headless-cms/types/index.js";
 import { MoveToBinStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/MoveToBinStorageOperation.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { createPartitionKey } from "~/operations/entry/keys.js";
-import {
-    isDeletedEntryMetaField,
-    pickEntryMetaFields
-} from "@webiny/api-headless-cms/constants.js";
+import { isDeletedEntryMetaField } from "@webiny/api-headless-cms/constants.js";
+import { pickEntryMetaFields } from "@webiny/api-headless-cms/constants.js";
 import { convertToStorageEntry } from "./storageEntryUtils.js";
 
 class DdbMoveToBinImpl implements MoveToBinStorageOperation.Interface {

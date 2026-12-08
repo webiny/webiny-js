@@ -1,5 +1,6 @@
 import React from "react";
-import { INSERT_UNORDERED_LIST_COMMAND, REMOVE_LIST_COMMAND } from "~/commands/index.js";
+import { INSERT_UNORDERED_LIST_COMMAND } from "~/commands/index.js";
+import { REMOVE_LIST_COMMAND } from "~/commands/index.js";
 import { useRichTextEditor } from "~/hooks/useRichTextEditor.js";
 import type { ListNode } from "@webiny/lexical-nodes";
 import { $isListNode } from "@webiny/lexical-nodes";

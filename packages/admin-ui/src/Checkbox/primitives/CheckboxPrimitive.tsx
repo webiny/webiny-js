@@ -1,10 +1,14 @@
 import * as React from "react";
 import { Checkbox as CheckboxPrimitives } from "radix-ui";
 import { ReactComponent as CheckIcon } from "@webiny/icons/check.svg";
-import { cn, makeDecoratable, cva, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import { useCheckbox } from "./useCheckbox.js";
 import { Label } from "~/Label/index.js";
-import type { CheckboxItemDto, CheckboxItemFormatted } from "~/Checkbox/index.js";
+import type { CheckboxItemDto } from "~/Checkbox/index.js";
+import type { CheckboxItemFormatted } from "~/Checkbox/index.js";
 
 /**
  * Indeterminate Icon

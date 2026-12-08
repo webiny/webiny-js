@@ -1,8 +1,6 @@
 import { FolderAwareDataSource } from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
-import type {
-    FetchParams,
-    FetchResult
-} from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
+import type { FetchParams } from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
+import type { FetchResult } from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
 import type { IListRedirectsUseCase } from "~/features/redirects/listRedirects/abstractions.js";
 import type { IGetDescendantFoldersUseCase } from "@webiny/app-aco/features/folders/getDescendantFolders/abstractions.js";
 import type { IListCache } from "@webiny/app-admin/features/listCache/index.js";

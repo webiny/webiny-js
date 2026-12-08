@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
-import {
-    canGrantPermissions,
-    findUngrantablePermissions,
-    hasFullAccessOrNoAuthorization,
-    permissionCovers
-} from "~/features/security/utils/canGrantPermissions.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { canGrantPermissions } from "~/features/security/utils/canGrantPermissions.js";
+import { findUngrantablePermissions } from "~/features/security/utils/canGrantPermissions.js";
+import { hasFullAccessOrNoAuthorization } from "~/features/security/utils/canGrantPermissions.js";
+import { permissionCovers } from "~/features/security/utils/canGrantPermissions.js";
 import type { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import type { SecurityPermission } from "~/types/security.js";
 

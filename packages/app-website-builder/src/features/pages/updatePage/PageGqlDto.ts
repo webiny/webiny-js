@@ -1,6 +1,7 @@
 import type { PageLayout } from "@webiny/website-builder-sdk";
 import type { WbStatus } from "~/constants.js";
-import type { WbIdentity, WbLocation } from "~/types.js";
+import type { WbIdentity } from "~/types.js";
+import type { WbLocation } from "~/types.js";
 
 export interface PageGqlDto {
     id: string;

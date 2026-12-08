@@ -1,8 +1,11 @@
 import React from "react";
 import { ReactComponent as TabsIcon } from "@webiny/icons/tab.svg";
 import { generateAlphaNumericLowerCaseId } from "@webiny/utils";
-import type { CmsTabLayoutField, CmsLayoutField, CmsModelField } from "~/types.js";
-import { CmsLayoutFieldType, type ICmsLayoutFieldType } from "../../abstractions.js";
+import type { CmsTabLayoutField } from "~/types.js";
+import type { CmsLayoutField } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import { CmsLayoutFieldType } from "../../abstractions.js";
+import { type ICmsLayoutFieldType } from "../../abstractions.js";
 import { TabsLayoutEditor } from "./TabsLayoutEditor.js";
 
 class TabsLayoutFieldTypeImpl implements ICmsLayoutFieldType {

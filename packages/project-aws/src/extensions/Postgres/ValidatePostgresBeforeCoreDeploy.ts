@@ -1,9 +1,7 @@
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/abstractions/index.js";
-import {
-    GetProductionEnvironments,
-    GetProjectConfigService,
-    ProjectSdkParamsService
-} from "@webiny/project/abstractions/index.js";
+import { GetProductionEnvironments } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
 import { assertPostgresNetwork } from "./assertPostgresNetwork.js";
 import { getOsConfigFromExtension } from "~/pulumi/apps/extensions/getOsConfigFromExtension.js";

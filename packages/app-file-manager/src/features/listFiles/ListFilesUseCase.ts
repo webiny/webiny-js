@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
-import {
-    ListFilesUseCase as UseCaseAbstraction,
-    ListFilesRepository,
-    type ListFilesUseCaseParams
-} from "./abstractions.js";
+import { ListFilesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFilesRepository } from "./abstractions.js";
+import { type ListFilesUseCaseParams } from "./abstractions.js";
 
 class ListFilesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListFilesRepository.Interface) {}

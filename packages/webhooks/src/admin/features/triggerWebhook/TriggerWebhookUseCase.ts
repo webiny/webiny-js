@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    TriggerWebhookUseCase as UseCaseAbstraction,
-    TriggerWebhookGateway
-} from "./abstractions.js";
+import { TriggerWebhookUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { TriggerWebhookGateway } from "./abstractions.js";
 
 class TriggerWebhookUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: TriggerWebhookGateway.Interface) {}

@@ -1,4 +1,5 @@
-import { GetSettingsUseCase as UseCaseAbstraction, GetSettingsRepository } from "./abstractions.js";
+import { GetSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetSettingsRepository } from "./abstractions.js";
 
 class GetSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetSettingsRepository.Interface) {}

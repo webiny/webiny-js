@@ -1,14 +1,13 @@
 import { isSingletonModel } from "@webiny/app-headless-cms-common";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsContentEntry, CmsErrorResponse } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
 import { EntryGraphQLFields } from "../../abstractions.js";
-import {
-    GetEntryGateway,
-    GetEntryGraphQLFieldSelection,
-    type IGetEntryGraphQLFieldSelection,
-    type IGetEntryParams
-} from "../../getEntry/abstractions.js";
+import { GetEntryGateway } from "../../getEntry/abstractions.js";
+import { GetEntryGraphQLFieldSelection } from "../../getEntry/abstractions.js";
+import { type IGetEntryGraphQLFieldSelection } from "../../getEntry/abstractions.js";
+import { type IGetEntryParams } from "../../getEntry/abstractions.js";
 
 interface GetSingletonRevisionResponse {
     content: {

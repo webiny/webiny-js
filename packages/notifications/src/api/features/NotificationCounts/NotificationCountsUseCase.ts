@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import {
-    CountNotificationsRepository,
-    NotificationCountsUseCase as UseCase
-} from "./abstractions.js";
+import { CountNotificationsRepository } from "./abstractions.js";
+import { NotificationCountsUseCase as UseCase } from "./abstractions.js";
 
 class NotificationCountsUseCaseImpl implements UseCase.Interface {
     constructor(

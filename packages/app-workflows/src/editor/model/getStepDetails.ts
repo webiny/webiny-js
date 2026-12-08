@@ -1,5 +1,6 @@
 import { StepTypeId } from "~/editor/domain/StepTypeId.js";
-import type { AutomationDefinition, EditorStep } from "~/editor/domain/types.js";
+import type { AutomationDefinition } from "~/editor/domain/types.js";
+import type { EditorStep } from "~/editor/domain/types.js";
 import { getAssignmentSummary } from "./getAssignmentSummary.js";
 import { getReviewTeamNames } from "./getReviewTeamNames.js";
 import { readAiConfig } from "./readAiConfig.js";

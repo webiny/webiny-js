@@ -1,4 +1,5 @@
-import { makeAutoObservable, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { toJS } from "mobx";
 import { NotificationsPresenter as PresenterAbstraction } from "./abstractions.js";
 import type { NotificationsTab } from "./abstractions.js";
 import { ListNotificationsUseCase } from "~/admin/features/listNotifications/abstractions.js";
@@ -7,7 +8,8 @@ import { MarkNotificationReadUseCase } from "~/admin/features/markNotificationRe
 import { MarkAllNotificationsReadUseCase } from "~/admin/features/markAllNotificationsRead/abstractions.js";
 import { ArchiveNotificationUseCase } from "~/admin/features/archiveNotification/abstractions.js";
 import { UnarchiveNotificationUseCase } from "~/admin/features/unarchiveNotification/abstractions.js";
-import type { Notification, NotificationCounts } from "~/admin/types.js";
+import type { Notification } from "~/admin/types.js";
+import type { NotificationCounts } from "~/admin/types.js";
 
 const EMPTY_COUNTS: NotificationCounts = { inbox: 0, archive: 0, unread: 0 };
 

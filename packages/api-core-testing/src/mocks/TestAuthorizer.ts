@@ -2,10 +2,8 @@ import { Abstraction } from "@webiny/di";
 import { Authorizer } from "@webiny/api-core/features/security/authorization/Authorizer/abstractions.js";
 import type { IAuthorizer } from "@webiny/api-core/features/security/authorization/Authorizer/abstractions.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import type {
-    Identity,
-    IdentityData
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { Identity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { TestIdentity } from "./TestAuthenticator.js";
 

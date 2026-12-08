@@ -1,30 +1,27 @@
 import type { GraphQLHandlerParams } from "./useGraphQLHandler";
 import { useGraphQLHandler } from "./useGraphQLHandler";
-import type {
-    ICreateTestEntryFromMutationVariables,
-    ICreateTestEntryMutationVariables,
-    IDeleteTestEntriesMutationVariables,
-    IDeleteTestEntryMutationVariables,
-    IManageGetTestEntriesByIdsVariables,
-    IManageGetTestEntryVariables,
-    IManageListTestEntryVariables,
-    IDuplicateTestEntryMutationVariables,
-    IMoveTestEntryMutationVariables,
-    IPublishTestEntryMutationVariables,
-    IRepublishTestEntryMutationVariables,
-    IUnpublishTestEntryMutationVariables,
-    IUpdateTestEntryMutationVariables
-} from "./useTestModelHandler/manageGql";
+import type { ICreateTestEntryFromMutationVariables } from "./useTestModelHandler/manageGql";
+import type { ICreateTestEntryMutationVariables } from "./useTestModelHandler/manageGql";
+import type { IDeleteTestEntriesMutationVariables } from "./useTestModelHandler/manageGql";
+import type { IDeleteTestEntryMutationVariables } from "./useTestModelHandler/manageGql";
+import type { IManageGetTestEntriesByIdsVariables } from "./useTestModelHandler/manageGql";
+import type { IManageGetTestEntryVariables } from "./useTestModelHandler/manageGql";
+import type { IManageListTestEntryVariables } from "./useTestModelHandler/manageGql";
+import type { IDuplicateTestEntryMutationVariables } from "./useTestModelHandler/manageGql";
+import type { IMoveTestEntryMutationVariables } from "./useTestModelHandler/manageGql";
+import type { IPublishTestEntryMutationVariables } from "./useTestModelHandler/manageGql";
+import type { IRepublishTestEntryMutationVariables } from "./useTestModelHandler/manageGql";
+import type { IUnpublishTestEntryMutationVariables } from "./useTestModelHandler/manageGql";
+import type { IUpdateTestEntryMutationVariables } from "./useTestModelHandler/manageGql";
 import * as manageGql from "./useTestModelHandler/manageGql";
-import type {
-    IReadGetTestEntryVariables,
-    IReadListTestEntryVariables
-} from "./useTestModelHandler/readGql";
+import type { IReadGetTestEntryVariables } from "./useTestModelHandler/readGql";
+import type { IReadListTestEntryVariables } from "./useTestModelHandler/readGql";
 import * as readGql from "./useTestModelHandler/readGql";
 
 import { setupGroupAndModels } from "~tests/testHelpers/setup";
 import { generateAlphaLowerCaseId } from "@webiny/utils";
-import type { IMutationParams, IQueryParams } from "~tests/testHelpers/types.js";
+import type { IMutationParams } from "~tests/testHelpers/types.js";
+import type { IQueryParams } from "~tests/testHelpers/types.js";
 
 export type Variables = Record<string, any>;
 export type Headers = Record<string, string>;

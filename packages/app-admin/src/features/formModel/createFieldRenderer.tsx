@@ -3,7 +3,9 @@ import { useEffect } from "react";
 import { useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { makeDecoratable } from "@webiny/react-composition";
-import type { IFieldVM, IObjectFieldVM, FieldRendererSettings } from "./abstractions.js";
+import type { IFieldVM } from "./abstractions.js";
+import type { IObjectFieldVM } from "./abstractions.js";
+import type { FieldRendererSettings } from "./abstractions.js";
 import { afterScrollSettles } from "./afterScrollSettles.js";
 import { flashFocusTarget } from "./flashFocusTarget.js";
 

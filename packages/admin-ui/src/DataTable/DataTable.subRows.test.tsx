@@ -4,9 +4,18 @@
  * first column that shows and hides them, and a selected sub-row is reported as its own entry.
  */
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { DataTable, type DataTableColumns } from "./DataTable.js";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { DataTable } from "./DataTable.js";
+import { type DataTableColumns } from "./DataTable.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));

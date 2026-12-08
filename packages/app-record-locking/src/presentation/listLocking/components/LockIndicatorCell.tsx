@@ -2,8 +2,10 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { useContainer } from "@webiny/app";
 import { ReactComponent as LockedIcon } from "@webiny/icons/lock.svg";
-import { Icon, Tooltip } from "@webiny/admin-ui";
-import { useModel, ContentEntryListConfig } from "@webiny/app-headless-cms";
+import { Icon } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useModel } from "@webiny/app-headless-cms";
+import { ContentEntryListConfig } from "@webiny/app-headless-cms";
 import { ListLockRecordsPresenter } from "../abstractions.js";
 
 const { Browser } = ContentEntryListConfig;

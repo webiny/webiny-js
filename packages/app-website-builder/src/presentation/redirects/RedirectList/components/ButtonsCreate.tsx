@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as Add } from "@webiny/icons/add.svg";
-import { Button, Tooltip } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 
 interface ButtonsCreateProps {
     onCreateDocument: (event: React.SyntheticEvent) => void;

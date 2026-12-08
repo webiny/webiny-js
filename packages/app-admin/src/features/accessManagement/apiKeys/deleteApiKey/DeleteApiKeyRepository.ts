@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ApiKeysListCache } from "../listApiKeys/abstractions.js";
-import {
-    DeleteApiKeyRepository as RepositoryAbstraction,
-    DeleteApiKeyGateway
-} from "./abstractions.js";
+import { DeleteApiKeyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteApiKeyGateway } from "./abstractions.js";
 
 class DeleteApiKeyRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

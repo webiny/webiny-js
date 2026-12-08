@@ -1,9 +1,9 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type { CmsModel, ICmsModelListParams } from "~/types/index.js";
-import {
-    ModelNotAuthorizedError,
-    type ModelPersistenceError
-} from "~/domain/contentModel/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { CmsModel } from "~/types/index.js";
+import type { ICmsModelListParams } from "~/types/index.js";
+import { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import { type ModelPersistenceError } from "~/domain/contentModel/errors.js";
 
 /**
  * ListModels Use Case

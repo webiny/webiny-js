@@ -1,4 +1,5 @@
-import { type IAppModel, type IAppModelDto } from "~/abstractions/models/index.js";
+import { type IAppModel } from "~/abstractions/models/index.js";
+import { type IAppModelDto } from "~/abstractions/models/index.js";
 import { type GetApp } from "~/abstractions/index.js";
 import { PathModel } from "./PathModel.js";
 

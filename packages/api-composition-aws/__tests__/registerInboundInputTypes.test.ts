@@ -16,7 +16,9 @@
  * abstraction through a package path yields two different Symbol tokens in this test setup, so the
  * assertion would read 0 either way. Worth adding once that duplicate-abstraction issue is fixed.
  */
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { InputType } from "@webiny/api-kernel-core";
 import { SCHEDULED_ACTION_EVENT_IDENTIFIER } from "@webiny/api-kernel-core";

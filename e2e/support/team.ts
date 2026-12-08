@@ -1,7 +1,9 @@
 import type { ApiSession } from "./apiSession.ts";
 import type { GraphqlResult } from "./callGraphql.ts";
-import { callGraphql, requireData } from "./callGraphql.ts";
-import { createTestRole, deleteTestRole } from "./role.ts";
+import { callGraphql } from "./callGraphql.ts";
+import { requireData } from "./callGraphql.ts";
+import { createTestRole } from "./role.ts";
+import { deleteTestRole } from "./role.ts";
 
 /** A team with a role of its own and no members, to name as a step's reviewing team. */
 export interface TestTeam {

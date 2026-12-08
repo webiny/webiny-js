@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { ScheduledActionNotFoundError, SchedulerNotAuthorizedError } from "~/domain/errors.js";
+import type { ScheduledActionNotFoundError } from "~/domain/errors.js";
+import type { SchedulerNotAuthorizedError } from "~/domain/errors.js";
 
 // Use Case
 

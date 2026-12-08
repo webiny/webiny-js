@@ -1,5 +1,6 @@
 import type { WorkflowExclusion } from "~/domain/settings/types.js";
-import type { RoutingDirectoryUser, RoutingUser } from "./types.js";
+import type { RoutingDirectoryUser } from "./types.js";
+import type { RoutingUser } from "./types.js";
 
 export interface RoutingCandidatesInput {
     members: RoutingDirectoryUser[];

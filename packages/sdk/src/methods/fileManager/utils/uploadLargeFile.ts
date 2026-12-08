@@ -1,7 +1,10 @@
 import type { WebinyConfig } from "../../../types.js";
-import type { FmFile, UploadProgress } from "../fileManagerTypes.js";
+import type { FmFile } from "../fileManagerTypes.js";
+import type { UploadProgress } from "../fileManagerTypes.js";
 import { isBrowser } from "../../../utils/platform.js";
-import { isBuffer, isFile, getFileSize } from "./fileTypeDetection.js";
+import { isBuffer } from "./fileTypeDetection.js";
+import { isFile } from "./fileTypeDetection.js";
+import { getFileSize } from "./fileTypeDetection.js";
 import pMap from "p-map";
 import pRetry from "p-retry";
 import { createMultiPartUpload } from "../createMultiPartUpload.js";

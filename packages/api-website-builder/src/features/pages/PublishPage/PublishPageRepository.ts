@@ -4,7 +4,8 @@ import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEn
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
 import { PageModelProvider } from "~/domain/page/abstractions.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
-import { PageNotFoundError, PagePersistenceError } from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
 
 class PublishPageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

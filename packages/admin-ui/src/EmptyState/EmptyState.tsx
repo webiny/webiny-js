@@ -1,15 +1,16 @@
 import React from "react";
-import { cn, cva, type VariantProps, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 import { Text } from "~/Text/index.js";
 import { Icon } from "~/Icon/index.js";
-import {
-    ContentIllustration,
-    LayoutIllustration,
-    ListingIllustration,
-    SelectIllustration,
-    TableIllustration,
-    UploadIllustration
-} from "./illustrations/index.js";
+import { ContentIllustration } from "./illustrations/index.js";
+import { LayoutIllustration } from "./illustrations/index.js";
+import { ListingIllustration } from "./illustrations/index.js";
+import { SelectIllustration } from "./illustrations/index.js";
+import { TableIllustration } from "./illustrations/index.js";
+import { UploadIllustration } from "./illustrations/index.js";
 
 const ILLUSTRATIONS = {
     content: ContentIllustration,

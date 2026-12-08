@@ -1,12 +1,11 @@
-import { createDecorator, Result } from "@webiny/feature/api";
+import { createDecorator } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/abstractions.js";
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    CreateCmsEntryInput,
-    CreateCmsEntryOptionsInput
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CreateCmsEntryInput } from "@webiny/api-headless-cms/types/index.js";
+import type { CreateCmsEntryOptionsInput } from "@webiny/api-headless-cms/types/index.js";
 import { FolderLevelPermissions } from "~/features/flp/FolderLevelPermissions/index.js";
 import { ROOT_FOLDER } from "~/constants.js";
 import { EntryNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";

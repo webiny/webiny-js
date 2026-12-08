@@ -1,6 +1,7 @@
 import React from "react";
 import { DevToolsSection } from "@webiny/react-properties";
-import { RouteElementRegistry, useRoute } from "~/presentation/router/index.js";
+import { RouteElementRegistry } from "~/presentation/router/index.js";
+import { useRoute } from "~/presentation/router/index.js";
 import { useContainer } from "~/shared/di/DiContainerProvider.js";
 
 export const RouteContent = () => {

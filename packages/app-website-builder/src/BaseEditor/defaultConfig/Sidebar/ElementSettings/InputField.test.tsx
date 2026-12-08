@@ -1,11 +1,15 @@
 import React from "react";
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import {
-    ComponentManifestToAstConverter,
-    createNumberInput,
-    createTextInput
-} from "@webiny/website-builder-sdk";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { createNumberInput } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
 import type { DocumentElement } from "@webiny/website-builder-sdk";
 import type { ElementInputRendererProps } from "~/BaseEditor/config/ElementInput.js";
 import { InputField } from "./InputField.js";

@@ -2,20 +2,19 @@ import { parseIdentifier } from "@webiny/utils";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { WorkflowStepNotification } from "~/domain/workflow/types.js";
 import type { AssignmentSource } from "~/domain/assignment/types.js";
-import type {
-    AiIssue,
-    AiIssueSeverity,
-    ReviewData,
-    ReviewState,
-    ReviewStep,
-    ReviewStepAssignment,
-    StepRunOutcome,
-    StepState,
-    TargetContextAuthor,
-    TargetContextFolder
-} from "~/domain/review/types.js";
+import type { AiIssue } from "~/domain/review/types.js";
+import type { AiIssueSeverity } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewState } from "~/domain/review/types.js";
+import type { ReviewStep } from "~/domain/review/types.js";
+import type { ReviewStepAssignment } from "~/domain/review/types.js";
+import type { StepRunOutcome } from "~/domain/review/types.js";
+import type { StepState } from "~/domain/review/types.js";
+import type { TargetContextAuthor } from "~/domain/review/types.js";
+import type { TargetContextFolder } from "~/domain/review/types.js";
 import { toIsoString } from "~/features/shared/toIsoString.js";
-import { ActorEntryMapper, type ActorEntryValues } from "~/features/shared/ActorEntryMapper.js";
+import { ActorEntryMapper } from "~/features/shared/ActorEntryMapper.js";
+import { type ActorEntryValues } from "~/features/shared/ActorEntryMapper.js";
 import { createReviewTitleSortKey } from "./createReviewTitleSortKey.js";
 
 export interface ReviewEntryStepAssignment {

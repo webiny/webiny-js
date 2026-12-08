@@ -1,7 +1,11 @@
-import React, { useCallback, useRef } from "react";
+import React, { useCallback } from "react";
+import { useRef } from "react";
 import type { CallbackParams } from "@webiny/app-admin";
-import { useButtons, useDialogWithReport, Worker } from "@webiny/app-admin";
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { useButtons } from "@webiny/app-admin";
+import { useDialogWithReport } from "@webiny/app-admin";
+import { Worker } from "@webiny/app-admin";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 import type { FileItem } from "~/domain/types.js";
 

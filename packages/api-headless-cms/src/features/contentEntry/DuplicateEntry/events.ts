@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    EntryAfterDuplicateEventPayload,
-    EntryBeforeDuplicateEventPayload,
-    EntryDuplicateErrorEventPayload
-} from "./abstractions.js";
+import type { EntryAfterDuplicateEventPayload } from "./abstractions.js";
+import type { EntryBeforeDuplicateEventPayload } from "./abstractions.js";
+import type { EntryDuplicateErrorEventPayload } from "./abstractions.js";
 
 /**
  * Before duplicate entry event

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { ResolverDecorator, TypeDefs } from "~/types.js";
+import type { ResolverDecorator } from "~/types.js";
+import type { TypeDefs } from "~/types.js";
 import type { Dependency } from "@webiny/di";
 import type { IGraphQLSchema } from "~/graphql/abstractions.public.js";
 

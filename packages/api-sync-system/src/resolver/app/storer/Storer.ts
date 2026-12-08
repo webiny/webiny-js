@@ -1,11 +1,12 @@
-import type { IStoreItem, IStorer, IStorerExecParams } from "./types.js";
+import type { IStoreItem } from "./types.js";
+import type { IStorer } from "./types.js";
+import type { IStorerExecParams } from "./types.js";
 import type { IDeployment } from "~/resolver/deployment/types.js";
-import type {
-    DeleteCommandOutput,
-    DynamoDBDocument,
-    PutCommandOutput
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { DeleteCommand, PutCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { DeleteCommandOutput } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { PutCommandOutput } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { DeleteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { PutCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import type { CommandType } from "~/types.js";
 import type { ITable } from "~/sync/types.js";
 import { createRetry } from "../utils/Retry.js";

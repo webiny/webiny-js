@@ -1,17 +1,21 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
-import type {
-    IFieldVM,
-    IObjectFieldVM,
-    LayoutNodeVM
-} from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IObjectFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { LayoutNodeVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { WbPageStatus } from "~/constants.js";
-import { type Layout, LayoutsGateway } from "~/features/layouts/index.js";
+import { type Layout } from "~/features/layouts/index.js";
+import { LayoutsGateway } from "~/features/layouts/index.js";
 import { LayoutsRepository as LayoutsRepositoryImpl } from "~/features/layouts/shared/LayoutsRepository.js";
 import { ListLayoutsFeature } from "~/features/layouts/listLayouts/feature.js";
-import { PageSettingsGroup, PageSettingsPresenter } from "../PageSettings/abstractions.js";
+import { PageSettingsGroup } from "../PageSettings/abstractions.js";
+import { PageSettingsPresenter } from "../PageSettings/abstractions.js";
 import { PageSettingsPresenterRegistration } from "../PageSettings/PageSettingsPresenter.js";
 import { GeneralSettingsGroup } from "../PageSettings/groups/GeneralSettingsGroup.js";
 import { PageLayoutSettings } from "./PageLayoutSettings.js";

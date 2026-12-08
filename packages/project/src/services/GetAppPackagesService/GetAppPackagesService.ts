@@ -1,7 +1,8 @@
 import { createImplementation } from "@webiny/di";
 import { PackageJson } from "@webiny/build-tools/utils/PackageJson.js";
 import { GetAppPackagesService } from "~/abstractions/index.js";
-import { type AppModel, AppPackageModel } from "~/models/index.js";
+import { type AppModel } from "~/models/index.js";
+import { AppPackageModel } from "~/models/index.js";
 import glob from "fast-glob";
 import { dirname } from "path";
 

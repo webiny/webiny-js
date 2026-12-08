@@ -1,11 +1,14 @@
 import * as React from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { DropdownMenuRoot } from "./components/DropdownMenuRoot.js";
 import { DropdownMenuTrigger } from "./components/DropdownMenuTrigger.js";
 import { DropdownMenuContent } from "./components/DropdownMenuContent.js";
 import { DropdownMenuSeparator } from "./components/DropdownMenuSeparator.js";
-import { DropdownMenuItem, type DropdownMenuItemProps } from "./components/DropdownMenuItem.js";
-import { DropdownMenuLink, type DropdownMenuLinkProps } from "./components/DropdownMenuLink.js";
+import { DropdownMenuItem } from "./components/DropdownMenuItem.js";
+import { type DropdownMenuItemProps } from "./components/DropdownMenuItem.js";
+import { DropdownMenuLink } from "./components/DropdownMenuLink.js";
+import { type DropdownMenuLinkProps } from "./components/DropdownMenuLink.js";
 import { DropdownMenuCheckboxItem } from "./components/DropdownMenuCheckboxItem.js";
 import { DropdownMenuLabel } from "./components/DropdownMenuLabel.js";
 import { DropdownMenuGroup } from "./components/DropdownMenuGroup.js";

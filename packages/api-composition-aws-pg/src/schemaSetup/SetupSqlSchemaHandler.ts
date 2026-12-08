@@ -1,12 +1,10 @@
 import type { InputContext } from "@webiny/api-kernel-core";
 import { AwsLambdaContext } from "@webiny/api-kernel-aws/abstractions/AwsLambdaContext.js";
-import {
-    SqlSchemaSetupInputHandler,
-    SqlSchemaSetupService,
-    SQL_SCHEMA_SETUP_EVENT_IDENTIFIER,
-    type ISqlSchemaSetupEvent,
-    type ISqlSchemaSetupResult
-} from "./abstractions.js";
+import { SqlSchemaSetupInputHandler } from "./abstractions.js";
+import { SqlSchemaSetupService } from "./abstractions.js";
+import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "./abstractions.js";
+import { type ISqlSchemaSetupEvent } from "./abstractions.js";
+import { type ISqlSchemaSetupResult } from "./abstractions.js";
 
 /**
  * Handles the schema-setup event: reads the service manifests from the event and hands them to

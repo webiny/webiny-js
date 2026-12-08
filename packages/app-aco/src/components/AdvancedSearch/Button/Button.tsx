@@ -1,5 +1,6 @@
 import React from "react";
-import { Button as UIButton, Icon } from "@webiny/admin-ui";
+import { Button as UIButton } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/tune.svg";
 
 export interface ButtonProps {

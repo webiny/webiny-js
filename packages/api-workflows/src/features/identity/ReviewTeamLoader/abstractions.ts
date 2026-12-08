@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
 import type { Team } from "@webiny/api-core/types/security.js";
 

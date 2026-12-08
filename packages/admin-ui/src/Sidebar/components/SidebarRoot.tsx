@@ -1,5 +1,7 @@
-import React, { useCallback, useRef } from "react";
-import { cn, cva } from "~/utils.js";
+import React, { useCallback } from "react";
+import { useRef } from "react";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
 import { useSidebar } from "./SidebarProvider.js";
 
 interface SidebarRootProps extends React.ComponentProps<"div"> {

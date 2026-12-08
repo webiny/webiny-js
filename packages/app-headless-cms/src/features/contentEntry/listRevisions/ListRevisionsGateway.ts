@@ -1,11 +1,11 @@
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsContentEntryRevision, CmsErrorResponse, CmsModel } from "~/types.js";
+import type { CmsContentEntryRevision } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
-import {
-    ListRevisionsGateway as GatewayAbstraction,
-    type IListRevisionsParams
-} from "./abstractions.js";
+import { ListRevisionsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListRevisionsParams } from "./abstractions.js";
 
 interface ListRevisionsResponse {
     revisions: {

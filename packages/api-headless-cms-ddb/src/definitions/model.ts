@@ -1,4 +1,5 @@
-import { createStandardEntity, type ITable } from "@webiny/db-dynamodb";
+import { createStandardEntity } from "@webiny/db-dynamodb";
+import { type ITable } from "@webiny/db-dynamodb";
 import type { IModelEntity } from "./types.js";
 import type { StorageCmsModel } from "@webiny/api-headless-cms/types/index.js";
 

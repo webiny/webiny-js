@@ -1,4 +1,7 @@
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense";

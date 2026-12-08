@@ -1,6 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { WorkflowSettingsValidationError } from "./errors.js";
-import type { WorkflowExclusion, WorkflowPublishingOverride, WorkflowSettings } from "./types.js";
+import type { WorkflowExclusion } from "./types.js";
+import type { WorkflowPublishingOverride } from "./types.js";
+import type { WorkflowSettings } from "./types.js";
 
 const fail = (message: string, userId: string, app?: string) => {
     return Result.fail(

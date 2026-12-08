@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
-import { StylesStore, type ElementBreakpointStyles } from "./StylesStore.js";
+import { StylesStore } from "./StylesStore.js";
+import { type ElementBreakpointStyles } from "./StylesStore.js";
 
 // Singleton store container
 const stylesStores = new Map<string, StylesStore>();

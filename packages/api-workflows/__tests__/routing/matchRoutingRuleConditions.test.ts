@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { getRoutingUserSkipReason } from "~/domain/routing/getRoutingUserSkipReason.js";
 import { matchRoutingRuleConditions } from "~/domain/routing/matchRoutingRuleConditions.js";
 import { ROUTING_SKIP_REASONS } from "~/domain/routing/reasons.js";

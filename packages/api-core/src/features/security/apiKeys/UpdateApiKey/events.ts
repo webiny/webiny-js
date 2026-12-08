@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { DomainEvent } from "~/features/eventPublisher/index.js";
 import type { IEventHandler } from "~/features/eventPublisher/index.js";
-import type { ApiKeyBeforeUpdatePayload, ApiKeyAfterUpdatePayload } from "./abstractions.js";
+import type { ApiKeyBeforeUpdatePayload } from "./abstractions.js";
+import type { ApiKeyAfterUpdatePayload } from "./abstractions.js";
 
 export class ApiKeyBeforeUpdateEvent extends DomainEvent<ApiKeyBeforeUpdatePayload> {
     eventType = "apiKey.beforeUpdate" as const;

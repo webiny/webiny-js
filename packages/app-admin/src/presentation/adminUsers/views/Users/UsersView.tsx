@@ -1,5 +1,7 @@
 import React from "react";
-import { LeftPanel, RightPanel, SplitView } from "~/components/SplitView/SplitView.js";
+import { LeftPanel } from "~/components/SplitView/SplitView.js";
+import { RightPanel } from "~/components/SplitView/SplitView.js";
+import { SplitView } from "~/components/SplitView/SplitView.js";
 import UsersDataList from "~/presentation/adminUsers/views/Users/UsersDataList.js";
 import { useFeatureFlags } from "~/presentation/featureFlags/useFeatureFlags.js";
 import { UserForm } from "./UsersForm.js";

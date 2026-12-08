@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { Container } from "@webiny/di";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { useHandler } from "~tests/utils/useHandler";

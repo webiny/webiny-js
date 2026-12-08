@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    CollabMessageNotFoundError,
-    CollabThreadNotAuthorizedError
-} from "~/admin/domain/errors.js";
+import type { CollabMessageNotFoundError } from "~/admin/domain/errors.js";
+import type { CollabThreadNotAuthorizedError } from "~/admin/domain/errors.js";
 
 export interface IDeleteMessageParams {
     threadId: string;

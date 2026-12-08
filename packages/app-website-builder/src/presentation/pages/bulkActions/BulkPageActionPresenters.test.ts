@@ -12,11 +12,9 @@ import { UnpublishPageRepository } from "~/features/pages/unpublishPage/abstract
 import { BulkDuplicatePagesByIdsUseCase } from "~/features/pages/bulkDuplicatePagesByIds/BulkDuplicatePagesByIdsUseCase.js";
 import { BulkMovePagesByIdsUseCase } from "~/features/pages/bulkMovePagesByIds/BulkMovePagesByIdsUseCase.js";
 import { BulkUnpublishPagesByIdsUseCase } from "~/features/pages/bulkUnpublishPagesByIds/BulkUnpublishPagesByIdsUseCase.js";
-import {
-    BulkDuplicatePresenter as DuplicateAbstraction,
-    BulkMovePresenter as MoveAbstraction,
-    BulkUnpublishPresenter as UnpublishAbstraction
-} from "./abstractions.js";
+import { BulkDuplicatePresenter as DuplicateAbstraction } from "./abstractions.js";
+import { BulkMovePresenter as MoveAbstraction } from "./abstractions.js";
+import { BulkUnpublishPresenter as UnpublishAbstraction } from "./abstractions.js";
 import { BulkDuplicatePresenter } from "./BulkDuplicatePresenter.js";
 import { BulkMovePresenter } from "./BulkMovePresenter.js";
 import { BulkUnpublishPresenter } from "./BulkUnpublishPresenter.js";

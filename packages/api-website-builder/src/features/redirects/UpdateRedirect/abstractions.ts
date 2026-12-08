@@ -1,14 +1,13 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { WbRedirect } from "~/domain/redirect/abstractions.js";
 import type { WbLocation } from "~/domain/shared/abstractions.js";
-import {
-    RedirectNotFoundError,
-    RedirectPersistenceError,
-    RedirectValidationError,
-    RedirectNotAuthorizedError
-} from "~/domain/redirect/errors.js";
+import { RedirectNotFoundError } from "~/domain/redirect/errors.js";
+import { RedirectPersistenceError } from "~/domain/redirect/errors.js";
+import { RedirectValidationError } from "~/domain/redirect/errors.js";
+import { RedirectNotAuthorizedError } from "~/domain/redirect/errors.js";
 
 // ============================================================================
 // Type Definitions

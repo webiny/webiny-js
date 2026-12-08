@@ -4,19 +4,17 @@ import { FormModelFactory } from "./FormModelFactory.js";
 import { ConditionRuleEvaluator } from "./ConditionRuleEvaluator.js";
 import { AccessControlRuleEvaluator } from "./AccessControlRuleEvaluator.js";
 import { FieldBuilderRegistry } from "./FieldBuilderRegistry.js";
-import {
-    TextFieldType,
-    NumberFieldType,
-    BooleanFieldType,
-    DateTimeFieldType,
-    FileFieldType,
-    FileUrlFieldType,
-    ObjectFieldType,
-    LexicalFieldType,
-    PasswordFieldType,
-    PermissionsFieldType,
-    RolesMultiSelectFieldType
-} from "./fieldTypes/index.js";
+import { TextFieldType } from "./fieldTypes/index.js";
+import { NumberFieldType } from "./fieldTypes/index.js";
+import { BooleanFieldType } from "./fieldTypes/index.js";
+import { DateTimeFieldType } from "./fieldTypes/index.js";
+import { FileFieldType } from "./fieldTypes/index.js";
+import { FileUrlFieldType } from "./fieldTypes/index.js";
+import { ObjectFieldType } from "./fieldTypes/index.js";
+import { LexicalFieldType } from "./fieldTypes/index.js";
+import { PasswordFieldType } from "./fieldTypes/index.js";
+import { PermissionsFieldType } from "./fieldTypes/index.js";
+import { RolesMultiSelectFieldType } from "./fieldTypes/index.js";
 
 export const FormModelFeature = createFeature({
     name: "FormModel",

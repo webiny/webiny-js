@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import type { DragLayerMonitor } from "react-dnd";
 import { useDragLayer } from "react-dnd";
 import { useContainer } from "@webiny/app";
@@ -6,11 +9,9 @@ import { DragCursor } from "@webiny/admin-ui";
 import { dropZoneOverState } from "./dropZoneOverState.js";
 import { getDragInfo } from "./getDragInfo.js";
 import type { DragSource } from "~/types.js";
-import {
-    CmsFieldType,
-    CmsLayoutFieldType,
-    type ICmsFieldType
-} from "~/presentation/fieldTypes/abstractions.js";
+import { CmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
+import { CmsLayoutFieldType } from "~/presentation/fieldTypes/abstractions.js";
+import { type ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
 
 let dragPreviewRef: HTMLDivElement | null = null;
 

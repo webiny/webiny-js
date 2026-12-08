@@ -1,4 +1,5 @@
-import type { Component, ElementComponent } from "~/types.js";
+import type { Component } from "~/types.js";
+import type { ElementComponent } from "~/types.js";
 import type { ApiClient } from "~/dataProviders/ApiClient.js";
 import type { ApiConfig } from "~/ContentSdk.js";
 

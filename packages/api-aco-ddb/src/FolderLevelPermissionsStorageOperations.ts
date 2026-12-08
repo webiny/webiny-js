@@ -1,16 +1,15 @@
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { createStandardEntity, createTable } from "@webiny/db-dynamodb";
+import { createStandardEntity } from "@webiny/db-dynamodb";
+import { createTable } from "@webiny/db-dynamodb";
 import { WebinyError } from "@webiny/error";
-import type {
-    AcoFolderLevelPermissionsStorageOperations,
-    FolderLevelPermission,
-    StorageOperationsBatchUpdateFlpParams,
-    StorageOperationsCreateFlpParams,
-    StorageOperationsDeleteFlpParams,
-    StorageOperationsGetFlpParams,
-    StorageOperationsListFlpsParams,
-    StorageOperationsUpdateFlpParams
-} from "@webiny/api-aco/types.js";
+import type { AcoFolderLevelPermissionsStorageOperations } from "@webiny/api-aco/types.js";
+import type { FolderLevelPermission } from "@webiny/api-aco/types.js";
+import type { StorageOperationsBatchUpdateFlpParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsCreateFlpParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsDeleteFlpParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsGetFlpParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsListFlpsParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsUpdateFlpParams } from "@webiny/api-aco/types.js";
 import { executeWithRetry } from "@webiny/utils";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 

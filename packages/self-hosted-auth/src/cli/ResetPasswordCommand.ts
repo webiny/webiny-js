@@ -1,9 +1,7 @@
 import { createImplementation } from "@webiny/di";
-import {
-    CliCommandFactory,
-    GetProjectSdkService,
-    UiService
-} from "@webiny/cli-core/abstractions/index.js";
+import { CliCommandFactory } from "@webiny/cli-core/abstractions/index.js";
+import { GetProjectSdkService } from "@webiny/cli-core/abstractions/index.js";
+import { UiService } from "@webiny/cli-core/abstractions/index.js";
 import { ResetPassword } from "./ResetPassword.js";
 import { readResetPasswordTarget } from "./readResetPasswordTarget.js";
 import { SIGNING_SECRET_ENV_VAR } from "~/shared/envVars.js";

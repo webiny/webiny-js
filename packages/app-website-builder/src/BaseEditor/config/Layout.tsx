@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { makeDecoratable } from "@webiny/react-composition";
 import { EditorConfig } from "./EditorConfig.js";
 import { useReservedUISpace } from "~/BaseEditor/hooks/useReservedUISpace.js";

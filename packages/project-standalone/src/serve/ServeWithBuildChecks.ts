@@ -1,5 +1,7 @@
-import { GetApp, Serve } from "@webiny/project/abstractions/index.js";
-import { assertApiBuilt, assertAdminBuilt } from "./builtChecks.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { Serve } from "@webiny/project/abstractions/index.js";
+import { assertApiBuilt } from "./builtChecks.js";
+import { assertAdminBuilt } from "./builtChecks.js";
 
 /**
  * Decorates Serve to assert the relevant app builds exist before serving. As a decorator, the checks

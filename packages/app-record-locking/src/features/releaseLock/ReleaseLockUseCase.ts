@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { ReleaseLockUseCase as UseCaseAbstraction, ReleaseLockGateway } from "./abstractions.js";
+import { ReleaseLockUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ReleaseLockGateway } from "./abstractions.js";
 
 class ReleaseLockUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ReleaseLockGateway.Interface) {}

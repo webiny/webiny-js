@@ -3,10 +3,8 @@ import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/Cur
 import { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
 import { CancelTargetReviewsUseCase } from "@webiny/api-workflows/features/review/CancelTargetReviews/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import {
-    ReviewPersistenceError,
-    ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
+import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import { ReviewTargetNotFoundError } from "@webiny/api-workflows/domain/review/errors.js";
 import { getDeleteCancelReason } from "@webiny/api-workflows/domain/review/getDeleteCancelReason.js";
 import { CmsEntryTargetReader } from "~/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/features/target/CmsEntryAccess/index.js";

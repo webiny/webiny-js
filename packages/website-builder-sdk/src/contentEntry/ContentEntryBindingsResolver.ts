@@ -1,5 +1,6 @@
 import type { ResolvedElement } from "~/types.js";
-import type { IBindingsResolver, ResolveElementParams } from "~/BindingsResolver.js";
+import type { IBindingsResolver } from "~/BindingsResolver.js";
+import type { ResolveElementParams } from "~/BindingsResolver.js";
 import type { InputAstNode } from "~/ComponentManifestToAstConverter.js";
 import type { ContentEntryCache } from "./ContentEntryCache.js";
 import { contentEntryCache } from "./ContentEntryCache.js";

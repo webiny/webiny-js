@@ -1,18 +1,14 @@
 import { Result } from "@webiny/feature/api";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
-import {
-    DuplicatePageRepository as RepositoryAbstraction,
-    type DuplicatePageCallback
-} from "./abstractions.js";
+import { DuplicatePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type DuplicatePageCallback } from "./abstractions.js";
 import { PageModelProvider } from "~/domain/page/abstractions.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
 import { createDuplicatePageData } from "./createDuplicatePageData.js";
-import {
-    PageNotFoundError,
-    PagePersistenceError,
-    PageValidationError
-} from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
+import { PageValidationError } from "~/domain/page/errors.js";
 
 class DuplicatePageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

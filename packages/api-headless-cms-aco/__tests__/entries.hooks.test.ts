@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useGraphQlHandler } from "./utils/useGraphQlHandler";
-import { assignCmsLifecycleEvents, tracker } from "./mocks/lifecycle.mock";
+import { assignCmsLifecycleEvents } from "./mocks/lifecycle.mock";
+import { tracker } from "./mocks/lifecycle.mock";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants";
 
 describe("HCMS Entries -> restore from bin folder fallback", () => {

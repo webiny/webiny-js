@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { useContainer, useFeature } from "@webiny/app";
+import React, { useEffect } from "react";
+import { useState } from "react";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { CmsModelContext as CmsModelAccessorAbstraction } from "~/features/contentEntry/abstractions.js";
 import { GetModelFeature } from "~/features/model/getModel/feature.js";
 import type { CmsModel } from "~/types.js";

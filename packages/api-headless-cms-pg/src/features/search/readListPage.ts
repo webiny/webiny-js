@@ -1,7 +1,10 @@
 import type { Knex } from "knex";
 import type { ISortSpec } from "./compileSort.js";
 import type { ICursor } from "./compilePage.js";
-import { compileCount, compileMatchedPage, compileNullCount, compilePage } from "./compilePage.js";
+import { compileCount } from "./compilePage.js";
+import { compileMatchedPage } from "./compilePage.js";
+import { compileNullCount } from "./compilePage.js";
+import { compilePage } from "./compilePage.js";
 import { SqlFragment } from "./SqlFragment.js";
 import { estimateMatches } from "./estimateMatches.js";
 

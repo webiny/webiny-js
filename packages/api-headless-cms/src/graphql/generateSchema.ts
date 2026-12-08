@@ -1,4 +1,6 @@
-import type { ApiEndpoint, CmsContext, CmsModel } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { buildSchemaPlugins } from "./buildSchemaPlugins.js";
 import { createExecutableSchema } from "./createExecutableSchema.js";
 import type { GraphQLSchema } from "graphql/type/index.js";

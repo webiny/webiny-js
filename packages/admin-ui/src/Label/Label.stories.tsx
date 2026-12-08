@@ -1,5 +1,6 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 
 import { Label } from "./Label.js";
 import { Tooltip } from "~/Tooltip/index.js";

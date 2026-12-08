@@ -1,11 +1,10 @@
 import { Result } from "../../Result.js";
-import type { HttpError, NetworkError } from "../../errors.js";
-import type {
-    FmFile,
-    FmFileListWhereInput,
-    FmFileListSorter,
-    FmListMeta
-} from "./fileManagerTypes.js";
+import type { HttpError } from "../../errors.js";
+import type { NetworkError } from "../../errors.js";
+import type { FmFile } from "./fileManagerTypes.js";
+import type { FmFileListWhereInput } from "./fileManagerTypes.js";
+import type { FmFileListSorter } from "./fileManagerTypes.js";
+import type { FmListMeta } from "./fileManagerTypes.js";
 import { buildFieldsSelection } from "./buildFieldsSelection.js";
 import { transformFieldErrors } from "../../utils/transformFieldErrors.js";
 import { createMethod } from "../../utils/createMethod.js";

@@ -5,10 +5,8 @@ import { StopExperimentRepository } from "./abstractions/StopExperimentRepositor
 import { ExperimentAfterStopEvent } from "./events.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { GetExperimentByIdUseCase } from "~/features/experiments/GetExperimentById/index.js";
-import {
-    ExperimentNotAuthorizedError,
-    ExperimentValidationError
-} from "~/domain/experiment/errors.js";
+import { ExperimentNotAuthorizedError } from "~/domain/experiment/errors.js";
+import { ExperimentValidationError } from "~/domain/experiment/errors.js";
 
 class StopExperimentUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

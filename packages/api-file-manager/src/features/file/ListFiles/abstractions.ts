@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { File } from "~/domain/file/types.js";
-import { type FilePersistenceError, FileNotAuthorizedError } from "~/domain/file/errors.js";
+import { type FilePersistenceError } from "~/domain/file/errors.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
 import type { CmsEntryMeta } from "@webiny/api-headless-cms/types";
 
 export interface ListFilesInput {

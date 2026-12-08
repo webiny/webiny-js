@@ -1,12 +1,10 @@
 import WebinyError from "@webiny/error";
-import type {
-    IWebsocketsEvent,
-    IWebsocketsEventContext,
-    IWebsocketsEventData,
-    WebsocketsRoute,
-    WebsocketsEventType,
-    Context
-} from "~/types.js";
+import type { IWebsocketsEvent } from "~/types.js";
+import type { IWebsocketsEventContext } from "~/types.js";
+import type { IWebsocketsEventData } from "~/types.js";
+import type { WebsocketsRoute } from "~/types.js";
+import type { WebsocketsEventType } from "~/types.js";
+import type { Context } from "~/types.js";
 import { ConnectionRegistry } from "~/features/ConnectionRegistry/abstractions.js";
 import type { IWebsocketsRunner } from "./abstractions/WebsocketsRunner.js";
 import type { IWebsocketsRunnerResponse } from "./abstractions/WebsocketsRunner.js";

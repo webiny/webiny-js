@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewState } from "~/review/domain/ReviewState.js";
 import type { ReviewStateValue } from "~/review/domain/ReviewState.js";
 import { StepState } from "~/review/domain/StepState.js";
@@ -19,7 +21,8 @@ import { isFilteredReviewList } from "~/review/presentation/reviewList/isFiltere
 import { getListReviewStateLabel } from "~/review/presentation/reviewList/getListReviewStateLabel.js";
 import { getAttempts } from "~/review/presentation/reviewDetails/getAttempts.js";
 import { getExpandedStepId } from "~/review/presentation/reviewDetails/getExpandedStepId.js";
-import { createReview, createReviewWithFlags } from "~/review/testing/reviewFixtures.js";
+import { createReview } from "~/review/testing/reviewFixtures.js";
+import { createReviewWithFlags } from "~/review/testing/reviewFixtures.js";
 import { createStep } from "~/review/testing/createStep.js";
 
 const LABEL = "Force published";

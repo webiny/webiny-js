@@ -1,5 +1,6 @@
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { CanAccessFolderParams, ICanAccessFolder } from "./ICanAccessFolder.js";
+import type { CanAccessFolderParams } from "./ICanAccessFolder.js";
+import type { ICanAccessFolder } from "./ICanAccessFolder.js";
 
 export class CanAccessFolder implements ICanAccessFolder {
     constructor(private identityContext: IdentityContext.Interface) {}

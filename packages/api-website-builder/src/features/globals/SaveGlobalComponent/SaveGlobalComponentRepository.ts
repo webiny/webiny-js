@@ -3,14 +3,10 @@ import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry";
 import { GetLatestRevisionByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { SaveGlobalComponentRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    type CmsEntryWbGlobalComponent,
-    GlobalComponentModelProvider
-} from "~/domain/globals/abstractions.js";
-import {
-    GlobalComponentPersistenceError,
-    GlobalComponentValidationError
-} from "~/domain/globals/errors.js";
+import { type CmsEntryWbGlobalComponent } from "~/domain/globals/abstractions.js";
+import { GlobalComponentModelProvider } from "~/domain/globals/abstractions.js";
+import { GlobalComponentPersistenceError } from "~/domain/globals/errors.js";
+import { GlobalComponentValidationError } from "~/domain/globals/errors.js";
 import { EntryToGlobalComponentMapper } from "~/domain/globals/EntryToGlobalComponentMapper.js";
 import { GlobalComponentEntryId } from "~/domain/globals/GlobalComponentEntryId.js";
 import { GlobalComponentLanguage } from "~/domain/globals/GlobalComponentLanguage.js";

@@ -1,17 +1,16 @@
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 import { DataFieldBuilder } from "./FieldBuilder.js";
-import {
-    RequiredValidator,
-    MinLengthValidator,
-    MaxLengthValidator,
-    PatternValidator,
-    EmailValidator,
-    UrlValidator,
-    LowerCaseValidator,
-    UpperCaseValidator,
-    LowerCaseSpaceValidator,
-    UpperCaseSpaceValidator
-} from "./fieldTypeValidator.js";
+import { RequiredValidator } from "./fieldTypeValidator.js";
+import { MinLengthValidator } from "./fieldTypeValidator.js";
+import { MaxLengthValidator } from "./fieldTypeValidator.js";
+import { PatternValidator } from "./fieldTypeValidator.js";
+import { EmailValidator } from "./fieldTypeValidator.js";
+import { UrlValidator } from "./fieldTypeValidator.js";
+import { LowerCaseValidator } from "./fieldTypeValidator.js";
+import { UpperCaseValidator } from "./fieldTypeValidator.js";
+import { LowerCaseSpaceValidator } from "./fieldTypeValidator.js";
+import { UpperCaseSpaceValidator } from "./fieldTypeValidator.js";
 
 export interface ILongTextFieldBuilder
     extends

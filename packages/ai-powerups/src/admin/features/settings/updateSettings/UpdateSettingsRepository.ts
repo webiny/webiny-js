@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    UpdateSettingsRepository as RepositoryAbstraction,
-    UpdateSettingsGateway
-} from "./abstractions.js";
+import { UpdateSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateSettingsGateway } from "./abstractions.js";
 import { SettingsCache } from "../shared/abstractions.js";
 import type { IAiPowerUpsSettings } from "../shared/abstractions.js";
 

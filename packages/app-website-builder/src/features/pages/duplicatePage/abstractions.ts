@@ -4,11 +4,9 @@ import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Page } from "~/domain/Page/Page.js";
 import type { PageGatewayDto } from "~/features/pages/getPage/PageGatewayDto.js";
-import type {
-    PageNotAuthorizedError,
-    PageNotFoundError,
-    PageValidationError
-} from "~/domain/Page/errors.js";
+import type { PageNotAuthorizedError } from "~/domain/Page/errors.js";
+import type { PageNotFoundError } from "~/domain/Page/errors.js";
+import type { PageValidationError } from "~/domain/Page/errors.js";
 
 export interface DuplicatePageParams {
     id: string;

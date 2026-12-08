@@ -1,11 +1,9 @@
 import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
-import {
-    PG_CMS_BUILD_PARAM,
-    PG_CMS_DEFAULTS_BUILD_PARAM,
-    PgStorageConfig,
-    type IPgStorageConfig,
-    type IPgStorageSettings
-} from "./abstractions.js";
+import { PG_CMS_BUILD_PARAM } from "./abstractions.js";
+import { PG_CMS_DEFAULTS_BUILD_PARAM } from "./abstractions.js";
+import { PgStorageConfig } from "./abstractions.js";
+import { type IPgStorageConfig } from "./abstractions.js";
+import { type IPgStorageSettings } from "./abstractions.js";
 
 export const DEFAULT_INDEX_MODE_TTL_MS = 30_000;
 export const DEFAULT_ESTIMATE_TTL_MS = 60_000;

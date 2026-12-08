@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
-import { FileManagerViewConfig, useFile } from "~/index.js";
+import { FileManagerViewConfig } from "~/index.js";
+import { useFile } from "~/index.js";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 import { useDeleteFile } from "~/presentation/hooks/useDeleteFile.js";
 

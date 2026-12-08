@@ -3,12 +3,10 @@ import { KernelExecutionId } from "@webiny/api-kernel-core";
 import { GraphQLSchemaCacheFeature } from "@webiny/api-graphql";
 import { EncryptionKeyCacheFeature } from "@webiny/api-core/features/encryption/index.js";
 import { JwksStoreFeature } from "@webiny/api-core/idp/index.js";
-import {
-    ApiRequestRegistration,
-    createLogger,
-    registerRootAllowedRequestHeaders,
-    registerRootBuildParams
-} from "@webiny/api-composition-core";
+import { ApiRequestRegistration } from "@webiny/api-composition-core";
+import { createLogger } from "@webiny/api-composition-core";
+import { registerRootAllowedRequestHeaders } from "@webiny/api-composition-core";
+import { registerRootBuildParams } from "@webiny/api-composition-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { pinoLambdaDestination } from "pino-lambda";
 import { StructuredLogFormatter } from "pino-lambda";

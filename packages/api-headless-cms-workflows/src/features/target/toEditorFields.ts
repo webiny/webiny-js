@@ -1,8 +1,6 @@
-import type {
-    CmsEntryValues,
-    CmsModel,
-    CmsModelField
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
 import type { ReviewTargetEditorField } from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
 
 /** The field types the AI may write (R172). Everything else is read-only. */

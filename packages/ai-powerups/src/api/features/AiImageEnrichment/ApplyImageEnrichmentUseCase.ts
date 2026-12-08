@@ -2,11 +2,9 @@ import { Result } from "@webiny/feature/api";
 import { UpdateFileUseCase } from "@webiny/api-file-manager/features/file/UpdateFile/index.js";
 import { WebsocketsSendToIdentityUseCase } from "@webiny/api-core/features/websockets/index.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
-import {
-    ApplyImageEnrichmentUseCase as UseCaseAbstraction,
-    type IApplyImageEnrichmentParams,
-    type IAppliedImageEnrichment
-} from "./abstractions.js";
+import { ApplyImageEnrichmentUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type IApplyImageEnrichmentParams } from "./abstractions.js";
+import { type IAppliedImageEnrichment } from "./abstractions.js";
 import { EnrichmentPersistError } from "./errors.js";
 import type { ImageEnrichmentError } from "./errors.js";
 

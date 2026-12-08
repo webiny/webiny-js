@@ -1,4 +1,6 @@
-import { AdminExtension, AdminBuildParam, AdminApiUrl } from "@webiny/project/extensions/index.js";
+import { AdminExtension } from "@webiny/project/extensions/index.js";
+import { AdminBuildParam } from "@webiny/project/extensions/index.js";
+import { AdminApiUrl } from "@webiny/project/extensions/index.js";
 
 export const Admin = {
     Extension: AdminExtension,

@@ -1,7 +1,5 @@
-import {
-    UpdateFrontendSettingsGateway as GatewayAbstraction,
-    type FrontendSettingsInput
-} from "./abstractions.js";
+import { UpdateFrontendSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type FrontendSettingsInput } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";

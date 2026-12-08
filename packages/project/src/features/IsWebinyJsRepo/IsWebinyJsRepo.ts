@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetProject, IsWebinyJsRepo } from "~/abstractions/index.js";
+import { GetProject } from "~/abstractions/index.js";
+import { IsWebinyJsRepo } from "~/abstractions/index.js";
 import fs from "fs";
 import path from "path";
 

@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types";
 import type { OpenSearchBoolQueryConfig } from "@webiny/api-opensearch/types";
 import { createModelField } from "@webiny/api-headless-cms";
@@ -6,7 +9,8 @@ import { CmsEntryOpenSearchExecFiltering } from "@webiny/api-headless-cms-utils-
 import { createEntrySystemFields } from "@webiny/api-headless-cms-utils-os/operations/entry/elasticsearch/fields/system.js";
 import { createTestContainer } from "~tests/helpers/createTestContainer";
 import { createModel } from "./mocks/fields";
-import { createQuery, Query } from "./mocks";
+import { createQuery } from "./mocks";
+import { Query } from "./mocks";
 
 const reviewField = createModelField({
     id: "review",

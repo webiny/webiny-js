@@ -3,20 +3,16 @@ import { Container } from "@webiny/di";
 import { EventPublisherFeature } from "~/features/eventPublisher/feature.js";
 import { SecurityFeature } from "~/features/security/SecurityFeature.js";
 import { SystemFeature } from "~/features/system/SystemFeature.js";
-import {
-    TenantRegistryFeature,
-    TenantScopeRegistryFeature,
-    TenantScopeTenancyFeature
-} from "./features/tenancy/TenancyFeature.js";
+import { TenantRegistryFeature } from "./features/tenancy/TenancyFeature.js";
+import { TenantScopeRegistryFeature } from "./features/tenancy/TenancyFeature.js";
+import { TenantScopeTenancyFeature } from "./features/tenancy/TenancyFeature.js";
 import { AdminUsersFeature } from "~/features/users/AdminUsersFeature.js";
 import type { ApiCoreConfig } from "~/types/core.js";
 import { TenancyStorageOperationsProvider } from "~/features/storageOperations/abstractions.js";
-import {
-    ScopedAdminUsersStorageOperations,
-    ScopedApiCoreStorage,
-    ScopedKeyValueStorageOperations,
-    ScopedSecurityStorageOperations
-} from "~/features/storageOperations/ApiCoreStorage.js";
+import { ScopedAdminUsersStorageOperations } from "~/features/storageOperations/ApiCoreStorage.js";
+import { ScopedApiCoreStorage } from "~/features/storageOperations/ApiCoreStorage.js";
+import { ScopedKeyValueStorageOperations } from "~/features/storageOperations/ApiCoreStorage.js";
+import { ScopedSecurityStorageOperations } from "~/features/storageOperations/ApiCoreStorage.js";
 import { DefaultTenancyStorageOperationsProvider } from "~/features/storageOperations/TenancyStorageOperationsProvider.js";
 import { IdpAuthenticatorFeature } from "~/idp/feature.js";
 import { KeyValueStoreFeature } from "~/features/keyValueStore/feature.js";
@@ -37,10 +33,8 @@ import { NullWebhookDispatcher } from "./features/webhooks/WebhookDispatcher/Nul
 import { NullSendToIdentityUseCase } from "~/features/websockets/index.js";
 import { NotifyRecordChangeFeature } from "~/features/websockets/index.js";
 import { WebhookProviderFeature } from "~/features/webhooks/index.js";
-import {
-    TenantNeutralRequestContextFeature,
-    TenantScopeRequestContextFeature
-} from "~/features/requestContext/index.js";
+import { TenantNeutralRequestContextFeature } from "~/features/requestContext/index.js";
+import { TenantScopeRequestContextFeature } from "~/features/requestContext/index.js";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import { SingleContainerTenantScopes } from "~/features/tenancy/TenantScopes/SingleContainerTenantScopes.js";
 import { SingleContainerRequestTenantLoader } from "~/features/requestContext/SingleContainerRequestTenantLoader.js";

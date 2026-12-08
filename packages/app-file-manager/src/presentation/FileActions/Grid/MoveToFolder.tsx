@@ -1,6 +1,8 @@
 import React from "react";
 import { ReactComponent as MoveIcon } from "@webiny/icons/exit_to_app.svg";
-import { FileManagerViewConfig, useFile, useMoveFileToFolder } from "~/index.js";
+import { FileManagerViewConfig } from "~/index.js";
+import { useFile } from "~/index.js";
+import { useMoveFileToFolder } from "~/index.js";
 
 const { Browser } = FileManagerViewConfig;
 

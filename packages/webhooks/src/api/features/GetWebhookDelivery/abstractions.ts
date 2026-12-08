@@ -1,12 +1,11 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WebhookDelivery } from "~/api/domain/WebhookDelivery.js";
-import type {
-    WebhookDeliveryNotFoundError,
-    WebhookPersistenceError,
-    WebhookModelNotFoundError,
-    WebhookNotAuthorizedError,
-    WebhookValidationError
-} from "~/api/domain/errors.js";
+import type { WebhookDeliveryNotFoundError } from "~/api/domain/errors.js";
+import type { WebhookPersistenceError } from "~/api/domain/errors.js";
+import type { WebhookModelNotFoundError } from "~/api/domain/errors.js";
+import type { WebhookNotAuthorizedError } from "~/api/domain/errors.js";
+import type { WebhookValidationError } from "~/api/domain/errors.js";
 
 type IError =
     | WebhookDeliveryNotFoundError

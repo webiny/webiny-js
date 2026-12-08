@@ -1,32 +1,29 @@
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import pick from "lodash/pick.js";
-import { createPulumiApp, isResourceOfType, type PulumiApp } from "@webiny/pulumi";
-import {
-    ApiBackgroundTask,
-    ApiCloudfront,
-    ApiFileManager,
-    ApiGateway,
-    ApiGraphql,
-    ApiGraphqlStream,
-    ApiWebsocket,
-    CoreOutput,
-    VpcConfig
-} from "~/pulumi/apps/index.js";
+import { createPulumiApp } from "@webiny/pulumi";
+import { isResourceOfType } from "@webiny/pulumi";
+import { type PulumiApp } from "@webiny/pulumi";
+import { ApiBackgroundTask } from "~/pulumi/apps/index.js";
+import { ApiCloudfront } from "~/pulumi/apps/index.js";
+import { ApiFileManager } from "~/pulumi/apps/index.js";
+import { ApiGateway } from "~/pulumi/apps/index.js";
+import { ApiGraphql } from "~/pulumi/apps/index.js";
+import { ApiGraphqlStream } from "~/pulumi/apps/index.js";
+import { ApiWebsocket } from "~/pulumi/apps/index.js";
+import { CoreOutput } from "~/pulumi/apps/index.js";
+import { VpcConfig } from "~/pulumi/apps/index.js";
 import { ApiGraphqlWeb } from "~/pulumi/apps/index.js";
 import type { GraphqlWebVpc } from "~/pulumi/apps/index.js";
-import {
-    addDomainsUrlsOutputs,
-    withCommonLambdaEnvVariables,
-    withServiceManifest
-} from "~/pulumi/utils/index.js";
+import { addDomainsUrlsOutputs } from "~/pulumi/utils/index.js";
+import { withCommonLambdaEnvVariables } from "~/pulumi/utils/index.js";
+import { withServiceManifest } from "~/pulumi/utils/index.js";
 import { getEnvVariableAwsRegion } from "~/pulumi/env/awsRegion.js";
 // import { attachSyncSystem } from "../syncSystem/api/index.js";
-import { applyAwsResourceTags, getAwsAccountId } from "~/pulumi/apps/awsUtils.js";
-import {
-    addServiceManifestTableItems,
-    type WithServiceManifest
-} from "~/pulumi/utils/withServiceManifest.js";
+import { applyAwsResourceTags } from "~/pulumi/apps/awsUtils.js";
+import { getAwsAccountId } from "~/pulumi/apps/awsUtils.js";
+import { addServiceManifestTableItems } from "~/pulumi/utils/withServiceManifest.js";
+import { type WithServiceManifest } from "~/pulumi/utils/withServiceManifest.js";
 import { ApiScheduler } from "~/pulumi/apps/api/ApiScheduler.js";
 import { getAwsProjectSdk } from "~/pulumi/getAwsProjectSdk.js";
 import { getVpcConfigFromExtension } from "~/pulumi/apps/extensions/getVpcConfigFromExtension.js";
@@ -35,22 +32,19 @@ import { isWebFunctionEnabled } from "~/pulumi/apps/extensions/isWebFunctionEnab
 import { getOsConfigFromExtension } from "~/pulumi/apps/extensions/getOsConfigFromExtension.js";
 import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 import { projectUsesPostgres } from "~/pulumi/apps/extensions/projectUsesPostgres.js";
-import {
-    ApiSchemaSetup,
-    getPostgresLambdaEnvFromCore,
-    getPostgresWebFunctionEnv,
-    getSchemaSetupServiceManifests,
-    getTenantStoragesLambdaEnvFromCore
-} from "./ApiSchemaSetup.js";
+import { ApiSchemaSetup } from "./ApiSchemaSetup.js";
+import { getPostgresLambdaEnvFromCore } from "./ApiSchemaSetup.js";
+import { getPostgresWebFunctionEnv } from "./ApiSchemaSetup.js";
+import { getSchemaSetupServiceManifests } from "./ApiSchemaSetup.js";
+import { getTenantStoragesLambdaEnvFromCore } from "./ApiSchemaSetup.js";
 import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { POSTGRES_DEFAULT_POOL_SIZE } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { createApiServiceManifests } from "./apiServiceManifests.js";
-import { addDynamoDbOutputs, getDynamoDbLambdaEnv } from "./apiDynamoDb.js";
+import { addDynamoDbOutputs } from "./apiDynamoDb.js";
+import { getDynamoDbLambdaEnv } from "./apiDynamoDb.js";
 import { handleGuardDutyEvents } from "./handleGuardDutyEvents.js";
-import {
-    ApiPulumi,
-    SetApiCustomDomains
-} from "@webiny/project-extensions-aws/abstractions/features/pulumi/index.js";
+import { ApiPulumi } from "@webiny/project-extensions-aws/abstractions/features/pulumi/index.js";
+import { SetApiCustomDomains } from "@webiny/project-extensions-aws/abstractions/features/pulumi/index.js";
 import { apiPulumi } from "~/pulumi/features/ApiPulumi/index.js";
 import { DefaultSetApiCustomDomains } from "~/pulumi/features/DefaultSetApiCustomDomains.js";
 import { ApiCustomDomains as apiCustomDomainsExt } from "@webiny/project-extensions-aws/extensions/ApiCustomDomains.js";

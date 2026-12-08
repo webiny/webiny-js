@@ -2,9 +2,11 @@
 
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { ComponentResolver, ComponentRegistry } from "@webiny/cms-sdk";
+import { ComponentResolver } from "@webiny/cms-sdk";
+import { ComponentRegistry } from "@webiny/cms-sdk";
 import type { ResolvedComponent } from "@webiny/cms-sdk";
-import { useComponents, useModel } from "./EntryRenderer.js";
+import { useComponents } from "./EntryRenderer.js";
+import { useModel } from "./EntryRenderer.js";
 
 interface DynamicZoneProps {
     value: unknown;

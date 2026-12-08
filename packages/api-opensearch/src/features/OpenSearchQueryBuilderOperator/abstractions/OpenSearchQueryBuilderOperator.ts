@@ -1,4 +1,5 @@
-import type { OpenSearchBoolQueryConfig, OpenSearchQueryBuilderArgsPlugin } from "~/types.js";
+import type { OpenSearchBoolQueryConfig } from "~/types.js";
+import type { OpenSearchQueryBuilderArgsPlugin } from "~/types.js";
 import { createAbstraction } from "@webiny/feature/exports/api.js";
 
 export interface IOpenSearchQueryBuilderOperator {

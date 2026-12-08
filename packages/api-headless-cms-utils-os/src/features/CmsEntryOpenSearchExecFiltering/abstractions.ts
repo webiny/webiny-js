@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsEntryListWhere, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { OpenSearchBoolQueryConfig } from "@webiny/api-opensearch/types.js";
 import type { ModelFields } from "~/operations/entry/elasticsearch/types.js";
 

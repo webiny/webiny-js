@@ -3,10 +3,13 @@ import type { GetModelUseCase } from "@webiny/api-headless-cms/features/contentM
 import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import type { WorkflowBeforeCreateEventHandler } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
 import { DisallowUnpublishableModelsOnBeforeCreate } from "~/features/Workflows/handlers/DisallowUnpublishableModelsOnBeforeCreate.js";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/__handler/context.js";
 import { model as modelDefinition } from "~tests/__cms/models.js";
-import { createWorkflowValues, storeWorkflow } from "~tests/__workflows/workflow.js";
+import { createWorkflowValues } from "~tests/__workflows/workflow.js";
+import { storeWorkflow } from "~tests/__workflows/workflow.js";
 
 const expectedMessage = `Cannot bind a workflow to the model "${modelDefinition.modelId}" because it is marked as unpublishable.`;
 

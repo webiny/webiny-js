@@ -1,12 +1,13 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Dialog, FormComponentLabel } from "@webiny/admin-ui";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
+import { Dialog } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
 import type { RichTextValueWithHtml } from "@webiny/app-admin";
 import { LexicalEditor } from "./LexicalEditor.js";
 import type { ElementInputRendererProps } from "~/BaseEditor/index.js";
-import {
-    ExpandedEditorProvider,
-    useExpandedEditor
-} from "~/inputRenderers/LexicalInput/ExpandedEditor.js";
+import { ExpandedEditorProvider } from "~/inputRenderers/LexicalInput/ExpandedEditor.js";
+import { useExpandedEditor } from "~/inputRenderers/LexicalInput/ExpandedEditor.js";
 
 type LexicalInputRendererProps = Omit<ElementInputRendererProps, "onChange" | "metadata"> & {
     onChange: (value: RichTextValueWithHtml) => void;

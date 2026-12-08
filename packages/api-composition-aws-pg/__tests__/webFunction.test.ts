@@ -1,11 +1,16 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type http from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Knex } from "knex";
 import { createWebinyWebApiHandler } from "@webiny/api-composition-aws";
 import { startAwsPgWebApi } from "~/index.js";
 import { storageConfig } from "~/storageConfig.js";
-import { postgresModules, startPglite } from "./startPglite.js";
+import { postgresModules } from "./startPglite.js";
+import { startPglite } from "./startPglite.js";
 
 /**
  * The Lambda web function serves the API's HTTP routes, so on `<Infra.AuroraPostgres />` it has to

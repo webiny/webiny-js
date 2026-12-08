@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { WeakPasswordError, NotAuthorizedError } from "~/api/domain/errors.js";
+import type { WeakPasswordError } from "~/api/domain/errors.js";
+import type { NotAuthorizedError } from "~/api/domain/errors.js";
 import type { CredentialsPersistenceError } from "~/api/domain/errors.js";
 
 export interface SetPasswordInput {

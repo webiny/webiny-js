@@ -1,4 +1,5 @@
-import { createBuildFunction, createWatchFunction } from "@webiny/build-tools";
+import { createBuildFunction } from "@webiny/build-tools";
+import { createWatchFunction } from "@webiny/build-tools";
 
 export default {
     commands: {

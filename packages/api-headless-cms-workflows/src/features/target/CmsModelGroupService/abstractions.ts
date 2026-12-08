@@ -1,5 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { CmsGroup } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { GroupNotFoundError } from "@webiny/api-headless-cms/domain/contentModelGroup/errors.js";
 import type { ListGroupsUseCase } from "@webiny/api-headless-cms/features/contentModelGroup/ListGroups/index.js";
 

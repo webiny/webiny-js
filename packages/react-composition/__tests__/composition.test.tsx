@@ -1,13 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import React from "react";
-import { render, waitFor } from "@testing-library/react";
-import {
-    CompositionProvider,
-    createDecorator,
-    createDecoratorFactory,
-    makeDecoratable,
-    makeDecoratableHook
-} from "~/index";
+import { render } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { CompositionProvider } from "~/index";
+import { createDecorator } from "~/index";
+import { createDecoratorFactory } from "~/index";
+import { makeDecoratable } from "~/index";
+import { makeDecoratableHook } from "~/index";
 
 interface UseLabelParams {
     lowercase: boolean;

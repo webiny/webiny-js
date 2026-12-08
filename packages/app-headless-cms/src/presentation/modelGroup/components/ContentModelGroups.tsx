@@ -1,7 +1,10 @@
 import React, { useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
-import { SplitView, LeftPanel, RightPanel, useRoute } from "@webiny/app-admin";
+import { SplitView } from "@webiny/app-admin";
+import { LeftPanel } from "@webiny/app-admin";
+import { RightPanel } from "@webiny/app-admin";
+import { useRoute } from "@webiny/app-admin";
 import { ModelGroupPresenterFeature } from "~/presentation/modelGroup/feature.js";
 import { Routes } from "~/routes.js";
 import { ContentModelGroupsDataList } from "./ContentModelGroupsDataList.js";

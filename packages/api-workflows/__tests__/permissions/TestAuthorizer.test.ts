@@ -1,14 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/feature/api";
 import { Authorizer } from "@webiny/api-core/features/security/authorization/Authorizer/index.js";
 import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import {
-    TestAuthorizer,
-    TestIdentity,
-    TestPermissions,
-    type TestPermissionsHolder
-} from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { type TestPermissionsHolder } from "@webiny/api-core-testing";
 
 const REQUEST_PERMISSIONS: SecurityPermission[] = [{ name: "workflows", editor: true }];
 const LISTED_PERMISSIONS: SecurityPermission[] = [{ name: "workflows", reassign: true }];

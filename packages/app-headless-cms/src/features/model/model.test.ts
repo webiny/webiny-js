@@ -1,5 +1,8 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
@@ -12,7 +15,8 @@ import { ListModelsUseCase } from "./listModels/abstractions.js";
 import { CreateModelUseCase } from "./createModel/abstractions.js";
 import { DeleteModelUseCase } from "./deleteModel/abstractions.js";
 import { ExportModelsUseCase } from "./exportModels/abstractions.js";
-import { ImportModelsUseCase, ValidateImportUseCase } from "./importModels/abstractions.js";
+import { ImportModelsUseCase } from "./importModels/abstractions.js";
+import { ValidateImportUseCase } from "./importModels/abstractions.js";
 
 const article = {
     modelId: "article",

@@ -4,12 +4,12 @@ import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions
 import { GetWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetWorkflow/index.js";
 import { StoreWorkflowUseCase } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import {
-    WorkflowNotFoundError,
-    WorkflowPersistenceError,
-    WorkflowValidationError
-} from "@webiny/api-workflows/domain/workflow/errors.js";
-import { belongsToCms, CMS_MODELS_ONLY, isCmsWorkflow } from "../shared/cmsWorkflows.js";
+import { WorkflowNotFoundError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { WorkflowValidationError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { belongsToCms } from "../shared/cmsWorkflows.js";
+import { CMS_MODELS_ONLY } from "../shared/cmsWorkflows.js";
+import { isCmsWorkflow } from "../shared/cmsWorkflows.js";
 import { StoreCmsEntryWorkflowUseCase as UseCase } from "./abstractions.js";
 
 class StoreCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {

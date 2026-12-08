@@ -1,6 +1,7 @@
 import { EntryAfterUpdateEventHandler } from "./abstractions.js";
 import { BaseEvent } from "@webiny/app/features/eventPublisher/index.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 
 export interface EntryAfterUpdatePayload {
     entry: CmsContentEntry;

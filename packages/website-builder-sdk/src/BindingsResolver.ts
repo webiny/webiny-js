@@ -1,14 +1,12 @@
 import { toJS } from "mobx";
-import type {
-    ComponentInput,
-    DocumentElement,
-    DocumentElementBindings,
-    DocumentElementStyleBindings,
-    DocumentState,
-    ResolvedElement,
-    SerializableCSSStyleDeclaration,
-    ValueBinding
-} from "~/types.js";
+import type { ComponentInput } from "~/types.js";
+import type { DocumentElement } from "~/types.js";
+import type { DocumentElementBindings } from "~/types.js";
+import type { DocumentElementStyleBindings } from "~/types.js";
+import type { DocumentState } from "~/types.js";
+import type { ResolvedElement } from "~/types.js";
+import type { SerializableCSSStyleDeclaration } from "~/types.js";
+import type { ValueBinding } from "~/types.js";
 import type { InputAstNode } from "./ComponentManifestToAstConverter.js";
 
 export interface OnResolved {

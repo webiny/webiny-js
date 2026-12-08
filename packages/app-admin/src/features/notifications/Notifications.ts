@@ -1,10 +1,8 @@
 import { makeAutoObservable } from "mobx";
-import {
-    Notifications as Abstraction,
-    type INotification,
-    type INotificationInput,
-    type NotificationVariant
-} from "./abstractions.js";
+import { Notifications as Abstraction } from "./abstractions.js";
+import { type INotification } from "./abstractions.js";
+import { type INotificationInput } from "./abstractions.js";
+import { type NotificationVariant } from "./abstractions.js";
 
 class NotificationsImpl implements Abstraction.Interface {
     private notifications: INotification[] = [];

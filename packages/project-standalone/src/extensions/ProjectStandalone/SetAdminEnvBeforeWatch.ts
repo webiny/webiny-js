@@ -1,4 +1,5 @@
-import { AdminBeforeWatch, GetProjectService } from "@webiny/project/abstractions/index.js";
+import { AdminBeforeWatch } from "@webiny/project/abstractions/index.js";
+import { GetProjectService } from "@webiny/project/abstractions/index.js";
 import { setAdminApiUrl } from "./SetAdminApiUrl.js";
 import { setAdminDeploymentId } from "./SetAdminDeploymentId.js";
 

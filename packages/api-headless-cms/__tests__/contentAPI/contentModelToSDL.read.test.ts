@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { format } from "oxfmt";
 import { createReadSDL } from "~/graphql/schema/createReadSDL.js";
 import contentModels from "./mocks/contentModels.js";

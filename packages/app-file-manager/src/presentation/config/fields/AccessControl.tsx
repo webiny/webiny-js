@@ -4,7 +4,8 @@ import { useBind } from "@webiny/form";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 import { useAccessControlField } from "./useAccessControlField.js";
 import { useFileOrUndefined } from "~/presentation/config/fields/useFileOrUndefined.js";
-import { Label, Select } from "@webiny/admin-ui";
+import { Label } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 
 interface AccessControlProps {
     defaultValue?: string;

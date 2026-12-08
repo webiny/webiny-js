@@ -1,13 +1,12 @@
 import path from "path";
 import fs from "fs";
 import { replaceInPath } from "replace-in-path";
-import {
-    BuildAppWorkspaceService,
-    GetApp,
-    LoggerService,
-    ProjectSdkParamsService
-} from "@webiny/project/abstractions/index.js";
-import { getTemplatesFolderPath, getPulumiBaseTemplatesFolderPath } from "~/utils/index.js";
+import { BuildAppWorkspaceService } from "@webiny/project/abstractions/index.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { LoggerService } from "@webiny/project/abstractions/index.js";
+import { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
+import { getTemplatesFolderPath } from "~/utils/index.js";
+import { getPulumiBaseTemplatesFolderPath } from "~/utils/index.js";
 
 const wait = () => new Promise(resolve => setTimeout(resolve, 10));
 

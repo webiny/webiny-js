@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    GetSettingsRepository as RepositoryAbstraction,
-    GetSettingsGateway
-} from "./abstractions/index.js";
+import { GetSettingsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import { GetSettingsGateway } from "./abstractions/index.js";
 import type { IWebsiteBuilderSettings } from "~/features/settings/IWebsiteBuilderSettings.js";
 import { settingsCache } from "~/shared/settingsCache.js";
 

@@ -1,5 +1,6 @@
 import { DataFieldBuilder } from "./FieldBuilder.js";
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 import type { FieldTypeValidator } from "./fieldTypeValidator.js";
 
 export enum TextFieldSubTypes {

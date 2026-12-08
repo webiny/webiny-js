@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
 import { useFeature } from "@webiny/app";
 import { parseIdentifier } from "@webiny/utils/parseIdentifier.js";
 import { RevisionListFeature } from "~/presentation/pages/RevisionList/feature.js";

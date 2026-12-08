@@ -1,24 +1,20 @@
 import type { Knex } from "knex";
 import type { Container } from "@webiny/di";
 import { RequestStorage } from "@webiny/api-core";
-import {
-    ApiCoreSqlFeature,
-    createSqlRequestStorage,
-    createSqlTenantStorageBackend,
-    registerTenantStorageBackend,
-    runSchemaSetupSteps,
-    setSqlServiceManifestLoader,
-    SqlConnectionFeature,
-    type SqlDialect,
-    SqlSchemaSetupRunner,
-    type SqlStorage,
-    type SqlStorageIdentityParams
-} from "@webiny/api-core-sql";
-import {
-    createDefaultTenantStorageBackend,
-    TenantStorageId,
-    type TenantStorageBackend
-} from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { ApiCoreSqlFeature } from "@webiny/api-core-sql";
+import { createSqlRequestStorage } from "@webiny/api-core-sql";
+import { createSqlTenantStorageBackend } from "@webiny/api-core-sql";
+import { registerTenantStorageBackend } from "@webiny/api-core-sql";
+import { runSchemaSetupSteps } from "@webiny/api-core-sql";
+import { setSqlServiceManifestLoader } from "@webiny/api-core-sql";
+import { SqlConnectionFeature } from "@webiny/api-core-sql";
+import { type SqlDialect } from "@webiny/api-core-sql";
+import { SqlSchemaSetupRunner } from "@webiny/api-core-sql";
+import { type SqlStorage } from "@webiny/api-core-sql";
+import { type SqlStorageIdentityParams } from "@webiny/api-core-sql";
+import { createDefaultTenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
+import { type TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WebsocketsSqlFeature } from "@webiny/api-websockets-sql";
 import { AuditLogsSqlFeature } from "@webiny/api-audit-logs-sql";
 

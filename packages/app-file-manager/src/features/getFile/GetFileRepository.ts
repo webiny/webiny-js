@@ -2,11 +2,9 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { FileNotFoundError } from "~/domain/file/errors.js";
 import type { FmFile } from "../shared/types.js";
-import {
-    GetFileRepository as RepositoryAbstraction,
-    GetFileGateway,
-    type GetFileGatewayParams
-} from "./abstractions.js";
+import { GetFileRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetFileGateway } from "./abstractions.js";
+import { type GetFileGatewayParams } from "./abstractions.js";
 
 class GetFileRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: GetFileGateway.Interface) {}

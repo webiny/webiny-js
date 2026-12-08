@@ -1,8 +1,14 @@
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
-import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsConfig.js";
+import { renderAwsConfig } from "./renderAwsConfig.js";
+import { toProjectConfig } from "./renderAwsConfig.js";
+import { useHostingType } from "./renderAwsConfig.js";
 
 const asArray = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []);
 

@@ -1,6 +1,7 @@
 import fs from "fs";
 import type { PresignedPostOptions } from "@webiny/aws-sdk/client-s3/index.js";
-import { S3Client, HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
 import mime from "mime";
 import chunk from "lodash/chunk.js";
 import { relative } from "path";

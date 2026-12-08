@@ -1,12 +1,13 @@
 import { createModelImportValidation } from "~/crud/contentModel/validation.js";
-import type {
-    CmsImportError,
-    HeadlessCmsImportStructureParamsDataModel,
-    ValidatedCmsModel,
-    ValidatedCmsModelResult
-} from "~/export/types.js";
+import type { CmsImportError } from "~/export/types.js";
+import type { HeadlessCmsImportStructureParamsDataModel } from "~/export/types.js";
+import type { ValidatedCmsModel } from "~/export/types.js";
+import type { ValidatedCmsModelResult } from "~/export/types.js";
 import { CmsImportAction } from "~/export/types.js";
-import type { CmsDynamicZoneTemplate, CmsGroup, CmsModel, CmsModelField } from "~/types/index.js";
+import type { CmsDynamicZoneTemplate } from "~/types/index.js";
+import type { CmsGroup } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import { createZodError } from "@webiny/utils";
 
 interface CreateModelValidationParams {

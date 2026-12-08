@@ -1,5 +1,6 @@
 import React from "react";
-import { Avatar, IconButton } from "@webiny/admin-ui";
+import { Avatar } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { useIdentity } from "@webiny/app-admin";
 import { ReactComponent as KeyboardArrowRightIcon } from "@webiny/icons/keyboard_arrow_down.svg";
 import { UserMenuHandleRenderer as UserMenuHandleRendererSpec } from "@webiny/app-admin";

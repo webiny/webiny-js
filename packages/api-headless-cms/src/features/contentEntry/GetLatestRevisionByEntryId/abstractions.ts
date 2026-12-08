@@ -1,12 +1,12 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type {
-    CmsEntry,
-    CmsEntryStorageOperationsGetLatestRevisionParams,
-    CmsEntryValues,
-    CmsModel
-} from "~/types/index.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryStorageOperationsGetLatestRevisionParams } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
-import { EntryNotFoundError, type EntryPersistenceError } from "~/domain/contentEntry/errors.js";
+import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
+import { type EntryPersistenceError } from "~/domain/contentEntry/errors.js";
 
 /**
  * Base internal use case - returns entry regardless of deleted state.

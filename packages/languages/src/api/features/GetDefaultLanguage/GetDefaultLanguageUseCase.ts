@@ -1,8 +1,6 @@
 import { createImplementation } from "@webiny/feature/api";
-import {
-    GetDefaultLanguageUseCase as UseCaseAbstraction,
-    GetDefaultLanguageRepository
-} from "./abstractions.js";
+import { GetDefaultLanguageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetDefaultLanguageRepository } from "./abstractions.js";
 
 class GetDefaultLanguageUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetDefaultLanguageRepository.Interface) {}

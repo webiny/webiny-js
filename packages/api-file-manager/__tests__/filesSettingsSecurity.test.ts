@@ -1,4 +1,6 @@
-import { describe, test, expect } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
 import useGqlHandler from "~tests/utils/useGqlHandler";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";

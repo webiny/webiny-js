@@ -1,18 +1,22 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import { abortedTasks, resetFakeTasks } from "~tests/__helpers/FakeTaskService.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { abortedTasks } from "~tests/__helpers/FakeTaskService.js";
+import { resetFakeTasks } from "~tests/__helpers/FakeTaskService.js";
 import { recordingCleanup } from "~tests/__helpers/RecordingCleanupTaskSubtree.js";
 import { createRunningAutomationReview } from "~tests/__helpers/stepRunReviews.js";
-import {
-    ARTICLE_MODEL,
-    createRequestedReview,
-    expectOk,
-    reviewer,
-    toSaveData
-} from "~tests/__helpers/fixtures.js";
-import type { ReviewData, ReviewStepRun } from "~/domain/review/types.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { reviewer } from "~tests/__helpers/fixtures.js";
+import { toSaveData } from "~tests/__helpers/fixtures.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewStepRun } from "~/domain/review/types.js";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
 import { AssignmentRepository } from "~/domain/assignment/abstractions/AssignmentRepository.js";
 import { AssignmentPersistenceError } from "~/domain/assignment/errors.js";
@@ -22,7 +26,8 @@ import { DeleteTargetReviewsUseCase } from "~/features/review/DeleteTargetReview
 import { ReviewTaskAbortService } from "~/features/stepRun/ReviewTaskAbortService/index.js";
 import { DeleteMultipleEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import { ASSIGNMENT_MODEL_ID, REVIEW_MODEL_ID } from "~/constants.js";
+import { ASSIGNMENT_MODEL_ID } from "~/constants.js";
+import { REVIEW_MODEL_ID } from "~/constants.js";
 
 const record = (reviewId: string, assignedOn: string): AssignmentRecordValues => {
     return {

@@ -3,7 +3,8 @@ import { Result } from "@webiny/feature/api";
 import { GetRoleUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { RolesRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
-import type { Role, GetRoleInput } from "../shared/types.js";
+import type { Role } from "../shared/types.js";
+import type { GetRoleInput } from "../shared/types.js";
 import { NotAuthorizedError } from "../shared/errors.js";
 
 export class GetRoleUseCaseImpl implements UseCaseAbstraction.Interface {

@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { StateWithHistory } from "./StateWithHistory.js";
 
 const HEADER = "$global:Demo/Header";

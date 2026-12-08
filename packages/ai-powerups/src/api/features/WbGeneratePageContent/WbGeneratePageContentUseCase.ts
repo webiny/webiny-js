@@ -3,22 +3,16 @@ import { Result } from "@webiny/feature/api";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkTools } from "@webiny/api-core/features/ai/index.js";
 import { ListTagsUseCase } from "@webiny/api-file-manager/features/file/ListTags/index.js";
-import {
-    ResolveAiCapabilityUseCase,
-    withAdditionalInstructions
-} from "~/api/features/Capabilities/index.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
+import { withAdditionalInstructions } from "~/api/features/Capabilities/index.js";
 import { WB_GENERATE_PAGE_CAPABILITY } from "./capability.js";
-import {
-    AiPromptContextBuilder,
-    formatAdditionalFilesContext
-} from "~/api/features/AiPromptContext/index.js";
+import { AiPromptContextBuilder } from "~/api/features/AiPromptContext/index.js";
+import { formatAdditionalFilesContext } from "~/api/features/AiPromptContext/index.js";
 import { createReadProjectFileTool } from "~/api/features/AiPromptContext/ReadProjectFileTool.js";
 import { WbGeneratePageContentUseCase } from "./abstractions.js";
-import type {
-    WbGeneratePageContentParams,
-    GeneratePageContentResult,
-    GenerationTelemetry
-} from "./abstractions.js";
+import type { WbGeneratePageContentParams } from "./abstractions.js";
+import type { GeneratePageContentResult } from "./abstractions.js";
+import type { GenerationTelemetry } from "./abstractions.js";
 import { buildDomainPrompt } from "./buildPrompt.js";
 import { LlmJsonResponse } from "~/domain/LlmJsonResponse.js";
 import { ComponentFilter } from "./ComponentFilter.js";

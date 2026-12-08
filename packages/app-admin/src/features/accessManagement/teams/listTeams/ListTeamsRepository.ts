@@ -1,11 +1,9 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListTeamsRepository as RepositoryAbstraction,
-    ListTeamsGateway,
-    TeamsListCache,
-    type IListTeamsGatewayResult
-} from "./abstractions.js";
+import { ListTeamsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListTeamsGateway } from "./abstractions.js";
+import { TeamsListCache } from "./abstractions.js";
+import { type IListTeamsGatewayResult } from "./abstractions.js";
 
 class ListTeamsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

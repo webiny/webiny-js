@@ -1,5 +1,6 @@
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
-import type { ReviewData, ReviewStep } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewStep } from "@webiny/api-workflows/domain/review/types.js";
 import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
 import { AssignmentRepository } from "@webiny/api-workflows/domain/assignment/abstractions/AssignmentRepository.js";
 import { getAutomationActor } from "@webiny/api-workflows/domain/automation/getAutomationActor.js";

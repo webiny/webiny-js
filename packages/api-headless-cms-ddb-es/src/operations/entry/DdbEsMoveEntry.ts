@@ -1,5 +1,6 @@
 import WebinyError from "@webiny/error";
-import type { CmsEntry, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { MoveEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/MoveEntryStorageOperation.js";
 import { CmsDdbEsEntryEntity } from "~/abstractions/CmsDdbEsEntryEntity.js";
 import { CmsDdbEsEntriesEsEntity } from "~/abstractions/CmsDdbEsEntriesEsEntity.js";
@@ -8,7 +9,9 @@ import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import type { IOpenSearchEntityAttributes as IElasticsearchEntityAttributes } from "@webiny/api-opensearch-aws";
 import type { IEntityQueryAllParams } from "@webiny/db-dynamodb";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
-import { createLatestSortKey, createPartitionKey, createPublishedSortKey } from "./keys.js";
+import { createLatestSortKey } from "./keys.js";
+import { createPartitionKey } from "./keys.js";
+import { createPublishedSortKey } from "./keys.js";
 
 class DdbEsMoveEntryImpl implements MoveEntryStorageOperation.Interface {
     constructor(

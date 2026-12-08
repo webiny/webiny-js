@@ -1,6 +1,9 @@
-import { BaseError, createAbstraction, Result } from "@webiny/feature/api";
+import { BaseError } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { GenericRecord } from "@webiny/api/types.js";
-import { type ITaskOutput, TaskDefinition } from "~/features/task/TaskDefinition/index.js";
+import { type ITaskOutput } from "~/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "~/features/task/TaskDefinition/index.js";
 
 /** Trigger and manage long-running background tasks. */
 export const TaskService = createAbstraction<ITaskService>("TaskService");

@@ -1,17 +1,17 @@
-import { makeAutoObservable, observable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { parseIdentifier } from "@webiny/utils/parseIdentifier.js";
 import { WbPageStatus } from "~/constants.js";
 import { LayoutNotFoundError } from "~/domain/Layout/errors.js";
-import {
-    type CreateLayoutData,
-    type Layout,
-    type LayoutSettings,
-    LayoutsGateway,
-    LayoutsRepository as RepositoryAbstraction,
-    type UpdateLayoutData
-} from "./abstractions.js";
+import { type CreateLayoutData } from "./abstractions.js";
+import { type Layout } from "./abstractions.js";
+import { type LayoutSettings } from "./abstractions.js";
+import { LayoutsGateway } from "./abstractions.js";
+import { LayoutsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type UpdateLayoutData } from "./abstractions.js";
 
 const byTitle = (a: Layout, b: Layout) => {
     return (a.properties.title || "").localeCompare(b.properties.title || "");

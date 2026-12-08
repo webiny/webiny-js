@@ -1,6 +1,8 @@
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 import { FieldBuilderRegistry } from "../abstractions.js";
-import { IObjectFieldBuilder, ObjectFieldBuilder } from "./ObjectFieldType.js";
+import { IObjectFieldBuilder } from "./ObjectFieldType.js";
+import { ObjectFieldBuilder } from "./ObjectFieldType.js";
 
 class LocationFieldTypeFactory implements IFieldTypeFactory {
     readonly type = "location";

@@ -1,6 +1,12 @@
-import { describe, expect, it, test } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { test } from "vitest";
 import { LexicalNode } from "lexical";
-import { $isHeadingNode, $isListNode, $isParagraphNode, $isQuoteNode } from "@webiny/lexical-nodes";
+import { $isHeadingNode } from "@webiny/lexical-nodes";
+import { $isListNode } from "@webiny/lexical-nodes";
+import { $isParagraphNode } from "@webiny/lexical-nodes";
+import { $isQuoteNode } from "@webiny/lexical-nodes";
 import { stateMock } from "./mocks/stateMocks";
 import { createLexicalStateTransformer } from "~/createLexicalStateTransformer";
 

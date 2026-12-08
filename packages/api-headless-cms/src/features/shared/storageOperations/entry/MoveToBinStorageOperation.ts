@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsModel, CmsEntryStorageOperationsMoveToBinParams } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsEntryStorageOperationsMoveToBinParams } from "~/types/index.js";
 
 export interface IMoveToBinStorageOperation {
     execute(model: CmsModel, params: CmsEntryStorageOperationsMoveToBinParams): Promise<void>;

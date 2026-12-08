@@ -1,6 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Drawer, Loader } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
 import { DocsRootView } from "./DocsRootView.js";
 import { DocsTypeView } from "./DocsTypeView.js";
 import type { DocsExplorerPresenter } from "../abstractions.js";

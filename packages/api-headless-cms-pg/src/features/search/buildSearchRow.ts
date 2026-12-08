@@ -2,10 +2,15 @@ import type { ScopeRegistry } from "~/features/scopes/abstractions.js";
 import type { SlotFamily } from "~/features/schema/slots.js";
 import { getValue } from "@webiny/api-headless-cms-storage";
 import { extractValues } from "./extractValues.js";
-import { createNullToken, createToken, overflowTokenKey, tokenValue } from "./tokens.js";
-import { jsonLeaves, jsonToken } from "./jsonLeaves.js";
+import { createNullToken } from "./tokens.js";
+import { createToken } from "./tokens.js";
+import { overflowTokenKey } from "./tokens.js";
+import { tokenValue } from "./tokens.js";
+import { jsonLeaves } from "./jsonLeaves.js";
+import { jsonToken } from "./jsonLeaves.js";
 import type { IFullTextValue } from "./lexemes.js";
-import { phrasesOf, textModeOf } from "./lexemes.js";
+import { phrasesOf } from "./lexemes.js";
+import { textModeOf } from "./lexemes.js";
 
 /* Families of slots a list can sort by (compileSort); their NULL rows carry a null token. */
 const SORTABLE_FAMILIES = new Set<SlotFamily>(["t", "n", "b"]);

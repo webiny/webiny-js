@@ -1,4 +1,5 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import { type ITagsInputPresenter } from "./TagsInputPresenter.js";
 import { type ITagsValuesPresenter } from "./TagsValuesPresenter.js";
 

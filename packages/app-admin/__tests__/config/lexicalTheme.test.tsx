@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import React from "react";
-import { render, act } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { AdminConfig } from "~/config/AdminConfig.js";
-import { Properties, toObject } from "@webiny/react-properties";
+import { Properties } from "@webiny/react-properties";
+import { toObject } from "@webiny/react-properties";
 
 const getLastCall = (fn: any) => {
     const calls = fn.mock.calls;

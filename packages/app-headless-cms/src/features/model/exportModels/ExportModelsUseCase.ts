@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ModelExportInvalidError } from "~/domain/contentModel/errors.js";
-import { ExportModelsUseCase as UseCaseAbstraction, ExportModelsGateway } from "./abstractions.js";
+import { ExportModelsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ExportModelsGateway } from "./abstractions.js";
 
 /*
  * A pass-through use case: there is no repository, so it turns the gateway's error into a failed

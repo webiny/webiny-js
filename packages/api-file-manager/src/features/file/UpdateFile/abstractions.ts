@@ -1,11 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { CreatedBy, File } from "~/domain/file/types.js";
-import {
-    type FilePersistenceError,
-    type FileNotFoundError,
-    FileNotAuthorizedError
-} from "~/domain/file/errors.js";
+import type { CreatedBy } from "~/domain/file/types.js";
+import type { File } from "~/domain/file/types.js";
+import { type FilePersistenceError } from "~/domain/file/errors.js";
+import { type FileNotFoundError } from "~/domain/file/errors.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
 
 export interface UpdateFileInput {
     id: string;

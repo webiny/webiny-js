@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { WbPage } from "~/domain/page/abstractions.js";
-import type {
-    PageNotFoundError,
-    PagePersistenceError,
-    PageNotAuthorizedError
-} from "~/domain/page/errors.js";
+import type { PageNotFoundError } from "~/domain/page/errors.js";
+import type { PagePersistenceError } from "~/domain/page/errors.js";
+import type { PageNotAuthorizedError } from "~/domain/page/errors.js";
 
 /**
  * GetPageByPath repository interface

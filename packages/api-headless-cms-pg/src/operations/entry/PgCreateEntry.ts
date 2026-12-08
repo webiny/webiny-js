@@ -4,11 +4,9 @@ import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/share
 import { CreateEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/CreateEntryStorageOperation.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
 import { SearchIndexer } from "~/features/search/abstractions.js";
-import type {
-    CmsEntryStorageOperationsCreateParams,
-    CmsEntryValues,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsCreateParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { entryToRow } from "~/features/entries/entryRow.js";
 
 class PgCreateEntryImpl implements CreateEntryStorageOperation.Interface {

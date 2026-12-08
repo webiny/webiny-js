@@ -1,12 +1,10 @@
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import * as random from "@pulumi/random";
-import {
-    createAppModule,
-    type PulumiApp,
-    type PulumiAppModule,
-    type PulumiAppResource
-} from "@webiny/pulumi";
+import { createAppModule } from "@webiny/pulumi";
+import { type PulumiApp } from "@webiny/pulumi";
+import { type PulumiAppModule } from "@webiny/pulumi";
+import { type PulumiAppResource } from "@webiny/pulumi";
 
 export type CorePostgres = PulumiAppModule<typeof CorePostgres>;
 

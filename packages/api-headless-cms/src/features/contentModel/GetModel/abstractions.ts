@@ -1,10 +1,9 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "~/types/index.js";
-import {
-    ModelNotAuthorizedError,
-    type ModelNotFoundError,
-    type ModelPersistenceError
-} from "~/domain/contentModel/errors.js";
+import { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import { type ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import { type ModelPersistenceError } from "~/domain/contentModel/errors.js";
 
 /**
  * GetModel Use Case

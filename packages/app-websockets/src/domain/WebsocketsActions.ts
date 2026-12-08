@@ -1,10 +1,8 @@
-import type {
-    IGenericData,
-    IWebsocketsActions,
-    IWebsocketsActionsRunParams,
-    IWebsocketsManager,
-    IWebsocketManagerSendData
-} from "./types.js";
+import type { IGenericData } from "./types.js";
+import type { IWebsocketsActions } from "./types.js";
+import type { IWebsocketsActionsRunParams } from "./types.js";
+import type { IWebsocketsManager } from "./types.js";
+import type { IWebsocketManagerSendData } from "./types.js";
 
 export interface IWebsocketActionsParams {
     manager: IWebsocketsManager;

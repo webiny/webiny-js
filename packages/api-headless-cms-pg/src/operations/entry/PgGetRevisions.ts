@@ -3,14 +3,14 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { GetRevisionsStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetRevisionsStorageOperation.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
-import type {
-    CmsEntryStorageOperationsGetRevisionsParams,
-    CmsEntryValues,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsGetRevisionsParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import { modelRef, modelRows } from "~/features/entries/entryQueries.js";
-import { type IEntryRow, rowToEntry } from "~/features/entries/entryRow.js";
+import { modelRef } from "~/features/entries/entryQueries.js";
+import { modelRows } from "~/features/entries/entryQueries.js";
+import { type IEntryRow } from "~/features/entries/entryRow.js";
+import { rowToEntry } from "~/features/entries/entryRow.js";
 
 class PgGetRevisionsImpl implements GetRevisionsStorageOperation.Interface {
     public constructor(

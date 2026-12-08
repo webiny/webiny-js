@@ -1,10 +1,14 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { createImplementation } from "@webiny/di";
 import { LocalStorage } from "@webiny/app/features/localStorage";
 import { EnvConfig } from "@webiny/app/features/envConfig";
-import { License, NullLicense } from "@webiny/wcp";
-import type { ILicense, DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
-import { WcpService as Abstraction, WcpGateway } from "./abstractions.js";
+import { License } from "@webiny/wcp";
+import { NullLicense } from "@webiny/wcp";
+import type { ILicense } from "@webiny/wcp/types.js";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import { WcpService as Abstraction } from "./abstractions.js";
+import { WcpGateway } from "./abstractions.js";
 import { ReactLicense } from "./ReactLicense.js";
 import type { WcpFeatureName } from "~/features/wcp/types.js";
 

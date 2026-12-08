@@ -2,10 +2,8 @@ import type { Container } from "@webiny/di";
 import { buildSchema } from "graphql";
 import type { GraphQLSchema } from "graphql";
 import { GraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchemaBuilder/GraphQLSchemaBuilder.js";
-import {
-    CoreGraphQLSchemaFactory,
-    GraphQLSchemaFactory
-} from "@webiny/api-graphql/graphql/abstractions.js";
+import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
+import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 
 /**
  * What the other packages put in the one `/graphql` type document and the factories of this

@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Knex } from "knex";
 import { Container } from "@webiny/di";
 import { InputType } from "@webiny/api-kernel-core";
 import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
-import { KnexClient, SqlSchemaSetupRunner } from "@webiny/api-core-sql";
-import { createAwsPgTenantStorages, SqlSchemaSetupConnection } from "~/index.js";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaSetupRunner } from "@webiny/api-core-sql";
+import { createAwsPgTenantStorages } from "~/index.js";
+import { SqlSchemaSetupConnection } from "~/index.js";
 
 /** `WEBINY_TENANT_STORAGES` as the deploy sets it, for the given storages. */
 const envWith = (storages: Array<Record<string, unknown>>, env: Record<string, string> = {}) => ({

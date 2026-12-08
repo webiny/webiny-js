@@ -1,4 +1,5 @@
-import { MovePageUseCase as UseCaseAbstraction, MovePageRepository } from "./abstractions.js";
+import { MovePageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { MovePageRepository } from "./abstractions.js";
 
 class MovePageUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: MovePageRepository.Interface) {}

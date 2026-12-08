@@ -2,12 +2,10 @@ import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { ILockRecord } from "~/domain/LockRecord.js";
 import type { LockRecordEntryType } from "~/domain/types.js";
-import type {
-    EntryNotLockedError,
-    UnlockRequestAlreadySentError,
-    UnlockEntryRequestError,
-    LockRecordPersistenceError
-} from "~/domain/errors.js";
+import type { EntryNotLockedError } from "~/domain/errors.js";
+import type { UnlockRequestAlreadySentError } from "~/domain/errors.js";
+import type { UnlockEntryRequestError } from "~/domain/errors.js";
+import type { LockRecordPersistenceError } from "~/domain/errors.js";
 
 // Input type
 export interface UnlockEntryRequestInput {

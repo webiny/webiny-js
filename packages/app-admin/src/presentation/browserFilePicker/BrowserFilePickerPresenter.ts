@@ -1,12 +1,11 @@
 import bytes from "bytes";
 import { minimatch } from "minimatch";
-import { generateId, readFileContent } from "./utils.js";
-import type {
-    BrowserFilePickerConfig,
-    SelectedFile,
-    FileError,
-    BrowseFilesParams
-} from "./types.js";
+import { generateId } from "./utils.js";
+import { readFileContent } from "./utils.js";
+import type { BrowserFilePickerConfig } from "./types.js";
+import type { SelectedFile } from "./types.js";
+import type { FileError } from "./types.js";
+import type { BrowseFilesParams } from "./types.js";
 
 async function resolveTypeFromName(fileName: string): Promise<string> {
     const mime = await import("mime");

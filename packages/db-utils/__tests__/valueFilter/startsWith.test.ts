@@ -1,4 +1,6 @@
-import { describe, expect, test } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { test } from "vitest";
 import { createValueFilterRegistry } from "./__mocks/registry";
 
 describe("startsWith filter", () => {

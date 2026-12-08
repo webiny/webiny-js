@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
-import {
-    DeleteModelGroupRepository as RepositoryAbstraction,
-    DeleteModelGroupGateway
-} from "./abstractions.js";
+import { DeleteModelGroupRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteModelGroupGateway } from "./abstractions.js";
 
 class DeleteModelGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

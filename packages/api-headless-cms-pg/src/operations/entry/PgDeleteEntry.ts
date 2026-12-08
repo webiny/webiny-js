@@ -3,12 +3,11 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { DeleteEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/DeleteEntryStorageOperation.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
 import { SearchIndexer } from "~/features/search/abstractions.js";
-import type {
-    CmsEntryStorageOperationsDeleteParams,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsDeleteParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import { modelRef, modelRows } from "~/features/entries/entryQueries.js";
+import { modelRef } from "~/features/entries/entryQueries.js";
+import { modelRows } from "~/features/entries/entryQueries.js";
 
 class PgDeleteEntryImpl implements DeleteEntryStorageOperation.Interface {
     public constructor(

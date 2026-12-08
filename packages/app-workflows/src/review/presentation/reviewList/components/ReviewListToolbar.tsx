@@ -1,5 +1,7 @@
 import React from "react";
-import { Icon, IconButton, Input } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { createReactiveComponent } from "@webiny/app-admin";

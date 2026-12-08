@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import type { DomainError } from "@webiny/feature/admin";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
@@ -8,15 +11,11 @@ import { EventPublisherFeature } from "@webiny/app/features/eventPublisher/index
 import { WbPageStatus } from "~/constants.js";
 import { Page } from "~/domain/Page/Page.js";
 import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
-import {
-    FullPageCache,
-    PageListCache,
-    PageRevisionsCache
-} from "~/features/pages/shared/abstractions.js";
-import {
-    PagePublishErrorEventHandler,
-    PublishPageGateway
-} from "~/features/pages/publishPage/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
+import { PagePublishErrorEventHandler } from "~/features/pages/publishPage/abstractions.js";
+import { PublishPageGateway } from "~/features/pages/publishPage/abstractions.js";
 import { PublishPageRepository } from "~/features/pages/publishPage/PublishPageRepository.js";
 import { PublishPageUseCase } from "~/features/pages/publishPage/PublishPageUseCase.js";
 import { BulkPublishPagesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";

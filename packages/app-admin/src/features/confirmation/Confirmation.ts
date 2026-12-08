@@ -1,4 +1,5 @@
-import { Confirmation as Abstraction, NamedDialogOpener } from "./abstractions.js";
+import { Confirmation as Abstraction } from "./abstractions.js";
+import { NamedDialogOpener } from "./abstractions.js";
 
 class ConfirmationImpl implements Abstraction.Interface {
     constructor(private dialogOpener: NamedDialogOpener.Interface) {}

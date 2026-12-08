@@ -1,21 +1,21 @@
 import type { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { StylesBindingsProcessor } from "@webiny/website-builder-sdk";
 import type { IMetadata } from "~/BaseEditor/metadata/index.js";
-import {
-    BreakpointElementMetadata,
-    ElementMetadata,
-    NullMetadata,
-    StylesMetadata
-} from "~/BaseEditor/metadata/index.js";
+import { BreakpointElementMetadata } from "~/BaseEditor/metadata/index.js";
+import { ElementMetadata } from "~/BaseEditor/metadata/index.js";
+import { NullMetadata } from "~/BaseEditor/metadata/index.js";
+import { StylesMetadata } from "~/BaseEditor/metadata/index.js";
 import { Commands } from "~/BaseEditor/index.js";
 import type { Editor } from "~/editorSdk/Editor.js";
-import { autorun, makeAutoObservable, runInAction, toJS } from "mobx";
-import { type InheritanceInfo, InheritanceProcessor } from "@webiny/website-builder-sdk";
-import {
-    BindingsProcessor,
-    type DocumentElementBindings,
-    type Document
-} from "@webiny/website-builder-sdk";
+import { autorun } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { toJS } from "mobx";
+import { type InheritanceInfo } from "@webiny/website-builder-sdk";
+import { InheritanceProcessor } from "@webiny/website-builder-sdk";
+import { BindingsProcessor } from "@webiny/website-builder-sdk";
+import { type DocumentElementBindings } from "@webiny/website-builder-sdk";
+import { type Document } from "@webiny/website-builder-sdk";
 import { $getComponentManifestByElementId } from "~/editorSdk/utils/index.js";
 import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
 import { BASE_BREAKPOINT } from "~/constants.js";

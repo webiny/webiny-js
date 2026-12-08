@@ -1,5 +1,6 @@
 import React from "react";
-import { Heading, Text } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as VisibilityOffIcon } from "@webiny/icons/visibility_off.svg";
 
 export const NoPermissions = () => {

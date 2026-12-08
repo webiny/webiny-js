@@ -1,4 +1,5 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { AiModelRoleId } from "~/api/features/ModelRoles/index.js";
 
 /**

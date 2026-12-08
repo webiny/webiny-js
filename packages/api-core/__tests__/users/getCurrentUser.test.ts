@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { getStorageOps } from "~/testing/environment.js";
@@ -9,17 +12,16 @@ import { GetCurrentUserUseCase } from "~/features/users/GetCurrentUser/index.js"
 import { users } from "~tests/mocks/users.js";
 import { ApiCoreFeature } from "~/ApiCoreFeature.js";
 import { registerApiCoreStorageOperations } from "~/features/storageOperations/abstractions.js";
-import { Logger, NullLogger } from "~/features/logger/index.js";
+import { Logger } from "~/features/logger/index.js";
+import { NullLogger } from "~/features/logger/index.js";
 import type { ApiCoreStorageOperationsBuilder } from "~/types/core.js";
 import { RootTenantValue } from "~/domain/tenancy/RootTenantValue.js";
 import type { SecurityPermission } from "~/types/security.js";
 import { Authorizer } from "~/features/security/authorization/Authorizer/index.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
-import {
-    AnonymousIdentity,
-    AuthenticatedIdentity,
-    IdentityContext
-} from "~/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "~/features/security/IdentityContext/index.js";
+import { AuthenticatedIdentity } from "~/features/security/IdentityContext/index.js";
+import { IdentityContext } from "~/features/security/IdentityContext/index.js";
 
 class TestAuthorizer implements Authorizer.Interface {
     public permissions: SecurityPermission[] = [{ name: "*" }];

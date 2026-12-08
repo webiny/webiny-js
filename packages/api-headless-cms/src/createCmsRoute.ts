@@ -1,12 +1,13 @@
 import type { Container } from "@webiny/di";
-import { HttpRouteDefinition, HttpRouteHandler, RequestContainer } from "@webiny/api-kernel-core";
-import type { IHttpRequest, IHttpResponse } from "@webiny/api-kernel-core";
+import { HttpRouteDefinition } from "@webiny/api-kernel-core";
+import { HttpRouteHandler } from "@webiny/api-kernel-core";
+import { RequestContainer } from "@webiny/api-kernel-core";
+import type { IHttpRequest } from "@webiny/api-kernel-core";
+import type { IHttpResponse } from "@webiny/api-kernel-core";
 import { BenchmarkAbstraction } from "@webiny/api";
-import {
-    invalidRequestBodyResponse,
-    isJsonContentType,
-    unsupportedMediaTypeResponse
-} from "@webiny/api-graphql";
+import { invalidRequestBodyResponse } from "@webiny/api-graphql";
+import { isJsonContentType } from "@webiny/api-graphql";
+import { unsupportedMediaTypeResponse } from "@webiny/api-graphql";
 import { CmsSchemaExecutor } from "~/graphql/CmsSchemaExecutor.js";
 import type { ApiEndpoint } from "~/types/index.js";
 import { HeadlessCmsEndpointConfig } from "~/HeadlessCmsEndpointConfig.js";

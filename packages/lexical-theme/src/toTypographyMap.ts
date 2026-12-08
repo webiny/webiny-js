@@ -1,4 +1,5 @@
-import type { EditorTheme, TypographyMap } from "~/types.js";
+import type { EditorTheme } from "~/types.js";
+import type { TypographyMap } from "~/types.js";
 
 export const toTypographyMap = (theme: EditorTheme): TypographyMap => {
     const typographyStyles = theme.typography;

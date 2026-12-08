@@ -1,7 +1,5 @@
-import type {
-    CmsGroup,
-    CmsGroupStorageOperationsListParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsGroup } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsGroupStorageOperationsListParams } from "@webiny/api-headless-cms/types/index.js";
 import WebinyError from "@webiny/error";
 import { sortItems } from "@webiny/db-dynamodb";
 import { ListGroupsStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/group/ListGroupsStorageOperation.js";

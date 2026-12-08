@@ -1,4 +1,7 @@
-import { makeObservable, observableRef, computed, action } from "mobx";
+import { makeObservable } from "mobx";
+import { observableRef } from "mobx";
+import { computed } from "mobx";
+import { action } from "mobx";
 import type { IDataSourceQuery } from "./abstractions.js";
 import { compareValues } from "./compareValues.js";
 

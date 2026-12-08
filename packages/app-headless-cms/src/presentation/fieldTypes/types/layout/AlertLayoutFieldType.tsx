@@ -2,24 +2,24 @@ import React from "react";
 import { ReactComponent as AlertIcon } from "@webiny/icons/warning.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
-import {
-    Alert,
-    Grid,
-    IconButton,
-    Tabs,
-    Textarea,
-    Select,
-    Text,
-    ScrollArea
-} from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
+import { Textarea } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { ScrollArea } from "@webiny/admin-ui";
 import { useDialogs } from "@webiny/app-admin";
 import { Bind } from "@webiny/form";
-import type { CmsAlertLayoutField, CmsLayoutField } from "~/types.js";
+import type { CmsAlertLayoutField } from "~/types.js";
+import type { CmsLayoutField } from "~/types.js";
 import { PermissionsEditor } from "~/admin/components/FieldEditor/EditFieldDialog/PermissionsEditor/PermissionsEditor.js";
 import { RulesEditor } from "~/admin/components/FieldEditor/EditFieldDialog/RulesEditor/RulesEditor.js";
 import { useModelEditor } from "~/admin/components/ContentModelEditor/useModelEditor.js";
 import type { FieldOption } from "~/admin/components/ContentModelEditor/fieldOptions.js";
-import { CmsLayoutFieldType, type ICmsLayoutFieldType } from "../../abstractions.js";
+import { CmsLayoutFieldType } from "../../abstractions.js";
+import { type ICmsLayoutFieldType } from "../../abstractions.js";
 
 const AlertSettings = () => {
     return (

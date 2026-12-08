@@ -1,19 +1,30 @@
 import React, { useMemo } from "react";
 import debounce from "lodash/debounce.js";
 import { observer } from "mobx-react-lite";
-import { Scrollbar, Text, IconButton, Loader, Separator, Heading } from "@webiny/admin-ui";
+import { Scrollbar } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
 import { ReactComponent as Close } from "@webiny/icons/close.svg";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as TrashIcon } from "@webiny/icons/delete_forever.svg";
 import { OverlayLayout } from "~/components/OverlayLayout/OverlayLayout.js";
 import { EmptyView } from "~/components/EmptyView.js";
 import { Buttons } from "~/components/Buttons/index.js";
-import { DelayedOnChange, Input, Icon } from "@webiny/admin-ui";
+import { DelayedOnChange } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
 import { TrashBinTable } from "./TrashBinTable.js";
-import { useTrashBinPresenter, TrashBinProvider, type TrashBinContext } from "../hooks/index.js";
-import { useTrashBinListConfig, TrashBinListWithConfig } from "../configs/index.js";
+import { useTrashBinPresenter } from "../hooks/index.js";
+import { TrashBinProvider } from "../hooks/index.js";
+import { type TrashBinContext } from "../hooks/index.js";
+import { useTrashBinListConfig } from "../configs/index.js";
+import { TrashBinListWithConfig } from "../configs/index.js";
 import { CompositionScope } from "@webiny/react-composition";
-import type { ITrashBinPresenter, TrashBinItem } from "../abstractions.js";
+import type { ITrashBinPresenter } from "../abstractions.js";
+import type { TrashBinItem } from "../abstractions.js";
 
 interface TrashBinOverlayProps {
     presenter: ITrashBinPresenter;

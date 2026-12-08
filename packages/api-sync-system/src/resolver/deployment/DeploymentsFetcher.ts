@@ -1,9 +1,10 @@
-import type { IDeployment, IDeployments, IDeploymentsFetcher } from "./types.js";
-import type {
-    DynamoDBDocument,
-    QueryCommandOutput
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { QueryCommand, unmarshall } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { IDeployment } from "./types.js";
+import type { IDeployments } from "./types.js";
+import type { IDeploymentsFetcher } from "./types.js";
+import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { QueryCommandOutput } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { QueryCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { unmarshall } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { WebinyError } from "@webiny/error";
 import { createDeployments } from "./Deployments.js";
 import zod from "zod";

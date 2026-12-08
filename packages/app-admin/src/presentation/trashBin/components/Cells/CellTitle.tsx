@@ -1,7 +1,8 @@
 import React from "react";
 import { ReactComponent as File } from "@webiny/icons/description.svg";
 import { TrashBinListConfig } from "../../configs/index.js";
-import { Icon, Text } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 export const CellTitle = () => {
     const { useTableRow } = TrashBinListConfig.Browser.Table.Column;

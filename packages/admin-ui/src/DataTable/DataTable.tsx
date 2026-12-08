@@ -1,38 +1,41 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {
-    Cell,
-    Column,
-    ColumnDef,
-    ColumnSort,
-    ColumnVisibilityState,
-    ExpandedState,
-    OnChangeFn,
-    Row,
-    RowData,
-    RowSelectionState,
-    SortingState
-} from "@tanstack/react-table";
-import {
-    columnResizingFeature,
-    columnSizingFeature,
-    columnVisibilityFeature,
-    createCoreRowModel,
-    createExpandedRowModel,
-    createSortedRowModel,
-    flexRender,
-    rowExpandingFeature,
-    rowSelectionFeature,
-    rowSortingFeature,
-    tableFeatures,
-    useTable
-} from "@tanstack/react-table";
+import React, { memo } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import type { Cell } from "@tanstack/react-table";
+import type { Column } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnSort } from "@tanstack/react-table";
+import type { ColumnVisibilityState } from "@tanstack/react-table";
+import type { ExpandedState } from "@tanstack/react-table";
+import type { OnChangeFn } from "@tanstack/react-table";
+import type { Row } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
+import type { RowSelectionState } from "@tanstack/react-table";
+import type { SortingState } from "@tanstack/react-table";
+import { columnResizingFeature } from "@tanstack/react-table";
+import { columnSizingFeature } from "@tanstack/react-table";
+import { columnVisibilityFeature } from "@tanstack/react-table";
+import { createCoreRowModel } from "@tanstack/react-table";
+import { createExpandedRowModel } from "@tanstack/react-table";
+import { createSortedRowModel } from "@tanstack/react-table";
+import { flexRender } from "@tanstack/react-table";
+import { rowExpandingFeature } from "@tanstack/react-table";
+import { rowSelectionFeature } from "@tanstack/react-table";
+import { rowSortingFeature } from "@tanstack/react-table";
+import { tableFeatures } from "@tanstack/react-table";
+import { useTable } from "@tanstack/react-table";
 import { ReactComponent as KeyboardArrowDownIcon } from "@webiny/icons/keyboard_arrow_down.svg";
 import { IconButton } from "~/Button/index.js";
 import { CheckboxPrimitive } from "~/Checkbox/index.js";
 import { Skeleton } from "~/Skeleton/index.js";
 import { Table } from "~/Table/index.js";
-import { ColumnSorter, ColumnsVisibility } from "./components/index.js";
-import { cn, makeDecoratable } from "~/utils.js";
+import { ColumnSorter } from "./components/index.js";
+import { ColumnsVisibility } from "./components/index.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 
 const features = tableFeatures({
     columnResizingFeature,

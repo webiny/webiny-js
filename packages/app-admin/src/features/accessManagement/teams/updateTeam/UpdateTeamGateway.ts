@@ -3,7 +3,8 @@ import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.
 import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { Team } from "../../types.js";
-import { UpdateTeamGateway as GatewayAbstraction, type IUpdateTeamData } from "./abstractions.js";
+import { UpdateTeamGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IUpdateTeamData } from "./abstractions.js";
 
 const UPDATE_TEAM = /* GraphQL */ `
     mutation updateTeam($id: ID!, $data: SecurityTeamUpdateInput!) {

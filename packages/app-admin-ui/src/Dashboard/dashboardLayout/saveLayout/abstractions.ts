@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { DashboardLayoutData } from "../types.js";
-import type {
-    DashboardNotAuthenticatedError,
-    DashboardPersistenceError,
-    DashboardValidationError
-} from "../errors.js";
+import type { DashboardNotAuthenticatedError } from "../errors.js";
+import type { DashboardPersistenceError } from "../errors.js";
+import type { DashboardValidationError } from "../errors.js";
 
 export interface ISaveDashboardLayoutErrors {
     notAuthenticated: DashboardNotAuthenticatedError;

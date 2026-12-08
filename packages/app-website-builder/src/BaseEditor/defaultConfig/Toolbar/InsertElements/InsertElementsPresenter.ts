@@ -1,11 +1,13 @@
-import { computed, makeAutoObservable, observableRef, runInAction } from "mobx";
-import type {
-    ComponentGroupFilterContext,
-    ComponentManifest,
-    EditorDocument,
-    SerializedComponentGroup
-} from "@webiny/website-builder-sdk";
-import { functionConverter, LayoutContentArea } from "@webiny/website-builder-sdk";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
+import type { ComponentGroupFilterContext } from "@webiny/website-builder-sdk";
+import type { ComponentManifest } from "@webiny/website-builder-sdk";
+import type { EditorDocument } from "@webiny/website-builder-sdk";
+import type { SerializedComponentGroup } from "@webiny/website-builder-sdk";
+import { functionConverter } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { GLOBAL_COMPONENT_GROUP } from "./globalComponentGroup.js";
 import { InsertElementsPresenter as PresenterAbstraction } from "./abstractions.js";

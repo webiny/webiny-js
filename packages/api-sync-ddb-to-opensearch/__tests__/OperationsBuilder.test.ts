@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/feature/api";
 import type { DynamoDBRecord } from "@webiny/aws-sdk/types/index.js";
 import { marshall } from "~/marshall.js";

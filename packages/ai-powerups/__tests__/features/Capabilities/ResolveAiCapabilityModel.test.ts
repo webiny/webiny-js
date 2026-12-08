@@ -1,24 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Encryption } from "@webiny/api-core/features/encryption/index.js";
 import type { AiModel } from "@webiny/api-core/features/ai/index.js";
-import {
-    AiCapability,
-    ResolveAiCapabilityUseCase
-} from "~/api/features/Capabilities/abstractions.js";
+import { AiCapability } from "~/api/features/Capabilities/abstractions.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/abstractions.js";
 import { ResolveAiCapabilityUseCaseImplementation } from "~/api/features/Capabilities/ResolveAiCapabilityUseCase.js";
 import { AiCapabilityDisabledError } from "~/api/features/Capabilities/AiCapabilityDisabledError.js";
 import { AiModelNotAvailableError } from "~/api/features/Capabilities/AiModelNotAvailableError.js";
 import { AiCapabilityNotConfiguredError } from "~/api/features/Capabilities/AiCapabilityNotConfiguredError.js";
 import { ConfiguredAiModelsFeature } from "~/api/features/ConfiguredAiModels/feature.js";
 import type { AiConnectionPreset } from "~/api/features/Connections/index.js";
-import { createAiModel, registerFakeAi } from "~tests/__helpers/FakeAi.js";
+import { createAiModel } from "~tests/__helpers/FakeAi.js";
+import { registerFakeAi } from "~tests/__helpers/FakeAi.js";
 import { registerRecordingLogger } from "~tests/__helpers/RecordingLogger.js";
-import {
-    createAiPowerUpsSettings,
-    createConnectionPreset,
-    registerFakeAiPowerUpsSettings
-} from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { createAiPowerUpsSettings } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { createConnectionPreset } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { registerFakeAiPowerUpsSettings } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
 import type { AiPowerUpsSettingsOptions } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
 
 const CAPABILITY_ID = "test.capability";

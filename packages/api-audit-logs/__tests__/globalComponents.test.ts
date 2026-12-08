@@ -1,5 +1,7 @@
 import type { Container } from "@webiny/di";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ActionType } from "@webiny/common-audit-logs";
 import { SaveGlobalComponentUseCase } from "@webiny/api-website-builder/features/globals/SaveGlobalComponent/index.js";
 import { WebsiteBuilderFeature } from "@webiny/api-website-builder";

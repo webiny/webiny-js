@@ -1,6 +1,7 @@
 import { Container } from "@webiny/di";
 import { createCliContainer } from "./createCliContainer.js";
-import { CliParamsService, RunCliRunnerService } from "~/abstractions/index.js";
+import { CliParamsService } from "~/abstractions/index.js";
+import { RunCliRunnerService } from "~/abstractions/index.js";
 
 export class Cli {
     private container: Container;

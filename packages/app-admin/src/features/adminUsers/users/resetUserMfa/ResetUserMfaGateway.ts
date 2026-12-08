@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import {
-    ResetUserMfaGateway as GatewayAbstraction,
-    type IResetUserMfaGatewayParams
-} from "./abstractions/index.js";
+import { ResetUserMfaGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { type IResetUserMfaGatewayParams } from "./abstractions/index.js";
 
 const RESET_USER_MFA = /* GraphQL */ `
     mutation ResetUserMfa($id: ID!) {

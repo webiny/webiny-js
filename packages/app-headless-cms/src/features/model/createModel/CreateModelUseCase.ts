@@ -1,4 +1,5 @@
-import { CreateModelUseCase as UseCaseAbstraction, CreateModelRepository } from "./abstractions.js";
+import { CreateModelUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateModelRepository } from "./abstractions.js";
 
 class CreateModelUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateModelRepository.Interface) {}

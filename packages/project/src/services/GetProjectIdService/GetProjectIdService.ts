@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetProjectConfigService, GetProjectIdService } from "~/abstractions/index.js";
+import { GetProjectConfigService } from "~/abstractions/index.js";
+import { GetProjectIdService } from "~/abstractions/index.js";
 import { ProjectId as ProjectIdExt } from "~/extensions/ProjectId.js";
 
 class DefaultGetProjectIdService implements GetProjectIdService.Interface {

@@ -1,5 +1,7 @@
 import React from "react";
-import { createProvider, SimpleLink, useContainer } from "@webiny/app";
+import { createProvider } from "@webiny/app";
+import { SimpleLink } from "@webiny/app";
+import { useContainer } from "@webiny/app";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { compiler } from "markdown-to-jsx/react";
 import { FileUrlFormatter } from "~/features/fileUrlFormatter/abstractions.js";

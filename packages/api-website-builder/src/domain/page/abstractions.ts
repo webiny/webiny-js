@@ -1,10 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    CmsModel,
-    ICmsEntryLive,
-    ICmsEntrySystem
-} from "@webiny/api-headless-cms/types/index.js";
-import type { WbIdentity, WbLocation } from "~/domain/shared/abstractions.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { ICmsEntryLive } from "@webiny/api-headless-cms/types/index.js";
+import type { ICmsEntrySystem } from "@webiny/api-headless-cms/types/index.js";
+import type { WbIdentity } from "~/domain/shared/abstractions.js";
+import type { WbLocation } from "~/domain/shared/abstractions.js";
 
 export interface CmsEntryWbPageProperties {
     title: string;

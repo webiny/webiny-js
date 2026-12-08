@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import { CollabThreadMapper, type ICollabThreadValues } from "~/api/domain/thread/abstractions.js";
+import { CollabThreadMapper } from "~/api/domain/thread/abstractions.js";
+import { type ICollabThreadValues } from "~/api/domain/thread/abstractions.js";
 import { CollabThreadPersistenceError } from "~/api/domain/thread/errors.js";
 import { COLLAB_THREAD_MODEL_ID } from "~/shared/constants.js";
 import { CreateThreadRepository as Repository } from "./abstractions.js";

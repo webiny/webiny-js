@@ -1,31 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import {
-    ARTICLE_MODEL,
-    createRequestedReview,
-    expectOk,
-    NOW,
-    poolOutcomeRecord,
-    requester,
-    REVIEW_TEAM_ID
-} from "~tests/__helpers/fixtures.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/__helpers/RecordingEventPublisher.js";
-import {
-    RecordingReviewTargetSync,
-    recordedSyncs
-} from "~tests/__helpers/RecordingReviewTargetSync.js";
-import {
-    FailingReviewTargetSync,
-    TARGET_SYNC_FAILURE
-} from "~tests/__helpers/FailingReviewTargetSync.js";
-import {
-    ThrowingReviewTargetSync,
-    TARGET_SYNC_THROW
-} from "~tests/__helpers/ThrowingReviewTargetSync.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { NOW } from "~tests/__helpers/fixtures.js";
+import { poolOutcomeRecord } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { RecordingEventPublisher } from "~tests/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/__helpers/RecordingEventPublisher.js";
+import { RecordingReviewTargetSync } from "~tests/__helpers/RecordingReviewTargetSync.js";
+import { recordedSyncs } from "~tests/__helpers/RecordingReviewTargetSync.js";
+import { FailingReviewTargetSync } from "~tests/__helpers/FailingReviewTargetSync.js";
+import { TARGET_SYNC_FAILURE } from "~tests/__helpers/FailingReviewTargetSync.js";
+import { ThrowingReviewTargetSync } from "~tests/__helpers/ThrowingReviewTargetSync.js";
+import { TARGET_SYNC_THROW } from "~tests/__helpers/ThrowingReviewTargetSync.js";
 import { createScopedReviewTargetSync } from "~tests/__helpers/ScopedReviewTargetSync.js";
 import { callLog } from "~tests/__helpers/callLog.js";
 import { Review } from "~/domain/review/Review.js";

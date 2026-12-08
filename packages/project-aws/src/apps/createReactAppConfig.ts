@@ -1,10 +1,8 @@
 import path from "path";
 import invariant from "invariant";
-import {
-    type BuildAppConfigOverrides,
-    createBuildAdmin,
-    createWatchAdmin
-} from "@webiny/build-tools";
+import { type BuildAppConfigOverrides } from "@webiny/build-tools";
+import { createBuildAdmin } from "@webiny/build-tools";
+import { createWatchAdmin } from "@webiny/build-tools";
 
 export interface RunCommandOptions {
     cwd: string;

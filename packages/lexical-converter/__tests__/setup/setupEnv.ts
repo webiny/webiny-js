@@ -1,5 +1,6 @@
 // noinspection JSConstantReassignment
-import { TextDecoder, TextEncoder } from "util";
+import { TextDecoder } from "util";
+import { TextEncoder } from "util";
 
 // @ts-expect-error
 global.TextEncoder = TextEncoder;

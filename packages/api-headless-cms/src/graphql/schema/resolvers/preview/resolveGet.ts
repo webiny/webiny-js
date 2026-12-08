@@ -1,9 +1,8 @@
-import { ErrorResponse, Response } from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
 import { NotFoundError } from "@webiny/api-graphql";
-import type {
-    CmsEntryListParams,
-    CmsEntryResolverFactory as ResolverFactory
-} from "~/types/index.js";
+import type { CmsEntryListParams } from "~/types/index.js";
+import type { CmsEntryResolverFactory as ResolverFactory } from "~/types/index.js";
 import { ListLatestEntriesUseCase } from "~/features/contentEntry/ListEntries/index.js";
 
 type ResolveGet = ResolverFactory<any, CmsEntryListParams>;

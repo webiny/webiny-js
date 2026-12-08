@@ -1,4 +1,5 @@
-import type { Container, Constructor } from "@webiny/di";
+import type { Container } from "@webiny/di";
+import type { Constructor } from "@webiny/di";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import type { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { TaskHandlerResolver as Abstraction } from "./abstractions.js";

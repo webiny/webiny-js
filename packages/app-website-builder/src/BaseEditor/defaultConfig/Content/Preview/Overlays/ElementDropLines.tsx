@@ -1,4 +1,6 @@
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
 import { useDragLayer } from "react-dnd";
 import { DropLine } from "./DropLine.js";
 import { useIsDragging } from "../useIsDragging.js";
@@ -6,7 +8,8 @@ import { useProximityDropzone } from "../useProximityDropzone.js";
 import type { Box } from "../Box.js";
 import { useElementComponentManifest } from "~/BaseEditor/defaultConfig/Content/Preview/useElementComponentManifest.js";
 import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
-import { findMatchingAstNode, LayoutContentArea } from "@webiny/website-builder-sdk";
+import { findMatchingAstNode } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
 import type { SlotInput } from "@webiny/website-builder-sdk";
 import { DevToolsSection } from "@webiny/app-admin";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";

@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { useBind } from "@webiny/form";
 import { UTC_TIMEZONES } from "@webiny/utils";
 import { useInputField } from "~/components/index.js";
-import { Input, Select } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 
 export const DateWithTimezone = () => {
     const { name } = useInputField();

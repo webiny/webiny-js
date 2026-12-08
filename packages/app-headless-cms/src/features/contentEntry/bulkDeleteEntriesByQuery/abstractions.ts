@@ -2,10 +2,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { CmsModel } from "~/types.js";
-import type {
-    EntryNotAuthorizedError,
-    EntryValidationError
-} from "~/domain/contentEntry/errors.js";
+import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import type { EntryValidationError } from "~/domain/contentEntry/errors.js";
 
 export interface BulkDeleteEntriesByQueryParams {
     model: CmsModel;

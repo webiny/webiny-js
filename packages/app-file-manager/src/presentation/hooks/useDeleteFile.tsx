@@ -1,7 +1,8 @@
 import React, { useCallback } from "react";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { Text } from "@webiny/admin-ui";
-import { useConfirmationDialog, useSnackbar } from "@webiny/app-admin";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
 import { useContainer } from "@webiny/app";
 import { DeleteFileUseCase } from "~/features/deleteFile/abstractions.js";
 import type { FileItem } from "~/domain/types.js";

@@ -1,6 +1,7 @@
 import { createImplementation } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import { type InstallationInput, SystemInstallerGateway as Abstraction } from "./abstractions.js";
+import { type InstallationInput } from "./abstractions.js";
+import { SystemInstallerGateway as Abstraction } from "./abstractions.js";
 
 const IS_SYSTEM_INSTALLED = /* GraphQL */ `
     query IsSystemInstalled {

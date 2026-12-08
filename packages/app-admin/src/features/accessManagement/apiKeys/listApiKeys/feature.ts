@@ -1,7 +1,8 @@
 import { createFeature } from "@webiny/feature/admin";
 import { ListCache } from "~/features/listCache/index.js";
 import type { ApiKey } from "../../types.js";
-import { ListApiKeysUseCase as UseCaseAbstraction, ApiKeysListCache } from "./abstractions.js";
+import { ListApiKeysUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ApiKeysListCache } from "./abstractions.js";
 import { ListApiKeysUseCase } from "./ListApiKeysUseCase.js";
 import { ListApiKeysRepository } from "./ListApiKeysRepository.js";
 import { ListApiKeysGateway } from "./ListApiKeysGateway.js";

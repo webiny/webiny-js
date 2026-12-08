@@ -1,8 +1,6 @@
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
-import {
-    WEBHOOK_SETTINGS_MODEL_ID,
-    WEBHOOK_DELIVERY_MAX_RETENTION_DAYS
-} from "~/api/domain/constants.js";
+import { WEBHOOK_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { WEBHOOK_DELIVERY_MAX_RETENTION_DAYS } from "~/api/domain/constants.js";
 
 class WebhookSettingsModelFactory implements ModelFactory.Interface {
     async execute(builder: ModelFactory.Builder) {

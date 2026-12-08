@@ -1,12 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { MovePageRepository as RepositoryAbstraction } from "./abstractions.js";
-import { PageModelProvider, type WbPage } from "~/domain/page/abstractions.js";
-import {
-    PageNotAuthorizedError,
-    PageNotFoundError,
-    PagePersistenceError,
-    PageValidationError
-} from "~/domain/page/errors.js";
+import { PageModelProvider } from "~/domain/page/abstractions.js";
+import { type WbPage } from "~/domain/page/abstractions.js";
+import { PageNotAuthorizedError } from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
+import { PageValidationError } from "~/domain/page/errors.js";
 import { MoveEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
 import { GetFolderUseCase } from "@webiny/api-aco/features/folder/GetFolder/index.js";
 import { GetPageByIdRepository } from "~/features/pages/GetPageById/abstractions.js";

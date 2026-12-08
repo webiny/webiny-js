@@ -3,7 +3,8 @@ import { AuditLogsListConfig } from "~/config/list/index.js";
 import { SystemPromptTab } from "./SystemPromptTab.js";
 import { UserPromptTab } from "./UserPromptTab.js";
 import { LlmResponseTab } from "./LlmResponseTab.js";
-import { isAiGenerateText, hasAfter } from "./shared.js";
+import { isAiGenerateText } from "./shared.js";
+import { hasAfter } from "./shared.js";
 
 export const AiPromptPreviewTabs = () => {
     return (

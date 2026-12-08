@@ -1,6 +1,9 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, EmptyState, Icon, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { EmptyState } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as CloudOffIcon } from "@webiny/icons/cloud_off.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ReviewBarFrame } from "./ReviewBarFrame.js";

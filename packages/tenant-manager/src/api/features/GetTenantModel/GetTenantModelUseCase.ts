@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { TenantPersistenceError } from "../../domain/errors.js";
-import {
-    GetTenantModelUseCase as UseCaseAbstraction,
-    GetTenantModelRepository
-} from "./abstractions.js";
+import { GetTenantModelUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetTenantModelRepository } from "./abstractions.js";
 
 class GetTenantModelUseCase implements UseCaseAbstraction.Interface {
     constructor(

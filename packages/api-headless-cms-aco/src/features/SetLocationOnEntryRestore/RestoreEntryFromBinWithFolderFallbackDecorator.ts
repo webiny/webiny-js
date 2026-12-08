@@ -1,7 +1,9 @@
 import { createDecorator } from "@webiny/feature/api";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
 import { RestoreEntryFromBinRepository } from "@webiny/api-headless-cms/features/contentEntry/RestoreEntryFromBin/index.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { GetFolderUseCase } from "@webiny/api-aco/features/folder/GetFolder/abstractions.js";
 
 /**

@@ -1,10 +1,8 @@
 import { createImplementation } from "@webiny/di";
 import { PageFieldDefinitions } from "./Page.fields.js";
 import { PrivateCmsModelBuilder } from "~/models/cms/abstractions.js";
-import {
-    IPage,
-    PageCmsModelBuilder as BuilderAbstraction
-} from "~/models/cms/PrivatePage/abstractions.js";
+import { IPage } from "~/models/cms/PrivatePage/abstractions.js";
+import { PageCmsModelBuilder as BuilderAbstraction } from "~/models/cms/PrivatePage/abstractions.js";
 
 class PageCmsModelBuilderImpl implements BuilderAbstraction.Interface {
     constructor(private privateCmsModelBuilder: PrivateCmsModelBuilder.Interface) {}

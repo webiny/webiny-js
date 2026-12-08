@@ -1,7 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
+import { useState } from "react";
 import debounce from "lodash/debounce.js";
 import { observer } from "mobx-react-lite";
-import { Accordion, Scrollbar, Skeleton, Text } from "@webiny/admin-ui";
+import { Accordion } from "@webiny/admin-ui";
+import { Scrollbar } from "@webiny/admin-ui";
+import { Skeleton } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useConfirmationDialog } from "@webiny/app-admin/hooks/index.js";
 import { DeliveryAccordionRow } from "./DeliveryAccordionRow.js";
 import { DeliveryBottomInfoBar } from "./DeliveryBottomInfoBar.js";

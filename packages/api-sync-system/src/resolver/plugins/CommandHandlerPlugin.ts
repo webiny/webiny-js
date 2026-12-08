@@ -1,6 +1,7 @@
 import { Plugin } from "@webiny/plugins";
 import type { CommandType } from "~/types.js";
-import type { IStoreItem, IStorer } from "~/resolver/app/storer/types.js";
+import type { IStoreItem } from "~/resolver/app/storer/types.js";
+import type { IStorer } from "~/resolver/app/storer/types.js";
 import type { IDeployment } from "~/resolver/deployment/types.js";
 import type { ITable } from "~/sync/types.js";
 import type { IBundle } from "~/resolver/app/bundler/types.js";

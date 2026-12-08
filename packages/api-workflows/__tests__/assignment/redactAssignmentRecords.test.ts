@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { AssignmentRecord } from "~/domain/assignment/types.js";
 import type { WorkflowsPermissionSet } from "~/domain/permissions/types.js";
 import { redactAssignmentRecords } from "~/domain/assignment/redactAssignmentRecords.js";

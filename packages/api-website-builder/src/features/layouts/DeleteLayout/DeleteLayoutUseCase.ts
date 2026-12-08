@@ -1,23 +1,18 @@
 import { Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    DeleteLayoutRepository,
-    DeleteLayoutUseCase as UseCaseAbstraction
-} from "./abstractions.js";
-import { LayoutAfterDeleteEvent, LayoutBeforeDeleteEvent } from "./events.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { DeleteLayoutRepository } from "./abstractions.js";
+import { DeleteLayoutUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { LayoutAfterDeleteEvent } from "./events.js";
+import { LayoutBeforeDeleteEvent } from "./events.js";
 import { GetLayoutUseCase } from "~/features/layouts/GetLayout/index.js";
 import { ListLayoutsRepository } from "~/features/layouts/ListLayouts/index.js";
 import { GetLayoutUsageUseCase } from "~/features/layouts/GetLayoutUsage/index.js";
 import { LayoutUsage } from "~/domain/layout/LayoutUsage.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
-import {
-    LayoutInUseError,
-    LayoutNotAuthorizedError,
-    LayoutPersistenceError
-} from "~/domain/layout/errors.js";
+import { LayoutInUseError } from "~/domain/layout/errors.js";
+import { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
+import { LayoutPersistenceError } from "~/domain/layout/errors.js";
 import { LayoutEntryId } from "~/domain/layout/LayoutEntryId.js";
 import { LayoutLineage } from "~/domain/layout/LayoutLineage.js";
 import type { Layout } from "~/domain/layout/abstractions.js";

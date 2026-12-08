@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import type { ComponentProps, ExtractInputNames } from "~/types.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { ComponentProps } from "~/types.js";
+import type { ExtractInputNames } from "~/types.js";
 import { createComponent } from "~/createComponent.js";
 import { createTextInput } from "~/index.js";
 import { createSlotInput } from "@webiny/website-builder-sdk";

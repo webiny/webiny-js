@@ -1,4 +1,6 @@
-import { CmsGroupPlugin, CmsModelPlugin, createModelField } from "~/index";
+import { CmsGroupPlugin } from "~/index";
+import { CmsModelPlugin } from "~/index";
+import { createModelField } from "~/index";
 import { createIcon } from "~tests/__helpers/icon.js";
 
 export const createGroupPlugin = () => {

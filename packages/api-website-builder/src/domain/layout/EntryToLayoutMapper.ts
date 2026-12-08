@@ -1,5 +1,6 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types";
-import type { CmsEntryWbLayout, Layout } from "./abstractions.js";
+import type { CmsEntryWbLayout } from "./abstractions.js";
+import type { Layout } from "./abstractions.js";
 import { LayoutDocument } from "./LayoutDocument.js";
 
 // The title of a layout stored without one, so every reader shows the same title.

@@ -1,13 +1,15 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { getStorageOps } from "~/testing/environment.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
 import { TenancyFeature } from "~/features/tenancy/TenancyFeature.js";
-import type {
-    Tenant,
-    TenancyStorageOperations as ITenancyStorageOperations
-} from "~/types/tenancy.js";
-import { GlobalKeyValueStore, KeyValueStore } from "~/features/keyValueStore/index.js";
+import type { Tenant } from "~/types/tenancy.js";
+import type { TenancyStorageOperations as ITenancyStorageOperations } from "~/types/tenancy.js";
+import { GlobalKeyValueStore } from "~/features/keyValueStore/index.js";
+import { KeyValueStore } from "~/features/keyValueStore/index.js";
 import { ApiCoreStorageOperationsBuilder } from "~/types/core";
 import { tenantNeutralScopeTenant } from "~/features/tenancy/ScopeTenant/index.js";
 import { KeyValueStoreFeature } from "~/features/keyValueStore/feature.js";

@@ -1,18 +1,14 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    UnpublishPageRepository as RepositoryAbstraction,
-    UnpublishPageGateway
-} from "./abstractions.js";
+import { UnpublishPageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UnpublishPageGateway } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageNotFoundError } from "~/domain/Page/errors.js";
 import type { PageGatewayDto } from "~/features/pages/getPage/PageGatewayDto.js";
 import { PageRevision } from "~/domain/PageRevision/PageRevision.js";
-import {
-    PageListCache,
-    FullPageCache,
-    PageRevisionsCache
-} from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 
 class UnpublishPageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

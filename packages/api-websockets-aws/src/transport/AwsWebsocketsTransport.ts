@@ -1,8 +1,6 @@
-import {
-    ApiGatewayManagementApiClient,
-    DeleteConnectionCommand,
-    PostToConnectionCommand
-} from "@webiny/aws-sdk/client-apigatewaymanagementapi/index.js";
+import { ApiGatewayManagementApiClient } from "@webiny/aws-sdk/client-apigatewaymanagementapi/index.js";
+import { DeleteConnectionCommand } from "@webiny/aws-sdk/client-apigatewaymanagementapi/index.js";
+import { PostToConnectionCommand } from "@webiny/aws-sdk/client-apigatewaymanagementapi/index.js";
 import { WebsocketsTransport } from "@webiny/api-websockets/transport/index.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 

@@ -1,5 +1,8 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
-import type { CmsContentEntry, CmsContentEntryRevision } from "~/types.js";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsContentEntryRevision } from "~/types.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import { ListRevisionsUseCase } from "~/features/contentEntry/listRevisions/abstractions.js";
 import { CreateRevisionFromUseCase } from "~/features/contentEntry/createRevisionFrom/abstractions.js";

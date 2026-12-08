@@ -1,9 +1,8 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { CmsGroup } from "~/types/index.js";
-import {
-    GroupNotAuthorizedError,
-    type GroupPersistenceError
-} from "~/domain/contentModelGroup/errors.js";
+import { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import { type GroupPersistenceError } from "~/domain/contentModelGroup/errors.js";
 
 /**
  * ListGroups Use Case

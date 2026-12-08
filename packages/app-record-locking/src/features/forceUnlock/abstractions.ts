@@ -3,11 +3,9 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { IRecordLockingLockRecord } from "~/types.js";
-import type {
-    LockRecordNotFoundError,
-    LockRecordPersistenceError,
-    UnlockEntryError
-} from "~/domain/errors.js";
+import type { LockRecordNotFoundError } from "~/domain/errors.js";
+import type { LockRecordPersistenceError } from "~/domain/errors.js";
+import type { UnlockEntryError } from "~/domain/errors.js";
 
 export interface IForceUnlockParams {
     id: string;

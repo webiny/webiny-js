@@ -1,4 +1,6 @@
-import type { IBundler, IBundlerBundleParams, IBundles } from "~/resolver/app/bundler/types.js";
+import type { IBundler } from "~/resolver/app/bundler/types.js";
+import type { IBundlerBundleParams } from "~/resolver/app/bundler/types.js";
+import type { IBundles } from "~/resolver/app/bundler/types.js";
 
 export interface IBundlerParams {
     createBundles: () => IBundles;

@@ -1,4 +1,6 @@
-import { ok, err, type Result } from "neverthrow";
+import { ok } from "neverthrow";
+import { err } from "neverthrow";
+import { type Result } from "neverthrow";
 import { regions } from "./regions.js";
 
 export const isValidRegionName = (name?: string): Result<string, string> => {

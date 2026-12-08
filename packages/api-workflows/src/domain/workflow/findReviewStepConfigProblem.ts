@@ -1,4 +1,5 @@
-import type { ReviewStepConfig, ReviewStepConfigProblem } from "./types.js";
+import type { ReviewStepConfig } from "./types.js";
+import type { ReviewStepConfigProblem } from "./types.js";
 
 /**
  * The first problem of a parsed review step config, or null when it is valid: no teams, two rules

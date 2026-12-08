@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useTestModelHandler } from "~tests/testHelpers/useTestModelHandler";
 import type { PermissionsArg } from "~tests/testHelpers/helpers";
-import { identityA, identityB } from "../utils";
+import { identityA } from "../utils";
+import { identityB } from "../utils";
 
 /**
  * Models in the given group can be read (rwd "r") or also written (rwd "rw").

@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { License } from "@webiny/wcp";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
@@ -8,11 +11,9 @@ import { WcpContextFeature } from "~/features/wcp/WcpContext/index.js";
 import { WcpLicenseProviderImpl } from "~/features/wcp/WcpLicenseProvider.js";
 import { AuthorizationContextFeature } from "~/features/security/authorization/AuthorizationContext/feature.js";
 import { IdentityContextFeature } from "~/features/security/IdentityContext/feature.js";
-import {
-    AuthenticatedIdentity,
-    type Identity,
-    IdentityContext
-} from "~/features/security/IdentityContext/index.js";
+import { AuthenticatedIdentity } from "~/features/security/IdentityContext/index.js";
+import { type Identity } from "~/features/security/IdentityContext/index.js";
+import { IdentityContext } from "~/features/security/IdentityContext/index.js";
 import { Authorizer } from "~/features/security/authorization/Authorizer/index.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
 import type { SecurityPermission } from "~/types/security.js";

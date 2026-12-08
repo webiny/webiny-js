@@ -1,4 +1,5 @@
-import { type CmsHandlerEvent, useHandler } from "~tests/testHelpers/useHandler.js";
+import { type CmsHandlerEvent } from "~tests/testHelpers/useHandler.js";
+import { useHandler } from "~tests/testHelpers/useHandler.js";
 import { createAuthorWithSearchableJson } from "~tests/__helpers/models/authorWithSearchableJson.js";
 import { createDefaultGroup } from "~tests/__helpers/groups/defaultGroup.js";
 

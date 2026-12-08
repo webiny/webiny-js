@@ -1,5 +1,7 @@
 import { createImplementation } from "@webiny/di";
-import { CliCommandFactory, GetProjectSdkService, UiService } from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 import { setTimeout } from "node:timers/promises";
 
 const sleep = (ms: number = 1500) => setTimeout(ms);

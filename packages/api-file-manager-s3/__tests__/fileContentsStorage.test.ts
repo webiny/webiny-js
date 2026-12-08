@@ -1,10 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { Container } from "@webiny/di";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { FileContentsStorage } from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
 import { FileContentsStorageFeature } from "~/features/FileContentsStorage/feature.js";
-import { S3Bucket, S3Client } from "~/assetDelivery/abstractions.js";
+import { S3Bucket } from "~/assetDelivery/abstractions.js";
+import { S3Client } from "~/assetDelivery/abstractions.js";
 
 const s3 = {
     putObject: vi.fn(),

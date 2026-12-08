@@ -1,5 +1,6 @@
 import { ReviewTargetLoader } from "~/features/review/ReviewTargetLoader/index.js";
-import { ARTICLE_MODEL, targetContext } from "./fixtures.js";
+import { ARTICLE_MODEL } from "./fixtures.js";
+import { targetContext } from "./fixtures.js";
 
 /** A target id the fake loader reports as missing. */
 export const MISSING_TARGET_ID = "article-missing";

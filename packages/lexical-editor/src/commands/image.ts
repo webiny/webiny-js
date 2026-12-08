@@ -1,4 +1,5 @@
-import type { LexicalCommand, NodeKey } from "lexical";
+import type { LexicalCommand } from "lexical";
+import type { NodeKey } from "lexical";
 import { createCommand } from "lexical";
 import type { ImageNodeProps } from "@webiny/lexical-nodes";
 

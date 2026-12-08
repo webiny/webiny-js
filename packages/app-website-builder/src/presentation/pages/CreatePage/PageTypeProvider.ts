@@ -1,4 +1,5 @@
-import { PageType, PageTypeProvider as Abstraction } from "./abstractions.js";
+import { PageType } from "./abstractions.js";
+import { PageTypeProvider as Abstraction } from "./abstractions.js";
 
 class PageTypeProviderImpl implements Abstraction.Interface {
     constructor(private pageTypes: PageType.Interface[]) {}

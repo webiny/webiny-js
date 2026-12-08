@@ -10,13 +10,11 @@ import { AssistantPageContext } from "~/features/assistantPageContext/abstractio
 import { AssistantPageContext as AssistantPageContextImpl } from "~/features/assistantPageContext/AssistantPageContext.js";
 import type { IDataSource } from "~/presentation/listPresenter/abstractions.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import {
-    TrashBinBulkActionGateway,
-    TrashBinDeleteGateway,
-    TrashBinListGateway,
-    TrashBinRestoreGateway,
-    type TrashBinItem
-} from "~/features/trashBin/abstractions.js";
+import { TrashBinBulkActionGateway } from "~/features/trashBin/abstractions.js";
+import { TrashBinDeleteGateway } from "~/features/trashBin/abstractions.js";
+import { TrashBinListGateway } from "~/features/trashBin/abstractions.js";
+import { TrashBinRestoreGateway } from "~/features/trashBin/abstractions.js";
+import { type TrashBinItem } from "~/features/trashBin/abstractions.js";
 import { TrashBinUseCasesFeature } from "~/features/trashBin/feature.js";
 import { TrashBinPresenter as Abstraction } from "./abstractions.js";
 import { TrashBinPresenter } from "./TrashBinPresenter.js";

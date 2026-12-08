@@ -7,13 +7,19 @@
  * wanted none of them. If someone reintroduces that, these tests fail rather than the cost quietly
  * coming back.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Abstraction } from "@webiny/di";
-import { HttpRouteDefinition, HttpRouteHandler, HttpRouter } from "~/features/http/abstractions.js";
+import { HttpRouteDefinition } from "~/features/http/abstractions.js";
+import { HttpRouteHandler } from "~/features/http/abstractions.js";
+import { HttpRouter } from "~/features/http/abstractions.js";
 import { RequestContainer } from "~/features/kernel/RequestContainer.js";
 import { HttpRouterImpl } from "~/features/http/HttpRouter.js";
-import type { IHttpRequest, IHttpResponse } from "~/features/http/abstractions.js";
+import type { IHttpRequest } from "~/features/http/abstractions.js";
+import type { IHttpResponse } from "~/features/http/abstractions.js";
 
 const req = (method: string, path: string): IHttpRequest => ({
     method,

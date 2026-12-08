@@ -1,16 +1,12 @@
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/abstractions/index.js";
 import { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
-import {
-    GetProductionEnvironments,
-    GetProjectConfigService,
-    ProjectSdkParamsService,
-    UiService
-} from "@webiny/project/abstractions/index.js";
+import { GetProductionEnvironments } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
+import { UiService } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
-import {
-    getTenantStoragesFromExtension,
-    TENANT_STORAGE_AURORA_POSTGRES
-} from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { TENANT_STORAGE_AURORA_POSTGRES } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 
 /** A storage as the core stack output records it (`storages`, see `AddTenantStorages`). */
 export interface DeployedTenantStorage {

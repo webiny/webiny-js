@@ -1,8 +1,11 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { Role, CreateRoleInput } from "../shared/types.js";
+import type { Role } from "../shared/types.js";
+import type { CreateRoleInput } from "../shared/types.js";
 import { RolesRepository } from "../shared/abstractions.js";
-import { NotAuthorizedError, RoleExistsError, RoleValidationError } from "../shared/errors.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { RoleExistsError } from "../shared/errors.js";
+import { RoleValidationError } from "../shared/errors.js";
 
 export interface ICreateRoleErrors {
     notAuthorized: NotAuthorizedError;

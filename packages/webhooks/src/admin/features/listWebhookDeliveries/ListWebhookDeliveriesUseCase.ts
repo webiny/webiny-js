@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListWebhookDeliveriesUseCase as UseCaseAbstraction,
-    ListWebhookDeliveriesGateway,
-    type ListWebhookDeliveriesParams
-} from "./abstractions.js";
+import { ListWebhookDeliveriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListWebhookDeliveriesGateway } from "./abstractions.js";
+import { type ListWebhookDeliveriesParams } from "./abstractions.js";
 
 class ListWebhookDeliveriesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListWebhookDeliveriesGateway.Interface) {}

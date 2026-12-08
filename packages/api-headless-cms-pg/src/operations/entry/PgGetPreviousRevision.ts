@@ -3,12 +3,11 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { GetPreviousRevisionStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetPreviousRevisionStorageOperation.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
-import type {
-    CmsEntryStorageOperationsGetPreviousRevisionParams,
-    CmsEntryValues,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
-import { modelRef, modelRows } from "~/features/entries/entryQueries.js";
+import type { CmsEntryStorageOperationsGetPreviousRevisionParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import { modelRef } from "~/features/entries/entryQueries.js";
+import { modelRows } from "~/features/entries/entryQueries.js";
 import { rowToEntry } from "~/features/entries/entryRow.js";
 
 class PgGetPreviousRevisionImpl implements GetPreviousRevisionStorageOperation.Interface {

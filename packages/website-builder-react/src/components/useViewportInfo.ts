@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import { viewportManager } from "@webiny/website-builder-sdk";
 
 export const useViewport = () => {

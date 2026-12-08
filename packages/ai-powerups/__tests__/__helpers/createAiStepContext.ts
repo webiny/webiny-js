@@ -10,10 +10,8 @@ import { CleanupTaskSubtreeUseCase } from "@webiny/background-tasks/api/features
 import { Result } from "@webiny/feature/api";
 import { MailerService } from "@webiny/api-mailer";
 import { SendMailFeature } from "@webiny/api-mailer/features/SendMail/feature.js";
-import {
-    WebsocketsListConnectionsUseCase,
-    WebsocketsSendToConnectionsUseCase
-} from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
 import { WorkflowsFeature } from "@webiny/api-workflows";
 import { CmsWorkflowsFeature } from "@webiny/api-headless-cms-workflows";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
@@ -22,11 +20,9 @@ import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 import { Extension } from "~/api/Extension.js";
 import { AI_MODEL } from "./aiStepFixtures.js";
 import { createAiModel } from "./FakeAi.js";
-import {
-    createAiPowerUpsSettings,
-    createConnectionPreset,
-    registerFakeAiPowerUpsSettings
-} from "./FakeAiPowerUpsSettings.js";
+import { createAiPowerUpsSettings } from "./FakeAiPowerUpsSettings.js";
+import { createConnectionPreset } from "./FakeAiPowerUpsSettings.js";
+import { registerFakeAiPowerUpsSettings } from "./FakeAiPowerUpsSettings.js";
 import { ScriptedAi } from "./ScriptedAi.js";
 import { createModelPlugins } from "./AuthorModel.js";
 import { FakeTaskService } from "./FakeTaskService.js";

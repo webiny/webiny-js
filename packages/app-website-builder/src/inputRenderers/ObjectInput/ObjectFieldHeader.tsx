@@ -1,5 +1,6 @@
 import React from "react";
-import { Label, Text } from "@webiny/admin-ui";
+import { Label } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 interface ObjectFieldHeaderProps {
     label?: React.ReactNode;

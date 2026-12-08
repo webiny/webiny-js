@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
 import type { ViewportManager } from "@webiny/website-builder-sdk";
 import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";

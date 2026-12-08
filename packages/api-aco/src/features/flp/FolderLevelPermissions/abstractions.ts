@@ -1,6 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CanAccessFolderContentParams, CanAccessFolderParams } from "./useCases/index.js";
-import type { FolderLevelPermission, FolderPermission } from "~/types.js";
+import type { CanAccessFolderContentParams } from "./useCases/index.js";
+import type { CanAccessFolderParams } from "./useCases/index.js";
+import type { FolderLevelPermission } from "~/types.js";
+import type { FolderPermission } from "~/types.js";
 import type { ListFolderPermissionsParams } from "~/features/flp/FolderPermissionsRepository/abstractions.js";
 
 export interface IFolderLevelPermissions {

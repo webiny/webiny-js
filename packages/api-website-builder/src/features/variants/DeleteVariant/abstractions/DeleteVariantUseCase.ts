@@ -1,9 +1,8 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    VariantNotAuthorizedError,
-    VariantNotFoundError,
-    VariantPersistenceError
-} from "~/domain/variant/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { VariantNotAuthorizedError } from "~/domain/variant/errors.js";
+import type { VariantNotFoundError } from "~/domain/variant/errors.js";
+import type { VariantPersistenceError } from "~/domain/variant/errors.js";
 import type { IDeleteVariantParams } from "./DeleteVariantRepository.js";
 
 export interface IDeleteVariantUseCase {

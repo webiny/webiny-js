@@ -1,5 +1,6 @@
 import type { ApiSession } from "../../../support/apiSession.ts";
-import { callGraphql, requireData } from "../../../support/callGraphql.ts";
+import { callGraphql } from "../../../support/callGraphql.ts";
+import { requireData } from "../../../support/callGraphql.ts";
 import type { TestModel } from "../../../support/contentModel.ts";
 import type { TestTeam } from "../../../support/team.ts";
 

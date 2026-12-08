@@ -1,19 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useHandler } from "./__mocks/context/useHandler.js";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
-import {
-    CreateRedirectUseCase,
-    GetRedirectByIdUseCase
-} from "@webiny/api-website-builder/exports/api/website-builder/redirect.js";
-import {
-    ExecuteScheduledActionUseCase,
-    ListScheduledActionsUseCase
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { CreateRedirectUseCase } from "@webiny/api-website-builder/exports/api/website-builder/redirect.js";
+import { GetRedirectByIdUseCase } from "@webiny/api-website-builder/exports/api/website-builder/redirect.js";
+import { ExecuteScheduledActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ListScheduledActionsUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { WEBSITE_BUILDER_NAMESPACE } from "~/constants.js";
-import {
-    SchedulePublishRedirectUseCase,
-    ScheduleUnpublishRedirectUseCase
-} from "~/exports/api/website-builder/scheduler.js";
+import { SchedulePublishRedirectUseCase } from "~/exports/api/website-builder/scheduler.js";
+import { ScheduleUnpublishRedirectUseCase } from "~/exports/api/website-builder/scheduler.js";
 
 describe("Redirect Action Handlers", () => {
     let context: ApiCoreContext;

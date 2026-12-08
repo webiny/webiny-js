@@ -1,11 +1,15 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { GetFrontendSettingsFeature } from "~/admin/features/getSettings/feature.js";
 import { UpdateFrontendSettingsFeature } from "~/admin/features/updateSettings/feature.js";
-import { CACHE_KEY, settingsCache } from "~/admin/features/settingsCache.js";
+import { CACHE_KEY } from "~/admin/features/settingsCache.js";
+import { settingsCache } from "~/admin/features/settingsCache.js";
 
 const createContainer = (respond: () => unknown) => {
     const container = new Container();

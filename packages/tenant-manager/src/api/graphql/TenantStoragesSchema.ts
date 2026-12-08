@@ -1,6 +1,7 @@
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { ErrorResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 import { ListTenantStoragesUseCase } from "../features/TenantStorage/abstractions.js";
 
 /** The storages of the deploy, for root's Storage column (`perTenantStorage`). */

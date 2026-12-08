@@ -1,12 +1,10 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    CannotDeleteOwnAccountError,
-    UserNotAuthorizedError,
-    UserNotFoundError,
-    UserPersistenceError
-} from "~/domain/adminUser/errors.js";
+import type { CannotDeleteOwnAccountError } from "~/domain/adminUser/errors.js";
+import type { UserNotAuthorizedError } from "~/domain/adminUser/errors.js";
+import type { UserNotFoundError } from "~/domain/adminUser/errors.js";
+import type { UserPersistenceError } from "~/domain/adminUser/errors.js";
 
 export interface IDeleteUserUseCaseParams {
     id: string;

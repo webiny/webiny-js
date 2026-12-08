@@ -1,12 +1,11 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsErrorResponse, CmsModel } from "~/types.js";
-import {
-    BulkActionGateway as GatewayAbstraction,
-    type IBulkActionParams,
-    type IBulkActionResult
-} from "./abstractions.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import { BulkActionGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IBulkActionParams } from "./abstractions.js";
+import { type IBulkActionResult } from "./abstractions.js";
 
 interface BulkActionResponse {
     content: {

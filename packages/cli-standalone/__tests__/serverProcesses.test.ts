@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { createWatchServerPrefixer } from "~/features/serverProcesses.js";
 
 /** Writes `lines` through a fresh prefixer and returns the lines it pushed, plus the callback spy. */

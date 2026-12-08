@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { WebhookNotAuthorizedError, WebhookNotFoundError } from "~/admin/domain/errors.js";
+import type { WebhookNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { WebhookNotFoundError } from "~/admin/domain/errors.js";
 import type { Webhook } from "~/admin/shared/types.js";
 
 // Gateway

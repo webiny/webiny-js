@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
-import { Drawer, IconButton } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
+import { Drawer } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as ScienceIcon } from "@webiny/icons/science.svg";
 import { ReactComponent as BackIcon } from "@webiny/icons/arrow_back.svg";
 import { ExperimentFormView } from "../../ExperimentForm/index.js";

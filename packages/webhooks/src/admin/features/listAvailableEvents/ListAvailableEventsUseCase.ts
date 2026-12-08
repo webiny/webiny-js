@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListAvailableEventsUseCase as UseCaseAbstraction,
-    ListAvailableEventsGateway
-} from "./abstractions.js";
+import { ListAvailableEventsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListAvailableEventsGateway } from "./abstractions.js";
 
 class ListAvailableEventsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListAvailableEventsGateway.Interface) {}

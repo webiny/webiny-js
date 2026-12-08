@@ -1,13 +1,13 @@
-import type { Entity, TableDef } from "~/toolbox.js";
-import type {
-    IEntityReadBatchBuilder,
-    IEntityReadBatchBuilderGetResponse
-} from "~/utils/entity/types.js";
+import type { Entity } from "~/toolbox.js";
+import type { TableDef } from "~/toolbox.js";
+import type { IEntityReadBatchBuilder } from "~/utils/entity/types.js";
+import type { IEntityReadBatchBuilderGetResponse } from "~/utils/entity/types.js";
 import { batchReadAll } from "~/utils/batch/batchRead.js";
 import { createEntityReadBatchBuilder } from "~/utils/entity/EntityReadBatchBuilder.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { WebinyError } from "@webiny/error";
-import type { ITableReadBatch, ITableReadBatchKey } from "./types.js";
+import type { ITableReadBatch } from "./types.js";
+import type { ITableReadBatchKey } from "./types.js";
 
 export interface ITableReadBatchParams {
     table: TableDef;

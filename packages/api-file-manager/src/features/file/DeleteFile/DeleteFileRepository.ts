@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry";
 import { DeleteFileRepository as RepositoryAbstraction } from "./abstractions.js";
 import { FileModelProvider } from "~/domain/file/abstractions.js";
-import { FileNotFoundError, FilePersistenceError } from "~/domain/file/errors.js";
+import { FileNotFoundError } from "~/domain/file/errors.js";
+import { FilePersistenceError } from "~/domain/file/errors.js";
 import { File } from "~/domain/file/types.js";
 
 class DeleteFileRepositoryImpl implements RepositoryAbstraction.Interface {

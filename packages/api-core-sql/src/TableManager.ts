@@ -1,13 +1,12 @@
 import type { Knex } from "knex";
-import { getSchemaMemory, type ISchemaMemory } from "./schemaMemory/getSchemaMemory.js";
+import { getSchemaMemory } from "./schemaMemory/getSchemaMemory.js";
+import { type ISchemaMemory } from "./schemaMemory/getSchemaMemory.js";
 import { getConnectionKey } from "./schemaMemory/getConnectionKey.js";
-import {
-    createTableIfMissing,
-    ensureTable,
-    recordTable,
-    type TableCreator,
-    type TableUpgrade
-} from "./schemaMemory/ensureTable.js";
+import { createTableIfMissing } from "./schemaMemory/ensureTable.js";
+import { ensureTable } from "./schemaMemory/ensureTable.js";
+import { recordTable } from "./schemaMemory/ensureTable.js";
+import { type TableCreator } from "./schemaMemory/ensureTable.js";
+import { type TableUpgrade } from "./schemaMemory/ensureTable.js";
 
 interface DefinedTable {
     creator: TableCreator;

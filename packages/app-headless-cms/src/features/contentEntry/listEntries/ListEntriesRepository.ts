@@ -1,11 +1,9 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
-import {
-    ListEntriesRepository as RepositoryAbstraction,
-    ListEntriesGateway,
-    type IListEntriesGatewayResult
-} from "./abstractions.js";
+import { ListEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListEntriesGateway } from "./abstractions.js";
+import { type IListEntriesGatewayResult } from "./abstractions.js";
 
 class ListEntriesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

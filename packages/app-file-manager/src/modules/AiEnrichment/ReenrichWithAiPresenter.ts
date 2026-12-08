@@ -1,15 +1,11 @@
 import { makeAutoObservable } from "mobx";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { FileDetailsPresenter } from "~/presentation/FileDetails/abstractions.js";
-import {
-    ReenrichFileGateway,
-    ReenrichWithAiPresenter as PresenterAbstraction
-} from "./abstractions.js";
-import type {
-    IReenrichFileGateway,
-    IReenrichWithAiPresenter,
-    IReenrichWithAiViewModel
-} from "./abstractions.js";
+import { ReenrichFileGateway } from "./abstractions.js";
+import { ReenrichWithAiPresenter as PresenterAbstraction } from "./abstractions.js";
+import type { IReenrichFileGateway } from "./abstractions.js";
+import type { IReenrichWithAiPresenter } from "./abstractions.js";
+import type { IReenrichWithAiViewModel } from "./abstractions.js";
 
 type Status = "idle" | "running" | "ready" | "error";
 

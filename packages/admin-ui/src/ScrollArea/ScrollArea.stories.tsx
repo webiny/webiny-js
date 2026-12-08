@@ -1,5 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { ScrollArea, ScrollBar, ScrollPosition } from "./ScrollArea.js";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
+import { ScrollArea } from "./ScrollArea.js";
+import { ScrollBar } from "./ScrollArea.js";
+import { ScrollPosition } from "./ScrollArea.js";
 import React from "react";
 import { Heading } from "~/Heading/index.js";
 import { Text } from "~/Text/index.js";

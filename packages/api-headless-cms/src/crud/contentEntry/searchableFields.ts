@@ -1,4 +1,5 @@
-import type { CmsContext, CmsModelField } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 interface BuildParams {

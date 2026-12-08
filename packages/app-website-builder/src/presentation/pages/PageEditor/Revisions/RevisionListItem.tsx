@@ -13,7 +13,12 @@ const DateDisplay = ({ date }: { date: string }) => {
     }, [date]);
     return <>{formatted}</>;
 };
-import { DropdownMenu, Icon, IconButton, List, Text, Tooltip } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { ReactComponent as LockIcon } from "@webiny/icons/lock.svg";
 import { ReactComponent as BeenHereIcon } from "@webiny/icons/beenhere.svg";

@@ -4,10 +4,8 @@ import { GraduateVariantRepository } from "./abstractions/GraduateVariantReposit
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { GetExperimentByIdUseCase } from "~/features/experiments/GetExperimentById/index.js";
 import { GetVariantByIdUseCase } from "~/features/variants/GetVariantById/index.js";
-import {
-    ExperimentNotAuthorizedError,
-    ExperimentValidationError
-} from "~/domain/experiment/errors.js";
+import { ExperimentNotAuthorizedError } from "~/domain/experiment/errors.js";
+import { ExperimentValidationError } from "~/domain/experiment/errors.js";
 
 class GraduateVariantUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

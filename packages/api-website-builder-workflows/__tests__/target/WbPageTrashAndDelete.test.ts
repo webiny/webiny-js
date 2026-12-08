@@ -1,27 +1,26 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
-import {
-    DeletePageUseCase,
-    PageBeforeDeleteEventHandler
-} from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
+import { DeletePageUseCase } from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
+import { PageBeforeDeleteEventHandler } from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
 import { PageBeforeDeleteEvent } from "@webiny/api-website-builder/features/pages/DeletePage/events.js";
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { GetReviewUseCase } from "@webiny/api-workflows/features/review/GetReview/index.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import {
-    failDeleteTargetReviews,
-    throwDeleteTargetReviews
-} from "~tests/__helpers/FailingDeleteTargetReviews.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { failDeleteTargetReviews } from "~tests/__helpers/FailingDeleteTargetReviews.js";
+import { throwDeleteTargetReviews } from "~tests/__helpers/FailingDeleteTargetReviews.js";
 import { failGetBoundWorkflow } from "~tests/__helpers/FailingGetBoundWorkflow.js";
 import { failListTargetReviews } from "~tests/__helpers/FailingListTargetReviews.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
-import { createPage, expectOk } from "~tests/__helpers/pages.js";
-import {
-    approvePageReview,
-    cancelPageReview,
-    requestPageReview,
-    storeWbWorkflow
-} from "~tests/__helpers/engine.js";
+import { createPage } from "~tests/__helpers/pages.js";
+import { expectOk } from "~tests/__helpers/pages.js";
+import { approvePageReview } from "~tests/__helpers/engine.js";
+import { cancelPageReview } from "~tests/__helpers/engine.js";
+import { requestPageReview } from "~tests/__helpers/engine.js";
+import { storeWbWorkflow } from "~tests/__helpers/engine.js";
 
 describe("WB trash and delete with a review in progress (D134)", () => {
     it("refuses to trash a page with a review in progress, and trashes it after cancel", async () => {

@@ -2,7 +2,9 @@ import { createImplementation } from "@webiny/di";
 import chalk from "chalk";
 import util from "util";
 import wrapAnsi from "wrap-ansi";
-import { UiService, StdioService, IsCi } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
+import { StdioService } from "~/abstractions/index.js";
+import { IsCi } from "~/abstractions/index.js";
 
 const NEW_LINE = "\n";
 const PIPE_SYMBOL = "┃";

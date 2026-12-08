@@ -3,13 +3,13 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { ApiError, HttpError, Result as SdkResult } from "@webiny/sdk";
+import { ApiError } from "@webiny/sdk";
+import { HttpError } from "@webiny/sdk";
+import { Result as SdkResult } from "@webiny/sdk";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    ApiStreamClient,
-    ApiStreamRequestError
-} from "@webiny/app/features/apiStreamClient/index.js";
+import { ApiStreamClient } from "@webiny/app/features/apiStreamClient/index.js";
+import { ApiStreamRequestError } from "@webiny/app/features/apiStreamClient/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
 import { FileNotFoundError } from "~/domain/file/errors.js";
 import { FileModelNotFoundError } from "~/domain/fileModel/errors.js";
@@ -22,7 +22,8 @@ import { GetFileUseCase } from "./getFile/abstractions.js";
 import { UpdateFileFeature } from "./updateFile/feature.js";
 import { UpdateFileUseCase } from "./updateFile/abstractions.js";
 import { GetSettingsFeature } from "./settings/feature.js";
-import { GetSettingsUseCase, GetSettingsRepository } from "./settings/abstractions.js";
+import { GetSettingsUseCase } from "./settings/abstractions.js";
+import { GetSettingsRepository } from "./settings/abstractions.js";
 import { FileModelProviderFeature } from "./fileModel/feature.js";
 import { FileModelProvider } from "./fileModel/abstractions.js";
 import { ReenrichFileGateway } from "~/modules/AiEnrichment/ReenrichFileGateway.js";

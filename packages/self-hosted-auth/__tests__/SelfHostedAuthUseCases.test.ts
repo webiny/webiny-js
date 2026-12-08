@@ -1,5 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { Container, DomainError } from "@webiny/feature/admin";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { Container } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { SelfHostedAuthGatewayFeature } from "~/admin/gateways/SelfHostedAuthGateway.js";
 import { SelfHostedAuthUseCasesFeature } from "~/admin/features/feature.js";

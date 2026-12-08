@@ -1,5 +1,6 @@
 import type { IWebsocketsSubscriptionManager } from "./IWebsocketsSubscriptionManager.js";
-import type { IGenericData, WebsocketsCloseCode } from "./types.js";
+import type { IGenericData } from "./types.js";
+import type { WebsocketsCloseCode } from "./types.js";
 
 export type IWebsocketsConnectProtocol = string | string[] | undefined;
 

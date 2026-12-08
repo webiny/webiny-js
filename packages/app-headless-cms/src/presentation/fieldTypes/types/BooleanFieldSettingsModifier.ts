@@ -1,8 +1,6 @@
 import { CmsFieldEditorGroupModifier } from "../../fieldEditor/abstractions.js";
-import type {
-    ICmsFieldEditorFormBuilder,
-    ICmsFieldEditorContext
-} from "../../fieldEditor/abstractions.js";
+import type { ICmsFieldEditorFormBuilder } from "../../fieldEditor/abstractions.js";
+import type { ICmsFieldEditorContext } from "../../fieldEditor/abstractions.js";
 import type { CmsModelField } from "~/types.js";
 
 class BooleanFieldSettingsModifierImpl implements CmsFieldEditorGroupModifier.Interface {

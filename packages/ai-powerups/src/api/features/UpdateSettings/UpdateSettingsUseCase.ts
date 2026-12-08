@@ -2,12 +2,11 @@ import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { AiPowerUpsPermissions } from "~/api/features/permissions/index.js";
-import { UpdateSettingsUseCase, UpdateSettingsRepository } from "./abstractions.js";
+import { UpdateSettingsUseCase } from "./abstractions.js";
+import { UpdateSettingsRepository } from "./abstractions.js";
 import type { IAiPowerUpsSettings } from "~/api/types.js";
-import {
-    AiPowerUpsSettingsBeforeUpdateEvent,
-    AiPowerUpsSettingsAfterUpdateEvent
-} from "./events.js";
+import { AiPowerUpsSettingsBeforeUpdateEvent } from "./events.js";
+import { AiPowerUpsSettingsAfterUpdateEvent } from "./events.js";
 
 class UpdateSettingsUseCaseImpl implements UpdateSettingsUseCase.Interface {
     constructor(

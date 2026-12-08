@@ -1,14 +1,13 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    LayoutLockedError,
-    LayoutNotAuthorizedError,
-    LayoutNotFoundError,
-    LayoutSlugTakenError,
-    LayoutValidationError
-} from "~/domain/Layout/errors.js";
-import type { Layout, UpdateLayoutData } from "../shared/abstractions.js";
+import type { LayoutLockedError } from "~/domain/Layout/errors.js";
+import type { LayoutNotAuthorizedError } from "~/domain/Layout/errors.js";
+import type { LayoutNotFoundError } from "~/domain/Layout/errors.js";
+import type { LayoutSlugTakenError } from "~/domain/Layout/errors.js";
+import type { LayoutValidationError } from "~/domain/Layout/errors.js";
+import type { Layout } from "../shared/abstractions.js";
+import type { UpdateLayoutData } from "../shared/abstractions.js";
 
 /**
  * The errors saving a layout can fail with. An error the API returns arrives as a `DomainError` with

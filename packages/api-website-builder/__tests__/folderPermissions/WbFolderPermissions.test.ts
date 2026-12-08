@@ -1,4 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { FolderTypePermissions } from "@webiny/api-aco/features/folder/FolderTypePermissions/index.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";

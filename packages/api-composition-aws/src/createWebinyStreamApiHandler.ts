@@ -19,13 +19,12 @@
  * way and its callers treat a failed trigger as a no-op (ACO's FLP handlers, for one, swallow it),
  * so writes land while their projections never update.
  */
-import {
-    createStreamLambdaHandler,
-    FunctionUrlStreamFeature,
-    FunctionUrlStreamInputHandler
-} from "@webiny/api-kernel-aws";
+import { createStreamLambdaHandler } from "@webiny/api-kernel-aws";
+import { FunctionUrlStreamFeature } from "@webiny/api-kernel-aws";
+import { FunctionUrlStreamInputHandler } from "@webiny/api-kernel-aws";
 import { BackgroundTasksAwsFeature } from "@webiny/background-tasks-aws";
-import { registerWebinyApiChild, registerWebinyApiRoot } from "~/composition/index.js";
+import { registerWebinyApiChild } from "~/composition/index.js";
+import { registerWebinyApiRoot } from "~/composition/index.js";
 import { registerHttpTransport } from "@webiny/api-composition-core";
 import type { WebinyApiCompositionConfig } from "~/composition/index.js";
 

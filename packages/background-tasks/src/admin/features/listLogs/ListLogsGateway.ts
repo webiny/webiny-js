@@ -1,10 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import {
-    ListLogsGateway as GatewayAbstraction,
-    type IListLogsInput,
-    type IListLogsMeta
-} from "./abstractions.js";
+import { ListLogsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListLogsInput } from "./abstractions.js";
+import { type IListLogsMeta } from "./abstractions.js";
 import type { TaskLog } from "~/admin/shared/types.js";
 
 const LIST_LOGS = /* GraphQL */ `

@@ -1,10 +1,9 @@
-import type { ComponentManifest, Document } from "@webiny/website-builder-sdk";
-import {
-    BindingsResolver,
-    ContentEntryBindingsResolver,
-    ComponentManifestToAstConverter,
-    type InputAstNode
-} from "@webiny/website-builder-sdk";
+import type { ComponentManifest } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
+import { BindingsResolver } from "@webiny/website-builder-sdk";
+import { ContentEntryBindingsResolver } from "@webiny/website-builder-sdk";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { type InputAstNode } from "@webiny/website-builder-sdk";
 import { $getEditableElement } from "./$getEditableElement.js";
 
 /**

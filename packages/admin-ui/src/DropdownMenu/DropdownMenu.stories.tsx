@@ -1,5 +1,6 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { DropdownMenu } from "./DropdownMenu.js";
 import { Button } from "~/Button/index.js";
 import { ReactComponent as Cloud } from "@webiny/icons/cloud.svg";

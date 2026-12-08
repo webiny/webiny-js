@@ -1,8 +1,6 @@
 import { DeleteModelOperations } from "@webiny/api-headless-cms-tasks/graphql/deleteModel/abstractions.js";
-import type {
-    IDeleteCmsModelTask,
-    IStoreValue
-} from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
+import type { IDeleteCmsModelTask } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
+import type { IStoreValue } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { ListWorkflowsUseCase } from "@webiny/api-workflows/features/workflow/ListWorkflows/index.js";

@@ -1,6 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import { Abstraction } from "@webiny/di";
-import type { InputHandler, IHttpResponse } from "~/index.js";
+import type { InputHandler } from "~/index.js";
+import type { IHttpResponse } from "~/index.js";
 
 /**
  * Handler abstraction for Node HTTP server events (an `IncomingMessage`). Mirrors AWS's

@@ -4,12 +4,11 @@ import { DeleteRoleUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { RolesRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
-import { RoleBeforeDeleteEvent, RoleAfterDeleteEvent } from "./events.js";
-import {
-    NotAuthorizedError,
-    CannotDeletePluginRolesError,
-    CannotDeleteSystemRolesError
-} from "../shared/errors.js";
+import { RoleBeforeDeleteEvent } from "./events.js";
+import { RoleAfterDeleteEvent } from "./events.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { CannotDeletePluginRolesError } from "../shared/errors.js";
+import { CannotDeleteSystemRolesError } from "../shared/errors.js";
 
 class DeleteRoleUseCaseImpl implements UseCaseAbstraction.Interface {
     private repository: RolesRepository.Interface;

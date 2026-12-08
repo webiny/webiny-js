@@ -1,5 +1,6 @@
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import type { IManifest, IManifestData } from "~/sync/types.js";
+import type { IManifest } from "~/sync/types.js";
+import type { IManifestData } from "~/sync/types.js";
 
 export interface ICreateMockManifestParams {
     region?: string;

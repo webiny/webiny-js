@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
 import { AutoComplete } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { observer } from "mobx-react-lite";

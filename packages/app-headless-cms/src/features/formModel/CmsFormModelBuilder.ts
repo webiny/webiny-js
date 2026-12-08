@@ -1,19 +1,17 @@
-import type {
-    IFieldBuilder,
-    IFieldBuilderRegistry,
-    IFormModelConfig
-} from "@webiny/app-admin/features/formModel/abstractions.js";
-import type { CmsModel, CmsModelField } from "~/types.js";
-import type {
-    ICmsFieldTypeMapper,
-    ICmsFieldMapperContext,
-    ICmsFormModelBuilder
-} from "./abstractions.js";
+import type { IFieldBuilder } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFieldBuilderRegistry } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFormModelConfig } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import type { ICmsFieldTypeMapper } from "./abstractions.js";
+import type { ICmsFieldMapperContext } from "./abstractions.js";
+import type { ICmsFormModelBuilder } from "./abstractions.js";
 import { CmsFormModelBuilder as BuilderAbstraction } from "./abstractions.js";
 import { CmsFieldTypeMapper } from "./abstractions.js";
 import { CmsFieldRenderer } from "~/presentation/fieldRenderers/abstractions.js";
 import type { ICmsFieldRenderer } from "~/presentation/fieldRenderers/abstractions.js";
-import { collectFieldIds, mapCmsLayout } from "./CmsLayoutMapper.js";
+import { collectFieldIds } from "./CmsLayoutMapper.js";
+import { mapCmsLayout } from "./CmsLayoutMapper.js";
 import { createBuiltInMappers } from "./mappers/index.js";
 import { applyFieldProps } from "./mappers/applyFieldProps.js";
 

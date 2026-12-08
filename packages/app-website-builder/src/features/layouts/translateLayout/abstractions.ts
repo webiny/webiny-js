@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    LayoutNotAuthorizedError,
-    LayoutNotFoundError,
-    LayoutTranslationError
-} from "~/domain/Layout/errors.js";
+import type { LayoutNotAuthorizedError } from "~/domain/Layout/errors.js";
+import type { LayoutNotFoundError } from "~/domain/Layout/errors.js";
+import type { LayoutTranslationError } from "~/domain/Layout/errors.js";
 import type { Layout } from "../shared/abstractions.js";
 
 /**

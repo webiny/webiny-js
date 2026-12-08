@@ -1,5 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { encrypt, getWcpProjectEnvironment } from "@webiny/wcp";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { encrypt } from "@webiny/wcp";
+import { getWcpProjectEnvironment } from "@webiny/wcp";
 
 const dummyEnvironment = {
     apiKey: "0fc47574-ce3c-49ea-a34b-905ba3e0b242",

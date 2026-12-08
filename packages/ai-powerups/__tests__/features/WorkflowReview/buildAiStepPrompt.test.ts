@@ -1,14 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { AI_STEP_MAX_INPUT_CHARACTERS } from "@webiny/api-workflows/features/aiTools/constants.js";
 import type { ReviewTargetContent } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
-import {
-    buildAiStepPrompt,
-    exceedsAiInputLimit
-} from "~/api/features/WorkflowReview/buildAiStepPrompt.js";
-import type {
-    AiStepPrompt,
-    AiStepPromptParams
-} from "~/api/features/WorkflowReview/buildAiStepPrompt.js";
+import { buildAiStepPrompt } from "~/api/features/WorkflowReview/buildAiStepPrompt.js";
+import { exceedsAiInputLimit } from "~/api/features/WorkflowReview/buildAiStepPrompt.js";
+import type { AiStepPrompt } from "~/api/features/WorkflowReview/buildAiStepPrompt.js";
+import type { AiStepPromptParams } from "~/api/features/WorkflowReview/buildAiStepPrompt.js";
 
 const GUIDANCE = "Answer with the decision object.";
 

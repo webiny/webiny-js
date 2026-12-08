@@ -1,4 +1,5 @@
-import type { CmsEntry, ICmsEntrySystem } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { ICmsEntrySystem } from "~/types/index.js";
 
 interface IInputWithPossibleSystem {
     system: Partial<ICmsEntrySystem>;

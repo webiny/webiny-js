@@ -1,9 +1,7 @@
 import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
-import {
-    ENTRY_META_FIELDS,
-    isDateTimeEntryMetaField,
-    isIdentityEntryMetaField
-} from "@webiny/api-headless-cms/constants.js";
+import { ENTRY_META_FIELDS } from "@webiny/api-headless-cms/constants.js";
+import { isDateTimeEntryMetaField } from "@webiny/api-headless-cms/constants.js";
+import { isIdentityEntryMetaField } from "@webiny/api-headless-cms/constants.js";
 import lodashStartCase from "lodash/startCase.js";
 import { createModelField } from "@webiny/api-headless-cms";
 

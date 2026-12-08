@@ -1,13 +1,13 @@
 import { useEffect } from "react";
-import {
-    $getSelection,
-    $isElementNode,
-    $isRangeSelection,
-    mergeRegister,
-    COMMAND_PRIORITY_LOW,
-    PASTE_COMMAND
-} from "lexical";
-import { LinkNode, TOGGLE_LINK_COMMAND, toggleLink } from "@webiny/lexical-nodes";
+import { $getSelection } from "lexical";
+import { $isElementNode } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { mergeRegister } from "lexical";
+import { COMMAND_PRIORITY_LOW } from "lexical";
+import { PASTE_COMMAND } from "lexical";
+import { LinkNode } from "@webiny/lexical-nodes";
+import { TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
+import { toggleLink } from "@webiny/lexical-nodes";
 import { useRichTextEditor } from "~/hooks/index.js";
 
 type Props = {

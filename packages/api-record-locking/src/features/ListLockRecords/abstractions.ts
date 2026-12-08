@@ -1,12 +1,12 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { ILockRecord } from "~/domain/LockRecord.js";
 import type { LockRecordPersistenceError } from "~/domain/errors.js";
-import type { CmsEntryListParams, CmsEntryMeta } from "@webiny/api-headless-cms/types";
-import type {
-    DateStringInterfaceGenerator,
-    IdentityInterfaceGenerator,
-    IdInterfaceGenerator
-} from "@webiny/api";
+import type { CmsEntryListParams } from "@webiny/api-headless-cms/types";
+import type { CmsEntryMeta } from "@webiny/api-headless-cms/types";
+import type { DateStringInterfaceGenerator } from "@webiny/api";
+import type { IdentityInterfaceGenerator } from "@webiny/api";
+import type { IdInterfaceGenerator } from "@webiny/api";
 
 // Input/Output types
 export interface IListLockRecordsWhere

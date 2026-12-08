@@ -1,5 +1,6 @@
 import React from "react";
-import { IconButton, Tooltip } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as FilterIcon } from "@webiny/icons/filter_list.svg";
 import { ReactComponent as CloseFilterIcon } from "@webiny/icons/filter_list_off.svg";
 

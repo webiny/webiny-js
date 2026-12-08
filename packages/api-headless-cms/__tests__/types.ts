@@ -1,4 +1,5 @@
-import type { CmsGroup as BaseCmsGroup, CmsModel as BaseCmsModel } from "~/types";
+import type { CmsGroup as BaseCmsGroup } from "~/types";
+import type { CmsModel as BaseCmsModel } from "~/types";
 import type { useCategoryManageHandler } from "./testHelpers/useCategoryManageHandler";
 import type { useProductManageHandler } from "./testHelpers/useProductManageHandler";
 

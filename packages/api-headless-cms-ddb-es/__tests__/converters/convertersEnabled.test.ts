@@ -1,13 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { SearchBody } from "@webiny/api-opensearch/types";
 import { useHandler } from "~tests/graphql/handler";
 import { createMockPlugins } from "./mocks";
-import {
-    createElasticsearchEntryConvertedData,
-    createEntryExpectedTransformedDatesData,
-    createEntryRawData
-} from "./mocks/data";
-import { getOpenSearchIndexPrefix, isSharedOpenSearchIndex } from "@webiny/api-opensearch";
+import { createElasticsearchEntryConvertedData } from "./mocks/data";
+import { createEntryExpectedTransformedDatesData } from "./mocks/data";
+import { createEntryRawData } from "./mocks/data";
+import { getOpenSearchIndexPrefix } from "@webiny/api-opensearch";
+import { isSharedOpenSearchIndex } from "@webiny/api-opensearch";
 import { createPartitionKey } from "~/operations/entry/keys";
 import lodashMerge from "lodash/merge";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";

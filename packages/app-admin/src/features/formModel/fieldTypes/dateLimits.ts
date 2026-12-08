@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { getLocalToday, resolveDateBound, type DateBound } from "@webiny/utils";
+import { getLocalToday } from "@webiny/utils";
+import { resolveDateBound } from "@webiny/utils";
+import { type DateBound } from "@webiny/utils";
 
 export type { DateBound };
 

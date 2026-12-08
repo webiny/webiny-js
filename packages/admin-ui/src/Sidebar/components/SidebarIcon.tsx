@@ -1,5 +1,6 @@
 import React from "react";
-import { Icon, type IconProps } from "~/Icon/index.js";
+import { Icon } from "~/Icon/index.js";
+import { type IconProps } from "~/Icon/index.js";
 import { makeDecoratable } from "@webiny/react-composition";
 
 interface SidebarIconProps extends Omit<IconProps, "icon"> {

@@ -2,7 +2,10 @@
  * Shared helpers for agent adapters.
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
+import { readFileSync } from "fs";
+import { writeFileSync } from "fs";
+import { existsSync } from "fs";
+import { mkdirSync } from "fs";
 import { dirname } from "path";
 import type { IUi } from "../ui.js";
 

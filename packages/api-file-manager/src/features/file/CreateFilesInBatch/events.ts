@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { File, FileInput } from "~/domain/file/types.js";
+import type { File } from "~/domain/file/types.js";
+import type { FileInput } from "~/domain/file/types.js";
 
 // ============================================================================
 // FileBeforeBatchCreate Event

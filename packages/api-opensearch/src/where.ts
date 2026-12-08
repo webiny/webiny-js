@@ -1,8 +1,6 @@
 import type { OpenSearchBoolQueryConfig } from "~/types.js";
-import {
-    OpenSearchField,
-    OpenSearchFieldAll
-} from "~/features/OpenSearchField/abstractions/OpenSearchField.js";
+import { OpenSearchField } from "~/features/OpenSearchField/abstractions/OpenSearchField.js";
+import { OpenSearchFieldAll } from "~/features/OpenSearchField/abstractions/OpenSearchField.js";
 import type { OpenSearchQueryBuilderOperator } from "~/features/OpenSearchQueryBuilderOperator/abstractions/OpenSearchQueryBuilderOperator.js";
 import WebinyError from "@webiny/error";
 

@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useMemo } from "react";
+import React, { createContext } from "react";
+import { useContext } from "react";
+import { useMemo } from "react";
 import { License } from "@webiny/wcp";
 import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 

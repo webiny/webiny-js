@@ -1,4 +1,8 @@
-import { defineComponent, provide, inject, type InjectionKey, type PropType } from "vue";
+import { defineComponent } from "vue";
+import { provide } from "vue";
+import { inject } from "vue";
+import { type InjectionKey } from "vue";
+import { type PropType } from "vue";
 
 const DEPTH_KEY: InjectionKey<number> = Symbol("WebinyElementSlotDepth");
 

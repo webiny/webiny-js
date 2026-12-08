@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import { AiCapability, ListAiCapabilitiesUseCase } from "./abstractions.js";
+import { AiCapability } from "./abstractions.js";
+import { ListAiCapabilitiesUseCase } from "./abstractions.js";
 import type { IAiCapabilitySummary } from "./abstractions.js";
 
 /**

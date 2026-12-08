@@ -1,5 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
-import { createReactiveComponent, useSecurity } from "@webiny/app-admin";
+import React, { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useSecurity } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { DropdownMenu } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
@@ -13,7 +16,8 @@ import type { CommentsPresenter } from "../abstractions.js";
 import { Message } from "./Message.js";
 import { MentionTextarea } from "./MentionTextarea.js";
 import { replyInputClassName } from "./replyInputClassName.js";
-import { COLLAB_THREAD_PARAM, COLLAB_FIELD_PARAM } from "~/admin/constants.js";
+import { COLLAB_THREAD_PARAM } from "~/admin/constants.js";
+import { COLLAB_FIELD_PARAM } from "~/admin/constants.js";
 import type { CollabThread } from "~/admin/types.js";
 
 interface Props {

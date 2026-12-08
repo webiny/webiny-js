@@ -1,8 +1,6 @@
 import type { WorkflowValues } from "@webiny/api-workflows/domain/workflow/types.js";
-import {
-    belongsToApp,
-    isAppWorkflow
-} from "@webiny/api-workflows/domain/workflow/isAppWorkflow.js";
+import { belongsToApp } from "@webiny/api-workflows/domain/workflow/isAppWorkflow.js";
+import { isAppWorkflow } from "@webiny/api-workflows/domain/workflow/isAppWorkflow.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 export const WB_PAGES_ONLY = 'A Website Builder workflow can only be bound to pages ("wb.page").';

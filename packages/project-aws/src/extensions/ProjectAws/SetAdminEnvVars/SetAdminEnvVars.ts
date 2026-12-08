@@ -1,8 +1,6 @@
 import { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
-import {
-    CoreStackOutputService,
-    ApiStackOutputService
-} from "@webiny/project-extensions-aws/abstractions/index.js";
+import { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
+import { ApiStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 
 interface ISetAdminEnvVarsDi {
     projectSdkParamsService: ProjectSdkParamsService.Interface;

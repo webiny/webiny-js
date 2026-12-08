@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    EntryRevisionAfterDeletePayload,
-    EntryRevisionBeforeDeletePayload,
-    EntryRevisionDeleteErrorPayload
-} from "./abstractions.js";
+import type { EntryRevisionAfterDeletePayload } from "./abstractions.js";
+import type { EntryRevisionBeforeDeletePayload } from "./abstractions.js";
+import type { EntryRevisionDeleteErrorPayload } from "./abstractions.js";
 
 /**
  * Before delete revision event

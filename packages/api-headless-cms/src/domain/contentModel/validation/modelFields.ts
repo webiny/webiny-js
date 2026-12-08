@@ -2,7 +2,9 @@ import gql from "graphql-tag";
 import WebinyError from "@webiny/error";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
 import { ListModelsUseCase } from "~/features/contentModel/ListModels/index.js";
-import type { CmsContext, CmsModel, CmsModelField } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import type { ValidateChildFieldsValidate } from "~/features/graphql/fields/abstractions/CmsModelFieldToGraphQL.js";
 import { createManageSDL } from "~/graphql/schema/createManageSDL.js";
 import { createFieldStorageId } from "../createFieldStorageId.js";
@@ -17,10 +19,8 @@ import { buildSchemaPlugins } from "~/graphql/buildSchemaPlugins.js";
 import { HeadlessCmsEndpointConfig } from "~/HeadlessCmsEndpointConfig.js";
 import { CmsGraphQLSchemaFactory } from "~/graphql/CmsGraphQLSchemaFactory.js";
 import { createExecutableSchema } from "~/graphql/createExecutableSchema.js";
-import {
-    CmsGraphQLSchemaSorter,
-    CmsModelFieldToGraphQLRegistry
-} from "~/features/graphql/index.js";
+import { CmsGraphQLSchemaSorter } from "~/features/graphql/index.js";
+import { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 const extractInvalidField = (model: CmsModel, err: GraphQLError) => {
     const sdl = err.source?.body || "";

@@ -1,5 +1,9 @@
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { renderExtensions } from "@webiny/project/services/GetProjectConfigService/renderExtensions.js";
 import type { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import { registerExtensionImplementation } from "@webiny/project/extensions/hosting/index.js";
@@ -7,10 +11,8 @@ import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
 import { AuroraPostgres } from "~/extensions/AuroraPostgres.js";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
-import {
-    AuroraPostgresCluster,
-    auroraPostgresClusterParamsSchema
-} from "~/extensions/AuroraPostgresCluster.js";
+import { AuroraPostgresCluster } from "~/extensions/AuroraPostgresCluster.js";
+import { auroraPostgresClusterParamsSchema } from "~/extensions/AuroraPostgresCluster.js";
 
 const sdkParams = { env: "dev" } as unknown as ProjectSdkParamsService.Params;
 

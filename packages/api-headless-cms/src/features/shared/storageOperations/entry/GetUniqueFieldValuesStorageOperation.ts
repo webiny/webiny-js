@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    CmsModel,
-    CmsEntryUniqueValue,
-    CmsEntryStorageOperationsGetUniqueFieldValuesParams
-} from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsEntryUniqueValue } from "~/types/index.js";
+import type { CmsEntryStorageOperationsGetUniqueFieldValuesParams } from "~/types/index.js";
 
 export interface IGetUniqueFieldValuesStorageOperation {
     execute(

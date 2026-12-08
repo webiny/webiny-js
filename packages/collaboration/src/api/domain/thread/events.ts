@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { ICollabMessage, ICollabThread } from "./abstractions.js";
+import type { ICollabMessage } from "./abstractions.js";
+import type { ICollabThread } from "./abstractions.js";
 import type { ICollabLocatorResolution } from "~/api/domain/locator/abstractions.js";
 
 /**

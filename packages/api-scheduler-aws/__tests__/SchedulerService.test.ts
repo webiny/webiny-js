@@ -1,15 +1,16 @@
 import { EventBridgeSchedulerService } from "~/features/SchedulerService/EventBridgeSchedulerService.js";
 import { WebinyError } from "@webiny/error";
 import { mockClient } from "aws-sdk-client-mock";
-import {
-    CreateScheduleCommand,
-    DeleteScheduleCommand,
-    GetScheduleCommand,
-    ResourceNotFoundException,
-    SchedulerClient,
-    UpdateScheduleCommand
-} from "@webiny/aws-sdk/client-scheduler/index.js";
-import { describe, expect, it, vi } from "vitest";
+import { CreateScheduleCommand } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { DeleteScheduleCommand } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { GetScheduleCommand } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { ResourceNotFoundException } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { SchedulerClient } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { UpdateScheduleCommand } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { ISchedulerService } from "@webiny/api-scheduler/shared/abstractions.js";
 
 type SchedulerServiceCreateInput = Parameters<ISchedulerService["create"]>[0];

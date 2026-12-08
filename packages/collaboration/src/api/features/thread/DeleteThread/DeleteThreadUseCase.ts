@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { DeleteThreadRepository, DeleteThreadUseCase as UseCase } from "./abstractions.js";
+import { DeleteThreadRepository } from "./abstractions.js";
+import { DeleteThreadUseCase as UseCase } from "./abstractions.js";
 import { GetThreadUseCase } from "~/api/features/thread/GetThread/index.js";
 import { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";
 

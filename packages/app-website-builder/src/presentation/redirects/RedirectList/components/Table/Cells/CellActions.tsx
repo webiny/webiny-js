@@ -1,6 +1,7 @@
 import React from "react";
 import { FolderProvider } from "@webiny/app-aco";
-import { makeDecoratable, OptionsMenu } from "@webiny/app-admin";
+import { makeDecoratable } from "@webiny/app-admin";
+import { OptionsMenu } from "@webiny/app-admin";
 import type { RedirectDto } from "~/domain/Redirect/index.js";
 import { RedirectListConfig } from "~/presentation/redirects/RedirectList/index.js";
 import { useRedirectListConfig } from "~/presentation/redirects/RedirectList/index.js";

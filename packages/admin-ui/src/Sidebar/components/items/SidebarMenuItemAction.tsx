@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { cn } from "~/utils.js";
-import { IconButton, type IconButtonProps } from "~/Button/IconButton.js";
+import { IconButton } from "~/Button/IconButton.js";
+import { type IconButtonProps } from "~/Button/IconButton.js";
 import { useSidebar } from "~/Sidebar/index.js";
 
 interface SidebarMenuItemActionProps extends Omit<IconButtonProps, "icon"> {

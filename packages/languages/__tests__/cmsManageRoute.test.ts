@@ -7,12 +7,16 @@
  * registerExtensions runs at register() time — before any request-time listing — so the model is
  * present when the list is first built and cached.
  */
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { CmsGraphQLSchemaFactory } from "@webiny/api-headless-cms/graphql/CmsGraphQLSchemaFactory.js";
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
-import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
-import { createRegisterExtensionPlugin, registerExtensions } from "@webiny/handler";
+import { createRegisterExtensionPlugin } from "@webiny/handler";
+import { registerExtensions } from "@webiny/handler";
 import { registerExtension } from "@webiny/project/utils/registerExtension.js";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { getStorageOps } from "@webiny/api-core/testing/environment.js";
@@ -20,8 +24,10 @@ import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.j
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
 import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
 import { Extension } from "~/api/Extension.js";
-import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
-import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestAuthenticator } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
 import { AuthTriggerHandler } from "@webiny/api-core-testing";
 import { RootTenantInitializer } from "@webiny/api-core-testing";
 import { processLegacyPlugins } from "./utils/bridgeLegacyPlugins";

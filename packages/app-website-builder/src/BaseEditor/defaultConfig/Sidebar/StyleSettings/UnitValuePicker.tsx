@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Input, Select } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 
 export type UnitOption = {
     label: string;

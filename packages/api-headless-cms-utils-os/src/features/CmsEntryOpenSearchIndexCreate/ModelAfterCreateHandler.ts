@@ -1,7 +1,5 @@
-import {
-    ModelAfterCreateEventHandler,
-    type ModelAfterCreateEvent
-} from "@webiny/api-headless-cms/features/contentModel/CreateModel/events.js";
+import { ModelAfterCreateEventHandler } from "@webiny/api-headless-cms/features/contentModel/CreateModel/events.js";
+import { type ModelAfterCreateEvent } from "@webiny/api-headless-cms/features/contentModel/CreateModel/events.js";
 import { CmsEntryOpenSearchIndexCreate } from "./abstractions.js";
 
 class ModelAfterCreateHandlerImpl implements ModelAfterCreateEventHandler.Interface {

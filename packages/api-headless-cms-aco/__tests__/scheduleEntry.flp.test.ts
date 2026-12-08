@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
-import { SchedulerFeature, SchedulerService } from "@webiny/api-scheduler";
+import { SchedulerFeature } from "@webiny/api-scheduler";
+import { SchedulerService } from "@webiny/api-scheduler";
 import { VoidSchedulerService } from "@webiny/api-scheduler/features/SchedulerService/VoidSchedulerService.js";
-import {
-    ScheduleActionUseCase,
-    ScheduledActionTypePublish
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduleActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionTypePublish } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { CmsSchedulerFeature } from "@webiny/api-headless-cms-scheduler";
 import { createNamespace } from "@webiny/api-headless-cms-scheduler/utils/namespace.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types";

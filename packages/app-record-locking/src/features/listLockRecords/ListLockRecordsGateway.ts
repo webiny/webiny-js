@@ -1,11 +1,11 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import { LOCK_RECORD_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
-import {
-    ListLockRecordsGateway as GatewayAbstraction,
-    type IListLockRecordsParams
-} from "./abstractions.js";
-import type { IRecordLockingError, IRecordLockingLockRecord } from "~/types.js";
+import { LOCK_RECORD_FIELDS } from "~/features/graphqlFields.js";
+import { ERROR_FIELDS } from "~/features/graphqlFields.js";
+import { ListLockRecordsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListLockRecordsParams } from "./abstractions.js";
+import type { IRecordLockingError } from "~/types.js";
+import type { IRecordLockingLockRecord } from "~/types.js";
 
 interface ListLockRecordsResponse {
     recordLocking: {

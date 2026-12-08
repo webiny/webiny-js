@@ -1,6 +1,8 @@
 import * as React from "react";
 
-import { Property, useAncestor, useParentProperty } from "~/index";
+import { Property } from "~/index";
+import { useAncestor } from "~/index";
+import { useParentProperty } from "~/index";
 
 interface OperationProps {
     name: string;

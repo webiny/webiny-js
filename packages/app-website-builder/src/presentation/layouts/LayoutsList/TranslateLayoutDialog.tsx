@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Dialog, Select, Text } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app-admin";
 import { Routes } from "~/routes.js";
 import type { LayoutsListPresenter } from "./abstractions.js";

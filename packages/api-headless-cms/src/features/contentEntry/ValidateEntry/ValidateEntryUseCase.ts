@@ -1,11 +1,12 @@
 import { Result } from "@webiny/feature/api";
-import {
-    type IValidateEntryUserCaseExecuteResult,
-    ValidateEntryUseCase as UseCaseAbstraction
-} from "./abstractions.js";
-import { AccessControl, CmsContext } from "~/features/shared/abstractions.js";
+import { type IValidateEntryUserCaseExecuteResult } from "./abstractions.js";
+import { ValidateEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { AccessControl } from "~/features/shared/abstractions.js";
+import { CmsContext } from "~/features/shared/abstractions.js";
 import { GetRevisionByIdUseCase } from "~/features/contentEntry/GetRevisionById/index.js";
-import type { CmsEntryValues, CmsModel, UpdateCmsEntryInput } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { UpdateCmsEntryInput } from "~/types/index.js";
 import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
 import { mapAndCleanUpdatedInputData } from "~/features/contentEntry/entryDataFactories/mapAndCleanUpdatedInputData.js";
 import { validateModelEntryData } from "~/crud/contentEntry/entryDataValidation.js";

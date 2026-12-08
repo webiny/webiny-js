@@ -1,24 +1,19 @@
 import { Result } from "@webiny/feature/api";
 import { EntryEventPublisher } from "~/features/contentEntry/EntryEventPublisher/index.js";
-import {
-    CreateEntryRevisionFromRepository,
-    CreateEntryRevisionFromUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { CreateEntryRevisionFromRepository } from "./abstractions.js";
+import { CreateEntryRevisionFromUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { GetRevisionByIdUseCase } from "~/features/contentEntry/GetRevisionById/index.js";
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    CreateCmsEntryInput,
-    CreateCmsEntryOptionsInput
-} from "~/types/index.js";
-import {
-    EntryRevisionAfterCreateEvent,
-    EntryRevisionBeforeCreateEvent,
-    EntryRevisionCreateErrorEvent
-} from "./events.js";
-import { EntryNotAuthorizedError, EntryValidationError } from "~/domain/contentEntry/errors.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CreateCmsEntryInput } from "~/types/index.js";
+import type { CreateCmsEntryOptionsInput } from "~/types/index.js";
+import { EntryRevisionAfterCreateEvent } from "./events.js";
+import { EntryRevisionBeforeCreateEvent } from "./events.js";
+import { EntryRevisionCreateErrorEvent } from "./events.js";
+import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import { EntryValidationError } from "~/domain/contentEntry/errors.js";
 import { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
 import { isPublishingEnabled } from "~/domain/contentModel/isPublishingEnabled.js";
 import { CreateEntryRevisionFromDataFactory } from "~/features/contentEntry/entryDataFactories/CreateEntryRevisionFromDataFactory/index.js";

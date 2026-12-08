@@ -1,5 +1,7 @@
 import { createAbstraction } from "~/abstractions/createAbstraction.js";
-import { IUrlModel, IWcpUserModel, IWcpUserPatModel } from "~/abstractions/models/index.js";
+import { IUrlModel } from "~/abstractions/models/index.js";
+import { IWcpUserModel } from "~/abstractions/models/index.js";
+import { IWcpUserPatModel } from "~/abstractions/models/index.js";
 import type { ILicense } from "@webiny/wcp/types";
 
 export interface IGetProjectEnvironmentParams {

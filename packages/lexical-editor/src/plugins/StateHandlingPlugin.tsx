@@ -1,9 +1,13 @@
-import React, { useEffect, useRef, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useRef } from "react";
+import { useMemo } from "react";
 import debounce from "lodash/debounce.js";
 import { OnChangePlugin as BaseOnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
-import type { EditorState, LexicalEditor } from "lexical";
+import type { EditorState } from "lexical";
+import type { LexicalEditor } from "lexical";
 import { $isRootTextContentEmpty } from "@lexical/text";
-import { generateInitialLexicalValue, prepareLexicalState } from "@webiny/lexical-nodes";
+import { generateInitialLexicalValue } from "@webiny/lexical-nodes";
+import { prepareLexicalState } from "@webiny/lexical-nodes";
 import { normalizeInputValue } from "~/components/Editor/normalizeInputValue.js";
 import type { LexicalValue } from "~/types.js";
 import { useRichTextEditor } from "~/hooks/index.js";

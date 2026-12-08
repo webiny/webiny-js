@@ -1,4 +1,5 @@
-import { createCacheKey, parseIdentifier } from "@webiny/utils";
+import { createCacheKey } from "@webiny/utils";
+import { parseIdentifier } from "@webiny/utils";
 import { EntryId } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 
 /**

@@ -1,7 +1,5 @@
-import {
-    CreateNotificationRepository,
-    CreateNotificationUseCase as UseCase
-} from "./abstractions.js";
+import { CreateNotificationRepository } from "./abstractions.js";
+import { CreateNotificationUseCase as UseCase } from "./abstractions.js";
 
 class CreateNotificationUseCaseImpl implements UseCase.Interface {
     constructor(private repository: CreateNotificationRepository.Interface) {}

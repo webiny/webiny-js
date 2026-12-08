@@ -3,7 +3,8 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/index.js";
 import { ReviewTargetSync } from "@webiny/api-workflows/features/review/ReviewTargetSync/index.js";
-import { getModelIdFromAppName, isCmsNamespace } from "~/utils/appName.js";
+import { getModelIdFromAppName } from "~/utils/appName.js";
+import { isCmsNamespace } from "~/utils/appName.js";
 
 /**
  * Writes `system.workflow` on the CMS revision (spec 4.5, D52, R63). The model is read as the

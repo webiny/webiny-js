@@ -1,11 +1,11 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { Webhook, WebhookCmsEntryValues } from "~/api/domain/Webhook.js";
-import type {
-    WebhookModelNotFoundError,
-    WebhookNotAuthorizedError,
-    WebhookPersistenceError,
-    WebhookValidationError
-} from "~/api/domain/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { Webhook } from "~/api/domain/Webhook.js";
+import type { WebhookCmsEntryValues } from "~/api/domain/Webhook.js";
+import type { WebhookModelNotFoundError } from "~/api/domain/errors.js";
+import type { WebhookNotAuthorizedError } from "~/api/domain/errors.js";
+import type { WebhookPersistenceError } from "~/api/domain/errors.js";
+import type { WebhookValidationError } from "~/api/domain/errors.js";
 
 export interface ICreateWebhookInput {
     name: string;

@@ -1,7 +1,8 @@
 import React from "react";
 import type { ListNode } from "@webiny/lexical-nodes";
 import { $isListNode } from "@webiny/lexical-nodes";
-import { INSERT_ORDERED_LIST_COMMAND, REMOVE_LIST_COMMAND } from "~/commands/index.js";
+import { INSERT_ORDERED_LIST_COMMAND } from "~/commands/index.js";
+import { REMOVE_LIST_COMMAND } from "~/commands/index.js";
 import { useRichTextEditor } from "~/hooks/useRichTextEditor.js";
 import { useCurrentElement } from "~/hooks/useCurrentElement.js";
 import { ReactComponent as NumberedListIcon } from "@webiny/icons/format_list_numbered.svg";

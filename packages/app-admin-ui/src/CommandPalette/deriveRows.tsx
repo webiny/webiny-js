@@ -1,7 +1,8 @@
 import React from "react";
 import type { MenuConfig } from "@webiny/app-admin/config/AdminConfig/Menu.js";
 import type { CommandItemVm } from "@webiny/app-admin";
-import type { CommandGroup, CommandRow } from "./types.js";
+import type { CommandGroup } from "./types.js";
+import type { CommandRow } from "./types.js";
 
 const DEFAULT_COMMAND_GROUP = "Actions";
 

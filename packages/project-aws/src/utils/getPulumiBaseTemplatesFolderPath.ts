@@ -1,4 +1,5 @@
-import { dirname, join } from "path";
+import { dirname } from "path";
+import { join } from "path";
 import { fileURLToPath } from "url";
 
 export const getPulumiBaseTemplatesFolderPath = () => {

@@ -1,6 +1,10 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Drawer, Button, Checkbox, List, Text } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Checkbox } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import type { CmsCompareEntryRevisionsPresenter } from "./abstractions.js";
 

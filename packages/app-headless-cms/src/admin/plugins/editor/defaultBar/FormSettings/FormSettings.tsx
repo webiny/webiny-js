@@ -1,11 +1,14 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
+import { useState } from "react";
 import { plugins } from "@webiny/plugins";
 import { useSnackbar } from "@webiny/app-admin";
 import { Form } from "@webiny/form";
 import { i18n } from "@webiny/app/i18n/index.js";
 import type { CmsEditorFormSettingsPlugin } from "~/types.js";
 import { useModelEditor } from "~/admin/hooks/index.js";
-import { Drawer, Icon, List } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
 
 const t = i18n.namespace("FormsApp.Editor.FormSettings");
 

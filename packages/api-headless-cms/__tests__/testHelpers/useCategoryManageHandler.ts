@@ -1,54 +1,53 @@
 import type { GraphQLHandlerParams } from "./useGraphQLHandler.js";
 import { useGraphQLHandler } from "./useGraphQLHandler.js";
 import { getCmsModel } from "~tests/contentAPI/mocks/contentModels.js";
-import {
-    createCategoryFromMutation,
-    createCategoryMutation,
-    deleteCategoriesMutation,
-    deleteCategoryMutation,
-    duplicateCategoryMutation,
-    getCategoriesByIdsQuery,
-    getCategoryQuery,
-    type ICreateCategoryFromMutationResponse,
-    ICreateCategoryFromMutationVariables,
-    type ICreateCategoryMutationResponse,
-    type ICreateCategoryMutationVariables,
-    type IDeleteCategoriesMutationResponse,
-    type IDeleteCategoriesMutationVariables,
-    type IDeleteCategoryMutationResponse,
-    type IDeleteCategoryMutationVariables,
-    type IDuplicateCategoryMutationResponse,
-    type IDuplicateCategoryMutationVariables,
-    type IGetCategoriesByIdsQueryResponse,
-    IGetCategoriesByIdsQueryVariables,
-    type IGetCategoryQueryResponse,
-    type IGetCategoryQueryVariables,
-    type IListCategoriesQueryResponse,
-    type IListCategoriesQueryVariables,
-    type IListDeletedCategoriesQueryResponse,
-    type IListDeletedCategoriesQueryVariables,
-    IMoveCategoryMutationResponse,
-    IMoveCategoryMutationVariables,
-    type IPublishCategoryMutationResponse,
-    type IPublishCategoryMutationVariables,
-    type IRepublishCategoryMutationResponse,
-    type IRepublishCategoryMutationVariables,
-    type IRestoreCategoryMutationResponse,
-    type IRestoreCategoryMutationVariables,
-    type IUnpublishCategoryMutationResponse,
-    type IUnpublishCategoryMutationVariables,
-    IUpdateCategoryMutationResponse,
-    type IUpdateCategoryMutationVariables,
-    listCategoriesQuery,
-    listDeletedCategoriesQuery,
-    moveCategoryMutation,
-    publishCategoryMutation,
-    republishCategoryMutation,
-    restoreCategoryFromBinMutation,
-    unpublishCategoryMutation,
-    updateCategoryMutation
-} from "./category/manage/index.js";
-import type { IMutationParams, IQueryParams } from "./types.js";
+import { createCategoryFromMutation } from "./category/manage/index.js";
+import { createCategoryMutation } from "./category/manage/index.js";
+import { deleteCategoriesMutation } from "./category/manage/index.js";
+import { deleteCategoryMutation } from "./category/manage/index.js";
+import { duplicateCategoryMutation } from "./category/manage/index.js";
+import { getCategoriesByIdsQuery } from "./category/manage/index.js";
+import { getCategoryQuery } from "./category/manage/index.js";
+import { type ICreateCategoryFromMutationResponse } from "./category/manage/index.js";
+import { ICreateCategoryFromMutationVariables } from "./category/manage/index.js";
+import { type ICreateCategoryMutationResponse } from "./category/manage/index.js";
+import { type ICreateCategoryMutationVariables } from "./category/manage/index.js";
+import { type IDeleteCategoriesMutationResponse } from "./category/manage/index.js";
+import { type IDeleteCategoriesMutationVariables } from "./category/manage/index.js";
+import { type IDeleteCategoryMutationResponse } from "./category/manage/index.js";
+import { type IDeleteCategoryMutationVariables } from "./category/manage/index.js";
+import { type IDuplicateCategoryMutationResponse } from "./category/manage/index.js";
+import { type IDuplicateCategoryMutationVariables } from "./category/manage/index.js";
+import { type IGetCategoriesByIdsQueryResponse } from "./category/manage/index.js";
+import { IGetCategoriesByIdsQueryVariables } from "./category/manage/index.js";
+import { type IGetCategoryQueryResponse } from "./category/manage/index.js";
+import { type IGetCategoryQueryVariables } from "./category/manage/index.js";
+import { type IListCategoriesQueryResponse } from "./category/manage/index.js";
+import { type IListCategoriesQueryVariables } from "./category/manage/index.js";
+import { type IListDeletedCategoriesQueryResponse } from "./category/manage/index.js";
+import { type IListDeletedCategoriesQueryVariables } from "./category/manage/index.js";
+import { IMoveCategoryMutationResponse } from "./category/manage/index.js";
+import { IMoveCategoryMutationVariables } from "./category/manage/index.js";
+import { type IPublishCategoryMutationResponse } from "./category/manage/index.js";
+import { type IPublishCategoryMutationVariables } from "./category/manage/index.js";
+import { type IRepublishCategoryMutationResponse } from "./category/manage/index.js";
+import { type IRepublishCategoryMutationVariables } from "./category/manage/index.js";
+import { type IRestoreCategoryMutationResponse } from "./category/manage/index.js";
+import { type IRestoreCategoryMutationVariables } from "./category/manage/index.js";
+import { type IUnpublishCategoryMutationResponse } from "./category/manage/index.js";
+import { type IUnpublishCategoryMutationVariables } from "./category/manage/index.js";
+import { IUpdateCategoryMutationResponse } from "./category/manage/index.js";
+import { type IUpdateCategoryMutationVariables } from "./category/manage/index.js";
+import { listCategoriesQuery } from "./category/manage/index.js";
+import { listDeletedCategoriesQuery } from "./category/manage/index.js";
+import { moveCategoryMutation } from "./category/manage/index.js";
+import { publishCategoryMutation } from "./category/manage/index.js";
+import { republishCategoryMutation } from "./category/manage/index.js";
+import { restoreCategoryFromBinMutation } from "./category/manage/index.js";
+import { unpublishCategoryMutation } from "./category/manage/index.js";
+import { updateCategoryMutation } from "./category/manage/index.js";
+import type { IMutationParams } from "./types.js";
+import type { IQueryParams } from "./types.js";
 
 export const useCategoryManageHandler = (params: GraphQLHandlerParams) => {
     const contentHandler = useGraphQLHandler(params);

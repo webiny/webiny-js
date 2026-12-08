@@ -1,8 +1,6 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryStorageOperationsDeleteParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsDeleteParams } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/DeleteEntryStorageOperation.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";

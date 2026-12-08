@@ -3,10 +3,8 @@ import { DomainError } from "@webiny/feature/admin";
 import type { CmsContentEntry } from "~/types.js";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
-import {
-    UpdateRevisionDescriptionRepository as RepositoryAbstraction,
-    UpdateRevisionDescriptionGateway
-} from "./abstractions.js";
+import { UpdateRevisionDescriptionRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateRevisionDescriptionGateway } from "./abstractions.js";
 
 class UpdateRevisionDescriptionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

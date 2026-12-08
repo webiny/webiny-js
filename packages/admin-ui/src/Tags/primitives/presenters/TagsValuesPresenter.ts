@@ -1,6 +1,8 @@
 import { makeAutoObservable } from "mobx";
 import { minimatch } from "minimatch";
-import { TagItem, type TagItemFormatted, TagItemMapper } from "~/Tags/domain/index.js";
+import { TagItem } from "~/Tags/domain/index.js";
+import { type TagItemFormatted } from "~/Tags/domain/index.js";
+import { TagItemMapper } from "~/Tags/domain/index.js";
 
 interface TagsValuesPresenterParams {
     values?: string[];

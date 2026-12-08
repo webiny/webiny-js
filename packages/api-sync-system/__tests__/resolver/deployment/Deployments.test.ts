@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { createDeployments, Deployments } from "~/resolver/deployment/Deployments.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createDeployments } from "~/resolver/deployment/Deployments.js";
+import { Deployments } from "~/resolver/deployment/Deployments.js";
 import { createMockDeployment } from "~tests/mocks/deployments.js";
 
 describe("Deployments", () => {

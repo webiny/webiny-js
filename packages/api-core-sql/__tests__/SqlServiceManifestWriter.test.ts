@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import knexLib, { type Knex } from "knex";
 import { TableManager } from "~/TableManager.js";
-import { SqlServiceManifestLoader, SqlServiceManifestWriter } from "~/serviceDiscovery/index.js";
+import { SqlServiceManifestLoader } from "~/serviceDiscovery/index.js";
+import { SqlServiceManifestWriter } from "~/serviceDiscovery/index.js";
 
 const createKnex = (): Knex => {
     return knexLib({

@@ -1,8 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { RestoreEntryFromBinRepository as RepositoryAbstraction } from "./abstractions.js";
 import { RestoreFromBinStorageOperation } from "~/features/shared/storageOperations/entry/RestoreFromBinStorageOperation.js";
-import { EntryFromStorageTransform, EntryToStorageTransform } from "~/legacy/abstractions.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import { EntryFromStorageTransform } from "~/legacy/abstractions.js";
+import { EntryToStorageTransform } from "~/legacy/abstractions.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
 import { RuntimeTenant } from "~/features/runtimeTenant/abstractions.js";
 

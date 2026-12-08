@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { AiPowerUpsPermissions } from "~/api/features/permissions/index.js";
-import { GetSettingsUseCase, GetSettingsRepository } from "./abstractions.js";
+import { GetSettingsUseCase } from "./abstractions.js";
+import { GetSettingsRepository } from "./abstractions.js";
 import type { IAiPowerUpsSettings } from "~/api/types.js";
 
 interface KeyHolder {

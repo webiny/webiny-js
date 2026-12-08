@@ -1,18 +1,21 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Knex } from "knex";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
-import { createAwsPgApiHandler, SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "~/index.js";
-import {
-    createGraphql,
-    grantFullAccess,
-    INSTALL,
-    pgRowsMentioning,
-    pgTenantStorages,
-    postgresModules,
-    startPglite,
-    storageProbe,
-    type StartedPglite
-} from "./pgTenantStorage.js";
+import { createAwsPgApiHandler } from "~/index.js";
+import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "~/index.js";
+import { createGraphql } from "./pgTenantStorage.js";
+import { grantFullAccess } from "./pgTenantStorage.js";
+import { INSTALL } from "./pgTenantStorage.js";
+import { pgRowsMentioning } from "./pgTenantStorage.js";
+import { pgTenantStorages } from "./pgTenantStorage.js";
+import { postgresModules } from "./pgTenantStorage.js";
+import { startPglite } from "./pgTenantStorage.js";
+import { storageProbe } from "./pgTenantStorage.js";
+import { type StartedPglite } from "./pgTenantStorage.js";
 
 /**
  * A Postgres deploy (`<Infra.AuroraPostgres />`) with a second cluster

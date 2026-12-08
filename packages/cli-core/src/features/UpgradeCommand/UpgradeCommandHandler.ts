@@ -1,6 +1,7 @@
 import { UpgradeCommandHandler as UpgradeCommandHandlerAbstraction } from "./abstraction.js";
 import chalk from "chalk";
-import { execa, execaSync } from "execa";
+import { execa } from "execa";
+import { execaSync } from "execa";
 import { UiService } from "~/abstractions/index.js";
 
 const GITHUB_REPOSITORY_URL = "https://github.com/webiny/webiny-upgrades-v6";

@@ -1,19 +1,15 @@
-import type {
-    CmsEntry,
-    CmsEntryPermission,
-    CmsGroup,
-    CmsGroupPermission,
-    CmsModel,
-    CmsModelPermission
-} from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryPermission } from "~/types/index.js";
+import type { CmsGroup } from "~/types/index.js";
+import type { CmsGroupPermission } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelPermission } from "~/types/index.js";
 import type { SecurityIdentity } from "@webiny/api-core/types/security.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { filterPermissionsByName } from "@webiny/api-core/features/security/utils/filterPermissionsByName.js";
 import { NotAuthorizedError } from "~/utils/errors.js";
-import type {
-    IModelAccessGuard,
-    IModelAccessGuardParams
-} from "~/features/contentModel/ModelAccessGuard/abstractions.js";
+import type { IModelAccessGuard } from "~/features/contentModel/ModelAccessGuard/abstractions.js";
+import type { IModelAccessGuardParams } from "~/features/contentModel/ModelAccessGuard/abstractions.js";
 
 export interface AccessControlParams {
     getIdentity: () => Promise<SecurityIdentity>;

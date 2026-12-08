@@ -1,7 +1,5 @@
-import {
-    ModelAfterDeleteEventHandler,
-    type ModelAfterDeleteEvent
-} from "@webiny/api-headless-cms/features/contentModel/DeleteModel/events.js";
+import { ModelAfterDeleteEventHandler } from "@webiny/api-headless-cms/features/contentModel/DeleteModel/events.js";
+import { type ModelAfterDeleteEvent } from "@webiny/api-headless-cms/features/contentModel/DeleteModel/events.js";
 import { CmsEntryOpenSearchIndexDelete } from "./abstractions.js";
 
 class ModelAfterDeleteHandlerImpl implements ModelAfterDeleteEventHandler.Interface {

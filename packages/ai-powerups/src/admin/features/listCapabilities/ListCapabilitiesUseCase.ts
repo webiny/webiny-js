@@ -1,7 +1,5 @@
-import {
-    ListCapabilitiesUseCase as UseCaseAbstraction,
-    ListCapabilitiesRepository
-} from "./abstractions.js";
+import { ListCapabilitiesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListCapabilitiesRepository } from "./abstractions.js";
 
 class ListCapabilitiesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListCapabilitiesRepository.Interface) {}

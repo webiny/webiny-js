@@ -1,6 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import { LayoutAfterDeleteEventHandler, LayoutBeforeDeleteEventHandler } from "./abstractions.js";
-import type { LayoutAfterDeletePayload, LayoutBeforeDeletePayload } from "./abstractions.js";
+import { LayoutAfterDeleteEventHandler } from "./abstractions.js";
+import { LayoutBeforeDeleteEventHandler } from "./abstractions.js";
+import type { LayoutAfterDeletePayload } from "./abstractions.js";
+import type { LayoutBeforeDeletePayload } from "./abstractions.js";
 
 // LayoutBeforeDelete Event
 export class LayoutBeforeDeleteEvent extends DomainEvent<LayoutBeforeDeletePayload> {

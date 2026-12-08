@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { DisableIndexing } from "~/settings/DisableIndexing.js";
 import { EnableIndexing } from "~/settings/EnableIndexing.js";
 import { ReindexRunner } from "~/tasks/reindex/ReindexRunner.js";

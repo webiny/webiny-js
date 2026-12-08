@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
-import { ApiCoreStorageOperationsFactory, TenancyStorageOperationsFactory } from "@webiny/api-core";
+import { ApiCoreStorageOperationsFactory } from "@webiny/api-core";
+import { TenancyStorageOperationsFactory } from "@webiny/api-core";
 import { createDefaultTenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { GetEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetEntryStorageOperation.js";
 import { CmsDdbEntryEntity } from "@webiny/api-headless-cms-ddb/abstractions/CmsDdbEntryEntity.js";

@@ -1,13 +1,11 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import type {
-    TenantHasChildrenError,
-    TenantModelNotFoundError,
-    TenantNotChildError,
-    TenantNotFoundError,
-    TenantPersistenceError
-} from "../../domain/errors.js";
+import type { TenantHasChildrenError } from "../../domain/errors.js";
+import type { TenantModelNotFoundError } from "../../domain/errors.js";
+import type { TenantNotChildError } from "../../domain/errors.js";
+import type { TenantNotFoundError } from "../../domain/errors.js";
+import type { TenantPersistenceError } from "../../domain/errors.js";
 
 export interface IDeleteTenantEntryUseCaseErrors {
     notAuthorized: NotAuthorizedError;

@@ -1,51 +1,46 @@
 import path from "path";
 import { Container } from "@webiny/di";
-import {
-    argvParserService,
-    cliParamsService,
-    commandsRegistryService,
-    defaultAppsService,
-    getArgvService,
-    getCliRunnerService,
-    getIsCiService,
-    getProjectSdkService,
-    globalOptionsRegistryService,
-    loggerService,
-    runCliRunnerService,
-    stdioService,
-    uiService
-} from "./services/index.js";
+import { argvParserService } from "./services/index.js";
+import { cliParamsService } from "./services/index.js";
+import { commandsRegistryService } from "./services/index.js";
+import { defaultAppsService } from "./services/index.js";
+import { getArgvService } from "./services/index.js";
+import { getCliRunnerService } from "./services/index.js";
+import { getIsCiService } from "./services/index.js";
+import { getProjectSdkService } from "./services/index.js";
+import { globalOptionsRegistryService } from "./services/index.js";
+import { loggerService } from "./services/index.js";
+import { runCliRunnerService } from "./services/index.js";
+import { stdioService } from "./services/index.js";
+import { uiService } from "./services/index.js";
 
-import {
-    aboutCommand,
-    buildCommand,
-    configCommand,
-    disableTelemetryCommand,
-    enableTelemetryCommand,
-    extensionCommand,
-    isCi,
-    linkProjectCommand,
-    loginCommand,
-    logLevelGlobalOption,
-    logoutCommand,
-    missingFilesInBuildGracefulErrorHandler,
-    showLogsGlobalOption,
-    stackTraceGlobalOption,
-    syncDepsCommand,
-    traceGlobalOption,
-    UpgradeCommandFeature,
-    verifyDepsCommand,
-    whoAmICommand
-} from "./features/index.js";
+import { aboutCommand } from "./features/index.js";
+import { buildCommand } from "./features/index.js";
+import { configCommand } from "./features/index.js";
+import { disableTelemetryCommand } from "./features/index.js";
+import { enableTelemetryCommand } from "./features/index.js";
+import { extensionCommand } from "./features/index.js";
+import { isCi } from "./features/index.js";
+import { linkProjectCommand } from "./features/index.js";
+import { loginCommand } from "./features/index.js";
+import { logLevelGlobalOption } from "./features/index.js";
+import { logoutCommand } from "./features/index.js";
+import { missingFilesInBuildGracefulErrorHandler } from "./features/index.js";
+import { showLogsGlobalOption } from "./features/index.js";
+import { stackTraceGlobalOption } from "./features/index.js";
+import { syncDepsCommand } from "./features/index.js";
+import { traceGlobalOption } from "./features/index.js";
+import { UpgradeCommandFeature } from "./features/index.js";
+import { verifyDepsCommand } from "./features/index.js";
+import { whoAmICommand } from "./features/index.js";
 
 import chalk from "chalk";
-import {
-    CliParamsService,
-    GetArgvService,
-    GetProjectSdkService,
-    UiService
-} from "~/abstractions/index.js";
-import { GracefulError, toImportSpecifier } from "@webiny/project";
+import { CliParamsService } from "~/abstractions/index.js";
+import { GetArgvService } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
+import { GracefulError } from "@webiny/project";
+import { toImportSpecifier } from "@webiny/project";
 import { traceAsync } from "@webiny/project/utils/trace/index.js";
 import { commandsWithGracefulErrorHandling } from "./decorators/index.js";
 import { CliCommand } from "~/extensions/index.js";

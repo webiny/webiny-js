@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { CliResetPasswordUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { CliResetPasswordInput } from "./abstractions.js";
-import { CredentialNotFoundForEmailError, InvalidResetTokenError } from "~/api/domain/errors.js";
+import { CredentialNotFoundForEmailError } from "~/api/domain/errors.js";
+import { InvalidResetTokenError } from "~/api/domain/errors.js";
 import { CliResetTokenVerifier } from "~/api/domain/crypto/CliResetTokenVerifier.js";
 import { CredentialsRepository } from "~/api/repositories/CredentialsRepository.js";
 import { SetPasswordUseCase } from "~/api/features/SetPassword/index.js";

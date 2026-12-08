@@ -1,6 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
-import { Accordion, Button, Tooltip, useToast } from "@webiny/admin-ui";
+import { Accordion } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { hasSubtreeFocusRequest } from "~/features/formModel/index.js";
 import { ReactComponent as CopyIcon } from "@webiny/icons/content_copy.svg";

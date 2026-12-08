@@ -1,7 +1,9 @@
 "use client";
-import { createTextInput, LayoutContentArea } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
 import { createComponent } from "~/createComponent.js";
-import { MainContentComponent, NamedContentComponent } from "./LayoutContent.js";
+import { MainContentComponent } from "./LayoutContent.js";
+import { NamedContentComponent } from "./LayoutContent.js";
 
 const image = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M3 5v14h18V5H3zm16 12H5V7h14v10zM7 9h10v2H7V9zm0 4h7v2H7v-2z"/></svg>`;
 

@@ -1,9 +1,7 @@
 import { createImplementation } from "@webiny/di";
-import {
-    BuildProjectWorkspaceService,
-    GetProjectService,
-    LoggerService
-} from "~/abstractions/index.js";
+import { BuildProjectWorkspaceService } from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
 import fs from "fs";
 
 export class DefaultBuildProjectWorkspaceService implements BuildProjectWorkspaceService.Interface {

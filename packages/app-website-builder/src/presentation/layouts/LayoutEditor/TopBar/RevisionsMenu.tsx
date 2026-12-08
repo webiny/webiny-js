@@ -1,6 +1,9 @@
 import React from "react";
-import { Button, DropdownMenu, Text } from "@webiny/admin-ui";
-import { createReactiveComponent, useRouter } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { ReactComponent as ArrowDown } from "@webiny/icons/keyboard_arrow_down.svg";
 import { ReactComponent as Draft } from "@webiny/icons/draw.svg";
 import { ReactComponent as Unpublished } from "@webiny/icons/lock.svg";

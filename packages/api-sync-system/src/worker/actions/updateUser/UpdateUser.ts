@@ -1,14 +1,10 @@
-import type {
-    AdminGetUserCommandInput,
-    AdminGetUserCommandOutput,
-    AdminUpdateUserAttributesCommandInput,
-    CognitoIdentityProvider,
-    CognitoIdentityProviderClientConfig
-} from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
-import {
-    AdminGetUserCommand,
-    AdminUpdateUserAttributesCommand
-} from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { AdminGetUserCommandInput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { AdminGetUserCommandOutput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { AdminUpdateUserAttributesCommandInput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { CognitoIdentityProvider } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { CognitoIdentityProviderClientConfig } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { AdminGetUserCommand } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { AdminUpdateUserAttributesCommand } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
 import { convertException } from "@webiny/utils/exception.js";
 import { removeCognitoUserAttributes } from "~/worker/actions/removeCognitoUserAttributes.js";
 

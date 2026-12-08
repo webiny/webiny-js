@@ -1,6 +1,8 @@
 import type { WebinyConfig } from "../../types.js";
 import { Result } from "../../Result.js";
-import type { HttpError, NetworkError, ValidationError } from "../../errors.js";
+import type { HttpError } from "../../errors.js";
+import type { NetworkError } from "../../errors.js";
+import type { ValidationError } from "../../errors.js";
 import { createMethod } from "../../utils/createMethod.js";
 import { getModelSchema } from "./schemas.js";
 import { executeGraphQL } from "../executeGraphQL.js";

@@ -1,8 +1,10 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as aws from "@pulumi/aws";
-import type { PulumiApp, PulumiAppModule } from "@webiny/pulumi";
+import type { PulumiApp } from "@webiny/pulumi";
+import type { PulumiAppModule } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
-import type { PostgresOutputs, TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
+import type { PostgresOutputs } from "~/pulumi/apps/common/CoreOutput.js";
+import type { TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import type { PostgresExtensionConfig } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 import type { ServiceManifest } from "~/pulumi/utils/addServiceManifestTableItem.js";
 import { WEB_FUNCTION_RDS_CA_CERTS } from "~/extensions/Postgres/rdsCaBundle.js";

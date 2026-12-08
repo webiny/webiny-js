@@ -1,7 +1,8 @@
 import { type RunnableBuildProcess } from "./RunnableBuildProcess.js";
 import { type ForkOptions } from "child_process";
 import { type PackagesBuilder } from "./PackagesBuilder.js";
-import { type IRunnableBuildProcesses, IRunOptions } from "~/abstractions/models/index.js";
+import { type IRunnableBuildProcesses } from "~/abstractions/models/index.js";
+import { IRunOptions } from "~/abstractions/models/index.js";
 
 export class RunnableBuildProcesses implements IRunnableBuildProcesses {
     builder: PackagesBuilder;

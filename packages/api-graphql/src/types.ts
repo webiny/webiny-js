@@ -1,12 +1,12 @@
-import type {
-    GraphQLScalarType,
-    GraphQLFieldResolver as BaseGraphQLFieldResolver,
-    GraphQLSchema
-} from "graphql";
+import type { GraphQLScalarType } from "graphql";
+import type { GraphQLFieldResolver as BaseGraphQLFieldResolver } from "graphql";
+import type { GraphQLSchema } from "graphql";
 import type { Plugin } from "@webiny/plugins/types.js";
-import type { Context, GenericRecord } from "@webiny/api/types.js";
+import type { Context } from "@webiny/api/types.js";
+import type { GenericRecord } from "@webiny/api/types.js";
 import type { ResolversComposition } from "@graphql-tools/resolvers-composition";
-import type { IResolvers, TypeSource } from "@graphql-tools/utils";
+import type { IResolvers } from "@graphql-tools/utils";
+import type { TypeSource } from "@graphql-tools/utils";
 
 export interface GraphQLScalarPlugin extends Plugin {
     type: "graphql-scalar";

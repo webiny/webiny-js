@@ -1,7 +1,8 @@
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
-import type { ReviewData, ReviewStep } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewStep } from "@webiny/api-workflows/domain/review/types.js";
 import { StepRunner } from "@webiny/api-workflows/features/stepRun/StepRunner/index.js";
 import { StepRunStaleCheckService } from "@webiny/api-workflows/features/stepRun/StepRunStaleCheckService/index.js";
 import type { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
@@ -9,12 +10,13 @@ import { ReviewTargetEditorService } from "@webiny/api-workflows/features/review
 import type { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
 import { AiStepRunner } from "~/api/features/WorkflowReview/AiStepRunner/AiStepRunner.js";
 import { ScriptedAi } from "./ScriptedAi.js";
-import { AI_MODEL, AI_STEP_ID, requester } from "./aiStepFixtures.js";
-import {
-    createResolvedCapability,
-    registerFakeResolveAiCapability
-} from "./FakeResolveAiCapability.js";
-import { AI_TASK, createRunningAiReview } from "./aiRunReviews.js";
+import { AI_MODEL } from "./aiStepFixtures.js";
+import { AI_STEP_ID } from "./aiStepFixtures.js";
+import { requester } from "./aiStepFixtures.js";
+import { createResolvedCapability } from "./FakeResolveAiCapability.js";
+import { registerFakeResolveAiCapability } from "./FakeResolveAiCapability.js";
+import { AI_TASK } from "./aiRunReviews.js";
+import { createRunningAiReview } from "./aiRunReviews.js";
 import { registerRecordingLogger } from "./RecordingLogger.js";
 import { ScriptedEditorService } from "./ScriptedEditorService.js";
 import { StoredReviewStaleCheck } from "./StoredReviewStaleCheck.js";

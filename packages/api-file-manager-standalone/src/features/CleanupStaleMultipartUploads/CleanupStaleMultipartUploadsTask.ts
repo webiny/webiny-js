@@ -1,7 +1,5 @@
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { ObjectStorage } from "@webiny/api-object-storage";
 import { TENANTS_KEY_PREFIX } from "~/utils/tenantsKeyPrefix.js";
 

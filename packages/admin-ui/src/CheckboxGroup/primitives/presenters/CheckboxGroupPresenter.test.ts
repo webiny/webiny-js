@@ -1,6 +1,10 @@
 import { CheckboxGroupPresenter } from "./CheckboxGroupPresenter.js";
 import type { CheckboxItemDto } from "~/Checkbox/domains/CheckboxItemDto.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("CheckboxGroupPresenter", () => {
     let presenter: CheckboxGroupPresenter;

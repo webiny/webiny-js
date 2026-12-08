@@ -1,5 +1,6 @@
 import React from "react";
-import { createReactiveComponent, useNamedConfirmationDialog } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useNamedConfirmationDialog } from "@webiny/app-admin";
 import { PublishEntryConfirmDialog } from "@webiny/app-headless-cms/exports/admin/cms.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import { FORCE_PUBLISH_ACTIVE_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";

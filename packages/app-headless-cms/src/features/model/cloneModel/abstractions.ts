@@ -3,13 +3,11 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsModel } from "~/types.js";
-import type {
-    ModelAlreadyExistsError,
-    ModelNotAuthorizedError,
-    ModelNotFoundError,
-    ModelSlugTakenError,
-    ModelValidationError
-} from "~/domain/contentModel/errors.js";
+import type { ModelAlreadyExistsError } from "~/domain/contentModel/errors.js";
+import type { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import type { ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import type { ModelSlugTakenError } from "~/domain/contentModel/errors.js";
+import type { ModelValidationError } from "~/domain/contentModel/errors.js";
 
 export interface CloneModelParams {
     modelId: string;

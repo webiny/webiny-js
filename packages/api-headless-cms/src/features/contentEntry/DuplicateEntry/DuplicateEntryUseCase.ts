@@ -1,17 +1,18 @@
-import { createImplementation, Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { EntryEventPublisher } from "~/features/contentEntry/EntryEventPublisher/index.js";
 import { DuplicateEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { GetRevisionByIdUseCase } from "~/features/contentEntry/GetRevisionById/index.js";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { STATUS_DRAFT } from "~/features/contentEntry/entryDataFactories/statuses.js";
 import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
-import {
-    EntryAfterDuplicateEvent,
-    EntryBeforeDuplicateEvent,
-    EntryDuplicateErrorEvent
-} from "./events.js";
+import { EntryAfterDuplicateEvent } from "./events.js";
+import { EntryBeforeDuplicateEvent } from "./events.js";
+import { EntryDuplicateErrorEvent } from "./events.js";
 import { prepareDuplicateValues } from "./prepareDuplicateValues.js";
 
 class DuplicateEntryUseCaseImpl implements UseCaseAbstraction.Interface {

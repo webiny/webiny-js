@@ -1,9 +1,7 @@
 import type { DescribeExecutionCommandOutput } from "@webiny/aws-sdk/client-sfn/index.js";
-import {
-    createStepFunctionClient,
-    describeExecutionFactory,
-    triggerStepFunctionFactory
-} from "@webiny/aws-sdk/client-sfn/index.js";
+import { createStepFunctionClient } from "@webiny/aws-sdk/client-sfn/index.js";
+import { describeExecutionFactory } from "@webiny/aws-sdk/client-sfn/index.js";
+import { triggerStepFunctionFactory } from "@webiny/aws-sdk/client-sfn/index.js";
 import type { ITaskEventInput } from "@webiny/background-tasks/api/handler/types.js";
 import { generateAlphaNumericId } from "@webiny/utils";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";

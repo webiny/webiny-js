@@ -1,17 +1,13 @@
-import type {
-    CmsContext,
-    CmsDynamicZoneTemplate,
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    CmsModelField,
-    CmsModelFieldValidation
-} from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsDynamicZoneTemplate } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldValidation } from "~/types/index.js";
 import { EntryValidationError } from "~/domain/contentEntry/errors.js";
-import {
-    type CmsModelFieldValidator,
-    CmsModelFieldValidatorRegistry
-} from "~/features/validation/index.js";
+import { type CmsModelFieldValidator } from "~/features/validation/index.js";
+import { CmsModelFieldValidatorRegistry } from "~/features/validation/index.js";
 
 type PluginValidationList = Record<
     string,

@@ -1,13 +1,9 @@
-import {
-    CmsModelPluginInstance,
-    PluginModelsProvider as ProviderAbstraction
-} from "./abstractions.js";
+import { CmsModelPluginInstance } from "./abstractions.js";
+import { PluginModelsProvider as ProviderAbstraction } from "./abstractions.js";
 import type { CmsModel } from "~/types/index.js";
 import type { CmsModelPlugin } from "~/plugins/CmsModelPlugin.js";
-import {
-    ModelsProvider,
-    type IModelsProvider
-} from "~/features/modelBuilder/models/abstractions.js";
+import { ModelsProvider } from "~/features/modelBuilder/models/abstractions.js";
+import { type IModelsProvider } from "~/features/modelBuilder/models/abstractions.js";
 
 /**
  * PluginModelsProvider implementation that fetches models from:

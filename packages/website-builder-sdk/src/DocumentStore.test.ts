@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { reaction, toJS } from "mobx";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { reaction } from "mobx";
+import { toJS } from "mobx";
 import { DocumentStore } from "./DocumentStore.js";
 import type { Document } from "./types.js";
 

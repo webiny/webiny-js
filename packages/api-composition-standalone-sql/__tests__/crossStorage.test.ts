@@ -1,8 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createMultiStorageServer, type MultiStorageServer } from "./createMultiStorageServer.js";
-import { createStorageProbe, type ScopeRun } from "./storageProbe.js";
-import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
-import { rowsByTenant, tablesWithTenant } from "./storageRows.js";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { createMultiStorageServer } from "./createMultiStorageServer.js";
+import { type MultiStorageServer } from "./createMultiStorageServer.js";
+import { createStorageProbe } from "./storageProbe.js";
+import { type ScopeRun } from "./storageProbe.js";
+import { admin } from "./installAndLogIn.js";
+import { INSTALL } from "./installAndLogIn.js";
+import { LOGIN } from "./installAndLogIn.js";
+import { rowsByTenant } from "./storageRows.js";
+import { tablesWithTenant } from "./storageRows.js";
 
 /**
  * One server process, two storages, as a project with `<Infra.Sqlite>` and

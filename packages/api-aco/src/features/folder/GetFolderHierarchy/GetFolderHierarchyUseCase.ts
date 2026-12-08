@@ -1,12 +1,8 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetFolderHierarchyUseCase as UseCaseAbstraction,
-    GetFolderHierarchyRepository
-} from "./abstractions.js";
-import type {
-    GetFolderHierarchyParams,
-    GetFolderHierarchyResponse
-} from "~/folder/folder.types.js";
+import { GetFolderHierarchyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetFolderHierarchyRepository } from "./abstractions.js";
+import type { GetFolderHierarchyParams } from "~/folder/folder.types.js";
+import type { GetFolderHierarchyResponse } from "~/folder/folder.types.js";
 import { createImplementation } from "@webiny/di";
 
 class GetFolderHierarchyUseCaseImpl implements UseCaseAbstraction.Interface {

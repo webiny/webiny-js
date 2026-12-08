@@ -1,7 +1,9 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { ListModelsRepository as RepoAbstraction, ListModelsGateway } from "./abstractions.js";
+import { ListModelsRepository as RepoAbstraction } from "./abstractions.js";
+import { ListModelsGateway } from "./abstractions.js";
 import type { AiModel } from "./abstractions.js";
 
 class ListModelsRepositoryImpl implements RepoAbstraction.Interface {

@@ -1,8 +1,10 @@
-import { createDecorator, Result } from "@webiny/feature/api";
+import { createDecorator } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { FolderPermission } from "~/flp/flp.types.js";
 import { FolderLevelPermissions } from "~/features/flp/FolderLevelPermissions/index.js";
 import { GetFolderHierarchyUseCase } from "../abstractions.js";
-import type { Folder, GetFolderHierarchyParams } from "~/folder/folder.types.js";
+import type { Folder } from "~/folder/folder.types.js";
+import type { GetFolderHierarchyParams } from "~/folder/folder.types.js";
 
 class GetFolderHierarchyWithFolderLevelPermissionsImpl
     implements GetFolderHierarchyUseCase.Interface

@@ -1,8 +1,10 @@
 import React from "react";
 
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 
-import { IconRenderer, useIcon } from "../IconRenderer.js";
+import { IconRenderer } from "../IconRenderer.js";
+import { useIcon } from "../IconRenderer.js";
 import { IconPickerTabRenderer } from "../IconPickerTab.js";
 
 export type IconTypeProps = {

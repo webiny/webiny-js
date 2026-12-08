@@ -2,13 +2,11 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { ICreateUserGatewayResult } from "./CreateUserGateway.js";
-import type {
-    UserAccountInOtherTenantError,
-    UserEmailTakenError,
-    UserNotAuthorizedError,
-    UserPersistenceError,
-    UserValidationError
-} from "~/domain/adminUser/errors.js";
+import type { UserAccountInOtherTenantError } from "~/domain/adminUser/errors.js";
+import type { UserEmailTakenError } from "~/domain/adminUser/errors.js";
+import type { UserNotAuthorizedError } from "~/domain/adminUser/errors.js";
+import type { UserPersistenceError } from "~/domain/adminUser/errors.js";
+import type { UserValidationError } from "~/domain/adminUser/errors.js";
 
 export type ICreateUserUseCaseResult = ICreateUserGatewayResult;
 

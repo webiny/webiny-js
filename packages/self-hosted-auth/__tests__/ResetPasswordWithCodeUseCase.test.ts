@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import { Container, Result } from "@webiny/feature/api";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { Container } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { Hasher } from "@webiny/api-core/features/hashing/index.js";
 import { CredentialsRepositoryFeature } from "~/api/repositories/CredentialsRepository.js";
 import { createInMemoryCredentials } from "./helpers/inMemoryCredentials.js";
@@ -9,10 +13,8 @@ import type { StoredPasswordResetCode } from "~/api/storage/passwordResetCodes/i
 import { SetPasswordUseCase } from "~/api/features/SetPassword/index.js";
 import { WeakPasswordError } from "~/api/domain/errors.js";
 import { RESET_CODE_MAX_ATTEMPTS } from "~/api/domain/passwordResetPolicy.js";
-import {
-    ResetPasswordWithCodeFeature,
-    ResetPasswordWithCodeUseCase
-} from "~/api/features/ResetPasswordWithCode/index.js";
+import { ResetPasswordWithCodeFeature } from "~/api/features/ResetPasswordWithCode/index.js";
+import { ResetPasswordWithCodeUseCase } from "~/api/features/ResetPasswordWithCode/index.js";
 import { createInMemoryPasswordResetCodes } from "./helpers/inMemoryPasswordResetCodes.js";
 
 const EMAIL = "admin@example.com";

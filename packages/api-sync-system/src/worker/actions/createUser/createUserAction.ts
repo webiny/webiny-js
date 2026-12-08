@@ -1,10 +1,8 @@
 import { createWorkerActionPlugin } from "~/worker/plugins/WorkerActionPlugin.js";
 import type { ICreateUserActionEvent } from "~/worker/actions/createUser/types.js";
 import { createCreateUserSchema } from "./createUserSchema.js";
-import type {
-    CognitoIdentityProvider,
-    CognitoIdentityProviderClientConfig
-} from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { CognitoIdentityProvider } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { CognitoIdentityProviderClientConfig } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
 import { CreateUser } from "~/worker/actions/createUser/CreateUser.js";
 import { logValidationError } from "~/worker/actions/logValidationError.js";
 

@@ -9,7 +9,8 @@ import { TeamsRepository } from "~/features/security/teams/shared/abstractions.j
 import { canAssignRolesAndTeams } from "~/features/security/utils/canAssignRolesAndTeams.js";
 import { CANNOT_GRANT_PERMISSIONS_MESSAGE } from "~/features/security/utils/canGrantPermissions.js";
 import { NotAuthorizedError } from "~/features/users/shared/errors.js";
-import { UserBeforeDeleteEvent, UserAfterDeleteEvent } from "./events.js";
+import { UserBeforeDeleteEvent } from "./events.js";
+import { UserAfterDeleteEvent } from "./events.js";
 import { CannotDeleteOwnAccountError } from "./errors.js";
 
 class DeleteUserUseCaseImpl implements UseCaseAbstraction.Interface {

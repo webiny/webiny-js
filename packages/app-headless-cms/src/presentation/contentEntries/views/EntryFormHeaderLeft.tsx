@@ -1,5 +1,8 @@
 import React from "react";
-import { Heading, Icon, IconButton, Tooltip } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as BackIcon } from "@webiny/icons/arrow_back.svg";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
 

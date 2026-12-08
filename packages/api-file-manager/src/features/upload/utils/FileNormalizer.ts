@@ -1,5 +1,6 @@
 import { mdbid } from "@webiny/utils";
-import type { FileData, PresignedPostPayloadData } from "~/features/upload/types.js";
+import type { FileData } from "~/features/upload/types.js";
+import type { PresignedPostPayloadData } from "~/features/upload/types.js";
 import { FileKey } from "./FileKey.js";
 import { validateFileKey } from "~/domain/file/validateFileKey.js";
 import { InvalidFileKeyError } from "~/domain/file/errors.js";

@@ -1,20 +1,20 @@
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
-import { createStorer, Storer } from "~/resolver/app/storer/Storer.js";
+import { createStorer } from "~/resolver/app/storer/Storer.js";
+import { Storer } from "~/resolver/app/storer/Storer.js";
 import { createRegularMockTable } from "~tests/mocks/table.js";
-import {
-    createMockSourceDeployment,
-    createMockTargetDeployment
-} from "~tests/mocks/deployments.js";
+import { createMockSourceDeployment } from "~tests/mocks/deployments.js";
+import { createMockTargetDeployment } from "~tests/mocks/deployments.js";
 import { createMockTableItemData } from "~tests/mocks/tableItem.js";
 import type { DeleteCommandInput } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import {
-    DeleteCommand,
-    DynamoDBDocument,
-    ScanCommand
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { DeleteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { ScanCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { createCommandBundle } from "~/resolver/app/bundler/CommandBundle.js";
 import { mockClient } from "aws-sdk-client-mock";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 const item1 = createMockTableItemData({
     order: 1,

@@ -1,4 +1,6 @@
-import { makeAutoObservable, runInAction, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { toJS } from "mobx";
 
 export type Constructor<T> = new (...args: any[]) => T;
 

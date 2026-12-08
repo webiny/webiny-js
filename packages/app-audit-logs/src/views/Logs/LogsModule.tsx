@@ -1,13 +1,11 @@
 import React from "react";
 import { AuditLogsListConfig } from "~/config/list/index.js";
-import {
-    FilterByAction,
-    FilterByApp,
-    FilterByCreatedBy,
-    FilterByCreatedOn,
-    FilterByEntity,
-    FilterByEntityId
-} from "~/views/Logs/Filters/index.js";
+import { FilterByAction } from "~/views/Logs/Filters/index.js";
+import { FilterByApp } from "~/views/Logs/Filters/index.js";
+import { FilterByCreatedBy } from "~/views/Logs/Filters/index.js";
+import { FilterByCreatedOn } from "~/views/Logs/Filters/index.js";
+import { FilterByEntity } from "~/views/Logs/Filters/index.js";
+import { FilterByEntityId } from "~/views/Logs/Filters/index.js";
 
 const { Browser } = AuditLogsListConfig;
 

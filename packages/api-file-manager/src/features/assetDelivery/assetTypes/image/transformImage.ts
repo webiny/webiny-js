@@ -7,12 +7,10 @@
 import sharp from "sharp";
 import type { Sharp } from "sharp";
 import { WidthCollection } from "./WidthCollection.js";
-import {
-    contentTypeForFormat,
-    DEFAULT_IMAGE_QUALITY,
-    formatFromContentType,
-    type ImageFormat
-} from "./imageFormat.js";
+import { contentTypeForFormat } from "./imageFormat.js";
+import { DEFAULT_IMAGE_QUALITY } from "./imageFormat.js";
+import { formatFromContentType } from "./imageFormat.js";
+import { type ImageFormat } from "./imageFormat.js";
 
 interface ApplyOutputFormatResult {
     pipeline: Sharp;

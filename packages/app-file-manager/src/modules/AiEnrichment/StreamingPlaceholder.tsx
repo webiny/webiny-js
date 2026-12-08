@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, Skeleton } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Skeleton } from "@webiny/admin-ui";
 
 // Uneven on purpose: equal-length bars read as a table, not as content still arriving.
 const WIDTHS: Record<StreamingPlaceholderVariant, string[]> = {

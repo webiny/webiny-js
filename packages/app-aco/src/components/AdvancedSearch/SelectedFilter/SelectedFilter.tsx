@@ -1,5 +1,7 @@
 import React from "react";
-import { cn, IconButton, buttonVariants } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { buttonVariants } from "@webiny/admin-ui";
 import { ReactComponent as Close } from "@webiny/icons/close.svg";
 import type { FilterDTO } from "~/components/AdvancedSearch/domain/index.js";
 

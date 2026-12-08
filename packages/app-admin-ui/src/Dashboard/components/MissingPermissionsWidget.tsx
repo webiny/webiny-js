@@ -1,6 +1,8 @@
 import React from "react";
 import { ReactComponent as VisibilityOff } from "@webiny/icons/visibility_off.svg";
-import { Heading, Icon, Text } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 export const MissingPermissionsWidget = () => {
     return (

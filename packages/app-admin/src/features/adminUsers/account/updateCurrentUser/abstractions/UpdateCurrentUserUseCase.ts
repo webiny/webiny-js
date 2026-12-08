@@ -1,12 +1,10 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    UserEmailTakenError,
-    UserNotFoundError,
-    UserPersistenceError,
-    UserValidationError
-} from "~/domain/adminUser/errors.js";
+import type { UserEmailTakenError } from "~/domain/adminUser/errors.js";
+import type { UserNotFoundError } from "~/domain/adminUser/errors.js";
+import type { UserPersistenceError } from "~/domain/adminUser/errors.js";
+import type { UserValidationError } from "~/domain/adminUser/errors.js";
 import type { IUpdateCurrentUserGatewayParams } from "./UpdateCurrentUserGateway.js";
 import type { IUpdateCurrentUserGatewayResult } from "./UpdateCurrentUserGateway.js";
 

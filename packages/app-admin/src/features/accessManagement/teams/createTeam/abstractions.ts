@@ -2,12 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    TeamExistsError,
-    TeamNotAuthorizedError,
-    TeamStorageError,
-    TeamValidationError
-} from "~/domain/team/errors.js";
+import type { TeamExistsError } from "~/domain/team/errors.js";
+import type { TeamNotAuthorizedError } from "~/domain/team/errors.js";
+import type { TeamStorageError } from "~/domain/team/errors.js";
+import type { TeamValidationError } from "~/domain/team/errors.js";
 import type { Team } from "../../types.js";
 
 export interface ICreateTeamData {

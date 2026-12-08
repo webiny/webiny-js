@@ -1,4 +1,5 @@
-import { ErrorResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 
 export const resolve = async (fn: () => Promise<any>) => {
     try {

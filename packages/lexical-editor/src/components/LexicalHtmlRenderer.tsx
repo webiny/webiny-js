@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
-import type { Klass, LexicalNode } from "lexical";
+import type { Klass } from "lexical";
+import type { LexicalNode } from "lexical";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";

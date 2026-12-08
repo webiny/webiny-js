@@ -3,11 +3,9 @@ import { makeDecoratable } from "~/utils.js";
 import type { CheckboxPrimitiveProps } from "./primitives/index.js";
 import { CheckboxPrimitive } from "./primitives/index.js";
 import type { FormComponentProps } from "~/FormComponent/index.js";
-import {
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    FormComponentNote
-} from "~/FormComponent/index.js";
+import { FormComponentDescription } from "~/FormComponent/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
 
 type CheckboxProps = CheckboxPrimitiveProps & FormComponentProps;
 

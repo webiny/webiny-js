@@ -1,8 +1,6 @@
 import type { SQSRecord } from "@webiny/aws-sdk/types/index.js";
-import type {
-    IRecordsValidation,
-    IRecordsValidationResult
-} from "./abstractions/RecordsValidation.js";
+import type { IRecordsValidation } from "./abstractions/RecordsValidation.js";
+import type { IRecordsValidationResult } from "./abstractions/RecordsValidation.js";
 import { createZodError } from "@webiny/utils";
 import { createEventValidation } from "~/resolver/app/validation/event.js";
 

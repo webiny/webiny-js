@@ -3,7 +3,8 @@ import { DomainError } from "@webiny/feature/admin";
 import { ModelNotFoundError } from "~/domain/contentModel/errors.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
 import type { CmsModel } from "~/types.js";
-import { GetModelRepository as RepositoryAbstraction, GetModelGateway } from "./abstractions.js";
+import { GetModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetModelGateway } from "./abstractions.js";
 
 function isFullModel(model: CmsModel): boolean {
     return Array.isArray(model.layout) && model.fields.some(f => f.renderer != null);

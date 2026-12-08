@@ -1,13 +1,11 @@
 "use client";
-import {
-    createBooleanInput,
-    createElement,
-    createNumberInput,
-    createObjectInput,
-    createSelectInput,
-    createSlotInput,
-    createTextInput
-} from "@webiny/website-builder-sdk";
+import { createBooleanInput } from "@webiny/website-builder-sdk";
+import { createElement } from "@webiny/website-builder-sdk";
+import { createNumberInput } from "@webiny/website-builder-sdk";
+import { createObjectInput } from "@webiny/website-builder-sdk";
+import { createSelectInput } from "@webiny/website-builder-sdk";
+import { createSlotInput } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
 import { createComponent } from "~/createComponent.js";
 import { GridComponent } from "./Grid.js";
 

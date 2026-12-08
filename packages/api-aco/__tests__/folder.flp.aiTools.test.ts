@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { Container } from "@webiny/di";
 import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { useHandler } from "~tests/utils/useHandler";

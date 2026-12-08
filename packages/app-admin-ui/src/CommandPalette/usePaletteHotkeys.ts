@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { useHotkeys, type CommandPalettePresenter } from "@webiny/app-admin";
+import { useHotkeys } from "@webiny/app-admin";
+import { type CommandPalettePresenter } from "@webiny/app-admin";
 import { PALETTE_HOTKEY_ZINDEX } from "./constants.js";
 
 interface PaletteHotkeysParams {

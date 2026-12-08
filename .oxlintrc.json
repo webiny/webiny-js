@@ -47,6 +47,7 @@
   "rules": {
     "webiny/no-inline-class-in-create-implementation": "error",
     "webiny/require-implements-on-create-implementation": "error",
+    "webiny/one-import-per-line": "error",
     "curly": ["error"],
     "no-array-constructor": "error",
     "no-restricted-imports": [

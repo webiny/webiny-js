@@ -1,8 +1,10 @@
-import { ApiStreamClient, readServerSentEvents } from "@webiny/app/exports/admin.js";
+import { ApiStreamClient } from "@webiny/app/exports/admin.js";
+import { readServerSentEvents } from "@webiny/app/exports/admin.js";
 import { ApiStreamRequestError } from "@webiny/app/features/apiStreamClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReenrichFileGateway as GatewayAbstraction } from "./abstractions.js";
-import type { EnrichmentStreamEvent, IReenrichFileOptions } from "./abstractions.js";
+import type { EnrichmentStreamEvent } from "./abstractions.js";
+import type { IReenrichFileOptions } from "./abstractions.js";
 
 class ReenrichFileGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: ApiStreamClient.Interface) {}

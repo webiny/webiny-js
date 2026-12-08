@@ -1,6 +1,7 @@
 import { createImplementation } from "@webiny/feature/api";
 import { AiSdkFactory as AiSdkFactoryAbstraction } from "./abstractions.js";
-import type { IAiSdk, IAiSdkModel } from "./abstractions.js";
+import type { IAiSdk } from "./abstractions.js";
+import type { IAiSdkModel } from "./abstractions.js";
 
 const GOOGLE_MODELS: IAiSdkModel[] = [
     { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },

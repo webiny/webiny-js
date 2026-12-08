@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { Role, GetRoleInput } from "../shared/types.js";
+import type { Role } from "../shared/types.js";
+import type { GetRoleInput } from "../shared/types.js";
 import { RolesRepository } from "../shared/abstractions.js";
 import { NotAuthorizedError } from "../shared/errors.js";
 

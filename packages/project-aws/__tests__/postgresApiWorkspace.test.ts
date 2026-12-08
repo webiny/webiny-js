@@ -1,14 +1,16 @@
 import path from "path";
 import fs from "fs";
 import os from "os";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
-import {
-    BuildAppWorkspaceService,
-    GetApp,
-    GetProjectConfigService,
-    LoggerService
-} from "@webiny/project/abstractions/index.js";
+import { BuildAppWorkspaceService } from "@webiny/project/abstractions/index.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { LoggerService } from "@webiny/project/abstractions/index.js";
 import { DatabaseSetup } from "@webiny/project/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ReplaceApiLambdaFnHandlers } from "~/extensions/Postgres/ReplaceApiLambdaFnHandlers.js";

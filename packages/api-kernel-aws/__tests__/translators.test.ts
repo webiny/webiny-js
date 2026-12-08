@@ -1,9 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { createLambdaHandler } from "~/createLambdaHandler.js";
 import { ApiGatewayInputType } from "~/index.js";
 import { ApiGatewayHttpRouterHandler } from "~/handlers/ApiGatewayHttpRouterHandler.js";
-import { HttpFeature, HttpRouteDefinition, HttpRouteHandler } from "@webiny/api-kernel-core";
-import type { IHttpRequest, IHttpResponse } from "@webiny/api-kernel-core";
+import { HttpFeature } from "@webiny/api-kernel-core";
+import { HttpRouteDefinition } from "@webiny/api-kernel-core";
+import { HttpRouteHandler } from "@webiny/api-kernel-core";
+import type { IHttpRequest } from "@webiny/api-kernel-core";
+import type { IHttpResponse } from "@webiny/api-kernel-core";
 
 const apiGwEvent = {
     httpMethod: "POST",

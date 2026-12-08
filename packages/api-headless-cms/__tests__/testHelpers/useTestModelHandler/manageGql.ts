@@ -1,4 +1,5 @@
-import type { CmsEntryListParams, CmsEntryStatus } from "~/types/index.js";
+import type { CmsEntryListParams } from "~/types/index.js";
+import type { CmsEntryStatus } from "~/types/index.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import type { IGraphQLIdentityInput } from "~tests/testHelpers/fields/index.js";
 

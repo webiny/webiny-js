@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import type { TenantStorageId } from "@webiny/api-core/exports/api/tenancy.js";
-import type { TenantStorageLockedError, TenantStoragesDisabledError } from "~/api/domain/errors.js";
+import type { TenantStorageLockedError } from "~/api/domain/errors.js";
+import type { TenantStoragesDisabledError } from "~/api/domain/errors.js";
 
 /** A storage of the deploy. */
 export interface TenantStorageDto {

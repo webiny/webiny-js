@@ -3,12 +3,10 @@ import { ListTrashBinItemsUseCase } from "./ListTrashBinItemsUseCase.js";
 import { DeleteTrashBinItemUseCase } from "./DeleteTrashBinItemUseCase.js";
 import { RestoreTrashBinItemUseCase } from "./RestoreTrashBinItemUseCase.js";
 import { TrashBinBulkActionUseCase } from "./TrashBinBulkActionUseCase.js";
-import {
-    ListTrashBinItemsUseCase as ListTrashBinItemsAbstraction,
-    DeleteTrashBinItemUseCase as DeleteTrashBinItemAbstraction,
-    RestoreTrashBinItemUseCase as RestoreTrashBinItemAbstraction,
-    TrashBinBulkActionUseCase as TrashBinBulkActionAbstraction
-} from "./abstractions.js";
+import { ListTrashBinItemsUseCase as ListTrashBinItemsAbstraction } from "./abstractions.js";
+import { DeleteTrashBinItemUseCase as DeleteTrashBinItemAbstraction } from "./abstractions.js";
+import { RestoreTrashBinItemUseCase as RestoreTrashBinItemAbstraction } from "./abstractions.js";
+import { TrashBinBulkActionUseCase as TrashBinBulkActionAbstraction } from "./abstractions.js";
 
 /*
  * Registers the trash bin use cases. The app whose trash it is registers the gateways.

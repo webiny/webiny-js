@@ -1,11 +1,10 @@
 import { FolderAwareDataSource } from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
-import type {
-    FetchParams,
-    FetchResult
-} from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
+import type { FetchParams } from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
+import type { FetchResult } from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
 import type { IListCache } from "@webiny/app-admin/features/listCache/index.js";
 import type { IGetDescendantFoldersUseCase } from "@webiny/app-aco/features/folders/getDescendantFolders/abstractions.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import type { IListEntriesUseCase } from "~/features/contentEntry/listEntries/abstractions.js";
 
 export class ContentEntriesDataSource extends FolderAwareDataSource<CmsContentEntry> {

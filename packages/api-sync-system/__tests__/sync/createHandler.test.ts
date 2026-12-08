@@ -1,17 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createHandler } from "~/sync/createHandler.js";
 import { createMockSystem } from "~tests/mocks/system.js";
 import { createMockManifest } from "~tests/mocks/manifest.js";
 import { Handler } from "~/sync/handler/Handler.js";
 import { HandlerConverter } from "~/sync/handler/HandlerConverter.js";
-import {
-    BatchGetCommand,
-    BatchWriteCommand,
-    DeleteCommand,
-    GetCommand,
-    PutCommand,
-    UpdateCommand
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { BatchGetCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { BatchWriteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { DeleteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { GetCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { PutCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { UpdateCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { PutCommandValue } from "~/sync/handler/converter/commands/PutCommandValue.js";
 import { UpdateCommandValue } from "~/sync/handler/converter/commands/UpdateCommandValue.js";
 import { NullCommandValue } from "~/sync/handler/converter/commands/NullCommandValue.js";
@@ -19,11 +19,9 @@ import { DeleteCommandValue } from "~/sync/handler/converter/commands/DeleteComm
 import { BatchWriteCommandValue } from "~/sync/handler/converter/commands/BatchWriteCommandValue.js";
 import { getTableType } from "~/sync/utils/getTableType.js";
 import { createMockPluginsContainer } from "~tests/mocks/plugins.js";
-import {
-    createEventBridgeClient,
-    EventBridgeClient,
-    PutEventsCommand
-} from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { createEventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { EventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { PutEventsCommand } from "@webiny/aws-sdk/client-eventbridge/index.js";
 import { mockClient } from "aws-sdk-client-mock";
 
 describe("createHandler", () => {

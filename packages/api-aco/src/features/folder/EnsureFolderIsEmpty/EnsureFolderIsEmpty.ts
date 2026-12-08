@@ -2,7 +2,8 @@ import { ListFoldersUseCase } from "~/features/folder/ListFolders/index.js";
 import { EnsureFolderIsEmpty as Abstraction } from "~/features/folder/EnsureFolderIsEmpty/abstractions.js";
 import { Logger } from "@webiny/api-core/exports/api/logger.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { FolderNotAuthorizedError, FolderNotEmptyError } from "~/domain/folder/errors.js";
+import { FolderNotAuthorizedError } from "~/domain/folder/errors.js";
+import { FolderNotEmptyError } from "~/domain/folder/errors.js";
 import { Result } from "@webiny/feature/api";
 
 class EnsureFolderIsEmptyImpl implements Abstraction.Interface {

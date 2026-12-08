@@ -1,7 +1,5 @@
-import {
-    NamespaceHandler,
-    NamespaceHandlerExecutioner as NamespaceHandlerExecutionerAbstraction
-} from "./abstractions.js";
+import { NamespaceHandler } from "./abstractions.js";
+import { NamespaceHandlerExecutioner as NamespaceHandlerExecutionerAbstraction } from "./abstractions.js";
 import { Result } from "@webiny/feature/exports/api.js";
 import { NamespaceHandlerNotFoundError } from "~/domain/errors.js";
 import type { GenericRecord } from "@webiny/api/types.js";

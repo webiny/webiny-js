@@ -1,9 +1,8 @@
-import type { ContentClient, Document } from "@webiny/website-builder-sdk";
-import {
-    contentEntryCache,
-    resolveContentEntryValue,
-    isAlreadyResolved
-} from "@webiny/website-builder-sdk";
+import type { ContentClient } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
+import { contentEntryCache } from "@webiny/website-builder-sdk";
+import { resolveContentEntryValue } from "@webiny/website-builder-sdk";
+import { isAlreadyResolved } from "@webiny/website-builder-sdk";
 import { contentSdk } from "@webiny/cms-sdk";
 
 /**

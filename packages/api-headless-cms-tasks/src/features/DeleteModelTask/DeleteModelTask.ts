@@ -1,9 +1,7 @@
 import type { IDeleteModelTaskInput } from "./types.js";
 import type { IDeleteModelTaskOutput } from "./types.js";
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { CmsContext } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { DELETE_MODEL_TASK } from "~/constants.js";
 

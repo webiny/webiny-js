@@ -1,11 +1,13 @@
-import React, { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import React, { Fragment } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
-import {
-    BLUR_COMMAND,
-    COMMAND_PRIORITY_LOW,
-    SELECTION_CHANGE_COMMAND,
-    mergeRegister
-} from "lexical";
+import { BLUR_COMMAND } from "lexical";
+import { COMMAND_PRIORITY_LOW } from "lexical";
+import { SELECTION_CHANGE_COMMAND } from "lexical";
+import { mergeRegister } from "lexical";
 import { TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
 import "./StaticToolbar.css";
 import "./FloatingToolbar.css";

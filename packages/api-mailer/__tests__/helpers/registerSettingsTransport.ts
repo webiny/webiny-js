@@ -1,6 +1,7 @@
 import zod from "zod";
 import type { Container } from "@webiny/di";
-import { MailTransport, MailTransportFactory } from "~/domain/MailTransport/abstractions.js";
+import { MailTransport } from "~/domain/MailTransport/abstractions.js";
+import { MailTransportFactory } from "~/domain/MailTransport/abstractions.js";
 import { TransportSettingsDefinition } from "~/domain/TransportSettings/abstractions.js";
 import { GetSettingsRepository } from "~/features/GetSettings/abstractions.js";
 

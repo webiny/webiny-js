@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    SettingsNotAuthorizedError,
-    SettingsNotFoundError,
-    SettingsValidationError
-} from "~/domain/settings/errors.js";
+import type { SettingsNotAuthorizedError } from "~/domain/settings/errors.js";
+import type { SettingsNotFoundError } from "~/domain/settings/errors.js";
+import type { SettingsValidationError } from "~/domain/settings/errors.js";
 import type { FmSettings } from "../shared/types.js";
 import type { FmSettingsInput } from "../shared/types.js";
 

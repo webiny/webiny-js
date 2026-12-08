@@ -1,4 +1,5 @@
-import type { ElementBoxData, ElementSlotBoxData } from "~/types.js";
+import type { ElementBoxData } from "~/types.js";
+import type { ElementSlotBoxData } from "~/types.js";
 import { viewportManager } from "./ViewportManager.js";
 import { GlobalElementId } from "./globalElements.js";
 

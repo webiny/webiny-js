@@ -1,15 +1,14 @@
-import { Result, createImplementation } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
 import { TranslatePageUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { DuplicatePageRepository } from "~/features/pages/DuplicatePage/abstractions.js";
 import { GetPageByIdUseCase } from "~/features/pages/GetPageById/index.js";
 import { GetLanguageByCodeUseCase } from "@webiny/languages/exports/api/languages.js";
 import { ListLanguagesUseCase } from "@webiny/languages/exports/api/languages.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
-import {
-    PageNotAuthorizedError,
-    PageTranslationError,
-    PagePersistenceError
-} from "~/domain/page/errors.js";
+import { PageNotAuthorizedError } from "~/domain/page/errors.js";
+import { PageTranslationError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
 import { PagePath } from "~/domain/page/PagePath.js";
 
 class TranslatePageUseCaseImpl implements UseCaseAbstraction.Interface {

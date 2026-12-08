@@ -1,11 +1,10 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    ExperimentNotAuthorizedError,
-    ExperimentValidationError
-} from "~/domain/Experiment/errors.js";
-import type { CreateExperimentInput, ExperimentDto } from "../types.js";
+import type { ExperimentNotAuthorizedError } from "~/domain/Experiment/errors.js";
+import type { ExperimentValidationError } from "~/domain/Experiment/errors.js";
+import type { CreateExperimentInput } from "../types.js";
+import type { ExperimentDto } from "../types.js";
 
 export interface ICreateExperimentErrors {
     notAuthorized: ExperimentNotAuthorizedError;

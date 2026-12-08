@@ -1,13 +1,12 @@
 import React from "react";
 import { RadioGroup } from "@webiny/admin-ui";
 import type { ElementInputRendererProps } from "~/BaseEditor/index.js";
-import type { RadioInput, RadioOption } from "@webiny/website-builder-sdk";
-import {
-    getRadioOptionNodes,
-    getSelectedRadioValue,
-    hasRadioOptionInputs,
-    withRadioValue
-} from "@webiny/website-builder-sdk";
+import type { RadioInput } from "@webiny/website-builder-sdk";
+import type { RadioOption } from "@webiny/website-builder-sdk";
+import { getRadioOptionNodes } from "@webiny/website-builder-sdk";
+import { getSelectedRadioValue } from "@webiny/website-builder-sdk";
+import { hasRadioOptionInputs } from "@webiny/website-builder-sdk";
+import { withRadioValue } from "@webiny/website-builder-sdk";
 import { InputField } from "~/BaseEditor/defaultConfig/Sidebar/ElementSettings/InputField.js";
 
 const toItems = (options: RadioOption[]) => {

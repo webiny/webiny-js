@@ -2,15 +2,13 @@ import { Review } from "~/domain/review/Review.js";
 import { getAutomationActor } from "~/domain/automation/getAutomationActor.js";
 import { createAutomationStep } from "./TestAutomationDefinition.js";
 import type { Workflow } from "~/domain/workflow/types.js";
-import {
-    ARTICLE_MODEL,
-    createReviewStep,
-    createWorkflow,
-    expectOk,
-    NOW,
-    requester,
-    targetContext
-} from "./fixtures.js";
+import { ARTICLE_MODEL } from "./fixtures.js";
+import { createReviewStep } from "./fixtures.js";
+import { createWorkflow } from "./fixtures.js";
+import { expectOk } from "./fixtures.js";
+import { NOW } from "./fixtures.js";
+import { requester } from "./fixtures.js";
+import { targetContext } from "./fixtures.js";
 
 export const AUTOMATION_STEP_ID = "automation";
 

@@ -1,4 +1,5 @@
-import { BuildParam, BuildParams as BuildParamsAbstraction } from "./abstractions.js";
+import { BuildParam } from "./abstractions.js";
+import { BuildParams as BuildParamsAbstraction } from "./abstractions.js";
 
 export class BuildParamsImpl implements BuildParamsAbstraction.Interface {
     constructor(private params: BuildParam.Interface[]) {}

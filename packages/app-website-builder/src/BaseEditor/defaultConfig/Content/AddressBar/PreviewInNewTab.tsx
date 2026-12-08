@@ -1,5 +1,8 @@
 import React from "react";
-import { CopyButton, Text, Tooltip, useToast } from "@webiny/admin-ui";
+import { CopyButton } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { usePreviewLink } from "./usePreviewLink.js";
 
 export const PreviewInNewTab = () => {

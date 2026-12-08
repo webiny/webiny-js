@@ -7,10 +7,8 @@ import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkTools } from "@webiny/api-core/features/ai/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import {
-    ResolveAiCapabilityUseCase,
-    withAdditionalInstructions
-} from "~/api/features/Capabilities/index.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
+import { withAdditionalInstructions } from "~/api/features/Capabilities/index.js";
 import { AiCapabilityNotConfiguredError } from "~/api/features/Capabilities/index.js";
 import { GetAiChatUseCase } from "~/api/features/AiChats/GetAiChat/index.js";
 import { SaveAiChatUseCase } from "~/api/features/AiChats/SaveAiChat/index.js";

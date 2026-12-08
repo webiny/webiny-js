@@ -1,12 +1,10 @@
 import { createImplementation } from "@webiny/di";
-import {
-    BuildApp,
-    BuildAppWorkspaceService,
-    GetProjectConfigService,
-    ListPackagesInAppWorkspaceService,
-    LoggerService,
-    ValidateProjectConfigService
-} from "~/abstractions/index.js";
+import { BuildApp } from "~/abstractions/index.js";
+import { BuildAppWorkspaceService } from "~/abstractions/index.js";
+import { GetProjectConfigService } from "~/abstractions/index.js";
+import { ListPackagesInAppWorkspaceService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { ValidateProjectConfigService } from "~/abstractions/index.js";
 import { PackagesBuilder } from "./PackagesBuilder/PackagesBuilder.js";
 
 export class DefaultBuildApp implements BuildApp.Interface {

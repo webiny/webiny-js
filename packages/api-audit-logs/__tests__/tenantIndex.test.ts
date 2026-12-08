@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { AUDIT } from "~/config.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";

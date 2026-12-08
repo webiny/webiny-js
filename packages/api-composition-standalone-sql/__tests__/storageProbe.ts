@@ -3,17 +3,13 @@ import { createDecorator } from "@webiny/di";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import {
-    CreateTenantUseCase,
-    InstallTenantUseCase,
-    TenantScope,
-    TenantScopes
-} from "@webiny/api-core/exports/api/tenancy.js";
+import { CreateTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { InstallTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { ListTenantsUseCase } from "@webiny/api-core/features/tenancy/ListTenants/index.js";
-import {
-    GlobalKeyValueStore,
-    KeyValueStore
-} from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import { KnexClient } from "@webiny/api-core-sql";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/abstractions.js";

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { forEachWithConcurrency } from "~/domain/forEachWithConcurrency.js";
 
 /** Runs the items, each held until the next macrotask, and records how many ran at once. */

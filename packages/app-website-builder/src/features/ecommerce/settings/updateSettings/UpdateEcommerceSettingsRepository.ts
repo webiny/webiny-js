@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    UpdateEcommerceSettingsRepository as RepositoryAbstraction,
-    UpdateEcommerceSettingsGateway
-} from "./abstractions/index.js";
+import { UpdateEcommerceSettingsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import { UpdateEcommerceSettingsGateway } from "./abstractions/index.js";
 import { settingsCache } from "~/shared/settingsCache.js";
 import { SETTINGS_KEY } from "~/features/ecommerce/settings/constants.js";
 

@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    GetSettingsRepository as RepositoryAbstraction,
-    GetSettingsGateway
-} from "./abstractions.js";
+import { GetSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetSettingsGateway } from "./abstractions.js";
 import { SettingsCache } from "../shared/abstractions.js";
 
 class GetSettingsRepositoryImpl implements RepositoryAbstraction.Interface {

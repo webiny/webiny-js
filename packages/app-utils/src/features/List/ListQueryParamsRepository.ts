@@ -1,9 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import {
-    ListQueryParamsRepository as Abstraction,
-    type BaseListParams,
-    type IListQueryParamsRepository
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { ListQueryParamsRepository as Abstraction } from "./abstractions.js";
+import { type BaseListParams } from "./abstractions.js";
+import { type IListQueryParamsRepository } from "./abstractions.js";
 
 export class ListQueryParamsRepositoryImpl<
     TParams extends BaseListParams

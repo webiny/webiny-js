@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Knex } from "knex";
-import { ensureTable, getSchemaMemory } from "~/index.js";
+import { ensureTable } from "~/index.js";
+import { getSchemaMemory } from "~/index.js";
 
 /*
  * A knex handle whose schema calls are recorded and wait until the test lets them through, so the

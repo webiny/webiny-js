@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { shouldBeHandled } from "~/resolver/recordTypes/fileManager/shouldBeHandled.js";
 import type { IStorerAfterEachPluginCanHandleParams } from "~/resolver/plugins/StorerAfterEachPlugin.js";
-import { createElasticsearchMockTable, createRegularMockTable } from "~tests/mocks/table.js";
+import { createElasticsearchMockTable } from "~tests/mocks/table.js";
+import { createRegularMockTable } from "~tests/mocks/table.js";
 import { createMockDeployment } from "~tests/mocks/deployments.js";
 
 describe("shouldBeHandled", () => {

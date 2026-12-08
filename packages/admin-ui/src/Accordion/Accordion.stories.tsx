@@ -1,6 +1,8 @@
 import React, { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
-import { Accordion, type AccordionItemProps as BaseAccordionItemProps } from "./Accordion.js";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
+import { Accordion } from "./Accordion.js";
+import { type AccordionItemProps as BaseAccordionItemProps } from "./Accordion.js";
 
 import { ReactComponent as WarningIcon } from "@webiny/icons/insert_chart.svg";
 import { ReactComponent as ArrowUp } from "@webiny/icons/arrow_upward.svg";

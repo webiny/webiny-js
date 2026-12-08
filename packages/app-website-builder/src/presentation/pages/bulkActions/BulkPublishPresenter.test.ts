@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { Page } from "~/domain/Page/Page.js";
@@ -10,11 +14,9 @@ import { PublishPageGateway } from "~/features/pages/publishPage/abstractions.js
 import { PublishPageRepository } from "~/features/pages/publishPage/PublishPageRepository.js";
 import { BulkPublishPagesByIdsUseCase } from "~/features/pages/bulkPublishPagesByIds/abstractions.js";
 import { BulkPublishPagesByIdsUseCase as BulkPublishPagesByIdsUseCaseImpl } from "~/features/pages/bulkPublishPagesByIds/BulkPublishPagesByIdsUseCase.js";
-import {
-    FullPageCache,
-    PageListCache,
-    PageRevisionsCache
-} from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 import { BulkPublishPresenter as Abstraction } from "./abstractions.js";
 import { BulkPublishPresenter } from "./BulkPublishPresenter.js";
 

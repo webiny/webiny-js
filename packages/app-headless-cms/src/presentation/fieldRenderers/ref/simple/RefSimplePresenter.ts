@@ -1,11 +1,11 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { SearchContentEntriesUseCase } from "~/features/contentEntry/searchContentEntries/abstractions.js";
-import {
-    RefSimplePresenter as Abstraction,
-    type IRefSimplePresenterInitConfig,
-    type IRefSimpleViewModel,
-    type IRefSimpleEntry
-} from "./abstractions.js";
+import { RefSimplePresenter as Abstraction } from "./abstractions.js";
+import { type IRefSimplePresenterInitConfig } from "./abstractions.js";
+import { type IRefSimpleViewModel } from "./abstractions.js";
+import { type IRefSimpleEntry } from "./abstractions.js";
 
 class RefSimplePresenterImpl implements Abstraction.Interface {
     private loading = false;

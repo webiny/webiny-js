@@ -1,8 +1,6 @@
 import { createFeature } from "@webiny/feature/admin";
-import {
-    GetTransportSettingsUseCase as GetUseCaseAbstraction,
-    SaveTransportSettingsUseCase as SaveUseCaseAbstraction
-} from "./abstractions.js";
+import { GetTransportSettingsUseCase as GetUseCaseAbstraction } from "./abstractions.js";
+import { SaveTransportSettingsUseCase as SaveUseCaseAbstraction } from "./abstractions.js";
 import { TransportSettingsGateway } from "./TransportSettingsGateway.js";
 import { GetTransportSettingsUseCase } from "./GetTransportSettingsUseCase.js";
 import { SaveTransportSettingsUseCase } from "./SaveTransportSettingsUseCase.js";

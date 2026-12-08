@@ -1,11 +1,10 @@
-import { useMemo, useCallback } from "react";
-import type {
-    Permission,
-    PermissionSchema,
-    EntityDefinition,
-    UsePermissionFormOptions,
-    UsePermissionFormResult
-} from "./types.js";
+import { useMemo } from "react";
+import { useCallback } from "react";
+import type { Permission } from "./types.js";
+import type { PermissionSchema } from "./types.js";
+import type { EntityDefinition } from "./types.js";
+import type { UsePermissionFormOptions } from "./types.js";
+import type { UsePermissionFormResult } from "./types.js";
 
 function hasAction(entity: EntityDefinition, name: string): boolean {
     return entity.actions?.some(a => a.name === name) ?? false;

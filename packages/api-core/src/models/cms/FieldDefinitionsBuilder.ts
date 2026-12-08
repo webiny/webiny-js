@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { FieldBuilder } from "./FieldBuilder.js";
 import type { IFieldBuilderRegistry } from "./abstractions.js";
-import type { FieldConfig, FieldBuilderConfig } from "./types.js";
+import type { FieldConfig } from "./types.js";
+import type { FieldBuilderConfig } from "./types.js";
 
 // oxlint-disable-next-line
 export class FieldDefinitionsBuilder<TFields extends z.ZodRawShape = {}> {

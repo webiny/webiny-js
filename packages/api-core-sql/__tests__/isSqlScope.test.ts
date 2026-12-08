@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import knexLib from "knex";
 import type { Knex } from "knex";
 import { Container } from "@webiny/feature/api";

@@ -1,13 +1,12 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    CollabAnchorNotFoundError,
-    CollabResolverNotFoundError,
-    CollabThreadNotAuthorizedError,
-    CollabThreadValidationError
-} from "~/admin/domain/errors.js";
-import type { CollabThread, CreateThreadInput } from "~/admin/types.js";
+import type { CollabAnchorNotFoundError } from "~/admin/domain/errors.js";
+import type { CollabResolverNotFoundError } from "~/admin/domain/errors.js";
+import type { CollabThreadNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { CollabThreadValidationError } from "~/admin/domain/errors.js";
+import type { CollabThread } from "~/admin/types.js";
+import type { CreateThreadInput } from "~/admin/types.js";
 
 export type ICreateThreadParams = CreateThreadInput;
 

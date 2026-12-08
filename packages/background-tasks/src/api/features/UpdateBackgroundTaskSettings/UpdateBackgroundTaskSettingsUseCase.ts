@@ -1,13 +1,9 @@
 import { Result } from "@webiny/feature/api";
-import {
-    UpdateBackgroundTaskSettingsRepository,
-    UpdateBackgroundTaskSettingsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { UpdateBackgroundTaskSettingsRepository } from "./abstractions.js";
+import { UpdateBackgroundTaskSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { UpdateBackgroundTaskSettingsInputSchema } from "./schema.js";
-import {
-    BackgroundTaskNotAuthorizedError,
-    BackgroundTaskValidationError
-} from "~/api/domain/errors.js";
+import { BackgroundTaskNotAuthorizedError } from "~/api/domain/errors.js";
+import { BackgroundTaskValidationError } from "~/api/domain/errors.js";
 import type { IBackgroundTaskSettings } from "~/api/domain/BackgroundTaskSettings.js";
 import { BackgroundTaskPermissions } from "~/api/features/BackgroundTaskPermissions/abstractions.js";
 

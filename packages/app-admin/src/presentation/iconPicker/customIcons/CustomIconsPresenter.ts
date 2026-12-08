@@ -1,11 +1,10 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { ListCustomIconsUseCase } from "~/features/iconPicker/listCustomIcons/abstractions.js";
 import type { ICustomIcon } from "~/features/iconPicker/listCustomIcons/abstractions.js";
-import {
-    CustomIconsPresenter as Abstraction,
-    type ICustomIconsPresenter,
-    type ICustomIconsViewModel
-} from "./abstractions.js";
+import { CustomIconsPresenter as Abstraction } from "./abstractions.js";
+import { type ICustomIconsPresenter } from "./abstractions.js";
+import { type ICustomIconsViewModel } from "./abstractions.js";
 
 class CustomIconsPresenterImpl implements ICustomIconsPresenter {
     private _loading = true;

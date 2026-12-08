@@ -1,9 +1,7 @@
 import type { IAiPowerUpsConnectionPreset } from "~/admin/features/settings/shared/abstractions.js";
 import { AiPowerUpsSettingsGroup } from "./AiPowerUpsSettings/settingsGroup.js";
-import {
-    ListModelsUseCase,
-    ListModelsRepository
-} from "~/admin/features/listModels/abstractions.js";
+import { ListModelsUseCase } from "~/admin/features/listModels/abstractions.js";
+import { ListModelsRepository } from "~/admin/features/listModels/abstractions.js";
 import { AI_MODEL_ROLE_DISPLAY } from "./modelRoles.js";
 import type { FormModel } from "@webiny/app-admin";
 

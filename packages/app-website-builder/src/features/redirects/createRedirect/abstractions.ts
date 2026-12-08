@@ -3,11 +3,9 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Redirect } from "~/domain/Redirect/Redirect.js";
-import type {
-    RedirectNotAuthorizedError,
-    RedirectPersistenceError,
-    RedirectValidationError
-} from "~/domain/Redirect/errors.js";
+import type { RedirectNotAuthorizedError } from "~/domain/Redirect/errors.js";
+import type { RedirectPersistenceError } from "~/domain/Redirect/errors.js";
+import type { RedirectValidationError } from "~/domain/Redirect/errors.js";
 import type { WbLocation } from "~/types.js";
 
 // Use Case

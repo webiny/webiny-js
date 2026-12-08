@@ -1,11 +1,9 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ModelsCache } from "~/features/model/abstractions.js";
-import {
-    DeleteModelRepository as RepositoryAbstraction,
-    DeleteModelGateway,
-    type DeleteModelResult
-} from "./abstractions.js";
+import { DeleteModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteModelGateway } from "./abstractions.js";
+import { type DeleteModelResult } from "./abstractions.js";
 
 class DeleteModelRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

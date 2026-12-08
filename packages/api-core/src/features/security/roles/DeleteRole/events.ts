@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { DomainEvent } from "~/features/eventPublisher/index.js";
 import type { IEventHandler } from "~/features/eventPublisher/index.js";
-import type { RoleBeforeDeletePayload, RoleAfterDeletePayload } from "./abstractions.js";
+import type { RoleBeforeDeletePayload } from "./abstractions.js";
+import type { RoleAfterDeletePayload } from "./abstractions.js";
 
 export class RoleBeforeDeleteEvent extends DomainEvent<RoleBeforeDeletePayload> {
     eventType = "role.beforeDelete" as const;

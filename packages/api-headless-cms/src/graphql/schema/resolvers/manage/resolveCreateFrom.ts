@@ -1,9 +1,8 @@
-import { ErrorResponse, Response } from "@webiny/api-graphql/responses.js";
-import type {
-    CmsEntryResolverFactory as ResolverFactory,
-    CreateFromCmsEntryInput,
-    CreateRevisionCmsEntryOptionsInput
-} from "~/types/index.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
+import type { CmsEntryResolverFactory as ResolverFactory } from "~/types/index.js";
+import type { CreateFromCmsEntryInput } from "~/types/index.js";
+import type { CreateRevisionCmsEntryOptionsInput } from "~/types/index.js";
 import { CreateEntryRevisionFromUseCase } from "~/features/contentEntry/CreateEntryRevisionFrom/index.js";
 
 interface ResolveCreateFromArgs {

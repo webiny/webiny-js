@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { getAuditObject } from "~/utils/getAuditObject";
 import { apps as auditLogsApps } from "@webiny/common-audit-logs";
 

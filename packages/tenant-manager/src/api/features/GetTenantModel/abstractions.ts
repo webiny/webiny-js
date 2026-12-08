@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import type { TenantModelNotFoundError, TenantPersistenceError } from "../../domain/errors.js";
+import type { TenantModelNotFoundError } from "../../domain/errors.js";
+import type { TenantPersistenceError } from "../../domain/errors.js";
 
 export interface IGetTenantModelOutput {
     /** The Tenant model. */

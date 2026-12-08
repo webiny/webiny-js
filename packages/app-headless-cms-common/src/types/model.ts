@@ -1,6 +1,7 @@
 import type React from "react";
 import type { Validator } from "@webiny/validation/types.js";
-import type { CmsDynamicZoneTemplate, CmsEditorFieldPredefinedValues } from "~/types/index.js";
+import type { CmsDynamicZoneTemplate } from "~/types/index.js";
+import type { CmsEditorFieldPredefinedValues } from "~/types/index.js";
 import type { CmsIdentity } from "~/types/shared.js";
 
 export interface CmsModelFieldValidator {

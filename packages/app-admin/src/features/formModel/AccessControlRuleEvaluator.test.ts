@@ -1,7 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "./feature.js";
-import { FormModelFactory, type IRule, type ITabsNodeVM } from "./abstractions.js";
+import { FormModelFactory } from "./abstractions.js";
+import { type IRule } from "./abstractions.js";
+import { type ITabsNodeVM } from "./abstractions.js";
 import { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import { Identity } from "~/domain/Identity.js";
 

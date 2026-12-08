@@ -1,7 +1,11 @@
 import { createDeploymentsFetcher } from "~/resolver/deployment/DeploymentsFetcher.js";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
-import { createMockDeploymentData, storeDeployment } from "~tests/mocks/deployments.js";
-import { describe, expect, it, vi } from "vitest";
+import { createMockDeploymentData } from "~tests/mocks/deployments.js";
+import { storeDeployment } from "~tests/mocks/deployments.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("DeploymentsFetcher", () => {
     const table = process.env.DB_TABLE as string;

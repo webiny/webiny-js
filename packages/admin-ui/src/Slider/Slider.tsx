@@ -1,15 +1,17 @@
 import * as React from "react";
 import { Label } from "~/Label/index.js";
-import { makeDecoratable, generateId } from "~/utils.js";
-import type { SliderPrimitiveProps, SliderPrimitiveRendererProps } from "./primitives/index.js";
-import { SliderPrimitiveRenderer, useSlider, SliderValue } from "./primitives/index.js";
+import { makeDecoratable } from "~/utils.js";
+import { generateId } from "~/utils.js";
+import type { SliderPrimitiveProps } from "./primitives/index.js";
+import type { SliderPrimitiveRendererProps } from "./primitives/index.js";
+import { SliderPrimitiveRenderer } from "./primitives/index.js";
+import { useSlider } from "./primitives/index.js";
+import { SliderValue } from "./primitives/index.js";
 import type { FormComponentProps } from "~/FormComponent/index.js";
-import {
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    FormComponentLabel,
-    FormComponentNote
-} from "~/FormComponent/index.js";
+import { FormComponentDescription } from "~/FormComponent/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentLabel } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
 
 /**
  * Slider Renderer with side label

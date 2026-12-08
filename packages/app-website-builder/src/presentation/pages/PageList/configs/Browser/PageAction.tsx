@@ -1,5 +1,6 @@
 import React from "react";
-import { AcoConfig, type RecordActionConfig } from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type RecordActionConfig } from "@webiny/app-aco";
 import { makeDecoratable } from "@webiny/react-composition";
 import { usePage } from "~/presentation/pages/PageList/hooks/usePage.js";
 

@@ -1,10 +1,9 @@
-import type {
-    ICreateS3ClientCb,
-    IDeleteFile,
-    IDeleteFileHandleParams,
-    IGetLambdaTriggerCb
-} from "~/resolver/recordTypes/fileManager/types.js";
-import type { HeadObjectCommandInput, S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import type { ICreateS3ClientCb } from "~/resolver/recordTypes/fileManager/types.js";
+import type { IDeleteFile } from "~/resolver/recordTypes/fileManager/types.js";
+import type { IDeleteFileHandleParams } from "~/resolver/recordTypes/fileManager/types.js";
+import type { IGetLambdaTriggerCb } from "~/resolver/recordTypes/fileManager/types.js";
+import type { HeadObjectCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
 import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
 import type { InvokeCommandOutput } from "@webiny/aws-sdk/client-lambda/index.js";
 import type { IDeleteFileLambdaPayload } from "~/types.js";

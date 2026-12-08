@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { WbRedirect } from "~/domain/redirect/abstractions.js";
-import type {
-    RedirectNotFoundError,
-    RedirectPersistenceError,
-    RedirectNotAuthorizedError
-} from "~/domain/redirect/errors.js";
+import type { RedirectNotFoundError } from "~/domain/redirect/errors.js";
+import type { RedirectPersistenceError } from "~/domain/redirect/errors.js";
+import type { RedirectNotAuthorizedError } from "~/domain/redirect/errors.js";
 
 /**
  * GetRedirectById repository interface

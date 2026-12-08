@@ -1,8 +1,6 @@
 import { createFeature } from "@webiny/feature/admin";
-import {
-    FilesListCache,
-    FileFieldsProvider as FileFieldsProviderAbstraction
-} from "./abstractions.js";
+import { FilesListCache } from "./abstractions.js";
+import { FileFieldsProvider as FileFieldsProviderAbstraction } from "./abstractions.js";
 import { ListCache } from "./FilesListCache.js";
 import { FileFieldsProvider } from "./FileFieldsProvider.js";
 import { FileFieldsProviderWithWcp } from "./FileFieldsProviderWithWcp.js";

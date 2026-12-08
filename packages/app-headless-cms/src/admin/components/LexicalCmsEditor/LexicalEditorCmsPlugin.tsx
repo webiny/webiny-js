@@ -1,28 +1,26 @@
 import type { FC } from "react";
 import React from "react";
-import {
-    TypographyAction,
-    LexicalEditorConfig,
-    FontColorAction,
-    Divider,
-    BoldAction,
-    ItalicAction,
-    UnderlineAction,
-    CodeHighlightAction,
-    NumberedListAction,
-    BulletListAction,
-    ImageAction,
-    LinkAction,
-    QuoteAction,
-    ImagesPlugin,
-    QuotePlugin,
-    CodeHighlightPlugin,
-    LinkPlugin,
-    ListPlugin,
-    TypographyPlugin,
-    FontColorPlugin,
-    TextAlignmentAction
-} from "@webiny/lexical-editor";
+import { TypographyAction } from "@webiny/lexical-editor";
+import { LexicalEditorConfig } from "@webiny/lexical-editor";
+import { FontColorAction } from "@webiny/lexical-editor";
+import { Divider } from "@webiny/lexical-editor";
+import { BoldAction } from "@webiny/lexical-editor";
+import { ItalicAction } from "@webiny/lexical-editor";
+import { UnderlineAction } from "@webiny/lexical-editor";
+import { CodeHighlightAction } from "@webiny/lexical-editor";
+import { NumberedListAction } from "@webiny/lexical-editor";
+import { BulletListAction } from "@webiny/lexical-editor";
+import { ImageAction } from "@webiny/lexical-editor";
+import { LinkAction } from "@webiny/lexical-editor";
+import { QuoteAction } from "@webiny/lexical-editor";
+import { ImagesPlugin } from "@webiny/lexical-editor";
+import { QuotePlugin } from "@webiny/lexical-editor";
+import { CodeHighlightPlugin } from "@webiny/lexical-editor";
+import { LinkPlugin } from "@webiny/lexical-editor";
+import { ListPlugin } from "@webiny/lexical-editor";
+import { TypographyPlugin } from "@webiny/lexical-editor";
+import { FontColorPlugin } from "@webiny/lexical-editor";
+import { TextAlignmentAction } from "@webiny/lexical-editor";
 import { TypographyDropDown } from "~/admin/components/LexicalCmsEditor/TypographyDropDown.js";
 import { CompositionScope } from "@webiny/react-composition";
 

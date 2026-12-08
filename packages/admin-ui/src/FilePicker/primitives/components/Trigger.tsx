@@ -1,6 +1,8 @@
 import * as React from "react";
 import { ReactComponent as ImageIcon } from "@webiny/icons/image.svg";
-import { cn, cva, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import type { TriggerDefaultProps } from "~/FilePicker/primitives/components/types.js";
 import { Icon } from "~/Icon/index.js";
 import { Text } from "~/Text/index.js";

@@ -1,11 +1,9 @@
-import type {
-    CssProperties,
-    DocumentElement,
-    ComponentManifestInput,
-    ComponentChangeHandler,
-    DescendantChangeHandler,
-    ExtractInputs
-} from "@webiny/website-builder-sdk";
+import type { CssProperties } from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
+import type { ComponentManifestInput } from "@webiny/website-builder-sdk";
+import type { ComponentChangeHandler } from "@webiny/website-builder-sdk";
+import type { DescendantChangeHandler } from "@webiny/website-builder-sdk";
+import type { ExtractInputs } from "@webiny/website-builder-sdk";
 import type { VNode } from "vue";
 
 export type { ExtractInputs } from "@webiny/website-builder-sdk";

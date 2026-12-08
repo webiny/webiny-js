@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { getTool, useToolHandler } from "./useToolHandler";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { getTool } from "./useToolHandler";
+import { useToolHandler } from "./useToolHandler";
 
 /*
  * The change messages themselves are covered by `changeNotifications.test.ts`, through the same use

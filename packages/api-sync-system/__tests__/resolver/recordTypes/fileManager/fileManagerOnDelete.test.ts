@@ -1,11 +1,12 @@
 import { createFileManagerOnDeletePlugin } from "~/resolver/recordTypes/fileManager/fileManagerOnDelete.js";
-import type {
-    IDeleteFile,
-    IDeleteFileHandleParams
-} from "~/resolver/recordTypes/fileManager/types.js";
+import type { IDeleteFile } from "~/resolver/recordTypes/fileManager/types.js";
+import type { IDeleteFileHandleParams } from "~/resolver/recordTypes/fileManager/types.js";
 import { createRegularMockTable } from "~tests/mocks/table.js";
 import { createMockDeployment } from "~tests/mocks/deployments.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("fileManagerOnDelete", () => {
     it("should check if the plugin can handle the delete command", () => {

@@ -3,7 +3,11 @@ import { DdbServiceManifestLoader } from "@webiny/api-core-ddb";
 import { getManifest } from "~/sync/utils/manifest.js";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("manifest", () => {
     let client: DynamoDBDocument;

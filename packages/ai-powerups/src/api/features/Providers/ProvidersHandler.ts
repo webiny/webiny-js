@@ -2,7 +2,9 @@ import { z } from "zod";
 import { Encryption } from "@webiny/api-core/features/encryption/index.js";
 import { Masker } from "@webiny/api-core/features/masker/index.js";
 import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";
-import type { PersistedProviderPreset, PersistedProviders, ProvidersSettings } from "./types.js";
+import type { PersistedProviderPreset } from "./types.js";
+import type { PersistedProviders } from "./types.js";
+import type { ProvidersSettings } from "./types.js";
 
 const inputSchema = z.object({
     presets: z.array(

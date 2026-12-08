@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import { parseAutomationSettings } from "~/domain/automation/parseAutomationSettings.js";
 import { TestAutomationDefinition } from "~tests/__helpers/TestAutomationDefinition.js";

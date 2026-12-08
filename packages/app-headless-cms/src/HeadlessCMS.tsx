@@ -1,6 +1,8 @@
-import React, { Fragment, memo } from "react";
+import React, { Fragment } from "react";
+import { memo } from "react";
 import { plugins } from "@webiny/plugins";
-import { AdminConfig, RegisterFeature } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
 import headlessCmsPlugins from "~/admin/plugins/index.js";
 import { LexicalEditorCmsPlugin } from "~/admin/components/LexicalCmsEditor/LexicalEditorCmsPlugin.js";
 import { RoutesConfig } from "./admin/RoutesConfig.js";
@@ -36,10 +38,8 @@ import { CmsPredefinedValuesRenderer } from "~/presentation/fieldEditor/renderer
 import { CmsValidatorItemRenderer } from "~/presentation/fieldEditor/renderers/CmsValidatorsRenderer.js";
 import { CmsAccessControlRulesRenderer } from "~/presentation/fieldEditor/renderers/CmsAccessControlRulesRenderer.js";
 import { CmsConditionRulesRenderer } from "~/presentation/fieldEditor/renderers/CmsConditionRulesRenderer.js";
-import {
-    EditTemplateDialog,
-    EDIT_DZ_TEMPLATE_DIALOG
-} from "~/presentation/fieldTypes/types/dynamicZone/EditTemplateDialog.js";
+import { EditTemplateDialog } from "~/presentation/fieldTypes/types/dynamicZone/EditTemplateDialog.js";
+import { EDIT_DZ_TEMPLATE_DIALOG } from "~/presentation/fieldTypes/types/dynamicZone/EditTemplateDialog.js";
 import { ContentEntriesModule } from "~/ContentEntriesModule.js";
 import { CmsPlaygroundTabsFeature } from "~/admin/features/playgroundTabs/feature.js";
 import { PreviewDecorator } from "~/presentation/contentEntries/preview/PreviewDecorator.js";

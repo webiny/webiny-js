@@ -1,4 +1,7 @@
-import { it, describe, expect, vi } from "vitest";
+import { it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { SelectPresenter } from "./SelectPresenter.js";
 
 describe("SelectPresenter", () => {

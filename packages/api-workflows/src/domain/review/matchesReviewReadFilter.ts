@@ -1,4 +1,5 @@
-import type { ReviewData, ReviewListReadFilter } from "./types.js";
+import type { ReviewData } from "./types.js";
+import type { ReviewListReadFilter } from "./types.js";
 
 /**
  * Whether a viewer may read a review in a list (Q77). Pure. The repository applies the same

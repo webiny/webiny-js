@@ -8,20 +8,19 @@
  */
 import { useEffect } from "react";
 import type { LexicalEditor } from "lexical";
-import {
-    $createRangeSelection,
-    $getSelection,
-    $isNodeSelection,
-    $setSelection,
-    mergeRegister,
-    COMMAND_PRIORITY_EDITOR,
-    COMMAND_PRIORITY_HIGH,
-    COMMAND_PRIORITY_LOW,
-    DRAGOVER_COMMAND,
-    DRAGSTART_COMMAND,
-    DROP_COMMAND
-} from "lexical";
-import { $isImageNode, ImageNode } from "@webiny/lexical-nodes";
+import { $createRangeSelection } from "lexical";
+import { $getSelection } from "lexical";
+import { $isNodeSelection } from "lexical";
+import { $setSelection } from "lexical";
+import { mergeRegister } from "lexical";
+import { COMMAND_PRIORITY_EDITOR } from "lexical";
+import { COMMAND_PRIORITY_HIGH } from "lexical";
+import { COMMAND_PRIORITY_LOW } from "lexical";
+import { DRAGOVER_COMMAND } from "lexical";
+import { DRAGSTART_COMMAND } from "lexical";
+import { DROP_COMMAND } from "lexical";
+import { $isImageNode } from "@webiny/lexical-nodes";
+import { ImageNode } from "@webiny/lexical-nodes";
 import type { ImagePayload } from "~/commands/index.js";
 import { INSERT_IMAGE_COMMAND } from "~/commands/index.js";
 import { CAN_USE_DOM } from "~/utils/canUseDOM.js";

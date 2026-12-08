@@ -1,7 +1,8 @@
 import React from "react";
 import { CompositionScope } from "@webiny/react-composition";
 import { StaticToolbarContainer } from "./LexicalEditorConfig.js";
-import { CompactToolbar, ExpandedToolbar } from "./toolbars.js";
+import { CompactToolbar } from "./toolbars.js";
+import { ExpandedToolbar } from "./toolbars.js";
 
 export const DefaultLexicalConfig = () => {
     return (

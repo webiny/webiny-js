@@ -1,7 +1,5 @@
-import {
-    DeleteRedirectUseCase as UseCaseAbstraction,
-    DeleteRedirectRepository
-} from "./abstractions.js";
+import { DeleteRedirectUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteRedirectRepository } from "./abstractions.js";
 
 class DeleteRedirectUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteRedirectRepository.Interface) {}

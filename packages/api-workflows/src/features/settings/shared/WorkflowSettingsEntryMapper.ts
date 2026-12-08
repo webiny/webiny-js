@@ -1,9 +1,7 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    WorkflowExclusion,
-    WorkflowPublishingOverride,
-    WorkflowSettings
-} from "~/domain/settings/types.js";
+import type { WorkflowExclusion } from "~/domain/settings/types.js";
+import type { WorkflowPublishingOverride } from "~/domain/settings/types.js";
+import type { WorkflowSettings } from "~/domain/settings/types.js";
 import { toIsoString } from "~/features/shared/toIsoString.js";
 
 export interface WorkflowSettingsEntryExclusion {

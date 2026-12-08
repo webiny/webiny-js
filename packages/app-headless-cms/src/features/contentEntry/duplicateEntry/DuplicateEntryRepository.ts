@@ -5,10 +5,8 @@ import type { CmsContentEntry } from "~/types.js";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import { EntryAfterCreateEvent } from "~/features/contentEntry/events/EntryAfterCreateEvent.js";
-import {
-    DuplicateEntryRepository as RepositoryAbstraction,
-    DuplicateEntryGateway
-} from "./abstractions.js";
+import { DuplicateEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DuplicateEntryGateway } from "./abstractions.js";
 
 class DuplicateEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

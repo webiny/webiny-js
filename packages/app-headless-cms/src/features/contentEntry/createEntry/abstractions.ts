@@ -2,11 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
-import type {
-    EntryNotAuthorizedError,
-    EntryValidationError
-} from "~/domain/contentEntry/errors.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import type { EntryValidationError } from "~/domain/contentEntry/errors.js";
 
 export interface ICreateEntryGatewayParams {
     model: CmsModel;

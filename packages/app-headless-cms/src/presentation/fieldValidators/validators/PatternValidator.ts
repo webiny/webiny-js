@@ -3,9 +3,11 @@ import type { IFieldBuilder } from "@webiny/app-admin/features/formModel/abstrac
 import type { CmsModelFieldValidator } from "~/types.js";
 import type { CmsModelField } from "~/types.js";
 import { CmsFieldValidator } from "../abstractions.js";
-import type { ICmsFieldValidatorFormBuilder, ICmsFieldValidatorContext } from "../abstractions.js";
+import type { ICmsFieldValidatorFormBuilder } from "../abstractions.js";
+import type { ICmsFieldValidatorContext } from "../abstractions.js";
 import { CmsValidatorPatternFactory } from "../patternAbstractions.js";
-import type { ICmsValidatorPatternFactory, ICmsValidatorPattern } from "../patternAbstractions.js";
+import type { ICmsValidatorPatternFactory } from "../patternAbstractions.js";
+import type { ICmsValidatorPattern } from "../patternAbstractions.js";
 
 class PatternValidatorImpl implements CmsFieldValidator.Interface {
     name = "pattern";

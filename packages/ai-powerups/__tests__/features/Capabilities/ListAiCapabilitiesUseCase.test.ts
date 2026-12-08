@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import {
-    AiCapability,
-    ListAiCapabilitiesUseCase
-} from "~/api/features/Capabilities/abstractions.js";
+import { AiCapability } from "~/api/features/Capabilities/abstractions.js";
+import { ListAiCapabilitiesUseCase } from "~/api/features/Capabilities/abstractions.js";
 import { ListAiCapabilitiesUseCaseImplementation } from "~/api/features/Capabilities/ListAiCapabilitiesUseCase.js";
 
 class WithGuidance implements AiCapability.Interface {

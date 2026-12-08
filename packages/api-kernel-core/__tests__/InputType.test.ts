@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { InputHandler } from "~/features/kernel/InputHandler.js";
 import { InputType } from "~/features/kernel/InputType.js";
 import type { InputContext } from "~/features/kernel/InputHandler.js";

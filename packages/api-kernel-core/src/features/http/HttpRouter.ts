@@ -1,18 +1,14 @@
 import type { Container } from "@webiny/di";
-import {
-    HttpRouter,
-    HttpRouteDefinition,
-    HttpRouteDispatcher,
-    RouteNotFoundError
-} from "~/features/http/abstractions.js";
+import { HttpRouter } from "~/features/http/abstractions.js";
+import { HttpRouteDefinition } from "~/features/http/abstractions.js";
+import { HttpRouteDispatcher } from "~/features/http/abstractions.js";
+import { RouteNotFoundError } from "~/features/http/abstractions.js";
 import { HttpResponseBuilder } from "~/features/http/HttpResponseBuilder.js";
 import { toHttpResponse } from "~/features/http/invokeHttpRoute.js";
 import { RequestContainer } from "~/features/kernel/RequestContainer.js";
-import type {
-    IHttpRouteDefinition,
-    IHttpRequest,
-    IHttpResponse
-} from "~/features/http/abstractions.js";
+import type { IHttpRouteDefinition } from "~/features/http/abstractions.js";
+import type { IHttpRequest } from "~/features/http/abstractions.js";
+import type { IHttpResponse } from "~/features/http/abstractions.js";
 
 function matchPath(pattern: string, path: string): Record<string, string> | null {
     if (pattern.endsWith("/*")) {

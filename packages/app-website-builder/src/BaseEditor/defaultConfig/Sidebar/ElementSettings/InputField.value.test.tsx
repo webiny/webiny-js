@@ -1,11 +1,15 @@
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import {
-    ComponentManifestToAstConverter,
-    createRadioInput,
-    createTextInput
-} from "@webiny/website-builder-sdk";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { createRadioInput } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
 import type { DocumentElement } from "@webiny/website-builder-sdk";
 import type { ElementInputRendererProps } from "~/BaseEditor/config/ElementInput.js";
 import { Editor } from "~/editorSdk/Editor.js";

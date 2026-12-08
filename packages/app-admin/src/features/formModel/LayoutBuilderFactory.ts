@@ -1,32 +1,30 @@
 import type { Icon } from "~/components/IconPicker/types.js";
-import type {
-    IField,
-    IFieldBuilder,
-    ILayoutBuilder,
-    ILayoutNodeBuilder,
-    ILayoutNodeHandle,
-    IPositionedLayoutNode,
-    IRule,
-    ITabBuilder,
-    ITabDefinition,
-    ITabDefinitionInput,
-    ITabsBuilder,
-    ITabsNode,
-    IRowBuilder,
-    ISeparatorBuilder,
-    IAlertBuilder,
-    IElementBuilder,
-    IObjectBuilder,
-    IRowNode,
-    ISeparatorNode,
-    IAlertNode,
-    IElementNode,
-    IObjectNode,
-    LayoutNode,
-    LayoutPosition,
-    LayoutNodeHandleMap,
-    ILayoutNodeAccessHandle
-} from "./abstractions.js";
+import type { IField } from "./abstractions.js";
+import type { IFieldBuilder } from "./abstractions.js";
+import type { ILayoutBuilder } from "./abstractions.js";
+import type { ILayoutNodeBuilder } from "./abstractions.js";
+import type { ILayoutNodeHandle } from "./abstractions.js";
+import type { IPositionedLayoutNode } from "./abstractions.js";
+import type { IRule } from "./abstractions.js";
+import type { ITabBuilder } from "./abstractions.js";
+import type { ITabDefinition } from "./abstractions.js";
+import type { ITabDefinitionInput } from "./abstractions.js";
+import type { ITabsBuilder } from "./abstractions.js";
+import type { ITabsNode } from "./abstractions.js";
+import type { IRowBuilder } from "./abstractions.js";
+import type { ISeparatorBuilder } from "./abstractions.js";
+import type { IAlertBuilder } from "./abstractions.js";
+import type { IElementBuilder } from "./abstractions.js";
+import type { IObjectBuilder } from "./abstractions.js";
+import type { IRowNode } from "./abstractions.js";
+import type { ISeparatorNode } from "./abstractions.js";
+import type { IAlertNode } from "./abstractions.js";
+import type { IElementNode } from "./abstractions.js";
+import type { IObjectNode } from "./abstractions.js";
+import type { LayoutNode } from "./abstractions.js";
+import type { LayoutPosition } from "./abstractions.js";
+import type { LayoutNodeHandleMap } from "./abstractions.js";
+import type { ILayoutNodeAccessHandle } from "./abstractions.js";
 import { isObjectField } from "./ObjectField.js";
 import type { IObjectFieldConfig } from "./abstractions.js";
 

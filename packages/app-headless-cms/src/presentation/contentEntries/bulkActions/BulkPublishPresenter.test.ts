@@ -1,10 +1,15 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { BulkPublishEntriesByIdsUseCase } from "~/features/contentEntry/bulkPublishEntriesByIds/abstractions.js";
 import { BulkPublishEntriesByQueryUseCase } from "~/features/contentEntry/bulkPublishEntriesByQuery/abstractions.js";
@@ -12,11 +17,9 @@ import { BulkUnpublishEntriesByIdsUseCase } from "~/features/contentEntry/bulkUn
 import { BulkUnpublishEntriesByQueryUseCase } from "~/features/contentEntry/bulkUnpublishEntriesByQuery/abstractions.js";
 import { BulkMoveEntriesByIdsUseCase } from "~/features/contentEntry/bulkMoveEntriesByIds/abstractions.js";
 import { BulkMoveEntriesByQueryUseCase } from "~/features/contentEntry/bulkMoveEntriesByQuery/abstractions.js";
-import {
-    BulkPublishPresenter as PublishAbstraction,
-    BulkUnpublishPresenter as UnpublishAbstraction,
-    BulkMovePresenter as MoveAbstraction
-} from "./abstractions.js";
+import { BulkPublishPresenter as PublishAbstraction } from "./abstractions.js";
+import { BulkUnpublishPresenter as UnpublishAbstraction } from "./abstractions.js";
+import { BulkMovePresenter as MoveAbstraction } from "./abstractions.js";
 import { BulkPublishPresenter } from "./BulkPublishPresenter.js";
 import { BulkUnpublishPresenter } from "./BulkUnpublishPresenter.js";
 import { BulkMovePresenter } from "./BulkMovePresenter.js";

@@ -1,20 +1,17 @@
-import type {
-    DescribeExecutionCommandInput,
-    DescribeExecutionCommandOutput,
-    ListExecutionsCommandInput,
-    ListExecutionsCommandOutput,
-    SFNClientConfig as BaseSFNClientConfig,
-    StartExecutionCommandInput,
-    StartExecutionCommandOutput
-} from "@aws-sdk/client-sfn";
-import {
-    DescribeExecutionCommand,
-    ListExecutionsCommand,
-    SFNClient,
-    SFNServiceException,
-    StartExecutionCommand
-} from "@aws-sdk/client-sfn";
-import { createCacheKey, type GenericRecord } from "@webiny/utils";
+import type { DescribeExecutionCommandInput } from "@aws-sdk/client-sfn";
+import type { DescribeExecutionCommandOutput } from "@aws-sdk/client-sfn";
+import type { ListExecutionsCommandInput } from "@aws-sdk/client-sfn";
+import type { ListExecutionsCommandOutput } from "@aws-sdk/client-sfn";
+import type { SFNClientConfig as BaseSFNClientConfig } from "@aws-sdk/client-sfn";
+import type { StartExecutionCommandInput } from "@aws-sdk/client-sfn";
+import type { StartExecutionCommandOutput } from "@aws-sdk/client-sfn";
+import { DescribeExecutionCommand } from "@aws-sdk/client-sfn";
+import { ListExecutionsCommand } from "@aws-sdk/client-sfn";
+import { SFNClient } from "@aws-sdk/client-sfn";
+import { SFNServiceException } from "@aws-sdk/client-sfn";
+import { StartExecutionCommand } from "@aws-sdk/client-sfn";
+import { createCacheKey } from "@webiny/utils";
+import { type GenericRecord } from "@webiny/utils";
 
 export {
     SFNClient,

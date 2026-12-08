@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import type { Route, RouteParamsDefinition, RouteParamsInfer } from "~/features/router/Route.js";
+import type { Route } from "~/features/router/Route.js";
+import type { RouteParamsDefinition } from "~/features/router/Route.js";
+import type { RouteParamsInfer } from "~/features/router/Route.js";
 import { useRouter } from "~/router.js";
 import type { RequiredKeysOf } from "type-fest";
 

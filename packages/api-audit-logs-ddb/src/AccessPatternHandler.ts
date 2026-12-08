@@ -1,9 +1,7 @@
 import { WebinyError } from "@webiny/error";
 import type { IStorageListParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
-import type {
-    IAccessPatternHandler,
-    IAccessPatternHandlerHandleResult
-} from "~/abstractions/AccessPatternHandler.js";
+import type { IAccessPatternHandler } from "~/abstractions/AccessPatternHandler.js";
+import type { IAccessPatternHandlerHandleResult } from "~/abstractions/AccessPatternHandler.js";
 import type { IAccessPattern } from "~/abstractions/AccessPattern.js";
 
 export interface IAccessPatternHandlerParams {

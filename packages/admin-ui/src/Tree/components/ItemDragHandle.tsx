@@ -3,7 +3,8 @@ import React from "react";
 import { ReactComponent as DragIndicator } from "@webiny/icons/drag_indicator.svg";
 import { IconButton } from "~/Button/index.js";
 import { Icon } from "~/Icon/index.js";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 
 type ItemDragHandleProps = {
     handleRef?: RefObject<HTMLDivElement | null>;

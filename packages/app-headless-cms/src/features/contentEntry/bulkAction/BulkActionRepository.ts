@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    BulkActionRepository as RepositoryAbstraction,
-    BulkActionGateway
-} from "./abstractions.js";
+import { BulkActionRepository as RepositoryAbstraction } from "./abstractions.js";
+import { BulkActionGateway } from "./abstractions.js";
 
 class BulkActionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: BulkActionGateway.Interface) {}

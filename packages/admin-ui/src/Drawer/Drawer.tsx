@@ -1,5 +1,6 @@
 import * as React from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { DrawerContent } from "./components/DrawerContent.js";
 import { DrawerFooter } from "./components/DrawerFooter.js";
 import { DrawerHeader } from "./components/DrawerHeader.js";

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { useHandler } from "~tests/testHelpers/useHandler";
 import { createPrivateModelPlugin } from "~/plugins";
@@ -8,7 +10,8 @@ import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js
 import { ListLatestEntriesUseCase } from "~/features/contentEntry/ListEntries/index.js";
 import { UpdateEntrySystemUseCase } from "~/features/contentEntry/UpdateEntrySystem/index.js";
 import { CmsEntrySystemField } from "~/features/contentEntry/EntrySystemField/index.js";
-import type { CmsEntryListWhere, ICmsEntrySystem } from "~/types/index.js";
+import type { CmsEntryListWhere } from "~/types/index.js";
+import type { ICmsEntrySystem } from "~/types/index.js";
 
 interface ITestReview {
     reviewId: string;

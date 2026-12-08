@@ -1,6 +1,8 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Loader, Separator, Text } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { IWebhookDeliveriesPagePresenter } from "../abstractions.js";
 
 interface DeliveryBottomInfoBarProps {

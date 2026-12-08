@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type {
-    ExperimentDto,
-    UpdateExperimentInput,
-    VariantContentDto,
-    VariantDto
-} from "~/features/experiments/index.js";
+import type { ExperimentDto } from "~/features/experiments/index.js";
+import type { UpdateExperimentInput } from "~/features/experiments/index.js";
+import type { VariantContentDto } from "~/features/experiments/index.js";
+import type { VariantDto } from "~/features/experiments/index.js";
 import type { NewExperimentPayload } from "../../ExperimentForm/abstractions/ExperimentFormPresenter.js";
 
 /** A single "thing you can edit" within an experiment: the control, or one of its variants. */

@@ -1,5 +1,6 @@
 import { TestHttpInputHandler } from "./TestHttpInputHandler.js";
-import { HttpRouter, RouteNotFoundError } from "~/features/http/abstractions.js";
+import { HttpRouter } from "~/features/http/abstractions.js";
+import { RouteNotFoundError } from "~/features/http/abstractions.js";
 import type { InputContext } from "~/features/kernel/InputHandler.js";
 import type { NextFunction } from "~/features/kernel/types.js";
 import type { IHttpRouter } from "~/features/http/abstractions.js";

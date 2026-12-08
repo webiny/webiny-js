@@ -1,4 +1,5 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import { CommandOption } from "~/Command/domain/CommandOption.js";
 import type { MultiAutoCompleteOption } from "../../domains/index.js";
 import type { IMultiAutoCompleteInputPresenter } from "./MultiAutoCompleteInputPresenter.js";

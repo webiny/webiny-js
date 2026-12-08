@@ -1,13 +1,10 @@
-import {
-    GetExperimentPausedUseCase,
-    ListExperimentsUseCase,
-    ListVariantsUseCase
-} from "~/features/experiments/index.js";
-import type { ExperimentDto, VariantDto } from "~/features/experiments/index.js";
-import {
-    ExperimentsEditorDataSource as Abstraction,
-    type IExperimentsEditorDataSource
-} from "./abstractions/ExperimentsEditorDataSource.js";
+import { GetExperimentPausedUseCase } from "~/features/experiments/index.js";
+import { ListExperimentsUseCase } from "~/features/experiments/index.js";
+import { ListVariantsUseCase } from "~/features/experiments/index.js";
+import type { ExperimentDto } from "~/features/experiments/index.js";
+import type { VariantDto } from "~/features/experiments/index.js";
+import { ExperimentsEditorDataSource as Abstraction } from "./abstractions/ExperimentsEditorDataSource.js";
+import { type IExperimentsEditorDataSource } from "./abstractions/ExperimentsEditorDataSource.js";
 
 /**
  * Loads a page's experiments, a single experiment's variants, and the runtime kill-switch state for

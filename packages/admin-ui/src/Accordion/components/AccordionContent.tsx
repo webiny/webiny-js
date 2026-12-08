@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
-import { cva, cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { cn } from "~/utils.js";
 import { useAccordionItemProps } from "./AccordionItem.js";
 import { AccordionItemPropsProvider } from "./AccordionItemPropsProvider.js";
 import type { AccordionItemProps } from "./AccordionItem.js";

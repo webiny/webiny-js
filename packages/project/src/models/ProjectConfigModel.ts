@@ -1,7 +1,5 @@
-import {
-    type IHydratedProjectConfig,
-    type IProjectConfigModel
-} from "~/abstractions/models/index.js";
+import { type IHydratedProjectConfig } from "~/abstractions/models/index.js";
+import { type IProjectConfigModel } from "~/abstractions/models/index.js";
 import { type ExtensionInstanceModel } from "~/defineExtension/models/index.js";
 import { type z } from "zod";
 import { type ExtensionComponent } from "~/defineExtension/index.js";

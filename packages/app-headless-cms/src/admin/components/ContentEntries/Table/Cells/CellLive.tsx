@@ -1,7 +1,9 @@
 import React from "react";
 import { ContentEntryListConfig } from "~/admin/config/contentEntries/index.js";
-import { Tag, Tooltip } from "@webiny/admin-ui";
-import { formatUtcOffset, useDateFormatter } from "@webiny/app-admin";
+import { Tag } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { formatUtcOffset } from "@webiny/app-admin";
+import { useDateFormatter } from "@webiny/app-admin";
 
 export const CellLive = () => {
     const { useTableRow, isFolderRow } = ContentEntryListConfig.Browser.Table.Column;

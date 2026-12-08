@@ -1,5 +1,6 @@
 import lodashTrim from "lodash/trim.js";
-import type { Modifier, Processor } from "~/types.js";
+import type { Modifier } from "~/types.js";
+import type { Processor } from "~/types.js";
 
 const processTextPart = (
     part: string,

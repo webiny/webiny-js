@@ -1,35 +1,30 @@
-import {
-    compareStructural,
-    computed,
-    makeObservable,
-    observable,
-    observableRef,
-    reaction,
-    runInAction,
-    toJS
-} from "mobx";
-import {
-    type ComponentManifest,
-    createGlobalElementDocument,
-    type DocumentBindings,
-    type EditorDocument,
-    ElementBindings,
-    GlobalComponentLanguage,
-    type GlobalComponentRecord,
-    type GlobalDocument,
-    GlobalElementId
-} from "@webiny/website-builder-sdk";
+import { compareStructural } from "mobx";
+import { computed } from "mobx";
+import { makeObservable } from "mobx";
+import { observable } from "mobx";
+import { observableRef } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
+import { toJS } from "mobx";
+import { type ComponentManifest } from "@webiny/website-builder-sdk";
+import { createGlobalElementDocument } from "@webiny/website-builder-sdk";
+import { type DocumentBindings } from "@webiny/website-builder-sdk";
+import { type EditorDocument } from "@webiny/website-builder-sdk";
+import { ElementBindings } from "@webiny/website-builder-sdk";
+import { GlobalComponentLanguage } from "@webiny/website-builder-sdk";
+import { type GlobalComponentRecord } from "@webiny/website-builder-sdk";
+import { type GlobalDocument } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
 import type { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { CommandPriority } from "~/editorSdk/CommandBus.js";
 import { Commands } from "~/BaseEditor/commands.js";
-import {
-    GLOBAL_COMPONENT_GROUP,
-    GLOBAL_COMPONENT_GROUP_ICON
-} from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/globalComponentGroup.js";
+import { GLOBAL_COMPONENT_GROUP } from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/globalComponentGroup.js";
+import { GLOBAL_COMPONENT_GROUP_ICON } from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/globalComponentGroup.js";
 import { $getEditableElement } from "~/editorSdk/utils/$getEditableElement.js";
 import type { SaveGlobalComponentUseCase } from "~/features/globals/saveGlobalComponent/abstractions.js";
-import { EMPTY_LAYERS, OverrideLayers } from "./OverrideLayers.js";
+import { EMPTY_LAYERS } from "./OverrideLayers.js";
+import { OverrideLayers } from "./OverrideLayers.js";
 import { placeGlobalComponent } from "./placeGlobalComponent.js";
 import type { GlobalComponentsPresenter } from "./abstractions.js";
 

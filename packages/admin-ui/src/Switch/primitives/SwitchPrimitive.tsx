@@ -1,9 +1,13 @@
 import * as React from "react";
 import { Switch as SwitchPrimitives } from "radix-ui";
-import { cn, cva, makeDecoratable, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import { Label } from "~/Label/index.js";
 import { useSwitch } from "./useSwitch.js";
-import type { SwitchItemDto, SwitchItemFormatted } from "../domains/index.js";
+import type { SwitchItemDto } from "../domains/index.js";
+import type { SwitchItemFormatted } from "../domains/index.js";
 
 /**
  * Switch Renderer

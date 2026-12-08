@@ -1,15 +1,20 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { WbPageStatus } from "~/constants.js";
-import { Page, pageListCache } from "~/domain/Page/index.js";
-import { PageRevision, pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
-import {
-    CreatePageRevisionFromUseCase as UseCaseAbstraction,
-    CreatePageRevisionFromGateway as GatewayAbstraction
-} from "./abstractions.js";
+import { Page } from "~/domain/Page/index.js";
+import { pageListCache } from "~/domain/Page/index.js";
+import { PageRevision } from "~/domain/PageRevision/index.js";
+import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
+import { CreatePageRevisionFromUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreatePageRevisionFromGateway as GatewayAbstraction } from "./abstractions.js";
 import { CreatePageRevisionFromUseCase } from "./CreatePageRevisionFromUseCase.js";
 import { CreatePageRevisionFromRepository } from "./CreatePageRevisionFromRepository.js";
-import { PageListCache, PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 
 describe("CreatePageRevisionFrom", () => {
     const gateway = {

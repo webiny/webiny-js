@@ -1,5 +1,6 @@
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
-import type { Asset, AssetContentsReader } from "@webiny/api-file-manager";
+import type { Asset } from "@webiny/api-file-manager";
+import type { AssetContentsReader } from "@webiny/api-file-manager";
 import { toSingleChunk } from "@webiny/api-file-manager";
 
 export class S3ContentsReader implements AssetContentsReader {

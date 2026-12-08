@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    EnableTenantRepository as RepositoryAbstraction,
-    EnableTenantGateway
-} from "./abstractions.js";
+import { EnableTenantRepository as RepositoryAbstraction } from "./abstractions.js";
+import { EnableTenantGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 

@@ -1,5 +1,8 @@
 import React from "react";
-import { Accordion, Tag, Text, TimeAgo } from "@webiny/admin-ui";
+import { Accordion } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
 import { ReactComponent as ReplayIcon } from "@webiny/icons/replay.svg";
 import type { WebhookDelivery } from "~/admin/shared/types.js";
 import { DeliveryDetailContent } from "./DeliveryDetailContent.js";

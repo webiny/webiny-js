@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { EnvConfig } from "@webiny/app/features/envConfig";
 import { ApiRequestHeadersResolver } from "@webiny/app/features/apiRequestHeaders/abstractions.js";

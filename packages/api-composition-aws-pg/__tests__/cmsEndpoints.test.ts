@@ -1,10 +1,15 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Knex } from "knex";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { Authorizer } from "@webiny/api-core/features/security/authorization/Authorizer/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { createAwsPgApiHandler } from "~/index.js";
-import { postgresModules, startPglite } from "./startPglite.js";
+import { postgresModules } from "./startPglite.js";
+import { startPglite } from "./startPglite.js";
 
 /**
  * The CMS serves three GraphQL endpoints: /cms/manage, /cms/read and /cms/preview. Each request

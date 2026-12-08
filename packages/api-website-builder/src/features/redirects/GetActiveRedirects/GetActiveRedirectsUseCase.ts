@@ -1,8 +1,7 @@
-import { Result, createImplementation } from "@webiny/feature/api";
-import {
-    GetActiveRedirectsUseCase as UseCaseAbstraction,
-    GetActiveRedirectsRepository
-} from "./abstractions.js";
+import { Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
+import { GetActiveRedirectsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetActiveRedirectsRepository } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { RedirectNotAuthorizedError } from "~/domain/redirect/errors.js";
 

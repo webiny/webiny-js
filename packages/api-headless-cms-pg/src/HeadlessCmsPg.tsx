@@ -1,7 +1,10 @@
 import React from "react";
 import { z } from "zod";
-import { ApiExtension, BuildParam, defineExtension } from "@webiny/project/extensions/index.js";
-import { PG_CMS_BUILD_PARAM, type IPgStorageSettings } from "./features/config/abstractions.js";
+import { ApiExtension } from "@webiny/project/extensions/index.js";
+import { BuildParam } from "@webiny/project/extensions/index.js";
+import { defineExtension } from "@webiny/project/extensions/index.js";
+import { PG_CMS_BUILD_PARAM } from "./features/config/abstractions.js";
+import { type IPgStorageSettings } from "./features/config/abstractions.js";
 
 /*
  * Settings of the Postgres CMS storage. Each one is optional; unset, the storage's default applies.

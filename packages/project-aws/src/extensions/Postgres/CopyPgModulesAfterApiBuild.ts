@@ -1,8 +1,11 @@
 import fs from "fs";
 import path from "path";
-import { ApiAfterBuild, GetApp, UiService } from "@webiny/project/abstractions/index.js";
+import { ApiAfterBuild } from "@webiny/project/abstractions/index.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { UiService } from "@webiny/project/abstractions/index.js";
 import { copyPgRuntimeModules } from "./copyPgRuntimeModules.js";
-import { RDS_CA_BUNDLE_FILE, RDS_CA_BUNDLE_SOURCE } from "./rdsCaBundle.js";
+import { RDS_CA_BUNDLE_FILE } from "./rdsCaBundle.js";
+import { RDS_CA_BUNDLE_SOURCE } from "./rdsCaBundle.js";
 
 /**
  * The api bundles that load knex and pg at runtime: `build` for the Lambda functions and `build-web`

@@ -1,8 +1,11 @@
-import { makeObservable, observable, runInAction } from "mobx";
+import { makeObservable } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { SimpleDataSource } from "@webiny/app-admin/presentation/listPresenter/SimpleDataSource.js";
 import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { FetchResult } from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import type { CmsReferenceEntry } from "~/features/contentEntry/refTypes.js";
 import type { IListEntriesUseCase } from "~/features/contentEntry/listEntries/abstractions.js";
 

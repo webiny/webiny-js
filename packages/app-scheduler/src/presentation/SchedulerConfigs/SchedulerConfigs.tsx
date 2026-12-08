@@ -1,13 +1,11 @@
 import React from "react";
 import { SchedulerListConfig } from "~/presentation/configs/index.js";
-import {
-    CellActions,
-    CellScheduledBy,
-    CellScheduledOn,
-    CellTitle,
-    CellActionType,
-    CellRevision
-} from "~/presentation/components/Cells/index.js";
+import { CellActions } from "~/presentation/components/Cells/index.js";
+import { CellScheduledBy } from "~/presentation/components/Cells/index.js";
+import { CellScheduledOn } from "~/presentation/components/Cells/index.js";
+import { CellTitle } from "~/presentation/components/Cells/index.js";
+import { CellActionType } from "~/presentation/components/Cells/index.js";
+import { CellRevision } from "~/presentation/components/Cells/index.js";
 import { CancelItemAction } from "~/presentation/components/Actions/index.js";
 
 const { Browser } = SchedulerListConfig;

@@ -1,5 +1,6 @@
 import React from "react";
-import { createReactiveComponent, useSecurity } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useSecurity } from "@webiny/app-admin";
 import { Avatar } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";

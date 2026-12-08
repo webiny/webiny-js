@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    UpdateSettingsRepository as RepositoryAbstraction,
-    UpdateSettingsGateway
-} from "./abstractions/index.js";
+import { UpdateSettingsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import { UpdateSettingsGateway } from "./abstractions/index.js";
 import { settingsCache } from "~/shared/settingsCache.js";
 
 const SETTINGS_KEY = "WebsiteBuilder/Settings";

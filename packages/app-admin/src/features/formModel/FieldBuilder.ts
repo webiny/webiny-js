@@ -1,23 +1,21 @@
 import { z } from "zod";
-import type {
-    IFieldConfig,
-    IValueOption,
-    IFieldCallbackParams,
-    IFieldBuilder,
-    IFieldBuilderRegistry,
-    IFieldTypeFactory,
-    IRule,
-    FieldSchemaCallback,
-    BeforeChangeCallback,
-    AfterChangeCallback,
-    AfterSetValueCallback,
-    ComputedFieldCallback,
-    HiddenWhenCallback,
-    DisabledWhenCallback,
-    OnBlurCallback,
-    CloneValueCallback,
-    FieldContextCallback
-} from "./abstractions.js";
+import type { IFieldConfig } from "./abstractions.js";
+import type { IValueOption } from "./abstractions.js";
+import type { IFieldCallbackParams } from "./abstractions.js";
+import type { IFieldBuilder } from "./abstractions.js";
+import type { IFieldBuilderRegistry } from "./abstractions.js";
+import type { IFieldTypeFactory } from "./abstractions.js";
+import type { IRule } from "./abstractions.js";
+import type { FieldSchemaCallback } from "./abstractions.js";
+import type { BeforeChangeCallback } from "./abstractions.js";
+import type { AfterChangeCallback } from "./abstractions.js";
+import type { AfterSetValueCallback } from "./abstractions.js";
+import type { ComputedFieldCallback } from "./abstractions.js";
+import type { HiddenWhenCallback } from "./abstractions.js";
+import type { DisabledWhenCallback } from "./abstractions.js";
+import type { OnBlurCallback } from "./abstractions.js";
+import type { CloneValueCallback } from "./abstractions.js";
+import type { FieldContextCallback } from "./abstractions.js";
 
 /**
  * Base FieldBuilder with fluent API.

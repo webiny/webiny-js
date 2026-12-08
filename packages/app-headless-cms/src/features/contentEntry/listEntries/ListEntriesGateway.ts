@@ -1,13 +1,13 @@
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsContentEntry, CmsErrorResponse, CmsMetaResponse } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsMetaResponse } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
-import {
-    ListEntriesGateway as GatewayAbstraction,
-    ListEntriesGraphQLFieldSelection,
-    type IListEntriesGatewayParams,
-    type IListEntriesGraphQLFieldSelection
-} from "./abstractions.js";
+import { ListEntriesGateway as GatewayAbstraction } from "./abstractions.js";
+import { ListEntriesGraphQLFieldSelection } from "./abstractions.js";
+import { type IListEntriesGatewayParams } from "./abstractions.js";
+import { type IListEntriesGraphQLFieldSelection } from "./abstractions.js";
 
 interface ListEntriesResponse {
     content: {

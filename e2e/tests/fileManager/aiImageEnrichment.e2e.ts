@@ -1,6 +1,10 @@
-import { copyFileSync, mkdirSync } from "node:fs";
-import { describe, test } from "@e2e-dev/web";
-import { expect, secrets, unique } from "e2e";
+import { copyFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
+import { describe } from "@e2e-dev/web";
+import { test } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { secrets } from "e2e";
+import { unique } from "e2e";
 import { z } from "zod";
 
 const CONNECTION_NAME = "E2E Anthropic";

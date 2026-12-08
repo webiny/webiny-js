@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import { FormModel, FormModelFactory } from "@webiny/app-admin";
+import { FormModel } from "@webiny/app-admin";
+import { FormModelFactory } from "@webiny/app-admin";
 import type { IFieldBuilder } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsModelField } from "~/types.js";
 import type { CmsModelFieldValidator } from "~/types.js";

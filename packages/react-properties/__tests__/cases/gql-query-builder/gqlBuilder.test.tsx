@@ -1,11 +1,19 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import React from "react";
 import { format } from "oxfmt";
 import { render } from "@testing-library/react";
-import { Properties, toObject } from "~/index";
-import { getLastCall, flush } from "~tests/utils";
+import { Properties } from "~/index";
+import { toObject } from "~/index";
+import { getLastCall } from "~tests/utils";
+import { flush } from "~tests/utils";
 import type { Operation } from "./components";
-import { Query, Field, Variable, InlineFragment } from "./components";
+import { Query } from "./components";
+import { Field } from "./components";
+import { Variable } from "./components";
+import { InlineFragment } from "./components";
 import { generateQuery } from "./generateQuery";
 
 const prettyGql = async (query: string) => {

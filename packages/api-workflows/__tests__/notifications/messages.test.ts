@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { NotificationMessage } from "~/domain/notifications/types.js";
 import { buildPoolReachedMessage } from "~/domain/notifications/messages/buildPoolReachedMessage.js";
 import { buildAssignedMessage } from "~/domain/notifications/messages/buildAssignedMessage.js";
@@ -10,10 +12,8 @@ import { buildFailedMessage } from "~/domain/notifications/messages/buildFailedM
 import { buildCancelledMessage } from "~/domain/notifications/messages/buildCancelledMessage.js";
 import { getAssignmentReason } from "~/domain/notifications/messages/getAssignmentReason.js";
 import { NOTIFICATION_COMMENT_MAX_LENGTH } from "~/domain/notifications/constants.js";
-import {
-    REVIEW_CANCEL_REASON_CONTENT_DELETED,
-    REVIEW_CANCEL_REASON_CONTENT_TRASHED
-} from "~/domain/review/getDeleteCancelReason.js";
+import { REVIEW_CANCEL_REASON_CONTENT_DELETED } from "~/domain/review/getDeleteCancelReason.js";
+import { REVIEW_CANCEL_REASON_CONTENT_TRASHED } from "~/domain/review/getDeleteCancelReason.js";
 import type { AssignmentSource } from "~/domain/assignment/types.js";
 
 const CONTENT = "Launch page";

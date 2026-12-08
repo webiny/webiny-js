@@ -3,13 +3,19 @@ import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { List } from "react-virtualized";
 import groupBy from "lodash/groupBy.js";
 
-import { Text, DelayedOnChange, Input, Tabs, Icon as IconComponent } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { DelayedOnChange } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
+import { Icon as IconComponent } from "@webiny/admin-ui";
 import { makeDecoratable } from "@webiny/react-composition";
 
 import { useIconPicker } from "./IconPickerPresenterProvider.js";
 import { useIconType } from "./config/IconType.js";
-import { IconPickerCell, IconPickerRow } from "./components/index.js";
-import type { Icon, IconPickerGridRow } from "./types.js";
+import { IconPickerCell } from "./components/index.js";
+import { IconPickerRow } from "./components/index.js";
+import type { Icon } from "./types.js";
+import type { IconPickerGridRow } from "./types.js";
 import { ICON_PICKER_SIZE } from "./types.js";
 
 const COLUMN_COUNT = 8;

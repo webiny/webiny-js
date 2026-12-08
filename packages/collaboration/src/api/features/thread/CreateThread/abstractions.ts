@@ -1,16 +1,12 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
-import {
-    type CollabThreadType,
-    type ICollabThread,
-    type ICollabThreadValues
-} from "~/api/domain/thread/abstractions.js";
-import type {
-    CollabAnchorNotFoundError,
-    CollabThreadNotAuthorizedError,
-    CollabThreadPersistenceError,
-    CollabThreadValidationError
-} from "~/api/domain/thread/errors.js";
+import { type CollabThreadType } from "~/api/domain/thread/abstractions.js";
+import { type ICollabThread } from "~/api/domain/thread/abstractions.js";
+import { type ICollabThreadValues } from "~/api/domain/thread/abstractions.js";
+import type { CollabAnchorNotFoundError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadPersistenceError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadValidationError } from "~/api/domain/thread/errors.js";
 import type { ICollabThreadView } from "~/api/features/thread/shared/abstractions.js";
 
 export interface ICreateThreadInput {

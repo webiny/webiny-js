@@ -1,6 +1,7 @@
 import type { CmsModel } from "~/types/index.js";
 import type { ICategoryResponseValues } from "./types.js";
-import { ERROR_FIELDS, type IGraphQLErrorResponse } from "~tests/testHelpers/fields/index.js";
+import { ERROR_FIELDS } from "~tests/testHelpers/fields/index.js";
+import { type IGraphQLErrorResponse } from "~tests/testHelpers/fields/index.js";
 import type { IManageQueryBaseResponse } from "~tests/testHelpers/types.js";
 
 export interface IDeleteCategoryMutationVariablesOptions {

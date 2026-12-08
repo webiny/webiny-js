@@ -1,7 +1,8 @@
 import * as React from "react";
 import { NotFound as NotFoundBase } from "@webiny/app-admin";
 import notFoundImage from "./NotFound/notFound.svg";
-import { Link, Text } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 export const NotFound = NotFoundBase.createDecorator(() => {
     return function NotFound() {

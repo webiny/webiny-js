@@ -1,7 +1,8 @@
 import { createFeature } from "@webiny/feature/admin";
 import { ListCache } from "~/features/listCache/index.js";
 import type { Team } from "../../types.js";
-import { ListTeamsUseCase as UseCaseAbstraction, TeamsListCache } from "./abstractions.js";
+import { ListTeamsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { TeamsListCache } from "./abstractions.js";
 import { ListTeamsUseCase } from "./ListTeamsUseCase.js";
 import { ListTeamsRepository } from "./ListTeamsRepository.js";
 import { ListTeamsGateway } from "./ListTeamsGateway.js";

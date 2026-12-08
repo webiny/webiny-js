@@ -1,6 +1,7 @@
 import { createWorkerActionPlugin } from "~/worker/plugins/WorkerActionPlugin.js";
 import { DeleteFile } from "./DeleteFile.js";
-import type { S3Client, S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
 import { createDeleteFileSchema } from "./deleteFileSchema.js";
 import type { IDeleteFileActionEvent } from "./types.js";
 import { logValidationError } from "~/worker/actions/logValidationError.js";

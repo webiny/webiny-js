@@ -1,5 +1,6 @@
 import { Review } from "./Review.js";
-import type { ReviewData, ReviewPermissionViewer } from "./types.js";
+import type { ReviewData } from "./types.js";
+import type { ReviewPermissionViewer } from "./types.js";
 
 /**
  * Who may restart a failed step (spec 5.1, D34, R153): the requesting user, or a viewer with

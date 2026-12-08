@@ -3,12 +3,13 @@ import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "~/presentation/createReactiveComponent.js";
 import { useAuthentication } from "~/presentation/security/hooks/useAuthentication.js";
 import { useConfirmationDialog } from "~/hooks/useConfirmationDialog.js";
-import { Button, Grid, Text, useToast } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { ResetMfaFeature } from "~/presentation/adminUsers/resetMfa/feature.js";
-import {
-    RESET_MFA_TITLE,
-    RESET_MFA_WARNING
-} from "~/presentation/adminUsers/resetMfa/ResetMfaPresenter.js";
+import { RESET_MFA_TITLE } from "~/presentation/adminUsers/resetMfa/ResetMfaPresenter.js";
+import { RESET_MFA_WARNING } from "~/presentation/adminUsers/resetMfa/ResetMfaPresenter.js";
 import type { ResetMfaUser } from "~/presentation/adminUsers/resetMfa/abstractions.js";
 
 export interface ResetMfaProps {

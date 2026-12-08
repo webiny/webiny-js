@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListWebhooksGateway,
-    ListWebhooksRepository as RepositoryAbstraction,
-    type IListWebhooksInput
-} from "./abstractions.js";
+import { ListWebhooksGateway } from "./abstractions.js";
+import { ListWebhooksRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type IListWebhooksInput } from "./abstractions.js";
 
 class ListWebhooksRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: ListWebhooksGateway.Interface) {}

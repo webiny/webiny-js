@@ -1,6 +1,10 @@
 import type { SyntheticEvent } from "react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { ColorResult, RGBColor } from "react-color";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
+import type { ColorResult } from "react-color";
+import type { RGBColor } from "react-color";
 import { ChromePicker } from "react-color";
 import { Tooltip } from "@webiny/admin-ui";
 

@@ -1,10 +1,9 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { ListTeamsUseCase } from "~/features/accessManagement/teams/listTeams/abstractions.js";
-import {
-    TeamsAutocompletePresenter as Abstraction,
-    type ITeamsAutocompletePresenter,
-    type ITeamsAutocompleteViewModel
-} from "./abstractions.js";
+import { TeamsAutocompletePresenter as Abstraction } from "./abstractions.js";
+import { type ITeamsAutocompletePresenter } from "./abstractions.js";
+import { type ITeamsAutocompleteViewModel } from "./abstractions.js";
 
 class TeamsAutocompletePresenterImpl implements ITeamsAutocompletePresenter {
     private _loading = true;

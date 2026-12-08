@@ -1,7 +1,13 @@
 import React from "react";
 import { Label as LabelPrimitive } from "radix-ui";
-import { cn, makeDecoratable, cva, type VariantProps } from "~/utils.js";
-import { LabelDescription, LabelHint, LabelRequired, LabelValue } from "./components/index.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { LabelDescription } from "./components/index.js";
+import { LabelHint } from "./components/index.js";
+import { LabelRequired } from "./components/index.js";
+import { LabelValue } from "./components/index.js";
 import { useAdminUi } from "~/AdminUiProvider/index.js";
 
 const labelVariants = cva(

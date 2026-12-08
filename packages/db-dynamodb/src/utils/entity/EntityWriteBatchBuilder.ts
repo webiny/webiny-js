@@ -1,5 +1,7 @@
 import type { Entity } from "~/toolbox.js";
-import type { BatchWriteItem, IDeleteBatchItem, IPutBatchItem } from "~/utils/batch/types.js";
+import type { BatchWriteItem } from "~/utils/batch/types.js";
+import type { IDeleteBatchItem } from "~/utils/batch/types.js";
+import type { IPutBatchItem } from "~/utils/batch/types.js";
 import type { IEntityWriteBatchBuilder } from "./types.js";
 import type { EntityOption } from "./getEntity.js";
 import { getEntity } from "./getEntity.js";

@@ -1,4 +1,5 @@
-import { AuthenticationContext as Abstraction, InternalIdTokenProvider } from "./abstractions.js";
+import { AuthenticationContext as Abstraction } from "./abstractions.js";
+import { InternalIdTokenProvider } from "./abstractions.js";
 
 const noop = () => undefined;
 

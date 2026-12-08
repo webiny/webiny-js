@@ -1,7 +1,14 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
+import { useRef } from "react";
 import type { FloatingLinkEditorPlugin } from "@webiny/lexical-editor";
-import { Button, Grid, Icon, IconButton, Input, Switch } from "@webiny/admin-ui";
-import { Form, useBind } from "@webiny/form";
+import { Button } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Switch } from "@webiny/admin-ui";
+import { Form } from "@webiny/form";
+import { useBind } from "@webiny/form";
 import { validation } from "@webiny/validation";
 import { ReactComponent as GlobeIcon } from "@webiny/icons/language.svg";
 import { ReactComponent as OpenInNew } from "@webiny/icons/open_in_new.svg";

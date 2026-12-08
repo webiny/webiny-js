@@ -1,5 +1,7 @@
-import { CompressionPlugin, type ICompressedValue } from "../CompressionPlugin.js";
-import { compress, decompress } from "../jsonpack.js";
+import { CompressionPlugin } from "../CompressionPlugin.js";
+import { type ICompressedValue } from "../CompressionPlugin.js";
+import { compress } from "../jsonpack.js";
+import { decompress } from "../jsonpack.js";
 
 const JSONPACK = "jsonpack";
 

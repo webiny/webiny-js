@@ -5,12 +5,11 @@ import { DeleteMultipleEntriesRepository } from "./abstractions.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { ListEntriesUseCase } from "~/features/contentEntry/ListEntries/abstractions.js";
 import type { CmsModel } from "~/types/index.js";
-import {
-    EntryBeforeDeleteMultipleEvent,
-    EntryAfterDeleteMultipleEvent,
-    EntryDeleteMultipleErrorEvent
-} from "./events.js";
-import { EntryNotAuthorizedError, EntryValidationError } from "~/domain/contentEntry/errors.js";
+import { EntryBeforeDeleteMultipleEvent } from "./events.js";
+import { EntryAfterDeleteMultipleEvent } from "./events.js";
+import { EntryDeleteMultipleErrorEvent } from "./events.js";
+import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import { EntryValidationError } from "~/domain/contentEntry/errors.js";
 import { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
 import { parseIdentifier } from "@webiny/utils";
 import WebinyError from "@webiny/error";

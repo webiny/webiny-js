@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { mdbid } from "@webiny/utils";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import {
-    NotificationMapper,
-    type INotificationValues
-} from "~/api/domain/notification/abstractions.js";
+import { NotificationMapper } from "~/api/domain/notification/abstractions.js";
+import { type INotificationValues } from "~/api/domain/notification/abstractions.js";
 import { NotificationPersistenceError } from "~/api/domain/notification/errors.js";
 import { NOTIFICATION_MODEL_ID } from "~/shared/constants.js";
 import { CreateNotificationRepository as Repository } from "./abstractions.js";

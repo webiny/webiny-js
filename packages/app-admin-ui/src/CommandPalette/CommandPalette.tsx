@@ -1,15 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
 import { Command } from "cmdk";
 import { cn } from "@webiny/admin-ui";
-import {
-    AdminAssistantFeature,
-    AiChatsPanelFeature,
-    CommandPaletteFeature,
-    createReactiveComponent,
-    useAdminConfig,
-    useFeatureFlags
-} from "@webiny/app-admin";
-import { useContainer, useFeature } from "@webiny/app";
+import { AdminAssistantFeature } from "@webiny/app-admin";
+import { AiChatsPanelFeature } from "@webiny/app-admin";
+import { CommandPaletteFeature } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useAdminConfig } from "@webiny/app-admin";
+import { useFeatureFlags } from "@webiny/app-admin";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { RouterGateway } from "@webiny/app/features/router/abstractions.js";
 import { Icon } from "@webiny/admin-ui";
 import { Kbd } from "@webiny/admin-ui";
@@ -19,15 +21,14 @@ import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ASSISTANT_GROUP } from "./constants.js";
 import { NAVIGATION_GROUP } from "./constants.js";
 import type { CommandGroup } from "./types.js";
-import { commandVmsToGroups, deriveNavigationRows } from "./deriveRows.js";
-import {
-    CommandDetail,
-    CommandItemRow,
-    GroupHeading,
-    NoResults,
-    PaletteFooter,
-    type Hint
-} from "./components/index.js";
+import { commandVmsToGroups } from "./deriveRows.js";
+import { deriveNavigationRows } from "./deriveRows.js";
+import { CommandDetail } from "./components/index.js";
+import { CommandItemRow } from "./components/index.js";
+import { GroupHeading } from "./components/index.js";
+import { NoResults } from "./components/index.js";
+import { PaletteFooter } from "./components/index.js";
+import { type Hint } from "./components/index.js";
 import { createAiMode } from "./modes/index.js";
 import type { AiModeOptions } from "./modes/createAiMode.js";
 import { usePaletteHotkeys } from "./usePaletteHotkeys.js";

@@ -1,6 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { Portal } from "@webiny/admin-ui";
-import { createVoidComponent, makeDecoratable } from "@webiny/react-composition";
+import { createVoidComponent } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
 
 export interface FileManagerOnChange<T> {
     (value: T): void;

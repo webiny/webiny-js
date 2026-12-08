@@ -1,4 +1,7 @@
-import type { CmsIcon, CmsModel, CmsModelField, CmsModelLayout } from "~/types";
+import type { CmsIcon } from "~/types";
+import type { CmsModel } from "~/types";
+import type { CmsModelField } from "~/types";
+import type { CmsModelLayout } from "~/types";
 
 const DATA_FIELD = /* GraphQL*/ `
     {

@@ -1,7 +1,8 @@
 import React from "react";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
 import { Icon } from "~/Icon/index.js";
-import { InputPrimitive, type InputPrimitiveProps } from "~/Input/index.js";
+import { InputPrimitive } from "~/Input/index.js";
+import { type InputPrimitiveProps } from "~/Input/index.js";
 
 interface TimePickerProps {
     "aria-labelledby"?: string;

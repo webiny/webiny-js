@@ -8,11 +8,9 @@ import { ModelCreateFromErrorEvent } from "./events.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import {
-    ModelNotAuthorizedError,
-    ModelNotFoundError,
-    ModelValidationError
-} from "~/domain/contentModel/errors.js";
+import { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import { ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import { ModelValidationError } from "~/domain/contentModel/errors.js";
 import { createZodError } from "@webiny/utils";
 import { removeUndefinedValues } from "@webiny/utils";
 import { createModelCreateFromValidation } from "~/domain/contentModel/schemas.js";

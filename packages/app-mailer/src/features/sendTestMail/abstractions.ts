@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { TestMailNotAuthorizedError, TestMailNotConfiguredError } from "~/domain/errors.js";
+import type { TestMailNotAuthorizedError } from "~/domain/errors.js";
+import type { TestMailNotConfiguredError } from "~/domain/errors.js";
 
 // Gateway
 

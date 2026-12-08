@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { GetDefaultLanguageUseCase } from "@webiny/languages/exports/api/languages.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
-import {
-    ListGlobalComponentsRepository,
-    ListGlobalComponentsUseCase as UseCaseAbstraction
-} from "~/features/globals/ListGlobalComponents/abstractions.js";
+import { ListGlobalComponentsRepository } from "~/features/globals/ListGlobalComponents/abstractions.js";
+import { ListGlobalComponentsUseCase as UseCaseAbstraction } from "~/features/globals/ListGlobalComponents/abstractions.js";
 import { ListGlobalComponentsUseCase } from "~/features/globals/ListGlobalComponents/ListGlobalComponentsUseCase.js";
 import { GlobalComponentPersistenceError } from "~/domain/globals/errors.js";
 

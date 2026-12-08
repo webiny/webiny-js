@@ -1,5 +1,6 @@
 import { type IBasePackagesWatcherPackage } from "./BasePackagesWatcher.js";
-import { fork, type ForkOptions } from "child_process";
+import { fork } from "child_process";
+import { type ForkOptions } from "child_process";
 import path from "path";
 import { type Watch } from "~/abstractions/index.js";
 

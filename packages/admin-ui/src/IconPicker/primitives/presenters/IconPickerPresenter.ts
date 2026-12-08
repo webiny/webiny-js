@@ -1,6 +1,10 @@
-import { makeAutoObservable, observableRef } from "mobx";
-import type { IconPickerIconDto, IconPickerFontAwesome } from "../../domains/index.js";
-import { IconPickerIcon, IconPickerIconFormatter, ListCache } from "../../domains/index.js";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
+import type { IconPickerIconDto } from "../../domains/index.js";
+import type { IconPickerFontAwesome } from "../../domains/index.js";
+import { IconPickerIcon } from "../../domains/index.js";
+import { IconPickerIconFormatter } from "../../domains/index.js";
+import { ListCache } from "../../domains/index.js";
 
 interface IconPickerParams {
     icons: IconPickerIconDto[];

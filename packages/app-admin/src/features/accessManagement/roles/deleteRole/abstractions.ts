@@ -2,13 +2,11 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    CannotDeletePluginRolesError,
-    CannotDeleteSystemRolesError,
-    RoleNotAuthorizedError,
-    RoleNotFoundError,
-    RoleStorageError
-} from "~/domain/role/errors.js";
+import type { CannotDeletePluginRolesError } from "~/domain/role/errors.js";
+import type { CannotDeleteSystemRolesError } from "~/domain/role/errors.js";
+import type { RoleNotAuthorizedError } from "~/domain/role/errors.js";
+import type { RoleNotFoundError } from "~/domain/role/errors.js";
+import type { RoleStorageError } from "~/domain/role/errors.js";
 
 // Use Case
 

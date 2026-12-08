@@ -1,20 +1,20 @@
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import type {
-    DbDriver,
-    GetValueResult,
-    GetValuesResult,
-    IListValuesParams,
-    ListValuesResult,
-    RemoveValueResult,
-    RemoveValuesResult,
-    StorageKey,
-    StoreValueResult,
-    StoreValuesResult
-} from "@webiny/db";
+import type { DbDriver } from "@webiny/db";
+import type { GetValueResult } from "@webiny/db";
+import type { GetValuesResult } from "@webiny/db";
+import type { IListValuesParams } from "@webiny/db";
+import type { ListValuesResult } from "@webiny/db";
+import type { RemoveValueResult } from "@webiny/db";
+import type { RemoveValuesResult } from "@webiny/db";
+import type { StorageKey } from "@webiny/db";
+import type { StoreValueResult } from "@webiny/db";
+import type { StoreValuesResult } from "@webiny/db";
 import { createTable } from "~/utils/createTable.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { createEntity } from "~/store/entity.js";
-import { createPartitionKey, createSortKey, createType } from "~/store/keys.js";
+import { createPartitionKey } from "~/store/keys.js";
+import { createSortKey } from "~/store/keys.js";
+import { createType } from "~/store/keys.js";
 
 interface ConstructorArgs {
     documentClient: DynamoDBDocument;

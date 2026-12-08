@@ -1,5 +1,7 @@
 import React from "react";
-import { FillViewportHeight, ScrollArea, SegmentedControl } from "@webiny/admin-ui";
+import { FillViewportHeight } from "@webiny/admin-ui";
+import { ScrollArea } from "@webiny/admin-ui";
+import { SegmentedControl } from "@webiny/admin-ui";
 
 export interface TabProps {
     name: string;

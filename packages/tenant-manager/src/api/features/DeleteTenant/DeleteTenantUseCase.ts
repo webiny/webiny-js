@@ -3,11 +3,9 @@ import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { ListTenantsUseCase } from "@webiny/api-core/features/tenancy/ListTenants/index.js";
 import { DeleteTenantUseCase as CoreDeleteTenantUseCase } from "@webiny/api-core/features/tenancy/DeleteTenant/index.js";
 import { DeleteTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
-import {
-    TenantHasChildrenError,
-    TenantNotFoundError,
-    TenantPersistenceError
-} from "../../domain/errors.js";
+import { TenantHasChildrenError } from "../../domain/errors.js";
+import { TenantNotFoundError } from "../../domain/errors.js";
+import { TenantPersistenceError } from "../../domain/errors.js";
 
 class DeleteTenantUseCase implements UseCaseAbstraction.Interface {
     constructor(

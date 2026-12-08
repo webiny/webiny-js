@@ -1,7 +1,8 @@
 import { WebinyError } from "@webiny/error";
 import { AcoFlpCrud } from "@webiny/api-aco/features/folder/shared/abstractions.js";
 import { FolderPermissionsRepository } from "@webiny/api-aco/features/flp/FolderPermissionsRepository/abstractions.js";
-import type { FolderLevelPermission, ListFlpsParams } from "@webiny/api-aco/flp/flp.types.js";
+import type { FolderLevelPermission } from "@webiny/api-aco/flp/flp.types.js";
+import type { ListFlpsParams } from "@webiny/api-aco/flp/flp.types.js";
 
 /**
  * FLP records can be read, but not written: the folder catalog follows the folder entries, so

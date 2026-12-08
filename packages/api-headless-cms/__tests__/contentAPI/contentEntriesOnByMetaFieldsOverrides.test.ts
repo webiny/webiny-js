@@ -1,6 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useTestModelHandler } from "~tests/testHelpers/useTestModelHandler";
-import { identityA, identityB, identityC, identityD } from "./security/utils";
+import { identityA } from "./security/utils";
+import { identityB } from "./security/utils";
+import { identityC } from "./security/utils";
+import { identityD } from "./security/utils";
 
 describe("Content entries - Entry Meta Fields Overrides", () => {
     const { read: readIdentityA, manage: manageIdentityA } = useTestModelHandler({

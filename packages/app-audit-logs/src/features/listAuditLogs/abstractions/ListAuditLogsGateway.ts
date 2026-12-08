@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { IAuditLogRaw, IAuditLogsMeta } from "~/types.js";
+import type { IAuditLogRaw } from "~/types.js";
+import type { IAuditLogsMeta } from "~/types.js";
 
 export interface IListAuditLogsGatewayParams {
     where?: Record<string, unknown>;

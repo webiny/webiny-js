@@ -1,6 +1,7 @@
 import type { Container } from "@webiny/feature/api";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/TenantStorageId.js";
-import { SqlSchemaSetupRunner, type ISqlSchemaSetupRequest } from "./abstractions.js";
+import { SqlSchemaSetupRunner } from "./abstractions.js";
+import { type ISqlSchemaSetupRequest } from "./abstractions.js";
 
 export interface RunSqlSchemaSetupsParams {
     /** The root container the storages are registered in. */

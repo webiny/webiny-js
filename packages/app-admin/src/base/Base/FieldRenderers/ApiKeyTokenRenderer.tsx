@@ -1,6 +1,9 @@
 import React from "react";
 import { createFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
-import { Alert, CopyButton, Label, useToast } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { CopyButton } from "@webiny/admin-ui";
+import { Label } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 
 export const ApiKeyTokenRenderer = createFieldRenderer(({ field }) => {
     const toast = useToast();

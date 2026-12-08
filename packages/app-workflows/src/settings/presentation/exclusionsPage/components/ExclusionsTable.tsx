@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import { Tag } from "@webiny/admin-ui";
 import type { DataTableColumns } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";

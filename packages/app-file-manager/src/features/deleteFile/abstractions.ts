@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { FileNotAuthorizedError, FileNotFoundError } from "~/domain/file/errors.js";
+import type { FileNotAuthorizedError } from "~/domain/file/errors.js";
+import type { FileNotFoundError } from "~/domain/file/errors.js";
 
 // Gateway — performs the API call via @webiny/sdk.
 export interface DeleteFileGatewayParams {

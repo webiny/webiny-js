@@ -1,15 +1,14 @@
-import { createImplementation, Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    UpdateFolderRepository,
-    UpdateFolderUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { createImplementation } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { UpdateFolderRepository } from "./abstractions.js";
+import { UpdateFolderUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetFolderRepository } from "../GetFolder/abstractions.js";
-import { FolderAfterUpdateEvent, FolderBeforeUpdateEvent } from "./events.js";
-import type { Folder, UpdateFolderParams } from "~/folder/folder.types.js";
+import { FolderAfterUpdateEvent } from "./events.js";
+import { FolderBeforeUpdateEvent } from "./events.js";
+import type { Folder } from "~/folder/folder.types.js";
+import type { UpdateFolderParams } from "~/folder/folder.types.js";
 import { FolderValidationError } from "~/domain/folder/errors.js";
 
 class UpdateFolderUseCaseImpl implements UseCaseAbstraction.Interface {

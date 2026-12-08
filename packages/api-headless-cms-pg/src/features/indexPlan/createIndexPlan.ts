@@ -1,12 +1,11 @@
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { getBaseFieldType } from "@webiny/api-headless-cms/utils/getBaseFieldType.js";
 import { createFields } from "@webiny/api-headless-cms-storage";
-import type {
-    Field,
-    FieldFilterPathRegistry,
-    FieldFilterValueTransformRegistry
-} from "@webiny/api-headless-cms-storage";
-import type { IndexFamily, SlotFamily } from "~/features/schema/slots.js";
+import type { Field } from "@webiny/api-headless-cms-storage";
+import type { FieldFilterPathRegistry } from "@webiny/api-headless-cms-storage";
+import type { FieldFilterValueTransformRegistry } from "@webiny/api-headless-cms-storage";
+import type { IndexFamily } from "~/features/schema/slots.js";
+import type { SlotFamily } from "~/features/schema/slots.js";
 
 export interface IIndexPath {
     /* Value path inside the stored entry, e.g. "values.author.name" or "location.folderId". */

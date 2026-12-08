@@ -1,6 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { IEventHandler, DomainEvent } from "~/features/eventPublisher/index.js";
-import type { TenantBeforeDeletePayload, TenantAfterDeletePayload } from "./events.js";
+import type { IEventHandler } from "~/features/eventPublisher/index.js";
+import type { DomainEvent } from "~/features/eventPublisher/index.js";
+import type { TenantBeforeDeletePayload } from "./events.js";
+import type { TenantAfterDeletePayload } from "./events.js";
 
 export interface IDeleteTenantUseCase {
     execute(id: string): Promise<boolean>;

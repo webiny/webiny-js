@@ -1,14 +1,14 @@
-import React, { useState, useEffect } from "react";
-import { makeDecoratable, useDialogs } from "@webiny/app-admin";
+import React, { useState } from "react";
+import { useEffect } from "react";
+import { makeDecoratable } from "@webiny/app-admin";
+import { useDialogs } from "@webiny/app-admin";
 import { useRouter } from "@webiny/app";
 import { i18n } from "@webiny/app/i18n/index.js";
-import {
-    CollapsibleSidePanel,
-    OverlayLoader,
-    SegmentedControlPrimitive,
-    Tag,
-    Text
-} from "@webiny/admin-ui";
+import { CollapsibleSidePanel } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { SegmentedControlPrimitive } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as ViewCompactAltIcon } from "@webiny/icons/view_compact_alt.svg";
 import { ReactComponent as ViewDayIcon } from "@webiny/icons/view_day.svg";
 import { FieldsSidebar } from "./FieldsSidebar.js";
@@ -22,7 +22,8 @@ import { PreviewTab } from "./PreviewTab.js";
 import Header from "./Header.js";
 import DragPreview from "../DragPreview.js";
 import { useModelEditor } from "./useModelEditor.js";
-import type { CmsEditorFieldsLayout, CmsModelField } from "~/types.js";
+import type { CmsEditorFieldsLayout } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 import { ContentEntryEditorWithConfig } from "~/admin/config/contentEntries/index.js";
 import { ModelIsBeingDeletedError } from "~/admin/components/ContentModelEditor/ModelIsBeingDeletedError/index.js";
 

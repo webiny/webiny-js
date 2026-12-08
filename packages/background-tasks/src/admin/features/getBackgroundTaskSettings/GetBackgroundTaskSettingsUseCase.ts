@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    GetBackgroundTaskSettingsGateway,
-    GetBackgroundTaskSettingsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { GetBackgroundTaskSettingsGateway } from "./abstractions.js";
+import { GetBackgroundTaskSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 /*
  * Has no repository: it does the repository's job itself and turns what the gateway throws into a

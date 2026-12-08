@@ -1,8 +1,6 @@
 import { createFeature } from "@webiny/feature/admin";
-import {
-    BulkDeleteFilesPresenter as BulkDeleteAbstraction,
-    BulkMoveFilesPresenter as BulkMoveAbstraction
-} from "./abstractions.js";
+import { BulkDeleteFilesPresenter as BulkDeleteAbstraction } from "./abstractions.js";
+import { BulkMoveFilesPresenter as BulkMoveAbstraction } from "./abstractions.js";
 import { BulkDeleteFilesPresenter } from "./BulkDeleteFilesPresenter.js";
 import { BulkMoveFilesPresenter } from "./BulkMoveFilesPresenter.js";
 

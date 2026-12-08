@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { CreateUserUseCase } from "~/features/users/CreateUser/index.js";
@@ -6,7 +8,8 @@ import { DeleteUserUseCase } from "~/features/users/DeleteUser/index.js";
 import { GetUserUseCase } from "~/features/users/GetUser/index.js";
 import { ListRolesUseCase } from "~/features/security/roles/ListRoles/index.js";
 import { RECORD_CHANGED_WEBSOCKET_ACTION } from "~/features/websockets/index.js";
-import { getTool, useToolHandler } from "../../security/ai/useToolHandler";
+import { getTool } from "../../security/ai/useToolHandler";
+import { useToolHandler } from "../../security/ai/useToolHandler";
 
 // The identity TestAuthenticator signs every request in as.
 const SIGNED_IN_ID = "123456789";

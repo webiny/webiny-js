@@ -2,11 +2,10 @@ import { Result } from "@webiny/feature/api";
 import { createIdentifier } from "@webiny/utils";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import type { INotification, INotificationValues } from "~/api/domain/notification/abstractions.js";
-import {
-    NotificationNotFoundError,
-    NotificationPersistenceError
-} from "~/api/domain/notification/errors.js";
+import type { INotification } from "~/api/domain/notification/abstractions.js";
+import type { INotificationValues } from "~/api/domain/notification/abstractions.js";
+import { NotificationNotFoundError } from "~/api/domain/notification/errors.js";
+import { NotificationPersistenceError } from "~/api/domain/notification/errors.js";
 import { NOTIFICATION_MODEL_ID } from "~/shared/constants.js";
 import { UpdateNotificationRepository as Repository } from "./abstractions.js";
 

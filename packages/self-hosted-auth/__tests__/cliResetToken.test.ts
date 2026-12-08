@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import jwt from "jsonwebtoken";
-import {
-    CLI_RESET_AUDIENCE,
-    CLI_RESET_ISSUER,
-    signCliResetToken,
-    verifyCliResetToken
-} from "~/shared/cliResetToken.js";
+import { CLI_RESET_AUDIENCE } from "~/shared/cliResetToken.js";
+import { CLI_RESET_ISSUER } from "~/shared/cliResetToken.js";
+import { signCliResetToken } from "~/shared/cliResetToken.js";
+import { verifyCliResetToken } from "~/shared/cliResetToken.js";
 import { SELF_HOSTED_ISSUER } from "~/api/domain/crypto/TokenIssuer.js";
 
 const SECRET = "test-signing-secret";

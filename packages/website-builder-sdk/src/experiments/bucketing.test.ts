@@ -1,6 +1,13 @@
-import { describe, it, expect } from "vitest";
-import { assignVariant, forcedAssignment, hashToUnit, matchesTargeting } from "./bucketing.js";
-import { CONTROL_VARIANT_ID, type ActiveExperiment, type VisitorContext } from "./types.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { assignVariant } from "./bucketing.js";
+import { forcedAssignment } from "./bucketing.js";
+import { hashToUnit } from "./bucketing.js";
+import { matchesTargeting } from "./bucketing.js";
+import { CONTROL_VARIANT_ID } from "./types.js";
+import { type ActiveExperiment } from "./types.js";
+import { type VisitorContext } from "./types.js";
 
 const experiment = (overrides: Partial<ActiveExperiment> = {}): ActiveExperiment => ({
     experimentId: "exp-1",

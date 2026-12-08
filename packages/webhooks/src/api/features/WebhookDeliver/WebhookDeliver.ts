@@ -1,8 +1,6 @@
-import {
-    WebhookDeliver as Abstraction,
-    type IWebhookDeliverInput,
-    type IWebhookDeliverResult
-} from "./abstractions.js";
+import { WebhookDeliver as Abstraction } from "./abstractions.js";
+import { type IWebhookDeliverInput } from "./abstractions.js";
+import { type IWebhookDeliverResult } from "./abstractions.js";
 
 interface IAttemptResult {
     status: number;

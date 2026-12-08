@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { assetImageFromLegacyEdit, getAssetCategory, normalizeToAsset } from "./normalize.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { assetImageFromLegacyEdit } from "./normalize.js";
+import { getAssetCategory } from "./normalize.js";
+import { normalizeToAsset } from "./normalize.js";
 import { resolveAssetImage } from "../image/geometry.js";
 
 describe("getAssetCategory", () => {

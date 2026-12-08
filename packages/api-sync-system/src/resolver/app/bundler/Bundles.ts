@@ -1,4 +1,6 @@
-import type { IBundle, IBundles, IBundlesAddParams } from "~/resolver/app/bundler/types.js";
+import type { IBundle } from "~/resolver/app/bundler/types.js";
+import type { IBundles } from "~/resolver/app/bundler/types.js";
+import type { IBundlesAddParams } from "~/resolver/app/bundler/types.js";
 import type { IIngestorResultItem } from "~/resolver/app/ingestor/types.js";
 
 export interface IBundlesParams {

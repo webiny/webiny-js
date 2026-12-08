@@ -1,12 +1,17 @@
 import { Result } from "@webiny/feature/api";
-import { DeleteEntryUseCase as UseCaseAbstraction, MoveEntryToBinUseCase } from "./abstractions.js";
+import { DeleteEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { MoveEntryToBinUseCase } from "./abstractions.js";
 import { DeleteEntryRepository } from "./abstractions.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { GetLatestRevisionByEntryIdIncludingDeletedUseCase } from "~/features/contentEntry/GetLatestRevisionByEntryId/index.js";
-import type { CmsDeleteEntryOptions, CmsModel } from "~/types/index.js";
+import type { CmsDeleteEntryOptions } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { EntryEventPublisher } from "~/features/contentEntry/EntryEventPublisher/index.js";
-import { EntryBeforeDeleteEvent, EntryAfterDeleteEvent, EntryDeleteErrorEvent } from "./events.js";
-import { EntryNotAuthorizedError, EntryValidationError } from "~/domain/contentEntry/errors.js";
+import { EntryBeforeDeleteEvent } from "./events.js";
+import { EntryAfterDeleteEvent } from "./events.js";
+import { EntryDeleteErrorEvent } from "./events.js";
+import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import { EntryValidationError } from "~/domain/contentEntry/errors.js";
 import { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
 
 /**

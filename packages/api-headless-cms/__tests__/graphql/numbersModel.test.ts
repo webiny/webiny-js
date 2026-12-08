@@ -1,11 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useGraphQLHandler } from "../testHelpers/useGraphQLHandler";
 import { createModel } from "./helpers";
-import {
-    createNumbersEntryMutation,
-    createNumbersModel,
-    getNumbersEntryQuery
-} from "./__mocks/numbersModel";
+import { createNumbersEntryMutation } from "./__mocks/numbersModel";
+import { createNumbersModel } from "./__mocks/numbersModel";
+import { getNumbersEntryQuery } from "./__mocks/numbersModel";
 
 const integerValue = 1234567890111213;
 const float2Value = 0.04;

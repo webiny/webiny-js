@@ -1,12 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    LayoutAfterCreateRevisionFromEventHandler,
-    LayoutBeforeCreateRevisionFromEventHandler
-} from "./abstractions.js";
-import type {
-    LayoutAfterCreateRevisionFromPayload,
-    LayoutBeforeCreateRevisionFromPayload
-} from "./abstractions.js";
+import { LayoutAfterCreateRevisionFromEventHandler } from "./abstractions.js";
+import { LayoutBeforeCreateRevisionFromEventHandler } from "./abstractions.js";
+import type { LayoutAfterCreateRevisionFromPayload } from "./abstractions.js";
+import type { LayoutBeforeCreateRevisionFromPayload } from "./abstractions.js";
 
 // LayoutBeforeCreateRevisionFrom Event
 export class LayoutBeforeCreateRevisionFromEvent extends DomainEvent<LayoutBeforeCreateRevisionFromPayload> {

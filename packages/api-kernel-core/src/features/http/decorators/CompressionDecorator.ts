@@ -1,7 +1,9 @@
 import zlib from "node:zlib";
 import { promisify } from "node:util";
 import { HttpRouter } from "~/features/http/abstractions.js";
-import type { IHttpRouter, IHttpRequest, IHttpResponse } from "~/features/http/abstractions.js";
+import type { IHttpRouter } from "~/features/http/abstractions.js";
+import type { IHttpRequest } from "~/features/http/abstractions.js";
+import type { IHttpResponse } from "~/features/http/abstractions.js";
 import { HttpStreamBody } from "~/features/http/HttpStreamBody.js";
 
 const gzip = promisify(zlib.gzip);

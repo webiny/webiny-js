@@ -1,8 +1,6 @@
-import {
-    ComponentManifestToAstConverter,
-    RADIO_VALUE_INPUT,
-    type InputAstNode
-} from "./ComponentManifestToAstConverter.js";
+import { ComponentManifestToAstConverter } from "./ComponentManifestToAstConverter.js";
+import { RADIO_VALUE_INPUT } from "./ComponentManifestToAstConverter.js";
+import { type InputAstNode } from "./ComponentManifestToAstConverter.js";
 
 /**
  * Whether the node is a radio whose options carry inputs, i.e. an object node with a `value` child

@@ -8,20 +8,16 @@ import type { AssignmentDecision } from "~/domain/assignment/types.js";
 import { filterActiveExclusions } from "~/domain/settings/filterActiveExclusions.js";
 import type { WorkflowExclusion } from "~/domain/settings/types.js";
 import { RoutingDependencyError } from "~/domain/routing/errors.js";
-import {
-    ROUTING_NO_CANDIDATE_REASON,
-    ROUTING_SKIP_REASONS,
-    ROUTING_TEAM_TARGET_SKIP_REASON,
-    type RoutingSkipReason
-} from "~/domain/routing/reasons.js";
-import type {
-    RoutingDirectoryUser,
-    RoutingMember,
-    RoutingRuleFacts,
-    RoutingRuleLocalFacts,
-    RoutingSkippedUser,
-    RoutingTraceEntry
-} from "~/domain/routing/types.js";
+import { ROUTING_NO_CANDIDATE_REASON } from "~/domain/routing/reasons.js";
+import { ROUTING_SKIP_REASONS } from "~/domain/routing/reasons.js";
+import { ROUTING_TEAM_TARGET_SKIP_REASON } from "~/domain/routing/reasons.js";
+import { type RoutingSkipReason } from "~/domain/routing/reasons.js";
+import type { RoutingDirectoryUser } from "~/domain/routing/types.js";
+import type { RoutingMember } from "~/domain/routing/types.js";
+import type { RoutingRuleFacts } from "~/domain/routing/types.js";
+import type { RoutingRuleLocalFacts } from "~/domain/routing/types.js";
+import type { RoutingSkippedUser } from "~/domain/routing/types.js";
+import type { RoutingTraceEntry } from "~/domain/routing/types.js";
 import { getFailedRoutingConditions } from "~/domain/routing/getFailedRoutingConditions.js";
 import { WorkflowModelParserService } from "~/features/model/WorkflowModelParserService/index.js";
 import { getRoutingUserSkipReason } from "~/domain/routing/getRoutingUserSkipReason.js";

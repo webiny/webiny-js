@@ -1,7 +1,11 @@
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { mdbid } from "@webiny/utils";
 import useGqlHandler from "~tests/utils/useGqlHandler";
-import { assignFileLifecycleEvents, tracker } from "./mocks/lifecycleEvents";
+import { assignFileLifecycleEvents } from "./mocks/lifecycleEvents";
+import { tracker } from "./mocks/lifecycleEvents";
 import { ROOT_FOLDER } from "~/contants";
 
 const TAG = "webiny";

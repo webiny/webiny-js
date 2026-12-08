@@ -1,7 +1,5 @@
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { DELETE_FLP_TASK_ID } from "~/flp/tasks/index.js";
 import { type IDeleteFlpTaskInput } from "~/types.js";
 import { DeleteFlpUseCase } from "~/features/flp/DeleteFlp/abstractions.js";

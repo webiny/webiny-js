@@ -1,6 +1,7 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { CleanupTaskSubtreeUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { TaskLogsRepository, TasksRepository } from "~/api/domain/task/abstractions.js";
+import { TaskLogsRepository } from "~/api/domain/task/abstractions.js";
+import { TasksRepository } from "~/api/domain/task/abstractions.js";
 import { DeleteTaskUseCase } from "~/api/features/DeleteTask/index.js";
 import type { ITask } from "~/api/types.js";
 import type { ITaskLog } from "~/api/types.js";

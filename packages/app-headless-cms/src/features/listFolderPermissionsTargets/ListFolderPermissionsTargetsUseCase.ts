@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListFolderPermissionsTargetsUseCase as UseCaseAbstraction,
-    ListFolderPermissionsTargetsGateway
-} from "./abstractions.js";
+import { ListFolderPermissionsTargetsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFolderPermissionsTargetsGateway } from "./abstractions.js";
 
 /*
  * A pass-through use case: there is no repository, so it turns the gateway's error into a failed

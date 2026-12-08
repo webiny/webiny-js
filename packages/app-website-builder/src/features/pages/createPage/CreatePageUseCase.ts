@@ -1,4 +1,5 @@
-import { CreatePageUseCase as UseCaseAbstraction, CreatePageRepository } from "./abstractions.js";
+import { CreatePageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreatePageRepository } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class CreatePageUseCaseImpl implements UseCaseAbstraction.Interface {

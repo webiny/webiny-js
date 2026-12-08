@@ -1,7 +1,5 @@
-import {
-    RestoreFromTrashUseCase as UseCaseAbstraction,
-    RestoreFromTrashRepository
-} from "./abstractions.js";
+import { RestoreFromTrashUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { RestoreFromTrashRepository } from "./abstractions.js";
 
 class RestoreFromTrashUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: RestoreFromTrashRepository.Interface) {}

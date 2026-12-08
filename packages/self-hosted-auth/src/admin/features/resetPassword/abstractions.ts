@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type { InvalidResetCodeError, WeakPasswordError } from "~/admin/domain/errors.js";
+import type { InvalidResetCodeError } from "~/admin/domain/errors.js";
+import type { WeakPasswordError } from "~/admin/domain/errors.js";
 
 export interface IResetPasswordParams {
     email: string;

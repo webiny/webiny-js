@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries";
-import {
-    ListLockRecordsRepository as RepositoryAbstraction,
-    ListLockRecordsInput,
-    ListLockRecordsOutput
-} from "./abstractions.js";
+import { ListLockRecordsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListLockRecordsInput } from "./abstractions.js";
+import { ListLockRecordsOutput } from "./abstractions.js";
 import { RecordLockingConfig } from "~/domain/abstractions.js";
 import { RecordLockingModelProvider } from "~/domain/abstractions.js";
 import { LockRecord } from "~/domain/LockRecord.js";

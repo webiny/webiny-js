@@ -1,5 +1,6 @@
 import { ScanCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import type { ICommandConverter, IDynamoDbCommand } from "../../types.js";
+import type { ICommandConverter } from "../../types.js";
+import type { IDynamoDbCommand } from "../../types.js";
 import { NullCommandValue } from "./commands/NullCommandValue.js";
 
 export class ScanCommandConverter implements ICommandConverter {

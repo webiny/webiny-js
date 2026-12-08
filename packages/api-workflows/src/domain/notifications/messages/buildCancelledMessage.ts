@@ -1,7 +1,5 @@
-import {
-    REVIEW_CANCEL_REASON_CONTENT_DELETED,
-    REVIEW_CANCEL_REASON_CONTENT_TRASHED
-} from "~/domain/review/getDeleteCancelReason.js";
+import { REVIEW_CANCEL_REASON_CONTENT_DELETED } from "~/domain/review/getDeleteCancelReason.js";
+import { REVIEW_CANCEL_REASON_CONTENT_TRASHED } from "~/domain/review/getDeleteCancelReason.js";
 import type { NotificationMessage } from "~/domain/notifications/types.js";
 import { PREVIOUS_REVIEWER_FOOTER } from "~/domain/notifications/messages/notificationFooters.js";
 

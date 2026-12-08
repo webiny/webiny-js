@@ -1,7 +1,5 @@
-import {
-    FieldValueFormatter,
-    type IFieldVM
-} from "@webiny/app-admin/features/formModel/abstractions.js";
+import { FieldValueFormatter } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { type IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { ReferenceTitles } from "~/features/contentEntry/referenceTitles/abstractions.js";
 import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
 

@@ -1,6 +1,7 @@
 import path from "path";
 import fs from "fs-extra";
-import { load as yamlLoad, dump as yamlDump } from "js-yaml";
+import { load as yamlLoad } from "js-yaml";
+import { dump as yamlDump } from "js-yaml";
 import { GetProjectRootPath } from "./GetProjectRootPath.js";
 import { GetTemplatesFolderPath } from "./GetTemplatesFolderPath.js";
 import { CliParams } from "../types.js";

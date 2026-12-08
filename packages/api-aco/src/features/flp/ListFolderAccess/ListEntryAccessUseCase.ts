@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { GetLatestRevisionByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
-import {
-    ListEntryAccessUseCase as UseCaseAbstraction,
-    ListFolderAccessUseCase
-} from "./abstractions.js";
+import { ListEntryAccessUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFolderAccessUseCase } from "./abstractions.js";
 
 class ListEntryAccessUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

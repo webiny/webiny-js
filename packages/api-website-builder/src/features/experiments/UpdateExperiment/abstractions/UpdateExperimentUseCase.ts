@@ -1,11 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WbExperiment } from "~/domain/experiment/abstractions.js";
-import {
-    ExperimentNotAuthorizedError,
-    ExperimentNotFoundError,
-    ExperimentPersistenceError,
-    ExperimentValidationError
-} from "~/domain/experiment/errors.js";
+import { ExperimentNotAuthorizedError } from "~/domain/experiment/errors.js";
+import { ExperimentNotFoundError } from "~/domain/experiment/errors.js";
+import { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import { ExperimentValidationError } from "~/domain/experiment/errors.js";
 import type { IUpdateExperimentParams } from "./UpdateExperimentRepository.js";
 
 export interface IUpdateExperimentUseCase {

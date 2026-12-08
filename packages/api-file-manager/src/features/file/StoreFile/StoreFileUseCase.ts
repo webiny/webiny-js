@@ -1,13 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { StoreFileUseCase as UseCaseAbstraction } from "./abstractions.js";
-import {
-    FileAlreadyExistsError,
-    FileNotAuthorizedError,
-    FilePersistenceError,
-    InvalidFileKeyError,
-    InvalidFileSizeError
-} from "~/domain/file/errors.js";
+import { FileAlreadyExistsError } from "~/domain/file/errors.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
+import { FilePersistenceError } from "~/domain/file/errors.js";
+import { InvalidFileKeyError } from "~/domain/file/errors.js";
+import { InvalidFileSizeError } from "~/domain/file/errors.js";
 import { FmPermissions } from "~/features/shared/abstractions.js";
 import { GetSettingsUseCase } from "~/features/settings/GetSettings/abstractions.js";
 import { CreateFileUseCase } from "~/features/file/CreateFile/abstractions.js";
@@ -15,10 +13,8 @@ import { GetFileRepository } from "~/features/file/GetFile/abstractions.js";
 import { FileUrlGenerator } from "~/features/file/FileUrlGenerator/abstractions.js";
 import { FileContentsStorage } from "~/features/file/FileContentsStorage/abstractions.js";
 import { FileNormalizer } from "~/features/upload/utils/FileNormalizer.js";
-import {
-    createModifierFromPlugins,
-    FileUploadModifier
-} from "~/features/upload/utils/FileUploadModifier.js";
+import { createModifierFromPlugins } from "~/features/upload/utils/FileUploadModifier.js";
+import { FileUploadModifier } from "~/features/upload/utils/FileUploadModifier.js";
 import type { FileData } from "~/features/upload/types.js";
 import type { File } from "~/domain/file/types.js";
 

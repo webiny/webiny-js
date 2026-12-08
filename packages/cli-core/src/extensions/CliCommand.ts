@@ -1,4 +1,5 @@
-import { defineExtension, zodSrcPath } from "@webiny/project/extensions/index.js";
+import { defineExtension } from "@webiny/project/extensions/index.js";
+import { zodSrcPath } from "@webiny/project/extensions/index.js";
 import { CliCommandFactory as CliCommandFactoryAbstraction } from "~/abstractions/index.js";
 import { z } from "zod";
 

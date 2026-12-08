@@ -1,11 +1,9 @@
 import { z } from "zod";
 import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";
-import type {
-    PersistedProjectPreset,
-    PersistedProjects,
-    ProjectPreset,
-    ProjectsSettings
-} from "./types.js";
+import type { PersistedProjectPreset } from "./types.js";
+import type { PersistedProjects } from "./types.js";
+import type { ProjectPreset } from "./types.js";
+import type { ProjectsSettings } from "./types.js";
 
 const fileItemSchema = z.object({
     id: z.string().min(1),

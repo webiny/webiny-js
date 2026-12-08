@@ -1,5 +1,6 @@
 import debounce from "lodash/debounce.js";
-import type { EditorDocument, JsonPatchOperation } from "@webiny/website-builder-sdk";
+import type { EditorDocument } from "@webiny/website-builder-sdk";
+import type { JsonPatchOperation } from "@webiny/website-builder-sdk";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { UpdateLayoutUseCase } from "~/features/layouts/index.js";

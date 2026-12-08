@@ -1,8 +1,6 @@
 import { SchedulePublishPageUseCase as UseCaseAbstraction } from "./abstractions.js";
-import {
-    ScheduleActionUseCase,
-    ScheduledActionTypePublish
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduleActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionTypePublish } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { createNamespace } from "~/utils/namespace.js";
 import { Result } from "@webiny/feature/exports/api.js";
 import { SCHEDULED_ACTION_TYPE_PAGE } from "~/constants.js";

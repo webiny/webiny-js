@@ -3,7 +3,9 @@ import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";
 import { readLegacyProviderPresets } from "~/api/features/Connections/legacyProviders.js";
 import { AI_MODEL_ROLE_IDS } from "./roles.js";
 import { emptyAssignment } from "./types.js";
-import type { AiModelRoleAssignments, ModelRolesSettings, PersistedModelRoles } from "./types.js";
+import type { AiModelRoleAssignments } from "./types.js";
+import type { ModelRolesSettings } from "./types.js";
+import type { PersistedModelRoles } from "./types.js";
 
 /*
  * The admin form sends `null`, not `""`, for a field nobody has touched, and an unfilled role is

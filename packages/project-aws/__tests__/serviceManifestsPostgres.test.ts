@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import type { PulumiApp } from "@webiny/pulumi";
@@ -14,24 +18,18 @@ vi.mock("~/pulumi/utils/addServiceManifestTableItem.js", async importOriginal =>
 }));
 
 import { projectUsesPostgres } from "~/pulumi/apps/extensions/projectUsesPostgres.js";
-import {
-    addServiceManifestTableItem,
-    type ServiceManifest
-} from "~/pulumi/utils/addServiceManifestTableItem.js";
-import {
-    getSchemaSetupFunctionArn,
-    SERVICE_MANIFESTS_INVOCATION_NAME,
-    withServiceManifest,
-    type WithServiceManifest
-} from "~/pulumi/utils/withServiceManifest.js";
+import { addServiceManifestTableItem } from "~/pulumi/utils/addServiceManifestTableItem.js";
+import { type ServiceManifest } from "~/pulumi/utils/addServiceManifestTableItem.js";
+import { getSchemaSetupFunctionArn } from "~/pulumi/utils/withServiceManifest.js";
+import { SERVICE_MANIFESTS_INVOCATION_NAME } from "~/pulumi/utils/withServiceManifest.js";
+import { withServiceManifest } from "~/pulumi/utils/withServiceManifest.js";
+import { type WithServiceManifest } from "~/pulumi/utils/withServiceManifest.js";
 import { ApiOutput } from "~/pulumi/apps/api/ApiOutput.js";
 import { CoreOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import { getSchemaSetupServiceManifests } from "~/pulumi/apps/api/ApiSchemaSetup.js";
-import {
-    addServiceManifestsOutput,
-    CORE_SERVICE_MANIFESTS_OUTPUT,
-    createCoreServiceManifest
-} from "~/pulumi/apps/core/coreServiceManifests.js";
+import { addServiceManifestsOutput } from "~/pulumi/apps/core/coreServiceManifests.js";
+import { CORE_SERVICE_MANIFESTS_OUTPUT } from "~/pulumi/apps/core/coreServiceManifests.js";
+import { createCoreServiceManifest } from "~/pulumi/apps/core/coreServiceManifests.js";
 
 type ProgramApp = PulumiApp & WithServiceManifest;
 

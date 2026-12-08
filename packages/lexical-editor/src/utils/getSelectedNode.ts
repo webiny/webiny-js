@@ -6,7 +6,9 @@
  *
  */
 import { $isAtNodeEnd } from "@lexical/selection";
-import type { ElementNode, RangeSelection, TextNode } from "lexical";
+import type { ElementNode } from "lexical";
+import type { RangeSelection } from "lexical";
+import type { TextNode } from "lexical";
 
 export function getSelectedNode(selection: RangeSelection): TextNode | ElementNode {
     const anchor = selection.anchor;

@@ -1,10 +1,10 @@
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
-import { SYNC_FLP_TASK_ID, UPDATE_FLP_TASK_ID } from "~/flp/tasks/index.js";
-import { type ISyncFlpTaskInput, type IUpdateFlpTaskInput } from "~/types.js";
+import { SYNC_FLP_TASK_ID } from "~/flp/tasks/index.js";
+import { UPDATE_FLP_TASK_ID } from "~/flp/tasks/index.js";
+import { type ISyncFlpTaskInput } from "~/types.js";
+import { type IUpdateFlpTaskInput } from "~/types.js";
 import { FM_FILE_TYPE } from "~/constants.js";
 import { GetFolderUseCase } from "~/features/folder/GetFolder/abstractions.js";
 import { ListFoldersUseCase } from "~/features/folder/ListFolders/abstractions.js";

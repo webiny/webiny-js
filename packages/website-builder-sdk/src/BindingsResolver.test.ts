@@ -1,12 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { BindingsResolver } from "./BindingsResolver.js";
-import type {
-    DocumentElement,
-    DocumentState,
-    DocumentElementBindings,
-    DocumentBindings
-} from "~/types.js";
-import { createSlotInput, createTextInput } from "~/createInput.js";
+import type { DocumentElement } from "~/types.js";
+import type { DocumentState } from "~/types.js";
+import type { DocumentElementBindings } from "~/types.js";
+import type { DocumentBindings } from "~/types.js";
+import { createSlotInput } from "~/createInput.js";
+import { createTextInput } from "~/createInput.js";
 import { ComponentManifestToAstConverter } from "~/ComponentManifestToAstConverter.js";
 
 describe("BindingsResolver", () => {

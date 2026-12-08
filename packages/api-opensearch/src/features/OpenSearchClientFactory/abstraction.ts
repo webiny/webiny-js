@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { Client, OpenSearchClientOptions } from "~/client.js";
+import type { Client } from "~/client.js";
+import type { OpenSearchClientOptions } from "~/client.js";
 
 export interface IOpenSearchClientFactory {
     getClient(params: OpenSearchClientOptions): Client;

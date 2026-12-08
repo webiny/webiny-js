@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { useState } from "react";
 
 export const useDisclosure = <TData = undefined>(isOpenDefault = false) => {
     const [isOpen, defaultSetIsOpen] = useState(isOpenDefault);

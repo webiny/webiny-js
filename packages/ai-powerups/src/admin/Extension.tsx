@@ -1,11 +1,9 @@
 import React from "react";
-import {
-    AdminConfig,
-    AdminLayout,
-    useRouter,
-    RegisterFeature,
-    useFeatureFlags
-} from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { AdminLayout } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
+import { useFeatureFlags } from "@webiny/app-admin";
 import { ReactComponent as AiPowerUpsIcon } from "@webiny/icons/auto_fix_high.svg";
 import { AI_POWERUPS_PERMISSIONS_SCHEMA } from "~/shared/permissionsSchema.js";
 import { AiPowerUpsPermissionsFeature } from "~/admin/features/permissions/index.js";

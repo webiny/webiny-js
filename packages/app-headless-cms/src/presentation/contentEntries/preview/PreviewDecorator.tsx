@@ -6,11 +6,9 @@ import { CollapsibleSidePanel } from "@webiny/admin-ui";
 import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import { ReactComponent as FormIcon } from "@webiny/icons/edit_note.svg";
 import { ReactComponent as PreviewIcon } from "@webiny/icons/visibility.svg";
-import {
-    SplitView,
-    LeftPanel,
-    RightPanel
-} from "@webiny/app-admin/components/SplitView/SplitView.js";
+import { SplitView } from "@webiny/app-admin/components/SplitView/SplitView.js";
+import { LeftPanel } from "@webiny/app-admin/components/SplitView/SplitView.js";
+import { RightPanel } from "@webiny/app-admin/components/SplitView/SplitView.js";
 import { usePanelRef } from "@webiny/app-admin/components/ResizablePanels/index.js";
 import { usePreviewDomain } from "@webiny/frontend-settings/exports/admin.js";
 import { ContentEntryFormContent } from "~/presentation/contentEntries/views/layout/ContentEntryFormContent.js";
@@ -19,7 +17,9 @@ import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
 import { usePreviewPanesPresenter } from "./panes/usePreviewPanesPresenter.js";
-import { getPatternRefFieldIds, getRefValues, withRefValues } from "./resolvePreviewUrl.js";
+import { getPatternRefFieldIds } from "./resolvePreviewUrl.js";
+import { getRefValues } from "./resolvePreviewUrl.js";
+import { withRefValues } from "./resolvePreviewUrl.js";
 
 /** `SidePanelRail`'s width: what a pane shrinks to while collapsed. */
 const COLLAPSED_SIZE = 45;

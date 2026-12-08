@@ -1,5 +1,7 @@
 import { createImplementation } from "@webiny/di";
-import { GetAppService, GetProjectService, ListPackagesService } from "~/abstractions/index.js";
+import { GetAppService } from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
+import { ListPackagesService } from "~/abstractions/index.js";
 import fs from "fs";
 import path from "path";
 import glob from "fast-glob";

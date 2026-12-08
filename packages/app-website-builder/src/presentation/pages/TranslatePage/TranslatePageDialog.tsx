@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { useDialog } from "@webiny/app-admin";
-import { Dialog, Grid, useToast } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { useLanguages } from "@webiny/languages/exports/admin/languages.js";
-import { Bind, Form } from "@webiny/form";
+import { Bind } from "@webiny/form";
+import { Form } from "@webiny/form";
 import { validation } from "@webiny/validation";
 import { FolderPicker } from "@webiny/app-aco";
 import { useTranslatePage } from "~/presentation/pages/hooks/useTranslatePage.js";

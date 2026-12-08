@@ -1,8 +1,12 @@
 import type { Container } from "@webiny/di";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension.js";
-import { WebhookDispatcher, WebhookProvider } from "@webiny/api-core/features/webhooks/index.js";
+import { WebhookDispatcher } from "@webiny/api-core/features/webhooks/index.js";
+import { WebhookProvider } from "@webiny/api-core/features/webhooks/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/abstractions.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import { CreateGroupUseCase } from "@webiny/api-headless-cms/features/contentModelGroup/CreateGroup/index.js";
@@ -11,10 +15,8 @@ import { useGraphQlHandler } from "./utils/useGraphQlHandler.js";
 import { useHandler } from "./utils/useHandler.js";
 import { pageMocks } from "./mocks/page.mock.js";
 import { GetPageByIdUseCase } from "~/features/pages/GetPageById/index.js";
-import {
-    CreateLayoutRepository,
-    LayoutAfterCreateEventHandler
-} from "~/features/layouts/CreateLayout/index.js";
+import { CreateLayoutRepository } from "~/features/layouts/CreateLayout/index.js";
+import { LayoutAfterCreateEventHandler } from "~/features/layouts/CreateLayout/index.js";
 import { LayoutAfterUpdateEventHandler } from "~/features/layouts/UpdateLayout/index.js";
 import { LayoutAfterPublishEventHandler } from "~/features/layouts/PublishLayout/index.js";
 import { LayoutAfterUnpublishEventHandler } from "~/features/layouts/UnpublishLayout/index.js";

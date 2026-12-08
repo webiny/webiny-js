@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import type { IProjectModel } from "@webiny/project/abstractions/models/index.js";

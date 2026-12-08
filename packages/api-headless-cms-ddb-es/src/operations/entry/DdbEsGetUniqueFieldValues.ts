@@ -1,21 +1,15 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryStorageOperationsGetUniqueFieldValuesParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsGetUniqueFieldValuesParams } from "@webiny/api-headless-cms/types/index.js";
 import { GetUniqueFieldValuesStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetUniqueFieldValuesStorageOperation.js";
 import { OpenSearchClient } from "@webiny/api-opensearch/exports/api/opensearch.js";
 import type { Client } from "@webiny/api-opensearch";
-import type {
-    OpenSearchSearchResponse,
-    SearchBody as OpenSearchSearchBody
-} from "@webiny/api-opensearch/types.js";
+import type { OpenSearchSearchResponse } from "@webiny/api-opensearch/types.js";
+import type { SearchBody as OpenSearchSearchBody } from "@webiny/api-opensearch/types.js";
 import { createConfigurations } from "@webiny/api-headless-cms-utils-os/configurations.js";
 import { shouldIgnoreEsResponseError } from "@webiny/api-headless-cms-utils-os/operations/entry/elasticsearch/shouldIgnoreEsResponseError.js";
-import {
-    CmsEntryOpenSearchBodyBuilder,
-    CmsModelOpenSearchIndexProvider
-} from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsEntryOpenSearchBodyBuilder } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsModelOpenSearchIndexProvider } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 
 class DdbEsGetUniqueFieldValuesImpl implements GetUniqueFieldValuesStorageOperation.Interface {

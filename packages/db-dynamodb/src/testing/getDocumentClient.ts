@@ -1,8 +1,6 @@
-import {
-    getDocumentClient as getBaseDocumentClient,
-    type DynamoDBClientConfig,
-    type DynamoDBDocument
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { getDocumentClient as getBaseDocumentClient } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { type DynamoDBClientConfig } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { type DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
 
 let documentClient: DynamoDBDocument | null = null;
 

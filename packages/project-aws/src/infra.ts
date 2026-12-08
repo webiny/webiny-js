@@ -1,15 +1,13 @@
-import {
-    AdminAfterBuild,
-    AdminBeforeBuild,
-    AdminBeforeWatch,
-    ApiAfterBuild,
-    ApiBeforeBuild,
-    ApiBeforeWatch,
-    CoreAfterBuild,
-    CoreBeforeBuild,
-    CoreBeforeWatch,
-    ProductionEnvironments
-} from "@webiny/project/extensions/index.js";
+import { AdminAfterBuild } from "@webiny/project/extensions/index.js";
+import { AdminBeforeBuild } from "@webiny/project/extensions/index.js";
+import { AdminBeforeWatch } from "@webiny/project/extensions/index.js";
+import { ApiAfterBuild } from "@webiny/project/extensions/index.js";
+import { ApiBeforeBuild } from "@webiny/project/extensions/index.js";
+import { ApiBeforeWatch } from "@webiny/project/extensions/index.js";
+import { CoreAfterBuild } from "@webiny/project/extensions/index.js";
+import { CoreBeforeBuild } from "@webiny/project/extensions/index.js";
+import { CoreBeforeWatch } from "@webiny/project/extensions/index.js";
+import { ProductionEnvironments } from "@webiny/project/extensions/index.js";
 import { AdminAfterDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminBeforeDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiAfterDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
@@ -18,17 +16,17 @@ import { CoreAfterDeploy } from "@webiny/project-extensions-aws/extensions/index
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
 import { PulumiResourceNamePrefix } from "@webiny/project-extensions-aws/extensions/index.js";
 
-import { CorePulumi, ApiPulumi, AdminPulumi } from "./pulumi/extensions/index.js";
+import { CorePulumi } from "./pulumi/extensions/index.js";
+import { ApiPulumi } from "./pulumi/extensions/index.js";
+import { AdminPulumi } from "./pulumi/extensions/index.js";
 
-import {
-    AdminCustomDomains,
-    ApiCustomDomains,
-    AwsTags,
-    BlueGreenDeployments,
-    DynamoDbPitr,
-    S3BucketVersioning,
-    Vpc
-} from "./pulumi/extensions/index.js";
+import { AdminCustomDomains } from "./pulumi/extensions/index.js";
+import { ApiCustomDomains } from "./pulumi/extensions/index.js";
+import { AwsTags } from "./pulumi/extensions/index.js";
+import { BlueGreenDeployments } from "./pulumi/extensions/index.js";
+import { DynamoDbPitr } from "./pulumi/extensions/index.js";
+import { S3BucketVersioning } from "./pulumi/extensions/index.js";
+import { Vpc } from "./pulumi/extensions/index.js";
 
 import { OpenSearch } from "./extensions/OpenSearch.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
@@ -43,15 +41,13 @@ import { Encryption } from "@webiny/project-extensions-aws/extensions/index.js";
 import { Hashing } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiMaxBundleSize } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiWebFunction } from "@webiny/project-extensions-aws/extensions/index.js";
-import {
-    EnvIs,
-    EnvIsNot,
-    EnvIsProd,
-    EnvIsNotProd,
-    useEnv,
-    CiIs,
-    CiIsNot
-} from "@webiny/project/extensions/infra/index.js";
+import { EnvIs } from "@webiny/project/extensions/infra/index.js";
+import { EnvIsNot } from "@webiny/project/extensions/infra/index.js";
+import { EnvIsProd } from "@webiny/project/extensions/infra/index.js";
+import { EnvIsNotProd } from "@webiny/project/extensions/infra/index.js";
+import { useEnv } from "@webiny/project/extensions/infra/index.js";
+import { CiIs } from "@webiny/project/extensions/infra/index.js";
+import { CiIsNot } from "@webiny/project/extensions/infra/index.js";
 
 export { useEnv };
 

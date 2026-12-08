@@ -8,17 +8,17 @@ import { canAssignRolesAndTeams } from "../../utils/canAssignRolesAndTeams.js";
 import { CANNOT_GRANT_PERMISSIONS_MESSAGE } from "../../utils/canGrantPermissions.js";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { updateTeamValidation } from "./schema.js";
-import { TeamBeforeUpdateEvent, TeamAfterUpdateEvent } from "./events.js";
-import type { Team, UpdateTeamInput } from "../shared/types.js";
+import { TeamBeforeUpdateEvent } from "./events.js";
+import { TeamAfterUpdateEvent } from "./events.js";
+import type { Team } from "../shared/types.js";
+import type { UpdateTeamInput } from "../shared/types.js";
 import { descriptionOnUpdate } from "../../shared/description.js";
 import { definedOnly } from "../../shared/definedOnly.js";
 import { resolveRoleIdentifiers } from "../shared/resolveRoleIdentifiers.js";
-import {
-    NotAuthorizedError,
-    CannotUpdatePluginTeamsError,
-    CannotUpdateSystemTeamsError,
-    TeamValidationError
-} from "../shared/errors.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { CannotUpdatePluginTeamsError } from "../shared/errors.js";
+import { CannotUpdateSystemTeamsError } from "../shared/errors.js";
+import { TeamValidationError } from "../shared/errors.js";
 
 export class UpdateTeamUseCase {
     private repository: TeamsRepository.Interface;

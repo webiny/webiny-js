@@ -1,7 +1,5 @@
-import {
-    UpdateEcommerceSettingsUseCase as UseCaseAbstraction,
-    UpdateEcommerceSettingsRepository
-} from "./abstractions/index.js";
+import { UpdateEcommerceSettingsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import { UpdateEcommerceSettingsRepository } from "./abstractions/index.js";
 
 class UpdateEcommerceSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateEcommerceSettingsRepository.Interface) {}

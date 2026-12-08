@@ -5,10 +5,8 @@ import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/er
 import { GetFileUseCase } from "@webiny/api-file-manager/features/file/GetFile/index.js";
 import { checkAdditionalFilesAccess } from "~/api/features/AiPromptContext/checkAdditionalFilesAccess.js";
 import { QueueWbGeneratePageContentUseCase } from "./abstractions.js";
-import {
-    WB_GENERATE_PAGE_CONTENT_TASK_ID,
-    type IWbGeneratePageContentTaskInput
-} from "./WbGeneratePageContentTask.js";
+import { WB_GENERATE_PAGE_CONTENT_TASK_ID } from "./WbGeneratePageContentTask.js";
+import { type IWbGeneratePageContentTaskInput } from "./WbGeneratePageContentTask.js";
 
 class QueueWbGeneratePageContentUseCaseImpl implements QueueWbGeneratePageContentUseCase.Interface {
     constructor(

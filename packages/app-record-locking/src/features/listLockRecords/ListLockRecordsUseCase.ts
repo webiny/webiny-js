@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListLockRecordsUseCase as UseCaseAbstraction,
-    ListLockRecordsGateway
-} from "./abstractions.js";
+import { ListLockRecordsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListLockRecordsGateway } from "./abstractions.js";
 
 class ListLockRecordsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ListLockRecordsGateway.Interface) {}

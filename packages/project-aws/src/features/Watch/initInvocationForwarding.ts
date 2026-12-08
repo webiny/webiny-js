@@ -1,6 +1,7 @@
 import path from "path";
 import { Worker } from "worker_threads";
-import { compress, decompress } from "@webiny/utils/features/compression/legacy/gzip.js";
+import { compress } from "@webiny/utils/features/compression/legacy/gzip.js";
+import { decompress } from "@webiny/utils/features/compression/legacy/gzip.js";
 import mqtt from "mqtt";
 import type { ListAppLambdaFunctionsService } from "~/abstractions/services/ListAppLambdaFunctionsService.js";
 

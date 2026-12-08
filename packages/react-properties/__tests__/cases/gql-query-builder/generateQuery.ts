@@ -1,4 +1,6 @@
-import type { Operation, Selection, Variable } from "./components";
+import type { Operation } from "./components";
+import type { Selection } from "./components";
+import type { Variable } from "./components";
 
 export const generateQuery = (operation: Operation): string => {
     const generator = new GraphQLQueryGenerator();

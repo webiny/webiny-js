@@ -1,5 +1,6 @@
 import React from "react";
-import type { ComponentProps, ComponentPropsWithChildren } from "~/types.js";
+import type { ComponentProps } from "~/types.js";
+import type { ComponentPropsWithChildren } from "~/types.js";
 
 export const GridColumnComponent = ({
     inputs

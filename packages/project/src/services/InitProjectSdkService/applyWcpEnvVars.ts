@@ -1,12 +1,11 @@
-import { encrypt, decrypt } from "@webiny/wcp";
+import { encrypt } from "@webiny/wcp";
+import { decrypt } from "@webiny/wcp";
 import type { ILicense } from "@webiny/wcp/types";
 import { Container } from "@webiny/di";
-import {
-    GetProjectIdService,
-    LoggerService,
-    ProjectSdkParamsService,
-    WcpService
-} from "~/abstractions/index.js";
+import { GetProjectIdService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { ProjectSdkParamsService } from "~/abstractions/index.js";
+import { WcpService } from "~/abstractions/index.js";
 
 /*
  * Fetches the project license and puts it in `WCP_PROJECT_LICENSE`, which is where the config render

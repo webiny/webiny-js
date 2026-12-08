@@ -1,4 +1,5 @@
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 import { type LayoutFieldBuildResult } from "./BaseFieldBuilder.js";
 import { LayoutFieldBuilder } from "./LayoutFieldBuilder.js";
 

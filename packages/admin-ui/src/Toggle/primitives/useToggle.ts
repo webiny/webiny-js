@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
 import type { TogglePrimitiveProps } from "./TogglePrimitive.js";
 import type { TogglePresenterParams } from "./presenters/TogglePresenter.js";

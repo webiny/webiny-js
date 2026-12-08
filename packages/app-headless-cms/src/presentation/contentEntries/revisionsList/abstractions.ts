@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CmsContentEntry, CmsContentEntryRevision } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsContentEntryRevision } from "~/types.js";
 
 /**
  * A revision plus what may be done to it. Capabilities are part of the view model so that the

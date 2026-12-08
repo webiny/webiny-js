@@ -2,12 +2,10 @@ import { runInAction } from "mobx";
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { FilesListCache } from "../shared/abstractions.js";
-import {
-    ListFilesRepository as RepositoryAbstraction,
-    ListFilesGateway,
-    type ListFilesGatewayParams,
-    type ListFilesGatewayResult
-} from "./abstractions.js";
+import { ListFilesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListFilesGateway } from "./abstractions.js";
+import { type ListFilesGatewayParams } from "./abstractions.js";
+import { type ListFilesGatewayResult } from "./abstractions.js";
 
 class ListFilesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

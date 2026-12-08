@@ -1,8 +1,11 @@
 import { createImplementation } from "@webiny/di";
-import { GetProjectService, LoggerService, ProjectSdkParamsService } from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { ProjectSdkParamsService } from "~/abstractions/index.js";
 import * as fs from "node:fs";
 import path from "node:path";
-import { type Logger, pino } from "pino";
+import { type Logger } from "pino";
+import { pino } from "pino";
 import pinoPretty from "pino-pretty";
 
 const DEFAULT_LOG_LEVEL = "info";

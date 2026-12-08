@@ -1,11 +1,9 @@
-import type {
-    ComponentManifest,
-    ComponentConstraint,
-    ConstraintContext,
-    ConstraintElementContext,
-    Document,
-    DocumentElement
-} from "~/types.js";
+import type { ComponentManifest } from "~/types.js";
+import type { ComponentConstraint } from "~/types.js";
+import type { ConstraintContext } from "~/types.js";
+import type { ConstraintElementContext } from "~/types.js";
+import type { Document } from "~/types.js";
+import type { DocumentElement } from "~/types.js";
 import { GlobalElementId } from "./globalElements.js";
 import { LayoutContentArea } from "./LayoutContentArea.js";
 

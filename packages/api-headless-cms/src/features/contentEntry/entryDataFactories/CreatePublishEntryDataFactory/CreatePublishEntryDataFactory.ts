@@ -1,11 +1,11 @@
 import { Result } from "@webiny/feature/api";
-import {
-    CreatePublishEntryDataFactory as FactoryAbstraction,
-    type ICreatePublishEntryDataFactory
-} from "./abstractions.js";
+import { CreatePublishEntryDataFactory as FactoryAbstraction } from "./abstractions.js";
+import { type ICreatePublishEntryDataFactory } from "./abstractions.js";
 import { CmsContext } from "~/features/shared/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { STATUS_PUBLISHED } from "../statuses.js";
 import { validateModelEntryData } from "~/crud/contentEntry/entryDataValidation.js";
 import { EntryValidationError } from "~/domain/contentEntry/errors.js";

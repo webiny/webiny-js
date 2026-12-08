@@ -1,6 +1,7 @@
 import React from "react";
 import { DataListGroup } from "./DataListGroup.js";
-import type { ImportGroupData, ImportModelData } from "../types.js";
+import type { ImportGroupData } from "../types.js";
+import type { ImportModelData } from "../types.js";
 import { observer } from "mobx-react-lite";
 import { useImportContentModelsPresenter } from "../useImportContentModelsPresenter.js";
 

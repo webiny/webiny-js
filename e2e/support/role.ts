@@ -1,6 +1,7 @@
 import type { ApiSession } from "./apiSession.ts";
 import type { GraphqlResult } from "./callGraphql.ts";
-import { callGraphql, requireData } from "./callGraphql.ts";
+import { callGraphql } from "./callGraphql.ts";
+import { requireData } from "./callGraphql.ts";
 
 /** One permission of a security role, as the role form stores it. */
 export interface RolePermission {

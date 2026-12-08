@@ -1,4 +1,8 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeAll } from "vitest";
+import { afterAll } from "vitest";
 import { toUtcIsoString } from "./DateTimeInput.js";
 
 describe("toUtcIsoString", () => {

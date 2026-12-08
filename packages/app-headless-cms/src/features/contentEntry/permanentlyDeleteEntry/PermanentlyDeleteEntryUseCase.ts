@@ -1,7 +1,5 @@
-import {
-    PermanentlyDeleteEntryUseCase as UseCaseAbstraction,
-    PermanentlyDeleteEntryRepository
-} from "./abstractions.js";
+import { PermanentlyDeleteEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PermanentlyDeleteEntryRepository } from "./abstractions.js";
 
 class PermanentlyDeleteEntryUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: PermanentlyDeleteEntryRepository.Interface) {}

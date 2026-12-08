@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { FileAlreadyExistsError, FilePersistenceError } from "~/domain/file/errors.js";
+import type { FileAlreadyExistsError } from "~/domain/file/errors.js";
+import type { FilePersistenceError } from "~/domain/file/errors.js";
 
 export interface FileContentsStoragePutInput {
     /** The file's key, relative to the current tenant's files (`<id>/<name>`). */

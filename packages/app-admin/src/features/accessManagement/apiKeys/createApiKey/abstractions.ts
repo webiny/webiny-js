@@ -3,11 +3,9 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { Identity } from "~/domain/Identity.js";
-import type {
-    ApiKeyNotAuthorizedError,
-    ApiKeyPersistenceError,
-    ApiKeyValidationError
-} from "~/domain/apiKey/errors.js";
+import type { ApiKeyNotAuthorizedError } from "~/domain/apiKey/errors.js";
+import type { ApiKeyPersistenceError } from "~/domain/apiKey/errors.js";
+import type { ApiKeyValidationError } from "~/domain/apiKey/errors.js";
 import type { ApiKey } from "../../types.js";
 
 export interface ICreateApiKeyData {

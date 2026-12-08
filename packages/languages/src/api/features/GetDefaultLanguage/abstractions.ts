@@ -1,9 +1,8 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { Language } from "~/api/domain/Language.js";
-import type {
-    DefaultLanguageNotFoundError,
-    LanguagePersistenceError
-} from "~/api/domain/errors.js";
+import type { DefaultLanguageNotFoundError } from "~/api/domain/errors.js";
+import type { LanguagePersistenceError } from "~/api/domain/errors.js";
 
 // ============================================================================
 // Repository Abstraction

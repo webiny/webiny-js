@@ -1,10 +1,9 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import {
-    NotAuthorizedError,
-    ScheduledActionNotFoundError,
-    ScheduledActionPersistenceError,
-    SchedulerServiceError
-} from "~/domain/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { NotAuthorizedError } from "~/domain/errors.js";
+import { ScheduledActionNotFoundError } from "~/domain/errors.js";
+import { ScheduledActionPersistenceError } from "~/domain/errors.js";
+import { SchedulerServiceError } from "~/domain/errors.js";
 
 /**
  * CancelScheduledActionUseCase - Cancel a scheduled action

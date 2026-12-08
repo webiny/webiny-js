@@ -1,5 +1,6 @@
 import * as React from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { SidebarRoot } from "./components/SidebarRoot.js";
 import { SidebarHeader } from "./components/SidebarHeader.js";
 import { SidebarContent } from "./components/SidebarContent.js";

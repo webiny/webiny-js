@@ -1,5 +1,7 @@
 import type { CmsIdentity } from "./identity.js";
-import type { CmsModelField, CmsModelFieldInput, FieldRule } from "./modelField.js";
+import type { CmsModelField } from "./modelField.js";
+import type { CmsModelFieldInput } from "./modelField.js";
+import type { FieldRule } from "./modelField.js";
 import type { CmsIcon } from "~/types/types.js";
 import type { IModelSettings } from "~/features/modelBuilder/abstractions.js";
 

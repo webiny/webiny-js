@@ -1,8 +1,6 @@
 import { BaseEvent } from "@webiny/app/features/eventPublisher/index.js";
-import {
-    ScheduleActionErrorEventHandler,
-    type ScheduleActionErrorEventPayload
-} from "./abstractions.js";
+import { ScheduleActionErrorEventHandler } from "./abstractions.js";
+import { type ScheduleActionErrorEventPayload } from "./abstractions.js";
 
 /**
  * Published by `SchedulePublishActionUseCase` and `ScheduleUnpublishActionUseCase` when the API

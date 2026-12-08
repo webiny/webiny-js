@@ -1,5 +1,6 @@
 import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
-import { PublishPageUseCase as UseCaseAbstraction, PublishPageRepository } from "./abstractions.js";
+import { PublishPageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PublishPageRepository } from "./abstractions.js";
 import { PagePublishErrorEvent } from "./events.js";
 import { Page } from "~/domain/Page/Page.js";
 

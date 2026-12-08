@@ -1,5 +1,6 @@
 import type { ImageRequestOptions } from "./imageTypes.js";
-import { clampQuality, resolveRequestedFormat } from "./imageFormat.js";
+import { clampQuality } from "./imageFormat.js";
+import { resolveRequestedFormat } from "./imageFormat.js";
 
 /**
  * Parse raw query params into typed image request options.

@@ -1,9 +1,7 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
-import {
-    ListWebhookDeliveriesGateway as GatewayAbstraction,
-    type ListWebhookDeliveriesParams
-} from "./abstractions.js";
+import { ListWebhookDeliveriesGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ListWebhookDeliveriesParams } from "./abstractions.js";
 
 class ListWebhookDeliveriesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly sdk: WebinySdk.Interface) {}

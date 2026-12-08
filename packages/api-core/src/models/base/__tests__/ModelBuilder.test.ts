@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { createModelSchema, ModelBuilder } from "../ModelBuilder.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { createModelSchema } from "../ModelBuilder.js";
+import { ModelBuilder } from "../ModelBuilder.js";
 import type { IModel } from "../abstractions.js";
 
 describe("ModelBuilder", () => {

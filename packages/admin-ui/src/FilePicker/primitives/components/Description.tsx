@@ -1,5 +1,6 @@
 import * as React from "react";
-import { FormComponentDescription, type FormComponentProps } from "~/FormComponent/index.js";
+import { FormComponentDescription } from "~/FormComponent/index.js";
+import { type FormComponentProps } from "~/FormComponent/index.js";
 
 type FilePickerDescriptionProps = Pick<FormComponentProps, "description" | "disabled"> & {
     invalid?: boolean;

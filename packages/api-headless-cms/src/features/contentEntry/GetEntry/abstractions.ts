@@ -1,10 +1,12 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type { CmsEntry, CmsEntryGetParams, CmsEntryValues, CmsModel } from "~/types/index.js";
-import type {
-    EntryNotAuthorizedError,
-    EntryNotFoundError,
-    EntryPersistenceError
-} from "~/domain/contentEntry/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryGetParams } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import type { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
+import type { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
 
 /**
  * GetEntry Use Case - Gets a single entry by query parameters (where + sort).

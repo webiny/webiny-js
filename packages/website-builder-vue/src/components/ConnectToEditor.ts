@@ -1,5 +1,10 @@
-import { defineComponent, shallowRef, onMounted, h, type PropType } from "vue";
-import { type Component, type Document } from "@webiny/website-builder-sdk";
+import { defineComponent } from "vue";
+import { shallowRef } from "vue";
+import { onMounted } from "vue";
+import { h } from "vue";
+import { type PropType } from "vue";
+import { type Component } from "@webiny/website-builder-sdk";
+import { type Document } from "@webiny/website-builder-sdk";
 import { DocumentStoreProvider } from "./DocumentStoreProvider.js";
 import { ElementRenderer } from "./ElementRenderer.js";
 import { useContentClient } from "./ContentClientProvider.js";

@@ -1,19 +1,17 @@
 import { generateElementId } from "./generateElementId.js";
 import { GlobalElementId } from "./globalElements.js";
-import type {
-    DocumentElement,
-    ComponentManifest,
-    InputValueBinding,
-    StyleValueBinding,
-    CssProperties
-} from "~/types.js";
-import { type IDocumentOperation, DocumentOperations } from "./documentOperations/index.js";
-import {
-    ComponentManifestToAstConverter,
-    type InputAstNode
-} from "./ComponentManifestToAstConverter.js";
+import type { DocumentElement } from "~/types.js";
+import type { ComponentManifest } from "~/types.js";
+import type { InputValueBinding } from "~/types.js";
+import type { StyleValueBinding } from "~/types.js";
+import type { CssProperties } from "~/types.js";
+import { type IDocumentOperation } from "./documentOperations/index.js";
+import { DocumentOperations } from "./documentOperations/index.js";
+import { ComponentManifestToAstConverter } from "./ComponentManifestToAstConverter.js";
+import { type InputAstNode } from "./ComponentManifestToAstConverter.js";
 import { ComponentInputTraverser } from "./ComponentInputTraverser.js";
-import { generateListItemId, isListItemId } from "./listItemId.js";
+import { generateListItemId } from "./listItemId.js";
+import { isListItemId } from "./listItemId.js";
 
 const defaultStyles = {
     display: "flex",

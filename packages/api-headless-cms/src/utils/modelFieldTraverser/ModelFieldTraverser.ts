@@ -1,9 +1,7 @@
-import type {
-    CmsModelAst,
-    CmsModelField,
-    CmsModelFieldAstNode,
-    CmsModelFieldAstNodeField
-} from "~/types/index.js";
+import type { CmsModelAst } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldAstNode } from "~/types/index.js";
+import type { CmsModelFieldAstNodeField } from "~/types/index.js";
 
 const nodeHasChildren = (node: CmsModelFieldAstNode) => {
     return node.children.length > 0;

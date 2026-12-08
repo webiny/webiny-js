@@ -1,4 +1,5 @@
-import type { CmsContext, CmsModel } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { ValuesSelectionGenerator } from "~/features/contentModel/ValuesSelectionGenerator/abstractions.js";
 
 export const expandFieldWildcards = (

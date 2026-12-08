@@ -1,4 +1,7 @@
-import type { Klass, LexicalNode, LexicalNodeReplacement, EditorThemeClasses } from "lexical";
+import type { Klass } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { LexicalNodeReplacement } from "lexical";
+import type { EditorThemeClasses } from "lexical";
 import { createAbstraction } from "@webiny/feature/admin";
 
 export interface ILexicalContext {

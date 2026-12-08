@@ -2,15 +2,23 @@ import React from "react";
 import { ReactComponent as SeparatorIcon } from "@webiny/icons/line_style.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
-import { Grid, IconButton, Input, ScrollArea, Separator, Tabs, Text } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { ScrollArea } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useDialogs } from "@webiny/app-admin";
 import { Bind } from "@webiny/form";
-import type { CmsLayoutField, CmsSeparatorLayoutField } from "~/types.js";
+import type { CmsLayoutField } from "~/types.js";
+import type { CmsSeparatorLayoutField } from "~/types.js";
 import { PermissionsEditor } from "~/admin/components/FieldEditor/EditFieldDialog/PermissionsEditor/PermissionsEditor.js";
 import { RulesEditor } from "~/admin/components/FieldEditor/EditFieldDialog/RulesEditor/RulesEditor.js";
 import { useModelEditor } from "~/admin/components/ContentModelEditor/useModelEditor.js";
 import type { FieldOption } from "~/admin/components/ContentModelEditor/fieldOptions.js";
-import { CmsLayoutFieldType, type ICmsLayoutFieldType } from "../../abstractions.js";
+import { CmsLayoutFieldType } from "../../abstractions.js";
+import { type ICmsLayoutFieldType } from "../../abstractions.js";
 
 const SeparatorSettings = () => {
     return (

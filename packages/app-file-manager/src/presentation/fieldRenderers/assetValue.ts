@@ -1,6 +1,7 @@
 import type { ImageEditorValue } from "@webiny/admin-ui";
 import type { FileManagerFileItem } from "@webiny/app-admin/base/ui/FileManager.js";
-import type { Asset, AssetImage } from "@webiny/sdk";
+import type { Asset } from "@webiny/sdk";
+import type { AssetImage } from "@webiny/sdk";
 
 export type { Asset, AssetImage };
 

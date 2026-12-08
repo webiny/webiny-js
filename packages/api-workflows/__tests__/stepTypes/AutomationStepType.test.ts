@@ -1,14 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import {
-    createAutomationStep,
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/__helpers/TestAutomationDefinition.js";
+import { createAutomationStep } from "~tests/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/__helpers/TestAutomationDefinition.js";
 import { createWorkflowValues } from "~tests/__helpers/fixtures.js";
 import { automationStepConfigSchema } from "~/domain/automation/automationStepConfigSchema.js";
-import type { WorkflowStep, WorkflowValues } from "~/domain/workflow/types.js";
+import type { WorkflowStep } from "~/domain/workflow/types.js";
+import type { WorkflowValues } from "~/domain/workflow/types.js";
 import { StepTypeRegistryService } from "~/features/stepTypes/StepTypeRegistryService/index.js";
 
 const setup = async (register: (container: Container) => void = () => {}) => {

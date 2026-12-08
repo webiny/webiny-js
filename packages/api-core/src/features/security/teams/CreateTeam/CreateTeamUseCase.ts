@@ -9,9 +9,13 @@ import { IdentityContext } from "../../IdentityContext/abstractions.js";
 import { canAssignRolesAndTeams } from "../../utils/canAssignRolesAndTeams.js";
 import { CANNOT_GRANT_PERMISSIONS_MESSAGE } from "../../utils/canGrantPermissions.js";
 import { createTeamValidation } from "./schema.js";
-import { TeamBeforeCreateEvent, TeamAfterCreateEvent } from "./events.js";
-import type { Team, CreateTeamInput } from "../shared/types.js";
-import { NotAuthorizedError, TeamExistsError, TeamValidationError } from "../shared/errors.js";
+import { TeamBeforeCreateEvent } from "./events.js";
+import { TeamAfterCreateEvent } from "./events.js";
+import type { Team } from "../shared/types.js";
+import type { CreateTeamInput } from "../shared/types.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { TeamExistsError } from "../shared/errors.js";
+import { TeamValidationError } from "../shared/errors.js";
 import { descriptionOnCreate } from "../../shared/description.js";
 import { resolveRoleIdentifiers } from "../shared/resolveRoleIdentifiers.js";
 

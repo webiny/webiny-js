@@ -1,28 +1,26 @@
-import React, { createContext, useContext, useMemo } from "react";
+import React, { createContext } from "react";
+import { useContext } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import {
-    Alert,
-    Grid,
-    IconButton,
-    Separator,
-    Tabs,
-    Text,
-    Tooltip,
-    useToast
-} from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as CopyIcon } from "@webiny/icons/content_copy.svg";
 import { ReactComponent as PasteIcon } from "@webiny/icons/content_paste.svg";
 import { DevToolsSection } from "@webiny/react-properties";
-import type {
-    IFormVM,
-    LayoutNodeVM,
-    IRowNodeVM,
-    IFieldVM,
-    ITabsNodeVM,
-    ISeparatorNodeVM,
-    IAlertNodeVM,
-    IElementNodeVM
-} from "./abstractions.js";
+import type { IFormVM } from "./abstractions.js";
+import type { LayoutNodeVM } from "./abstractions.js";
+import type { IRowNodeVM } from "./abstractions.js";
+import type { IFieldVM } from "./abstractions.js";
+import type { ITabsNodeVM } from "./abstractions.js";
+import type { ISeparatorNodeVM } from "./abstractions.js";
+import type { IAlertNodeVM } from "./abstractions.js";
+import type { IElementNodeVM } from "./abstractions.js";
 import type { Icon } from "~/components/IconPicker/types.js";
 import type { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";

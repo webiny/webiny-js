@@ -1,8 +1,6 @@
-import {
-    AuthenticatedIdentity,
-    IdentityContext,
-    type Identity
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { type Identity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { CandidateReadAccess as Abstraction } from "./abstractions.js";
 

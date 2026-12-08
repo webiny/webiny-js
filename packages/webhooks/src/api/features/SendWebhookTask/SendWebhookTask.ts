@@ -1,5 +1,6 @@
 import "@webiny/background-tasks/api/types.js";
-import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
 import { isValidEndpointUrl } from "~/api/utils/isValidEndpointUrl.js";
 import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
 import { WebhookSignPayload } from "@webiny/api-core/features/webhooks/index.js";
@@ -9,7 +10,9 @@ import { UpdateWebhookDeliveryRepository } from "~/api/features/UpdateWebhookDel
 import { GetWebhookSettingsRepository } from "~/api/features/GetWebhookSettings/abstractions.js";
 import { WebhookDeliver } from "~/api/features/WebhookDeliver/abstractions.js";
 import { SEND_WEBHOOK_TASK } from "~/api/domain/constants.js";
-import type { ISendWebhookTaskInput, ISendWebhookTaskOutput, IWebhookPayload } from "./types.js";
+import type { ISendWebhookTaskInput } from "./types.js";
+import type { ISendWebhookTaskOutput } from "./types.js";
+import type { IWebhookPayload } from "./types.js";
 import type { IWebhookSignPayloadHeaders } from "@webiny/api-core/features/webhooks/WebhookSignPayload/abstractions.js";
 
 type IRunParams = TaskHandler.RunParams<ISendWebhookTaskInput, ISendWebhookTaskOutput>;

@@ -3,7 +3,8 @@ import { makeDecoratable } from "~/utils.js";
 import type { TogglePrimitiveProps } from "./primitives/index.js";
 import { TogglePrimitive } from "./primitives/index.js";
 import type { FormComponentProps } from "~/FormComponent/index.js";
-import { FormComponentErrorMessage, FormComponentNote } from "~/FormComponent/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
 
 type ToggleProps = TogglePrimitiveProps & FormComponentProps;
 

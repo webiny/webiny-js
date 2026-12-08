@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { Select, type SelectProps } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { type SelectProps } from "@webiny/admin-ui";
 import type { LanguageDto } from "@webiny/languages/exports/admin/languages.js";
 
 export type LanguageSelectorProps = Omit<SelectProps, "options"> & {

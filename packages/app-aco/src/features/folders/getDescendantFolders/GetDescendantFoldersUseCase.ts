@@ -1,7 +1,5 @@
-import {
-    GetDescendantFoldersUseCase as UseCaseAbstraction,
-    GetDescendantFoldersRepository
-} from "./abstractions.js";
+import { GetDescendantFoldersUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetDescendantFoldersRepository } from "./abstractions.js";
 
 class GetDescendantFoldersUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetDescendantFoldersRepository.Interface) {}

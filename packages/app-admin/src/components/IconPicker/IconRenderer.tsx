@@ -1,7 +1,8 @@
 import React from "react";
 import { toJS } from "mobx";
 
-import { makeDecoratable, createVoidComponent } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
+import { createVoidComponent } from "@webiny/react-composition";
 
 import type { Icon } from "./types.js";
 

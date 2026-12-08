@@ -1,20 +1,24 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
-import { WbPageStatus, type WbStatus } from "~/constants.js";
-import { Page, pageListCache, fullPageCache } from "~/domain/Page/index.js";
-import { PageRevision, pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
-import {
-    PublishPageUseCase as UseCaseAbstraction,
-    PublishPageGateway as GatewayAbstraction
-} from "./abstractions.js";
+import { WbPageStatus } from "~/constants.js";
+import { type WbStatus } from "~/constants.js";
+import { Page } from "~/domain/Page/index.js";
+import { pageListCache } from "~/domain/Page/index.js";
+import { fullPageCache } from "~/domain/Page/index.js";
+import { PageRevision } from "~/domain/PageRevision/index.js";
+import { pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
+import { PublishPageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PublishPageGateway as GatewayAbstraction } from "./abstractions.js";
 import { PublishPageUseCase } from "./PublishPageUseCase.js";
 import { PublishPageRepository } from "./PublishPageRepository.js";
-import {
-    PageListCache,
-    FullPageCache,
-    PageRevisionsCache
-} from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 
 describe("PublishPage", () => {
     const gateway = {

@@ -1,8 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
-import type {
-    Tenant,
-    TenancyStorageOperations as ITenancyStorageOperations
-} from "~/types/tenancy.js";
+import type { Tenant } from "~/types/tenancy.js";
+import type { TenancyStorageOperations as ITenancyStorageOperations } from "~/types/tenancy.js";
 import { TenantCache } from "./shared/abstractions.js";
 import { TenantCache as TenantCacheImpl } from "./shared/TenantCache.js";
 import { TenancyStorageOperations } from "./shared/storageOperations.js";

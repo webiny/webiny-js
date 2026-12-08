@@ -1,7 +1,10 @@
 import React from "react";
-import { cn, cva, type VariantProps } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { cva } from "@webiny/admin-ui";
+import { type VariantProps } from "@webiny/admin-ui";
 import type { Icon } from "~/components/IconPicker/index.js";
-import { IconProvider, IconRenderer } from "~/components/IconPicker/IconRenderer.js";
+import { IconProvider } from "~/components/IconPicker/IconRenderer.js";
+import { IconRenderer } from "~/components/IconPicker/IconRenderer.js";
 
 const iconPickerCellVariants = cva(
     [

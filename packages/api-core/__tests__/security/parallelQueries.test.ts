@@ -1,6 +1,10 @@
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { useGqlHandler } from "../useGqlHandler";
-import { PARALLEL_QUERY, withoutAuthorizationFactory } from "../graphql/parallelQueries";
+import { PARALLEL_QUERY } from "../graphql/parallelQueries";
+import { withoutAuthorizationFactory } from "../graphql/parallelQueries";
 
 describe("Security Parallel Queries", () => {
     const { install, invoke } = useGqlHandler({ registrations: [withoutAuthorizationFactory] });

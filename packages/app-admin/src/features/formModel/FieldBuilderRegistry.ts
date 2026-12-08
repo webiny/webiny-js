@@ -1,8 +1,6 @@
-import {
-    FieldBuilderRegistry as Abstraction,
-    FieldType,
-    type IFieldBuilderRegistry
-} from "./abstractions.js";
+import { FieldBuilderRegistry as Abstraction } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldBuilderRegistry } from "./abstractions.js";
 
 // @ts-expect-error The interface is augmented dynamically, and TS complains about those dynamic methods.
 class FieldBuilderRegistryImpl implements Abstraction.Interface {

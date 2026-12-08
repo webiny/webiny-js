@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, Tree } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tree } from "@webiny/admin-ui";
 import { ReactComponent as Folder } from "@webiny/icons/folder.svg";
 import { ReactComponent as FolderShared } from "@webiny/icons/folder_shared.svg";
 import { ReactComponent as HomeIcon } from "@webiny/icons/home.svg";

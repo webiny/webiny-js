@@ -1,5 +1,6 @@
 import React from "react";
-import { DropdownMenu, Icon } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
 
 export interface MenuItemProps {
     label: string;

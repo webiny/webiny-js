@@ -6,8 +6,16 @@
  * tell an open group from a closed one, and a click only toggled it.
  */
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "~/AdminUiProvider/AdminUiProvider.js";
 import { SidebarProvider } from "~/Sidebar/components/SidebarProvider.js";
 import { Sidebar } from "~/Sidebar/index.js";

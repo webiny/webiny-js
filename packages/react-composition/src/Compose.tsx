@@ -1,14 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
+import { useRef } from "react";
 import type { DecoratableTypes } from "./Context.js";
 import { useCompositionStore } from "./Context.js";
 import { useCompositionScope } from "~/CompositionScope.js";
-import type {
-    ComposeWith,
-    Decoratable,
-    Decorator,
-    GenericComponent,
-    GenericHook
-} from "./types.js";
+import type { ComposeWith } from "./types.js";
+import type { Decoratable } from "./types.js";
+import type { Decorator } from "./types.js";
+import type { GenericComponent } from "./types.js";
+import type { GenericHook } from "./types.js";
 
 export interface ComposeProps {
     function?: DecoratableTypes;

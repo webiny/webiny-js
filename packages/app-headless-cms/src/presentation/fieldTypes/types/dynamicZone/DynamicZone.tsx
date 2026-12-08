@@ -1,9 +1,12 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef } from "react";
+import { useEffect } from "react";
 import { Accordion } from "@webiny/admin-ui";
 import type { CmsDynamicZoneTemplate } from "~/types.js";
-import { AddTemplateIcon, AddTemplateButton } from "./AddTemplate.js";
+import { AddTemplateIcon } from "./AddTemplate.js";
+import { AddTemplateButton } from "./AddTemplate.js";
 import { DynamicZoneTemplate } from "./DynamicZoneTemplate.js";
-import { useModelField, useModelFieldEditor } from "~/admin/hooks/index.js";
+import { useModelField } from "~/admin/hooks/index.js";
+import { useModelFieldEditor } from "~/admin/hooks/index.js";
 
 function updateOrCreateTemplate(
     templates: CmsDynamicZoneTemplate[],

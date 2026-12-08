@@ -1,31 +1,34 @@
-import { makeAutoObservable, computed, toJS, runInAction, observable } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { toJS } from "mobx";
+import { runInAction } from "mobx";
+import { observable } from "mobx";
 import { Field } from "./Field.js";
-import { ObjectField, isObjectField } from "./ObjectField.js";
+import { ObjectField } from "./ObjectField.js";
+import { isObjectField } from "./ObjectField.js";
 import { LayoutBuilderFactory } from "./LayoutBuilderFactory.js";
 import { LayoutMutator } from "./LayoutMutator.js";
 import { LayoutResolver } from "./LayoutResolver.js";
 import { FocusManager } from "./FocusManager.js";
-import type {
-    IFormModel,
-    IField,
-    IFieldBuilder,
-    IFieldBuilderRegistry,
-    IObjectFieldConfig,
-    IFormVM,
-    IFormError,
-    IFormModelConfig,
-    ILayoutBuilder,
-    ILayoutNodeBuilder,
-    ILayoutModifier,
-    IPositionedLayoutNode,
-    ILayoutNodeAccessHandle,
-    IRule,
-    IRuleEvaluator,
-    LayoutNode,
-    LayoutNodeVM,
-    FormRule,
-    FormRuleFn
-} from "./abstractions.js";
+import type { IFormModel } from "./abstractions.js";
+import type { IField } from "./abstractions.js";
+import type { IFieldBuilder } from "./abstractions.js";
+import type { IFieldBuilderRegistry } from "./abstractions.js";
+import type { IObjectFieldConfig } from "./abstractions.js";
+import type { IFormVM } from "./abstractions.js";
+import type { IFormError } from "./abstractions.js";
+import type { IFormModelConfig } from "./abstractions.js";
+import type { ILayoutBuilder } from "./abstractions.js";
+import type { ILayoutNodeBuilder } from "./abstractions.js";
+import type { ILayoutModifier } from "./abstractions.js";
+import type { IPositionedLayoutNode } from "./abstractions.js";
+import type { ILayoutNodeAccessHandle } from "./abstractions.js";
+import type { IRule } from "./abstractions.js";
+import type { IRuleEvaluator } from "./abstractions.js";
+import type { LayoutNode } from "./abstractions.js";
+import type { LayoutNodeVM } from "./abstractions.js";
+import type { FormRule } from "./abstractions.js";
+import type { FormRuleFn } from "./abstractions.js";
 
 export class FormModel implements IFormModel {
     private _fields = new Map<string, IField>();

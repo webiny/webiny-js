@@ -1,7 +1,9 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { Drawer } from "./Drawer.js";
-import { Button, IconButton } from "~/Button/index.js";
+import { Button } from "~/Button/index.js";
+import { IconButton } from "~/Button/index.js";
 import { DropdownMenu } from "~/DropdownMenu/index.js";
 import { Tabs } from "~/Tabs/index.js";
 import { ReactComponent as DoorbellIcon } from "@webiny/icons/ring_volume.svg";

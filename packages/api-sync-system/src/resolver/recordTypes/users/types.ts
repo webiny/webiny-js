@@ -1,8 +1,6 @@
 import type { IDeployment } from "~/resolver/deployment/types.js";
-import type {
-    CognitoIdentityProviderClient,
-    CognitoIdentityProviderClientConfig
-} from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { CognitoIdentityProviderClient } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { CognitoIdentityProviderClientConfig } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
 import type { InvokeCommandOutput } from "@webiny/aws-sdk/client-lambda/index.js";
 
 export interface IUserDeploymentServices {

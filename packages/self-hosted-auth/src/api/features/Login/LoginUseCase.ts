@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { LoginUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { LoginInput, LoginOutput } from "./abstractions.js";
+import type { LoginInput } from "./abstractions.js";
+import type { LoginOutput } from "./abstractions.js";
 import { loginValidation } from "./schema.js";
 import { InvalidCredentialsError } from "~/api/domain/errors.js";
 import { CredentialsRepository } from "~/api/repositories/CredentialsRepository.js";

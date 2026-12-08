@@ -1,14 +1,10 @@
 import type { Knex } from "knex";
-import type {
-    AwsTenantStorages,
-    CreateWebinyApiHandlerConfig as BaseConfig
-} from "@webiny/api-composition-aws";
+import type { AwsTenantStorages } from "@webiny/api-composition-aws";
+import type { CreateWebinyApiHandlerConfig as BaseConfig } from "@webiny/api-composition-aws";
 import { getSqlTablePrefix } from "@webiny/api-core-sql";
 import { createPgStorage } from "@webiny/api-storage-pg";
-import {
-    createLambdaPgConnection,
-    getLambdaPgKnex
-} from "~/connection/createLambdaPgConnection.js";
+import { createLambdaPgConnection } from "~/connection/createLambdaPgConnection.js";
+import { getLambdaPgKnex } from "~/connection/createLambdaPgConnection.js";
 import { SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
 

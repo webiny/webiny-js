@@ -1,6 +1,8 @@
 import React from "react";
 import { cn } from "~/utils.js";
-import { type BirthdayParts, type BirthdayStep, pad } from "../utils/birthdayHelpers.js";
+import { type BirthdayParts } from "../utils/birthdayHelpers.js";
+import { type BirthdayStep } from "../utils/birthdayHelpers.js";
+import { pad } from "../utils/birthdayHelpers.js";
 
 interface BirthdayPickerSegmentsProps {
     parts: BirthdayParts;

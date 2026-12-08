@@ -1,9 +1,7 @@
-import type {
-    CmsContext,
-    CmsEntryValues,
-    CmsModel,
-    CmsStorageEntry
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 
 export { CmsContext };
 

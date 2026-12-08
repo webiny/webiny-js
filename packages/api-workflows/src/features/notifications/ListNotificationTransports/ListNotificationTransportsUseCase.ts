@@ -1,7 +1,5 @@
-import {
-    ListNotificationTransportsRepository,
-    ListNotificationTransportsUseCase as UseCase
-} from "./abstractions.js";
+import { ListNotificationTransportsRepository } from "./abstractions.js";
+import { ListNotificationTransportsUseCase as UseCase } from "./abstractions.js";
 
 /**
  * Lists the registered notification transports. Internal (D132): reads no identity and checks no

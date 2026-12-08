@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useTestModelHandler } from "~tests/testHelpers/useTestModelHandler";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { CmsTestPermissions, expectNotAuthorized } from "../utils";
+import { CmsTestPermissions } from "../utils";
+import { expectNotAuthorized } from "../utils";
 
 const identityA: IdentityData = { id: "a", type: "admin", displayName: "A" };
 const identityB: IdentityData = { id: "b", type: "admin", displayName: "B" };

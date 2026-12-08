@@ -1,6 +1,7 @@
 import React from "react";
 import { OptionsMenu } from "~/index.js";
-import { TrashBinListConfig, useTrashBinListConfig } from "../../configs/index.js";
+import { TrashBinListConfig } from "../../configs/index.js";
+import { useTrashBinListConfig } from "../../configs/index.js";
 import { TrashBinItemProvider } from "../../hooks/index.js";
 
 export const CellActions = () => {

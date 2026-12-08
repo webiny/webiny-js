@@ -1,7 +1,8 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
 import { FileFieldsProvider } from "../shared/abstractions.js";
-import { GetFileGateway as GatewayAbstraction, type GetFileGatewayParams } from "./abstractions.js";
+import { GetFileGateway as GatewayAbstraction } from "./abstractions.js";
+import { type GetFileGatewayParams } from "./abstractions.js";
 
 class GetFileGatewayImpl implements GatewayAbstraction.Interface {
     constructor(

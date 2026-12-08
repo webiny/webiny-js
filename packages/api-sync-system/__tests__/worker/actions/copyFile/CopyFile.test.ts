@@ -1,17 +1,16 @@
 import type { HeadObjectCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
-import {
-    CreateMultipartUploadCommand,
-    createS3Client,
-    HeadObjectCommand,
-    S3Client
-} from "@webiny/aws-sdk/client-s3/index.js";
+import { CreateMultipartUploadCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { createS3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
 import { mockClient } from "aws-sdk-client-mock";
 import { CopyFile } from "~/worker/actions/copyFile/CopyFile.js";
-import {
-    createMockSourceDeployment,
-    createMockTargetDeployment
-} from "~tests/mocks/deployments.js";
-import { describe, expect, it, vi } from "vitest";
+import { createMockSourceDeployment } from "~tests/mocks/deployments.js";
+import { createMockTargetDeployment } from "~tests/mocks/deployments.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("CopyFile", () => {
     const targetDeployment = createMockTargetDeployment();

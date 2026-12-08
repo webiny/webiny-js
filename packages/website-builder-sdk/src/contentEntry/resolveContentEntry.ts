@@ -1,4 +1,5 @@
-import type { ContentEntryReference, ContentEntryQueryValue } from "~/types.js";
+import type { ContentEntryReference } from "~/types.js";
+import type { ContentEntryQueryValue } from "~/types.js";
 
 /**
  * Minimal CMS data loader the content-entry resolver depends on. Injected by the

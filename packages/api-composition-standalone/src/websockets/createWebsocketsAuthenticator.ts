@@ -1,9 +1,7 @@
 import type { Container } from "@webiny/di";
 import { RequestContainer } from "@webiny/api-kernel-core";
-import {
-    registerApiRequestStack,
-    type RegisterApiRequestStackConfig
-} from "@webiny/api-composition-core";
+import { registerApiRequestStack } from "@webiny/api-composition-core";
+import { type RegisterApiRequestStackConfig } from "@webiny/api-composition-core";
 import { AuthenticationError } from "@webiny/api-core/features/security/authentication/AuthenticationContext/index.js";
 import { RawTenantId } from "@webiny/api-core/features/requestContext/index.js";
 import { RawAuthToken } from "@webiny/api-core/features/requestContext/index.js";

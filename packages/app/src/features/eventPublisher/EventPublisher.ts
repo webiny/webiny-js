@@ -1,5 +1,6 @@
 import type { Container } from "@webiny/di";
-import { EventPublisher as Abstraction, BaseEvent } from "./abstractions.js";
+import { EventPublisher as Abstraction } from "./abstractions.js";
+import { BaseEvent } from "./abstractions.js";
 import { EnvConfig } from "~/features/envConfig/index.js";
 
 export class EventPublisher implements Abstraction.Interface {

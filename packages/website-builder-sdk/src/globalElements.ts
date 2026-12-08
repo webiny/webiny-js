@@ -1,4 +1,7 @@
-import type { ComponentManifest, DocumentElement, ElementMap, GlobalDocument } from "./types.js";
+import type { ComponentManifest } from "./types.js";
+import type { DocumentElement } from "./types.js";
+import type { ElementMap } from "./types.js";
+import type { GlobalDocument } from "./types.js";
 
 type PlacementElement = Pick<DocumentElement, "id" | "component">;
 type GlobalManifests = Record<string, Pick<ComponentManifest, "global">>;

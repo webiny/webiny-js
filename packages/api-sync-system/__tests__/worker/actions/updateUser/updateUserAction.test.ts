@@ -1,14 +1,16 @@
 import { createUpdateUserAction } from "~/worker/actions/updateUser/updateUserAction.js";
 import type { AdminUpdateUserAttributesCommandInput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
-import {
-    AdminGetUserCommand,
-    type AdminGetUserCommandInput,
-    AdminUpdateUserAttributesCommand,
-    CognitoIdentityProviderClient,
-    createCognitoIdentityProviderClient
-} from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { AdminGetUserCommand } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { type AdminGetUserCommandInput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { AdminUpdateUserAttributesCommand } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { CognitoIdentityProviderClient } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import { createCognitoIdentityProviderClient } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
 import { mockClient } from "aws-sdk-client-mock";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("updateUserAction", () => {
     beforeEach(() => {

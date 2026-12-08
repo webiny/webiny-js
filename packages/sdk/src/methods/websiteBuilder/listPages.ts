@@ -3,12 +3,10 @@ import { createMethod } from "../../utils/createMethod.js";
 import { buildFieldsSelection } from "../fileManager/buildFieldsSelection.js";
 import { listPagesSchema } from "./schemas.js";
 import { executeWbOperation } from "./executeWbOperation.js";
-import type {
-    WbListMeta,
-    WbPage,
-    WbPageListSorter,
-    WbPagesListWhere
-} from "./websiteBuilderTypes.js";
+import type { WbListMeta } from "./websiteBuilderTypes.js";
+import type { WbPage } from "./websiteBuilderTypes.js";
+import type { WbPageListSorter } from "./websiteBuilderTypes.js";
+import type { WbPagesListWhere } from "./websiteBuilderTypes.js";
 
 export interface ListPagesParams {
     /** `WbPagesListWhereInput`, e.g. `{ latest: true, location: { folderId: "…" } }`. */

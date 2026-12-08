@@ -1,15 +1,12 @@
-import type {
-    AwsTenantStorages,
-    CreateWebinyApiHandlerConfig as BaseConfig
-} from "@webiny/api-composition-aws";
-import { getDocumentClient, type DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { AwsTenantStorages } from "@webiny/api-composition-aws";
+import type { CreateWebinyApiHandlerConfig as BaseConfig } from "@webiny/api-composition-aws";
+import { getDocumentClient } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { type DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { DynamoDBClientFeature } from "@webiny/db-dynamodb";
 import { DynamoDBCoreFeature } from "@webiny/db-dynamodb";
 import { RequestStorage } from "@webiny/api-core";
-import {
-    TenantStorageBackend,
-    createDefaultTenantStorageBackend
-} from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantStorageBackend } from "@webiny/api-core/exports/api/tenancy.js";
+import { createDefaultTenantStorageBackend } from "@webiny/api-core/exports/api/tenancy.js";
 import { ApiCoreDdbFeature } from "@webiny/api-core-ddb";
 import { HeadlessCmsDdbEsStorageFeature } from "@webiny/api-headless-cms-ddb-es";
 import { HeadlessCmsDdbEsTablesFeature } from "@webiny/api-headless-cms-ddb-es";

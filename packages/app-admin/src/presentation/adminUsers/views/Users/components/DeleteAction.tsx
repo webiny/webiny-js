@@ -1,7 +1,8 @@
 import React from "react";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { useSecurity } from "~/presentation/security/hooks/useSecurity.js";
-import { Tooltip, DeleteIcon } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { DeleteIcon } from "@webiny/admin-ui";
 import type { UserItem } from "~/presentation/adminUsers/UserItem.js";
 
 const t = i18n.ns("app-identity/admin/users/data-list");

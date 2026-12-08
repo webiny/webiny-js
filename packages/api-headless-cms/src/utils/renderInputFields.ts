@@ -1,4 +1,6 @@
-import type { CmsModel, CmsModelField, CmsModelFieldDefinition } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldDefinition } from "~/types/index.js";
 import { getBaseFieldType } from "~/utils/getBaseFieldType.js";
 import type { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 

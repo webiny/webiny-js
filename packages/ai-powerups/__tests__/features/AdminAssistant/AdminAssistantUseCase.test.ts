@@ -1,14 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { Ai, AiSdkTools } from "@webiny/api-core/features/ai/index.js";
+import { Ai } from "@webiny/api-core/features/ai/index.js";
+import { AiSdkTools } from "@webiny/api-core/features/ai/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Result } from "@webiny/feature/api";
 import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
 import { AiCapabilityNotConfiguredError } from "~/api/features/Capabilities/index.js";
-import {
-    AdminAssistantConfig,
-    AdminAssistantUseCase
-} from "~/api/features/AdminAssistant/abstractions.js";
+import { AdminAssistantConfig } from "~/api/features/AdminAssistant/abstractions.js";
+import { AdminAssistantUseCase } from "~/api/features/AdminAssistant/abstractions.js";
 import { AdminAssistantUseCase as AdminAssistantUseCaseImplementation } from "~/api/features/AdminAssistant/AdminAssistantUseCase.js";
 import { ADMIN_ASSISTANT_CAPABILITY } from "~/api/features/AdminAssistant/capability.js";
 import { SYSTEM_PROMPT } from "~/api/features/AdminAssistant/systemPrompt.js";

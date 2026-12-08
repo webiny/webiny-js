@@ -1,18 +1,21 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import {
-    GetSettingsUseCase as UseCaseAbstraction,
-    GetSettingsRepository as RepositoryAbstraction,
-    GetSettingsGateway as GatewayAbstraction,
-    SaveSettingsGateway as SaveGatewayAbstraction,
-    type IGetSettingsGateway,
-    type ISaveSettingsGateway
-} from "./abstractions.js";
+import { GetSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import { SaveSettingsGateway as SaveGatewayAbstraction } from "./abstractions.js";
+import { type IGetSettingsGateway } from "./abstractions.js";
+import { type ISaveSettingsGateway } from "./abstractions.js";
 import { GetSettingsUseCase } from "./GetSettingsUseCase.js";
 import { GetSettingsRepository } from "./GetSettingsRepository.js";
-import type { FmSettings, FmSettingsInput } from "../shared/types.js";
+import type { FmSettings } from "../shared/types.js";
+import type { FmSettingsInput } from "../shared/types.js";
 import { SettingsNotFoundError } from "~/domain/settings/errors.js";
 
 // ---------------------------------------------------------------------------

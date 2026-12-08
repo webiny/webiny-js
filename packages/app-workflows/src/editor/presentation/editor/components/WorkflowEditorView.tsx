@@ -1,5 +1,6 @@
 import React from "react";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import { useFeature } from "@webiny/app";
 import { AdminConfig } from "@webiny/app-admin";
 import { createReactiveComponent } from "@webiny/app-admin";

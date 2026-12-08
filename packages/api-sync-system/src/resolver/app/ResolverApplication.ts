@@ -1,7 +1,5 @@
-import type {
-    IResolverApplication,
-    IResolverApplicationResolveParams
-} from "./abstractions/ResolverApplication.js";
+import type { IResolverApplication } from "./abstractions/ResolverApplication.js";
+import type { IResolverApplicationResolveParams } from "./abstractions/ResolverApplication.js";
 import { createRecordsValidation } from "./RecordsValidation.js";
 import { convertException } from "@webiny/utils";
 import type { IRecordHandler } from "./abstractions/RecordHandler.js";

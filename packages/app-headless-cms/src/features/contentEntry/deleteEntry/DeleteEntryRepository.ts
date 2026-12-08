@@ -3,10 +3,8 @@ import { DomainError } from "@webiny/feature/admin";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import { EntryAfterDeleteEvent } from "~/features/contentEntry/events/EntryAfterDeleteEvent.js";
-import {
-    DeleteEntryRepository as RepositoryAbstraction,
-    DeleteEntryGateway
-} from "./abstractions.js";
+import { DeleteEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteEntryGateway } from "./abstractions.js";
 
 class DeleteEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

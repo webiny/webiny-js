@@ -1,5 +1,7 @@
-import { Tenant, TenantValues } from "~/shared/Tenant.js";
-import { TenantCreationError, TenantModelNotFoundError } from "../../domain/errors.js";
+import { Tenant } from "~/shared/Tenant.js";
+import { TenantValues } from "~/shared/Tenant.js";
+import { TenantCreationError } from "../../domain/errors.js";
+import { TenantModelNotFoundError } from "../../domain/errors.js";
 import { CreateTenantRepository as RepositoryAbstraction } from "./abstractions.js";
 import { Result } from "@webiny/feature/api";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/exports/api/cms/entry.js";

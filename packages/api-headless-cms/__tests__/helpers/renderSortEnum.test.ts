@@ -1,12 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import models from "../contentAPI/mocks/contentModels";
 import { renderSortEnum } from "~/utils/renderSortEnum";
 import { useHandler } from "~tests/testHelpers/useHandler";
 import type { CmsModel } from "~/types";
-import {
-    CmsGraphQLSchemaSorter,
-    CmsModelFieldToGraphQLRegistry
-} from "~/features/graphql/index.js";
+import { CmsGraphQLSchemaSorter } from "~/features/graphql/index.js";
+import { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 class TestSorter implements CmsGraphQLSchemaSorter.Interface {
     execute({ sorters }: CmsGraphQLSchemaSorter.Params) {

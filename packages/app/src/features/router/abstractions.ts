@@ -1,5 +1,7 @@
 import { Abstraction } from "@webiny/di";
-import type { Route, RouteParamsDefinition, RouteParamsInfer } from "./Route.js";
+import type { Route } from "./Route.js";
+import type { RouteParamsDefinition } from "./Route.js";
+import type { RouteParamsInfer } from "./Route.js";
 import type { RequiredKeysOf } from "type-fest";
 
 /***** Presenter *****/

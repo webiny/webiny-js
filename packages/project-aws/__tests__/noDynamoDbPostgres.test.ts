@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import type { PulumiAppModuleDefinition } from "@webiny/pulumi";
@@ -7,7 +9,8 @@ import { addCoreVpcEndpoints } from "~/pulumi/apps/core/coreVpcEndpoints.js";
 import { CoreDynamo } from "~/pulumi/apps/core/CoreDynamo.js";
 import { CoreAuditLogsDynamo } from "~/pulumi/apps/core/CoreAuditLogsDynamo.js";
 import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
-import { addDynamoDbOutputs, getDynamoDbLambdaEnv } from "~/pulumi/apps/api/apiDynamoDb.js";
+import { addDynamoDbOutputs } from "~/pulumi/apps/api/apiDynamoDb.js";
+import { getDynamoDbLambdaEnv } from "~/pulumi/apps/api/apiDynamoDb.js";
 import { addAdminSettingsItem } from "~/pulumi/apps/react/adminSettingsItem.js";
 import { CoreOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import { VpcConfig } from "~/pulumi/apps/common/VpcConfig.js";

@@ -1,14 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { HttpAllowedRequestHeaders } from "@webiny/api-kernel-core";
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import {
-    CreateTenantUseCase,
-    InstallTenantUseCase,
-    TenantScope,
-    UpdateTenantUseCase
-} from "@webiny/api-core/exports/api/tenancy.js";
+import { CreateTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { InstallTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
+import { UpdateTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
 import { JwtIdentityProvider } from "@webiny/api-core/idp/index.js";
 import { AuthenticationError } from "@webiny/api-core/features/security/authentication/AuthenticationContext/index.js";
 import { createServer } from "./createServer.js";

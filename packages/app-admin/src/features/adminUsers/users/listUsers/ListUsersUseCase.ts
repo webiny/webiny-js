@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { ListUsersGateway, ListUsersUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import { ListUsersGateway } from "./abstractions/index.js";
+import { ListUsersUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class ListUsersUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListUsersGateway.Interface) {}

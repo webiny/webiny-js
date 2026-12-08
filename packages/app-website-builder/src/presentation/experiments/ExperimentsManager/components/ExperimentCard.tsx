@@ -1,15 +1,15 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Button, Text } from "@webiny/admin-ui";
-import { useConfirmationDialog, useSnackbar } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
 import { ReactComponent as PlayIcon } from "@webiny/icons/play_arrow.svg";
 import { ReactComponent as PauseIcon } from "@webiny/icons/pause.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
-import type {
-    ExperimentCardViewModel,
-    IExperimentsManagerPresenter
-} from "../abstractions/ExperimentsManagerPresenter.js";
+import type { ExperimentCardViewModel } from "../abstractions/ExperimentsManagerPresenter.js";
+import type { IExperimentsManagerPresenter } from "../abstractions/ExperimentsManagerPresenter.js";
 
 interface Props {
     presenter: IExperimentsManagerPresenter;

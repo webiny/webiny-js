@@ -1,5 +1,6 @@
 import React from "react";
-import { Toast, useToast } from "@webiny/admin-ui";
+import { Toast } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 
 interface UseSnackbarResponse {
     showSnackbar: (message: React.ReactNode, options?: Record<string, React.ReactNode>) => void;

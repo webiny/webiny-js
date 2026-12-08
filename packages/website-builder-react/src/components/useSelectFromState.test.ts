@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
-import { act, renderHook } from "@testing-library/react";
-import { observable, runInAction } from "mobx";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { act } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { useSelectFromState } from "./useSelectFromState.js";
 
 interface TestState {

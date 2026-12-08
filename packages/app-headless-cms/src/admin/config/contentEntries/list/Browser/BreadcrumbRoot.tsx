@@ -1,5 +1,6 @@
 import React from "react";
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 import { makeDecoratable } from "@webiny/react-composition";
 import type { BreadcrumbLink } from "@webiny/app-admin";
 import { useModel } from "~/admin/hooks/index.js";

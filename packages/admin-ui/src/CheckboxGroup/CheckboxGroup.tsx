@@ -1,14 +1,13 @@
 import React, { useMemo } from "react";
-import { makeDecoratable, generateId } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { generateId } from "~/utils.js";
 import type { CheckboxGroupPrimitiveProps } from "./primitives/CheckboxGroupPrimitive.js";
 import { CheckboxGroupPrimitive } from "./primitives/CheckboxGroupPrimitive.js";
 import type { FormComponentProps } from "~/FormComponent/index.js";
-import {
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    FormComponentLabel,
-    FormComponentNote
-} from "~/FormComponent/index.js";
+import { FormComponentDescription } from "~/FormComponent/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentLabel } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
 
 type CheckboxGroupProps = CheckboxGroupPrimitiveProps & FormComponentProps;
 

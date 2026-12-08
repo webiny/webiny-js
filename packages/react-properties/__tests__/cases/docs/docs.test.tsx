@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import React from "react";
 import { render } from "@testing-library/react";
-import { Properties, toObject } from "~/index";
-import { getLastCall, flush } from "~tests/utils";
+import { Properties } from "~/index";
+import { toObject } from "~/index";
+import { getLastCall } from "~tests/utils";
+import { flush } from "~tests/utils";
 import { Navigation } from "./navigation";
 
 type Catalog = { catalog: any[]; groups: { [key: string]: any } };

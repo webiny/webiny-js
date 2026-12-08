@@ -1,6 +1,10 @@
 import React, { useMemo } from "react";
 import { ReactComponent as More } from "@webiny/icons/arrow_drop_down.svg";
-import { Button, DropdownMenu, List, Text, Avatar } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Avatar } from "@webiny/admin-ui";
 import type { FolderLevelPermissionsTarget } from "@webiny/app-aco";
 import type { FieldRule } from "~/types.js";
 

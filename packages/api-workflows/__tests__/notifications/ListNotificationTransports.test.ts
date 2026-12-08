@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { MailerService } from "@webiny/api-mailer";
 import type { Container } from "@webiny/feature/api";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";

@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
-import {
-    PG_CMS_BUILD_PARAM,
-    PG_CMS_DEFAULTS_BUILD_PARAM,
-    PgStorageConfig
-} from "~/features/config/abstractions.js";
+import { PG_CMS_BUILD_PARAM } from "~/features/config/abstractions.js";
+import { PG_CMS_DEFAULTS_BUILD_PARAM } from "~/features/config/abstractions.js";
+import { PgStorageConfig } from "~/features/config/abstractions.js";
 import { BuildParamsPgStorageConfig } from "~/features/config/pgStorageSettings.js";
 import { PG_CMS_DEFAULTS_BUILD_PARAM as PG_CMS_DEFAULTS_BUILD_PARAM_OF_PROJECT } from "~/project.js";
 

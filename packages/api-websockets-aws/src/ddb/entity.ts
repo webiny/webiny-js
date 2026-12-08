@@ -1,5 +1,6 @@
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { createStandardEntity, createTable } from "@webiny/db-dynamodb";
+import { createStandardEntity } from "@webiny/db-dynamodb";
+import { createTable } from "@webiny/db-dynamodb";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 
 const name = "SocketsConnectionRegistry";

@@ -1,7 +1,11 @@
 import * as React from "react";
 import capitalize from "lodash/capitalize";
-import { Logo, makeDecoratable } from "@webiny/app-admin";
-import { Alert, Grid, Heading, Text } from "@webiny/admin-ui";
+import { Logo } from "@webiny/app-admin";
+import { makeDecoratable } from "@webiny/app-admin";
+import { Alert } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 /*
  * Visual shell for the self-hosted login screen. Intentionally identical to the Cognito login

@@ -1,4 +1,5 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { z } from "zod";
 import type { ImageEnrichmentError } from "./errors.js";
 

@@ -1,11 +1,9 @@
 import { createImplementation } from "@webiny/di";
 import { IWcpUserPatModel } from "@webiny/project/abstractions/models/index.js";
-import {
-    CliCommandFactory,
-    GetProjectSdkService,
-    LoggerService,
-    UiService
-} from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 import { setTimeout } from "node:timers/promises";
 import { WcpUserPatModel } from "@webiny/project/models/index.js";
 import open from "open";

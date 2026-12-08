@@ -1,6 +1,7 @@
 import pick from "lodash/pick.js";
 import { jsonPatch } from "@webiny/website-builder-sdk";
-import { HistorySnapshot, type SnapshotState } from "./HistorySnapshot.js";
+import { HistorySnapshot } from "./HistorySnapshot.js";
+import { type SnapshotState } from "./HistorySnapshot.js";
 
 interface EditorHistoryParams {
     snapshots?: SnapshotState[];

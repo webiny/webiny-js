@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { CmsWhereMapper } from "@webiny/api-headless-cms";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import {
-    type INotificationValues,
-    type INotificationWhere
-} from "~/api/domain/notification/abstractions.js";
+import { type INotificationValues } from "~/api/domain/notification/abstractions.js";
+import { type INotificationWhere } from "~/api/domain/notification/abstractions.js";
 import { NotificationPersistenceError } from "~/api/domain/notification/errors.js";
 import { NOTIFICATION_MODEL_ID } from "~/shared/constants.js";
 import { CountNotificationsRepository as Repository } from "./abstractions.js";

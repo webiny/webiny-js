@@ -1,7 +1,8 @@
 import set from "lodash/set.js";
 import unset from "lodash/unset.js";
 import { toJS } from "mobx";
-import type { DocumentElementBindings, DocumentElementStyleBindings } from "~/types.js";
+import type { DocumentElementBindings } from "~/types.js";
+import type { DocumentElementStyleBindings } from "~/types.js";
 import { InheritedValueResolver } from "~/InheritedValueResolver.js";
 import { StylesUpdater } from "./StylesUpdater.js";
 

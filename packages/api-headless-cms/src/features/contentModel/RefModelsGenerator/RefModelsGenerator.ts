@@ -1,17 +1,13 @@
-import {
-    RefModelsGenerator as Abstraction,
-    type IRefModelsGenerator,
-    type RefModelMetadata
-} from "./abstractions.js";
+import { RefModelsGenerator as Abstraction } from "./abstractions.js";
+import { type IRefModelsGenerator } from "./abstractions.js";
+import { type RefModelMetadata } from "./abstractions.js";
 import { ModelToAstConverter } from "../ModelToAstConverter/abstractions.js";
 import { ValuesSelectionGenerator } from "../ValuesSelectionGenerator/abstractions.js";
 import { GetModelUseCase } from "../GetModel/abstractions.js";
-import type {
-    CmsModel,
-    CmsModelFieldAstNode,
-    CmsModelFieldAstNodeField,
-    CmsModelFieldAstNodeCollection
-} from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelFieldAstNode } from "~/types/index.js";
+import type { CmsModelFieldAstNodeField } from "~/types/index.js";
+import type { CmsModelFieldAstNodeCollection } from "~/types/index.js";
 
 class RefModelsGeneratorImpl implements IRefModelsGenerator {
     constructor(

@@ -1,18 +1,15 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import type { OnDataTableSortingChange } from "@webiny/admin-ui";
-import {
-    DataTable,
-    type DataTableColumns,
-    type DataTableDefaultData,
-    type DataTableSorting
-} from "@webiny/admin-ui";
+import { DataTable } from "@webiny/admin-ui";
+import { type DataTableColumns } from "@webiny/admin-ui";
+import { type DataTableDefaultData } from "@webiny/admin-ui";
+import { type DataTableSorting } from "@webiny/admin-ui";
 import type { ColumnsPresenter } from "./Columns/index.js";
 import { ColumnMapper } from "./Columns/index.js";
-import type {
-    ColumnsVisibilityPresenter,
-    ColumnsVisibilityUpdater
-} from "./ColumnVisibility/index.js";
+import type { ColumnsVisibilityPresenter } from "./ColumnVisibility/index.js";
+import type { ColumnsVisibilityUpdater } from "./ColumnVisibility/index.js";
 import type { TablePresenter } from "./TablePresenter.js";
 import { TableRowProvider } from "~/components/index.js";
 import type { TableRow } from "~/types.js";

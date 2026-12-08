@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    EntryAfterMoveEventPayload,
-    EntryBeforeMoveEventPayload,
-    EntryMoveErrorEventPayload
-} from "./abstractions.js";
+import type { EntryAfterMoveEventPayload } from "./abstractions.js";
+import type { EntryBeforeMoveEventPayload } from "./abstractions.js";
+import type { EntryMoveErrorEventPayload } from "./abstractions.js";
 
 /**
  * Before move entry event

@@ -1,4 +1,5 @@
-import { TextExtractor, type TextExtractorResult } from "./abstractions.js";
+import { TextExtractor } from "./abstractions.js";
+import { type TextExtractorResult } from "./abstractions.js";
 import { extractDocxText } from "./parsers/docxParser.js";
 
 const TEXT_MIME_PREFIX = "text/";

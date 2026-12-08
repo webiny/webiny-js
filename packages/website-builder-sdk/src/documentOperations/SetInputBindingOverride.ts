@@ -1,4 +1,5 @@
-import type { Document, InputValueBinding } from "~/types.js";
+import type { Document } from "~/types.js";
+import type { InputValueBinding } from "~/types.js";
 import type { IDocumentOperation } from "./IDocumentOperation.js";
 
 export class SetInputBindingOverride implements IDocumentOperation {

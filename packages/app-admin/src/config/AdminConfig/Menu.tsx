@@ -1,6 +1,8 @@
 import React from "react";
 import { makeDecoratable } from "@webiny/react-composition";
-import { ConnectToProperties, Property, useIdGenerator } from "@webiny/react-properties";
+import { ConnectToProperties } from "@webiny/react-properties";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 import { MenuItem } from "./Menu/MenuItem.js";
 import { MenuLink } from "./Menu/MenuLink.js";
 import { MenuGroup } from "./Menu/MenuGroup.js";

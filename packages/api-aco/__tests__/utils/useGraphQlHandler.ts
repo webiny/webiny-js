@@ -2,7 +2,8 @@ import { getIntrospectionQuery } from "graphql";
 import { FileModel } from "@webiny/api-file-manager/domain/file/file.model.js";
 import { getStorageOps } from "@webiny/api-core/testing/environment.js";
 import { until } from "@webiny/api/testing/until.js";
-import { createCmsTestHandler, processLegacyPlugins } from "@webiny/api-headless-cms-testing";
+import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
+import { processLegacyPlugins } from "@webiny/api-headless-cms-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types";
@@ -11,28 +12,24 @@ import { AcoFeature } from "~/index";
 import { createIdentity } from "@webiny/api-core-testing";
 import { createAcoSdk } from "~tests/utils/createAcoSdk.js";
 
-import {
-    CREATE_RECORD,
-    DELETE_RECORD,
-    GET_RECORD,
-    LIST_RECORDS,
-    LIST_TAGS,
-    MOVE_RECORD,
-    UPDATE_RECORD
-} from "~tests/graphql/record.gql";
+import { CREATE_RECORD } from "~tests/graphql/record.gql";
+import { DELETE_RECORD } from "~tests/graphql/record.gql";
+import { GET_RECORD } from "~tests/graphql/record.gql";
+import { LIST_RECORDS } from "~tests/graphql/record.gql";
+import { LIST_TAGS } from "~tests/graphql/record.gql";
+import { MOVE_RECORD } from "~tests/graphql/record.gql";
+import { UPDATE_RECORD } from "~tests/graphql/record.gql";
 
-import {
-    CREATE_CONTENT_MODEL,
-    CREATE_CONTENT_MODEL_GROUP,
-    CREATE_ENTRY,
-    DELETE_ENTRY,
-    GET_ENTRY,
-    LIST_ENTRIES,
-    UPDATE_ENTRY,
-    PUBLISH_ENTRY,
-    UNPUBLISH_ENTRY,
-    REPUBLISH_ENTRY
-} from "~tests/graphql/cms";
+import { CREATE_CONTENT_MODEL } from "~tests/graphql/cms";
+import { CREATE_CONTENT_MODEL_GROUP } from "~tests/graphql/cms";
+import { CREATE_ENTRY } from "~tests/graphql/cms";
+import { DELETE_ENTRY } from "~tests/graphql/cms";
+import { GET_ENTRY } from "~tests/graphql/cms";
+import { LIST_ENTRIES } from "~tests/graphql/cms";
+import { UPDATE_ENTRY } from "~tests/graphql/cms";
+import { PUBLISH_ENTRY } from "~tests/graphql/cms";
+import { UNPUBLISH_ENTRY } from "~tests/graphql/cms";
+import { REPUBLISH_ENTRY } from "~tests/graphql/cms";
 import { WebsocketsSendToIdentityUseCase } from "@webiny/api-core/features/websockets/index.js";
 import { Result } from "@webiny/feature/api";
 import { InlineTaskServiceFeature } from "@webiny/api-core-testing";

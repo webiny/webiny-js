@@ -1,16 +1,13 @@
 import "@webiny/background-tasks/api/features/TaskController/augmentation.js";
-import {
-    type IResponseError,
-    type ITaskOutput,
-    TaskResultStatus
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { type IResponseError } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { type ITaskOutput } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import type { TaskController } from "@webiny/api-core/features/task/TaskController/index.js";
-import {
-    TaskDataStatus,
-    type TaskService
-} from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
+import { type TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import type { StepRunTaskInput } from "~/features/stepRun/types.js";
-import { NOW, requester } from "./fixtures.js";
+import { NOW } from "./fixtures.js";
+import { requester } from "./fixtures.js";
 
 const toStoredError = (error: IResponseError | Error): IResponseError => {
     const stored: Record<string, unknown> = {};

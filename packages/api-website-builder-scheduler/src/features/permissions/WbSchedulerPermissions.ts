@@ -1,6 +1,7 @@
 import { SchedulerPermissions } from "@webiny/api-scheduler/features/permissions/abstractions.js";
 import { WbPermissions } from "@webiny/api-website-builder/features/permissions/abstractions.js";
-import { SCHEDULED_ACTION_TYPE_PAGE, SCHEDULED_ACTION_TYPE_REDIRECT } from "~/constants.js";
+import { SCHEDULED_ACTION_TYPE_PAGE } from "~/constants.js";
+import { SCHEDULED_ACTION_TYPE_REDIRECT } from "~/constants.js";
 import { createNamespace } from "~/utils/namespace.js";
 
 /**

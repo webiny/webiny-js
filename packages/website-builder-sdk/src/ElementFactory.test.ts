@@ -1,8 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { ElementFactory } from "./ElementFactory.js";
 import { DocumentOperations } from "./documentOperations/index.js";
 import { BindingsProcessor } from "./BindingsProcessor.js";
-import type { ComponentManifest, Document } from "~/types.js";
+import type { ComponentManifest } from "~/types.js";
+import type { Document } from "~/types.js";
 
 const components: Record<string, ComponentManifest> = {
     "Webiny/Root": {

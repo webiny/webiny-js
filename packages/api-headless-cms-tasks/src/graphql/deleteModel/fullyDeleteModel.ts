@@ -1,9 +1,8 @@
 import type { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
-import type {
-    IDeleteCmsModelTask,
-    IDeleteModelTaskInput
-} from "~/features/DeleteModelTask/types.js";
-import { createDeleteModelStore, createStoreValue } from "~/helpers/store.js";
+import type { IDeleteCmsModelTask } from "~/features/DeleteModelTask/types.js";
+import type { IDeleteModelTaskInput } from "~/features/DeleteModelTask/types.js";
+import { createDeleteModelStore } from "~/helpers/store.js";
+import { createStoreValue } from "~/helpers/store.js";
 import { DELETE_MODEL_TASK } from "~/constants.js";
 import { getStatus } from "~/graphql/deleteModel/status.js";
 import { assertModelDeletable } from "~/graphql/deleteModel/assertModelDeletable.js";

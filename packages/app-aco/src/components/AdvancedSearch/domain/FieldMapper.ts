@@ -1,16 +1,14 @@
-import type {
-    Condition,
-    ConditionDTO,
-    Field,
-    FieldDTO,
-    Predefined,
-    PredefinedDTO,
-    Type,
-    FieldType,
-    Value,
-    Settings,
-    SettingsDTO
-} from "./Field.js";
+import type { Condition } from "./Field.js";
+import type { ConditionDTO } from "./Field.js";
+import type { Field } from "./Field.js";
+import type { FieldDTO } from "./Field.js";
+import type { Predefined } from "./Field.js";
+import type { PredefinedDTO } from "./Field.js";
+import type { Type } from "./Field.js";
+import type { FieldType } from "./Field.js";
+import type { Value } from "./Field.js";
+import type { Settings } from "./Field.js";
+import type { SettingsDTO } from "./Field.js";
 
 export class FieldMapper {
     static toDTO(configuration: Field[]): FieldDTO[] {

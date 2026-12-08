@@ -1,6 +1,9 @@
-import type { IDataProvider, PublicLayout, PublicRedirect } from "~/types.js";
+import type { IDataProvider } from "~/types.js";
+import type { PublicLayout } from "~/types.js";
+import type { PublicRedirect } from "~/types.js";
 import type { PublicPage } from "~/types.js";
-import type { ActiveExperiment, VariantContent } from "~/experiments/types.js";
+import type { ActiveExperiment } from "~/experiments/types.js";
+import type { VariantContent } from "~/experiments/types.js";
 
 export class NullDataProvider implements IDataProvider {
     getPageById(): Promise<PublicPage | null> {

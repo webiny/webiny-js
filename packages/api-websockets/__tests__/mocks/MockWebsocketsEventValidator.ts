@@ -1,5 +1,6 @@
 import type { IWebsocketsEventValidator } from "~/validator/abstractions/IWebsocketsEventValidator";
-import type { IWebsocketsEvent, IWebsocketsEventData } from "~/types";
+import type { IWebsocketsEvent } from "~/types";
+import type { IWebsocketsEventData } from "~/types";
 
 export class MockWebsocketsEventValidator implements IWebsocketsEventValidator {
     public async validate<T extends IWebsocketsEventData = IWebsocketsEventData>(

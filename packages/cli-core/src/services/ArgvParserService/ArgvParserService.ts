@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { ArgvParserService, GlobalOptionsRegistryService } from "~/abstractions/index.js";
+import { ArgvParserService } from "~/abstractions/index.js";
+import { GlobalOptionsRegistryService } from "~/abstractions/index.js";
 import yargs from "yargs";
 
 export class DefaultArgvParserService implements ArgvParserService.Interface {

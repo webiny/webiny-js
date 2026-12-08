@@ -1,5 +1,6 @@
 import type { WCP_FEATURE_LABEL } from "./index.js";
-import type { ILicense, WcpProject } from "./types.js";
+import type { ILicense } from "./types.js";
+import type { WcpProject } from "./types.js";
 
 export class NullLicense implements ILicense {
     getRawLicense() {

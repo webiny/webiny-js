@@ -1,5 +1,10 @@
 import React from "react";
-import { Alert, Grid, Input, Select, Switch, Tabs } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Switch } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
 import { Bind } from "@webiny/form";
 import { toTitleCaseLabel } from "~/ecommerce/components/toTitleCaseLabel.js";
 import { validation } from "@webiny/validation";

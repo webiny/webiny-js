@@ -1,11 +1,10 @@
 import { Result } from "@webiny/feature/api";
-import {
-    UpdateWebhookSettingsRepository,
-    UpdateWebhookSettingsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { UpdateWebhookSettingsRepository } from "./abstractions.js";
+import { UpdateWebhookSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { UpdateWebhookSettingsInputSchema } from "./schema.js";
 import { WebhookPermissions } from "~/api/features/WebhookPermissions/abstractions.js";
-import { WebhookNotAuthorizedError, WebhookValidationError } from "~/api/domain/errors.js";
+import { WebhookNotAuthorizedError } from "~/api/domain/errors.js";
+import { WebhookValidationError } from "~/api/domain/errors.js";
 import type { IWebhookSettings } from "~/api/domain/WebhookSettings.js";
 
 class UpdateWebhookSettingsUseCaseImpl implements UseCaseAbstraction.Interface {

@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { SaveSettingsRepositoryImplementation } from "@webiny/api-mailer/features/SaveSettings/SaveSettingsRepository.js";
 import { SmtpSettingsDefinition } from "~/api/features/SmtpSettings/SmtpSettingsDefinition.js";

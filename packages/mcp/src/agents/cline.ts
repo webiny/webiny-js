@@ -12,7 +12,8 @@
 import { join } from "path";
 import type { IUi } from "../ui.js";
 import type { AgentPreset } from "./types.js";
-import { writeMcpConfig, printDone } from "./shared.js";
+import { writeMcpConfig } from "./shared.js";
+import { printDone } from "./shared.js";
 
 export const preset: AgentPreset = {
     slug: "cline",

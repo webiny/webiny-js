@@ -1,7 +1,8 @@
 import React, { useCallback } from "react";
 import { ReactComponent as CropIcon } from "@webiny/icons/crop.svg";
 import { ImageEditor } from "@webiny/admin-ui";
-import { FileManagerViewConfig, useFile } from "~/index.js";
+import { FileManagerViewConfig } from "~/index.js";
+import { useFile } from "~/index.js";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 import { useEditImage } from "~/presentation/hooks/useEditImage.js";
 import type { FileItem } from "~/domain/types.js";

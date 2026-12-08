@@ -1,6 +1,12 @@
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { Editor } from "~/editorSdk/Editor.js";
 import { Commands } from "~/BaseEditor/index.js";
 import { KeyboardShortcuts } from "./KeyboardShortcuts.js";

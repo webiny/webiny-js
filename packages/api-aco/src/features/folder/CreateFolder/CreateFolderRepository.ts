@@ -1,15 +1,16 @@
 import { Result } from "@webiny/feature/api";
-import {
-    CreateFolderRepository as RepositoryAbstraction,
-    type ICreateFolderRepository
-} from "./abstractions.js";
+import { CreateFolderRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type ICreateFolderRepository } from "./abstractions.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
 import { FolderModelProvider } from "~/domain/folder/abstractions.js";
-import type { CmsEntryFolder, CreateFolderParams, Folder } from "~/folder/folder.types.js";
+import type { CmsEntryFolder } from "~/folder/folder.types.js";
+import type { CreateFolderParams } from "~/folder/folder.types.js";
+import type { Folder } from "~/folder/folder.types.js";
 import { EntryToFolderMapper } from "../shared/EntryToFolderMapper.js";
-import { FolderPersistenceError, FolderValidationError } from "~/domain/folder/errors.js";
+import { FolderPersistenceError } from "~/domain/folder/errors.js";
+import { FolderValidationError } from "~/domain/folder/errors.js";
 import { Path } from "~/utils/Path.js";
 import { EntryId } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 

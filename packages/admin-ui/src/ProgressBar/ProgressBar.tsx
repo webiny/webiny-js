@@ -1,12 +1,11 @@
 import * as React from "react";
-import {
-    ProgressIndicator,
-    ProgressRoot,
-    type ProgressRootProps,
-    ProgressValue
-} from "./components/index.js";
+import { ProgressIndicator } from "./components/index.js";
+import { ProgressRoot } from "./components/index.js";
+import { type ProgressRootProps } from "./components/index.js";
+import { ProgressValue } from "./components/index.js";
 import { useProgressBar } from "./useProgressBar.js";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 
 interface ProgressBarProps extends ProgressRootProps {
     valuePosition?: "start" | "end" | "both";

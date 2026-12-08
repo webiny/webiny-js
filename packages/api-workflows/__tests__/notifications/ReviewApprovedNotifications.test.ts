@@ -1,18 +1,21 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { RecordingReviewNotifier } from "~tests/__helpers/RecordingReviewNotifier.js";
-import {
-    createNotificationReview,
-    EDITORIAL_CHANNEL
-} from "~tests/__helpers/notificationReviews.js";
-import { NOW, requester, reviewer } from "~tests/__helpers/fixtures.js";
+import { createNotificationReview } from "~tests/__helpers/notificationReviews.js";
+import { EDITORIAL_CHANNEL } from "~tests/__helpers/notificationReviews.js";
+import { NOW } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { reviewer } from "~tests/__helpers/fixtures.js";
 import type { ReviewApprovedFact } from "~/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/domain/review/types.js";
-import {
-    ReviewApprovedEvent,
-    type ReviewApprovedEventHandler
-} from "~/features/review/ApproveReviewStep/events.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import { ReviewApprovedEvent } from "~/features/review/ApproveReviewStep/events.js";
+import { type ReviewApprovedEventHandler } from "~/features/review/ApproveReviewStep/events.js";
 import { ReviewNotifierService } from "~/features/notifications/ReviewNotifierService/index.js";
 import { ReviewApprovedNotifications } from "~/features/notifications/handlers/ReviewApprovedNotifications.js";
 

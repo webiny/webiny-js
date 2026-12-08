@@ -1,5 +1,7 @@
 import dot from "dot-prop-immutable";
-import type { CmsModelField, CmsModel, CmsEditorLayoutCell } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsEditorLayoutCell } from "~/types.js";
 
 type DeleteFieldParamsData = Pick<CmsModel, "fields" | "layout">;
 interface DeleteFieldParams {

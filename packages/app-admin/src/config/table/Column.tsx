@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import React from "react";
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 import { createUseTableRow } from "~/components/Table/useTableRow.js";
 
 export interface ColumnConfig {

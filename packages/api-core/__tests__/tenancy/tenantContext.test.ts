@@ -1,20 +1,19 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
 import { TenancyFeature } from "~/features/tenancy/TenancyFeature.js";
-import {
-    TenantAlreadySetError,
-    TenantIsDisabledError,
-    TenantScopesUnavailableError
-} from "~/features/tenancy/TenantContext/errors.js";
+import { TenantAlreadySetError } from "~/features/tenancy/TenantContext/errors.js";
+import { TenantIsDisabledError } from "~/features/tenancy/TenantContext/errors.js";
+import { TenantScopesUnavailableError } from "~/features/tenancy/TenantContext/errors.js";
 import { SingleContainerTenantScopes } from "~/features/tenancy/TenantScopes/SingleContainerTenantScopes.js";
 import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
 import { RequestContainer } from "@webiny/api-kernel-core";
 import { NoTenantScopesError } from "~/features/tenancy/TenantScopes/errors.js";
-import type {
-    Tenant,
-    TenancyStorageOperations as ITenancyStorageOperations
-} from "~/types/tenancy.js";
+import type { Tenant } from "~/types/tenancy.js";
+import type { TenancyStorageOperations as ITenancyStorageOperations } from "~/types/tenancy.js";
 
 const createTenant = (id: string, parent: string | null): Tenant => {
     return {

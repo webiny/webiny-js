@@ -1,7 +1,11 @@
 import React, { useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { useDialog, useOpenDialog, FormView } from "@webiny/app-admin";
-import { Dialog, Select, OverlayLoader } from "@webiny/admin-ui";
+import { useDialog } from "@webiny/app-admin";
+import { useOpenDialog } from "@webiny/app-admin";
+import { FormView } from "@webiny/app-admin";
+import { Dialog } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { useEditPageUrl } from "~/presentation/pages/PageList/hooks/useEditPageUrl.js";
 import { CreatePageFeature } from "./feature.js";

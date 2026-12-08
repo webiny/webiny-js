@@ -1,4 +1,7 @@
-import { makeAutoObservable, toJS, runInAction, observable } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { toJS } from "mobx";
+import { runInAction } from "mobx";
+import { observable } from "mobx";
 import type { GenericRecord } from "@webiny/app/types.js";
 import { scheduleMicroTask } from "./scheduleMicroTask.js";
 

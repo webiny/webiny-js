@@ -1,6 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { TeamsRepository } from "../abstractions.js";
-import type { Team, GetTeamInput, ListTeamsInput } from "../types.js";
+import type { Team } from "../types.js";
+import type { GetTeamInput } from "../types.js";
+import type { ListTeamsInput } from "../types.js";
 import { ListCache } from "~/features/security/roles/shared/decorators/ListCache.js";
 
 class TeamsRepositoryCachingDecoratorImpl implements TeamsRepository.Interface {

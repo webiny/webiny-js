@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Context } from "@webiny/aws-sdk/types/index.js";
 import { createLambdaHandler } from "~/createLambdaHandler.js";
 import { HttpFeature } from "@webiny/api-kernel-core";
@@ -6,7 +8,9 @@ import { HttpRouteHandler } from "@webiny/api-kernel-core";
 import { KernelExecution } from "@webiny/api-kernel-core";
 import { createHttpRouteDefinition } from "@webiny/api-kernel-core";
 import type { IHttpResponse } from "@webiny/api-kernel-core";
-import { ApiGatewayInputType, ApiGatewayHttpRouterHandler, type APIGatewayEvent } from "~/index.js";
+import { ApiGatewayInputType } from "~/index.js";
+import { ApiGatewayHttpRouterHandler } from "~/index.js";
+import { type APIGatewayEvent } from "~/index.js";
 
 const event = {
     httpMethod: "GET",

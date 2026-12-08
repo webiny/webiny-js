@@ -1,9 +1,12 @@
-import React, { lazy, Suspense } from "react";
+import React, { lazy } from "react";
+import { Suspense } from "react";
 import Helmet from "react-helmet";
-import { SecureRoute, HasPermission } from "@webiny/app-admin";
+import { SecureRoute } from "@webiny/app-admin";
+import { HasPermission } from "@webiny/app-admin";
 import { OverlayLoader } from "@webiny/admin-ui";
 import { CompositionScope } from "@webiny/react-composition";
-import { AdminConfig, AdminLayout } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { AdminLayout } from "@webiny/app-admin";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { ContentEntriesRouteAdapter } from "~/presentation/contentEntries/views/ContentEntriesRouteAdapter.js";
 import { Routes } from "~/routes.js";

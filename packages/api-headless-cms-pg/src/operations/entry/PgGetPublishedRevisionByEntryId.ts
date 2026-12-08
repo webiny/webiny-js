@@ -3,13 +3,12 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { GetPublishedRevisionByEntryIdStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/GetPublishedRevisionByEntryIdStorageOperation.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
-import type {
-    CmsEntryStorageOperationsGetPublishedRevisionParams,
-    CmsEntryValues,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsGetPublishedRevisionParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import { modelRef, modelRows } from "~/features/entries/entryQueries.js";
+import { modelRef } from "~/features/entries/entryQueries.js";
+import { modelRows } from "~/features/entries/entryQueries.js";
 import { rowToEntry } from "~/features/entries/entryRow.js";
 
 class PgGetPublishedRevisionByEntryIdImpl

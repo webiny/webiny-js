@@ -1,6 +1,7 @@
 import { createFeature } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
-import { CommandPalettePresenter as Abstraction, Command } from "./abstractions.js";
+import { CommandPalettePresenter as Abstraction } from "./abstractions.js";
+import { Command } from "./abstractions.js";
 import { CommandPalettePresenter } from "./CommandPalettePresenter.js";
 
 export const CommandPaletteFeature = createFeature({

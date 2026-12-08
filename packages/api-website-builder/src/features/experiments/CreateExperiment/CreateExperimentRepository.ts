@@ -4,10 +4,8 @@ import { CreateExperimentRepository as RepositoryAbstraction } from "./abstracti
 import { ExperimentModelProvider } from "~/domain/experiment/abstractions.js";
 import type { CmsEntryWbExperimentValues } from "~/domain/experiment/abstractions.js";
 import { EntryToExperimentMapper } from "~/domain/experiment/EntryToExperimentMapper.js";
-import {
-    ExperimentPersistenceError,
-    ExperimentValidationError
-} from "~/domain/experiment/errors.js";
+import { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import { ExperimentValidationError } from "~/domain/experiment/errors.js";
 
 class CreateExperimentRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

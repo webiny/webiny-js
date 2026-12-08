@@ -1,4 +1,5 @@
-import type { IDeployment, IDeployments } from "./types.js";
+import type { IDeployment } from "./types.js";
+import type { IDeployments } from "./types.js";
 
 export interface IDeploymentsParams {
     deployments: IDeployment[];

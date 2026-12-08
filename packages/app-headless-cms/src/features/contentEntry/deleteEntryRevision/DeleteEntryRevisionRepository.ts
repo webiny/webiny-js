@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
-import {
-    DeleteEntryRevisionRepository as RepositoryAbstraction,
-    DeleteEntryRevisionGateway
-} from "./abstractions.js";
+import { DeleteEntryRevisionRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteEntryRevisionGateway } from "./abstractions.js";
 
 class DeleteEntryRevisionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

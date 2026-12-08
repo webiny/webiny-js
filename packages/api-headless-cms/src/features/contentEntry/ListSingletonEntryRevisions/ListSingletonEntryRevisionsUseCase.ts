@@ -3,7 +3,9 @@ import { ListSingletonEntryRevisionsUseCase as UseCaseAbstraction } from "./abst
 import { GetRevisionsByEntryIdUseCase } from "~/features/contentEntry/GetRevisionsByEntryId/index.js";
 import { checkSingletonRevision } from "~/features/contentEntry/shared/checkSingletonRevision.js";
 import { isPublishingEnabled } from "~/domain/contentModel/isPublishingEnabled.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 class ListSingletonEntryRevisionsUseCaseImpl implements UseCaseAbstraction.Interface {
     public constructor(private getRevisionsByEntryId: GetRevisionsByEntryIdUseCase.Interface) {}

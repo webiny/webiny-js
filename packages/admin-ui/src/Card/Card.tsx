@@ -1,5 +1,6 @@
 import * as React from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { CardContent } from "./components/CardContent.js";
 import { CardHeader } from "~/Card/components/CardHeader.js";
 import { CardBody } from "~/Card/components/CardBody.js";

@@ -1,5 +1,6 @@
 import { BaseEvent } from "@webiny/app/features/eventPublisher/index.js";
-import { PagePublishErrorEventHandler, type PagePublishErrorEventPayload } from "./abstractions.js";
+import { PagePublishErrorEventHandler } from "./abstractions.js";
+import { type PagePublishErrorEventPayload } from "./abstractions.js";
 
 /**
  * Published by `PublishPageUseCase` when publishing a single page fails, wherever core's UI publishes

@@ -1,9 +1,7 @@
-import {
-    SearchFeature as Abstraction,
-    type ISearchFeature,
-    ListQueryParamsRepository,
-    type BaseListParams
-} from "./abstractions.js";
+import { SearchFeature as Abstraction } from "./abstractions.js";
+import { type ISearchFeature } from "./abstractions.js";
+import { ListQueryParamsRepository } from "./abstractions.js";
+import { type BaseListParams } from "./abstractions.js";
 
 class SearchFeatureImpl<TParams extends BaseListParams> implements ISearchFeature {
     constructor(private queryParams: ListQueryParamsRepository.Interface<TParams>) {}

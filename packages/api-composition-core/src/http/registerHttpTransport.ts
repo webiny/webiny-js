@@ -1,4 +1,5 @@
-import type { Abstraction, Container } from "@webiny/di";
+import type { Abstraction } from "@webiny/di";
+import type { Container } from "@webiny/di";
 import type { InputHandler } from "@webiny/api-kernel-core";
 import { InputTenantSource } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { HttpRequestContextFeature } from "./HttpRequestContextFeature.js";

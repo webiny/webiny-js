@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { ScheduledActionNotFoundError } from "~/domain/errors.js";
 import type { IGetScheduledActionGatewayResponse } from "./abstractions.js";
-import {
-    GetScheduledActionUseCase as UseCaseAbstraction,
-    GetScheduledActionGateway
-} from "./abstractions.js";
+import { GetScheduledActionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetScheduledActionGateway } from "./abstractions.js";
 
 /*
  * There is no repository: nothing in the admin caches scheduled actions. So the use case returns

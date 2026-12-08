@@ -3,7 +3,8 @@ import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.j
 import type { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { UpdateTaskUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { TasksRepository } from "~/api/domain/task/abstractions.js";
-import { TaskAfterUpdateEvent, TaskBeforeUpdateEvent } from "~/api/events/index.js";
+import { TaskAfterUpdateEvent } from "~/api/events/index.js";
+import { TaskBeforeUpdateEvent } from "~/api/events/index.js";
 
 type TaskInput = TaskService.TaskInput;
 type TaskOutput = TaskService.GenericOutput;

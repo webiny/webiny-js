@@ -1,11 +1,9 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import {
-    UpdateUserGateway as GatewayAbstraction,
-    type IUpdateUserGatewayParams,
-    type IUpdateUserGatewayResult
-} from "./abstractions/index.js";
+import { UpdateUserGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { type IUpdateUserGatewayParams } from "./abstractions/index.js";
+import { type IUpdateUserGatewayResult } from "./abstractions/index.js";
 
 const UPDATE_USER = /* GraphQL */ `
     mutation UpdateUser($id: ID!, $data: AdminUsersUpdateInput!) {

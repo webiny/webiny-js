@@ -1,9 +1,8 @@
-import { computed, makeAutoObservable } from "mobx";
-import {
-    ContentEntryFormPresenter,
-    type IContentEntryFormPresenter,
-    type IContentEntryFormViewModel
-} from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
+import { type IContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
+import { type IContentEntryFormViewModel } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 import { RecordLockingPresenter } from "./abstractions.js";
 
 class ContentEntryFormPresenterWithLocking implements IContentEntryFormPresenter {

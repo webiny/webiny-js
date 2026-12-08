@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { middleware, MiddlewareCallable as BaseMiddlewareCallable } from "~/utils/middleware";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { middleware } from "~/utils/middleware";
+import { MiddlewareCallable as BaseMiddlewareCallable } from "~/utils/middleware";
 
 interface MiddlewareCallable extends BaseMiddlewareCallable {
     calls: number;

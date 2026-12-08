@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { jsonPatch } from "@webiny/website-builder-sdk";
 import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
 import { PreviewedBindings } from "./PreviewedBindings.js";

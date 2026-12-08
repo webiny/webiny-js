@@ -1,11 +1,9 @@
 import React from "react";
 import { createPathResolver } from "~/utils/createPathResolver.js";
-import {
-    AdminBeforeBuild,
-    AdminBeforeWatch,
-    ApiAfterBuild,
-    ApiBeforeWatch
-} from "~/extensions/index.js";
+import { AdminBeforeBuild } from "~/extensions/index.js";
+import { AdminBeforeWatch } from "~/extensions/index.js";
+import { ApiAfterBuild } from "~/extensions/index.js";
+import { ApiBeforeWatch } from "~/extensions/index.js";
 
 const p = createPathResolver(import.meta.dirname, "Project");
 

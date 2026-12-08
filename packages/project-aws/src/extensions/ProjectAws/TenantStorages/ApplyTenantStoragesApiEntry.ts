@@ -1,11 +1,9 @@
 import path from "path";
 import fs from "fs";
-import {
-    BuildAppWorkspaceService,
-    GetApp,
-    GetProjectConfigService,
-    LoggerService
-} from "@webiny/project/abstractions/index.js";
+import { BuildAppWorkspaceService } from "@webiny/project/abstractions/index.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { LoggerService } from "@webiny/project/abstractions/index.js";
 import { DatabaseSetup } from "@webiny/project/extensions/index.js";
 import { type IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import { getTemplatesFolderPath } from "~/utils/index.js";

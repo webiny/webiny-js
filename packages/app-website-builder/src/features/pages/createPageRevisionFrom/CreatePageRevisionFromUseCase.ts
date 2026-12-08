@@ -1,7 +1,5 @@
-import {
-    CreatePageRevisionFromUseCase as UseCaseAbstraction,
-    CreatePageRevisionFromRepository
-} from "./abstractions.js";
+import { CreatePageRevisionFromUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreatePageRevisionFromRepository } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class CreatePageRevisionFromUseCaseImpl implements UseCaseAbstraction.Interface {

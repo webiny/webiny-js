@@ -1,5 +1,6 @@
 import type { IconPickerIcon } from "./IconPickerIcon.js";
-import type { IconName, IconPrefix } from "@fortawesome/fontawesome-svg-core";
+import type { IconName } from "@fortawesome/fontawesome-svg-core";
+import type { IconPrefix } from "@fortawesome/fontawesome-svg-core";
 import type { IconPickerFontAwesome } from "./IconPickerFontAwesome.js";
 
 export class IconPickerIconFormatter {

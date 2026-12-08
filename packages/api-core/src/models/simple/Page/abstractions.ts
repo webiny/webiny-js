@@ -1,11 +1,9 @@
 import { Abstraction } from "@webiny/di";
 import { createModelSchema } from "~/models/base/ModelBuilder.js";
-import type {
-    IModel,
-    IModelBuilder,
-    IModelFactory,
-    IModelInput
-} from "~/models/base/abstractions.js";
+import type { IModel } from "~/models/base/abstractions.js";
+import type { IModelBuilder } from "~/models/base/abstractions.js";
+import type { IModelFactory } from "~/models/base/abstractions.js";
+import type { IModelInput } from "~/models/base/abstractions.js";
 
 export const PageSchema = createModelSchema(z => ({
     id: z.string(),

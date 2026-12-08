@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
 import { compose } from "~/Context.js";
-import type { Decorator, GenericComponent, GenericHook } from "~/types.js";
+import type { Decorator } from "~/types.js";
+import type { GenericComponent } from "~/types.js";
+import type { GenericHook } from "~/types.js";
 
 interface ComposedComponent {
     component: GenericHook | GenericComponent;

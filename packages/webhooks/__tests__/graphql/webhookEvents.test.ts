@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
 import { LIST_AVAILABLE_WEBHOOK_EVENTS } from "./eventQueries.js";
 

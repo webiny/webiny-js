@@ -1,5 +1,6 @@
 import { Container } from "@webiny/feature/api";
-import { ValueFilterFeature, ValueFilterRegistry } from "~/feature/ValueFilter";
+import { ValueFilterFeature } from "~/feature/ValueFilter";
+import { ValueFilterRegistry } from "~/feature/ValueFilter";
 
 export const createValueFilterRegistry = (): ValueFilterRegistry.Interface => {
     const container = new Container();

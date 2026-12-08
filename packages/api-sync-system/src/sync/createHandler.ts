@@ -6,7 +6,9 @@ import { createDeleteCommandConverter } from "~/sync/handler/converter/DeleteCom
 import { createUpdateCommandConverter } from "~/sync/handler/converter/UpdateCommandConverter.js";
 import { createSyncHandler } from "~/sync/handler/Handler.js";
 import type { EventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
-import type { ICommandConverter, IManifest, ISystem } from "./types.js";
+import type { ICommandConverter } from "./types.js";
+import type { IManifest } from "./types.js";
+import type { ISystem } from "./types.js";
 import { createBatchGetCommandConverter } from "./handler/converter/BatchGetCommandConverter.js";
 import { createQueryCommandConverter } from "./handler/converter/QueryCommandConverter.js";
 import { createScanCommandConverter } from "~/sync/handler/converter/ScanCommandConverter.js";

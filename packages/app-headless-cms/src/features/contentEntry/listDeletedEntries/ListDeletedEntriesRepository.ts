@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListDeletedEntriesRepository as RepositoryAbstraction,
-    ListDeletedEntriesGateway
-} from "./abstractions.js";
+import { ListDeletedEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListDeletedEntriesGateway } from "./abstractions.js";
 
 class ListDeletedEntriesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: ListDeletedEntriesGateway.Interface) {}

@@ -1,5 +1,6 @@
 import type { Folder } from "~/domain/folder/Folder.js";
-import { type IListCache, ListCache } from "~/features/folders/cache/ListCache.js";
+import { type IListCache } from "~/features/folders/cache/ListCache.js";
+import { ListCache } from "~/features/folders/cache/ListCache.js";
 
 export class FoldersCacheFactory {
     private cache: Map<string, IListCache<Folder>> = new Map();

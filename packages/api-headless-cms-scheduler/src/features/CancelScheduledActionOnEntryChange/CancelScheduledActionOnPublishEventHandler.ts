@@ -1,9 +1,7 @@
 import { EntryAfterPublishEventHandler } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/events";
-import {
-    CancelScheduledActionUseCase,
-    ListScheduledActionsUseCase,
-    ScheduledActionTypePublish
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { CancelScheduledActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ListScheduledActionsUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionTypePublish } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { createNamespace } from "~/utils/namespace.js";
 

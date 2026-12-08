@@ -1,8 +1,13 @@
 import React, { useMemo } from "react";
 import { ReactComponent as More } from "@webiny/icons/arrow_drop_down.svg";
-import { Button, DropdownMenu, Text, Tooltip } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { useSecurity } from "@webiny/app-admin";
-import type { FolderAccessLevel, FolderLevelPermissionsTarget, FolderPermission } from "~/types.js";
+import type { FolderAccessLevel } from "~/types.js";
+import type { FolderLevelPermissionsTarget } from "~/types.js";
+import type { FolderPermission } from "~/types.js";
 
 const TARGET_LEVELS = [
     {

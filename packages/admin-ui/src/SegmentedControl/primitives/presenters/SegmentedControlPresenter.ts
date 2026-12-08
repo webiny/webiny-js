@@ -1,4 +1,5 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { SegmentedControlVm } from "../SegmentedControlPrimitive.js";
 import { SegmentedControlItem } from "~/SegmentedControl/domains/SegmentedControlItem.js";
 import { SegmentedControlItemFormatter } from "~/SegmentedControl/domains/SegmentedControlItemFormatter.js";

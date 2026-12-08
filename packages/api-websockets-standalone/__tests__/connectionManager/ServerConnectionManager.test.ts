@@ -1,15 +1,15 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-    LAST_SEEN_WRITE_INTERVAL,
-    ServerConnectionManagerImpl
-} from "~/connectionManager/ServerConnectionManager.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { LAST_SEEN_WRITE_INTERVAL } from "~/connectionManager/ServerConnectionManager.js";
+import { ServerConnectionManagerImpl } from "~/connectionManager/ServerConnectionManager.js";
 import { InMemoryLiveSockets } from "~/liveSockets/InMemoryLiveSockets.js";
 import { WEBSOCKETS_CONNECTION_ROWS_EVENT_IDENTIFIER } from "~/rows/abstractions.js";
 import type { IWebsocketsConnectionRegistry } from "@webiny/api-websockets";
-import {
-    createConnectionManager,
-    createMockLogger
-} from "~tests/helpers/createConnectionManager.js";
+import { createConnectionManager } from "~tests/helpers/createConnectionManager.js";
+import { createMockLogger } from "~tests/helpers/createConnectionManager.js";
 import type { WebsocketsConnectionManager } from "~/abstractions.js";
 
 const createMockRegistry = (): IWebsocketsConnectionRegistry => ({

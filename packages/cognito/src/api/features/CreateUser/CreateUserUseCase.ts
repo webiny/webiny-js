@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abstractions.js";
-import {
-    NotAuthorizedError,
-    UserValidationError
-} from "@webiny/api-core/features/users/shared/errors.js";
+import { NotAuthorizedError } from "@webiny/api-core/features/users/shared/errors.js";
+import { UserValidationError } from "@webiny/api-core/features/users/shared/errors.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { CreateUserUseCase as CoreCreateUser } from "@webiny/api-core/features/users/CreateUser/index.js";
@@ -11,11 +9,9 @@ import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/inde
 
 import { CreateUserUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { Username } from "~/api/domain/Username.js";
-import {
-    CognitoAccountExistsError,
-    CognitoAccountInOtherTenantError,
-    CognitoCreateUserError
-} from "~/api/domain/errors.js";
+import { CognitoAccountExistsError } from "~/api/domain/errors.js";
+import { CognitoAccountInOtherTenantError } from "~/api/domain/errors.js";
+import { CognitoCreateUserError } from "~/api/domain/errors.js";
 import { createAdminUserValidation } from "./schema.js";
 import type { CreateAdminUserInput } from "./abstractions.js";
 import { CognitoService } from "~/api/features/CognitoService/index.js";

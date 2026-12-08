@@ -1,6 +1,8 @@
 import React from "react";
 import type { Abstraction } from "@webiny/di";
-import type { HasPermissionProps, PermissionSchemaConfig, UsePermissionsResult } from "./types.js";
+import type { HasPermissionProps } from "./types.js";
+import type { PermissionSchemaConfig } from "./types.js";
+import type { UsePermissionsResult } from "./types.js";
 import { useContainer } from "@webiny/app";
 
 const BUILT_IN_ACTIONS: Record<string, string> = {

@@ -1,6 +1,8 @@
 import React from "react";
-import { createVoidComponent, makeDecoratable } from "@webiny/app";
-import { Tags, useTags } from "~/base/ui/Tags.js";
+import { createVoidComponent } from "@webiny/app";
+import { makeDecoratable } from "@webiny/app";
+import { Tags } from "~/base/ui/Tags.js";
+import { useTags } from "~/base/ui/Tags.js";
 
 export const useIsInNavigation = () => {
     const { location } = useTags();

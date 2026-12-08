@@ -6,7 +6,8 @@ import { CollabLocatorResolver } from "~/api/domain/locator/abstractions.js";
 import { CONTENT_TYPE_CMS_ENTRY } from "~/shared/constants.js";
 import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
 import { parseCmsContentId } from "~/api/utils/cmsContentId.js";
-import { itemStillExists, walkModelLocator } from "./modelLocator.js";
+import { itemStillExists } from "./modelLocator.js";
+import { walkModelLocator } from "./modelLocator.js";
 
 class CmsLocatorResolverImpl implements CollabLocatorResolver.Interface {
     public readonly contentType = CONTENT_TYPE_CMS_ENTRY;

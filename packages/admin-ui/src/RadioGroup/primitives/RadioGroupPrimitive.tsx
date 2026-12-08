@@ -2,7 +2,8 @@ import * as React from "react";
 import { RadioGroup as RadioGroupPrimitives } from "radix-ui";
 import { cn } from "~/utils.js";
 import { Radio } from "./Radio.js";
-import type { RadioItemParams, RadioItemFormatted } from "../domains/index.js";
+import type { RadioItemParams } from "../domains/index.js";
+import type { RadioItemFormatted } from "../domains/index.js";
 import { useRadioGroup } from "./useRadioGroup.js";
 
 /**

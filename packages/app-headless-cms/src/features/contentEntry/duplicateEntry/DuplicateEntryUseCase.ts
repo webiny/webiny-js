@@ -1,7 +1,5 @@
-import {
-    DuplicateEntryUseCase as UseCaseAbstraction,
-    DuplicateEntryRepository
-} from "./abstractions.js";
+import { DuplicateEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DuplicateEntryRepository } from "./abstractions.js";
 
 class DuplicateEntryUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DuplicateEntryRepository.Interface) {}

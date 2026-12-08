@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useGraphQLHandler } from "../testHelpers/useGraphQLHandler";
 import { CmsGroupPlugin } from "~/plugins/CmsGroupPlugin";
 import { createPrivateModelPlugin } from "~/plugins/CmsModelPlugin";
-import type { CmsGroup, CmsGroupCreateInput, CmsModel } from "~/types";
+import type { CmsGroup } from "~/types";
+import type { CmsGroupCreateInput } from "~/types";
+import type { CmsModel } from "~/types";
 import type { CreateContentModelMutationVariables } from "~tests/testHelpers/graphql/contentModel";
 import { createModelField } from "~/utils/createModelField.js";
 

@@ -1,5 +1,6 @@
 import React from "react";
-import { AcoConfig, type TableColumnConfig as ColumnConfig } from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type TableColumnConfig as ColumnConfig } from "@webiny/app-aco";
 import type { SchedulerEntryTableRow } from "~/types.js";
 
 const { Table } = AcoConfig;

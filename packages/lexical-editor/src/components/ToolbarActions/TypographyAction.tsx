@@ -1,22 +1,24 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import type { LexicalCommand } from "lexical";
-import { Compose, makeDecoratable } from "@webiny/react-composition";
+import { Compose } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
 import type { TypographyValue } from "@webiny/lexical-theme";
 import type { ActiveTypography } from "~/context/TypographyActionContext.js";
 import { TypographyActionContext } from "~/context/TypographyActionContext.js";
-import { $isHeadingNode, $isListNode, $isParagraphNode, $isQuoteNode } from "@webiny/lexical-nodes";
+import { $isHeadingNode } from "@webiny/lexical-nodes";
+import { $isListNode } from "@webiny/lexical-nodes";
+import { $isParagraphNode } from "@webiny/lexical-nodes";
+import { $isQuoteNode } from "@webiny/lexical-nodes";
 import { useRichTextEditor } from "~/hooks/useRichTextEditor.js";
-import type {
-    ListCommandPayload,
-    QuoteCommandPayload,
-    TypographyPayload
-} from "~/commands/index.js";
-import {
-    INSERT_ORDERED_LIST_COMMAND,
-    INSERT_UNORDERED_LIST_COMMAND,
-    INSERT_QUOTE_COMMAND,
-    ADD_TYPOGRAPHY_COMMAND
-} from "~/commands/index.js";
+import type { ListCommandPayload } from "~/commands/index.js";
+import type { QuoteCommandPayload } from "~/commands/index.js";
+import type { TypographyPayload } from "~/commands/index.js";
+import { INSERT_ORDERED_LIST_COMMAND } from "~/commands/index.js";
+import { INSERT_UNORDERED_LIST_COMMAND } from "~/commands/index.js";
+import { INSERT_QUOTE_COMMAND } from "~/commands/index.js";
+import { ADD_TYPOGRAPHY_COMMAND } from "~/commands/index.js";
 import { useCurrentElement } from "~/hooks/useCurrentElement.js";
 
 // Unfortunately, for some time in v5 we had `quoteblock` in our theme, so let's not break it.

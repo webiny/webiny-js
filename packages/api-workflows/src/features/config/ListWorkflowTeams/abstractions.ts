@@ -1,10 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WorkflowTeamList } from "~/domain/config/types.js";
-import type { WorkflowLookupError, WorkflowValidationError } from "~/domain/workflow/errors.js";
-import type {
-    WorkflowsNotAuthenticatedError,
-    WorkflowsNotAuthorizedError
-} from "~/domain/permissions/errors.js";
+import type { WorkflowLookupError } from "~/domain/workflow/errors.js";
+import type { WorkflowValidationError } from "~/domain/workflow/errors.js";
+import type { WorkflowsNotAuthenticatedError } from "~/domain/permissions/errors.js";
+import type { WorkflowsNotAuthorizedError } from "~/domain/permissions/errors.js";
 
 export interface ListWorkflowTeamsInput {
     /** Case-insensitive substring of the team name; blank lists every team. */

@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListGlobalComponentsGateway,
-    ListGlobalComponentsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListGlobalComponentsGateway } from "./abstractions.js";
+import { ListGlobalComponentsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 /**
  * A pass-through use case: there is nothing to cache, so it calls the gateway and returns what the

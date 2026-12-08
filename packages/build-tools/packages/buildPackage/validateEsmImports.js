@@ -1,7 +1,8 @@
 import fs from "fs";
 import { join } from "path";
 import glob from "fast-glob";
-import { Project, SyntaxKind } from "ts-morph";
+import { Project } from "ts-morph";
+import { SyntaxKind } from "ts-morph";
 import chalk from "chalk";
 
 export const validateEsmImports = async ({ cwd }) => {

@@ -1,5 +1,6 @@
 import type { FileManagerFileItem } from "@webiny/app-admin";
-import { getAssetCategory, type Asset } from "@webiny/website-builder-sdk";
+import { getAssetCategory } from "@webiny/website-builder-sdk";
+import { type Asset } from "@webiny/website-builder-sdk";
 
 /**
  * Build the unified {@link Asset} value from a picked File Manager item.

@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import CapabilitiesHandler from "~/api/features/Capabilities/CapabilitiesHandler.js";
 import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";

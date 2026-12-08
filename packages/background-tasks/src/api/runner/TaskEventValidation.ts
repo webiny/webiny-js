@@ -1,6 +1,7 @@
 import zod from "zod";
 import { createZodError } from "@webiny/utils";
-import type { ITaskEventValidation, ITaskEventValidationResult } from "./abstractions/index.js";
+import type { ITaskEventValidation } from "./abstractions/index.js";
+import type { ITaskEventValidationResult } from "./abstractions/index.js";
 import type { ITaskEvent } from "~/api/handler/types.js";
 
 const validation = zod

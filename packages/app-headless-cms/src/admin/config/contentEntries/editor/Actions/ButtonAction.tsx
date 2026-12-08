@@ -1,5 +1,6 @@
 import React from "react";
-import { makeDecoratable, useButtons } from "@webiny/app-admin";
+import { makeDecoratable } from "@webiny/app-admin";
+import { useButtons } from "@webiny/app-admin";
 import type { BaseActionProps } from "./BaseAction.js";
 import { BaseAction } from "./BaseAction.js";
 

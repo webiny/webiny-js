@@ -1,11 +1,9 @@
 import type { EditorThemeClasses } from "lexical";
-import type {
-    ColorValue,
-    FontSizes,
-    EditorTheme,
-    TypographyMap,
-    TypographyValue
-} from "~/types.js";
+import type { ColorValue } from "~/types.js";
+import type { FontSizes } from "~/types.js";
+import type { EditorTheme } from "~/types.js";
+import type { TypographyMap } from "~/types.js";
+import type { TypographyValue } from "~/types.js";
 
 type InternalProps = {
     $colors: EditorTheme["colors"];

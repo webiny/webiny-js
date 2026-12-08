@@ -1,28 +1,28 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { toJS } from "mobx";
 import set from "lodash/set.js";
 import { generateAlphaNumericLowerCaseId } from "@webiny/utils/generateId.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
-import type { ValueBinding, CreateElementParams } from "@webiny/website-builder-sdk";
+import type { ValueBinding } from "@webiny/website-builder-sdk";
+import type { CreateElementParams } from "@webiny/website-builder-sdk";
 import { Commands } from "~/BaseEditor/index.js";
 import type { InputAstNode } from "@webiny/website-builder-sdk";
-import {
-    BindingsProcessor,
-    functionConverter,
-    InputsBindingsProcessor,
-    StylesBindingsProcessor,
-    createElement
-} from "@webiny/website-builder-sdk";
-import { executeOnChange, applyAncestorUpdates } from "~/editorSdk/utils/executeOnChange.js";
+import { BindingsProcessor } from "@webiny/website-builder-sdk";
+import { functionConverter } from "@webiny/website-builder-sdk";
+import { InputsBindingsProcessor } from "@webiny/website-builder-sdk";
+import { StylesBindingsProcessor } from "@webiny/website-builder-sdk";
+import { createElement } from "@webiny/website-builder-sdk";
+import { executeOnChange } from "~/editorSdk/utils/executeOnChange.js";
+import { applyAncestorUpdates } from "~/editorSdk/utils/executeOnChange.js";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
 import { useBindingsForElement } from "./useBindingsForElement.js";
 import { useElementInputsAst } from "~/BaseEditor/hooks/useElementInputsAst.js";
-import {
-    BreakpointElementMetadata,
-    ElementMetadata,
-    InputMetadata,
-    type IMetadata
-} from "~/BaseEditor/metadata/index.js";
+import { BreakpointElementMetadata } from "~/BaseEditor/metadata/index.js";
+import { ElementMetadata } from "~/BaseEditor/metadata/index.js";
+import { InputMetadata } from "~/BaseEditor/metadata/index.js";
+import { type IMetadata } from "~/BaseEditor/metadata/index.js";
 import { useElementFactory } from "./useElementFactory.js";
 import { PreviewedBindings } from "./PreviewedBindings.js";
 

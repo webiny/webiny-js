@@ -4,11 +4,9 @@ import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions
 import { GetWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetWorkflow/index.js";
 import { DeleteWorkflowUseCase } from "@webiny/api-workflows/features/workflow/DeleteWorkflow/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import {
-    WorkflowHasActiveReviewsError,
-    WorkflowNotFoundError,
-    WorkflowPersistenceError
-} from "@webiny/api-workflows/domain/workflow/errors.js";
+import { WorkflowHasActiveReviewsError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { WorkflowNotFoundError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
 import { ReadableBlockingReviewsService } from "@webiny/api-workflows/features/workflow/ReadableBlockingReviews/index.js";
 import type { WorkflowBlockingReview } from "@webiny/api-workflows/domain/workflow/types.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";

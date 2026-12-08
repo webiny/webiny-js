@@ -4,12 +4,10 @@ import { ListDeletedEntriesFeature } from "~/features/contentEntry/listDeletedEn
 import { RestoreFromTrashFeature } from "~/features/contentEntry/restoreFromTrash/feature.js";
 import { PermanentlyDeleteEntryFeature } from "~/features/contentEntry/permanentlyDeleteEntry/feature.js";
 import { CmsTrashBinItemMapper } from "./CmsTrashBinItemMapper.js";
-import {
-    CmsTrashBinListGatewayAdapter,
-    CmsTrashBinDeleteGatewayAdapter,
-    CmsTrashBinRestoreGatewayAdapter,
-    CmsTrashBinBulkActionGatewayAdapter
-} from "./CmsTrashBinGatewayAdapter.js";
+import { CmsTrashBinListGatewayAdapter } from "./CmsTrashBinGatewayAdapter.js";
+import { CmsTrashBinDeleteGatewayAdapter } from "./CmsTrashBinGatewayAdapter.js";
+import { CmsTrashBinRestoreGatewayAdapter } from "./CmsTrashBinGatewayAdapter.js";
+import { CmsTrashBinBulkActionGatewayAdapter } from "./CmsTrashBinGatewayAdapter.js";
 
 export const CmsTrashBinFeature = createFeature({
     name: "CmsContentEntry/TrashBin",

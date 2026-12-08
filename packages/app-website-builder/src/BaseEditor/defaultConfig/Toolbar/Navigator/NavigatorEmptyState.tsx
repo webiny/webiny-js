@@ -1,5 +1,7 @@
 import React from "react";
-import { Text, Button, useSegmentedTabs } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { useSegmentedTabs } from "@webiny/admin-ui";
 import { LayoutIllustration } from "./LayoutIllustration.js";
 
 export const NavigatorEmptyState = () => {

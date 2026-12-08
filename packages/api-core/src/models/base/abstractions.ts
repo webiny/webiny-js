@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ModelBuilder } from "./ModelBuilder.js";
-import { BaseModel, type IModelData } from "./BaseModel.js";
+import { BaseModel } from "./BaseModel.js";
+import { type IModelData } from "./BaseModel.js";
 
 export type { IModelInput, IModelData } from "./BaseModel.js";
 

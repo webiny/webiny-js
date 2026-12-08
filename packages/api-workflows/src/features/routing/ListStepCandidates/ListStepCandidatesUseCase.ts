@@ -8,7 +8,9 @@ import { parseReviewStepConfig } from "~/domain/workflow/reviewStepConfigSchema.
 import { canPickReviewer } from "~/domain/workflow/canPickReviewer.js";
 import { RoutingDependencyError } from "~/domain/routing/errors.js";
 import { ROUTING_SKIP_REASONS } from "~/domain/routing/reasons.js";
-import type { RoutingMember, RoutingMembersParams, StepCandidate } from "~/domain/routing/types.js";
+import type { RoutingMember } from "~/domain/routing/types.js";
+import type { RoutingMembersParams } from "~/domain/routing/types.js";
+import type { StepCandidate } from "~/domain/routing/types.js";
 import { toStepMembersParams } from "~/domain/routing/toStepMembersParams.js";
 import { RoutingEvaluatorService } from "~/features/routing/RoutingEvaluatorService/index.js";
 import { ListStepCandidatesUseCase as UseCase } from "./abstractions.js";

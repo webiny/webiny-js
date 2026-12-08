@@ -1,17 +1,18 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { SaveSettingsUseCase, SaveSettingsRepository } from "./abstractions.js";
-import { MailerSettingsBeforeSaveEvent, MailerSettingsAfterSaveEvent } from "./events.js";
+import { SaveSettingsUseCase } from "./abstractions.js";
+import { SaveSettingsRepository } from "./abstractions.js";
+import { MailerSettingsBeforeSaveEvent } from "./events.js";
+import { MailerSettingsAfterSaveEvent } from "./events.js";
 import { TransportSettingsDefinition } from "~/domain/TransportSettings/abstractions.js";
-import { findDefinition, withoutSecrets } from "~/domain/TransportSettings/findDefinition.js";
-import {
-    SettingsLockedByCode,
-    SettingsNotAuthorized,
-    SettingsPersistenceError,
-    SettingsValidationError,
-    UnknownTransportSettings
-} from "~/domain/errors.js";
+import { findDefinition } from "~/domain/TransportSettings/findDefinition.js";
+import { withoutSecrets } from "~/domain/TransportSettings/findDefinition.js";
+import { SettingsLockedByCode } from "~/domain/errors.js";
+import { SettingsNotAuthorized } from "~/domain/errors.js";
+import { SettingsPersistenceError } from "~/domain/errors.js";
+import { SettingsValidationError } from "~/domain/errors.js";
+import { UnknownTransportSettings } from "~/domain/errors.js";
 import { MAILER_SETTINGS_PERMISSION } from "~/constants.js";
 
 class SaveSettingsUseCaseImpl implements SaveSettingsUseCase.Interface {

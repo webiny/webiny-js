@@ -1,6 +1,7 @@
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { ErrorResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { GetMyPublishingOverridesUseCase } from "~/features/config/GetMyPublishingOverrides/index.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
@@ -15,11 +16,9 @@ import { ListWorkflowTeamsUseCase } from "~/features/config/ListWorkflowTeams/in
 import { ListReviewCandidateTeamsUseCase } from "~/features/review/ListReviewCandidateTeams/index.js";
 import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { parseReviewStepConfig } from "~/domain/workflow/reviewStepConfigSchema.js";
-import type {
-    WorkflowExclusion,
-    WorkflowPublishingOverride,
-    WorkflowSettingsInput
-} from "~/domain/settings/types.js";
+import type { WorkflowExclusion } from "~/domain/settings/types.js";
+import type { WorkflowPublishingOverride } from "~/domain/settings/types.js";
+import type { WorkflowSettingsInput } from "~/domain/settings/types.js";
 
 interface GetSettingsArgs {
     includeExpired?: boolean | null;

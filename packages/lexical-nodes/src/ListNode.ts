@@ -1,19 +1,20 @@
-import type {
-    DOMConversion,
-    DOMConversionMap,
-    DOMConversionOutput,
-    DOMExportOutput,
-    EditorConfig,
-    LexicalEditor,
-    LexicalNode,
-    NodeKey,
-    SerializedElementNode,
-    Spread
-} from "lexical";
-import { ElementNode, addClassNamesToElement, removeClassNamesFromElement } from "lexical";
+import type { DOMConversion } from "lexical";
+import type { DOMConversionMap } from "lexical";
+import type { DOMConversionOutput } from "lexical";
+import type { DOMExportOutput } from "lexical";
+import type { EditorConfig } from "lexical";
+import type { LexicalEditor } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { NodeKey } from "lexical";
+import type { SerializedElementNode } from "lexical";
+import type { Spread } from "lexical";
+import { ElementNode } from "lexical";
+import { addClassNamesToElement } from "lexical";
+import { removeClassNamesFromElement } from "lexical";
 import { Theme } from "@webiny/lexical-theme";
 import type { ListNodeTagType } from "@lexical/list";
-import { $getListDepth, wrapInListItem } from "~/utils/listNode.js";
+import { $getListDepth } from "~/utils/listNode.js";
+import { wrapInListItem } from "~/utils/listNode.js";
 import type { ListItemNode } from "./ListItemNode.js";
 import { $isListItemNode } from "./ListItemNode.js";
 import type { ListType } from "@lexical/list";

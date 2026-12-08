@@ -1,6 +1,9 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
-import { Select, Tag as AdminTag, Text } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Tag as AdminTag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { useFileManagerPresenter } from "../../FileManagerPresenterProvider.js";
 

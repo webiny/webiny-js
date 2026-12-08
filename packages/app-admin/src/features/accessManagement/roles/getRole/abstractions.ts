@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type { RoleNotAuthorizedError, RoleNotFoundError } from "~/domain/role/errors.js";
+import type { RoleNotAuthorizedError } from "~/domain/role/errors.js";
+import type { RoleNotFoundError } from "~/domain/role/errors.js";
 import type { Role } from "../../types.js";
 
 // Use Case

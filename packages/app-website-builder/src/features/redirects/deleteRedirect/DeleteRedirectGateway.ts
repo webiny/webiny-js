@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
-import {
-    DeleteRedirectGateway as GatewayAbstraction,
-    type DeleteRedirectParams
-} from "./abstractions.js";
+import { DeleteRedirectGateway as GatewayAbstraction } from "./abstractions.js";
+import { type DeleteRedirectParams } from "./abstractions.js";
 
 const DELETE_REDIRECT = /* GraphQL */ `
     mutation DeleteRedirect($id: ID!) {

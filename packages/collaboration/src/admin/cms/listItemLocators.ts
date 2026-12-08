@@ -1,9 +1,7 @@
-import type {
-    IFieldVM,
-    IFormVM,
-    IObjectFieldVM,
-    LayoutNodeVM
-} from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFormVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IObjectFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { LayoutNodeVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 
 /**
  * Per-item comment anchoring for fields nested inside repeatable/list object fields (and multiple

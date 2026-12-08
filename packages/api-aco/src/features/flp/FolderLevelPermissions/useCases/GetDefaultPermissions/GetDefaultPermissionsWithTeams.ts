@@ -2,7 +2,8 @@ import type { IGetDefaultPermissions } from "./IGetDefaultPermissions.js";
 import type { FolderPermission } from "~/flp/flp.types.js";
 import type { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ListUserTeamsUseCase } from "@webiny/api-core/features/users/ListUserTeams/index.js";
-import type { SecurityIdentity, Team } from "@webiny/api-core/types/security.js";
+import type { SecurityIdentity } from "@webiny/api-core/types/security.js";
+import type { Team } from "@webiny/api-core/types/security.js";
 
 /**
  * For every team of the identity that has a permission on the folder, grants the identity the same

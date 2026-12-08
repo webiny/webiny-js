@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
 import { GetReviewUseCase } from "@webiny/api-workflows/features/review/GetReview/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import {
-    ReviewNotFoundError,
-    ReviewPersistenceError
-} from "@webiny/api-workflows/domain/review/errors.js";
+import { ReviewNotFoundError } from "@webiny/api-workflows/domain/review/errors.js";
+import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
 import { WbPageTargetReader } from "~/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/features/target/WbPageAccess/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";

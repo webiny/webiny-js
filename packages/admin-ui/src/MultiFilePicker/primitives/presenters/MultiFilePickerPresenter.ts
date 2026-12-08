@@ -1,10 +1,8 @@
 import { makeAutoObservable } from "mobx";
-import {
-    FileItem,
-    type FileItemDto,
-    type FileItemFormatted,
-    FileItemFormatter
-} from "../../../FilePicker/domains/index.js";
+import { FileItem } from "../../../FilePicker/domains/index.js";
+import { type FileItemDto } from "../../../FilePicker/domains/index.js";
+import { type FileItemFormatted } from "../../../FilePicker/domains/index.js";
+import { FileItemFormatter } from "../../../FilePicker/domains/index.js";
 
 interface MultiFilePickerPresenterParams {
     values?: FileItemDto[] | string[] | null;

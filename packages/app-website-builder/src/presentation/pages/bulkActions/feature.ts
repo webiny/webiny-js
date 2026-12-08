@@ -1,11 +1,9 @@
 import { createFeature } from "@webiny/feature/admin";
-import {
-    BulkPublishPresenter as BulkPublishAbstraction,
-    BulkUnpublishPresenter as BulkUnpublishAbstraction,
-    BulkDeletePresenter as BulkDeleteAbstraction,
-    BulkDuplicatePresenter as BulkDuplicateAbstraction,
-    BulkMovePresenter as BulkMoveAbstraction
-} from "./abstractions.js";
+import { BulkPublishPresenter as BulkPublishAbstraction } from "./abstractions.js";
+import { BulkUnpublishPresenter as BulkUnpublishAbstraction } from "./abstractions.js";
+import { BulkDeletePresenter as BulkDeleteAbstraction } from "./abstractions.js";
+import { BulkDuplicatePresenter as BulkDuplicateAbstraction } from "./abstractions.js";
+import { BulkMovePresenter as BulkMoveAbstraction } from "./abstractions.js";
 import { BulkPublishPresenter } from "./BulkPublishPresenter.js";
 import { BulkUnpublishPresenter } from "./BulkUnpublishPresenter.js";
 import { BulkDeletePresenter } from "./BulkDeletePresenter.js";

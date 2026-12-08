@@ -1,11 +1,9 @@
 import { createImplementation } from "@webiny/di";
-import {
-    CliCommandFactory,
-    DefaultAppsService,
-    GetProjectSdkService,
-    StdioService,
-    UiService
-} from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { DefaultAppsService } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
+import { StdioService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 import { IBaseAppParams } from "~/abstractions/features/types.js";
 import { BuildRunner } from "~/features/BuildCommand/buildRunners/BuildRunner.js";
 import { createBaseAppOptions } from "~/features/common/index.js";

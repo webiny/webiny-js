@@ -1,5 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewData, ReviewSystemWorkflow } from "~/domain/review/types.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewSystemWorkflow } from "~/domain/review/types.js";
 
 export interface ReviewTargetSyncParams {
     /** The review as persisted. */

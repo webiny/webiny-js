@@ -1,4 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
+import { vi } from "vitest";
 import { createContentClient } from "./createContentClient.js";
 import { contentSdk } from "./ContentSdk.js";
 

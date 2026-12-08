@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import type { Container } from "@webiny/feature/api";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
@@ -9,12 +11,12 @@ import { AutomationDefinition } from "~/features/automation/AutomationDefinition
 import { parseAutomationSettings } from "~/domain/automation/parseAutomationSettings.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { FakeListUsers } from "~tests/__helpers/FakeListUsers.js";
-import {
-    createAutomationStep,
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/__helpers/TestAutomationDefinition.js";
-import { createReviewStep, createWorkflowValues, editor } from "~tests/__helpers/fixtures.js";
+import { createAutomationStep } from "~tests/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/__helpers/TestAutomationDefinition.js";
+import { createReviewStep } from "~tests/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/__helpers/fixtures.js";
+import { editor } from "~tests/__helpers/fixtures.js";
 
 /** Settings are `{ count: "5" }` as entered; the schema turns the string into a number. */
 class TransformAutomation implements AutomationDefinition.Interface {

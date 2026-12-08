@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { DomainEvent } from "~/features/eventPublisher/index.js";
 import type { IEventHandler } from "~/features/eventPublisher/index.js";
-import type { AiGenerateTextParams, AiStreamTextParams } from "./abstractions.js";
+import type { AiGenerateTextParams } from "./abstractions.js";
+import type { AiStreamTextParams } from "./abstractions.js";
 import type { generateText } from "ai";
 
 // ============================================================================

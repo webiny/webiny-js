@@ -1,12 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { ReviewTargetEditorError } from "~/domain/review/errors.js";
-import type {
-    ReviewTargetContent,
-    ReviewTargetEditorReadParams,
-    ReviewTargetEditorUpdateParams,
-    ReviewTargetEditorUpdateResult
-} from "~/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetContent } from "~/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorReadParams } from "~/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorUpdateParams } from "~/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorUpdateResult } from "~/features/review/ReviewTargetEditor/abstractions.js";
 
 export interface IReviewTargetEditorService {
     /** Reads through the last registered editor that handles `params.model`. */

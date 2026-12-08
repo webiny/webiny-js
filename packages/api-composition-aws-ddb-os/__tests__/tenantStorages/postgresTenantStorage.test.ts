@@ -1,20 +1,22 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Knex } from "knex";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
 import { getTestOpenSearchClient } from "@webiny/api-opensearch/testing/index.js";
 import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "@webiny/api-composition-aws-pg";
 import { createAwsDdbOsApiHandler } from "~/createWebinyApiHandler.js";
-import {
-    createGraphql,
-    grantFullAccess,
-    INSTALL,
-    pgRowsMentioning,
-    pgTenantStorages,
-    postgresModules,
-    startPglite,
-    storageProbe,
-    type StartedPglite
-} from "./pgTenantStorage.js";
+import { createGraphql } from "./pgTenantStorage.js";
+import { grantFullAccess } from "./pgTenantStorage.js";
+import { INSTALL } from "./pgTenantStorage.js";
+import { pgRowsMentioning } from "./pgTenantStorage.js";
+import { pgTenantStorages } from "./pgTenantStorage.js";
+import { postgresModules } from "./pgTenantStorage.js";
+import { startPglite } from "./pgTenantStorage.js";
+import { storageProbe } from "./pgTenantStorage.js";
+import { type StartedPglite } from "./pgTenantStorage.js";
 
 /**
  * A DynamoDB + OpenSearch deploy with one `<Infra.TenantStorage.AuroraPostgres>`: one handler, root

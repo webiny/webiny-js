@@ -1,5 +1,7 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { toFormErrors } from "./toFormErrors.js";
 
 const field = (fieldId: string, type: string, extra: Record<string, unknown> = {}) => ({

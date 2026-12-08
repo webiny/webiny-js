@@ -1,12 +1,11 @@
-import {
-    defineComponent,
-    provide,
-    inject,
-    watchEffect,
-    type InjectionKey,
-    type PropType
-} from "vue";
-import type { DocumentStore, Document } from "@webiny/website-builder-sdk";
+import { defineComponent } from "vue";
+import { provide } from "vue";
+import { inject } from "vue";
+import { watchEffect } from "vue";
+import { type InjectionKey } from "vue";
+import { type PropType } from "vue";
+import type { DocumentStore } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
 import { useContentClient } from "./ContentClientProvider.js";
 
 export const DOCUMENT_STORE_KEY: InjectionKey<DocumentStore> = Symbol("WebinyDocumentStore");

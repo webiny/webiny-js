@@ -1,7 +1,8 @@
 import type { Request } from "@webiny/handler/types.js";
 import type { AssetRequestOptions } from "~/delivery/AssetDelivery/AssetRequest.js";
 import { AssetRequest } from "~/delivery/AssetDelivery/AssetRequest.js";
-import { AssetRequestResolver, type IAssetRequestResolver } from "./abstractions.js";
+import { AssetRequestResolver } from "./abstractions.js";
+import { type IAssetRequestResolver } from "./abstractions.js";
 
 export class FilesAssetRequestResolver implements IAssetRequestResolver {
     async resolve(request: Request): Promise<AssetRequest | undefined> {

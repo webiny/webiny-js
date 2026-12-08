@@ -1,5 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
-import { HttpRouteDispatcherImpl, HttpRouterImpl } from "~/features/http/HttpRouter.js";
+import { HttpRouteDispatcherImpl } from "~/features/http/HttpRouter.js";
+import { HttpRouterImpl } from "~/features/http/HttpRouter.js";
 import { ErrorResponseDecorator } from "~/features/http/decorators/ErrorResponseDecorator.js";
 import { CorsHeadersDecorator } from "~/features/http/decorators/CorsHeadersDecorator.js";
 import { CompressionDecorator } from "~/features/http/decorators/CompressionDecorator.js";

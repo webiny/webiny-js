@@ -1,5 +1,6 @@
 import { DateFormatter } from "./abstractions.js";
-import type { FormattableDate, IDateFormatter } from "./abstractions.js";
+import type { FormattableDate } from "./abstractions.js";
+import type { IDateFormatter } from "./abstractions.js";
 
 /**
  * Default absolute date/time format used across the admin app: `YYYY-MM-DD HH:mm`, 24-hour, in the

@@ -2,10 +2,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    FrontendSettingsNotAuthorizedError,
-    InvalidFrontendDomainError
-} from "~/admin/domain/errors.js";
+import type { FrontendSettingsNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { InvalidFrontendDomainError } from "~/admin/domain/errors.js";
 
 export type FrontendSettingsInput = {
     domain: string;

@@ -1,16 +1,12 @@
 import { createImplementation } from "@webiny/di";
-import {
-    GetProjectConfigService,
-    GetProjectService,
-    LoggerService,
-    ProjectSdkParamsService
-} from "~/abstractions/index.js";
-import {
-    type ExtensionDto,
-    type ExtensionType,
-    type IHydratedProjectConfig,
-    type IProjectConfigDto
-} from "~/abstractions/models/index.js";
+import { GetProjectConfigService } from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { ProjectSdkParamsService } from "~/abstractions/index.js";
+import { type ExtensionDto } from "~/abstractions/models/index.js";
+import { type ExtensionType } from "~/abstractions/models/index.js";
+import { type IHydratedProjectConfig } from "~/abstractions/models/index.js";
+import { type IProjectConfigDto } from "~/abstractions/models/index.js";
 import { ExtensionDefinitions as ExtensionDefinitionsExtension } from "~/extensions/ExtensionDefinitions.js";
 import { ExtensionInstanceModel } from "~/defineExtension/index.js";
 import { ProjectConfigModel } from "~/models/ProjectConfigModel.js";

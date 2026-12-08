@@ -1,4 +1,5 @@
-import { RequestTenantLoader as Abstraction, RawTenantId } from "./abstractions.js";
+import { RequestTenantLoader as Abstraction } from "./abstractions.js";
+import { RawTenantId } from "./abstractions.js";
 import type { IRawTenantId } from "./abstractions.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
 import { RootTenantId } from "~/features/tenancy/TenantStorages/RootTenantId.js";

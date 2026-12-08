@@ -1,8 +1,6 @@
 import { EntryAfterDeleteEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/events";
-import {
-    CancelScheduledActionUseCase,
-    ListScheduledActionsUseCase
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { CancelScheduledActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ListScheduledActionsUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createNamespace } from "~/utils/namespace.js";

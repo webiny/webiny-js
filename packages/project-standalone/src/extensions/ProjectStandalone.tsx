@@ -1,11 +1,9 @@
 import React from "react";
-import {
-    AdminAfterBuild,
-    AdminBeforeBuild,
-    AdminBeforeWatch,
-    ExtensionDefinitions,
-    Project
-} from "@webiny/project/extensions/index.js";
+import { AdminAfterBuild } from "@webiny/project/extensions/index.js";
+import { AdminBeforeBuild } from "@webiny/project/extensions/index.js";
+import { AdminBeforeWatch } from "@webiny/project/extensions/index.js";
+import { ExtensionDefinitions } from "@webiny/project/extensions/index.js";
+import { Project } from "@webiny/project/extensions/index.js";
 import { createPathResolver } from "@webiny/project";
 
 const p = createPathResolver(import.meta.dirname);

@@ -1,10 +1,8 @@
 import { createFeature } from "@webiny/feature/admin";
 import { ReferenceTitles as Abstraction } from "./abstractions.js";
 import { ReferenceTitles } from "./ReferenceTitles.js";
-import {
-    RememberResolvedTitlesDecorator,
-    RememberSearchedTitlesDecorator
-} from "./RememberTitlesDecorators.js";
+import { RememberResolvedTitlesDecorator } from "./RememberTitlesDecorators.js";
+import { RememberSearchedTitlesDecorator } from "./RememberTitlesDecorators.js";
 
 export const ReferenceTitlesFeature = createFeature({
     name: "CmsContentEntry/ReferenceTitles",

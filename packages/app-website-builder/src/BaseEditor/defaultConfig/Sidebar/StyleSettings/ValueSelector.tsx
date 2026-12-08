@@ -1,13 +1,13 @@
-import React, { useCallback, useRef, useState } from "react";
-import {
-    cn,
-    DropdownMenu,
-    FormComponentLabel,
-    FormComponentNote,
-    Input,
-    Select,
-    Separator
-} from "@webiny/admin-ui";
+import React, { useCallback } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { cn } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
+import { FormComponentNote } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 import { InheritedFrom } from "~/BaseEditor/defaultConfig/Sidebar/InheritanceLabel.js";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
 import { BASE_BREAKPOINT } from "~/constants.js";

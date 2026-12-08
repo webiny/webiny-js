@@ -1,8 +1,11 @@
-import type { ElementNode, LexicalNode, Spread } from "lexical";
+import type { ElementNode } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { Spread } from "lexical";
 import type { ListNode } from "~/ListNode.js";
 import { $isListNode } from "~/ListNode.js";
 import type { ListItemNode } from "~/ListItemNode.js";
-import { $createListItemNode, $isListItemNode } from "~/ListItemNode.js";
+import { $createListItemNode } from "~/ListItemNode.js";
+import { $isListItemNode } from "~/ListItemNode.js";
 
 export function $getListDepth(listNode: ListNode): number {
     let depth = 1;

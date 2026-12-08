@@ -1,4 +1,6 @@
-import { CliCommandFactory, GetProjectSdkService, UiService } from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 
 export class WhoAmICommand implements CliCommandFactory.Interface<void> {
     constructor(

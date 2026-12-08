@@ -1,6 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { RolesRepository } from "../abstractions.js";
-import type { Role, GetRoleInput, ListRolesInput } from "../types.js";
+import type { Role } from "../types.js";
+import type { GetRoleInput } from "../types.js";
+import type { ListRolesInput } from "../types.js";
 import { ListCache } from "./ListCache.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
 

@@ -1,7 +1,8 @@
 import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { TransportSettingsDefinition } from "@webiny/api-mailer";
 import { saveValidation } from "./validation.js";
-import { MAILER_TRANSPORT_SETTINGS, SMTP_TRANSPORT_NAME } from "~/api/constants.js";
+import { MAILER_TRANSPORT_SETTINGS } from "~/api/constants.js";
+import { SMTP_TRANSPORT_NAME } from "~/api/constants.js";
 
 const SMTP_BUILD_PARAM_KEY = "Mailer.SmtpSettings";
 const DEFAULT_PORT = 587;

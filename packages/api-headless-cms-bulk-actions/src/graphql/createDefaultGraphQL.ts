@@ -1,9 +1,7 @@
 import type { HcmsBulkActionsContext } from "~/types.js";
-import {
-    CmsGraphQLSchemaPlugin,
-    CmsGraphQLSchemaFactory,
-    isHeadlessCmsReady
-} from "@webiny/api-headless-cms";
+import { CmsGraphQLSchemaPlugin } from "@webiny/api-headless-cms";
+import { CmsGraphQLSchemaFactory } from "@webiny/api-headless-cms";
+import { isHeadlessCmsReady } from "@webiny/api-headless-cms";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { CMS_MODEL_SINGLETON_TAG } from "@webiny/api-headless-cms/constants.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";

@@ -1,20 +1,15 @@
 import { Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    UpdateLayoutRepository,
-    UpdateLayoutUseCase as UseCaseAbstraction
-} from "./abstractions.js";
-import { LayoutAfterUpdateEvent, LayoutBeforeUpdateEvent } from "./events.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { UpdateLayoutRepository } from "./abstractions.js";
+import { UpdateLayoutUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { LayoutAfterUpdateEvent } from "./events.js";
+import { LayoutBeforeUpdateEvent } from "./events.js";
 import { GetLayoutUseCase } from "~/features/layouts/GetLayout/index.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
-import {
-    LayoutLockedError,
-    LayoutNotAuthorizedError,
-    LayoutValidationError
-} from "~/domain/layout/errors.js";
+import { LayoutLockedError } from "~/domain/layout/errors.js";
+import { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
+import { LayoutValidationError } from "~/domain/layout/errors.js";
 import { LayoutDocument } from "~/domain/layout/LayoutDocument.js";
 import { DocumentElements } from "~/domain/globals/DocumentElements.js";
 import { LayoutProperties } from "~/domain/layout/LayoutProperties.js";

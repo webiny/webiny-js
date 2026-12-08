@@ -2,7 +2,8 @@
 import React from "react";
 import { ElementRenderer } from "./ElementRenderer.js";
 import type { ElementSlotProps } from "./ElementSlot.js";
-import { ElementSlotDepthProvider, useElementSlotDepth } from "./ElementSlotDepthProvider.js";
+import { ElementSlotDepthProvider } from "./ElementSlotDepthProvider.js";
+import { useElementSlotDepth } from "./ElementSlotDepthProvider.js";
 import { ElementIndexProvider } from "./ElementIndexProvider.js";
 
 export const LiveElementSlot = ({ elements = [] }: Pick<ElementSlotProps, "elements">) => {

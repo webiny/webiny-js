@@ -1,31 +1,31 @@
-import { makeAutoObservable, runInAction, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { toJS } from "mobx";
 import { Field } from "./Field.js";
 import { createTemplateBuilder } from "./fieldTypes/ObjectFieldType.js";
-import type {
-    IObjectFieldConfig,
-    IObjectField,
-    IObjectFieldTemplates,
-    IListItemField,
-    IField,
-    IObjectFieldVM,
-    IFieldValidation,
-    IFormModel,
-    IFieldBuilder,
-    IFieldBuilderRegistry,
-    IRule,
-    ITemplateBuilder,
-    ITemplateConfig,
-    ITemplateVM,
-    FieldTypeMap,
-    LayoutNode,
-    LayoutNodeVM,
-    BeforeChangeCallback,
-    AfterChangeCallback,
-    AfterSetValueCallback,
-    OnBlurCallback,
-    ComputedFieldCallback,
-    IFieldCallbackParams
-} from "./abstractions.js";
+import type { IObjectFieldConfig } from "./abstractions.js";
+import type { IObjectField } from "./abstractions.js";
+import type { IObjectFieldTemplates } from "./abstractions.js";
+import type { IListItemField } from "./abstractions.js";
+import type { IField } from "./abstractions.js";
+import type { IObjectFieldVM } from "./abstractions.js";
+import type { IFieldValidation } from "./abstractions.js";
+import type { IFormModel } from "./abstractions.js";
+import type { IFieldBuilder } from "./abstractions.js";
+import type { IFieldBuilderRegistry } from "./abstractions.js";
+import type { IRule } from "./abstractions.js";
+import type { ITemplateBuilder } from "./abstractions.js";
+import type { ITemplateConfig } from "./abstractions.js";
+import type { ITemplateVM } from "./abstractions.js";
+import type { FieldTypeMap } from "./abstractions.js";
+import type { LayoutNode } from "./abstractions.js";
+import type { LayoutNodeVM } from "./abstractions.js";
+import type { BeforeChangeCallback } from "./abstractions.js";
+import type { AfterChangeCallback } from "./abstractions.js";
+import type { AfterSetValueCallback } from "./abstractions.js";
+import type { OnBlurCallback } from "./abstractions.js";
+import type { ComputedFieldCallback } from "./abstractions.js";
+import type { IFieldCallbackParams } from "./abstractions.js";
 
 /** Reserved key used as the template discriminator in templated object data. */
 export const TEMPLATE_DISCRIMINATOR = "_templateId";

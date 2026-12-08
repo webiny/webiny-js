@@ -1,9 +1,7 @@
 /* File is @internal. */
 import { parseISO } from "date-fns";
-import {
-    CmsFieldFilterValueTransformPlugin,
-    CmsFieldFilterValueTransformParams
-} from "../plugins/CmsFieldFilterValueTransformPlugin.js";
+import { CmsFieldFilterValueTransformPlugin } from "../plugins/CmsFieldFilterValueTransformPlugin.js";
+import { CmsFieldFilterValueTransformParams } from "../plugins/CmsFieldFilterValueTransformPlugin.js";
 
 const transformTime = (value: any): number => {
     if (value === undefined || value === null) {

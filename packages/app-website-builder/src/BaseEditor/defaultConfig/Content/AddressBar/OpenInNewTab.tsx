@@ -1,5 +1,7 @@
 import React from "react";
-import { IconButton, Text, Tooltip } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as NewTabIcon } from "@webiny/icons/open_in_new.svg";
 import { usePreviewLink } from "./usePreviewLink.js";
 

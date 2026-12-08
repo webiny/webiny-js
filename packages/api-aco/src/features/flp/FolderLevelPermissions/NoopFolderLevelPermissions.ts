@@ -1,4 +1,5 @@
-import { FolderLevelPermissions, type IFolderLevelPermissions } from "./abstractions.js";
+import { FolderLevelPermissions } from "./abstractions.js";
+import { type IFolderLevelPermissions } from "./abstractions.js";
 import type { FolderPermission } from "~/types.js";
 
 class NoopFolderLevelPermissionsImpl implements IFolderLevelPermissions {

@@ -1,5 +1,8 @@
-import { getWcpProjectLicense, NullLicense, License } from "@webiny/wcp";
-import type { DecryptedWcpProjectLicense, ILicense } from "@webiny/wcp/types.js";
+import { getWcpProjectLicense } from "@webiny/wcp";
+import { NullLicense } from "@webiny/wcp";
+import { License } from "@webiny/wcp";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import type { ILicense } from "@webiny/wcp/types.js";
 import type { CachedWcpProjectLicense } from "~/features/wcp/WcpContext/types.js";
 import { getWcpProjectLicenseCacheKey } from "~/features/wcp/WcpContext/utils.js";
 import { resolveWcpProjectEnvironment } from "~/features/wcp/resolveWcpProjectEnvironment.js";

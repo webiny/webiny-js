@@ -1,10 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
-import {
-    EventPublisher,
-    EventPublisherFeature
-} from "@webiny/app/features/eventPublisher/index.js";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
+import { EventPublisherFeature } from "@webiny/app/features/eventPublisher/index.js";
 import { EnvConfig } from "@webiny/app/features/envConfig/index.js";
 import { WebsocketEvent } from "@webiny/app/features/websocketEvents/index.js";
 import { RecordChangesFeature } from "@webiny/app/features/recordChanges/index.js";
@@ -14,7 +14,8 @@ import { GetEntryUseCase } from "~/features/contentEntry/getEntry/GetEntryUseCas
 import { GetEntryRepository } from "~/features/contentEntry/getEntry/GetEntryRepository.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/ContentEntriesCacheProvider.js";
 import { ContentEntriesCacheProvider as CacheProviderAbstraction } from "~/features/contentEntry/abstractions.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { ModelNotFoundError } from "~/domain/contentModel/errors.js";
 import { EntryEventsFeature } from "./feature.js";
 

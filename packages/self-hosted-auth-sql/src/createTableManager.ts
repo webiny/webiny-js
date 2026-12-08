@@ -1,4 +1,5 @@
-import { KnexClient, SqlSchemaConfig } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
 import { TableManager } from "@webiny/api-core-sql/TableManager.js";
 
 /**

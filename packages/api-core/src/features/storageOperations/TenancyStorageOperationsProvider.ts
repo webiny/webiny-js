@@ -1,10 +1,8 @@
 import { createImplementation } from "@webiny/feature/api";
 import type { TenancyStorageOperations } from "~/types/tenancy.js";
-import {
-    ApiCoreStorageOperationsFactory,
-    TenancyStorageOperationsFactory,
-    TenancyStorageOperationsProvider
-} from "./abstractions.js";
+import { ApiCoreStorageOperationsFactory } from "./abstractions.js";
+import { TenancyStorageOperationsFactory } from "./abstractions.js";
+import { TenancyStorageOperationsProvider } from "./abstractions.js";
 import { MissingTenancyStorageOperationsError } from "./errors.js";
 import { tenantNeutralScopeTenant } from "~/features/tenancy/ScopeTenant/scopeTenants.js";
 

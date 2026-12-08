@@ -3,7 +3,8 @@ import React from "react";
 import { environment } from "@webiny/website-builder-sdk";
 import { LiveElementSlot } from "./LiveElementSlot.js";
 import { PreviewElementSlot } from "./PreviewElementSlot.js";
-import { useIsReadOnlyScope, usePageLayout } from "./PageLayout.js";
+import { useIsReadOnlyScope } from "./PageLayout.js";
+import { usePageLayout } from "./PageLayout.js";
 
 export interface ElementSlotProps {
     // Element that contains this slot.

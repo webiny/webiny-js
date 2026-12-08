@@ -1,15 +1,13 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
-import {
-    BackgroundTaskSettingsPresenter as Abstraction,
-    type IBackgroundTaskSettingsPresenter,
-    type IBackgroundTaskSettingsViewModel
-} from "./abstractions.js";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { BackgroundTaskSettingsPresenter as Abstraction } from "./abstractions.js";
+import { type IBackgroundTaskSettingsPresenter } from "./abstractions.js";
+import { type IBackgroundTaskSettingsViewModel } from "./abstractions.js";
 import { GetBackgroundTaskSettingsUseCase } from "~/admin/features/getBackgroundTaskSettings/abstractions.js";
 import { UpdateBackgroundTaskSettingsUseCase } from "~/admin/features/updateBackgroundTaskSettings/abstractions.js";
-import {
-    FormModelFactory,
-    type IFormModel
-} from "@webiny/app-admin/features/formModel/abstractions.js";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { type IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { BACKGROUND_TASK_MAX_RETENTION_DAYS } from "~/api/domain/constants.js";
 
 class BackgroundTaskSettingsPresenterImpl implements IBackgroundTaskSettingsPresenter {

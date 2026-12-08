@@ -1,10 +1,9 @@
-import type {
-    BatchWriteItem,
-    BatchWriteResult,
-    IDeleteBatchItem,
-    IPutBatchItem
-} from "~/utils/batch/types.js";
-import type { BaseScanParams, ScanResponse } from "../scan.js";
+import type { BatchWriteItem } from "~/utils/batch/types.js";
+import type { BatchWriteResult } from "~/utils/batch/types.js";
+import type { IDeleteBatchItem } from "~/utils/batch/types.js";
+import type { IPutBatchItem } from "~/utils/batch/types.js";
+import type { BaseScanParams } from "../scan.js";
+import type { ScanResponse } from "../scan.js";
 import type { Entity } from "~/toolbox.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { Table } from "~/toolbox.js";

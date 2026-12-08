@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListPagesRepository as RepositoryAbstraction,
-    ListPagesGateway,
-    type IListPagesGatewayResult
-} from "./abstractions.js";
+import { ListPagesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListPagesGateway } from "./abstractions.js";
+import { type IListPagesGatewayResult } from "./abstractions.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
 
 class ListPagesRepositoryImpl implements RepositoryAbstraction.Interface {

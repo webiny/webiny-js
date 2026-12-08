@@ -1,21 +1,18 @@
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { DeleteTaskLogUseCase } from "@webiny/background-tasks/api";
 import { DeleteTaskUseCase } from "@webiny/background-tasks/api";
 import { ListTaskLogsUseCase } from "@webiny/background-tasks/api";
 import { ListTasksUseCase } from "@webiny/background-tasks/api";
 import { TriggerTaskUseCase } from "@webiny/background-tasks/api";
-import type {
-    IBulkActionOperationByModelInput,
-    IBulkActionOperationByModelOutput,
-    IBulkActionOperationInput,
-    IBulkActionOperationOutput
-} from "~/types.js";
+import type { IBulkActionOperationByModelInput } from "~/types.js";
+import type { IBulkActionOperationByModelOutput } from "~/types.js";
+import type { IBulkActionOperationInput } from "~/types.js";
+import type { IBulkActionOperationOutput } from "~/types.js";
 import { BulkActionOperationByModelAction } from "~/types.js";
-import { EntriesBulkAction, EntriesBulkActionConfig } from "./abstractions.js";
+import { EntriesBulkAction } from "./abstractions.js";
+import { EntriesBulkActionConfig } from "./abstractions.js";
 import { BulkActionName } from "~/domain/BulkActionName.js";
 import { ChildTasksCleanup } from "./internals/ChildTasksCleanup.js";
 import { ProcessTask } from "./internals/ProcessTask.js";

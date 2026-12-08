@@ -1,11 +1,9 @@
-import type {
-    IGenericData,
-    IWebsocketsAction,
-    IWebsocketsManagerCloseEvent,
-    IWebsocketsManagerErrorEvent,
-    IWebsocketsManagerMessageEvent,
-    IWebsocketsSubscription
-} from "~/domain/types.js";
+import type { IGenericData } from "~/domain/types.js";
+import type { IWebsocketsAction } from "~/domain/types.js";
+import type { IWebsocketsManagerCloseEvent } from "~/domain/types.js";
+import type { IWebsocketsManagerErrorEvent } from "~/domain/types.js";
+import type { IWebsocketsManagerMessageEvent } from "~/domain/types.js";
+import type { IWebsocketsSubscription } from "~/domain/types.js";
 
 export * from "./domain/types.js";
 

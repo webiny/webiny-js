@@ -1,5 +1,6 @@
 import type { Browser } from "@e2e-dev/web";
-import type { App, Locator } from "e2e";
+import type { App } from "e2e";
+import type { Locator } from "e2e";
 import type { TestModel } from "../../../support/contentModel.ts";
 import type { TestEntry } from "../../../support/entry.ts";
 

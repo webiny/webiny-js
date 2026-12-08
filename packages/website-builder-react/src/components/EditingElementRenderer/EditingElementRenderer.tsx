@@ -1,5 +1,6 @@
 "use client";
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { type DocumentElement } from "@webiny/website-builder-sdk";
 import { EditingElementRendererPresenter } from "./EditingElementRenderer.presenter.js";

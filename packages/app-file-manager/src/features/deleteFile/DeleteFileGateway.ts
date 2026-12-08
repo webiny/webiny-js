@@ -1,9 +1,7 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
-import {
-    DeleteFileGateway as GatewayAbstraction,
-    type DeleteFileGatewayParams
-} from "./abstractions.js";
+import { DeleteFileGateway as GatewayAbstraction } from "./abstractions.js";
+import { type DeleteFileGatewayParams } from "./abstractions.js";
 
 class DeleteFileGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private sdk: WebinySdk.Interface) {}

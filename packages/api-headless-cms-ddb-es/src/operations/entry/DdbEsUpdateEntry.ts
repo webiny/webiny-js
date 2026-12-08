@@ -1,34 +1,26 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryValues,
-    CmsEntryStorageOperationsUpdateParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsUpdateParams } from "@webiny/api-headless-cms/types/index.js";
 import { UpdateEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/UpdateEntryStorageOperation.js";
 import { CmsDdbEsEntryEntity } from "~/abstractions/CmsDdbEsEntryEntity.js";
 import { CmsDdbEsEntriesEsEntity } from "~/abstractions/CmsDdbEsEntriesEsEntity.js";
 import { CmsDdbEsDataLoaders } from "~/abstractions/CmsDdbEsDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import {
-    CmsEntryOpenSearchFieldIndexRegistry,
-    CmsEntryOpenSearchValuesModifier,
-    CmsModelOpenSearchIndexProvider
-} from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsEntryOpenSearchFieldIndexRegistry } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsEntryOpenSearchValuesModifier } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsModelOpenSearchIndexProvider } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
 import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { createConfigurations } from "@webiny/api-headless-cms-utils-os/configurations.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { createTransformer } from "./transformations/index.js";
-import {
-    createEntryLatestKeys,
-    createEntryPublishedKeys,
-    createEntryRevisionKeys,
-    createPartitionKey,
-    createRevisionSortKey
-} from "./keys.js";
-import {
-    isEntryLevelEntryMetaField,
-    pickEntryMetaFields
-} from "@webiny/api-headless-cms/constants.js";
+import { createEntryLatestKeys } from "./keys.js";
+import { createEntryPublishedKeys } from "./keys.js";
+import { createEntryRevisionKeys } from "./keys.js";
+import { createPartitionKey } from "./keys.js";
+import { createRevisionSortKey } from "./keys.js";
+import { isEntryLevelEntryMetaField } from "@webiny/api-headless-cms/constants.js";
+import { pickEntryMetaFields } from "@webiny/api-headless-cms/constants.js";
 import type { IEntryEntityAttributes } from "~/definitions/types.js";
 import type { CmsIndexEntry } from "@webiny/api-headless-cms-utils-os/types.js";
 

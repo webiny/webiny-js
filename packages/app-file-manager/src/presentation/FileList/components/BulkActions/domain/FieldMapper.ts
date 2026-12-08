@@ -1,4 +1,7 @@
-import type { Field, FieldDTO, Operator, OperatorDTO } from "./Field.js";
+import type { Field } from "./Field.js";
+import type { FieldDTO } from "./Field.js";
+import type { Operator } from "./Field.js";
+import type { OperatorDTO } from "./Field.js";
 
 export class FieldMapper {
     static toDTO(configuration: Field[]): FieldDTO[] {

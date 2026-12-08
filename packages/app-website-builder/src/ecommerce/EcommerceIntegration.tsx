@@ -1,25 +1,20 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { useContainer } from "@webiny/app";
 import { Editor } from "~/index.js";
-import type {
-    IEcommerceApi,
-    IEcommerceApiFactory,
-    SettingsInput as ISettingsInput,
-    Resource as IResource
-} from "./types.js";
+import type { IEcommerceApi } from "./types.js";
+import type { IEcommerceApiFactory } from "./types.js";
+import type { SettingsInput as ISettingsInput } from "./types.js";
+import type { Resource as IResource } from "./types.js";
 import { CreateInputRenderers } from "./CreateInputRenderers.js";
 import type { EcommerceResourcePageTypeConfig } from "./components/ResourcePage.js";
-import {
-    EcommerceResourcePageType,
-    createResourcePickerRenderer
-} from "./components/ResourcePage.js";
+import { EcommerceResourcePageType } from "./components/ResourcePage.js";
+import { createResourcePickerRenderer } from "./components/ResourcePage.js";
 import { AdminConfig } from "@webiny/app-admin";
 import { createGenericContext } from "@webiny/app";
-import {
-    EcommerceApiManifest,
-    EcommerceApiProviderAbstraction,
-    useEcommerceApiProvider
-} from "~/features/index.js";
+import { EcommerceApiManifest } from "~/features/index.js";
+import { EcommerceApiProviderAbstraction } from "~/features/index.js";
+import { useEcommerceApiProvider } from "~/features/index.js";
 import { PageType as PageTypeAbstraction } from "~/presentation/pages/CreatePage/abstractions.js";
 import { createPageTypeRemovalDecorator } from "~/presentation/pages/CreatePage/PageTypeProvider.js";
 

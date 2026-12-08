@@ -1,6 +1,7 @@
 import { CmsContentEntry } from "~/types.js";
 import { TableRowMapper as Abstraction } from "./abstractions.js";
-import type { IEntryTableRow, IFolderTableRow } from "./abstractions.js";
+import type { IEntryTableRow } from "./abstractions.js";
+import type { IFolderTableRow } from "./abstractions.js";
 import type { FolderDto } from "@webiny/app-aco";
 
 class TableRowMapperImpl implements Abstraction.Interface {

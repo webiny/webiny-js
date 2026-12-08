@@ -1,8 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { InputHandler } from "~/features/kernel/InputHandler.js";
 import { InputType } from "~/features/kernel/InputType.js";
 
-import { ChildContainerFactory, RootContainerFactory } from "~/features/kernel/abstractions.js";
+import { ChildContainerFactory } from "~/features/kernel/abstractions.js";
+import { RootContainerFactory } from "~/features/kernel/abstractions.js";
 
 import { Kernel } from "~/features/kernel/Kernel.js";
 

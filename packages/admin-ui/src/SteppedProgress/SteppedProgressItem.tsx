@@ -1,11 +1,10 @@
 import React from "react";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 import { type ProgressItemFormatted } from "./domains/index.js";
-import {
-    SteppedProgressIcon,
-    SteppedProgressIndicator,
-    SteppedProgressLabel
-} from "./components/index.js";
+import { SteppedProgressIcon } from "./components/index.js";
+import { SteppedProgressIndicator } from "./components/index.js";
+import { SteppedProgressLabel } from "./components/index.js";
 
 type SteppedProgressItemProps = React.HTMLAttributes<HTMLDivElement> & ProgressItemFormatted;
 

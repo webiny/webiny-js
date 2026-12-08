@@ -1,23 +1,17 @@
 import { Result } from "@webiny/feature/api";
 import { GetFileUseCase } from "@webiny/api-file-manager/features/file/GetFile/index.js";
 import { GetFileContentsByIdUseCase } from "@webiny/api-file-manager/features/file/GetFileContentsById/abstractions.js";
-import {
-    PrepareImageEnrichmentUseCase as UseCaseAbstraction,
-    type IPreparedImageEnrichment
-} from "./abstractions.js";
+import { PrepareImageEnrichmentUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type IPreparedImageEnrichment } from "./abstractions.js";
 import { AiCapabilityDisabledError } from "~/api/features/Capabilities/index.js";
-import {
-    ResolveAiCapabilityUseCase,
-    withAdditionalInstructions
-} from "~/api/features/Capabilities/index.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
+import { withAdditionalInstructions } from "~/api/features/Capabilities/index.js";
 import { FM_IMAGE_ENRICHMENT_CAPABILITY } from "./capability.js";
 import { EnrichmentCapabilityDisabledError } from "./errors.js";
-import {
-    EnrichmentFileContentsError,
-    EnrichmentFileNotFoundError,
-    EnrichmentNoProviderError,
-    EnrichmentNotAnImageError
-} from "./errors.js";
+import { EnrichmentFileContentsError } from "./errors.js";
+import { EnrichmentFileNotFoundError } from "./errors.js";
+import { EnrichmentNoProviderError } from "./errors.js";
+import { EnrichmentNotAnImageError } from "./errors.js";
 import type { ImageEnrichmentError } from "./errors.js";
 
 class PrepareImageEnrichmentUseCaseImpl implements UseCaseAbstraction.Interface {

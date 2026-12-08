@@ -1,5 +1,6 @@
 import React from "react";
-import { AdminConfig, useRouter } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { ReactComponent as HeadlessCmsIcon } from "@webiny/icons/web.svg";
 import { ReactComponent as HeadlessCmsContentIcon } from "@webiny/icons/wysiwyg.svg";
 import { usePermission } from "~/admin/hooks/usePermission.js";

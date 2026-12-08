@@ -1,9 +1,7 @@
 import type { Container } from "@webiny/di";
 import { RequestContainer } from "@webiny/api-kernel-core";
-import {
-    GlobalKeyValueStore,
-    KeyNotFoundError
-} from "@webiny/api-core/features/keyValueStore/index.js";
+import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
+import { KeyNotFoundError } from "@webiny/api-core/features/keyValueStore/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TenantStorages } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 

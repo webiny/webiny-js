@@ -1,15 +1,16 @@
 import { TransformHandler } from "~/resolver/app/transform/TransformHandler.js";
 import { createTransformRecordPlugin } from "~/resolver/plugins/TransformRecordPlugin.js";
 import { createRegularMockTable } from "~tests/mocks/table.js";
-import {
-    createMockSourceDeployment,
-    createMockTargetDeployment
-} from "~tests/mocks/deployments.js";
+import { createMockSourceDeployment } from "~tests/mocks/deployments.js";
+import { createMockTargetDeployment } from "~tests/mocks/deployments.js";
 import { createMockTableItemData } from "~tests/mocks/tableItem.js";
 import { SemVer } from "semver";
 import { DynamoDBTableType } from "~/types.js";
 import { createMockPluginsContainer } from "~tests/mocks/plugins.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 const item1 = createMockTableItemData({
     order: 1

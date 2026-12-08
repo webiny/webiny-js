@@ -1,8 +1,6 @@
-import {
-    CreateRoleUseCase as UseCaseAbstraction,
-    CreateRoleRepository,
-    type ICreateRoleData
-} from "./abstractions.js";
+import { CreateRoleUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateRoleRepository } from "./abstractions.js";
+import { type ICreateRoleData } from "./abstractions.js";
 
 class CreateRoleUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateRoleRepository.Interface) {}

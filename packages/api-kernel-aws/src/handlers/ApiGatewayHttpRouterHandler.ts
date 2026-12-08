@@ -2,7 +2,8 @@ import type { APIGatewayProxyResult } from "@webiny/aws-sdk/types/index.js";
 import { ApiGatewayInputHandler } from "~/abstractions/handlers/ApiGatewayInputHandler.js";
 import { HttpRouter } from "@webiny/api-kernel-core";
 import { internalServerErrorResponse } from "@webiny/api-kernel-core";
-import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 import { apiGatewayEventToHttpRequest } from "~/translators/apiGatewayEventToHttpRequest.js";
 import { httpResponseToApiGatewayResult } from "~/translators/httpResponseToApiGatewayResult.js";
 

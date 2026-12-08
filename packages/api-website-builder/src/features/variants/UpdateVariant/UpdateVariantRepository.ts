@@ -5,11 +5,9 @@ import { UpdateVariantRepository as RepositoryAbstraction } from "./abstractions
 import { VariantModelProvider } from "~/domain/variant/abstractions.js";
 import type { CmsEntryWbVariantValues } from "~/domain/variant/abstractions.js";
 import { EntryToVariantMapper } from "~/domain/variant/EntryToVariantMapper.js";
-import {
-    VariantNotFoundError,
-    VariantPersistenceError,
-    VariantValidationError
-} from "~/domain/variant/errors.js";
+import { VariantNotFoundError } from "~/domain/variant/errors.js";
+import { VariantPersistenceError } from "~/domain/variant/errors.js";
+import { VariantValidationError } from "~/domain/variant/errors.js";
 
 class UpdateVariantRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

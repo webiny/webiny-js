@@ -1,8 +1,6 @@
-import {
-    ListWebhooksRepository,
-    ListWebhooksUseCase as UseCaseAbstraction,
-    type IListWebhooksInput
-} from "./abstractions.js";
+import { ListWebhooksRepository } from "./abstractions.js";
+import { ListWebhooksUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type IListWebhooksInput } from "./abstractions.js";
 
 class ListWebhooksUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListWebhooksRepository.Interface) {}

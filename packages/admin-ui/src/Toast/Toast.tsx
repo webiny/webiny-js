@@ -1,18 +1,18 @@
 import * as React from "react";
-import { Toaster, type ToasterProps } from "sonner";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { Toaster } from "sonner";
+import { type ToasterProps } from "sonner";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { type IconButtonProps } from "~/Button/index.js";
 import type { Icon as BaseIcon } from "~/Icon/index.js";
 import { Portal } from "~/Portal/index.js";
-import {
-    ToastActions,
-    ToastClose,
-    ToastDescription,
-    ToastIcon,
-    ToastRoot,
-    ToastTitle,
-    type ToastRootProps
-} from "./components/index.js";
+import { ToastActions } from "./components/index.js";
+import { ToastClose } from "./components/index.js";
+import { ToastDescription } from "./components/index.js";
+import { ToastIcon } from "./components/index.js";
+import { ToastRoot } from "./components/index.js";
+import { ToastTitle } from "./components/index.js";
+import { type ToastRootProps } from "./components/index.js";
 
 interface ToastProps extends Omit<ToastRootProps, "title" | "content" | "children"> {
     title: React.ReactElement<typeof ToastTitle>;

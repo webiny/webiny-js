@@ -1,10 +1,9 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { ListRolesUseCase } from "~/features/accessManagement/roles/listRoles/abstractions.js";
-import {
-    RolesAutocompletePresenter as Abstraction,
-    type IRolesAutocompletePresenter,
-    type IRolesAutocompleteViewModel
-} from "./abstractions.js";
+import { RolesAutocompletePresenter as Abstraction } from "./abstractions.js";
+import { type IRolesAutocompletePresenter } from "./abstractions.js";
+import { type IRolesAutocompleteViewModel } from "./abstractions.js";
 
 class RolesAutocompletePresenterImpl implements IRolesAutocompletePresenter {
     private _loading = true;

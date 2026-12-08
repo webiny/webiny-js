@@ -1,13 +1,19 @@
 import React from "react";
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import {
-    ComponentManifestToAstConverter,
-    createColorInput,
-    createRadioInput,
-    createTextInput
-} from "@webiny/website-builder-sdk";
-import type { DocumentElement, InputAstNode } from "@webiny/website-builder-sdk";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { createColorInput } from "@webiny/website-builder-sdk";
+import { createRadioInput } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
+import type { InputAstNode } from "@webiny/website-builder-sdk";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { RadioInputRenderer } from "./RadioInput.js";
 

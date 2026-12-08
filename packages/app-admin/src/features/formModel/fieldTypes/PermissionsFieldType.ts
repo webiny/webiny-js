@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { FieldType, type IFieldTypeFactory } from "../abstractions.js";
+import { FieldType } from "../abstractions.js";
+import { type IFieldTypeFactory } from "../abstractions.js";
 import { FieldBuilder } from "../FieldBuilder.js";
 
 const permissionsSchema = z

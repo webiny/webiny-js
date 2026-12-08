@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, FormComponentLabel } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
 
 type ParentFolderFieldProps = React.HTMLAttributes<HTMLDivElement> & {
     label?: React.ReactNode;

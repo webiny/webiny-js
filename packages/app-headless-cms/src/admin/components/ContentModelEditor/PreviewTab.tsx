@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { DiContainerProvider, useContainer } from "@webiny/app";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { FormView } from "@webiny/app-admin/features/formModel/FormView.js";
 import { Button } from "@webiny/admin-ui";

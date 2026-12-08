@@ -1,4 +1,5 @@
-import type { App, Screen } from "e2e";
+import type { App } from "e2e";
+import type { Screen } from "e2e";
 
 export type ReviewListScopeLabel =
     | "Assigned to me"

@@ -3,7 +3,8 @@ import { observer } from "mobx-react-lite";
 import { createObjectFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { LayoutNodeRenderer } from "@webiny/app-admin/features/formModel/FormView.js";
 import type { IObjectFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
-import { Accordion, SwitchPrimitive } from "@webiny/admin-ui";
+import { Accordion } from "@webiny/admin-ui";
+import { SwitchPrimitive } from "@webiny/admin-ui";
 
 declare module "@webiny/app-admin/features/formModel/abstractions.js" {
     interface IFieldRendererRegistry {

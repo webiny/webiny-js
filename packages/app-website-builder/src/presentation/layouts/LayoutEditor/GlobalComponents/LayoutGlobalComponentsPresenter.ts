@@ -1,18 +1,15 @@
 import { runInAction } from "mobx";
-import { type EditorDocument, type GlobalDocument } from "@webiny/website-builder-sdk";
+import { type EditorDocument } from "@webiny/website-builder-sdk";
+import { type GlobalDocument } from "@webiny/website-builder-sdk";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { SaveGlobalComponentUseCase } from "~/features/globals/saveGlobalComponent/abstractions.js";
 import { ListGlobalComponentsUseCase } from "~/features/globals/listGlobalComponents/abstractions.js";
-import {
-    GlobalComponentsPresenterBase,
-    toRecords
-} from "~/presentation/globals/overrides/GlobalComponentsPresenterBase.js";
-import {
-    EMPTY_LAYERS,
-    OverrideLayers,
-    splitStoredOverrides
-} from "~/presentation/globals/overrides/OverrideLayers.js";
+import { GlobalComponentsPresenterBase } from "~/presentation/globals/overrides/GlobalComponentsPresenterBase.js";
+import { toRecords } from "~/presentation/globals/overrides/GlobalComponentsPresenterBase.js";
+import { EMPTY_LAYERS } from "~/presentation/globals/overrides/OverrideLayers.js";
+import { OverrideLayers } from "~/presentation/globals/overrides/OverrideLayers.js";
+import { splitStoredOverrides } from "~/presentation/globals/overrides/OverrideLayers.js";
 import { LayoutGlobalComponentsPresenter as PresenterAbstraction } from "./abstractions.js";
 
 class LayoutGlobalComponentsPresenterImpl

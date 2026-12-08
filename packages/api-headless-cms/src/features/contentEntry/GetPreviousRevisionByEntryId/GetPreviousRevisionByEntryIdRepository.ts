@@ -1,12 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { GetPreviousRevisionByEntryIdRepository as RepositoryAbstraction } from "./abstractions.js";
-import { EntryNotFoundError, EntryPersistenceError } from "~/domain/contentEntry/errors.js";
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    CmsEntryStorageOperationsGetPreviousRevisionParams
-} from "~/types/index.js";
+import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
+import { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsEntryStorageOperationsGetPreviousRevisionParams } from "~/types/index.js";
 import { GetPreviousRevisionStorageOperation } from "~/features/shared/storageOperations/entry/GetPreviousRevisionStorageOperation.js";
 import { EntryFromStorageTransform } from "~/legacy/abstractions.js";
 import { RuntimeTenant } from "~/features/runtimeTenant/abstractions.js";

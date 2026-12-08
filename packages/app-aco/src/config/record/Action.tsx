@@ -1,6 +1,8 @@
 import React from "react";
-import { OptionsMenuItem, OptionsMenuLink } from "@webiny/app-admin";
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { OptionsMenuItem } from "@webiny/app-admin";
+import { OptionsMenuLink } from "@webiny/app-admin";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 
 export interface ActionConfig {
     name: string;

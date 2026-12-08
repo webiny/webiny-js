@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import type { GetWorkflowSettingsUseCase } from "~/features/settings/GetWorkflowSettings/index.js";
-import type { WorkflowExclusion, WorkflowPublishingOverride } from "~/domain/settings/types.js";
+import type { WorkflowExclusion } from "~/domain/settings/types.js";
+import type { WorkflowPublishingOverride } from "~/domain/settings/types.js";
 import { WorkflowSettingsPersistenceError } from "~/domain/settings/errors.js";
 
 /**

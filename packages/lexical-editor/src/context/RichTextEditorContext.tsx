@@ -1,7 +1,10 @@
-import React, { createContext, useCallback, useMemo } from "react";
+import React, { createContext } from "react";
+import { useCallback } from "react";
+import { useMemo } from "react";
 import type { LexicalEditor } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { type EditorTheme, Theme } from "@webiny/lexical-theme";
+import { type EditorTheme } from "@webiny/lexical-theme";
+import { Theme } from "@webiny/lexical-theme";
 import type { ToolbarActionPlugin } from "~/types.js";
 
 export interface RichTextEditorContext {

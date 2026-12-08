@@ -1,12 +1,16 @@
 import { DomainError } from "@webiny/feature/admin";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import { GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
 import { ModelGroupFeature } from "./feature.js";
 import { ModelGroupsCache } from "./abstractions.js";
-import { ListModelGroupsUseCase, type ModelGroupDto } from "./listModelGroups/abstractions.js";
+import { ListModelGroupsUseCase } from "./listModelGroups/abstractions.js";
+import { type ModelGroupDto } from "./listModelGroups/abstractions.js";
 import { GetModelGroupUseCase } from "./getModelGroup/abstractions.js";
 import { CreateModelGroupUseCase } from "./createModelGroup/abstractions.js";
 import { UpdateModelGroupUseCase } from "./updateModelGroup/abstractions.js";

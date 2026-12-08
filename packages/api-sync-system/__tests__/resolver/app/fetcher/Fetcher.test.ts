@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createFetcher } from "~/resolver/app/fetcher/Fetcher.js";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
 import { createMockSourceDeployment } from "~tests/mocks/deployments.js";
 import { createRegularMockTable } from "~tests/mocks/table.js";
 import { SourceDataContainer } from "~/resolver/app/data/SourceDataContainer.js";
-import { createMockTableItemData, storeMockTableItems } from "~tests/mocks/tableItem.js";
+import { createMockTableItemData } from "~tests/mocks/tableItem.js";
+import { storeMockTableItems } from "~tests/mocks/tableItem.js";
 
 const item1 = createMockTableItemData({
     order: 1

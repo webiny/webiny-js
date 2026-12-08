@@ -1,7 +1,5 @@
-import {
-    DuplicatePageUseCase as UseCaseAbstraction,
-    DuplicatePageRepository
-} from "./abstractions.js";
+import { DuplicatePageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DuplicatePageRepository } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class DuplicatePageUseCaseImpl implements UseCaseAbstraction.Interface {

@@ -1,16 +1,14 @@
 import { Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    DeleteFolderUseCase as UseCaseAbstraction,
-    DeleteFolderRepository
-} from "./abstractions.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { DeleteFolderUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteFolderRepository } from "./abstractions.js";
 import { GetFolderRepository } from "../GetFolder/abstractions.js";
-import { FolderBeforeDeleteEvent, FolderAfterDeleteEvent } from "./events.js";
+import { FolderBeforeDeleteEvent } from "./events.js";
+import { FolderAfterDeleteEvent } from "./events.js";
 import { createImplementation } from "@webiny/di";
-import { FolderNotAuthorizedError, FolderNotEmptyError } from "~/domain/folder/errors.js";
+import { FolderNotAuthorizedError } from "~/domain/folder/errors.js";
+import { FolderNotEmptyError } from "~/domain/folder/errors.js";
 
 class DeleteFolderUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

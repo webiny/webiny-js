@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type { TeamNotAuthorizedError, TeamNotFoundError } from "~/domain/team/errors.js";
+import type { TeamNotAuthorizedError } from "~/domain/team/errors.js";
+import type { TeamNotFoundError } from "~/domain/team/errors.js";
 
 export interface IRefreshTeamInCacheRepositoryErrors {
     notFound: TeamNotFoundError;

@@ -1,5 +1,8 @@
-import type { ScanInput, ScanOutput } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import type { Entity, ScanOptions, TableDef } from "~/toolbox.js";
+import type { ScanInput } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { ScanOutput } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { Entity } from "~/toolbox.js";
+import type { ScanOptions } from "~/toolbox.js";
+import type { TableDef } from "~/toolbox.js";
 import type { ExecuteWithRetryOptions } from "@webiny/utils";
 import { executeWithRetry } from "@webiny/utils";
 

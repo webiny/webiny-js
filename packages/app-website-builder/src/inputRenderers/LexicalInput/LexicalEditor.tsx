@@ -1,5 +1,6 @@
 import React from "react";
-import { LexicalEditor as BaseLexicalEditor, AdminConfig } from "@webiny/app-admin";
+import { LexicalEditor as BaseLexicalEditor } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
 import { StaticToolbar } from "@webiny/lexical-editor";
 import type { EditorTheme } from "@webiny/lexical-theme";
 import { createLexicalTokens } from "@webiny/lexical-theme/createLexicalEditorTokens.js";

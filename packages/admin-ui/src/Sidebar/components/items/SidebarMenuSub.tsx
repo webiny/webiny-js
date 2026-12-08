@@ -1,6 +1,7 @@
 import React from "react";
 import { cn } from "~/utils.js";
-import { SidebarMenuProvider, useSidebarMenu } from "./SidebarMenuProvider.js";
+import { SidebarMenuProvider } from "./SidebarMenuProvider.js";
+import { useSidebarMenu } from "./SidebarMenuProvider.js";
 
 interface SidebarMenuSubProps extends React.HTMLAttributes<HTMLUListElement> {
     parentIcon?: React.ReactNode;

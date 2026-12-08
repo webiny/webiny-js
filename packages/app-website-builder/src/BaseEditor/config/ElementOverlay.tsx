@@ -1,5 +1,6 @@
 import React from "react";
-import { Element as BaseElement, type ElementProps as BaseElementProps } from "./Element.js";
+import { Element as BaseElement } from "./Element.js";
+import { type ElementProps as BaseElementProps } from "./Element.js";
 import { Elements as BaseElements } from "./Elements.js";
 import { useElementOverlay } from "~/BaseEditor/hooks/useElementOverlay.js";
 

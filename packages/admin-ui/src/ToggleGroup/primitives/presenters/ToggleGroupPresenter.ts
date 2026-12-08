@@ -1,7 +1,9 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { ToggleGroupVm } from "../ToggleGroupPrimitive.js";
 import type { ToggleGroupItemParams } from "../../domains/index.js";
-import { ToggleGroupItem, ToggleGroupItemFormatter } from "../../domains/index.js";
+import { ToggleGroupItem } from "../../domains/index.js";
+import { ToggleGroupItemFormatter } from "../../domains/index.js";
 
 interface ToggleGroupPresenterParams {
     items: ToggleGroupItemParams[];

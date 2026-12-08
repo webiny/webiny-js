@@ -1,6 +1,8 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Dialog, Button, Alert } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
 import type { CmsCompareEntryRevisionsPresenter } from "./abstractions.js";
 
 interface CmsCompareEntryRevisionsDialogProps {

@@ -1,18 +1,22 @@
 import { DomainError } from "@webiny/feature/admin";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
-import { ListCache, LoadedCache } from "~/features/folders/cache/index.js";
+import { ListCache } from "~/features/folders/cache/index.js";
+import { LoadedCache } from "~/features/folders/cache/index.js";
 import { Folder } from "~/domain/folder/Folder.js";
-import {
-    FoldersCache,
-    FoldersContext,
-    FoldersLoadingRepository,
-    LoadedFoldersCache
-} from "../abstractions.js";
+import { FoldersCache } from "../abstractions.js";
+import { FoldersContext } from "../abstractions.js";
+import { FoldersLoadingRepository } from "../abstractions.js";
+import { LoadedFoldersCache } from "../abstractions.js";
 import { LoadingRepository } from "@webiny/app-utils";
 import type { LoadFolderHierarchyGatewayResponse } from "./abstractions.js";
-import { LoadFolderHierarchyGateway, LoadFolderHierarchyUseCase } from "./abstractions.js";
+import { LoadFolderHierarchyGateway } from "./abstractions.js";
+import { LoadFolderHierarchyUseCase } from "./abstractions.js";
 import { LoadFolderHierarchyFeature } from "./feature.js";
 
 describe("GetFolderHierarchy", () => {

@@ -1,12 +1,12 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { Folder, GetFolderParams } from "~/folder/folder.types.js";
-import type {
-    FolderNotAuthorizedError,
-    FolderNotFoundError,
-    FolderPersistenceError
-} from "~/domain/folder/errors.js";
+import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { Folder } from "~/folder/folder.types.js";
+import type { GetFolderParams } from "~/folder/folder.types.js";
+import type { FolderNotAuthorizedError } from "~/domain/folder/errors.js";
+import type { FolderNotFoundError } from "~/domain/folder/errors.js";
+import type { FolderPersistenceError } from "~/domain/folder/errors.js";
 
 /**
  * GetFolder repository interface

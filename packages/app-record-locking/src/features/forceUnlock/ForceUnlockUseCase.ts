@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import { ForceUnlockUseCase as UseCaseAbstraction, ForceUnlockGateway } from "./abstractions.js";
+import { ForceUnlockUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ForceUnlockGateway } from "./abstractions.js";
 
 class ForceUnlockUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ForceUnlockGateway.Interface) {}

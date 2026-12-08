@@ -1,5 +1,6 @@
 import { beforeEach } from "vitest";
-import type { Abstraction, Container } from "@webiny/di";
+import type { Abstraction } from "@webiny/di";
+import type { Container } from "@webiny/di";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { useGraphQLHandler } from "../testHelpers/useGraphQLHandler";

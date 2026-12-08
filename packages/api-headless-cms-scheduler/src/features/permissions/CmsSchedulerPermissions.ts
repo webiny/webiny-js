@@ -4,7 +4,9 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import { CMS_NAMESPACE, createNamespace, extractModelIdFromNamespace } from "~/utils/namespace.js";
+import { CMS_NAMESPACE } from "~/utils/namespace.js";
+import { createNamespace } from "~/utils/namespace.js";
+import { extractModelIdFromNamespace } from "~/utils/namespace.js";
 
 class CmsSchedulerPermissionsImpl implements SchedulerPermissions.Interface {
     constructor(

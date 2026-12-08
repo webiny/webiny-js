@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { ExecutionResult } from "graphql";
 import { useGraphQLHandler } from "~tests/testHelpers/useGraphQLHandler";
 import { CmsSchemaExecutor } from "~/graphql/CmsSchemaExecutor.js";

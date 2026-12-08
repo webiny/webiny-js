@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import {
-    ApiStreamClient,
-    ApiStreamRequestError
-} from "@webiny/app/features/apiStreamClient/index.js";
+import { ApiStreamClient } from "@webiny/app/features/apiStreamClient/index.js";
+import { ApiStreamRequestError } from "@webiny/app/features/apiStreamClient/index.js";
 import { SubmitBugReportGateway as GatewayAbstraction } from "~/admin/gateway/abstractions.js";
 import { SubmitBugReportGateway } from "~/admin/gateway/SubmitBugReportGateway.js";
 import { buildPayload } from "./buildPayload.js";

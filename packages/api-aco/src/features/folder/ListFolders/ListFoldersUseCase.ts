@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/feature/api";
-import { ListFoldersUseCase as UseCaseAbstraction, ListFoldersRepository } from "./abstractions.js";
+import { ListFoldersUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFoldersRepository } from "./abstractions.js";
 import type { ListFoldersParams } from "~/folder/folder.types.js";
 
 class ListFoldersUseCaseImpl implements UseCaseAbstraction.Interface {

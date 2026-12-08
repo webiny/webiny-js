@@ -1,4 +1,6 @@
-import type { IFieldValueFormatter, IFieldVM, IValueOption } from "~/features/formModel/index.js";
+import type { IFieldValueFormatter } from "~/features/formModel/index.js";
+import type { IFieldVM } from "~/features/formModel/index.js";
+import type { IValueOption } from "~/features/formModel/index.js";
 
 type ItemStringSetting = string | ((data: Record<string, unknown>, index: number) => string);
 

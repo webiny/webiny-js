@@ -1,5 +1,7 @@
-import type { LexicalEditor, RangeSelection } from "lexical";
-import { $isRangeSelection, $isTextNode } from "lexical";
+import type { LexicalEditor } from "lexical";
+import type { RangeSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { $isTextNode } from "lexical";
 import { $selectAll } from "@lexical/selection";
 import { $getNearestBlockElementAncestorOrThrow } from "@lexical/utils";
 import { $isDecoratorBlockNode } from "@lexical/react/LexicalDecoratorBlockNode";

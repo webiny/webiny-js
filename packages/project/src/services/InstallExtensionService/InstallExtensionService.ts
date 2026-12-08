@@ -4,11 +4,9 @@ import fs from "fs";
 import fsAsync from "fs/promises";
 import { loadJsonFileSync } from "load-json-file";
 import { createImplementation } from "@webiny/di";
-import {
-    GetProjectService,
-    GetProjectVersionService,
-    InstallExtensionService
-} from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
+import { GetProjectVersionService } from "~/abstractions/index.js";
+import { InstallExtensionService } from "~/abstractions/index.js";
 import { downloadFolderFromS3 } from "./downloadFolderFromS3.js";
 import { mergePackageJson } from "./mergePackageJson.js";
 import { updateWebinyConfig } from "./updateWebinyConfig.js";

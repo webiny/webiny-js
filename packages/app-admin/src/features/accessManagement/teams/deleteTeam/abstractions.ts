@@ -2,13 +2,11 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    CannotDeletePluginTeamsError,
-    CannotDeleteSystemTeamsError,
-    TeamNotAuthorizedError,
-    TeamNotFoundError,
-    TeamStorageError
-} from "~/domain/team/errors.js";
+import type { CannotDeletePluginTeamsError } from "~/domain/team/errors.js";
+import type { CannotDeleteSystemTeamsError } from "~/domain/team/errors.js";
+import type { TeamNotAuthorizedError } from "~/domain/team/errors.js";
+import type { TeamNotFoundError } from "~/domain/team/errors.js";
+import type { TeamStorageError } from "~/domain/team/errors.js";
 
 // Use Case
 

@@ -1,13 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Knex } from "knex";
-import {
-    createMultiStorageServer,
-    startPglite,
-    type MultiStorageServer,
-    type StartedPglite
-} from "./createMultiStorageServer.js";
+import { createMultiStorageServer } from "./createMultiStorageServer.js";
+import { startPglite } from "./createMultiStorageServer.js";
+import { type MultiStorageServer } from "./createMultiStorageServer.js";
+import { type StartedPglite } from "./createMultiStorageServer.js";
 import { createStorageProbe } from "./storageProbe.js";
-import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
+import { admin } from "./installAndLogIn.js";
+import { INSTALL } from "./installAndLogIn.js";
+import { LOGIN } from "./installAndLogIn.js";
 
 /**
  * A Postgres default storage and a second Postgres storage in one process, as a project with

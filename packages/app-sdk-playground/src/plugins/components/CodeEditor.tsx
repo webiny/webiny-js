@@ -1,6 +1,7 @@
 import React from "react";
 import Editor from "@monaco-editor/react";
-import type { OnMount, BeforeMount } from "@monaco-editor/react";
+import type { OnMount } from "@monaco-editor/react";
+import type { BeforeMount } from "@monaco-editor/react";
 import { OverlayLoader } from "@webiny/admin-ui";
 
 interface CodeEditorProps {

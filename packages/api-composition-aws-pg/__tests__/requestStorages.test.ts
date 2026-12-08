@@ -1,13 +1,19 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Knex } from "knex";
-import type { Abstraction, Container } from "@webiny/di";
+import type { Abstraction } from "@webiny/di";
+import type { Container } from "@webiny/di";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { ApiCoreStorageOperationsFactory } from "@webiny/api-core";
 import { TenantScope } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { createAwsPgApiHandler } from "~/index.js";
-import { postgresModules, startPglite } from "./startPglite.js";
+import { postgresModules } from "./startPglite.js";
+import { startPglite } from "./startPglite.js";
 
 /**
  * The Lambda's root container keeps only the connection: core, audit logs and the websocket

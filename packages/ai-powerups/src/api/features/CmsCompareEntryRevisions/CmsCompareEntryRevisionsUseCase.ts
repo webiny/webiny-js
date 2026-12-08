@@ -7,16 +7,12 @@ import { CmsModelToJsonSchemaConverter } from "@webiny/api-headless-cms/utils/co
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { EntryNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
-import {
-    ResolveAiCapabilityUseCase,
-    withAdditionalInstructions
-} from "~/api/features/Capabilities/index.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
+import { withAdditionalInstructions } from "~/api/features/Capabilities/index.js";
 import { CMS_COMPARE_ENTRY_REVISIONS_CAPABILITY } from "./capability.js";
 import { CmsCompareEntryRevisionsUseCase } from "./abstractions.js";
-import type {
-    ICmsCompareEntryRevisionsParams,
-    ICmsCompareEntryRevisionsResult
-} from "./abstractions.js";
+import type { ICmsCompareEntryRevisionsParams } from "./abstractions.js";
+import type { ICmsCompareEntryRevisionsResult } from "./abstractions.js";
 
 class CmsCompareEntryRevisionsUseCaseImpl implements CmsCompareEntryRevisionsUseCase.Interface {
     constructor(

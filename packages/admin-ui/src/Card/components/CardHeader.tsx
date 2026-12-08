@@ -1,5 +1,6 @@
 import * as React from "react";
-import { cn, cva } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
 import { CardTitle } from "./CardTitle.js";
 import { CardDescription } from "./CardDescription.js";
 import { useCardProps } from "./CardPropsProvider.js";

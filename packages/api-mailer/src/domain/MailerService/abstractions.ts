@@ -1,7 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { TransportSendData, TransportSendResponse } from "~/types.js";
-import { NoTransportAvailableError, TransportCreateError, TransportSendError } from "./errors.js";
+import type { TransportSendData } from "~/types.js";
+import type { TransportSendResponse } from "~/types.js";
+import { NoTransportAvailableError } from "./errors.js";
+import { TransportCreateError } from "./errors.js";
+import { TransportSendError } from "./errors.js";
 
 export interface IMailerServiceErrors {
     noTransport: NoTransportAvailableError;

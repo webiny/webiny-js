@@ -1,7 +1,9 @@
 import type { WebinyConfig } from "../../types.js";
 import { Result } from "../../Result.js";
-import type { HttpError, NetworkError } from "../../errors.js";
-import type { FmTag, FmTagsListWhereInput } from "./fileManagerTypes.js";
+import type { HttpError } from "../../errors.js";
+import type { NetworkError } from "../../errors.js";
+import type { FmTag } from "./fileManagerTypes.js";
+import type { FmTagsListWhereInput } from "./fileManagerTypes.js";
 import { executeGraphQL } from "../executeGraphQL.js";
 import { ApiError } from "../../errors.js";
 

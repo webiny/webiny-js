@@ -1,16 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { ConfiguredAiModelsFeature } from "~/api/features/ConfiguredAiModels/feature.js";
 import { ConfiguredAiModelsService } from "~/api/features/ConfiguredAiModels/index.js";
 import type { AiModel } from "@webiny/api-core/features/ai/index.js";
 import type { AiConnectionPreset } from "~/api/features/Connections/index.js";
-import { createAiModel, registerFakeAi } from "~tests/__helpers/FakeAi.js";
+import { createAiModel } from "~tests/__helpers/FakeAi.js";
+import { registerFakeAi } from "~tests/__helpers/FakeAi.js";
 import { registerRecordingLogger } from "~tests/__helpers/RecordingLogger.js";
-import {
-    createAiPowerUpsSettings,
-    createConnectionPreset,
-    registerFakeAiPowerUpsSettings
-} from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { createAiPowerUpsSettings } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { createConnectionPreset } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { registerFakeAiPowerUpsSettings } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
 
 const ANTHROPIC_MODELS = [
     createAiModel("anthropic", "claude-sonnet-4-5"),

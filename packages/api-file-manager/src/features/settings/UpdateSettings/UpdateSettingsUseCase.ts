@@ -10,11 +10,10 @@ import { SettingsNotAuthorizedError } from "~/domain/settings/errors.js";
 import { FILE_MANAGER_GENERAL_SETTINGS } from "~/domain/settings/constants.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DefaultSrcPrefix } from "~/features/settings/DefaultSrcPrefix/index.js";
-import { SettingsBeforeUpdateEvent, SettingsAfterUpdateEvent } from "./events.js";
-import {
-    mergedSettingsValidation,
-    updateSettingsValidation
-} from "~/domain/settings/validation.js";
+import { SettingsBeforeUpdateEvent } from "./events.js";
+import { SettingsAfterUpdateEvent } from "./events.js";
+import { mergedSettingsValidation } from "~/domain/settings/validation.js";
+import { updateSettingsValidation } from "~/domain/settings/validation.js";
 import { createZodError } from "@webiny/utils";
 import { FmPermissions } from "~/features/shared/abstractions.js";
 

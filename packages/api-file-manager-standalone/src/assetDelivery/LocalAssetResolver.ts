@@ -1,8 +1,6 @@
-import {
-    AssetFactory,
-    AssetResolver as AssetResolverAbstraction,
-    ObjectKey
-} from "@webiny/api-file-manager/exports/api/file-manager/assetDelivery.js";
+import { AssetFactory } from "@webiny/api-file-manager/exports/api/file-manager/assetDelivery.js";
+import { AssetResolver as AssetResolverAbstraction } from "@webiny/api-file-manager/exports/api/file-manager/assetDelivery.js";
+import { ObjectKey } from "@webiny/api-file-manager/exports/api/file-manager/assetDelivery.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { ObjectStorageContentsReader } from "~/assetDelivery/ObjectStorageContentsReader.js";
 import { ObjectStorage } from "@webiny/api-object-storage";

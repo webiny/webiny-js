@@ -1,6 +1,7 @@
 import { createContext } from "react";
 import Reconciler from "react-reconciler";
-import { DefaultEventPriority, NoEventPriority } from "react-reconciler/constants.js";
+import { DefaultEventPriority } from "react-reconciler/constants.js";
+import { NoEventPriority } from "react-reconciler/constants.js";
 
 /*
  * A React renderer that renders to nothing.

@@ -1,16 +1,10 @@
 import { Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    UpdatePageRevisionDescriptionRepository,
-    UpdatePageRevisionDescriptionUseCase as UseCaseAbstraction
-} from "./abstractions.js";
-import {
-    PageAfterUpdateRevisionDescriptionEvent,
-    PageBeforeUpdateRevisionDescriptionEvent
-} from "./events.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { UpdatePageRevisionDescriptionRepository } from "./abstractions.js";
+import { UpdatePageRevisionDescriptionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PageAfterUpdateRevisionDescriptionEvent } from "./events.js";
+import { PageBeforeUpdateRevisionDescriptionEvent } from "./events.js";
 import { GetPageByIdUseCase } from "~/features/pages/GetPageById/index.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";

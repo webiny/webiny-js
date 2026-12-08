@@ -1,10 +1,8 @@
 import type { Container } from "@webiny/di";
-import {
-    registerApiRequestStack,
-    registerApiRequestStackInOneContainer,
-    type RegisterApiRequestStackConfig,
-    type RegisterApiRequestStackInOneContainerOptions
-} from "@webiny/api-composition-core";
+import { registerApiRequestStack } from "@webiny/api-composition-core";
+import { registerApiRequestStackInOneContainer } from "@webiny/api-composition-core";
+import { type RegisterApiRequestStackConfig } from "@webiny/api-composition-core";
+import { type RegisterApiRequestStackInOneContainerOptions } from "@webiny/api-composition-core";
 import { WebsocketsAwsFeature } from "@webiny/api-websockets-aws";
 import { SchedulerAwsFeature } from "@webiny/api-scheduler-aws";
 import { FileManagerS3Feature } from "@webiny/api-file-manager-s3";

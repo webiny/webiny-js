@@ -1,5 +1,6 @@
 import { CmsFieldEditorGroup } from "../abstractions.js";
-import type { ICmsFieldEditorFormBuilder, ICmsFieldEditorContext } from "../abstractions.js";
+import type { ICmsFieldEditorFormBuilder } from "../abstractions.js";
+import type { ICmsFieldEditorContext } from "../abstractions.js";
 import type { CmsModelField } from "~/types.js";
 
 class PredefinedValuesGroupImpl implements CmsFieldEditorGroup.Interface {

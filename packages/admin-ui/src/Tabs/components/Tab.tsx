@@ -1,6 +1,10 @@
 import type React from "react";
-import { useContext, useEffect, useRef } from "react";
-import { makeDecoratable, generateId, type VariantProps } from "~/utils.js";
+import { useContext } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { makeDecoratable } from "~/utils.js";
+import { generateId } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import { TabsContext } from "./Context.js";
 import type { tabListVariants } from "./List.js";
 

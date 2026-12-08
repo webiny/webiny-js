@@ -1,9 +1,8 @@
-import { ListCache, type IListCache } from "@webiny/app-admin/features/listCache/index.js";
+import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
+import { type IListCache } from "@webiny/app-admin/features/listCache/index.js";
 import type { CmsContentEntry } from "~/types.js";
-import {
-    ContentEntriesCacheProvider as Abstraction,
-    type IContentEntriesCacheProvider
-} from "./abstractions.js";
+import { ContentEntriesCacheProvider as Abstraction } from "./abstractions.js";
+import { type IContentEntriesCacheProvider } from "./abstractions.js";
 
 class ContentEntriesCacheProviderImpl implements IContentEntriesCacheProvider {
     private caches = new Map<string, IListCache<CmsContentEntry>>();

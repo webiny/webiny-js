@@ -1,12 +1,11 @@
 import { Result } from "@webiny/feature/api";
-import {
-    ModelCache,
-    ModelsFetcher as FetcherAbstraction
-} from "~/features/contentModel/shared/abstractions.js";
+import { ModelCache } from "~/features/contentModel/shared/abstractions.js";
+import { ModelsFetcher as FetcherAbstraction } from "~/features/contentModel/shared/abstractions.js";
 import { PluginModelsProvider } from "~/features/contentModel/shared/abstractions.js";
 import { ListModelsStorageOperation } from "~/features/shared/storageOperations/model/ListModelsStorageOperation.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import { ModelNotFoundError, ModelPersistenceError } from "~/domain/contentModel/errors.js";
+import { ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import { ModelPersistenceError } from "~/domain/contentModel/errors.js";
 import { createCacheKey } from "~/utils/index.js";
 import { ensureTypeTag } from "~/domain/contentModel/ensureTypeTag.js";
 import type { CmsModel } from "~/types/index.js";

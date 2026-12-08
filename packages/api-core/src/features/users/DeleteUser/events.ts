@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { DomainEvent } from "~/features/eventPublisher/index.js";
 import type { IEventHandler } from "~/features/eventPublisher/index.js";
-import type { UserBeforeDeletePayload, UserAfterDeletePayload } from "./abstractions.js";
+import type { UserBeforeDeletePayload } from "./abstractions.js";
+import type { UserAfterDeletePayload } from "./abstractions.js";
 
 // Before Delete Event
 export class UserBeforeDeleteEvent extends DomainEvent<UserBeforeDeletePayload> {

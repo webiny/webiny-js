@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as Edit } from "@webiny/icons/edit.svg";
-import { useEntry, usePermission } from "~/admin/hooks/index.js";
+import { useEntry } from "~/admin/hooks/index.js";
+import { usePermission } from "~/admin/hooks/index.js";
 import { useContentEntriesPresenter } from "~/presentation/contentEntries/list/useContentEntriesPresenter.js";
 import { OptionsMenuItem } from "@webiny/app-admin";
 

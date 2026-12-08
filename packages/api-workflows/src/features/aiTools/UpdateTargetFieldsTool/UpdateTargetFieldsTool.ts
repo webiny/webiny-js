@@ -4,12 +4,10 @@ import { WorkflowBypassService } from "~/features/bypass/WorkflowBypassService/i
 import { ReviewTargetEditorService } from "~/features/review/ReviewTargetEditorService/index.js";
 import { StepRunStaleCheckService } from "~/features/stepRun/StepRunStaleCheckService/index.js";
 import { WorkflowAiTool } from "~/features/aiTools/WorkflowAiTool/abstractions.js";
-import {
-    AI_TOOL_NO_FIELDS_MESSAGE,
-    AI_TOOL_STEP_CHECK_FAILED_MESSAGE,
-    AI_TOOL_STEP_NOT_RUNNING_MESSAGE,
-    UPDATE_TARGET_FIELDS_TOOL_NAME
-} from "~/features/aiTools/constants.js";
+import { AI_TOOL_NO_FIELDS_MESSAGE } from "~/features/aiTools/constants.js";
+import { AI_TOOL_STEP_CHECK_FAILED_MESSAGE } from "~/features/aiTools/constants.js";
+import { AI_TOOL_STEP_NOT_RUNNING_MESSAGE } from "~/features/aiTools/constants.js";
+import { UPDATE_TARGET_FIELDS_TOOL_NAME } from "~/features/aiTools/constants.js";
 
 const updateTargetFieldsInputSchema = zod.object({
     fields: zod.record(zod.string(), zod.unknown())

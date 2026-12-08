@@ -1,4 +1,5 @@
-import { makeAutoObservable, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { toJS } from "mobx";
 
 import type { IconRepository } from "./IconRepository.js";
 import type { Icon } from "./types.js";

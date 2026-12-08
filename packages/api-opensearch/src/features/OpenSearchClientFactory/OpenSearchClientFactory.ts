@@ -1,5 +1,7 @@
 import { OpenSearchClientFactory as OpenSearchClientFactoryAbstraction } from "./abstraction.js";
-import { Client, type OpenSearchClientOptions, createOpenSearchClient } from "~/client.js";
+import { Client } from "~/client.js";
+import { type OpenSearchClientOptions } from "~/client.js";
+import { createOpenSearchClient } from "~/client.js";
 
 class OpenSearchClientFactoryImpl implements OpenSearchClientFactoryAbstraction.Interface {
     public getClient(params: OpenSearchClientOptions): Client {

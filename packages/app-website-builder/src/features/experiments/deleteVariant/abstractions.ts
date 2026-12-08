@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type {
-    VariantNotAuthorizedError,
-    VariantNotFoundError
-} from "~/domain/Experiment/errors.js";
+import type { VariantNotAuthorizedError } from "~/domain/Experiment/errors.js";
+import type { VariantNotFoundError } from "~/domain/Experiment/errors.js";
 
 export interface IDeleteVariantErrors {
     notFound: VariantNotFoundError;

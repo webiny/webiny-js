@@ -3,7 +3,8 @@ import { defineExtension } from "~/defineExtension/index.js";
 import crypto from "crypto";
 import path from "path";
 import fs from "fs";
-import { Node, Project } from "ts-morph";
+import { Node } from "ts-morph";
+import { Project } from "ts-morph";
 
 async function generateBuildParamsFeature(buildParamsDir: string, ctx: any) {
     const featureFilePath = path.join(buildParamsDir, "feature.ts");

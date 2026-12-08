@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { Text, ToggleGroupPrimitive } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { ToggleGroupPrimitive } from "@webiny/admin-ui";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
 import { InlineSvg } from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/InlineSvg.js";
 

@@ -1,17 +1,17 @@
 "use client";
 import React, { useMemo } from "react";
-import {
-    type Component,
-    type ContentClient,
-    type Document,
-    DocumentStore,
-    type PublicLayout,
-    withGlobalElementDefaults
-} from "@webiny/website-builder-sdk";
+import { type Component } from "@webiny/website-builder-sdk";
+import { type ContentClient } from "@webiny/website-builder-sdk";
+import { type Document } from "@webiny/website-builder-sdk";
+import { DocumentStore } from "@webiny/website-builder-sdk";
+import { type PublicLayout } from "@webiny/website-builder-sdk";
+import { withGlobalElementDefaults } from "@webiny/website-builder-sdk";
 import { editorComponents } from "../editorComponents/index.js";
 import { DocumentStoreScope } from "./DocumentStoreProvider.js";
-import { PageWithLayout, ReadOnlyScope } from "./PageLayout.js";
-import { LayoutAreasProvider, type LayoutAreasValue } from "./LayoutAreas.js";
+import { PageWithLayout } from "./PageLayout.js";
+import { ReadOnlyScope } from "./PageLayout.js";
+import { LayoutAreasProvider } from "./LayoutAreas.js";
+import { type LayoutAreasValue } from "./LayoutAreas.js";
 import { useContentClient } from "./useContentClient.js";
 
 export interface LayoutRendererProps {

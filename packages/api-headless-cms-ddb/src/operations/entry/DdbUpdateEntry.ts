@@ -1,23 +1,17 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryValues,
-    CmsEntryStorageOperationsUpdateParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsUpdateParams } from "@webiny/api-headless-cms/types/index.js";
 import { UpdateEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/UpdateEntryStorageOperation.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import {
-    createEntryLatestKeys,
-    createEntryPublishedKeys,
-    createEntryRevisionKeys
-} from "~/operations/entry/keys.js";
-import {
-    isEntryLevelEntryMetaField,
-    pickEntryMetaFields
-} from "@webiny/api-headless-cms/constants.js";
+import { createEntryLatestKeys } from "~/operations/entry/keys.js";
+import { createEntryPublishedKeys } from "~/operations/entry/keys.js";
+import { createEntryRevisionKeys } from "~/operations/entry/keys.js";
+import { isEntryLevelEntryMetaField } from "@webiny/api-headless-cms/constants.js";
+import { pickEntryMetaFields } from "@webiny/api-headless-cms/constants.js";
 import { convertToStorageEntry } from "./storageEntryUtils.js";
 
 interface IGetLatestRevisionByEntryIdParams {

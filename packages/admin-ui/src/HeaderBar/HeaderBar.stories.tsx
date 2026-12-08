@@ -1,8 +1,10 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { ReactComponent as KeyboardArrowRightIcon } from "@webiny/icons/keyboard_arrow_down.svg";
 import { HeaderBar } from "./HeaderBar.js";
 import React from "react";
-import { Button, IconButton } from "~/Button/index.js";
+import { Button } from "~/Button/index.js";
+import { IconButton } from "~/Button/index.js";
 import { Avatar } from "~/Avatar/index.js";
 import { Text } from "~/Text/index.js";
 

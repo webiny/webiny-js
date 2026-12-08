@@ -1,13 +1,10 @@
 import type { Container } from "@webiny/di";
-import { createFeature, Result } from "@webiny/feature/api";
-import {
-    TaskService,
-    type ITaskTriggerParams
-} from "@webiny/api-core/features/task/TaskService/index.js";
-import {
-    TaskDefinition,
-    TaskResultStatus
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { createFeature } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
+import { type ITaskTriggerParams } from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { InlineTaskError } from "./InlineTaskError.js";
 
 /** A task that keeps asking to continue is broken; stop it instead of hanging the test. */

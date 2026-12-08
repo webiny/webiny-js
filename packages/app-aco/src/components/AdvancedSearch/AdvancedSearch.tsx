@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useToast } from "@webiny/admin-ui";
 
-import type { FieldDTOWithElement, FilterDTO, FilterRepository } from "./domain/index.js";
+import type { FieldDTOWithElement } from "./domain/index.js";
+import type { FilterDTO } from "./domain/index.js";
+import type { FilterRepository } from "./domain/index.js";
 
 import { AdvancedSearchPresenter } from "./AdvancedSearchPresenter.js";
 

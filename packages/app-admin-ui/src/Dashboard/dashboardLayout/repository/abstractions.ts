@@ -3,12 +3,10 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { DashboardLayoutData } from "../types.js";
-import type {
-    DashboardLayoutNotFoundError,
-    DashboardNotAuthenticatedError,
-    DashboardPersistenceError,
-    DashboardValidationError
-} from "../errors.js";
+import type { DashboardLayoutNotFoundError } from "../errors.js";
+import type { DashboardNotAuthenticatedError } from "../errors.js";
+import type { DashboardPersistenceError } from "../errors.js";
+import type { DashboardValidationError } from "../errors.js";
 
 /**
  * Talks to the API. `get` resolves to `null` when the user never customized their dashboard.

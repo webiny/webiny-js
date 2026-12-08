@@ -1,9 +1,7 @@
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsStorageEntry,
-    StorageOperationsCmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { StorageOperationsCmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { convertEntryKeysToStorage } from "./convertEntryKeys.js";
 
 interface TransformKeysParams<T extends CmsEntryValues = CmsEntryValues> {

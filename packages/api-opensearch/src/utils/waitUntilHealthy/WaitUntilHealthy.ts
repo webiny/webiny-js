@@ -1,18 +1,16 @@
 import type { Client } from "~/client.js";
 import { OpenSearchCatHealth } from "~/operations/OpenSearchCatHealth.js";
 import { OpenSearchCatNodes } from "~/operations/OpenSearchCatNodes.js";
-import type {
-    IOpenSearchCatHealthResponse,
-    IOpenSearchCatNodesResponse
-} from "~/operations/types.js";
+import type { IOpenSearchCatHealthResponse } from "~/operations/types.js";
+import type { IOpenSearchCatNodesResponse } from "~/operations/types.js";
 import { OpenSearchCatClusterHealthStatus } from "~/operations/types.js";
 import { UnhealthyClusterError } from "~/utils/waitUntilHealthy/UnhealthyClusterError.js";
-import type { ClusterHealthReason, MemoryReason, ProcessorReason } from "./reason/index.js";
-import {
-    createClusterHealthStatusReason,
-    createMemoryReason,
-    createProcessorReason
-} from "./reason/index.js";
+import type { ClusterHealthReason } from "./reason/index.js";
+import type { MemoryReason } from "./reason/index.js";
+import type { ProcessorReason } from "./reason/index.js";
+import { createClusterHealthStatusReason } from "./reason/index.js";
+import { createMemoryReason } from "./reason/index.js";
+import { createProcessorReason } from "./reason/index.js";
 import { WaitingHealthyClusterAbortedError } from "./WaitingHealthyClusterAbortedError.js";
 
 const WAITING_TIME_STEP = 10;

@@ -1,13 +1,12 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { Role, UpdateRoleInput as UpdateRoleUseCaseInput } from "../shared/types.js";
+import type { Role } from "../shared/types.js";
+import type { UpdateRoleInput as UpdateRoleUseCaseInput } from "../shared/types.js";
 import { RolesRepository } from "../shared/abstractions.js";
-import {
-    NotAuthorizedError,
-    CannotUpdatePluginRolesError,
-    CannotUpdateSystemRolesError,
-    RoleValidationError
-} from "../shared/errors.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { CannotUpdatePluginRolesError } from "../shared/errors.js";
+import { CannotUpdateSystemRolesError } from "../shared/errors.js";
+import { RoleValidationError } from "../shared/errors.js";
 
 export interface IUpdateRoleUseCaseErrors {
     notAuthorized: NotAuthorizedError;

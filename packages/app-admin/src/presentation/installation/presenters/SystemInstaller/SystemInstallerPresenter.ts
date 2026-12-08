@@ -1,14 +1,14 @@
-import { makeAutoObservable, runInAction, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { toJS } from "mobx";
 import { createImplementation } from "@webiny/di";
-import {
-    SystemInstallerPresenter as Abstraction,
-    InstallationInput,
-    SystemInstallerRepository,
-    type SystemInstallerViewModel,
-    type WizardStep,
-    type WizardStepState,
-    type ErrorObject
-} from "./abstractions.js";
+import { SystemInstallerPresenter as Abstraction } from "./abstractions.js";
+import { InstallationInput } from "./abstractions.js";
+import { SystemInstallerRepository } from "./abstractions.js";
+import { type SystemInstallerViewModel } from "./abstractions.js";
+import { type WizardStep } from "./abstractions.js";
+import { type WizardStepState } from "./abstractions.js";
+import { type ErrorObject } from "./abstractions.js";
 import { TelemetryService } from "~/features/telemetry/index.js";
 import { NewsletterSubscriptionService } from "~/features/newsletter/index.js";
 

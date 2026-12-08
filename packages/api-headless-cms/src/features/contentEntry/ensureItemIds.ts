@@ -1,5 +1,6 @@
 import { generateAlphaNumericLowerCaseId } from "@webiny/utils";
-import type { CmsModelAst, CmsEntryValues } from "~/types/index.js";
+import type { CmsModelAst } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
 import { ContentEntryTraverser } from "./ContentEntryTraverser/ContentEntryTraverser.js";
 
 /**

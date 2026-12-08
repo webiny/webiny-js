@@ -1,9 +1,8 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
-import type {
-    ReviewPersistenceError,
-    ReviewPublishBlockedError
-} from "@webiny/api-workflows/domain/review/errors.js";
+import type { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import type { ReviewPublishBlockedError } from "@webiny/api-workflows/domain/review/errors.js";
 import type { WorkflowSettingsPersistenceError } from "@webiny/api-workflows/domain/settings/errors.js";
 
 export interface ApprovedReviewPublishRuleParams {

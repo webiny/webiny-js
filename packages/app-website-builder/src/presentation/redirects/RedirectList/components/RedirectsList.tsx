@@ -1,6 +1,11 @@
-import React, { useMemo, useEffect } from "react";
-import { useRoute, AdminLayout, DialogsProvider } from "@webiny/app-admin";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
+import React, { useMemo } from "react";
+import { useEffect } from "react";
+import { useRoute } from "@webiny/app-admin";
+import { AdminLayout } from "@webiny/app-admin";
+import { DialogsProvider } from "@webiny/app-admin";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { RouteParamsSync } from "@webiny/app/presentation/router/components/RouteParamsSync.js";
 import { observer } from "mobx-react-lite";
 import { FoldersFeature } from "@webiny/app-aco/features/folders/feature.js";
@@ -15,10 +20,8 @@ import { UpdateRedirectFeature } from "~/features/redirects/updateRedirect/featu
 import { MoveRedirectFeature } from "~/features/redirects/moveRedirect/feature.js";
 import { BulkDeleteRedirectsByIdsFeature } from "~/features/redirects/bulkDeleteRedirectsByIds/feature.js";
 import { BulkMoveRedirectsByIdsFeature } from "~/features/redirects/bulkMoveRedirectsByIds/feature.js";
-import {
-    BulkDeleteRedirectsFeature,
-    BulkMoveRedirectsFeature
-} from "~/presentation/redirects/bulkActions/feature.js";
+import { BulkDeleteRedirectsFeature } from "~/presentation/redirects/bulkActions/feature.js";
+import { BulkMoveRedirectsFeature } from "~/presentation/redirects/bulkActions/feature.js";
 import { RedirectListPresenterFeature } from "~/presentation/redirects/RedirectList/feature.js";
 import { RedirectListPresenterProvider } from "./RedirectListPresenterProvider.js";
 import { WB_REDIRECTS_APP } from "~/constants.js";

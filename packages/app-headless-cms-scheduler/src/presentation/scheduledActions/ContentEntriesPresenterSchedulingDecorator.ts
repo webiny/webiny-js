@@ -1,10 +1,9 @@
-import { compareStructural, reaction } from "mobx";
+import { compareStructural } from "mobx";
+import { reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
-import {
-    ContentEntriesPresenter,
-    type IContentEntriesPresenter,
-    type IContentEntriesInitConfig
-} from "@webiny/app-headless-cms/presentation/contentEntries/list/abstractions.js";
+import { ContentEntriesPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/list/abstractions.js";
+import { type IContentEntriesPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/list/abstractions.js";
+import { type IContentEntriesInitConfig } from "@webiny/app-headless-cms/presentation/contentEntries/list/abstractions.js";
 import { ScheduledActionsPresenter } from "./abstractions.js";
 
 /**

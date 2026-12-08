@@ -1,10 +1,9 @@
 import type { Container } from "@webiny/di";
-import { HttpRouteDefinition, HttpRouteHandler } from "~/features/http/abstractions.js";
-import type {
-    IHttpRequest,
-    IHttpResponse,
-    IHttpResponseBuilder
-} from "~/features/http/abstractions.js";
+import { HttpRouteDefinition } from "~/features/http/abstractions.js";
+import { HttpRouteHandler } from "~/features/http/abstractions.js";
+import type { IHttpRequest } from "~/features/http/abstractions.js";
+import type { IHttpResponse } from "~/features/http/abstractions.js";
+import type { IHttpResponseBuilder } from "~/features/http/abstractions.js";
 import type { IHttpRoute } from "~/features/http/abstractions.js";
 
 export interface IRegisterHttpRouteInstanceParams {

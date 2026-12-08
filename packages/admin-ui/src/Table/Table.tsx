@@ -1,16 +1,17 @@
 import * as React from "react";
-import { cn, cva, type VariantProps, withStaticProps } from "~/utils.js";
-import {
-    Body,
-    Caption,
-    Cell,
-    Direction,
-    Footer,
-    Head,
-    Header,
-    Resizer,
-    Row
-} from "~/Table/components/index.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { Body } from "~/Table/components/index.js";
+import { Caption } from "~/Table/components/index.js";
+import { Cell } from "~/Table/components/index.js";
+import { Direction } from "~/Table/components/index.js";
+import { Footer } from "~/Table/components/index.js";
+import { Head } from "~/Table/components/index.js";
+import { Header } from "~/Table/components/index.js";
+import { Resizer } from "~/Table/components/index.js";
+import { Row } from "~/Table/components/index.js";
 
 const tableWrapperVariants = cva("relative w-full overflow-auto", {
     variants: {

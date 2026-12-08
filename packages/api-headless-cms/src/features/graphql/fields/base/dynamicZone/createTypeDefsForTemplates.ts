@@ -1,9 +1,7 @@
-import type {
-    ApiEndpoint,
-    CmsDynamicZoneTemplate,
-    CmsModel,
-    CmsModelField
-} from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsDynamicZoneTemplate } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import { createTypeName } from "~/utils/createTypeName.js";
 import { createTypeFromFields } from "~/utils/createTypeFromFields.js";
 import type { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";

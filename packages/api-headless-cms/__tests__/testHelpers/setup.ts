@@ -1,4 +1,6 @@
-import type { CmsGroup, CmsIcon, CmsModel } from "~/types";
+import type { CmsGroup } from "~/types";
+import type { CmsIcon } from "~/types";
+import type { CmsModel } from "~/types";
 import allModels from "../contentAPI/mocks/contentModels";
 import type { useGraphQLHandler } from "./useGraphQLHandler";
 import type { TestCmsModel } from "../types";

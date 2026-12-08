@@ -10,17 +10,13 @@
  * (`@webiny/api-composition-aws-ddb`, `-aws-ddb-os`). Keeping the wiring in real packages (not an app
  * template) is what makes it unit/integration testable.
  */
-import {
-    createLambdaHandler,
-    ApiGatewayFeature,
-    ApiGatewayInputHandler
-} from "@webiny/api-kernel-aws";
+import { createLambdaHandler } from "@webiny/api-kernel-aws";
+import { ApiGatewayFeature } from "@webiny/api-kernel-aws";
+import { ApiGatewayInputHandler } from "@webiny/api-kernel-aws";
 import { registerHttpTransport } from "@webiny/api-composition-core";
-import {
-    registerInboundInputTypes,
-    registerWebinyApiChild,
-    registerWebinyApiRoot
-} from "~/composition/index.js";
+import { registerInboundInputTypes } from "~/composition/index.js";
+import { registerWebinyApiChild } from "~/composition/index.js";
+import { registerWebinyApiRoot } from "~/composition/index.js";
 import type { WebinyApiCompositionConfig } from "~/composition/index.js";
 
 export type CreateWebinyApiHandlerConfig = WebinyApiCompositionConfig;

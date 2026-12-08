@@ -1,11 +1,14 @@
 "use client";
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { type DocumentElement, environment, GlobalElementId } from "@webiny/website-builder-sdk";
+import { type DocumentElement } from "@webiny/website-builder-sdk";
+import { environment } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
 import { EditingElementRenderer } from "./EditingElementRenderer/EditingElementRenderer.js";
 import { LiveElementRenderer } from "./LiveElementRenderer.js";
 import { useDocumentStore } from "./DocumentStoreProvider.js";
-import { PageScope, useIsReadOnlyScope } from "./PageLayout.js";
+import { PageScope } from "./PageLayout.js";
+import { useIsReadOnlyScope } from "./PageLayout.js";
 
 interface GlobalPlacementProps {
     placement: DocumentElement;

@@ -1,15 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
-import {
-    AnonymousIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { setTeamsFlag, type TeamsFlagValue } from "~tests/__helpers/teamsFlag.js";
+import { setTeamsFlag } from "~tests/__helpers/teamsFlag.js";
+import { type TeamsFlagValue } from "~tests/__helpers/teamsFlag.js";
 import { expectOk } from "~tests/__helpers/fixtures.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import { createTestStepType } from "~tests/__helpers/TestStepType.js";
 import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";

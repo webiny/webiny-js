@@ -1,6 +1,7 @@
 import type { FC } from "react";
 import { useEffect } from "react";
-import { BLUR_COMMAND, COMMAND_PRIORITY_LOW } from "lexical";
+import { BLUR_COMMAND } from "lexical";
+import { COMMAND_PRIORITY_LOW } from "lexical";
 import type { LexicalValue } from "~/types.js";
 import { useRichTextEditor } from "~/hooks/index.js";
 

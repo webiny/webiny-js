@@ -1,4 +1,5 @@
-import type { Component, ComponentManifest } from "~/types.js";
+import type { Component } from "~/types.js";
+import type { ComponentManifest } from "~/types.js";
 import { functionConverter } from "~/FunctionConverter.js";
 
 type Registration = { name: string; component: Component };

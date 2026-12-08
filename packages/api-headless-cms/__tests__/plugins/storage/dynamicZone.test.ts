@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { pageModel } from "../../contentAPI/mocks/pageWithDynamicZonesModel";
-import type { CmsModel, CmsModelDynamicZoneField } from "~/types";
+import type { CmsModel } from "~/types";
+import type { CmsModelDynamicZoneField } from "~/types";
 import { Container } from "@webiny/di";
 import { CompressionFeature } from "@webiny/utils/features/compression/feature.js";
 import { StorageFeature } from "~/features/storage/feature.js";

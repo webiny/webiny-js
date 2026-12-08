@@ -1,6 +1,8 @@
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.core.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { NotFoundError, resolve, resolveList } from "@webiny/api-graphql";
+import { NotFoundError } from "@webiny/api-graphql";
+import { resolve } from "@webiny/api-graphql";
+import { resolveList } from "@webiny/api-graphql";
 import { createZodError } from "@webiny/utils";
 import { CollabThreadType } from "~/api/domain/thread/abstractions.js";
 import type { ICollabThreadView } from "~/api/features/thread/shared/abstractions.js";
@@ -13,15 +15,13 @@ import { ReopenThreadUseCase } from "~/api/features/thread/ReopenThread/index.js
 import { UpdateMessageUseCase } from "~/api/features/thread/UpdateMessage/index.js";
 import { DeleteMessageUseCase } from "~/api/features/thread/DeleteMessage/index.js";
 import { DeleteThreadUseCase } from "~/api/features/thread/DeleteThread/index.js";
-import {
-    createCollabThreadValidation,
-    deleteCollabMessageValidation,
-    getCollabThreadValidation,
-    idOnlyValidation,
-    listCollabThreadsValidation,
-    replyToCollabThreadValidation,
-    updateCollabMessageValidation
-} from "./validation.js";
+import { createCollabThreadValidation } from "./validation.js";
+import { deleteCollabMessageValidation } from "./validation.js";
+import { getCollabThreadValidation } from "./validation.js";
+import { idOnlyValidation } from "./validation.js";
+import { listCollabThreadsValidation } from "./validation.js";
+import { replyToCollabThreadValidation } from "./validation.js";
+import { updateCollabMessageValidation } from "./validation.js";
 
 const toGqlThread = (view: ICollabThreadView) => {
     return { ...view.thread, anchor: view.anchor };

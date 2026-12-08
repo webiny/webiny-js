@@ -1,7 +1,8 @@
 import { CMS_MODEL_SINGLETON_TAG } from "~/constants.js";
 import type { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import type { GetLatestRevisionByEntryIdUseCase } from "~/features/contentEntry/GetLatestRevisionByEntryId/index.js";
-import type { CmsEntry, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 const HIDDEN_MODEL_GROUP = "hidden";
 

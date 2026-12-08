@@ -1,5 +1,6 @@
 import type { Result } from "@webiny/feature/api";
-import type { CmsContext, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/CreatePage/index.js";

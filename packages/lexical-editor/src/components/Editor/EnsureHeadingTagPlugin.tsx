@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { ParagraphNode, $createHeadingNode } from "@webiny/lexical-nodes";
+import { ParagraphNode } from "@webiny/lexical-nodes";
+import { $createHeadingNode } from "@webiny/lexical-nodes";
 import { useRichTextEditor } from "~/hooks/index.js";
 
 /**

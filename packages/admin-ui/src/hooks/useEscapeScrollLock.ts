@@ -1,4 +1,5 @@
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
+import { useRef } from "react";
 
 /**
  * A modal `Dialog` locks scrolling by preventing every `wheel` and `touchmove` event that lands

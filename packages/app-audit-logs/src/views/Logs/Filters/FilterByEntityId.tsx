@@ -1,5 +1,6 @@
 import React from "react";
-import { useBind, useForm } from "@webiny/form";
+import { useBind } from "@webiny/form";
+import { useForm } from "@webiny/form";
 import { Input } from "@webiny/admin-ui";
 import type { IFilterFormData } from "~/views/Logs/Filters/types.js";
 

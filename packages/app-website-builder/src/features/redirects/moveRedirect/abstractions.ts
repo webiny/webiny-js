@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    RedirectNotAuthorizedError,
-    RedirectNotFoundError,
-    RedirectPersistenceError
-} from "~/domain/Redirect/errors.js";
+import type { RedirectNotAuthorizedError } from "~/domain/Redirect/errors.js";
+import type { RedirectNotFoundError } from "~/domain/Redirect/errors.js";
+import type { RedirectPersistenceError } from "~/domain/Redirect/errors.js";
 
 export interface MoveRedirectParams {
     id: string;

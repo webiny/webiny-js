@@ -1,18 +1,16 @@
 import type { CreateFieldInput } from "./fields";
-import {
-    createBooleanField,
-    createDateField,
-    createDateTimeField,
-    createField,
-    createFieldFieldId,
-    createFileField,
-    createLongTextField,
-    createNumberField,
-    createReferenceField,
-    createRichTextField,
-    createTextField,
-    createTimeField
-} from "./fields";
+import { createBooleanField } from "./fields";
+import { createDateField } from "./fields";
+import { createDateTimeField } from "./fields";
+import { createField } from "./fields";
+import { createFieldFieldId } from "./fields";
+import { createFileField } from "./fields";
+import { createLongTextField } from "./fields";
+import { createNumberField } from "./fields";
+import { createReferenceField } from "./fields";
+import { createRichTextField } from "./fields";
+import { createTextField } from "./fields";
+import { createTimeField } from "./fields";
 
 export const createObjectField = (params: Partial<CreateFieldInput> = {}) => {
     const parentParams = {

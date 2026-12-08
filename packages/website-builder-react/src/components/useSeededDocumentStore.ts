@@ -1,6 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { type Document, DocumentStore } from "@webiny/website-builder-sdk";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { type Document } from "@webiny/website-builder-sdk";
+import { DocumentStore } from "@webiny/website-builder-sdk";
 
 /**
  * A store of its own for a document rendered inside another one (a page's layout, the page previewed in the

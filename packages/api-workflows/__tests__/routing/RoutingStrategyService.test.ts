@@ -1,12 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { ARTICLE_MODEL, createWorkflowValues, expectOk } from "~tests/__helpers/fixtures.js";
-import { assignmentRecord, inReviewData } from "~tests/__helpers/routingSeeds.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { assignmentRecord } from "~tests/__helpers/routingSeeds.js";
+import { inReviewData } from "~tests/__helpers/routingSeeds.js";
 import { AssignmentRepository } from "~/domain/assignment/abstractions/AssignmentRepository.js";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
 import { WorkflowRepository } from "~/domain/workflow/abstractions/WorkflowRepository.js";
-import type { RoutingStrategyName, RoutingUser } from "~/domain/routing/types.js";
+import type { RoutingStrategyName } from "~/domain/routing/types.js";
+import type { RoutingUser } from "~/domain/routing/types.js";
 import { RoutingStrategyService } from "~/features/routing/RoutingStrategyService/index.js";
 
 const ANNA = { id: "user-anna", displayName: "Anna" };

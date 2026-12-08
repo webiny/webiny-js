@@ -1,33 +1,28 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import type { CmsContext, CmsModel } from "~/types";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsContext } from "~/types";
+import type { CmsModel } from "~/types";
 import { useHandler } from "~tests/testHelpers/useHandler";
-import { ModelFactory, ModelsProvider } from "~/features/modelBuilder/index.js";
+import { ModelFactory } from "~/features/modelBuilder/index.js";
+import { ModelsProvider } from "~/features/modelBuilder/index.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
-import {
-    CreateEntryUseCase,
-    EntryAfterCreateEventHandler,
-    EntryBeforeCreateEventHandler
-} from "~/features/contentEntry/CreateEntry/index.js";
-import {
-    EntryAfterUpdateEventHandler,
-    EntryBeforeUpdateEventHandler,
-    UpdateEntryUseCase
-} from "~/features/contentEntry/UpdateEntry/index.js";
-import {
-    EntryAfterPublishEventHandler,
-    EntryBeforePublishEventHandler,
-    PublishEntryUseCase
-} from "~/features/contentEntry/PublishEntry/index.js";
-import {
-    DeleteEntryUseCase,
-    EntryAfterDeleteEventHandler,
-    EntryBeforeDeleteEventHandler
-} from "~/features/contentEntry/DeleteEntry/index.js";
-import {
-    DuplicateEntryUseCase,
-    EntryAfterDuplicateEventHandler,
-    EntryBeforeDuplicateEventHandler
-} from "~/features/contentEntry/DuplicateEntry/index.js";
+import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";
+import { EntryAfterCreateEventHandler } from "~/features/contentEntry/CreateEntry/index.js";
+import { EntryBeforeCreateEventHandler } from "~/features/contentEntry/CreateEntry/index.js";
+import { EntryAfterUpdateEventHandler } from "~/features/contentEntry/UpdateEntry/index.js";
+import { EntryBeforeUpdateEventHandler } from "~/features/contentEntry/UpdateEntry/index.js";
+import { UpdateEntryUseCase } from "~/features/contentEntry/UpdateEntry/index.js";
+import { EntryAfterPublishEventHandler } from "~/features/contentEntry/PublishEntry/index.js";
+import { EntryBeforePublishEventHandler } from "~/features/contentEntry/PublishEntry/index.js";
+import { PublishEntryUseCase } from "~/features/contentEntry/PublishEntry/index.js";
+import { DeleteEntryUseCase } from "~/features/contentEntry/DeleteEntry/index.js";
+import { EntryAfterDeleteEventHandler } from "~/features/contentEntry/DeleteEntry/index.js";
+import { EntryBeforeDeleteEventHandler } from "~/features/contentEntry/DeleteEntry/index.js";
+import { DuplicateEntryUseCase } from "~/features/contentEntry/DuplicateEntry/index.js";
+import { EntryAfterDuplicateEventHandler } from "~/features/contentEntry/DuplicateEntry/index.js";
+import { EntryBeforeDuplicateEventHandler } from "~/features/contentEntry/DuplicateEntry/index.js";
 import { GetEntryByIdUseCase } from "~/features/contentEntry/GetEntryById/index.js";
 import type { Container } from "@webiny/di";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";

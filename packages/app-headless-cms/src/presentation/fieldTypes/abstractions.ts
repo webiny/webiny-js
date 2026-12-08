@@ -1,6 +1,9 @@
 import React from "react";
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CmsModel, CmsModelField, CmsLayoutField, DragSource } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import type { CmsLayoutField } from "~/types.js";
+import type { DragSource } from "~/types.js";
 
 export interface CmsModelFieldValidatorConfig {
     name: string;

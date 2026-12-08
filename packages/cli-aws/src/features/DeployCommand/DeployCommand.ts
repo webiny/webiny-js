@@ -8,10 +8,8 @@ import { UiService } from "@webiny/cli-core/abstractions/index.js";
 import { BuildRunner } from "@webiny/cli-core/features/BuildCommand/buildRunners/BuildRunner.js";
 import { createBaseAppOptions } from "@webiny/cli-core/features/common/index.js";
 import { DeployOutput } from "./deployOutputs/DeployOutput.js";
-import {
-    IDeployCommandParams,
-    IDeploySingleAppParams
-} from "@webiny/cli-core/features/DeployCommand/index.js";
+import { IDeployCommandParams } from "@webiny/cli-core/features/DeployCommand/index.js";
+import { IDeploySingleAppParams } from "@webiny/cli-core/features/DeployCommand/index.js";
 
 // TODO: convert to a real service.
 import { PrintInfoForEnv } from "~/features/InfoCommand/PrintInfoForEnv.js";

@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { IntrospectionField, IntrospectionInterfaceType } from "graphql";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { IntrospectionField } from "graphql";
+import { IntrospectionInterfaceType } from "graphql";
 import { useGraphQlHandler } from "~tests/context/useGraphQLHandler";
-import { createMockModels, createPrivateMockModels } from "~tests/mocks";
+import { createMockModels } from "~tests/mocks";
+import { createPrivateMockModels } from "~tests/mocks";
 import type { Container } from "@webiny/di";
 import { EntriesBulkAction } from "~/features/EntriesBulkAction/abstractions.js";
 

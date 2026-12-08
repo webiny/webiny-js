@@ -3,7 +3,8 @@ import type { Constructor } from "@webiny/di";
 import type { generateText } from "ai";
 import type { streamText } from "ai";
 import type { LanguageModel } from "ai";
-import type { FlexibleSchema, ToolSet } from "ai";
+import type { FlexibleSchema } from "ai";
+import type { ToolSet } from "ai";
 
 // AiSdk
 

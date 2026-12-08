@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ResetUserMfaGateway,
-    ResetUserMfaUseCase as UseCaseAbstraction
-} from "./abstractions/index.js";
+import { ResetUserMfaGateway } from "./abstractions/index.js";
+import { ResetUserMfaUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class ResetUserMfaUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ResetUserMfaGateway.Interface) {}

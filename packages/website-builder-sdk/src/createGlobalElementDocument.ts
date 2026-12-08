@@ -1,4 +1,6 @@
-import type { ComponentManifest, Document, GlobalDocument } from "./types.js";
+import type { ComponentManifest } from "./types.js";
+import type { Document } from "./types.js";
+import type { GlobalDocument } from "./types.js";
 import { ElementFactory } from "./ElementFactory.js";
 
 /**

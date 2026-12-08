@@ -1,16 +1,17 @@
 "use client";
-import React, { useContext, useMemo } from "react";
+import React, { useContext } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { toJS } from "mobx";
-import type {
-    Document,
-    DocumentStore,
-    PageLayout as PageLayoutData
-} from "@webiny/website-builder-sdk";
-import { DocumentStoreScope, useDocumentStore } from "./DocumentStoreProvider.js";
+import type { Document } from "@webiny/website-builder-sdk";
+import type { DocumentStore } from "@webiny/website-builder-sdk";
+import type { PageLayout as PageLayoutData } from "@webiny/website-builder-sdk";
+import { DocumentStoreScope } from "./DocumentStoreProvider.js";
+import { useDocumentStore } from "./DocumentStoreProvider.js";
 import { ElementRenderer } from "./ElementRenderer.js";
 import { useSeededDocumentStore } from "./useSeededDocumentStore.js";
-import { type DocumentLayout, renderWithLayout } from "./renderWithLayout.js";
+import { type DocumentLayout } from "./renderWithLayout.js";
+import { renderWithLayout } from "./renderWithLayout.js";
 
 interface PageLayoutContextValue {
     // The store of the page the layout is rendered around.

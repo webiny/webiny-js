@@ -1,10 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { pageListCache } from "~/domain/Page/index.js";
-import {
-    CreatePageUseCase as UseCaseAbstraction,
-    CreatePageGateway as GatewayAbstraction
-} from "./abstractions.js";
+import { CreatePageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreatePageGateway as GatewayAbstraction } from "./abstractions.js";
 import { CreatePageUseCase } from "./CreatePageUseCase.js";
 import { CreatePageRepository } from "./CreatePageRepository.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";

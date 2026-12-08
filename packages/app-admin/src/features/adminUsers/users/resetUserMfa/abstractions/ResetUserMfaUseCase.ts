@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
-import type { UserNotAuthorizedError, UserNotFoundError } from "~/domain/adminUser/errors.js";
+import type { UserNotAuthorizedError } from "~/domain/adminUser/errors.js";
+import type { UserNotFoundError } from "~/domain/adminUser/errors.js";
 
 export interface IResetUserMfaUseCaseParams {
     id: string;

@@ -1,5 +1,7 @@
 import React from "react";
-import { Grid, Heading, Text } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { OperationSelector } from "./OperationSelector.js";
 
 export interface DetailsProps {

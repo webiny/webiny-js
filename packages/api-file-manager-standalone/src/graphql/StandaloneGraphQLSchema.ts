@@ -3,15 +3,14 @@ import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js"
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { GraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchemaBuilder/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { ErrorResponse, Response } from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
 import { GetSettingsUseCase } from "@webiny/api-file-manager/features/settings/GetSettings/abstractions.js";
 import { GetUploadPayloadUseCase } from "@webiny/api-file-manager/features/upload/GetUploadPayload/index.js";
 import { CreateMultiPartUploadUseCase } from "@webiny/api-file-manager/features/upload/CreateMultiPartUpload/index.js";
 import { CompleteMultiPartUploadUseCase } from "@webiny/api-file-manager/features/upload/CompleteMultiPartUpload/index.js";
-import {
-    checkPermissions,
-    FileNormalizer
-} from "@webiny/api-file-manager/features/upload/index.js";
+import { checkPermissions } from "@webiny/api-file-manager/features/upload/index.js";
+import { FileNormalizer } from "@webiny/api-file-manager/features/upload/index.js";
 import type { FileData } from "@webiny/api-file-manager/features/upload/types.js";
 
 // Build the normalizer WITHOUT the gql context: the domain's `createFileNormalizerFromContext` reads

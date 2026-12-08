@@ -1,6 +1,8 @@
 import { createImplementation } from "@webiny/di";
-import { GetProjectService, SetProjectIdService } from "~/abstractions/index.js";
-import { Project as TsMorphProject, SyntaxKind } from "ts-morph";
+import { GetProjectService } from "~/abstractions/index.js";
+import { SetProjectIdService } from "~/abstractions/index.js";
+import { Project as TsMorphProject } from "ts-morph";
+import { SyntaxKind } from "ts-morph";
 import { ensureNamedImport } from "~/utils/ensureNamedImport.js";
 
 class DefaultSetProjectIdService implements SetProjectIdService.Interface {

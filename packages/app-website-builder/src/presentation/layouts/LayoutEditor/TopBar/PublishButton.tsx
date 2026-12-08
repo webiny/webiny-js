@@ -1,6 +1,7 @@
 import React from "react";
 import { Button } from "@webiny/admin-ui";
-import { useDialogs, useRouter } from "@webiny/app-admin";
+import { useDialogs } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { ReactComponent as PublishIcon } from "@webiny/icons/publish.svg";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { Routes } from "~/routes.js";

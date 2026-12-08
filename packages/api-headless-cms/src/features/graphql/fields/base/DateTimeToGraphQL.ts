@@ -1,5 +1,6 @@
 import { CmsModelFieldToGraphQL } from "../abstractions/CmsModelFieldToGraphQL.js";
-import type { CmsModelField, CmsModelFieldType } from "~/types/modelField.js";
+import type { CmsModelField } from "~/types/modelField.js";
+import type { CmsModelFieldType } from "~/types/modelField.js";
 import { createGraphQLInputField } from "./utils/createGraphQLInputField.js";
 
 const fieldGraphQLTypes = {

@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    ListScheduledActionsUseCase as UseCaseAbstraction,
-    ListScheduledActionsGateway
-} from "./abstractions.js";
+import { ListScheduledActionsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListScheduledActionsGateway } from "./abstractions.js";
 
 /*
  * There is no repository: nothing in the admin caches scheduled actions. So the use case returns

@@ -1,10 +1,9 @@
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsErrorResponse, CmsModel } from "~/types.js";
-import {
-    DeleteEntryRevisionGateway as GatewayAbstraction,
-    type IDeleteEntryRevisionParams
-} from "./abstractions.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import { DeleteEntryRevisionGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IDeleteEntryRevisionParams } from "./abstractions.js";
 
 interface DeleteEntryRevisionResponse {
     content: {

@@ -1,14 +1,12 @@
-import {
-    AdminAfterBuild,
-    AdminBeforeBuild,
-    AfterBuild,
-    ApiAfterBuild,
-    ApiBeforeBuild,
-    BeforeBuild,
-    BuildApp,
-    CoreAfterBuild,
-    CoreBeforeBuild
-} from "~/abstractions/index.js";
+import { AdminAfterBuild } from "~/abstractions/index.js";
+import { AdminBeforeBuild } from "~/abstractions/index.js";
+import { AfterBuild } from "~/abstractions/index.js";
+import { ApiAfterBuild } from "~/abstractions/index.js";
+import { ApiBeforeBuild } from "~/abstractions/index.js";
+import { BeforeBuild } from "~/abstractions/index.js";
+import { BuildApp } from "~/abstractions/index.js";
+import { CoreAfterBuild } from "~/abstractions/index.js";
+import { CoreBeforeBuild } from "~/abstractions/index.js";
 
 export class BuildAppWithHooks implements BuildApp.Interface {
     constructor(

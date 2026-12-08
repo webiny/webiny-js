@@ -1,17 +1,13 @@
-import type {
-    ICommandValue,
-    ICommandValueItem,
-    ICommandValueItemExtended,
-    IDynamoDbCommand,
-    IHandler,
-    IHandlerConverter,
-    ISystem
-} from "../types.js";
-import type {
-    EventBridgeClient,
-    PutEventsCommandInput,
-    PutEventsCommandOutput
-} from "@webiny/aws-sdk/client-eventbridge/index.js";
+import type { ICommandValue } from "../types.js";
+import type { ICommandValueItem } from "../types.js";
+import type { ICommandValueItemExtended } from "../types.js";
+import type { IDynamoDbCommand } from "../types.js";
+import type { IHandler } from "../types.js";
+import type { IHandlerConverter } from "../types.js";
+import type { ISystem } from "../types.js";
+import type { EventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import type { PutEventsCommandInput } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import type { PutEventsCommandOutput } from "@webiny/aws-sdk/client-eventbridge/index.js";
 import { PutEventsCommand } from "@webiny/aws-sdk/client-eventbridge/index.js";
 import { convertException } from "@webiny/utils";
 import { generateAlphaNumericId } from "@webiny/utils/generateId.js";

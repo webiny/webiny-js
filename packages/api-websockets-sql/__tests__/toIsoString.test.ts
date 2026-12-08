@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { toIsoString } from "../src/toIsoString.js";
 
 const ISO = "2026-08-04T17:02:06.028Z";

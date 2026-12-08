@@ -1,15 +1,11 @@
-import type {
-    IWebsocketsSubscription,
-    IWebsocketsSubscriptionCallback
-} from "./IWebsocketsSubscriptionManager.js";
-import type {
-    IGenericData,
-    IWebsocketsManagerCloseEvent,
-    IWebsocketsManagerErrorEvent,
-    IWebsocketsManagerMessageEvent,
-    IWebsocketsManagerOpenEvent,
-    WebsocketsCloseCode
-} from "./types.js";
+import type { IWebsocketsSubscription } from "./IWebsocketsSubscriptionManager.js";
+import type { IWebsocketsSubscriptionCallback } from "./IWebsocketsSubscriptionManager.js";
+import type { IGenericData } from "./types.js";
+import type { IWebsocketsManagerCloseEvent } from "./types.js";
+import type { IWebsocketsManagerErrorEvent } from "./types.js";
+import type { IWebsocketsManagerMessageEvent } from "./types.js";
+import type { IWebsocketsManagerOpenEvent } from "./types.js";
+import type { WebsocketsCloseCode } from "./types.js";
 
 export interface IWebsocketManagerSendData<
     T extends IGenericData = IGenericData

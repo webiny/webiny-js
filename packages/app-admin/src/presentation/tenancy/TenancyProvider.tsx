@@ -1,5 +1,7 @@
-import React, { useMemo, useEffect } from "react";
-import { DiContainerProvider, useFeature } from "@webiny/app";
+import React, { useMemo } from "react";
+import { useEffect } from "react";
+import { DiContainerProvider } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { TenancyFeature } from "~/features/tenancy/feature.js";
 
 interface TenancyProviderProps {

@@ -1,6 +1,8 @@
 import type { ReviewData } from "~/domain/review/types.js";
 import type { AssignmentRecordValues } from "~/domain/assignment/types.js";
-import { createStartedReview, reviewer, toSaveData } from "./fixtures.js";
+import { createStartedReview } from "./fixtures.js";
+import { reviewer } from "./fixtures.js";
+import { toSaveData } from "./fixtures.js";
 
 /**
  * An active review of `model` whose first step is in review, owned by `ownerId`. Store it with

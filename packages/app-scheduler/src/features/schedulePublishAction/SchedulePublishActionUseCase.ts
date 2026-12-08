@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { ScheduleActionErrorEvent } from "~/features/scheduleActionError/events.js";
-import {
-    SchedulePublishActionUseCase as UseCaseAbstraction,
-    SchedulePublishActionGateway
-} from "./abstractions.js";
+import { SchedulePublishActionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { SchedulePublishActionGateway } from "./abstractions.js";
 
 /*
  * There is no repository: nothing in the admin caches scheduled actions. So the use case returns

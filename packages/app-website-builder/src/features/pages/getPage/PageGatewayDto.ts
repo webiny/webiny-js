@@ -1,5 +1,6 @@
 import type { PageLayout } from "@webiny/website-builder-sdk";
-import type { WbIdentity, WbLocation } from "~/types.js";
+import type { WbIdentity } from "~/types.js";
+import type { WbLocation } from "~/types.js";
 import type { WbStatus } from "~/constants.js";
 
 export interface PageGatewayDto {

@@ -1,6 +1,8 @@
-import type { Container, Constructor } from "@webiny/di";
+import type { Container } from "@webiny/di";
+import type { Constructor } from "@webiny/di";
 import { RequestContainer } from "@webiny/api-kernel-core";
-import { AiSdkToolHandler, AiSdkToolHandlerResolver as Abstraction } from "./abstractions.js";
+import { AiSdkToolHandler } from "./abstractions.js";
+import { AiSdkToolHandlerResolver as Abstraction } from "./abstractions.js";
 
 class ContainerAiSdkToolHandlerResolver implements Abstraction.Interface {
     constructor(private readonly container: Container) {}

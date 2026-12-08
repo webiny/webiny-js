@@ -1,21 +1,20 @@
-import { makeAutoObservable, computed } from "mobx";
-import { FormModelFactory, FormModel } from "@webiny/app-admin";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { FormModelFactory } from "@webiny/app-admin";
+import { FormModel } from "@webiny/app-admin";
 import cloneDeep from "lodash/cloneDeep.js";
-import {
-    FieldEditorPresenter as PresenterAbstraction,
-    CmsFieldEditorGroup,
-    CmsFieldEditorGroupModifier
-} from "./abstractions.js";
-import type {
-    ICmsFieldEditorFormBuilder,
-    ICmsFieldEditorContext,
-    ICmsFieldEditorGroup,
-    ICmsFieldEditorGroupModifier,
-    IFieldEditorPresenter
-} from "./abstractions.js";
+import { FieldEditorPresenter as PresenterAbstraction } from "./abstractions.js";
+import { CmsFieldEditorGroup } from "./abstractions.js";
+import { CmsFieldEditorGroupModifier } from "./abstractions.js";
+import type { ICmsFieldEditorFormBuilder } from "./abstractions.js";
+import type { ICmsFieldEditorContext } from "./abstractions.js";
+import type { ICmsFieldEditorGroup } from "./abstractions.js";
+import type { ICmsFieldEditorGroupModifier } from "./abstractions.js";
+import type { IFieldEditorPresenter } from "./abstractions.js";
 import { CmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
 import type { ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
-import type { CmsModel, CmsModelField } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 
 type FieldsFactory = (
     fields: FormModelFactory.FieldBuilderRegistry

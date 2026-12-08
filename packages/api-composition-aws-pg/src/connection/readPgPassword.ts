@@ -1,7 +1,5 @@
-import {
-    GetSecretValueCommand,
-    SecretsManagerClient
-} from "@webiny/aws-sdk/client-secrets-manager/index.js";
+import { GetSecretValueCommand } from "@webiny/aws-sdk/client-secrets-manager/index.js";
+import { SecretsManagerClient } from "@webiny/aws-sdk/client-secrets-manager/index.js";
 
 type Env = Record<string, string | undefined>;
 

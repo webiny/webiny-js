@@ -1,9 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import {
-    resolveContentEntryValue,
-    type ContentEntryLoader,
-    type ResolvedContentEntry
-} from "./resolveContentEntry.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { resolveContentEntryValue } from "./resolveContentEntry.js";
+import { type ContentEntryLoader } from "./resolveContentEntry.js";
+import { type ResolvedContentEntry } from "./resolveContentEntry.js";
 
 type RawValue = unknown | unknown[] | null | undefined;
 

@@ -1,9 +1,12 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { GetSettingsUseCase, GetSettingsRepository } from "./abstractions.js";
+import { GetSettingsUseCase } from "./abstractions.js";
+import { GetSettingsRepository } from "./abstractions.js";
 import { TransportSettingsDefinition } from "~/domain/TransportSettings/abstractions.js";
-import { findDefinition, withoutSecrets } from "~/domain/TransportSettings/findDefinition.js";
-import { SettingsNotAuthorized, UnknownTransportSettings } from "~/domain/errors.js";
+import { findDefinition } from "~/domain/TransportSettings/findDefinition.js";
+import { withoutSecrets } from "~/domain/TransportSettings/findDefinition.js";
+import { SettingsNotAuthorized } from "~/domain/errors.js";
+import { UnknownTransportSettings } from "~/domain/errors.js";
 import { MAILER_SETTINGS_PERMISSION } from "~/constants.js";
 
 class GetSettingsUseCaseImpl implements GetSettingsUseCase.Interface {

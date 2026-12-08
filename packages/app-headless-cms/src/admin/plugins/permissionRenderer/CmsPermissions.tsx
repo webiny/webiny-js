@@ -1,20 +1,21 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import ContentModelGroupPermission from "./components/ContentModelGroupPermission.js";
 import { i18n } from "@webiny/app/i18n/index.js";
-import {
-    CannotUseAaclAlert,
-    PermissionInfo,
-    gridWithPaddingClass,
-    SimpleLink,
-    usePermissionValue,
-    useAuthentication
-} from "@webiny/app-admin";
+import { CannotUseAaclAlert } from "@webiny/app-admin";
+import { PermissionInfo } from "@webiny/app-admin";
+import { gridWithPaddingClass } from "@webiny/app-admin";
+import { SimpleLink } from "@webiny/app-admin";
+import { usePermissionValue } from "@webiny/app-admin";
+import { useAuthentication } from "@webiny/app-admin";
 import type { AaclPermission } from "@webiny/app-admin";
 import { Form } from "@webiny/form";
 import { ContentModelPermission } from "./components/ContentModelPermission.js";
 import { ContentEntryPermission } from "./components/ContentEntryPermission.js";
 import type { CmsSecurityPermission } from "~/types.js";
-import { CheckboxGroup, Grid, Select } from "@webiny/admin-ui";
+import { CheckboxGroup } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 
 const t = i18n.ns("app-headless-cms/admin/plugins/permissionRenderer");
 

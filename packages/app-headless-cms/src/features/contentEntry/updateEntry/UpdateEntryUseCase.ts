@@ -1,4 +1,5 @@
-import { UpdateEntryUseCase as UseCaseAbstraction, UpdateEntryRepository } from "./abstractions.js";
+import { UpdateEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateEntryRepository } from "./abstractions.js";
 
 class UpdateEntryUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateEntryRepository.Interface) {}

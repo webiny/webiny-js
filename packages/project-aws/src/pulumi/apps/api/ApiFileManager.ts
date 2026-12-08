@@ -1,6 +1,7 @@
 import * as aws from "@pulumi/aws";
 import { getLayerArn } from "@webiny/aws-layers";
-import type { PulumiApp, PulumiAppModule } from "@webiny/pulumi";
+import type { PulumiApp } from "@webiny/pulumi";
+import type { PulumiAppModule } from "@webiny/pulumi";
 import type { PulumiAppResource } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
 

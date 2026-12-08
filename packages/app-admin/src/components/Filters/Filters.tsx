@@ -1,6 +1,8 @@
 import React from "react";
 import { Separator } from "@webiny/admin-ui";
-import type { FormOnSubmit, FormProps, GenericFormData } from "@webiny/form";
+import type { FormOnSubmit } from "@webiny/form";
+import type { FormProps } from "@webiny/form";
+import type { GenericFormData } from "@webiny/form";
 import { Form } from "@webiny/form";
 
 type Filter = {

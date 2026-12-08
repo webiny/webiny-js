@@ -1,12 +1,11 @@
 import { Result } from "@webiny/feature/api";
-import {
-    LockEntryUseCase as UseCaseAbstraction,
-    LockEntryRepository,
-    LockEntryInput
-} from "./abstractions.js";
+import { LockEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { LockEntryRepository } from "./abstractions.js";
+import { LockEntryInput } from "./abstractions.js";
 import { IsEntryLockedUseCase } from "../IsEntryLocked/abstractions.js";
 import type { ILockRecord } from "~/domain/LockRecord.js";
-import { EntryAlreadyLockedError, LockEntryError } from "~/domain/errors.js";
+import { EntryAlreadyLockedError } from "~/domain/errors.js";
+import { LockEntryError } from "~/domain/errors.js";
 
 class LockEntryUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

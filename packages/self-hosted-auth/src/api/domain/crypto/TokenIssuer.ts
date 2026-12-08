@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
-import { createAbstraction, createFeature } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { SelfHostedAuthConfig } from "~/api/domain/SelfHostedAuthConfig.js";
 import { TOKEN_EXPIRES_IN_BUILD_PARAM } from "~/shared/buildParams.js";

@@ -1,9 +1,7 @@
-import type {
-    IAttachedDomainKey,
-    IAttachedDomains,
-    IDeploymentsDomains,
-    IResolvedDomains
-} from "../types.js";
+import type { IAttachedDomainKey } from "../types.js";
+import type { IAttachedDomains } from "../types.js";
+import type { IDeploymentsDomains } from "../types.js";
+import type { IResolvedDomains } from "../types.js";
 
 export interface IResolveDomainsParams {
     attachedDomains: IAttachedDomains;

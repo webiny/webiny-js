@@ -1,24 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { useHandler } from "./utils/useHandler.js";
 import { pageMocks } from "./mocks/page.mock.js";
-import {
-    CreatePageUseCase,
-    PageBeforeCreateEventHandler
-} from "~/features/pages/CreatePage/index.js";
-import {
-    PageBeforeUpdateEventHandler,
-    UpdatePageUseCase
-} from "~/features/pages/UpdatePage/index.js";
+import { CreatePageUseCase } from "~/features/pages/CreatePage/index.js";
+import { PageBeforeCreateEventHandler } from "~/features/pages/CreatePage/index.js";
+import { PageBeforeUpdateEventHandler } from "~/features/pages/UpdatePage/index.js";
+import { UpdatePageUseCase } from "~/features/pages/UpdatePage/index.js";
 import { GetPageByIdUseCase } from "~/features/pages/GetPageById/index.js";
-import {
-    PageBeforePublishEventHandler,
-    PublishPageUseCase
-} from "~/features/pages/PublishPage/index.js";
-import {
-    CreatePageRevisionFromUseCase,
-    PageBeforeCreateRevisionFromEventHandler
-} from "~/features/pages/CreatePageRevisionFrom/index.js";
+import { PageBeforePublishEventHandler } from "~/features/pages/PublishPage/index.js";
+import { PublishPageUseCase } from "~/features/pages/PublishPage/index.js";
+import { CreatePageRevisionFromUseCase } from "~/features/pages/CreatePageRevisionFrom/index.js";
+import { PageBeforeCreateRevisionFromEventHandler } from "~/features/pages/CreatePageRevisionFrom/index.js";
 
 /*
  * "Before" event handlers run after authorization and before the write. Each event carries

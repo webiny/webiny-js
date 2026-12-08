@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
-import {
-    AI_CAPABILITY_NOT_AVAILABLE_REASON,
-    AI_REVIEW_FAILED_REASON,
-    AI_REVIEW_NOT_STARTED_REASON,
-    AI_STEP_INVALID_CONFIGURATION_REASON,
-    aiModelNotAvailableReason,
-    aiToolNotAvailableReason
-} from "~/api/features/WorkflowReview/aiFailureReasons.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { AI_CAPABILITY_NOT_AVAILABLE_REASON } from "~/api/features/WorkflowReview/aiFailureReasons.js";
+import { AI_REVIEW_FAILED_REASON } from "~/api/features/WorkflowReview/aiFailureReasons.js";
+import { AI_REVIEW_NOT_STARTED_REASON } from "~/api/features/WorkflowReview/aiFailureReasons.js";
+import { AI_STEP_INVALID_CONFIGURATION_REASON } from "~/api/features/WorkflowReview/aiFailureReasons.js";
+import { aiModelNotAvailableReason } from "~/api/features/WorkflowReview/aiFailureReasons.js";
+import { aiToolNotAvailableReason } from "~/api/features/WorkflowReview/aiFailureReasons.js";
 
 describe("aiFailureReasons (R170)", () => {
     it("pins the exact texts the step and the runner show", () => {

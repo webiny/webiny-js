@@ -2,11 +2,9 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { Role } from "../../types.js";
 import { RolesListCache } from "../listRoles/abstractions.js";
-import {
-    CreateRoleRepository as RepositoryAbstraction,
-    CreateRoleGateway,
-    type ICreateRoleData
-} from "./abstractions.js";
+import { CreateRoleRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreateRoleGateway } from "./abstractions.js";
+import { type ICreateRoleData } from "./abstractions.js";
 
 class CreateRoleRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

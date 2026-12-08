@@ -1,15 +1,13 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
-import {
-    WebhookSettingsPresenter as Abstraction,
-    type IWebhookSettingsPresenter,
-    type IWebhookSettingsViewModel
-} from "./abstractions.js";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { WebhookSettingsPresenter as Abstraction } from "./abstractions.js";
+import { type IWebhookSettingsPresenter } from "./abstractions.js";
+import { type IWebhookSettingsViewModel } from "./abstractions.js";
 import { GetWebhookSettingsUseCase } from "~/admin/features/getWebhookSettings/abstractions.js";
 import { UpdateWebhookSettingsUseCase } from "~/admin/features/updateWebhookSettings/abstractions.js";
-import {
-    FormModelFactory,
-    type IFormModel
-} from "@webiny/app-admin/features/formModel/abstractions.js";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { type IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { WEBHOOK_DELIVERY_MAX_RETENTION_DAYS } from "~/api/domain/constants.js";
 
 class WebhookSettingsPresenterImpl implements IWebhookSettingsPresenter {

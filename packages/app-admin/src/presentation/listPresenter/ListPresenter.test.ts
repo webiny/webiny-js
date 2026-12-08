@@ -1,16 +1,20 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { makeAutoObservable, runInAction } from "mobx";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { ListPresenterFeature } from "./feature.js";
 import { AssistantPageContext } from "~/features/assistantPageContext/AssistantPageContext.js";
 import { AssistantPageContext as PageContextAbstraction } from "~/features/assistantPageContext/abstractions.js";
-import {
-    ListPresenter as Abstraction,
-    type IDataSource,
-    type IDataSourceQuery,
-    type IDataSourceMeta,
-    type IListPresenter
-} from "./abstractions.js";
+import { ListPresenter as Abstraction } from "./abstractions.js";
+import { type IDataSource } from "./abstractions.js";
+import { type IDataSourceQuery } from "./abstractions.js";
+import { type IDataSourceMeta } from "./abstractions.js";
+import { type IListPresenter } from "./abstractions.js";
 
 // ---------------------------------------------------------------------------
 // Helpers

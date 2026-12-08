@@ -1,33 +1,29 @@
-import { makeAutoObservable, computed, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { runInAction } from "mobx";
 import type { Result } from "@webiny/feature/admin";
-import {
-    CreateExperimentUseCase,
-    CreateVariantUseCase,
-    DeleteExperimentUseCase,
-    DeleteVariantUseCase,
-    GetVariantUseCase,
-    ListVariantsUseCase,
-    PauseExperimentUseCase,
-    ResumeExperimentUseCase,
-    StartExperimentUseCase,
-    StopExperimentUseCase,
-    UpdateExperimentUseCase,
-    UpdateVariantUseCase
-} from "~/features/experiments/index.js";
-import type {
-    ExperimentDto,
-    UpdateExperimentInput,
-    VariantContentDto,
-    VariantDto
-} from "~/features/experiments/index.js";
+import { CreateExperimentUseCase } from "~/features/experiments/index.js";
+import { CreateVariantUseCase } from "~/features/experiments/index.js";
+import { DeleteExperimentUseCase } from "~/features/experiments/index.js";
+import { DeleteVariantUseCase } from "~/features/experiments/index.js";
+import { GetVariantUseCase } from "~/features/experiments/index.js";
+import { ListVariantsUseCase } from "~/features/experiments/index.js";
+import { PauseExperimentUseCase } from "~/features/experiments/index.js";
+import { ResumeExperimentUseCase } from "~/features/experiments/index.js";
+import { StartExperimentUseCase } from "~/features/experiments/index.js";
+import { StopExperimentUseCase } from "~/features/experiments/index.js";
+import { UpdateExperimentUseCase } from "~/features/experiments/index.js";
+import { UpdateVariantUseCase } from "~/features/experiments/index.js";
+import type { ExperimentDto } from "~/features/experiments/index.js";
+import type { UpdateExperimentInput } from "~/features/experiments/index.js";
+import type { VariantContentDto } from "~/features/experiments/index.js";
+import type { VariantDto } from "~/features/experiments/index.js";
 import type { NewExperimentPayload } from "../ExperimentForm/abstractions/ExperimentFormPresenter.js";
-import {
-    ExperimentsEditorPresenter as Abstraction,
-    type IExperimentsEditorPresenter,
-    type IExperimentsEditorViewModel,
-    type SwitcherItem,
-    type VariantOption
-} from "./abstractions/ExperimentsEditorPresenter.js";
+import { ExperimentsEditorPresenter as Abstraction } from "./abstractions/ExperimentsEditorPresenter.js";
+import { type IExperimentsEditorPresenter } from "./abstractions/ExperimentsEditorPresenter.js";
+import { type IExperimentsEditorViewModel } from "./abstractions/ExperimentsEditorPresenter.js";
+import { type SwitcherItem } from "./abstractions/ExperimentsEditorPresenter.js";
+import { type VariantOption } from "./abstractions/ExperimentsEditorPresenter.js";
 import { ExperimentsEditorDataSource } from "./abstractions/ExperimentsEditorDataSource.js";
 import { bucketColor } from "../shared/variantColors.js";
 

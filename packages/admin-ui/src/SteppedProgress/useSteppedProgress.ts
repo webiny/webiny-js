@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
-import {
-    SteppedProgressPresenter,
-    type SteppedProgressPresenterParams
-} from "./presenters/index.js";
+import { SteppedProgressPresenter } from "./presenters/index.js";
+import { type SteppedProgressPresenterParams } from "./presenters/index.js";
 import type { SteppedProgressProps } from "./SteppedProgress.js";
 
 export const useSteppedProgress = (props: SteppedProgressProps) => {

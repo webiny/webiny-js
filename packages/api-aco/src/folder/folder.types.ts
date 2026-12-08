@@ -1,4 +1,5 @@
-import type { ListSort, User } from "~/types.js";
+import type { ListSort } from "~/types.js";
+import type { User } from "~/types.js";
 import { type FolderPermission } from "~/types.js";
 
 export interface CmsEntryFolder {

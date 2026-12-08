@@ -1,6 +1,7 @@
 import type { GraphQLHandlerParams } from "./useGraphQLHandler";
 import { useGraphQLHandler } from "./useGraphQLHandler";
-import type { CmsEntryListParams, CmsModel } from "~/types";
+import type { CmsEntryListParams } from "~/types";
+import type { CmsModel } from "~/types";
 import { pageModel } from "~tests/contentAPI/mocks/pageWithDynamicZonesModel";
 
 const singularPageApiName = pageModel.singularApiName;

@@ -1,7 +1,9 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { TogglePrimitivVm } from "../TogglePrimitive.js";
 import type { ToggleItemDto } from "../../domains/index.js";
-import { ToggleItem, ToggleItemMapper } from "../../domains/index.js";
+import { ToggleItem } from "../../domains/index.js";
+import { ToggleItemMapper } from "../../domains/index.js";
 
 type TogglePresenterParams = ToggleItemDto & {
     onChange?: (checked: boolean) => void;

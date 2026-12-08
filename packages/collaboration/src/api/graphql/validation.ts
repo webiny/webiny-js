@@ -1,5 +1,6 @@
 import zod from "zod";
-import { MAX_MENTION_ID_LENGTH, MAX_MENTIONS } from "~/shared/constants.js";
+import { MAX_MENTION_ID_LENGTH } from "~/shared/constants.js";
+import { MAX_MENTIONS } from "~/shared/constants.js";
 
 const threadType = zod.enum(["note", "task"]);
 

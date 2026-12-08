@@ -1,8 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { Container, Abstraction, createImplementation } from "@webiny/di";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { Container } from "@webiny/di";
+import { Abstraction } from "@webiny/di";
+import { createImplementation } from "@webiny/di";
 import { EventPublisherFeature } from "../feature.js";
 import { EventPublisher as EventPublisherAbstraction } from "../abstractions.js";
-import type { DomainEvent, IEventHandler } from "../abstractions.js";
+import type { DomainEvent } from "../abstractions.js";
+import type { IEventHandler } from "../abstractions.js";
 
 // ============================================================================
 // Test Event: PagePublished

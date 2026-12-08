@@ -7,15 +7,15 @@ import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListT
 import { ListRolesUseCase } from "@webiny/api-core/features/security/roles/ListRoles/index.js";
 import type { Team } from "@webiny/api-core/types/security.js";
 import { ListFolderAccessUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { FolderAccess, FolderAccessTeam, FolderAccessUser } from "./abstractions.js";
+import type { FolderAccess } from "./abstractions.js";
+import type { FolderAccessTeam } from "./abstractions.js";
+import type { FolderAccessUser } from "./abstractions.js";
 import { GetFlpUseCase } from "~/features/flp/GetFlp/abstractions.js";
 import { FolderLevelPermissions } from "~/features/flp/FolderLevelPermissions/abstractions.js";
 import { ROOT_FOLDER } from "~/constants.js";
-import {
-    createAccessDirectory,
-    createUserAccessProfile,
-    getUserFolderLevel
-} from "./userFolderLevel.js";
+import { createAccessDirectory } from "./userFolderLevel.js";
+import { createUserAccessProfile } from "./userFolderLevel.js";
+import { getUserFolderLevel } from "./userFolderLevel.js";
 
 const unrestricted = (folderId: string | null): FolderAccess => ({
     folderId,

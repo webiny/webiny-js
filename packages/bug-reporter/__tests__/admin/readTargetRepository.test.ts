@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { readTargetRepository } from "~/admin/capture/readTargetRepository.js";
 import { DEFAULT_REPOSITORY } from "~/shared/repository.js";
 

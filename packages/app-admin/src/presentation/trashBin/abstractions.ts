@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IListViewModel, IListActions } from "~/presentation/listPresenter/abstractions.js";
+import type { IListViewModel } from "~/presentation/listPresenter/abstractions.js";
+import type { IListActions } from "~/presentation/listPresenter/abstractions.js";
 import type { TrashBinItem } from "~/features/trashBin/abstractions.js";
 
 export type {

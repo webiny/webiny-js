@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { createConfigurableView } from "./createConfigurableView";
-import { Property, useParentProperty } from "~/index";
+import { Property } from "~/index";
+import { useParentProperty } from "~/index";
 
 interface SettingsGroupProps {
     name: string;

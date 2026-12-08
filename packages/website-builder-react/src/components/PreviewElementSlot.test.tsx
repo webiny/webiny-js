@@ -1,6 +1,8 @@
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { PreviewElementSlot } from "./PreviewElementSlot.js";
 
 describe("PreviewElementSlot", () => {

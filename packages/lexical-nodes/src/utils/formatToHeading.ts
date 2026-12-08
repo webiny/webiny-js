@@ -1,5 +1,6 @@
 import type { LexicalEditor } from "lexical";
-import { $getSelection, $isRangeSelection } from "lexical";
+import { $getSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
 import { $setBlocksType } from "@lexical/selection";
 import type { HeadingTagType } from "@lexical/rich-text";
 import { $createHeadingNode } from "~/HeadingNode.js";

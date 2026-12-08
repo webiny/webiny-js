@@ -1,4 +1,5 @@
-import type { App, Plugin } from "vue";
+import type { App } from "vue";
+import type { Plugin } from "vue";
 import type { ContentClient } from "@webiny/website-builder-sdk";
 import { CONTENT_CLIENT_KEY } from "./ContentClientProvider.js";
 

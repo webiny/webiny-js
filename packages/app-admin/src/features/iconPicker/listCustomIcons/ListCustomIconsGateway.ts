@@ -1,11 +1,9 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import {
-    ListCustomIconsGateway as Abstraction,
-    type IListCustomIconsGateway,
-    type ICustomIcon
-} from "./abstractions.js";
+import { ListCustomIconsGateway as Abstraction } from "./abstractions.js";
+import { type IListCustomIconsGateway } from "./abstractions.js";
+import { type ICustomIcon } from "./abstractions.js";
 
 const LIST_CUSTOM_ICONS = /* GraphQL */ `
     query ListCustomIcons($limit: Int!) {

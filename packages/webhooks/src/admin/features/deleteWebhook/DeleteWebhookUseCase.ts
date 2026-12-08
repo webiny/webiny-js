@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    DeleteWebhookUseCase as UseCaseAbstraction,
-    DeleteWebhookGateway
-} from "./abstractions.js";
+import { DeleteWebhookUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteWebhookGateway } from "./abstractions.js";
 
 class DeleteWebhookUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: DeleteWebhookGateway.Interface) {}

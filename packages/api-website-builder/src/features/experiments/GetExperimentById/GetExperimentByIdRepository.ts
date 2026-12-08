@@ -4,7 +4,8 @@ import { GetExperimentByIdRepository as RepositoryAbstraction } from "./abstract
 import { ExperimentModelProvider } from "~/domain/experiment/abstractions.js";
 import type { CmsEntryWbExperimentValues } from "~/domain/experiment/abstractions.js";
 import { EntryToExperimentMapper } from "~/domain/experiment/EntryToExperimentMapper.js";
-import { ExperimentNotFoundError, ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import { ExperimentNotFoundError } from "~/domain/experiment/errors.js";
+import { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
 
 class GetExperimentByIdRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
