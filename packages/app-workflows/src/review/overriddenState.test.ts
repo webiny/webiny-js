@@ -171,7 +171,6 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
                 isUnpublished: false,
                 canForcePublish: false,
                 viewerTeamIds: [],
-                targetTitle: "Page",
                 namespace: "cms.article",
                 targetRevisionId: "entry-1#0001",
                 busy: false,

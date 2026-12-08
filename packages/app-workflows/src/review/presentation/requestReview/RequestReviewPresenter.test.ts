@@ -139,7 +139,6 @@ const createSetup = (): Setup => {
         onClose,
         params: (overrides = {}) => ({
             target: TARGET,
-            targetTitle: "Spring campaign",
             reviewsUrl: "/cms/content-reviews",
             onDone,
             onClose,

@@ -100,7 +100,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
                 ? this.publishingOverrides.canForcePublish(params.target.namespace)
                 : false,
             viewerTeamIds,
-            targetTitle: params ? params.targetTitle : "",
             namespace: params ? params.target.namespace : "",
             targetRevisionId: params ? params.target.targetRevisionId : "",
             busy: this.busy,
@@ -124,7 +123,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         }
         this.params = {
             ...this.params,
-            targetTitle: context.targetTitle,
             canRequest: context.canRequest,
             isPublished: context.isPublished,
             isUnpublished: context.isUnpublished

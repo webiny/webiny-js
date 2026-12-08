@@ -43,7 +43,6 @@ const toMode = (value: string): RequestReviewMode => {
 
 export interface RequestReviewDialogProps {
     target: ReviewTarget;
-    targetTitle: string;
     reviewsUrl: string | null;
     onConflict?: () => void;
     onDone: () => void;
@@ -226,13 +225,12 @@ const RequestReviewDialogView = createReactiveComponent(function RequestReviewDi
 
 // One presenter per mounted dialog (transient, R212): init on mount, dispose on unmount.
 export const RequestReviewDialog = (props: RequestReviewDialogProps) => {
-    const { target, targetTitle, reviewsUrl, onConflict, onDone, onClose } = props;
+    const { target, reviewsUrl, onConflict, onDone, onClose } = props;
     const { presenter } = useFeature(RequestReviewPresenterFeature);
 
     useEffect(() => {
         presenter.init({
             target,
-            targetTitle,
             reviewsUrl,
             onConflict,
             onDone,

@@ -179,7 +179,6 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
             {vm.openAction !== null && vm.openAction.kind === "request" && (
                 <RequestReviewDialog
                     target={target}
-                    targetTitle={vm.targetTitle}
                     reviewsUrl={reviewsUrl}
                     onConflict={() => presenter.refresh()}
                     onDone={() => presenter.actionDone()}

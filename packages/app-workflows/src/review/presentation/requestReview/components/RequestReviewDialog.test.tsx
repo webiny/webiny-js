@@ -93,13 +93,7 @@ const createContainer = (fakes: UseCaseFakes) => {
 
 const renderDialog = (fakes = createUseCaseFakes(), onClose = vi.fn(), onDone = vi.fn()) => {
     renderWithContainer(
-        <RequestReviewDialog
-            target={TARGET}
-            targetTitle={"Spring campaign"}
-            reviewsUrl={null}
-            onDone={onDone}
-            onClose={onClose}
-        />,
+        <RequestReviewDialog target={TARGET} reviewsUrl={null} onDone={onDone} onClose={onClose} />,
         createContainer(fakes)
     );
     return { fakes, onClose, onDone };
