@@ -168,6 +168,41 @@ describe("RequestReviewPresenter", () => {
         expect(setup.presenter.vm.canSubmit).toBe(true);
     });
 
+    it("explains who gets a people step without a manual pick", async () => {
+        const people = {
+            type: "review",
+            color: "#000000",
+            description: null,
+            allowManualPick: false,
+            candidateTeamNames: []
+        };
+        setup.getBoundWorkflow.execute.mockResolvedValue(
+            Result.ok(
+                createWorkflow({
+                    steps: [
+                        { ...people, id: "pool", title: "Pool", assignedAutomatically: false },
+                        { ...people, id: "auto", title: "Auto", assignedAutomatically: true }
+                    ]
+                })
+            )
+        );
+
+        await setup.presenter.init(setup.params());
+
+        const notes = setup.presenter.vm.steps.map(step => step.assignmentNote);
+        expect(notes).toEqual([
+            "Goes to the team pool. Anyone in the team can take it over.",
+            "Assigned automatically to someone in the team."
+        ]);
+    });
+
+    it("shows no assignment line on manual pick, AI and automation steps", async () => {
+        await setup.presenter.init(setup.params());
+
+        const notes = setup.presenter.vm.steps.map(step => step.assignmentNote);
+        expect(notes).toEqual([null, null, null, null]);
+    });
+
     it("keeps the steps hidden and ignores setMode until the candidates are loaded", async () => {
         let release: (people: StepCandidate[]) => void = () => undefined;
         setup.listStepCandidates.execute.mockReturnValue(

@@ -22,6 +22,8 @@ export interface RequestReviewStepVm {
     typeLabel: string;
     typeIcon: StepTypeIconName;
     labelTag: string;
+    // Who gets a people step without a manual pick; null when no line is shown.
+    assignmentNote: string | null;
     description: string | null;
     allowManualPick: boolean;
     mode: RequestReviewMode;

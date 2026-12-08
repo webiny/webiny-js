@@ -172,6 +172,16 @@ const RequestReviewDialogView = createReactiveComponent(function RequestReviewDi
                                                         />
                                                     )}
                                                 </div>
+                                                {step.assignmentNote && (
+                                                    <FormComponentDescription
+                                                        className={"mb-0"}
+                                                        text={
+                                                            <Text size={"sm"}>
+                                                                {step.assignmentNote}
+                                                            </Text>
+                                                        }
+                                                    />
+                                                )}
                                                 {step.allowManualPick && (
                                                     <div className={PICK_BLOCK}>
                                                         <RadioGroup

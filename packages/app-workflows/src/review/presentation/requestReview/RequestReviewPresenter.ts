@@ -17,6 +17,7 @@ import { getStepTypeIcon } from "./getStepTypeIcon.js";
 import { getStepTypeLabel } from "./getStepTypeLabel.js";
 import type { ReviewerPickerPresenter } from "../reviewerPicker/abstractions.js";
 import { getNobodyEligibleNote } from "./getNobodyEligibleNote.js";
+import { getAssignmentNote } from "./getAssignmentNote.js";
 
 type Status = "loadingSteps" | "stepsFailed" | "ready" | "submitting";
 
@@ -84,6 +85,11 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                 const picker = this.pickers.get(step.id);
                 const typeLabel = getStepTypeLabel(step.type);
                 const labelTag = getLabelTag(step.type, step.assignedAutomatically);
+                const assignmentNote = getAssignmentNote(
+                    step.type,
+                    step.allowManualPick,
+                    step.assignedAutomatically
+                );
                 const noCandidates =
                     picker !== undefined &&
                     !picker.vm.loading &&
@@ -97,6 +103,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                     typeLabel,
                     typeIcon: getStepTypeIcon(step.type),
                     labelTag,
+                    assignmentNote,
                     description: step.description,
                     allowManualPick: step.allowManualPick,
                     mode: this.modes[step.id] ?? "automatic",

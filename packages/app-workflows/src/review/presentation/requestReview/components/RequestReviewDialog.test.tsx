@@ -114,6 +114,35 @@ describe("RequestReviewDialog", () => {
         expect(screen.getAllByText("AI").length).toBeGreaterThan(0);
     });
 
+    it("explains the team pool on a people step without a manual pick", async () => {
+        const fakes = createUseCaseFakes();
+        fakes.getBoundWorkflow.execute.mockResolvedValue(
+            Result.ok(
+                createWorkflow({
+                    steps: [
+                        {
+                            id: "pool",
+                            title: "Pool review",
+                            color: "#FA5723",
+                            description: null,
+                            type: "review",
+                            allowManualPick: false,
+                            assignedAutomatically: false,
+                            candidateTeamNames: []
+                        }
+                    ]
+                })
+            )
+        );
+        renderDialog(fakes);
+
+        await screen.findByText("Pool review");
+
+        expect(
+            screen.getByText("Goes to the team pool. Anyone in the team can take it over.")
+        ).toBeTruthy();
+    });
+
     it("renders the AI tag once on an AI step, not as both type and owner", async () => {
         renderDialog();
 
